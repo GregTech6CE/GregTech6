@@ -95,20 +95,16 @@ public final class GregTechEMIPlugin implements EmiPlugin {
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
         EmiCatalogRepair.apply(registry);
         // Native fluid proxies carry a creative payload only in cheat mode; never filter them out.
-        registry.removeEmiStacks(
-                stack -> !(stack instanceof NativeFluidEmiStack) && !CatalogVisibility.visible(stack.getItemStack()));
-        // Hide bare electric tools without assembled stats/charge (e.g. REGISTERED or PLUS_REGISTERED modes).
+        var genericDisplay = gregtech.content.registry.GTFluidItems.generic();
+        var lavaDisplay = Mc.item(Mc.gregtechId("fluid_item_lava"));
         registry.removeEmiStacks(stack -> {
+            if (stack instanceof NativeFluidEmiStack) return false;
             var item = stack.getItemStack();
-            return item.getItem() instanceof ElectricToolItem && !StackData.hasCustomData(item);
+            return item.getItem() == genericDisplay
+                    || item.getItem() == lavaDisplay
+                    || item.getItem() instanceof ElectricToolItem && !StackData.hasCustomData(item)
+                    || !CatalogVisibility.visible(item);
         });
-        // Dedicated lava display and the generic fluid_display carrier duplicate native fluids in EMI's item list.
-        var lavaDisplayId =
-                ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "fluid_item_lava");
-        var genericDisplayId =
-                ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "fluid_display");
-        registry.removeEmiStacks(stack -> !(stack instanceof NativeFluidEmiStack)
-                && (lavaDisplayId.equals(stack.getId()) || genericDisplayId.equals(stack.getId())));
         // EMI builds repair entries from canBeDepleted() alone, so GT tools would still show a dead recipe.
         registry.removeRecipes(GregTechEMIPlugin::repairedGtTool);
         for (var item : UsbRecipeDisplayBinding.sticks())
