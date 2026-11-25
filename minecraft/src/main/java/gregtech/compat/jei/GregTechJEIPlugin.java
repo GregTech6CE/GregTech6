@@ -62,8 +62,7 @@ import net.minecraft.world.level.block.Block;
  * JEI integration for GT6: one generic {@link RecipeMapCategory} per {@link RecipeMap}
  * that contains recipes, populated from the map's recipe list.
  *
- * <p>{@code FluidItem} proxies appear in JEI's item panel automatically
- * (they are registered in the {@code GregTech Fluids} creative tab).</p>
+ * <p>Fluid lookups use JEI's native fluid ingredients. Display items remain available in the creative tab.</p>
  */
 @JeiPlugin
 public final class GregTechJEIPlugin implements IModPlugin {
@@ -76,11 +75,12 @@ public final class GregTechJEIPlugin implements IModPlugin {
             runtime.getRecipesGui().showTypes(List.of(RecipeMapCategory.recipeType(map)));
             return true;
         });
-        var legacy = Mc.itemStream()
-                .filter(item -> !CatalogVisibility.visible(new ItemStack(item)))
-                .map(ItemStack::new)
+        var ingredients = runtime.getIngredientManager();
+        var hidden = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream()
+                .filter(stack -> stack.getItem() instanceof gregtech.content.item.FluidDisplayItemLike
+                        || !CatalogVisibility.visible(stack))
                 .toList();
-        runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, legacy);
+        ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
     }
 
     @Override
