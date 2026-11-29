@@ -28,6 +28,23 @@ public abstract class EmiMaterialUsesMixin {
     @Unique
     private MaterialUsesIndex gregtech$materialUses;
 
+//? if >=1.21.1 {
+    /*@Unique
+    private java.util.Set<?> gregtech$vanillaRecipeIds;
+
+    // EMI 1.1.24 checks synthetic IDs in dev mode by scanning every vanilla recipe ID for each row.
+    @Redirect(
+            method = "<init>(Ljava/util/List;Ljava/util/Map;Ljava/util/List;Z)V",
+            at = @At(value = "INVOKE", target = "Ljava/util/Map;containsValue(Ljava/lang/Object;)Z", ordinal = 0),
+            slice = @org.spongepowered.asm.mixin.injection.Slice(from = @At(value = "FIELD",
+                    target = "Ldev/emi/emi/registry/EmiRecipes;recipeIds:Ljava/util/Map;")),
+            require = 0)
+    private boolean gregtech$containsVanillaRecipeId(Map<?, ?> recipeIds, Object id) {
+        if (gregtech$vanillaRecipeIds == null) gregtech$vanillaRecipeIds = new java.util.HashSet<>(recipeIds.values());
+        return gregtech$vanillaRecipeIds.contains(id);
+    }
+*///?}
+
     @Redirect(
             method = "<init>(Ljava/util/List;Ljava/util/Map;Ljava/util/List;Z)V",
             at = @At(value = "INVOKE", target = "Ldev/emi/emi/api/recipe/EmiRecipe;getInputs()Ljava/util/List;"),
@@ -46,6 +63,9 @@ public abstract class EmiMaterialUsesMixin {
 
     @Inject(method = "<init>(Ljava/util/List;Ljava/util/Map;Ljava/util/List;Z)V", at = @At("RETURN"), require = 1)
     private void gregtech$buildMaterialUses(CallbackInfo callback) {
+//? if >=1.21.1 {
+        /*gregtech$vanillaRecipeIds = null;
+*///?}
         var comparison = ((Object2ObjectOpenCustomHashMap<EmiStack, List<EmiRecipe>>) byInput).strategy();
         gregtech$materialUses = new MaterialUsesIndex(recipes, comparison);
         com.mojang.logging.LogUtils.getLogger()
