@@ -31,10 +31,7 @@ public final class PoweredToolAssemblyRecipe extends ToolShapedRecipe {
                     Codec.STRING.fieldOf("material").forGetter(r -> r.material.getName()),
                     ResourceLocation.CODEC.fieldOf("battery").forGetter(r -> r.battery))
             .apply(i, (tool, material, battery) -> {
-                var spec = java.util.Arrays.stream(ElectricToolAssembly.values())
-                        .filter(s -> s.id.equals(tool))
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException("Unknown electric tool " + tool));
+                var spec = ElectricToolAssembly.byId(tool);
                 var recipe = spec.recipe(
                         GTMaterialRegistry.get(material), new ItemStack(BuiltInRegistries.ITEM.get(battery)), "");
                 if (!(recipe instanceof PoweredToolAssemblyRecipe powered))

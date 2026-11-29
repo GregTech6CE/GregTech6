@@ -1,12 +1,17 @@
 package gregtech.content.data;
 
 import com.google.gson.Gson;
+import gregtech.content.registry.GTChemicalBatteries;
+import gregtech.content.tool.ElectricToolAssembly;
+import gregtech.engine.material.GTMaterialRegistry;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 /** Full original shaped/head/assembly recipes over shared tool patterns; owned by {@link RecipePublishing}. */
 public final class ManualToolRecipePack {
@@ -44,16 +49,20 @@ public final class ManualToolRecipePack {
                         assemblies,
                         heads,
                         without);
+        Map<Integer, List<ItemStack>> batteriesByTier = new HashMap<>();
+        for (var entry : GTChemicalBatteries.all()) {
+            var block = entry.get();
+            batteriesByTier.computeIfAbsent(block.spec().tier(), ignored -> new ArrayList<>())
+                    .add(new ItemStack(block.asItem()));
+        }
+        var assembliesByType = ElectricToolAssembly.values();
         int powered = 0;
-        for (var material : gregtech.engine.material.GTMaterialRegistry.allMaterials())
-            for (var spec : gregtech.content.tool.ElectricToolAssembly.values()) {
-                java.util.List<net.minecraft.world.item.ItemStack> batteries = new ArrayList<>();
-                for (var entry : gregtech.content.registry.GTChemicalBatteries.all())
-                    if (entry.get().spec().tier() == spec.definition().tier())
-                        batteries.add(new net.minecraft.world.item.ItemStack(
-                                entry.get().asItem()));
+        for (var material : GTMaterialRegistry.allMaterials())
+            for (var spec : assembliesByType) {
+                var batteries = batteriesByTier.get(spec.definition().tier());
+                if (batteries == null || !spec.hasNonBatteryIngredients(material)) continue;
                 for (var battery : batteries) {
-                    if (spec.recipe(material, battery, "") == null) continue;
+                    if (!spec.acceptsBattery(battery)) continue;
                     var batteryId = BuiltInRegistries.ITEM.getKey(battery.getItem());
                     String suffix = "/" + batteryId.getPath();
                     var id = ResourceLocation.fromNamespaceAndPath(

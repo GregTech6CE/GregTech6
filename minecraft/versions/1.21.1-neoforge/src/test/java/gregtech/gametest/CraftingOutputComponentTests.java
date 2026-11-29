@@ -2,8 +2,14 @@ package gregtech.gametest;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import gregtech.content.data.GregTechTags;
 import gregtech.content.data.ManualToolRecipePack;
 import gregtech.content.data.OriginalCraftingJson;
+import gregtech.content.energy.ChemicalBatterySpec;
+import gregtech.content.material.Materials;
+import gregtech.content.recipe.PoweredToolAssemblyRecipe;
+import gregtech.content.registry.GTChemicalBatteries;
+import gregtech.content.tool.ElectricToolAssembly;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -93,7 +99,36 @@ public final class CraftingOutputComponentTests {
         helper.assertTrue(
                 first.keySet().stream().anyMatch(id -> id.getPath().contains("form_conversion/")),
                 "material conversions present after regeneration");
+        assertPoweredToolAssembly(helper, first);
         helper.succeed();
+    }
+
+    private static void assertPoweredToolAssembly(GameTestHelper helper, Map<ResourceLocation, byte[]> rows) {
+        var chemistry = ChemicalBatterySpec.Chemistry.NICKEL_CADMIUM;
+        var battery = GTChemicalBatteries.item(chemistry, 1);
+        var tool = ElectricToolAssembly.DRILL;
+        var access = helper.getLevel().registryAccess();
+        var rowId = ResourceLocation.fromNamespaceAndPath(
+                "gt6ce", "recipe/electric_tools/electric_drill/steel/" + battery.spec().id() + ".json");
+        var row = rows.get(rowId);
+        if (row == null) {
+            helper.fail("Missing powered assembly " + rowId);
+            return;
+        }
+        var json = JsonParser.parseString(new String(row, StandardCharsets.UTF_8));
+        var recipe = Recipe.CODEC.parse(access.createSerializationContext(JsonOps.INSTANCE), json).getOrThrow();
+        helper.assertTrue(recipe instanceof PoweredToolAssemblyRecipe && recipe.getIngredients().size() == 9,
+                "Generated drill recipe retains all nine inputs");
+
+        var stack = new ItemStack(battery);
+        var eu = GregTechTags.Energy.EU;
+        var expected = tool.item().assembled(Materials.Steel, battery.getEnergyCapacity(stack, eu));
+        var output = recipe.getResultItem(access);
+        helper.assertTrue(ItemStack.isSameItemSameComponents(expected, output),
+                "Published powered assembly preserves material and battery capacity components");
+        helper.assertTrue(tool.recipe(Materials.Steel, new ItemStack(GTChemicalBatteries.item(chemistry, 2)), "") == null,
+                "LV drill rejects MV batteries");
+        helper.assertTrue(tool.recipe(Materials.Steel, ItemStack.EMPTY, "") == null, "The battery slot cannot be empty");
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
