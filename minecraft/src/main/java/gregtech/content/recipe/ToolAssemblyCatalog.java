@@ -69,19 +69,37 @@ public final class ToolAssemblyCatalog {
     private static final class HandleCandidates {
         private final List<ItemStack> sticks = ToolAssemblyCatalog.sticks();
         private final Map<GTMaterial, AssemblyHandles> byHead = new IdentityHashMap<>();
+        private final Map<GTMaterial, GTMaterial> defaultHandles = new IdentityHashMap<>();
+        private final Map<GTMaterial, Map<GTMaterial, Boolean>> compatibility = new IdentityHashMap<>();
 
         private AssemblyHandles forHead(GTMaterial head) {
             return byHead.computeIfAbsent(head, material -> {
-                GTMaterial defaultHandle = OriginalToolMaterials.defaultHandle(material);
+                GTMaterial defaultHandle = defaultHandle(material);
                 if (defaultHandle == null) return new AssemblyHandles(null, List.of());
-                var accepted = new ArrayList<>(sticks);
-                accepted.removeIf(
-                        stack -> !OriginalToolMaterials.acceptsHandle(material, MaterialItem.getMaterial(stack)));
+                var accepted = matchingHandles(material, sticks);
                 listsHandle(accepted, defaultHandle);
                 return new AssemblyHandles(defaultHandle, accepted);
             });
         }
+
+        private GTMaterial defaultHandle(GTMaterial head) {
+            return defaultHandles.computeIfAbsent(head, OriginalToolMaterials::defaultHandle);
+        }
+
+        private List<ItemStack> matchingHandles(GTMaterial head, List<ItemStack> options) {
+            var accepted = compatibility.computeIfAbsent(head, ignored -> new IdentityHashMap<>());
+            var matches = new ArrayList<ItemStack>();
+            for (var stack : options) {
+                var handle = MaterialItem.getMaterial(stack);
+                if (accepted.computeIfAbsent(handle, material -> OriginalToolMaterials.acceptsHandle(head, material)))
+                    matches.add(stack);
+            }
+            return matches;
+        }
     }
+
+    private record SlotCandidates(
+            List<ItemStack> ordered, boolean handle, @javax.annotation.Nullable Map<GTMaterial, ItemStack> byMaterial) {}
 
     private static List<ItemStack> copyStacks(List<ItemStack> templates) {
         var copies = new ArrayList<ItemStack>(templates.size());
@@ -113,12 +131,16 @@ public final class ToolAssemblyCatalog {
         var letters = new ArrayList<Character>();
         for (int y = 0; y < pattern.height(); y++)
             for (int x = 0; x < pattern.width(); x++) if (pattern.at(x, y) != ' ') letters.add(pattern.at(x, y));
+        var slotCandidates = new ArrayList<SlotCandidates>(letters.size());
         int first = -1;
-        for (int i = 0; i < letters.size(); i++)
-            if (isMaterialCell(pattern, letters.get(i)) && !(pattern.normalHandle() && letters.get(i) == 'H')) {
-                first = i;
-                break;
-            }
+        for (int i = 0; i < letters.size(); i++) {
+            char letter = letters.get(i);
+            var options = info.inputs().get(i);
+            boolean handle = pattern.normalHandle() && letter == 'H';
+            boolean material = !handle && isMaterialCell(pattern, letter);
+            if (material && first < 0) first = i;
+            slotCandidates.add(new SlotCandidates(options, handle, material ? firstByMaterial(options) : null));
+        }
         if (first < 0) return List.of(info);
         var seen = new java.util.HashSet<GTMaterial>();
         for (var candidate : info.inputs().get(first)) {
@@ -129,32 +151,29 @@ public final class ToolAssemblyCatalog {
             var handle = type == GTToolType.FLINT_AND_TINDER
                     ? GTMaterialRegistry.get("Flint")
                     : pattern.normalHandle()
-                            ? gregtech.content.tool.OriginalToolMaterials.defaultHandle(material)
+                            ? candidates.defaultHandle(material)
                             : material;
             if (handle == null) continue;
             var slots = new ArrayList<List<ItemStack>>();
             boolean valid = true;
-            for (int i = 0; i < letters.size(); i++) {
-                char letter = letters.get(i);
-                var options = info.inputs().get(i);
-                if (pattern.normalHandle() && letter == 'H') {
-                    var handles = new ArrayList<>(options);
-                    handles.removeIf(stack -> !gregtech.content.tool.OriginalToolMaterials.acceptsHandle(
-                            material, MaterialItem.getMaterial(stack)));
+            for (var slot : slotCandidates) {
+                if (slot.handle()) {
+                    // Pattern-specific candidates and their order still come from the original slot.
+                    var handles = candidates.matchingHandles(material, slot.ordered());
                     if (handles.isEmpty()) {
                         valid = false;
                         break;
                     }
                     listsHandle(handles, handle);
                     slots.add(handles);
-                } else if (isMaterialCell(pattern, letter)) {
-                    var stack = findMaterial(options, material);
+                } else if (slot.byMaterial() != null) {
+                    var stack = slot.byMaterial().get(material);
                     if (stack == null) {
                         valid = false;
                         break;
                     }
                     slots.add(List.of(stack));
-                } else slots.add(options);
+                } else slots.add(slot.ordered());
             }
             if (valid)
                 out.add(new ToolAssemblyInfo(
@@ -220,7 +239,7 @@ public final class ToolAssemblyCatalog {
         if (sample == null) return null;
         GTMaterial handle = sample;
         if (pattern.normalHandle()) {
-            handle = gregtech.content.tool.OriginalToolMaterials.defaultHandle(sample);
+            handle = candidates.defaultHandle(sample);
             if (handle == null) return null;
             for (int i = 0; i < letters.size(); i++)
                 if (letters.get(i) == 'H') {
@@ -329,6 +348,12 @@ public final class ToolAssemblyCatalog {
             if (MaterialItem.getMaterial(stack) == material) return stack;
         }
         return null;
+    }
+
+    private static Map<GTMaterial, ItemStack> firstByMaterial(List<ItemStack> options) {
+        Map<GTMaterial, ItemStack> index = new IdentityHashMap<>();
+        for (var stack : options) index.putIfAbsent(MaterialItem.getMaterial(stack), stack);
+        return index;
     }
 
     /** Flint and tinder: one flint plus any striking material (GT6's {@code FLINT_AND_TINDER} row). */
