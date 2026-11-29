@@ -2,20 +2,29 @@ package gregtech.gametest;
 
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.ToolBlockConversionEvents;
+import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.material.generated.StoneMaterials;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -24,7 +33,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
-/** Only GT6's openable-crowbar blocks unpack through the Unboxinator when mined with those tools. */
+/** Tool-driven block conversion through recipe lookup and player block destruction. */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class ToolBlockConversionTests {
@@ -65,6 +74,47 @@ public final class ToolBlockConversionTests {
         helper.assertTrue(result.drops().stream()
                         .anyMatch(stack -> stack.getItem() == ingots.getItem() && stack.getCount() == 9),
                 "one blockIngot unpacks into nine ingots");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void clubSkipsStoneConversionInCreative(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var dropArea = new AABB(pos).inflate(0.5);
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        var club = GTToolItem.create(GTToolType.CLUB, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
+        var rock = GTItems.getStack(MaterialPrefix.rockGt, StoneMaterials.Stone, 1);
+        helper.assertFalse(club.isEmpty() || rock.isEmpty(), "club and stone rock fixtures are registered");
+        var dropRule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
+        boolean previousDropRule = dropRule.get();
+        try {
+            dropRule.set(true, level.getServer());
+            player.setItemInHand(InteractionHand.MAIN_HAND, club);
+            int initialDamage = club.getDamageValue();
+            player.setGameMode(GameType.CREATIVE);
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+            helper.assertTrue(player.gameMode.destroyBlock(pos), "creative break completes through vanilla");
+            helper.assertTrue(level.getBlockState(pos).isAir(), "creative break removes the stone");
+            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, dropArea).isEmpty(),
+                    "creative break produces no items");
+            helper.assertTrue(club.getDamageValue() == initialDamage, "creative break does not consume club durability");
+
+            player.setGameMode(GameType.SURVIVAL);
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+            player.gameMode.destroyBlock(pos);
+            helper.assertTrue(level.getBlockState(pos).isAir(), "survival break removes the stone");
+            int rockCount = level.getEntitiesOfClass(ItemEntity.class, dropArea,
+                            item -> item.getItem().is(rock.getItem()))
+                    .stream()
+                    .mapToInt(item -> item.getItem().getCount())
+                    .sum();
+            helper.assertTrue(rockCount >= 1 && rockCount <= 4, "survival break converts the stone to one to four rocks");
+            helper.assertTrue(club.getDamageValue() > initialDamage, "survival conversion consumes club durability");
+        } finally {
+            dropRule.set(previousDropRule, level.getServer());
+            player.discard();
+        }
         helper.succeed();
     }
 

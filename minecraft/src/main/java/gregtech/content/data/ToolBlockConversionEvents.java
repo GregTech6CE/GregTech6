@@ -126,6 +126,8 @@ public final class ToolBlockConversionEvents {
     public static void convertBlockDrops(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         var player = event.getPlayer();
+        // The break event runs before vanilla removes the block in creative mode.
+        if (player.isCreative()) return;
         ItemStack tool = player.getMainHandItem();
         Conversion conversion = conversionFor(tool);
         if (conversion == null) return;
