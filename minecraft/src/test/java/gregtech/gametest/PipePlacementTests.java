@@ -169,6 +169,7 @@ public final class PipePlacementTests {
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void pipeHarvestUsesMaterialToolAndWrenchQuality(GameTestHelper helper) {
         Player player = mockPlayer(helper);
+        player.setOnGround(true);
         var level = helper.getLevel();
         BlockPos pos = at(helper, 1, 1, 1);
         var wood = (FluidPipeBlock) block("pipe_medium_wood");
@@ -178,14 +179,14 @@ public final class PipePlacementTests {
 
         ItemStack wrench = GTToolItem.create(GTToolType.WRENCH, GT6Materials.Compounds.Brass, GT6Materials.Woods.Spruce);
         player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
-        var brass = (ItemPipeBlock) block("item_pipe_medium_brass");
-        var hard = (ItemPipeBlock) block("item_pipe_medium_vibranium_silver");
-        helper.assertTrue(brass.canHarvestBlock(brass.defaultBlockState(), level, pos, player)
-                && brass.getDestroyProgress(brass.defaultBlockState(), player, level, pos) > 0,
+        var brass = block("item_pipe_medium_brass").defaultBlockState();
+        var hard = block("item_pipe_medium_vibranium_silver").defaultBlockState();
+        helper.assertTrue(brass.canHarvestBlock(level, pos, player)
+                && brass.getDestroyProgress(player, level, pos) > 0,
                 "a brass wrench mines a brass item pipe");
-        helper.assertFalse(hard.canHarvestBlock(hard.defaultBlockState(), level, pos, player),
+        helper.assertFalse(hard.canHarvestBlock(level, pos, player),
                 "a brass wrench cannot harvest the higher-quality pipe");
-        helper.assertTrue(hard.getDestroyProgress(hard.defaultBlockState(), player, level, pos) == 0,
+        helper.assertTrue(hard.getDestroyProgress(player, level, pos) == 0,
                 "an underqualified wrench makes no mining progress");
         helper.succeed();
     }
@@ -196,8 +197,8 @@ public final class PipePlacementTests {
         var state = pipe.defaultBlockState();
         var level = helper.getLevel();
         float speed = tool.getDestroySpeed(state) / state.getDestroySpeed(level, pos) / 30.0F;
-        helper.assertTrue(pipe.canHarvestBlock(state, level, pos, player)
-                && pipe.getDestroyProgress(state, player, level, pos) == speed,
+        helper.assertTrue(state.canHarvestBlock(level, pos, player)
+                && state.getDestroyProgress(player, level, pos) == speed,
                 "the matching vanilla tool harvests the pipe at its tool speed");
         helper.assertFalse(ElectricWrenchHarvest.target(state), "wood and rubber are excluded from electric wrench targets");
     }
