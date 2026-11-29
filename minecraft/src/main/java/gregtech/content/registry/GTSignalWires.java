@@ -47,7 +47,10 @@ public final class GTSignalWires {
                             range,
                             insulated,
                             luminous && !insulated,
-                            BlockBehaviour.Properties.of().strength(1, 2).noOcclusion()),
+                            BlockBehaviour.Properties.of()
+                                    .strength(1, 2)
+                                    .requiresCorrectToolForDrops()
+                                    .noOcclusion()),
                     bare -> new BlockItem(bare, new Item.Properties()));
             ALL.add(block);
         }

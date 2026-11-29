@@ -4,7 +4,6 @@ import gregtech.content.block.GTHorizontalDirectionalBlock;
 import gregtech.engine.machine.GTMachineBlock;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.tool.GTToolHelper;
-import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MachineRotationType;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
@@ -18,7 +17,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -134,41 +132,6 @@ public abstract class GTFacingMachineBlock extends GTHorizontalDirectionalBlock
             level.playSound(null, pos, gregtech.content.registry.GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
-    }
-
-    @Override
-    public boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player) {
-        if (player.getMainHandItem().getItem() instanceof gregtech.content.item.ElectricToolItem electric)
-            return gregtech.content.tool.ElectricWrenchHarvest.canHarvest(electric, player.getMainHandItem(), state);
-        ItemStack tool = player.getMainHandItem();
-        if (GTToolHelper.isMachineWrench(tool)) {
-            return GTToolHelper.isMachineHarvestTool(tool, state);
-        }
-        if (tool.getItem() instanceof PickaxeItem) return true;
-        if (GTToolHelper.matchesTool(tool, GTToolType.PICKAXE)) return true;
-        return super.canHarvestBlock(state, level, pos, player);
-    }
-
-    @Override
-    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        if (player.getMainHandItem().getItem() instanceof gregtech.content.item.ElectricToolItem)
-            return super.getDestroyProgress(state, player, level, pos);
-        ItemStack tool = player.getMainHandItem();
-        if (GTToolHelper.isMachineWrench(tool)) {
-            if (!GTToolHelper.isMachineHarvestTool(tool, state)) return 0.0F;
-            float hardness = state.getDestroySpeed(level, pos);
-            if (hardness < 0) return 0;
-            return GTToolHelper.getMachineHarvestSpeed(tool) / hardness / 30.0F;
-        }
-        if (tool.getItem() instanceof PickaxeItem || GTToolHelper.matchesTool(tool, GTToolType.PICKAXE)) {
-            float hardness = state.getDestroySpeed(level, pos);
-            if (hardness < 0) return 0;
-            float speed = GTToolHelper.matchesTool(tool, GTToolType.PICKAXE) && GTToolHelper.isUsable(tool)
-                    ? GTToolHelper.getMiningSpeed(tool, state)
-                    : tool.getItem() instanceof PickaxeItem ? tool.getDestroySpeed(state) : 1.0F;
-            return speed / hardness / 30.0F;
-        }
-        return super.getDestroyProgress(state, player, level, pos);
     }
 
     protected ItemStack createMachineDrop(BlockState state, @Nullable BlockEntity entity) {

@@ -71,6 +71,7 @@ public final class GTWires {
                         BlockBehaviour.Properties.of()
                                 .mapColor(MapColor.METAL)
                                 .strength(1.0f, 2.0f)
+                                .requiresCorrectToolForDrops()
                                 .sound(SoundType.METAL)
                                 .noOcclusion()
                                 // Arms depend on neighbour thickness, so no per-state shape cache.

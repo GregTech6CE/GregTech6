@@ -118,7 +118,7 @@ public final class SmelteryInteractionHandler {
         }
     }
 
-    /** Check wrench quality on the server before a machine is dismantled. */
+    /** Play the wrench sound after the dismantling check accepts the break. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (event.getLevel().isClientSide()) return;
@@ -127,10 +127,6 @@ public final class SmelteryInteractionHandler {
         Player player = event.getPlayer();
         ItemStack tool = player.getMainHandItem();
         if (!GTToolHelper.isMachineWrench(tool)) return;
-        if (!player.isCreative() && !GTToolHelper.isMachineHarvestTool(tool, state)) {
-            event.setCanceled(true);
-            return;
-        }
         event.getLevel().playSound(null, event.getPos(), GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 

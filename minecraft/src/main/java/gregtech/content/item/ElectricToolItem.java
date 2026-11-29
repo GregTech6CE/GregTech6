@@ -1,7 +1,11 @@
 package gregtech.content.item;
 
 import gregtech.api.material.*;
+import gregtech.content.tool.ElectricChainsawHarvest;
+import gregtech.content.tool.ElectricUtilityHarvest;
+import gregtech.content.tool.ElectricWrenchHarvest;
 import gregtech.engine.material.MaterialPresentation;
+import gregtech.engine.mod.GregTechIdentity;
 
 import gregtech.engine.energy.item.IItemEnergy;
 import gregtech.engine.stack.StackData;
@@ -13,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import gregtech.content.tool.ElectricToolWear;
 import gregtech.platform.Mc;
 
@@ -44,35 +49,46 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
 
-    @Override public boolean canHarvest(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
-        return gregtech.content.tool.ElectricWrenchHarvest.canHarvest(this, stack, state);
+    @Override public boolean canHarvest(ItemStack stack, BlockState state) {
+        return toolName.equals("Wrench") && canHarvestPoweredBlock(stack, state);
     }
 
     @Override public float harvestSpeed(ItemStack stack) {
-        return gregtech.content.tool.ElectricWrenchHarvest.speed(this, stack);
+        return Math.max(Float.MIN_NORMAL, definition().speed() * headMaterial(stack).getToolSpeed());
     }
 
     public gregtech.content.tool.ElectricToolCatalog.Definition definition(){return gregtech.content.tool.ElectricToolCatalog.of(toolName,tier);}
     public String toolName() { return toolName; }
     public int energyTier() { return tier; }
 
-    @Override public float getDestroySpeed(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
-        if (GTToolHelper.isInstantHarvestTarget(state)) return GTToolHelper.INSTANT_HARVEST_SPEED;
-        if (gregtech.content.tool.ElectricWrenchHarvest.target(state) && toolName.equals("Wrench"))
-            return gregtech.content.tool.ElectricWrenchHarvest.canHarvest(this,stack,state)
-                    ? gregtech.content.tool.ElectricWrenchHarvest.speed(this,stack) : 0;
-        if (toolName.equals("Chainsaw") && gregtech.content.tool.ElectricChainsawHarvest.target(state))
-            return gregtech.content.tool.ElectricChainsawHarvest.canHarvest(this,stack,state)
-                    ? gregtech.content.tool.ElectricChainsawHarvest.speed(this,stack) : 0;
-        if (gregtech.content.tool.ElectricUtilityHarvest.target(this,state))return gregtech.content.tool.ElectricUtilityHarvest.canHarvest(this,stack,state)?gregtech.content.tool.ElectricUtilityHarvest.speed(this,stack):0;
-        return 0.0F;
+    public int harvestQuality(ItemStack stack) {
+        return headMaterial(stack).getToolQuality() + definition().quality();
     }
 
-    @Override public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
-        return GTToolHelper.isInstantHarvestTarget(state)
-                || gregtech.content.tool.ElectricWrenchHarvest.canHarvest(this,stack,state)
-                || gregtech.content.tool.ElectricChainsawHarvest.canHarvest(this,stack,state)
-                || gregtech.content.tool.ElectricUtilityHarvest.canHarvest(this,stack,state);
+    public boolean hasNativeHarvestRules() {
+        var id = Mc.itemId(this);
+        return getClass() == ElectricToolItem.class
+                && id != null && id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE);
+    }
+
+    @Override public float getDestroySpeed(ItemStack stack, BlockState state) {
+        if (GTToolHelper.isInstantHarvestTarget(state)) return GTToolHelper.INSTANT_HARVEST_SPEED;
+        return canHarvestPoweredBlock(stack, state) ? harvestSpeed(stack) : 0.0F;
+    }
+
+    @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+        return GTToolHelper.isInstantHarvestTarget(state) || canHarvestPoweredBlock(stack, state);
+    }
+
+    private boolean canHarvestPoweredBlock(ItemStack stack, BlockState state) {
+        boolean target = switch (toolName) {
+            case "Wrench" -> ElectricWrenchHarvest.target(state);
+            case "Chainsaw" -> ElectricChainsawHarvest.target(state);
+            default -> ElectricUtilityHarvest.target(this, state);
+        };
+        return target
+                && (toolName.equals("Wrench") ? canInteract(stack) : isPoweredUsable(stack))
+                && harvestQuality(stack) >= GTToolHelper.requiredHarvestLevel(state);
     }
 
     @Override public boolean mineBlock(ItemStack stack, Level level, net.minecraft.world.level.block.state.BlockState state,

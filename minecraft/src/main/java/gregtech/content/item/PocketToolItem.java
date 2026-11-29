@@ -24,6 +24,7 @@ import gregtech.content.registry.GTToolItems;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.state.BlockState;
 /** Original eight pocket identities; switching preserves material, durability and player enchantments. */
 public final class PocketToolItem extends GTToolItem {
  public PocketToolItem(Properties properties,GTToolType type){super(properties,type);}
@@ -66,13 +67,24 @@ public final class PocketToolItem extends GTToolItem {
   state.getBlock().destroy(level,pos,state);mineBlock(stack,level,state,pos,player);
   net.minecraft.world.level.block.Block.popResource(level,pos,new ItemStack(state.getBlock()));player.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(state.getBlock()));player.causeFoodExhaustion(.005F);level.levelEvent(player,2001,pos,net.minecraft.world.level.block.Block.getId(state));return true;
  }
- private boolean specialHarvest(net.minecraft.world.level.block.state.BlockState state){return switch (activeType()){
+ private boolean specialHarvest(ItemStack stack, BlockState state) {
+  if (!GTToolHelper.isUsable(stack) || GTToolHelper.getHarvestLevel(stack) < GTToolHelper.requiredHarvestLevel(state)) {
+   return false;
+  }
+  return switch (activeType()){
   case FILE -> state.getBlock() instanceof net.minecraft.world.level.block.IronBarsBlock||state.getBlock() instanceof gregtech.content.block.misc.BarsBlock;
   case SCISSORS -> state.is(net.minecraft.tags.BlockTags.WOOL)||state.is(net.minecraft.tags.BlockTags.WOOL_CARPETS)||state.getBlock()==net.minecraft.world.level.block.Blocks.COBWEB||state.getBlock() instanceof net.minecraft.world.level.block.VineBlock;
   case SAW -> state.is(net.minecraft.tags.BlockTags.LEAVES)||state.getBlock() instanceof net.minecraft.world.level.block.VineBlock||state.getBlock() instanceof net.minecraft.world.level.block.IceBlock||state.getBlock()==net.minecraft.world.level.block.Blocks.PACKED_ICE||state.getBlock() instanceof net.minecraft.world.level.block.IronBarsBlock;
   default -> false;};}
- @Override public float getDestroySpeed(ItemStack stack,net.minecraft.world.level.block.state.BlockState state){return GTToolHelper.isUsable(stack)&&specialHarvest(state)?Math.max(Float.MIN_NORMAL,GTToolHelper.getHead(stack).getToolSpeed()*toolType().speedMultiplier()*(activeType()==GTToolType.FILE?3:1)):super.getDestroySpeed(stack,state);}
- @Override public boolean isCorrectToolForDrops(ItemStack stack,net.minecraft.world.level.block.state.BlockState state){return GTToolHelper.isUsable(stack)&&specialHarvest(state)||super.isCorrectToolForDrops(stack,state);}
+ @Override public float getDestroySpeed(ItemStack stack, BlockState state) {
+  return specialHarvest(stack, state)
+          ? Math.max(Float.MIN_NORMAL, GTToolHelper.getHead(stack).getToolSpeed()
+                  * toolType().speedMultiplier() * (activeType() == GTToolType.FILE ? 3 : 1))
+          : super.getDestroySpeed(stack, state);
+ }
+ @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+  return specialHarvest(stack, state) || super.isCorrectToolForDrops(stack, state);
+ }
 
  @Override protected void appendTooltip(ItemStack stack,net.minecraft.world.level.Level context,java.util.List<net.minecraft.network.chat.Component> tooltip,TooltipFlag flag){super.appendTooltip(stack,context,tooltip,flag);tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.pocket.switch"));}
 

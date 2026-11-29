@@ -1,6 +1,11 @@
 package gregtech.content.data;
 
 import gregtech.content.block.MaterialBlockLike;
+import gregtech.content.block.energy.LaserFiberBlock;
+import gregtech.content.block.energy.SignalWireBlock;
+import gregtech.content.block.machine.LogisticsWireBlock;
+import gregtech.content.transport.pipe.MaterialPipeBlock;
+import gregtech.engine.energy.WireMaterialLike;
 import gregtech.engine.machine.GTMachineBlock;
 import net.minecraft.world.level.block.*;
 
@@ -24,12 +29,20 @@ public final class BlockHarvestPolicy {
  }
  public static boolean handHarvestable(Block block) {
   if (block instanceof gregtech.content.block.machine.TankBlock)return true;
-  return source(block).map(SourceBlockProperties.Params::handHarvestable).orElse(!block.defaultBlockState().requiresCorrectToolForDrops());
+  return source(block).map(SourceBlockProperties.Params::handHarvestable)
+   .orElse(!(block instanceof GTMachineBlock) && !block.defaultBlockState().requiresCorrectToolForDrops());
  }
  public static Tool tool(Block block) {
   if (block instanceof gregtech.content.block.machine.TankBlock)return Tool.WRENCH;
   var original=source(block);
   if (original.isPresent())return Tool.valueOf(original.get().tool().toUpperCase(java.util.Locale.ROOT));
+  if (block instanceof MaterialPipeBlock pipe) return switch (pipe.harvestTool()) {
+   case AXE -> Tool.AXE;
+   case SCISSORS -> Tool.SHEARS;
+   default -> Tool.WRENCH;
+  };
+  if (block instanceof WireMaterialLike || block instanceof SignalWireBlock || isFixedLevelWire(block))
+   return Tool.CUTTER;
   if (block instanceof gregtech.content.block.misc.LongDistPipeBlock line) return line.isWire()?Tool.CUTTER:Tool.WRENCH;
   if (block instanceof gregtech.content.block.misc.LongDistEndpointBlock || block instanceof gregtech.content.block.misc.LongDistanceTransformerBlock) return Tool.WRENCH;
   if (block instanceof LiquidBlock || block instanceof BushBlock || block instanceof gregtech.content.block.RockBlock || block instanceof gregtech.content.block.TwigBlock) return Tool.HAND;
@@ -42,10 +55,8 @@ public final class BlockHarvestPolicy {
    return Tool.PICKAXE;
   }
 //? if >=1.21.1 {
-  /*if (block instanceof gregtech.engine.energy.WireMaterialLike || block instanceof gregtech.content.block.energy.SignalWireBlock) return Tool.CUTTER;
-  var id=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+  /*var id=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
 *///?} else {
-  if (block instanceof gregtech.content.block.energy.ElectricWireBlock || block instanceof gregtech.content.block.energy.SignalWireBlock) return Tool.CUTTER;
   var id=net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(block);
 //?}
   String path=id==null?"":id.getPath();
@@ -56,8 +67,6 @@ public final class BlockHarvestPolicy {
       || block instanceof gregtech.content.block.inventory.UsbSwitchBlock
       || block instanceof gregtech.content.block.inventory.DrawerQuadBlock
       || block instanceof gregtech.content.block.misc.AdvancedCraftingTableBlock
-      || block instanceof gregtech.content.transport.pipe.fluid.FluidPipeBlock
-      || block instanceof gregtech.content.transport.pipe.item.ItemPipeBlock
       || path.startsWith("axle_") || path.startsWith("gearbox_")
       || block.getClass().getSimpleName().endsWith("ControllerBlock")
       || block instanceof gregtech.content.block.machine.MultiblockPortBlock) return Tool.WRENCH;
@@ -70,9 +79,10 @@ public final class BlockHarvestPolicy {
  public static int level(Block block) {
   if (block instanceof gregtech.content.block.machine.TankBlock)return 0;
   var original=source(block);if (original.isPresent())return original.get().level();
-  if (block instanceof gregtech.content.transport.pipe.fluid.FluidPipeBlock pipe) return pipe.harvestLevel();
-  if (block instanceof gregtech.content.transport.pipe.item.ItemPipeBlock pipe) return pipe.harvestLevel();
-  if (block instanceof gregtech.content.block.misc.LongDistPipeBlock) return 3;
+  if (block instanceof MaterialPipeBlock pipe) return pipe.harvestLevel();
+  if (block instanceof WireMaterialLike wire) return Math.max(0, wire.spec().material().getToolQuality());
+  if (block instanceof SignalWireBlock wire) return Math.max(0, wire.material().getToolQuality());
+  if (block instanceof gregtech.content.block.misc.LongDistPipeBlock || isFixedLevelWire(block)) return 3;
   if (block instanceof gregtech.content.block.misc.LongDistEndpointBlock endpoint) return endpoint.material().getToolQuality();
   if (block instanceof gregtech.content.block.misc.LongDistanceTransformerBlock endpoint) return endpoint.material().getToolQuality();
   if (block instanceof gregtech.content.block.BookShelfBlock shelf && shelf.variant().metal())
@@ -89,6 +99,9 @@ public final class BlockHarvestPolicy {
    return Math.max(0,storage.material().getToolQuality());
   if (block instanceof MaterialBlockLike m && tool(block)==Tool.PICKAXE) return m.prefix().harvestLevel(m.material());
   return 0;
+ }
+ private static boolean isFixedLevelWire(Block block) {
+  return block instanceof LaserFiberBlock || block instanceof LogisticsWireBlock;
  }
  /** State-sensitive source ore policy; unrelated blocks retain their existing contract. */
  public static int level(net.minecraft.world.level.block.state.BlockState state) {

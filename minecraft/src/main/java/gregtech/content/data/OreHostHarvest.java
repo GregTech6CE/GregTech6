@@ -38,7 +38,6 @@ public final class OreHostHarvest {
 *///?}
   return true;
  }
- private static int tier(Tiers tier){return switch (tier){case WOOD,GOLD->0;case STONE->1;case IRON->2;case DIAMOND->3;case NETHERITE->4;};}
  public static Optional<Boolean> decision(ItemStack stack,BlockState state){
   var params=rule(state);if (params.isEmpty())return Optional.empty();
   // Source Forge canHarvestBlock checks the block material before any held-item class/tier/power.
@@ -51,10 +50,10 @@ public final class OreHostHarvest {
   var p=params.get();
   if (stack.isEmpty())return Optional.of(false);
   if (stack.getItem() instanceof ElectricToolItem electric){
-   if (stack.getItem().getClass()!=ElectricToolItem.class || !BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE))return Optional.empty();
+   if (!electric.hasNativeHarvestRules())return Optional.empty();
    boolean tool=electric.toolName().equals("Mining Drill")&&(p.tool().equals("PICKAXE")||p.tool().equals("SHOVEL"));
    return Optional.of(tool&&electric.isPoweredUsable(stack)
-       &&electric.headMaterial(stack).getToolQuality()+electric.definition().quality()>=p.harvest());
+       &&electric.harvestQuality(stack)>=p.harvest());
   }
   if (stack.getItem() instanceof GTToolItem){
    if (stack.getItem().getClass()!=GTToolItem.class && stack.getItem().getClass()!=gregtech.content.item.PocketToolItem.class)return Optional.empty();
@@ -64,7 +63,7 @@ public final class OreHostHarvest {
    return Optional.of(tool&&GTToolHelper.isUsable(stack)&&GTToolHelper.getHarvestLevel(stack)>=p.harvest());
   }
   if (vanilla(stack))return Optional.of(category(p.tool(),stack.getItem())
-      &&tier((Tiers)((TieredItem)stack.getItem()).getTier())>=p.harvest());
+      &&GTToolHelper.vanillaHarvestLevel(((TieredItem)stack.getItem()).getTier())>=p.harvest());
   return Optional.empty();
  }
  public static Optional<Float> vanillaSpeed(ItemStack stack,BlockState state){

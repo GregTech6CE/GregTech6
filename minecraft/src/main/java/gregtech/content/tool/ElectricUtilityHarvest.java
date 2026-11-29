@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Original MiningDrill, BuzzSaw and Trimmer target/quality rules. */
+/** Original MiningDrill, BuzzSaw and Trimmer targets and trimmer drop conversion. */
 public final class ElectricUtilityHarvest {
     private ElectricUtilityHarvest() {}
 
@@ -49,30 +49,17 @@ public final class ElectricUtilityHarvest {
         };
     }
 
-    public static boolean canHarvest(ElectricToolItem tool, ItemStack stack, BlockState state) {
-        return tool.isPoweredUsable(stack)
-                && target(tool, state)
-                && tool.headMaterial(stack).getToolQuality() + tool.definition().quality()
-                        >= ElectricWrenchHarvest.requiredQuality(state);
-    }
-
-    public static float speed(ElectricToolItem tool, ItemStack stack) {
-        return Math.max(
-                Float.MIN_NORMAL,
-                tool.definition().speed() * tool.headMaterial(stack).getToolSpeed());
-    }
-
     public static boolean trim(
             ElectricToolItem tool,
             ItemStack stack,
             net.minecraft.core.BlockPos pos,
             net.minecraft.world.entity.player.Player player) {
         if (!tool.toolName().equals("Trimmer")
-                || !canHarvest(tool, stack, player.level().getBlockState(pos))
                 || player.getAbilities().instabuild
                 || !(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return false;
         var state = level.getBlockState(pos);
-        if (state.hasBlockEntity()
+        if (!stack.isCorrectToolForDrops(state)
+                || state.hasBlockEntity()
                 || state.getDestroySpeed(level, pos) < 0
                 || !player.mayBuild()
                 || !level.mayInteract(player, pos)) return false;

@@ -23,7 +23,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -277,34 +276,6 @@ public class QueueHopperBlock extends GTDirectionalBlock
             return;
         }
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
-    }
-
-    @Override
-    public boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player) {
-        if (player.getMainHandItem().getItem() instanceof gregtech.content.item.ElectricToolItem electric)
-            return gregtech.content.tool.ElectricWrenchHarvest.canHarvest(electric, player.getMainHandItem(), state);
-        ItemStack tool = player.getMainHandItem();
-        if (GTToolHelper.isMachineWrench(tool)) return true;
-        if (tool.getItem() instanceof PickaxeItem) return true;
-        return super.canHarvestBlock(state, level, pos, player);
-    }
-
-    @Override
-    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        if (player.getMainHandItem().getItem() instanceof gregtech.content.item.ElectricToolItem)
-            return super.getDestroyProgress(state, player, level, pos);
-        ItemStack tool = player.getMainHandItem();
-        if (GTToolHelper.isMachineWrench(tool)) {
-            float hardness = state.getDestroySpeed(level, pos);
-            if (hardness < 0) return 0;
-            return GTToolHelper.getMachineHarvestSpeed(tool) / hardness / 30.0F;
-        }
-        if (tool.getItem() instanceof PickaxeItem) {
-            float hardness = state.getDestroySpeed(level, pos);
-            if (hardness < 0) return 0;
-            return tool.getDestroySpeed(state) / hardness / 30.0F;
-        }
-        return super.getDestroyProgress(state, player, level, pos);
     }
 
     @Override

@@ -44,20 +44,14 @@ public final class ElectricChainsawHarvest {
                 || b instanceof GrowingPlantBlock || b instanceof LeavesBlock
                 || b instanceof IceBlock || b==Blocks.PACKED_ICE || b==Blocks.MELON || b instanceof PumpkinBlock;
     }
-    public static boolean canHarvest(ElectricToolItem tool, ItemStack stack, BlockState state) {
-        return tool.toolName().equals("Chainsaw") && tool.isPoweredUsable(stack) && target(state)
-                && (long)tool.headMaterial(stack).getToolQuality()+tool.definition().quality() >= ElectricWrenchHarvest.requiredQuality(state);
-    }
-    public static float speed(ElectricToolItem tool, ItemStack stack) {
-        return Math.max(Float.MIN_NORMAL,tool.definition().speed()*tool.headMaterial(stack).getToolSpeed());
-    }
     /** Called by ServerPlayerGameMode after Forge's cancellable break event. */
     public static boolean convertDrops(ElectricToolItem tool, ItemStack stack, BlockPos pos, Player player) {
-        if (!(player instanceof ServerPlayer server) || player.getAbilities().instabuild || !player.mayBuild()
+        if (!tool.toolName().equals("Chainsaw") || !(player instanceof ServerPlayer server)
+                || player.getAbilities().instabuild || !player.mayBuild()
                 || !player.level().mayInteract(player,pos)
                 || player.blockActionRestricted(player.level(),pos,server.gameMode.getGameModeForPlayer())) return false;
         var level=server.serverLevel();var state=level.getBlockState(pos);var block=state.getBlock();
-        if (!canHarvest(tool,stack,state) || state.getDestroySpeed(level,pos)<0 || state.hasBlockEntity()) return false;
+        if (!stack.isCorrectToolForDrops(state) || state.getDestroySpeed(level,pos)<0 || state.hasBlockEntity()) return false;
         java.util.List<ItemStack> drops;
 //? if >=1.21.1 {
         /*if ((state.is(BlockTags.LEAVES)||block instanceof LeavesBlock) && block instanceof IShearable shearable

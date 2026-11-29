@@ -6,11 +6,19 @@ import gregtech.api.material.GTMaterial;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.api.material.MaterialProperty;
 import gregtech.engine.stack.StackData;
+import gregtech.content.block.MaterialBlockLike;
+import gregtech.content.block.machine.CrucibleFaucetBlock;
+import gregtech.content.block.machine.MoldBlock;
+import gregtech.content.block.misc.BarsBlock;
 import gregtech.content.block.tool.DustFunnelBlock;
+import gregtech.content.data.BlockHarvestPolicy;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.behavior.ToolPlantHarvest;
 import gregtech.content.tool.ManualToolHarvest;
+import gregtech.content.transport.pipe.MaterialPipeBlock;
+import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.platform.Mc;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -19,7 +27,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.InfestedBlock;
@@ -322,7 +334,8 @@ public final class GTToolHelper {
                 && !ManualToolHarvest.isAdditionalTarget(type, state)) {
             return false;
         }
-        if (!state.requiresCorrectToolForDrops() && !isMachineWrench(stack)) {
+        if (!state.requiresCorrectToolForDrops() && !isMachineHarvestTarget(state)
+                && !(state.getBlock() instanceof MaterialPipeBlock) && !isMachineWrench(stack)) {
             return true;
         }
         return getHarvestLevel(stack) >= requiredHarvestLevel(state);
@@ -365,6 +378,48 @@ public final class GTToolHelper {
 
     public static boolean isMachineHarvestTarget(BlockState state) {
         return state.getBlock() instanceof gregtech.engine.machine.GTMachineBlock;
+    }
+
+    /** Dismantling-sensitive GT blocks share the same check at progress, harvest and break completion. */
+    public static boolean requiresDismantlingTool(BlockState state, ItemStack stack) {
+        var block = state.getBlock();
+        var id = Mc.blockId(block);
+        if (id == null || !id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)) return false;
+        boolean handHarvestable = BlockHarvestPolicy.handHarvestable(block);
+        if (isMachineHarvestTarget(state) || block instanceof MaterialPipeBlock) {
+            return !handHarvestable || stack.getItem() instanceof GTToolItem
+                    || stack.getItem() instanceof TieredItem || stack.getItem() instanceof PoweredToolItem
+                    || stack.getItem() instanceof ShearsItem;
+        }
+        var tool = BlockHarvestPolicy.tool(state);
+        return !handHarvestable
+                && (tool == BlockHarvestPolicy.Tool.WRENCH || tool == BlockHarvestPolicy.Tool.CUTTER
+                || isWrenchAlsoEffective(state));
+    }
+
+    public static boolean canDismantleWith(ItemStack stack, BlockState state) {
+        if (isMachineWrench(stack) && isMachineHarvestTarget(state)) return isMachineHarvestTool(stack, state);
+        if (stack.getItem() instanceof ShearsItem && state.getBlock() instanceof MaterialPipeBlock
+                && BlockHarvestPolicy.tool(state) == BlockHarvestPolicy.Tool.SHEARS) {
+            return requiredHarvestLevel(state) <= vanillaHarvestLevel(Tiers.IRON);
+        }
+        if (!stack.isCorrectToolForDrops(state)) return false;
+        if (stack.getItem() instanceof TieredItem tiered && !(tiered instanceof PoweredToolItem)) {
+            int level = vanillaHarvestLevel(tiered.getTier());
+            return level < 0 || level >= requiredHarvestLevel(state);
+        }
+        return true;
+    }
+
+    /** GT6's redstone tool blocks and metal casings also accept wrenches. */
+    public static boolean isWrenchAlsoEffective(BlockState state) {
+        var block = state.getBlock();
+        if (block instanceof BarsBlock || block instanceof DustFunnelBlock
+                || block instanceof MoldBlock || block instanceof CrucibleFaucetBlock) return true;
+        if (!(block instanceof MaterialBlockLike materialBlock)) return false;
+        var prefix = materialBlock.prefix();
+        return prefix == BlockMaterialPrefix.casingMachine || prefix == BlockMaterialPrefix.casingMachineDouble
+                || prefix == BlockMaterialPrefix.casingMachineQuadruple || prefix == BlockMaterialPrefix.casingMachineDense;
     }
 
     public static boolean isMachineHarvestTool(ItemStack stack, BlockState state) {
@@ -441,10 +496,7 @@ public final class GTToolHelper {
         if (stack.getItem() instanceof PoweredToolItem electric)
             return electric.canHarvest(stack, state);
 
-        if (isMachineWrench(stack)
-                && (wrenchMinableVanilla(state)
-                || state.getBlock() instanceof gregtech.content.block.misc.BarsBlock
-                || state.getBlock() instanceof gregtech.content.block.tool.DustFunnelBlock)) {
+        if (isMachineWrench(stack) && (wrenchMinableVanilla(state) || isWrenchAlsoEffective(state))) {
             return wrenchReachesQuality(stack, requiredHarvestLevel(state));
         }
 
@@ -454,7 +506,7 @@ public final class GTToolHelper {
                 && (state.is(Blocks.REDSTONE_LAMP) || state.getBlock() instanceof DustFunnelBlock)) {
             return true;
         }
-        var tool=gregtech.content.data.BlockHarvestPolicy.tool(state.getBlock());
+        var tool = BlockHarvestPolicy.tool(state);
 
         var id=Mc.blockId(state.getBlock());
 
@@ -463,8 +515,11 @@ public final class GTToolHelper {
             case SWORD -> matchesTool(stack, GTToolType.SWORD);
             case WRENCH -> wrenchReachesQuality(stack, requiredHarvestLevel(state));
             case CROWBAR -> matchesTool(stack, GTToolType.CROWBAR);
-            case CUTTER -> isWireCutter(stack);
-            case SHEARS -> matchesTool(stack,GTToolType.SCISSORS) || matchesTool(stack,GTToolType.BRANCH_CUTTER);
+            case CUTTER -> isWireCutter(stack) && getHarvestLevel(stack) >= requiredHarvestLevel(state);
+            case AXE -> state.getBlock() instanceof MaterialPipeBlock && matchesTool(stack, GTToolType.SAW)
+                    && getHarvestLevel(stack) >= requiredHarvestLevel(state);
+            case SHEARS -> (matchesTool(stack, GTToolType.SCISSORS) || matchesTool(stack, GTToolType.BRANCH_CUTTER))
+                    && getHarvestLevel(stack) >= requiredHarvestLevel(state);
             default -> false;
         };
     }
@@ -486,10 +541,21 @@ public final class GTToolHelper {
         if (ore.isPresent())return ore.get().harvest();
         if (state.getBlock() instanceof gregtech.content.block.misc.SpikeBlock)
             return gregtech.content.data.SpikeHarvestPolicy.level(state);
-        int materialLevel=gregtech.content.data.BlockHarvestPolicy.level(state.getBlock());
+        int materialLevel = BlockHarvestPolicy.level(state.getBlock());
         int vanillaLevel = state.is(BlockTags.NEEDS_DIAMOND_TOOL) ? 3
                 : state.is(BlockTags.NEEDS_IRON_TOOL) ? 2 : state.is(BlockTags.NEEDS_STONE_TOOL) ? 1 : 0;
         return Math.max(materialLevel, vanillaLevel);
+    }
+
+    public static int vanillaHarvestLevel(Tier tier) {
+        if (!(tier instanceof Tiers vanilla)) return -1;
+        return switch (vanilla) {
+            case WOOD, GOLD -> 0;
+            case STONE -> 1;
+            case IRON -> 2;
+            case DIAMOND -> 3;
+            case NETHERITE -> 4;
+        };
     }
 
     private static boolean isCreative(LivingEntity user) {
