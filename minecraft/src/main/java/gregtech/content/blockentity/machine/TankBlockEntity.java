@@ -183,14 +183,21 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
     private void autoOutputFluid(FluidStack fluid) {
         // GT6 TileEntityBase08Barrel: gases fill both vertical neighbours, other lighter-than-air
         // fluids rise, and everything else falls.
-        Direction[] outputs = FluidHazards.isGas(fluid.getFluid())
+        boolean gas = FluidHazards.isGas(fluid.getFluid());
+        Direction normalDirection = normalOutputDirection(fluid.getFluid());
+        Direction[] outputs = gas
                 ? new Direction[]{Direction.UP, Direction.DOWN}
-                : new Direction[]{FluidHazards.isLighterThanAir(fluid.getFluid()) ? Direction.UP : Direction.DOWN};
+                : new Direction[]{normalDirection};
         for (Direction side : outputs) {
             if (tank.isEmpty()) break;
             BlockPos targetPos = worldPosition.relative(side);
             BlockEntity be = level.getBlockEntity(targetPos);
             if (be == null) continue;
+
+            // Two auto-output barrels on the same vertical edge would otherwise return gas
+            // to each other. Let density choose their direction, even when one is empty.
+            if (gas && side != normalDirection && be instanceof TankBlockEntity targetBarrel
+                    && targetBarrel.autoOutput) continue;
 
             // If target is a pipe, only output if its facing toward us is connected
             if (be instanceof FluidPipeBlockEntity) {
@@ -324,15 +331,16 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
 
     // === Capability ===
 
-    /** Face mask the barrel pushes into; those faces stay open as outputs, not inputs. */
+    private static Direction normalOutputDirection(Fluid fluid) {
+        return FluidHazards.isLighterThanAir(fluid) ? Direction.UP : Direction.DOWN;
+    }
+
+    /** One-way fluid output keeps the matching face closed to external capability access. */
     private int blockedFluidMask() {
         if (!autoOutput || tank.isEmpty()) return 0;
         Fluid fluid = tank.getFluid().getFluid();
-        if (FluidHazards.isGas(fluid)) {
-            return (1 << Direction.UP.ordinal()) | (1 << Direction.DOWN.ordinal());
-        }
-        Direction side = FluidHazards.isLighterThanAir(fluid) ? Direction.UP : Direction.DOWN;
-        return 1 << side.ordinal();
+        // Gas uses both vertical faces. Keep them available for a neighbour's push.
+        return FluidHazards.isGas(fluid) ? 0 : 1 << normalOutputDirection(fluid).ordinal();
     }
 
 //? if >=1.21.1 {
@@ -342,8 +350,6 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            // When auto-output is enabled and the tank has fluid, block input on the output faces
-            // to prevent backflow: liquid outputs DOWN, gas outputs UP and DOWN
             if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return LazyOptional.empty();
             return side==null?handler.cast():componentFaceCaps.computeIfAbsent(side,face->LazyOptional.of(()->gregtech.content.cover.ComponentCoverAccess.fluids(this,face,this))).cast();
         }
