@@ -5,6 +5,7 @@ import gregtech.engine.material.MaterialPresentation;
 
 import gregtech.engine.energy.item.IItemEnergy;
 import gregtech.engine.stack.StackData;
+import gregtech.engine.tool.GTToolHelper;
 import gregtech.content.data.GregTechTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -56,6 +57,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     public int energyTier() { return tier; }
 
     @Override public float getDestroySpeed(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+        if (GTToolHelper.isInstantHarvestTarget(state)) return GTToolHelper.INSTANT_HARVEST_SPEED;
         if (gregtech.content.tool.ElectricWrenchHarvest.target(state) && toolName.equals("Wrench"))
             return gregtech.content.tool.ElectricWrenchHarvest.canHarvest(this,stack,state)
                     ? gregtech.content.tool.ElectricWrenchHarvest.speed(this,stack) : 0;
@@ -67,14 +69,16 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
     @Override public boolean isCorrectToolForDrops(ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
-        return gregtech.content.tool.ElectricWrenchHarvest.canHarvest(this,stack,state)
+        return GTToolHelper.isInstantHarvestTarget(state)
+                || gregtech.content.tool.ElectricWrenchHarvest.canHarvest(this,stack,state)
                 || gregtech.content.tool.ElectricChainsawHarvest.canHarvest(this,stack,state)
                 || gregtech.content.tool.ElectricUtilityHarvest.canHarvest(this,stack,state);
     }
 
     @Override public boolean mineBlock(ItemStack stack, Level level, net.minecraft.world.level.block.state.BlockState state,
                                        BlockPos pos, net.minecraft.world.entity.LivingEntity user) {
-        if (!level.isClientSide && (toolName.equals("Wrench") || toolName.equals("Chainsaw") || toolName.equals("Mining Drill") || toolName.equals("BuzzSaw") || toolName.equals("Trimmer")) && isPoweredUsable(stack)) {
+        if (!level.isClientSide && !GTToolHelper.isInstantHarvestTarget(state)
+                && (toolName.equals("Wrench") || toolName.equals("Chainsaw") || toolName.equals("Mining Drill") || toolName.equals("BuzzSaw") || toolName.equals("Trimmer")) && isPoweredUsable(stack)) {
             float hardness=state.getDestroySpeed(level,pos);
             if (hardness>0) consumeInteractionEnergy(stack,(long)Math.ceil(definition().blockCost()*hardness),user);
         }

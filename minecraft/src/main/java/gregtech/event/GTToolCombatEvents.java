@@ -3,6 +3,7 @@ package gregtech.event;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -26,7 +28,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 /**
  * GT6 wrench combat rules that lived in {@code GT_Tool_Wrench}:
- * doubled damage against golems, doubled hurt cooldown and the higher swing exhaustion.
+ * doubled damage against golems and doubled hurt cooldown.
  */
 @EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class GTToolCombatEvents {
@@ -59,13 +61,18 @@ public final class GTToolCombatEvents {
 
     @SubscribeEvent
     public static void wrenchHit(LivingIncomingDamageEvent event) {
-        GTToolType type = wrenchType(event.getSource());
-        if (type == null) return;
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide || event.getAmount() <= 0.0F) return;
-        if (isGolem(target)) event.setAmount(event.getAmount() * 2.0F);
-        event.setInvulnerabilityTicks(20 * type.hurtResistanceMultiplier());
-        ((Player) event.getSource().getEntity()).causeFoodExhaustion(type.attackExhaustion());
+        if (event.getAmount() > 0.0F && isGolem(target) && wrenchType(event.getSource()) != null) {
+            event.setAmount(event.getAmount() * 2.0F);
+        }
+    }
+
+    @SubscribeEvent
+    public static void wrenchCooldown(LivingDamageEvent.Pre event) {
+        GTToolType type = wrenchType(event.getSource());
+        if (type != null && event.getNewDamage() > 0.0F) {
+            extendCooldown(event.getEntity(), type);
+        }
     }
 *///?} else {
     @SubscribeEvent
@@ -75,20 +82,24 @@ public final class GTToolCombatEvents {
         LivingEntity target = event.getEntity();
         if (target.level().isClientSide || event.getAmount() <= 0.0F) return;
         if (isGolem(target)) event.setAmount(event.getAmount() * 2.0F);
-        int base = Math.max(20, target.invulnerableTime);
-        target.invulnerableTime = Math.max(1, base * type.hurtResistanceMultiplier());
-        ((Player) event.getSource().getEntity()).causeFoodExhaustion(type.attackExhaustion());
+        extendCooldown(target, type);
     }
 //?}
 
     private static GTToolType wrenchType(DamageSource source) {
         Entity attacker = source.getEntity();
-        if (!(attacker instanceof Player player) || source.getDirectEntity() != attacker) {
+        if (!source.is(DamageTypes.PLAYER_ATTACK)
+                || !(attacker instanceof Player player)
+                || source.getDirectEntity() != attacker) {
             return null;
         }
         ItemStack held = player.getMainHandItem();
-        return GTToolHelper.isTool(held) && GTToolHelper.isMachineWrench(held)
+        return GTToolHelper.isUsable(held) && GTToolHelper.isMachineWrench(held)
                 ? GTToolHelper.getType(held) : null;
+    }
+
+    private static void extendCooldown(LivingEntity target, GTToolType type) {
+        target.invulnerableTime = Math.max(1, target.invulnerableTime * type.hurtResistanceMultiplier());
     }
 
     /** GT6 {@code GT_Tool_Wrench.getNormalDamageAgainstEntity}. */

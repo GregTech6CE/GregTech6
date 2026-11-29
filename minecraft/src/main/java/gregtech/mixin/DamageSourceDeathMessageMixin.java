@@ -3,6 +3,7 @@ package gregtech.mixin;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +19,10 @@ public abstract class DamageSourceDeathMessageMixin {
     private void gt6ce$toolDeathMessage(LivingEntity victim, CallbackInfoReturnable<Component> cir) {
         DamageSource source = (DamageSource) (Object) this;
         Entity killer = source.getEntity();
-        if (!(killer instanceof Player player) || source.getDirectEntity() != killer) {
+        if (!source.is(DamageTypes.PLAYER_ATTACK)
+                || !(killer instanceof Player player)
+                || source.getDirectEntity() != killer
+                || !GTToolHelper.isUsable(player.getMainHandItem())) {
             return;
         }
         Component message = GTToolHelper.toolDeathMessage(player.getMainHandItem(), victim, player);

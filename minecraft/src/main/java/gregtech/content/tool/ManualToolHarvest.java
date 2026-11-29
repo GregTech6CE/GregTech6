@@ -1,0 +1,156 @@
+package gregtech.content.tool;
+
+import gregtech.content.block.MaterialBlockLike;
+import gregtech.content.block.misc.BarsBlock;
+import gregtech.content.block.misc.BumbleHiveBlock;
+import gregtech.content.block.plant.GTPlantSign;
+import gregtech.content.block.stone.GTStoneBlock;
+import gregtech.engine.tool.GTToolType;
+import gregtech.platform.Mc;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CactusBlock;
+import net.minecraft.world.level.block.CakeBlock;
+import net.minecraft.world.level.block.CarvedPumpkinBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.GrowingPlantBlock;
+import net.minecraft.world.level.block.InfestedBlock;
+import net.minecraft.world.level.block.PumpkinBlock;
+import net.minecraft.world.level.block.StainedGlassBlock;
+import net.minecraft.world.level.block.StainedGlassPaneBlock;
+import net.minecraft.world.level.block.SugarCaneBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Original tool-specific harvest targets beyond the native mineable tags. */
+public final class ManualToolHarvest {
+    private static final TagKey<Block> SWORD = BlockTags.create(Mc.gregtechId("mineable/sword"));
+    private static final TagKey<Block> SAW = BlockTags.create(Mc.gregtechId("mineable/saw"));
+    private static final TagKey<Block> CROWBAR = BlockTags.create(Mc.gregtechId("mineable/crowbar"));
+    private static final TagKey<Block> SHEARS = BlockTags.create(Mc.gregtechId("mineable/shears"));
+
+    private ManualToolHarvest() {}
+
+    public static boolean isAdditionalTarget(GTToolType type, BlockState state) {
+        Block block = state.getBlock();
+        return switch (type) {
+            case SWORD, KNIFE -> isSwordTarget(state) || state.is(Blocks.WATER);
+            case SENSE ->
+                !state.is(Blocks.LILY_PAD)
+                        && (isFoliage(state) || isPlant(state) || state.is(Blocks.NETHER_WART_BLOCK));
+            case HOE -> isGourd(state);
+            case AXE, DOUBLE_AXE -> isVegetation(state) || isCoral(state);
+            case SAW ->
+                state.is(SAW) || isVegetation(state) || isCoral(state) || isBars(state) || state.is(BlockTags.ICE);
+            case FILE -> isBars(state);
+            case CROWBAR -> isRailOrCircuit(state) || state.is(CROWBAR) || isUnboxable(block);
+            case UNIVERSAL_SPADE ->
+                isRailOrCircuit(state)
+                        || state.is(CROWBAR)
+                        || isUnboxable(block)
+                        || state.is(BlockTags.MINEABLE_WITH_AXE)
+                        || state.is(SAW)
+                        || isSwordTarget(state)
+                        || state.is(BlockTags.FIRE);
+            case SCREWDRIVER -> isRailOrCircuit(state);
+            case SCISSORS ->
+                state.is(SHEARS) || state.is(BlockTags.WOOL) || state.is(Blocks.COBWEB) || state.is(Blocks.VINE);
+            case BRANCH_CUTTER -> isFoliage(state);
+            case PLOW -> state.is(BlockTags.SNOW) || state.is(BlockTags.FIRE);
+            case SHOVEL, SPADE -> state.is(BlockTags.FIRE);
+            case CHISEL ->
+                state.is(Blocks.STONE)
+                        || state.is(Blocks.STONE_BRICKS)
+                        || state.is(Blocks.MOSSY_STONE_BRICKS)
+                        || state.is(Blocks.CRACKED_STONE_BRICKS)
+                        || state.is(Blocks.CHISELED_STONE_BRICKS)
+                        || block instanceof InfestedBlock
+                        || block instanceof GTStoneBlock;
+            case PICKAXE, GEM_PICK, CONSTRUCTION_PICK -> isGlassOrIce(state) || block instanceof FlowerPotBlock;
+            case HARD_HAMMER, CLUB -> isGlassOrIce(state) || state.is(Blocks.SPAWNER);
+            case SCOOP -> block instanceof BumbleHiveBlock;
+            case PLUNGER, PINCERS -> state.is(Blocks.DRAGON_EGG);
+            default -> false;
+        };
+    }
+
+    private static boolean isSwordTarget(BlockState state) {
+        return state.is(SWORD)
+                || isVegetation(state)
+                || state.is(BlockTags.WOOL)
+                || state.is(BlockTags.WOOL_CARPETS)
+                || state.is(Blocks.COBWEB)
+                || state.getBlock() instanceof CakeBlock
+                || state.is(Blocks.TNT)
+                || state.is(Blocks.SPONGE)
+                || state.is(Blocks.WET_SPONGE);
+    }
+
+    private static boolean isVegetation(BlockState state) {
+        return isFoliage(state) || isPlant(state) || state.getBlock() instanceof CactusBlock || isGourd(state);
+    }
+
+    private static boolean isGourd(BlockState state) {
+        return state.getBlock() instanceof PumpkinBlock
+                || state.getBlock() instanceof CarvedPumpkinBlock
+                || state.is(Blocks.MELON);
+    }
+
+    private static boolean isPlant(BlockState state) {
+        return GTPlantSign.isPlant(state)
+                || state.getBlock() instanceof GrowingPlantBlock
+                || state.getBlock() instanceof SugarCaneBlock;
+    }
+
+    private static boolean isFoliage(BlockState state) {
+        return state.is(BlockTags.LEAVES) || state.is(Blocks.VINE);
+    }
+
+    private static boolean isCoral(BlockState state) {
+        return state.is(BlockTags.CORALS) || state.is(BlockTags.CORAL_BLOCKS);
+    }
+
+    private static boolean isBars(BlockState state) {
+        return state.is(Blocks.IRON_BARS) || state.getBlock() instanceof BarsBlock;
+    }
+
+    private static boolean isGlassOrIce(BlockState state) {
+        Block block = state.getBlock();
+        return state.is(BlockTags.ICE)
+                || state.is(Blocks.GLASS)
+                || state.is(Blocks.GLASS_PANE)
+                || state.is(Blocks.TINTED_GLASS)
+                || block instanceof StainedGlassBlock
+                || block instanceof StainedGlassPaneBlock;
+    }
+
+    private static boolean isRailOrCircuit(BlockState state) {
+        return state.is(BlockTags.RAILS)
+                || state.getBlock() instanceof FlowerPotBlock
+                || state.is(Blocks.LADDER)
+                || state.is(Blocks.LEVER)
+                || state.is(Blocks.STONE_BUTTON)
+                || state.is(Blocks.TRIPWIRE)
+                || state.is(Blocks.TRIPWIRE_HOOK);
+    }
+
+    /**
+     * GT6's crowbar and universal spade share these Unboxinator targets. Material crates
+     * open by interaction in CE.
+     */
+    public static boolean isUnboxable(Block block) {
+        if (block == Blocks.IRON_BLOCK
+                || block == Blocks.GOLD_BLOCK
+                || block == Blocks.LAPIS_BLOCK
+                || block == Blocks.DIAMOND_BLOCK
+                || block == Blocks.EMERALD_BLOCK
+                || block == Blocks.REDSTONE_BLOCK
+                || block == Blocks.COAL_BLOCK) return true;
+        if (!(block instanceof MaterialBlockLike materialBlock)) return false;
+        return switch (materialBlock.prefix().getName()) {
+            case "blockRaw", "blockGem", "blockDust", "blockIngot", "blockPlate", "blockPlateGem" -> true;
+            default -> false;
+        };
+    }
+}

@@ -224,9 +224,6 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
         if (GTToolHelper.isMachineHarvestTool(stack, state)) {
             return GTToolHelper.getMachineHarvestSpeed(stack);
         }
-        if (!GTToolHelper.isUsable(stack)) {
-            return 0.0F;
-        }
         return GTToolHelper.getMiningSpeed(stack, state);
     }
 
@@ -255,6 +252,10 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
                 && gregtech.content.item.behavior.BehaviorFlintAndTinder.igniteCreeper(
                         target, stack, player)) {
             return true;
+        }
+        if (attacker instanceof Player player && GTToolHelper.isUsable(stack) && GTToolHelper.isMachineWrench(stack)) {
+            // Player.attack already charges 0.1 exhaustion for a successful hit.
+            player.causeFoodExhaustion(toolType.attackExhaustion() - 0.1F);
         }
         GTToolHelper.damageForEntityAttack(stack, attacker);
         return true;

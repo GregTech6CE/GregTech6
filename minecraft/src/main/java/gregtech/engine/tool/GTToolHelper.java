@@ -9,6 +9,8 @@ import gregtech.engine.stack.StackData;
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.item.behavior.ToolPlantHarvest;
+import gregtech.content.tool.ManualToolHarvest;
 import gregtech.platform.Mc;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -18,7 +20,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.InfestedBlock;
+import net.minecraft.world.level.block.RedstoneTorchBlock;
+import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
@@ -27,6 +33,7 @@ import javax.annotation.Nullable;
 public final class GTToolHelper {
     public static final String ROOT = "GT.ToolStats";
     public static final String SOURCE_TOOL_STATS_VERSION = "gt6ce:source_tool_stats_version";
+    public static final float INSTANT_HARVEST_SPEED = 10.0F;
     private static final String KEY_HEAD = "head";
     private static final String KEY_HANDLE = "handle";
 
@@ -276,6 +283,9 @@ public final class GTToolHelper {
     }
 
     public static float getMiningSpeed(ItemStack stack, BlockState state) {
+        if (stack.getItem() instanceof GTToolItem && isInstantHarvestTarget(state)) {
+            return INSTANT_HARVEST_SPEED;
+        }
         if (!canEffectiveHarvest(stack, state)) {
             return 0.0F;
         }
@@ -287,13 +297,29 @@ public final class GTToolHelper {
     public static boolean canEffectiveHarvest(ItemStack stack, BlockState state) {
         var oreDecision=gregtech.content.data.OreHostHarvest.effectiveDecision(stack,state);
         if (oreDecision.isPresent())return oreDecision.get();
+        if (stack.getItem() instanceof GTToolItem && isInstantHarvestTarget(state)) return true;
         if (!isUsable(stack)) {
             return false;
         }
         if (isMachineWrench(stack) && isMachineHarvestTarget(state)) return isMachineHarvestTool(stack, state);
         if (isSpecialHarvestTool(stack, state)) return true;
+        return canHarvestManually(stack, state);
+    }
+
+    public static boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+        var oreDecision=gregtech.content.data.OreHostHarvest.decision(stack,state);
+        if (oreDecision.isPresent())return oreDecision.get();
+        if (stack.getItem() instanceof GTToolItem && isInstantHarvestTarget(state)) return true;
+        if (isMachineWrench(stack) && isMachineHarvestTarget(state)) return isMachineHarvestTool(stack, state);
+        if (isSpecialHarvestTool(stack, state)) return true;
+        return isUsable(stack) && canHarvestManually(stack, state);
+    }
+
+    private static boolean canHarvestManually(ItemStack stack, BlockState state) {
         GTToolType type = getType(stack);
-        if (!type.isMiningTool() || !type.canHarvest(state)) {
+        if (!type.canHarvest(state)
+                && !ToolPlantHarvest.canHarvest(type, state)
+                && !ManualToolHarvest.isAdditionalTarget(type, state)) {
             return false;
         }
         if (!state.requiresCorrectToolForDrops() && !isMachineWrench(stack)) {
@@ -302,22 +328,15 @@ public final class GTToolHelper {
         return getHarvestLevel(stack) >= requiredHarvestLevel(state);
     }
 
-    public static boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
-        var oreDecision=gregtech.content.data.OreHostHarvest.decision(stack,state);
-        if (oreDecision.isPresent())return oreDecision.get();
-        if (isMachineWrench(stack) && isMachineHarvestTarget(state)) return isMachineHarvestTool(stack, state);
-        if (isSpecialHarvestTool(stack, state)) return true;
-        if (!isUsable(stack)) {
-            return false;
-        }
-        GTToolType type = getType(stack);
-        if (type.harvestTag() == null || !state.is(type.harvestTag())) {
-            return false;
-        }
-        if (!state.requiresCorrectToolForDrops() && !isMachineWrench(stack)) {
-            return true;
-        }
-        return getHarvestLevel(stack) >= requiredHarvestLevel(state);
+    /** Modern equivalents of the vanilla entries in GT6's ST.instaharvest rule. */
+    public static boolean isInstantHarvestTarget(BlockState state) {
+        return state.getBlock() instanceof TorchBlock
+                || state.getBlock() instanceof RedstoneTorchBlock
+                || state.getBlock() instanceof InfestedBlock
+                || state.getBlock() instanceof AbstractSkullBlock
+                || state.is(Blocks.REDSTONE_WIRE)
+                || state.is(Blocks.REPEATER)
+                || state.is(Blocks.COMPARATOR);
     }
 
     public static boolean isMachineWrench(ItemStack stack) {
@@ -478,7 +497,7 @@ public final class GTToolHelper {
     }
 
     public static void damageForBlockBreak(ItemStack stack, BlockState state, @Nullable LivingEntity user) {
-        if (!isTool(stack) || user != null && isCreative(user)) {
+        if (!isTool(stack) || user != null && isCreative(user) || isInstantHarvestTarget(state)) {
             return;
         }
         float hardness = state.getDestroySpeed(null, null);
