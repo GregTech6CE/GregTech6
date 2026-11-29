@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -132,13 +133,18 @@ public class DustFunnelBlock extends GTBlock implements EntityBlock {
     // GT6 writeItemNBT2 keeps the selected size in the dropped item so a layout can be rebuilt.
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        return List.of(withMode(asItem(), state.getValue(MODE)));
+        return List.of(packed(state, builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
     }
 
     @Override
     protected ItemStack onGetCloneItemStack(
             BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
-        return withMode(asItem(), state.getValue(MODE));
+        return packed(state, level.getBlockEntity(pos));
+    }
+
+    private ItemStack packed(BlockState state, @Nullable BlockEntity entity) {
+        int mode = entity instanceof DustFunnelBlockEntity funnel ? funnel.mode() : state.getValue(MODE);
+        return withMode(asItem(), mode);
     }
 
     public static int itemMode(ItemStack stack) {

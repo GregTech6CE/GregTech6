@@ -4,6 +4,7 @@ import gregtech.api.material.*;
 
 import gregtech.engine.machine.crucible.CrucibleItemInput;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
+import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.data.MaterialPrefix;
@@ -11,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -99,9 +101,11 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
     }
 
     public int mode() {
-        BlockState state = getBlockState();
-        return state.hasProperty(gregtech.content.block.tool.DustFunnelBlock.MODE)
-                ? state.getValue(gregtech.content.block.tool.DustFunnelBlock.MODE) : 0;
+        return pendingModeSync >= 0 ? pendingModeSync : stateMode();
+    }
+
+    private int stateMode() {
+        return getBlockState().getOptionalValue(DustFunnelBlock.MODE).orElse(0);
     }
     public long retainedAmount() { return amount; }
     public boolean needsMoreDust() { return amount > 0 && amount < outputAmount(); }
@@ -109,12 +113,19 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
     public gregtech.api.material.GTMaterial retainedMaterial() { return material; }
 
     public void cycleMode(boolean reverse) {
-        BlockState state = getBlockState();
-        if (level == null || !state.hasProperty(gregtech.content.block.tool.DustFunnelBlock.MODE)) return;
         int next = Math.floorMod(mode() + (reverse ? -1 : 1), 5);
-        level.setBlock(worldPosition, state.setValue(gregtech.content.block.tool.DustFunnelBlock.MODE, next), Block.UPDATE_ALL);
+        if (!setMode(next)) return;
         inventoryChanged = true;
         setChanged();
+    }
+
+    private boolean setMode(int mode) {
+        BlockState state = getBlockState();
+        if (level == null || !state.hasProperty(DustFunnelBlock.MODE)) return false;
+        BlockState updated = state.setValue(DustFunnelBlock.MODE, mode);
+        if (updated != state && !level.setBlock(worldPosition, updated, Block.UPDATE_ALL)) return false;
+        pendingModeSync = -1;
+        return true;
     }
     private long outputAmount() { return mode() == 0 ? 9 * gregtech.api.material.GTValues.U
             : outputPrefix().getMaterialWeight(); }
@@ -137,14 +148,7 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DustFunnelBlockEntity funnel) {
-        if (funnel.pendingModeSync >= 0) {
-            int storedMode = funnel.pendingModeSync;
-            funnel.pendingModeSync = -1;
-            if (state.hasProperty(gregtech.content.block.tool.DustFunnelBlock.MODE)
-                    && state.getValue(gregtech.content.block.tool.DustFunnelBlock.MODE) != storedMode) {
-                level.setBlock(pos, state.setValue(gregtech.content.block.tool.DustFunnelBlock.MODE, storedMode), Block.UPDATE_ALL);
-            }
-        }
+        if (funnel.pendingModeSync >= 0) funnel.setMode(funnel.pendingModeSync);
         boolean transfer = funnel.inventoryChanged || level.getGameTime() % 100 == 0;
         funnel.inventoryChanged = false;
         if (transfer && funnel.buffer.getStackInSlot(0).isEmpty()) {
@@ -255,7 +259,9 @@ if (!(level.getBlockEntity(pos.below()) instanceof SmeltingCrucibleBlockEntity c
     }
     private void loadProcess(CompoundTag tag) {
         if (buffer.getSlots() != 2) { var input = buffer.getStackInSlot(0).copy(); buffer.setSize(2); buffer.setStackInSlot(0, input); }
-        pendingModeSync = Math.floorMod(tag.getInt("gt.mode"), 5);
+        int storedMode = tag.contains("gt.mode", Tag.TAG_INT) ? tag.getInt("gt.mode") : 0;
+        pendingModeSync = stateMode() == 0 && storedMode > 0
+                && DustFunnelBlock.MODE.getPossibleValues().contains(storedMode) ? storedMode : -1;
         amount = Math.max(0, tag.getLong("gt.amount"));
         material = amount > 0 ? gregtech.engine.material.GTMaterialRegistry.get(tag.getString("gt.material")) : null;
         inventoryChanged = true;
