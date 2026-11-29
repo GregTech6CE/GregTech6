@@ -1,6 +1,7 @@
 package gregtech.compat.emi;
 
 import gregtech.engine.recipe.*;
+import gregtech.content.recipe.CrucibleDisplayItems;
 import gregtech.client.gui.RecipeGuiLayout;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -28,16 +29,17 @@ public final class MachineEmiRecipe implements EmiRecipe {
         this.category = category; this.map = map; this.recipe = recipe; this.id = id; this.ingredients = ingredients;
         var inputs = new ArrayList<EmiIngredient>(); var catalysts = new ArrayList<EmiIngredient>();
         var outputs = new ArrayList<EmiStack>();
+        boolean crucible = CrucibleDisplayItems.isCrucible(map);
         for (int i = 0; i < recipe.itemInputs.length; i++) {
             var stack = recipe.itemInputs[i];
             if (stack == null || stack.isEmpty()) continue;
-            var ingredient = ingredients.ingredient(recipe,i);
-            if (gregtech.content.recipe.CrucibleDisplayItems.isCrucible(map)) {
+            EmiIngredient ingredient;
+            if (crucible) {
                 var search = new ArrayList<EmiStack>();
                 search.add(EmiStack.of(stack.copyWithCount(1)));
-                for (var alias : gregtech.content.recipe.CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
+                for (var alias : CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
                 ingredient = new MachineEmiIngredient(search, stack.getCount());
-            }
+            } else ingredient = ingredients.ingredient(recipe, i);
             (recipe.isCatalystInput(i) ? catalysts : inputs).add(ingredient);
         }
         for (int i = 0; i < recipe.fluidInputs.length; i++) {
@@ -50,8 +52,8 @@ public final class MachineEmiRecipe implements EmiRecipe {
             var stack = recipe.itemOutputs[i];
             if (stack != null && !stack.isEmpty()) {
                 outputs.add(EmiStack.of(stack).setChance(recipe.getOutputChance(i) / 10000f));
-                if (gregtech.content.recipe.CrucibleDisplayItems.isCrucible(map))
-                    for (var alias : gregtech.content.recipe.CrucibleDisplayItems.aliases(stack)) outputs.add(EmiStack.of(alias));
+                if (crucible)
+                    for (var alias : CrucibleDisplayItems.aliases(stack)) outputs.add(EmiStack.of(alias));
             }
         }
         for (var fluid : recipe.fluidOutputs) if (fluid != null && !fluid.isEmpty()) outputs.add(fluid(fluid));
