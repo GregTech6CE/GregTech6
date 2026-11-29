@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,15 +85,16 @@ public final class GregTechJEIPlugin implements IModPlugin {
             var manager = plugin.runtime.getRecipeManager();
             for (var entry : plugin.shownRows.entrySet()) {
                 var map = entry.getKey();
-                var type = RecipeMapCategory.recipeType(map);
+                var category = plugin.categories.get(map);
+                var type = category.getRecipeType();
                 List<Recipe> now = new ArrayList<>();
                 for (Recipe row : map.allRecipes()) if (row.enabled && !row.hidden) now.add(row);
                 var removed = new ArrayList<>(entry.getValue());
-                removed.removeAll(now);
+                removed.removeAll(new HashSet<>(now));
                 manager.hideRecipes(type, removed);
                 var known = plugin.knownRows.get(map);
                 var added = now.stream().filter(row -> !known.contains(row)).toList();
-                if (!added.isEmpty()) manager.addRecipes(type, added);
+                if (!added.isEmpty()) category.indexRecipes(() -> manager.addRecipes(type, added));
                 manager.unhideRecipes(type, now);
                 known.addAll(now);
                 entry.setValue(now);
@@ -229,8 +231,9 @@ public final class GregTechJEIPlugin implements IModPlugin {
             known.addAll(recipes);
             knownRows.put(entry.getKey(), known);
             if (!recipes.isEmpty()) {
-                entry.getValue().fitRecipes(recipes);
-                registration.addRecipes(entry.getValue().getRecipeType(),recipes);
+                var category = entry.getValue();
+                category.fitRecipes(recipes);
+                category.indexRecipes(() -> registration.addRecipes(category.getRecipeType(), recipes));
                 shown += recipes.size();
             }
         }

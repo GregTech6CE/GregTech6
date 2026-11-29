@@ -1,6 +1,9 @@
 package gregtech.client;
 
+import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.recipe.CrucibleDisplayItems;
 import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeCaptionVisibility;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.RecipePowerStats;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,35 +15,52 @@ public final class RecipeDisplayCaptions {
 
     private RecipeDisplayCaptions() {}
 
+    public static int lineCount(RecipeMap map, Recipe recipe) {
+        return visibility(map, recipe).count();
+    }
+
+    private record Lines(boolean cost, boolean usage, boolean tier, boolean power, boolean time,
+                         boolean startup, boolean special) {
+        int count() {
+            return (cost ? 1 : 0) + (usage ? 1 : 0) + (tier ? 1 : 0) + (power ? 1 : 0)
+                    + (time ? 1 : 0) + (startup ? 1 : 0) + (special ? 1 : 0);
+        }
+    }
+
+    private static Lines visibility(RecipeMap map, Recipe recipe) {
+        boolean informational = map == MachineRecipeMaps.ByProductList || map == MachineRecipeMaps.DidYouKnow;
+        boolean cost = recipe.energyPerTick != 0;
+        boolean startup = map == MachineRecipeMaps.Fusion;
+        var power = RecipeCaptionVisibility.of(recipe.energyPerTick, map.combinePower, map.showVoltageAmperage);
+        return new Lines(cost, power.usage(), cost && !informational && !CrucibleDisplayItems.isCrucible(map) && power.tier(),
+                power.power() && !startup, !map.instantRecipes && !informational, startup,
+                !startup && map.hasSpecialValueLabel() && recipe.specialValue != 0);
+    }
+
     public static java.util.List<Component> lines(RecipeMap map, Recipe recipe) {
         var lines = new java.util.ArrayList<Component>();
-        boolean informational = map == gregtech.content.data.MachineRecipeMaps.ByProductList
-                || map == gregtech.content.data.MachineRecipeMaps.DidYouKnow;
-        boolean showTier = !informational && !gregtech.content.recipe.CrucibleDisplayItems.isCrucible(map);
         var stats = RecipePowerStats.of(recipe, map.powerMultiplier);
-        var visibility = gregtech.engine.recipe.RecipeCaptionVisibility.of(
-                recipe.energyPerTick, map.combinePower, map.showVoltageAmperage);
-        if (recipe.energyPerTick != 0) {
+        var visibility = visibility(map, recipe);
+        if (visibility.cost()) {
             lines.add(Component.translatable(
                     stats.generating() ? "gt6ce.jei.gain" : "gt6ce.jei.costs",
                     stats.costs().toString(),
                     ENERGY_UNIT));
-            if (visibility.usage())
-                lines.add(Component.translatable(
-                        stats.generating() ? "gt6ce.jei.output" : "gt6ce.jei.usage",
-                        stats.usage().toString(),
-                        ENERGY_UNIT));
-            if (showTier && visibility.tier())
-                lines.add(Component.translatable("gt6ce.jei.tier", stats.tier().toString(), ENERGY_UNIT));
-            if (visibility.power() && map != gregtech.content.data.MachineRecipeMaps.Fusion)
-                lines.add(Component.translatable("gt6ce.jei.power", stats.power()));
         }
+        if (visibility.usage())
+            lines.add(Component.translatable(
+                    stats.generating() ? "gt6ce.jei.output" : "gt6ce.jei.usage",
+                    stats.usage().toString(),
+                    ENERGY_UNIT));
+        if (visibility.tier())
+            lines.add(Component.translatable("gt6ce.jei.tier", stats.tier().toString(), ENERGY_UNIT));
+        if (visibility.power()) lines.add(Component.translatable("gt6ce.jei.power", stats.power()));
         // Instant maps (the crucibles) convert on contact, so a duration line would be a lie.
-        if (!map.instantRecipes && !informational)
+        if (visibility.time())
             lines.add(Component.translatable("gt6ce.jei.time_" + stats.timeUnit(), stats.time()));
-        if (map == gregtech.content.data.MachineRecipeMaps.Fusion)
+        if (visibility.startup())
             lines.add(Component.translatable("gt6ce.fusion.startup", recipe.specialValue));
-        else if (map.hasSpecialValueLabel() && recipe.specialValue != 0)
+        else if (visibility.special())
             // GT6 NEI special value, e.g. the crucible's "Temperature: 1811 K".
             lines.add(Component.translatable(
                     "gt6ce.jei.special_value",

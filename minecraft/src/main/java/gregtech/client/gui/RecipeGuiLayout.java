@@ -11,12 +11,15 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.material.Fluids;
 
 /** Compact presentation shared by JEI and EMI; recipe indices never become compacted indices. */
 public final class RecipeGuiLayout {
     public record Slot(boolean input, boolean fluid, int index, int x, int y) {}
 
     public record Point(int x, int y) {}
+
+    public record Size(int width, int height) {}
 
     private final List<Slot> slots;
     private final List<Component> captions;
@@ -27,40 +30,95 @@ public final class RecipeGuiLayout {
 
     public RecipeGuiLayout(RecipeMap map, Recipe recipe) {
         this.map = map;
-        template = GuiTemplates.find(GuiTemplates.forTexture(MachineGuiLayout.texture(map)))
-                .orElse(null);
-        progress = template != null && template.progress() != null
-                ? template.progress()
-                : new GuiTemplate.Progress(GuiTemplates.sprite("progress_bar/progress_bar_alloying"), 78, 24);
-        var left = side(
-                recipe,
-                true,
-                map == MachineRecipeMaps.Anvil
-                        || map == MachineRecipeMaps.AnvilBendBig
-                        || map == MachineRecipeMaps.AnvilBendSmall);
+        template = template(map);
+        progress = progress(template);
+        var left = side(recipe, true, keepEmptyInputs(map));
         var right = side(recipe, false, false);
         int leftColumns = Math.min(3, left.size()), rightColumns = Math.min(3, right.size());
-        int leftWidth = leftColumns * 18, rightWidth = rightColumns * 18;
+        int leftWidth = leftColumns * 18;
         int centerWidth = Math.max(18, progress.width());
-        int contentWidth = leftWidth + rightWidth + centerWidth + 12;
-        width = Math.max(140, contentWidth + 8);
-        int centerHeight = progress.height();
-        int contentHeight = Math.max(centerHeight, Math.max((left.size() + 2) / 3, (right.size() + 2) / 3) * 18);
+        int contentWidth = contentWidth(left.size(), right.size(), progress.width());
+        width = panelWidth(contentWidth);
+        int contentHeight = contentHeight(left.size(), right.size(), progress.height());
         int startX = (width - contentWidth) / 2;
         arrowX = startX + leftWidth + 6 + (centerWidth - progress.width()) / 2;
-        arrowY = 4 + (contentHeight - centerHeight) / 2;
+        arrowY = 4 + (contentHeight - progress.height()) / 2;
         var placed = new ArrayList<Slot>();
-        place(placed, left, startX, 4 + (contentHeight - (left.size() + 2) / 3 * 18) / 2, leftColumns);
+        place(placed, left, startX, 4 + (contentHeight - slotRows(left.size()) * 18) / 2, leftColumns);
         place(
                 placed,
                 right,
                 startX + leftWidth + centerWidth + 12,
-                4 + (contentHeight - (right.size() + 2) / 3 * 18) / 2,
+                4 + (contentHeight - slotRows(right.size()) * 18) / 2,
                 rightColumns);
         slots = List.copyOf(placed);
         captions = RecipeDisplayCaptions.lines(map, recipe);
-        captionY = 4 + contentHeight + (captions.isEmpty() ? 0 : 4);
-        height = captionY + captions.size() * 12 + 4;
+        captionY = captionY(contentHeight, captions.size());
+        height = panelHeight(captionY, captions.size());
+    }
+
+    /** Measure category bounds without creating any rendered slots or captions. */
+    public static Size fit(RecipeMap map, Iterable<Recipe> recipes) {
+        var progress = progress(template(map));
+        boolean keepEmpty = keepEmptyInputs(map);
+        int width = 140;
+        int height = 26;
+        for (var recipe : recipes) {
+            int left = countSlots(recipe, true, keepEmpty);
+            int right = countSlots(recipe, false, false);
+            int captions = RecipeDisplayCaptions.lineCount(map, recipe);
+            int contentHeight = contentHeight(left, right, progress.height());
+            width = Math.max(width, panelWidth(contentWidth(left, right, progress.width())));
+            height = Math.max(height, panelHeight(captionY(contentHeight, captions), captions));
+        }
+        return new Size(width, height);
+    }
+
+    private static GuiTemplate template(RecipeMap map) {
+        return GuiTemplates.find(GuiTemplates.forTexture(MachineGuiLayout.texture(map))).orElse(null);
+    }
+
+    private static GuiTemplate.Progress progress(GuiTemplate template) {
+        return template != null && template.progress() != null
+                ? template.progress()
+                : new GuiTemplate.Progress(GuiTemplates.sprite("progress_bar/progress_bar_alloying"), 78, 24);
+    }
+
+    private static boolean keepEmptyInputs(RecipeMap map) {
+        return map == MachineRecipeMaps.Anvil || map == MachineRecipeMaps.AnvilBendBig || map == MachineRecipeMaps.AnvilBendSmall;
+    }
+
+    private static int contentWidth(int left, int right, int progressWidth) {
+        return (Math.min(3, left) + Math.min(3, right)) * 18 + Math.max(18, progressWidth) + 12;
+    }
+
+    private static int contentHeight(int left, int right, int progressHeight) {
+        return Math.max(progressHeight, Math.max(slotRows(left), slotRows(right)) * 18);
+    }
+
+    private static int slotRows(int count) {
+        return (count + 2) / 3;
+    }
+
+    private static int panelWidth(int contentWidth) {
+        return Math.max(140, contentWidth + 8);
+    }
+
+    private static int captionY(int contentHeight, int captions) {
+        return 4 + contentHeight + (captions == 0 ? 0 : 4);
+    }
+
+    private static int panelHeight(int captionY, int captions) {
+        return captionY + captions * 12 + 4;
+    }
+
+    private static int countSlots(Recipe recipe, boolean input, boolean keepEmpty) {
+        var items = input ? recipe.itemInputs : recipe.itemOutputs;
+        var fluids = input ? recipe.fluidInputs : recipe.fluidOutputs;
+        int count = 0;
+        for (var item : items) if (keepEmpty || item != null && !item.isEmpty()) count++;
+        for (var fluid : fluids) if (fluid != null && fluid.getFluid() != Fluids.EMPTY) count++;
+        return count;
     }
 
     private static List<Slot> side(Recipe recipe, boolean input, boolean keepEmpty) {
@@ -70,7 +128,7 @@ public final class RecipeGuiLayout {
         for (int i = 0; i < items.length; i++)
             if (keepEmpty || items[i] != null && !items[i].isEmpty()) result.add(new Slot(input, false, i, 0, 0));
         for (int i = 0; i < fluids.length; i++)
-            if (fluids[i] != null && fluids[i].getFluid() != net.minecraft.world.level.material.Fluids.EMPTY)
+            if (fluids[i] != null && fluids[i].getFluid() != Fluids.EMPTY)
                 result.add(new Slot(input, true, i, 0, 0));
         return result;
     }
