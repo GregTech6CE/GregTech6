@@ -63,6 +63,8 @@
   },
   "client": [
     "BlockPaintColorMixin",
+    "CreateWorldScreenAccessor",
+    "CreateWorldScreenMixin",
     "EmiMaterialUsesMixin",
     "EmiStructureFocusMixin",
     "FluidAlphaConfigMixin",
