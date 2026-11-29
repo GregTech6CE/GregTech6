@@ -48,7 +48,7 @@ import net.minecraft.world.item.Items;
 public class WorldgenInfoData {
     protected WorldgenInfoData() {}
 
-    public sealed interface VeinInfo permits MixedVein, StratumInfo, SpecialSite {
+    public sealed interface VeinInfo permits MixedVein, SpecialSite {
         OreGenerationSummary summary();
 
         List<ItemStack> hosts();
@@ -143,7 +143,8 @@ public class WorldgenInfoData {
         }
     }
 
-    public record LayerInfo(OreGenerationSummary summary, ItemStack stone, List<StratumOre> ores) {}
+    public record LayerInfo(
+            OreGenerationSummary summary, Component host, List<ItemStack> hosts, List<StratumOre> ores) {}
 
     public static ItemStack oreStack(GTMaterial material) {
         return oreStack(material, false);
@@ -174,43 +175,6 @@ public class WorldgenInfoData {
                     out.add(new MixedVein(summary, v, dimension, heights, totalWeight, reserve));
             }
         }
-        HeightRange stratumHeights = overworldStrata(summary);
-        if (stratumHeights != null) {
-            var seen = new LinkedHashSet<StratumKey>();
-            for (GTStoneLayersGen.LayerDef layer : StoneLayerField.layers()) {
-                ItemStack stone = layerStone(layer);
-                appendStratumOres(
-                        summary,
-                        out,
-                        seen,
-                        layer.material(),
-                        null,
-                        false,
-                        List.of(stone),
-                        stratumOres(layer, stone, true, summary, stratumHeights));
-            }
-            record Contact(String first, String second, boolean bothSides) {}
-            var contacts = new LinkedHashMap<Contact, List<GTStoneLayersGen.OreDef>>();
-            for (GTStoneLayersGen.ContactDef contact : GTStoneLayersGen.CONTACTS) {
-                String first = contact.materialA();
-                String second = contact.materialB();
-                if (contact.bothSides() && first.compareTo(second) > 0) {
-                    first = contact.materialB();
-                    second = contact.materialA();
-                }
-                contacts.computeIfAbsent(new Contact(first, second, contact.bothSides()), key -> new ArrayList<>())
-                        .addAll(contact.ores());
-            }
-            contacts.forEach((contact, ores) -> appendStratumOres(
-                    summary,
-                    out,
-                    seen,
-                    contact.first(),
-                    contact.second(),
-                    contact.bothSides(),
-                    contactStones(contact.first(), contact.second()),
-                    stratumOres(ores, false, summary, stratumHeights)));
-        }
         appendSpecialSites(out, summary);
         return out;
     }
@@ -226,32 +190,6 @@ public class WorldgenInfoData {
     }
 
     private record OreIdentity(GTMaterial material, String blockId) {}
-
-    private record StratumInfo(
-            OreGenerationSummary summary,
-            Component host,
-            HeightRange heights,
-            List<ItemStack> hosts,
-            List<StratumOre> ores)
-            implements VeinInfo {
-        @Override
-        public List<OrePreview> previews() {
-            return stratumPreviews(ores, hosts);
-        }
-
-        @Override
-        public List<Component> captions() {
-            return List.of(
-                    Component.translatable("gt6ce.jei.info.layer_stone", host),
-                    Component.translatable("gt6ce.jei.info.dimension", OreVeinDeclaration.OVERWORLD),
-                    Component.translatable("gt6ce.jei.info.height", heights.min(), heights.max()));
-        }
-
-        @Override
-        public List<ItemStack> aliases() {
-            return stratumAliases(hosts, ores);
-        }
-    }
 
     private record SpecialSite(
             OreGenerationSummary summary, List<ItemStack> hosts, List<OrePreview> previews, List<Component> captions)
@@ -346,9 +284,6 @@ public class WorldgenInfoData {
                 List.copyOf(captions));
     }
 
-    private record StratumKey(
-            String above, String below, boolean bothSides, List<Item> stones, List<StratumOre> ores) {}
-
     private static ItemStack layerStone(GTStoneLayersGen.LayerDef layer) {
         if (layer.stoneType() != null) {
             var type = StoneType.valueOf(layer.stoneType());
@@ -377,31 +312,6 @@ public class WorldgenInfoData {
     private static Component materialName(String name) {
         GTMaterial material = GTMaterialRegistry.get(name).resolve();
         return material.isValid() ? MaterialPresentation.name(material) : Component.literal(name);
-    }
-
-    private static void appendStratumOres(
-            OreGenerationSummary summary,
-            List<VeinInfo> out,
-            Set<StratumKey> seen,
-            String above,
-            String below,
-            boolean bothSides,
-            List<ItemStack> stones,
-            List<StratumOre> ores) {
-        if (ores.isEmpty()
-                || !seen.add(new StratumKey(
-                        above,
-                        below,
-                        bothSides,
-                        stones.stream().map(ItemStack::getItem).toList(),
-                        ores))) return;
-        String contactKey = bothSides ? "gt6ce.jei.info.contact_both" : "gt6ce.jei.info.contact_ordered";
-        Component host = below == null
-                ? materialName(above)
-                : Component.translatable(contactKey, materialName(above), materialName(below));
-        int min = ores.stream().mapToInt(StratumOre::minY).min().orElseThrow();
-        int max = ores.stream().mapToInt(StratumOre::maxY).max().orElseThrow();
-        out.add(new StratumInfo(summary, host, new HeightRange(min, max), stones, ores));
     }
 
     private static List<StratumOre> stratumOres(
@@ -452,7 +362,7 @@ public class WorldgenInfoData {
     }
 
     public static List<OrePreview> layerPreviews(LayerInfo layer) {
-        return stratumPreviews(layer.ores(), List.of(layer.stone()));
+        return stratumPreviews(layer.ores(), layer.hosts());
     }
 
     private static List<OrePreview> stratumPreviews(List<StratumOre> ores, List<ItemStack> hosts) {
@@ -604,12 +514,44 @@ public class WorldgenInfoData {
     protected static int maximumLayerSlots() {
         var slots = new LinkedHashMap<Item, Set<OreIdentity>>();
         for (var layer : StoneLayerField.layers()) {
-            var ores = slots.computeIfAbsent(layerStone(layer).getItem(), item -> new LinkedHashSet<>());
+            ItemStack stone = layerStone(layer);
+            var ores = slots.computeIfAbsent(stone.getItem(), item -> new LinkedHashSet<>());
+            if (stone.getItem() instanceof BlockItem item && item.getBlock() instanceof RockOreBlock seam) {
+                ores.add(new OreIdentity(
+                        seam.material().resolve(), layerBlockId(layer).toString()));
+            }
             for (var ore : layer.ores()) {
                 ores.add(new OreIdentity(GTMaterialRegistry.get(ore.material()).resolve(), ore.blockId()));
             }
         }
-        return slots.values().stream().mapToInt(Set::size).max().orElse(0);
+        int max = slots.values().stream().mapToInt(Set::size).max().orElse(0);
+        for (var contactOres : mergedContacts().values()) {
+            var ores = new LinkedHashSet<OreIdentity>();
+            for (var ore : contactOres) {
+                if (ore.providesOre())
+                    ores.add(new OreIdentity(
+                            GTMaterialRegistry.get(ore.material()).resolve(), ore.blockId()));
+            }
+            max = Math.max(max, ores.size());
+        }
+        return max;
+    }
+
+    private record Contact(String first, String second, boolean bothSides) {}
+
+    private static LinkedHashMap<Contact, List<GTStoneLayersGen.OreDef>> mergedContacts() {
+        var contacts = new LinkedHashMap<Contact, List<GTStoneLayersGen.OreDef>>();
+        for (GTStoneLayersGen.ContactDef contact : GTStoneLayersGen.CONTACTS) {
+            String first = contact.materialA();
+            String second = contact.materialB();
+            if (contact.bothSides() && first.compareTo(second) > 0) {
+                first = contact.materialB();
+                second = contact.materialA();
+            }
+            contacts.computeIfAbsent(new Contact(first, second, contact.bothSides()), key -> new ArrayList<>())
+                    .addAll(contact.ores());
+        }
+        return contacts;
     }
 
     public static List<LayerInfo> buildLayers(OreGenerationSummary summary) {
@@ -619,11 +561,22 @@ public class WorldgenInfoData {
         for (GTStoneLayersGen.LayerDef def : StoneLayerField.layers()) {
             ItemStack stone = layerStone(def);
             layers.computeIfAbsent(stone.getItem(), key -> new LinkedHashSet<>())
-                    .addAll(stratumOres(def, stone, false, summary, terrain));
+                    .addAll(stratumOres(def, stone, true, summary, terrain));
         }
-        return layers.entrySet().stream()
-                .map(entry -> new LayerInfo(summary, new ItemStack(entry.getKey()), List.copyOf(entry.getValue())))
-                .toList();
+        List<LayerInfo> out = new ArrayList<>();
+        layers.forEach((item, ores) -> {
+            var stone = new ItemStack(item);
+            out.add(new LayerInfo(summary, stone.getHoverName(), List.of(stone), List.copyOf(ores)));
+        });
+        mergedContacts().forEach((contact, defs) -> {
+            var ores = new LinkedHashSet<>(stratumOres(defs, false, summary, terrain));
+            if (ores.isEmpty()) return;
+            String contactKey = contact.bothSides() ? "gt6ce.jei.info.contact_both" : "gt6ce.jei.info.contact_ordered";
+            Component host =
+                    Component.translatable(contactKey, materialName(contact.first()), materialName(contact.second()));
+            out.add(new LayerInfo(summary, host, contactStones(contact.first(), contact.second()), List.copyOf(ores)));
+        });
+        return List.copyOf(out);
     }
 
     private static HeightRange overworldStrata(OreGenerationSummary summary) {

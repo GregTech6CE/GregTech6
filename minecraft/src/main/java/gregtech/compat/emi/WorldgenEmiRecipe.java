@@ -20,6 +20,7 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
     private final List<EmiStack> outputs;
     private final List<EmiStack> displayedOutputs;
     private List<List<Component>> outputTooltips = List.of();
+    private boolean headerLayout;
     private final List<EmiIngredient> catalysts;
     private final List<Component> captions;
 
@@ -54,6 +55,11 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
 
     private WorldgenEmiRecipe withOutputTooltips(List<List<Component>> tooltips) {
         outputTooltips = List.copyOf(tooltips);
+        return this;
+    }
+
+    private WorldgenEmiRecipe withHeaderLayout() {
+        headerLayout = true;
         return this;
     }
 
@@ -116,10 +122,11 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
                             previews.stream()
                                     .map(WorldgenInfoData.OrePreview::stack)
                                     .toList(),
-                            List.of(layer.stone()),
+                            layer.hosts(),
                             List.of(
-                                    line("layer_stone", layer.stone().getHoverName()),
+                                    line("layer_stone", layer.host()),
                                     line(layer.ores().isEmpty() ? "layer_no_ores" : "layer_ores")))
+                    .withHeaderLayout()
                     .withAliases(WorldgenInfoData.layerAliases(layer))
                     .withOutputTooltips(previews.stream()
                             .map(preview -> preview.tooltip(summary))
@@ -181,11 +188,44 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
 
     @Override
     public int getDisplayHeight() {
+        if (headerLayout) {
+            int rows = (displayedOutputs.size() + 7) / 8;
+            return rows == 0 ? 22 : 24 + rows * 19;
+        }
         return 40 + ((displayedOutputs.size() + catalysts.size() + 7) / 8) * 18 + captions.size() * 10;
     }
 
     @Override
     public void addWidgets(WidgetHolder widgets) {
+        var font = Minecraft.getInstance().font;
+        if (headerLayout) {
+            for (int i = 0; i < catalysts.size(); i++) {
+                var slot = widgets.addSlot(catalysts.get(i), 1 + i * 19, 1);
+                for (var caption : captions) slot.appendTooltip(caption);
+            }
+            int textX = 3 + catalysts.size() * 19;
+            int maxWidth = Math.max(40, getDisplayWidth() - textX - 2);
+            int y = 2;
+            for (int i = 0; i < captions.size(); i++) {
+                widgets.addText(
+                        Component.literal(
+                                font.plainSubstrByWidth(captions.get(i).getString(), maxWidth)),
+                        textX,
+                        y,
+                        i == 0 ? 0xff404040 : 0xff707070,
+                        false);
+                y += 9;
+            }
+            for (int i = 0; i < displayedOutputs.size(); i++) {
+                var slot = widgets.addSlot(displayedOutputs.get(i), 1 + i % 8 * 19, 22 + i / 8 * 19)
+                        .recipeContext(this);
+                if (!captions.isEmpty()) slot.appendTooltip(captions.get(0));
+                if (i < outputTooltips.size()) {
+                    for (Component caption : outputTooltips.get(i)) slot.appendTooltip(caption);
+                }
+            }
+            return;
+        }
         var stacks = new ArrayList<EmiIngredient>(catalysts);
         stacks.addAll(displayedOutputs);
         for (int i = 0; i < stacks.size(); i++) {
@@ -199,7 +239,6 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
         }
         int y = 24 + ((stacks.size() + 7) / 8 - 1) * 19;
         for (var caption : captions) {
-            var font = Minecraft.getInstance().font;
             widgets.addText(
                     Component.literal(font.plainSubstrByWidth(caption.getString(), 172)), 1, y, 0xff404040, false);
             y += 10;

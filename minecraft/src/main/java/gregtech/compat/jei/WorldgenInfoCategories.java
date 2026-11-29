@@ -34,7 +34,7 @@ public final class WorldgenInfoCategories extends WorldgenInfoData {
 
     // ── categories ───────────────────────────────────────────────────────────
 
-    /** Mixed veins and deposits hosted by a particular rock layer or contact. */
+    /** Mixed veins and special ore sites. */
     public static final class VeinCategory implements IRecipeCategory<VeinInfo> {
         private final IDrawable background, icon, slot;
 
@@ -161,7 +161,7 @@ public final class WorldgenInfoCategories extends WorldgenInfoData {
         }
     }
 
-    /** Stone layers: stone block + its embedded ores. */
+    /** Stone layers and rock contacts: host stone(s) + their embedded ores. */
     public static final class LayerCategory implements IRecipeCategory<LayerInfo> {
         private final IDrawable background, icon, slot;
 
@@ -195,15 +195,23 @@ public final class WorldgenInfoCategories extends WorldgenInfoData {
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, LayerInfo layer, IFocusGroup focuses) {
             builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(layerAliases(layer));
-            builder.addSlot(RecipeIngredientRole.CATALYST, 1, 1)
-                    .setBackground(slot, -1, -1)
-                    .addItemStack(layer.stone());
+            var title = Component.translatable("gt6ce.jei.info.layer_stone", layer.host());
+            var hosts = layer.hosts();
+            for (int i = 0; i < hosts.size(); i++) {
+                builder.addSlot(RecipeIngredientRole.CATALYST, 1 + i * 18, 1)
+                        .setBackground(slot, -1, -1)
+                        .addItemStack(hosts.get(i))
+                        .addTooltipCallback((view, tooltip) -> tooltip.add(title));
+            }
             int i = 0;
             for (var ore : layerPreviews(layer)) {
+                var captions = new ArrayList<Component>();
+                captions.add(title);
+                captions.addAll(ore.tooltip(layer.summary()));
                 builder.addSlot(RecipeIngredientRole.OUTPUT, 1 + (i % 8) * 18, 20 + (i / 8) * 18)
                         .setBackground(slot, -1, -1)
                         .addItemStack(ore.stack())
-                        .addTooltipCallback((view, tooltip) -> tooltip.addAll(ore.tooltip(layer.summary())));
+                        .addTooltipCallback((view, tooltip) -> tooltip.addAll(captions));
                 i++;
             }
         }
@@ -211,14 +219,13 @@ public final class WorldgenInfoCategories extends WorldgenInfoData {
         @Override
         public void draw(LayerInfo layer, IRecipeSlotsView view, GuiGraphics g, double mx, double my) {
             var font = Minecraft.getInstance().font;
-            var title = Component.translatable(
-                    "gt6ce.jei.info.layer_stone", layer.stone().getHoverName());
-            g.drawString(font, font.plainSubstrByWidth(title.getString(), 144), 22, 5, 0xFF404040, false);
-            if (!layer.ores().isEmpty()) {
-                g.drawString(font, Component.translatable("gt6ce.jei.info.layer_ores"), 22, 14, 0xFF707070, false);
-            } else {
-                g.drawString(font, Component.translatable("gt6ce.jei.info.layer_no_ores"), 22, 14, 0xFF707070, false);
-            }
+            int textX = 4 + layer.hosts().size() * 18;
+            int maxWidth = Math.max(40, 166 - textX);
+            var title = Component.translatable("gt6ce.jei.info.layer_stone", layer.host());
+            g.drawString(font, font.plainSubstrByWidth(title.getString(), maxWidth), textX, 5, 0xFF404040, false);
+            var subtitle = Component.translatable(
+                    layer.ores().isEmpty() ? "gt6ce.jei.info.layer_no_ores" : "gt6ce.jei.info.layer_ores");
+            g.drawString(font, font.plainSubstrByWidth(subtitle.getString(), maxWidth), textX, 14, 0xFF707070, false);
         }
     }
 

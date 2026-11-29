@@ -33,6 +33,7 @@ final class WorldgenProspecting {
         if (target.kind() == WorldgenLocate.Kind.BEDROCK_ORE)
             return bedrock(level, dim, summary, target, area, checked);
         var center = vein(level, dim, summary, target, area, checked);
+        if (target.kind() == WorldgenLocate.Kind.VEIN) return center;
         for (var source : target.sources()) {
             if (source.kind() == Kind.COLTAN_FIELD) {
                 var p = MineralWorldgenRules.coltanCentre(seed);

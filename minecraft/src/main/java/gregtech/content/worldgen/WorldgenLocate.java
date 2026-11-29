@@ -42,6 +42,7 @@ final class WorldgenLocate {
 
     enum Kind {
         ORE,
+        VEIN,
         LAYER,
         BEDROCK_ORE
     }
@@ -104,9 +105,13 @@ final class WorldgenLocate {
 
     private static boolean active(
             OreSourceCatalog.Source source, Kind kind, String dimension, OreGenerationSummary summary) {
-        return source.dimension().equals(dimension)
-                && (kind == Kind.BEDROCK_ORE) == bedrock(source.kind())
-                && summary.includes(source);
+        if (!source.dimension().equals(dimension) || !summary.includes(source)) return false;
+        return switch (kind) {
+            case BEDROCK_ORE -> bedrock(source.kind());
+            case VEIN -> source.kind() == OreSourceCatalog.Kind.VEIN;
+            case ORE -> !bedrock(source.kind());
+            case LAYER -> false;
+        };
     }
 
     private static Set<String> names(ServerLevel level, Kind kind) {
@@ -190,11 +195,13 @@ final class WorldgenLocate {
         var area = Area.around(level, BlockPos.containing(source.getPosition()), radius);
         var checked = new HashSet<Long>();
         try {
-            var local = loaded(level, area, target, checked);
-            if (local != null) {
-                SEARCHING.remove(server);
-                report(source, target, new Hit(local, "block"));
-                return 1;
+            if (kind != Kind.VEIN) {
+                var local = loaded(level, area, target, checked);
+                if (local != null) {
+                    SEARCHING.remove(server);
+                    report(source, target, new Hit(local, "block"));
+                    return 1;
+                }
             }
             source.sendSuccess(() -> message("searching", target.name(), radius), false);
             CompletableFuture.supplyAsync(
