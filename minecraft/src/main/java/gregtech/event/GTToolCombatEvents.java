@@ -61,10 +61,8 @@ public final class GTToolCombatEvents {
 
     @SubscribeEvent
     public static void wrenchHit(LivingIncomingDamageEvent event) {
-        LivingEntity target = event.getEntity();
-        if (event.getAmount() > 0.0F && isGolem(target) && wrenchType(event.getSource()) != null) {
-            event.setAmount(event.getAmount() * 2.0F);
-        }
+        float damage = wrenchDamage(event.getEntity(), event.getSource(), event.getAmount());
+        if (damage > event.getAmount()) event.setAmount(damage);
     }
 
     @SubscribeEvent
@@ -76,15 +74,21 @@ public final class GTToolCombatEvents {
     }
 *///?} else {
     @SubscribeEvent
-    public static void wrenchHit(LivingHurtEvent event) {
+    public static void wrenchCooldown(LivingHurtEvent event) {
         GTToolType type = wrenchType(event.getSource());
         if (type == null) return;
         LivingEntity target = event.getEntity();
         if (target.level().isClientSide || event.getAmount() <= 0.0F) return;
-        if (isGolem(target)) event.setAmount(event.getAmount() * 2.0F);
         extendCooldown(target, type);
     }
 //?}
+
+    /** Applies the golem damage bonus before the incoming hit is compared to the last hit. */
+    public static float wrenchDamage(LivingEntity target, DamageSource source, float damage) {
+        return damage > 0.0F && !target.level().isClientSide && isGolem(target) && wrenchType(source) != null
+                ? damage * 2.0F
+                : damage;
+    }
 
     private static GTToolType wrenchType(DamageSource source) {
         Entity attacker = source.getEntity();

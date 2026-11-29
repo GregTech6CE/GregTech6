@@ -56,7 +56,8 @@
     "VanillaOreVeinMixin",
     "VanillaToolDurabilityBarMixin",
     "VanillaToolDurabilityMixin",
-    "WolfCollarAccessor"
+    "WolfCollarAccessor",
+    "WrenchDamageMixin"
   ],
   "injectors": {
     "defaultRequire": 1

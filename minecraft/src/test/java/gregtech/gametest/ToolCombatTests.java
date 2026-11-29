@@ -62,6 +62,32 @@ public final class ToolCombatTests {
     }
 
     @GameTest(template = "test_empty", batch = "tool_combat", timeoutTicks = 20)
+    public static void wrenchGolemDamageIsDoubledBeforeCooldownCheck(GameTestHelper helper) {
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(0, 1, 0));
+        player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.WRENCH));
+        try {
+            var melee = player.damageSources().playerAttack(player);
+            helper.assertTrue(golem.hurt(player.damageSources().thorns(player), 6.0F),
+                    "ordinary damage starts the cooldown");
+            float health = golem.getHealth();
+            helper.assertFalse(golem.hurt(melee, 2.0F), "doubled damage below the previous hit is rejected");
+            helper.assertFalse(golem.hurt(melee, 3.0F), "doubled damage equal to the previous hit is rejected");
+            helper.assertTrue(golem.getHealth() == health && golem.invulnerableTime == 20,
+                    "rejected hits change neither health nor cooldown");
+
+            helper.assertTrue(golem.hurt(melee, 4.0F), "doubled damage can exceed the previous hit during cooldown");
+            helper.assertTrue(golem.getHealth() == health - 2.0F && golem.invulnerableTime == 40,
+                    "only the difference between the doubled hit and the previous hit is applied");
+            helper.assertFalse(golem.hurt(melee, 4.0F), "the doubled hit is the new cooldown threshold");
+        } finally {
+            golem.discard();
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tool_combat", timeoutTicks = 20)
     public static void wrenchExhaustionIsChargedOnlyOnAHit(GameTestHelper helper) {
         var player = ToolParityRegressionTests.survivalPlayer(helper);
         var golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(0, 1, 0));
