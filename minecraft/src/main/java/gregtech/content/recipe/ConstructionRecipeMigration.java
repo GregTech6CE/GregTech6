@@ -1,56 +1,82 @@
 package gregtech.content.recipe;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import gregtech.content.registry.GTConstructionVariants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Blocks;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 
 /** Keep existing data packs' palette ingredients usable with the new registered color items. */
 public final class ConstructionRecipeMigration {
+    private final Map<String, Optional<String>> families = new HashMap<>();
+
     private ConstructionRecipeMigration() {}
 
     public static void migrate(JsonElement json) {
-        if (!json.isJsonObject()) return;
-        JsonObject recipe = json.getAsJsonObject();
-        String color = recipe.has("construction_color")
-                ? recipe.get("construction_color").getAsString()
-                : "";
-        for (String key : java.util.List.of("key", "ingredients", "ingredient", "base", "addition", "template"))
-            if (recipe.has(key)) ingredients(recipe.get(key), color);
-        if (recipe.has("result")) result(recipe.get("result"), color);
+        new ConstructionRecipeMigration().migrateRecipe(json);
     }
 
-    private static String family(String id) {
+    public static void migrateAll(Iterable<JsonElement> recipes) {
+        var migration = new ConstructionRecipeMigration();
+        for (var recipe : recipes) migration.migrateRecipe(recipe);
+    }
+
+    private void migrateRecipe(JsonElement json) {
+        if (!(json instanceof JsonObject recipe)) return;
+        var constructionColor = recipe.get("construction_color");
+        String color = constructionColor == null ? "" : constructionColor.getAsString();
+        for (var field : recipe.entrySet()) {
+            switch (field.getKey()) {
+                case "key", "ingredients", "ingredient", "base", "addition", "template" -> ingredients(field.getValue(), color);
+                default -> { }
+            }
+        }
+        result(recipe.get("result"), color);
+    }
+
+    private String family(String id) {
         if (!id.startsWith("gt6ce:")) return null;
-        String path = id.substring("gt6ce:".length());
-        var block = BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id));
-        return block != Blocks.AIR && GTConstructionVariants.legacy(block) ? path : null;
+        return families.computeIfAbsent(id, ConstructionRecipeMigration::findFamily).orElse(null);
     }
 
-    private static void ingredients(JsonElement element, String color) {
-        if (element.isJsonArray()) {
-            element.getAsJsonArray().forEach(child -> ingredients(child, color));
-        } else if (element.isJsonObject()) {
-            JsonObject object = element.getAsJsonObject();
-            String family = object.has("item") && object.get("item").isJsonPrimitive()
-                    ? family(object.get("item").getAsString())
-                    : null;
+    private static Optional<String> findFamily(String id) {
+        var block = BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id));
+        return block != Blocks.AIR && GTConstructionVariants.legacy(block)
+                ? Optional.of(id.substring("gt6ce:".length())) : Optional.empty();
+    }
+
+    private void ingredients(JsonElement element, String color) {
+        if (element instanceof JsonArray array) {
+            for (var child : array) ingredients(child, color);
+        } else if (element instanceof JsonObject object) {
+            var item = object.get("item");
+            boolean hasItem = item != null && item.isJsonPrimitive();
+            String family = hasItem ? family(item.getAsString()) : null;
             if (family != null) {
                 if (color.isEmpty()) {
                     object.remove("item");
                     object.addProperty("tag", "gt6ce:construction/" + family);
                 } else object.addProperty("item", "gt6ce:" + family + "_" + color);
-            } else object.entrySet().forEach(entry -> ingredients(entry.getValue(), color));
+            } else if (!hasItem || object.size() != 1) {
+                for (var child : object.entrySet()) ingredients(child.getValue(), color);
+            }
         }
     }
 
-    private static void result(JsonElement element, String color) {
-        if (!element.isJsonObject()) return;
-        JsonObject object = element.getAsJsonObject();
-        String key = object.has("id") ? "id" : "item";
-        if (!object.has(key) || !object.get(key).isJsonPrimitive()) return;
-        String family = family(object.get(key).getAsString());
+    private void result(JsonElement element, String color) {
+        if (!(element instanceof JsonObject object)) return;
+        String key = "id";
+        var item = object.get(key);
+        if (item == null) {
+            key = "item";
+            item = object.get(key);
+        }
+        if (item == null || !item.isJsonPrimitive()) return;
+        String family = family(item.getAsString());
         if (family != null)
             object.addProperty(
                     key,

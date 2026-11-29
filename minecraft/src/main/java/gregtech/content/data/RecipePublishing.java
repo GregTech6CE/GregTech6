@@ -1,15 +1,20 @@
 package gregtech.content.data;
 
+import com.google.common.collect.Iterables;
+import com.mojang.logging.LogUtils;
 import gregtech.compat.common.CompatCraftingPack;
+import gregtech.engine.mod.GregTechIdentity;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
@@ -38,7 +43,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * id inside a layer fails with both owners named instead of being resolved by registration order.
  * The override layer sits above vanilla data, the generated layer below it.</p>
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class RecipePublishing {
     @FunctionalInterface
     public interface Contributor {
@@ -47,47 +52,50 @@ public final class RecipePublishing {
 
     private record Entry(String owner, Contributor contributor) {}
 
-    private static final List<Entry> OVERRIDES = new ArrayList<>();
-    private static final List<Entry> GENERATED = new ArrayList<>();
-
-    static {
-        // Shared producers. Platform nodes add their own before the pack event fires.
-        contributeOverrides("original vanilla replacements", VanillaCraftingRecipePack::contribute);
-        contributeOverrides("optional mod compatibility", CompatCraftingPack::contribute);
-        contributeGenerated("basic machine manufacturing", BasicMachineRecipePack::contribute);
-        contributeGenerated("multiblock manufacturing", MultiblockRecipePack::contribute);
-        contributeGenerated("sensor manufacturing", SensorRecipePack::contribute);
-        contributeGenerated("clay molds", ClayMoldRecipePack::contribute);
-        contributeGenerated("books", BookRecipePack::contribute);
-        contributeGenerated("extruder shapes", ExtruderShapeRecipePack::contribute);
-        contributeGenerated("decorative panels", DecorativePanelRecipePack::contribute);
-        contributeGenerated("bookshelves", BookshelfRecipePack::contribute);
-        contributeGenerated("scaffolds", ScaffoldRecipePack::contribute);
-        contributeGenerated("energy equipment", EnergyEquipmentRecipePack::contribute);
-        contributeGenerated("components and smeltery", ComponentAndSmelteryRecipePack::contribute);
-    }
+    private static final Set<String> GENERATED_NAMESPACES = Set.of(GregTechIdentity.REGISTRY_NAMESPACE);
+    private static final Layer OVERRIDES = new Layer(
+            "GregTech original vanilla replacements",
+            List.of(),
+            List.of(
+                    new Entry("original vanilla replacements", VanillaCraftingRecipePack::contribute),
+                    new Entry("optional mod compatibility", CompatCraftingPack::contribute)));
+    private static final Layer GENERATED = new Layer(
+            "GregTech generated recipes",
+            // These rows use fixed catalogs with item and tag IDs. Tags resolve when the pack reloads.
+            List.of(
+                    new Entry("clay molds", ClayMoldRecipePack::contribute),
+                    new Entry("books", BookRecipePack::contribute),
+                    new Entry("extruder shapes", ExtruderShapeRecipePack::contribute),
+                    new Entry("decorative panels", DecorativePanelRecipePack::contribute),
+                    new Entry("bookshelves", BookshelfRecipePack::contribute),
+                    new Entry("scaffolds", ScaffoldRecipePack::contribute),
+                    new Entry("energy equipment", EnergyEquipmentRecipePack::contribute),
+                    new Entry("components and smeltery", ComponentAndSmelteryRecipePack::contribute)),
+            List.of(
+                    new Entry("basic machine manufacturing", BasicMachineRecipePack::contribute),
+                    new Entry("multiblock manufacturing", MultiblockRecipePack::contribute),
+                    new Entry("sensor manufacturing", SensorRecipePack::contribute)));
 
     private RecipePublishing() {}
 
-    /** Adds a producer whose rows may replace vanilla data. */
-    public static void contributeOverrides(String owner, Contributor contributor) {
-        OVERRIDES.add(new Entry(owner, contributor));
-    }
-
-    /** Adds a producer whose rows sit below vanilla data. */
+    /** Adds a platform producer of {@code gt6ce} recipes whose rows sit below vanilla data. */
     public static void contributeGenerated(String owner, Contributor contributor) {
-        GENERATED.add(new Entry(owner, contributor));
+        GENERATED.contribute(new Entry(owner, contributor));
     }
 
     @SubscribeEvent
     public static void packs(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.SERVER_DATA) return;
-        add(event, "gt6ce:recipe_overrides", "GregTech original vanilla replacements", OVERRIDES, true);
-        add(event, "gt6ce:generated_recipes", "GregTech generated recipes", GENERATED, false);
+        var overrideNamespaces = new TreeSet<>(GENERATED_NAMESPACES);
+        overrideNamespaces.add("minecraft");
+        CompatCraftingPack.addOverrideNamespaces(overrideNamespaces);
+        add(event, "gt6ce:recipe_overrides", OVERRIDES, Collections.unmodifiableSet(overrideNamespaces), true);
+        add(event, "gt6ce:generated_recipes", GENERATED, GENERATED_NAMESPACES, false);
     }
 
     private static void add(
-            AddPackFindersEvent event, String id, String description, List<Entry> entries, boolean top) {
+            AddPackFindersEvent event, String id, Layer layer, Set<String> namespaces, boolean top) {
+        String description = layer.description;
         event.addRepositorySource(output -> {
 //? if >=1.21.1 {
             /*var location = new net.minecraft.server.packs.PackLocationInfo(
@@ -96,12 +104,12 @@ public final class RecipePublishing {
                     location,
                     new Pack.ResourcesSupplier() {
                         public PackResources openPrimary(net.minecraft.server.packs.PackLocationInfo info) {
-                            return new NativeRecipePack(info, description, entries);
+                            return new NativeRecipePack(info, layer, namespaces);
                         }
 
                         public PackResources openFull(
                                 net.minecraft.server.packs.PackLocationInfo info, Pack.Metadata metadata) {
-                            return new NativeRecipePack(info, description, entries);
+                            return new NativeRecipePack(info, layer, namespaces);
                         }
                     },
                     PackType.SERVER_DATA,
@@ -112,7 +120,7 @@ public final class RecipePublishing {
                     id,
                     Component.literal(description),
                     true,
-                    location -> new NativeRecipePack(id, description, entries),
+                    location -> new NativeRecipePack(id, layer, namespaces),
                     PackType.SERVER_DATA,
                     top ? Pack.Position.TOP : Pack.Position.BOTTOM,
                     PackSource.BUILT_IN);
@@ -121,57 +129,103 @@ public final class RecipePublishing {
         });
     }
 
-    private static final class NativeRecipePack extends AbstractPackResources {
+    private record Row(String owner, byte[] bytes) {}
+
+    private record Contents(Map<ResourceLocation, Row> rows, ResourcePrefixIndex index) {
+        private static final Contents EMPTY = new Contents(Map.of(), new ResourcePrefixIndex());
+    }
+
+    private record PackContents(Contents fixed, Contents dynamic) {
+        private Row row(ResourceLocation id) {
+            var row = fixed.rows().get(id);
+            return row == null ? dynamic.rows().get(id) : row;
+        }
+    }
+
+    private static final class Layer {
         private final String description;
+        private final List<Entry> fixedEntries;
+        private final List<Entry> dynamicEntries;
+        private Contents fixed;
+
+        private Layer(String description, List<Entry> fixedEntries, List<Entry> dynamicEntries) {
+            this.description = description;
+            this.fixedEntries = fixedEntries;
+            this.dynamicEntries = new ArrayList<>(dynamicEntries);
+        }
+
+        private synchronized void contribute(Entry entry) {
+            dynamicEntries.add(entry);
+        }
+
+        private synchronized List<Entry> entries() {
+            return List.copyOf(dynamicEntries);
+        }
+
+        private synchronized PackContents load(List<Entry> entries, Set<String> namespaces) {
+            if (fixed == null) fixed = generate(fixedEntries, namespaces, Contents.EMPTY);
+            var dynamic = generate(entries, namespaces, fixed);
+            LogUtils.getLogger()
+                    .info("[gregtech] {} datapack: {} rows", description, fixed.rows().size() + dynamic.rows().size());
+            return new PackContents(fixed, dynamic);
+        }
+
+        private Contents generate(List<Entry> entries, Set<String> namespaces, Contents fixedRows) {
+            if (entries.isEmpty()) return Contents.EMPTY;
+            var rows = new HashMap<ResourceLocation, Row>();
+            var index = new ResourcePrefixIndex();
+            for (var entry : entries) {
+                var local = new LinkedHashMap<ResourceLocation, byte[]>();
+                try {
+                    entry.contributor().contribute(local);
+                } catch (RuntimeException failure) {
+                    LogUtils.getLogger().error("Failed to generate {} recipes from {}", description, entry.owner(), failure);
+                    throw failure;
+                }
+                for (var recipe : local.entrySet()) {
+                    var id = recipe.getKey();
+                    if (!namespaces.contains(id.getNamespace())) {
+                        throw new IllegalStateException("Undeclared recipe namespace for " + id + " from " + entry.owner());
+                    }
+                    var previous = fixedRows.rows().get(id);
+                    if (previous == null) previous = rows.putIfAbsent(id, new Row(entry.owner(), recipe.getValue()));
+                    if (previous != null) {
+                        throw new IllegalStateException("Duplicate dynamic recipe " + id + " from "
+                                + previous.owner() + " and " + entry.owner());
+                    }
+                    index.add(id);
+                }
+            }
+            return new Contents(Collections.unmodifiableMap(rows), index);
+        }
+    }
+
+    private static final class NativeRecipePack extends AbstractPackResources {
+        private final Layer layer;
         private final List<Entry> entries;
-        private Map<ResourceLocation, byte[]> resources;
-        private ResourcePrefixIndex index;
+        private final Set<String> namespaces;
+        private PackContents contents;
         private boolean generating;
 
         //? if >=1.21.1 {
-        /*NativeRecipePack(net.minecraft.server.packs.PackLocationInfo info, String description, List<Entry> entries) {
+        /*NativeRecipePack(net.minecraft.server.packs.PackLocationInfo info, Layer layer, Set<String> namespaces) {
             super(info);
-            this.description = description;
-            this.entries = List.copyOf(entries);
         *///?} else {
-        NativeRecipePack(String id, String description, List<Entry> entries) {
+        NativeRecipePack(String id, Layer layer, Set<String> namespaces) {
             super(id, true);
-            this.description = description;
-            this.entries = List.copyOf(entries);
         //?}
+            this.layer = layer;
+            this.entries = layer.entries();
+            this.namespaces = namespaces;
         }
 
-        private synchronized Map<ResourceLocation, byte[]> data() {
-            if (resources != null) return resources;
-            if (generating) throw new IllegalStateException("Recursive recipe generation: " + description);
+        private synchronized PackContents data() {
+            if (contents != null) return contents;
+            if (generating) throw new IllegalStateException("Recursive recipe generation: " + layer.description);
             generating = true;
             try {
-                var owned = new LinkedHashMap<ResourceLocation, String>();
-                var generated = new TreeMap<ResourceLocation, byte[]>();
-                for (var entry : entries) {
-                    var local = new LinkedHashMap<ResourceLocation, byte[]>();
-                    try {
-                        entry.contributor().contribute(local);
-                    } catch (RuntimeException failure) {
-                        com.mojang.logging.LogUtils.getLogger().error(
-                                "Failed to generate {} recipes from {}", description, entry.owner(), failure);
-                        throw failure;
-                    }
-                    for (var row : local.entrySet()) {
-                        var previous = owned.putIfAbsent(row.getKey(), entry.owner());
-                        if (previous != null)
-                            throw new IllegalStateException("Duplicate dynamic recipe " + row.getKey() + " from "
-                                    + previous + " and " + entry.owner());
-                        generated.put(row.getKey(), row.getValue());
-                    }
-                }
-                com.mojang.logging.LogUtils.getLogger()
-                        .info("[gregtech] {} datapack: {} rows", description, generated.size());
-                var index = new ResourcePrefixIndex();
-                for (var id : generated.keySet()) index.add(id);
-                this.index = index;
-                resources = generated;
-                return resources;
+                contents = layer.load(entries, namespaces);
+                return contents;
             } finally {
                 generating = false;
             }
@@ -183,25 +237,31 @@ public final class RecipePublishing {
             return () -> new ByteArrayInputStream(("{\"pack\":{\"pack_format\":"
                     + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
                     + ",\"description\":\""
-                    + description + "\"}}")
+                    + layer.description + "\"}}")
                     .getBytes(StandardCharsets.UTF_8));
         }
 
         @Override
         public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
-            if (type != PackType.SERVER_DATA || !recipePath(id.getPath())) return null;
-            byte[] bytes = data().get(id);
-            return bytes == null ? null : () -> new ByteArrayInputStream(bytes);
+            if (type != PackType.SERVER_DATA || !namespaces.contains(id.getNamespace()) || !recipePath(id.getPath()))
+                return null;
+            var row = data().row(id);
+            if (row == null) return null;
+            byte[] bytes = row.bytes();
+            return () -> new ByteArrayInputStream(bytes);
         }
 
         @Override
         public void listResources(
                 PackType type, String namespace, String path, PackResources.ResourceOutput output) {
-            if (type != PackType.SERVER_DATA || !recipePath(path)) return;
+            if (type != PackType.SERVER_DATA || !namespaces.contains(namespace) || !recipePath(path)) return;
             var data = data();
-            for (var id : index.under(namespace, path)) {
-                byte[] bytes = data.get(id);
-                if (bytes != null) output.accept(id, () -> new ByteArrayInputStream(bytes));
+            var ids = Iterables.mergeSorted(List.of(
+                    data.fixed().index().under(namespace, path),
+                    data.dynamic().index().under(namespace, path)), Comparator.naturalOrder());
+            for (var id : ids) {
+                byte[] bytes = data.row(id).bytes();
+                output.accept(id, () -> new ByteArrayInputStream(bytes));
             }
         }
 
@@ -212,16 +272,12 @@ public final class RecipePublishing {
 
         @Override
         public Set<String> getNamespaces(PackType type) {
-            if (type != PackType.SERVER_DATA) return Set.of();
-            var namespaces = new TreeSet<String>();
-            for (var id : data().keySet()) namespaces.add(id.getNamespace());
-            return namespaces;
+            return type == PackType.SERVER_DATA ? namespaces : Set.of();
         }
 
         @Override
-        public void close() {
-            resources = null;
-            index = null;
+        public synchronized void close() {
+            contents = null;
         }
     }
 }

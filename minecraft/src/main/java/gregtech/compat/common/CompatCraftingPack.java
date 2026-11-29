@@ -38,6 +38,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Adds compat crafting rows and disables audited foreign recipes by id.
@@ -48,6 +49,16 @@ public final class CompatCraftingPack {
     private static final Gson GSON = new Gson();
 
     private CompatCraftingPack() {}
+
+    /** Namespaces this pack can override for the installed mods, regardless of the current recipe switch. */
+    public static void addOverrideNamespaces(Set<String> namespaces) {
+        for (var module : CompatSpecs.modules()) {
+            if (!ModList.get().isLoaded(module.modernId())) continue;
+            for (var removal : module.removals()) {
+                namespaces.add(ResourceLocation.parse(removal.recipeId()).getNamespace());
+            }
+        }
+    }
 
     public static void contribute(Map<ResourceLocation, byte[]> generated) {
         for (var module : CompatSpecs.modules()) {

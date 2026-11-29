@@ -19,7 +19,7 @@ public abstract class ConstructionRecipeMixin {
     private void gt6ce$constructionRecipes(Map<ResourceLocation, JsonElement> recipes, ResourceManager resources,
                                          ProfilerFiller profiler, CallbackInfo callback) {
         gregtech.content.recipe.ConfiguredRecipeRules.apply(recipes, resources);
-        recipes.values().forEach(ConstructionRecipeMigration::migrate);
+        ConstructionRecipeMigration.migrateAll(recipes.values());
     }
 
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "replaceRecipes", at = @At("HEAD"), argsOnly = true, require = 1)
