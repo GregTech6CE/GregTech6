@@ -4,11 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import gregtech.content.registry.GTConstructionVariants;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.block.Blocks;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Blocks;
 
 /** Keep existing data packs' palette ingredients usable with the new registered color items. */
 public final class ConstructionRecipeMigration {
@@ -31,8 +31,9 @@ public final class ConstructionRecipeMigration {
         String color = constructionColor == null ? "" : constructionColor.getAsString();
         for (var field : recipe.entrySet()) {
             switch (field.getKey()) {
-                case "key", "ingredients", "ingredient", "base", "addition", "template" -> ingredients(field.getValue(), color);
-                default -> { }
+                case "key", "ingredients", "ingredient", "base", "addition", "template" ->
+                    ingredients(field.getValue(), color);
+                default -> {}
             }
         }
         result(recipe.get("result"), color);
@@ -40,13 +41,15 @@ public final class ConstructionRecipeMigration {
 
     private String family(String id) {
         if (!id.startsWith("gt6ce:")) return null;
-        return families.computeIfAbsent(id, ConstructionRecipeMigration::findFamily).orElse(null);
+        return families.computeIfAbsent(id, ConstructionRecipeMigration::findFamily)
+                .orElse(null);
     }
 
     private static Optional<String> findFamily(String id) {
         var block = BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id));
         return block != Blocks.AIR && GTConstructionVariants.legacy(block)
-                ? Optional.of(id.substring("gt6ce:".length())) : Optional.empty();
+                ? Optional.of(id.substring("gt6ce:".length()))
+                : Optional.empty();
     }
 
     private void ingredients(JsonElement element, String color) {

@@ -19,11 +19,16 @@ public final class RecipeDisplayCaptions {
         return visibility(map, recipe).count();
     }
 
-    private record Lines(boolean cost, boolean usage, boolean tier, boolean power, boolean time,
-                         boolean startup, boolean special) {
+    private record Lines(
+            boolean cost, boolean usage, boolean tier, boolean power, boolean time, boolean startup, boolean special) {
         int count() {
-            return (cost ? 1 : 0) + (usage ? 1 : 0) + (tier ? 1 : 0) + (power ? 1 : 0)
-                    + (time ? 1 : 0) + (startup ? 1 : 0) + (special ? 1 : 0);
+            return (cost ? 1 : 0)
+                    + (usage ? 1 : 0)
+                    + (tier ? 1 : 0)
+                    + (power ? 1 : 0)
+                    + (time ? 1 : 0)
+                    + (startup ? 1 : 0)
+                    + (special ? 1 : 0);
         }
     }
 
@@ -32,8 +37,13 @@ public final class RecipeDisplayCaptions {
         boolean cost = recipe.energyPerTick != 0;
         boolean startup = map == MachineRecipeMaps.Fusion;
         var power = RecipeCaptionVisibility.of(recipe.energyPerTick, map.combinePower, map.showVoltageAmperage);
-        return new Lines(cost, power.usage(), cost && !informational && !CrucibleDisplayItems.isCrucible(map) && power.tier(),
-                power.power() && !startup, !map.instantRecipes && !informational, startup,
+        return new Lines(
+                cost,
+                power.usage(),
+                cost && !informational && !CrucibleDisplayItems.isCrucible(map) && power.tier(),
+                power.power() && !startup,
+                !map.instantRecipes && !informational,
+                startup,
                 !startup && map.hasSpecialValueLabel() && recipe.specialValue != 0);
     }
 
@@ -56,10 +66,8 @@ public final class RecipeDisplayCaptions {
             lines.add(Component.translatable("gt6ce.jei.tier", stats.tier().toString(), ENERGY_UNIT));
         if (visibility.power()) lines.add(Component.translatable("gt6ce.jei.power", stats.power()));
         // Instant maps (the crucibles) convert on contact, so a duration line would be a lie.
-        if (visibility.time())
-            lines.add(Component.translatable("gt6ce.jei.time_" + stats.timeUnit(), stats.time()));
-        if (visibility.startup())
-            lines.add(Component.translatable("gt6ce.fusion.startup", recipe.specialValue));
+        if (visibility.time()) lines.add(Component.translatable("gt6ce.jei.time_" + stats.timeUnit(), stats.time()));
+        if (visibility.startup()) lines.add(Component.translatable("gt6ce.fusion.startup", recipe.specialValue));
         else if (visibility.special())
             // GT6 NEI special value, e.g. the crucible's "Temperature: 1811 K".
             lines.add(Component.translatable(

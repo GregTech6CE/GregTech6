@@ -52,7 +52,8 @@ public final class ManualToolRecipePack {
         Map<Integer, List<ItemStack>> batteriesByTier = new HashMap<>();
         for (var entry : GTChemicalBatteries.all()) {
             var block = entry.get();
-            batteriesByTier.computeIfAbsent(block.spec().tier(), ignored -> new ArrayList<>())
+            batteriesByTier
+                    .computeIfAbsent(block.spec().tier(), ignored -> new ArrayList<>())
                     .add(new ItemStack(block.asItem()));
         }
         var assembliesByType = ElectricToolAssembly.values();

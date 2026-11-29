@@ -99,7 +99,9 @@ public final class ToolAssemblyCatalog {
     }
 
     private record SlotCandidates(
-            List<ItemStack> ordered, boolean handle, @javax.annotation.Nullable Map<GTMaterial, ItemStack> byMaterial) {}
+            List<ItemStack> ordered,
+            boolean handle,
+            @javax.annotation.Nullable Map<GTMaterial, ItemStack> byMaterial) {}
 
     private static List<ItemStack> copyStacks(List<ItemStack> templates) {
         var copies = new ArrayList<ItemStack>(templates.size());
@@ -150,9 +152,7 @@ public final class ToolAssemblyCatalog {
                     && !gregtech.content.tool.OriginalToolMaterials.acceptsHead(type.definition(), material)) continue;
             var handle = type == GTToolType.FLINT_AND_TINDER
                     ? GTMaterialRegistry.get("Flint")
-                    : pattern.normalHandle()
-                            ? candidates.defaultHandle(material)
-                            : material;
+                    : pattern.normalHandle() ? candidates.defaultHandle(material) : material;
             if (handle == null) continue;
             var slots = new ArrayList<List<ItemStack>>();
             boolean valid = true;

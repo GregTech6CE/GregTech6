@@ -75,7 +75,8 @@ public final class RecipeGuiLayout {
     }
 
     private static GuiTemplate template(RecipeMap map) {
-        return GuiTemplates.find(GuiTemplates.forTexture(MachineGuiLayout.texture(map))).orElse(null);
+        return GuiTemplates.find(GuiTemplates.forTexture(MachineGuiLayout.texture(map)))
+                .orElse(null);
     }
 
     private static GuiTemplate.Progress progress(GuiTemplate template) {
@@ -85,7 +86,9 @@ public final class RecipeGuiLayout {
     }
 
     private static boolean keepEmptyInputs(RecipeMap map) {
-        return map == MachineRecipeMaps.Anvil || map == MachineRecipeMaps.AnvilBendBig || map == MachineRecipeMaps.AnvilBendSmall;
+        return map == MachineRecipeMaps.Anvil
+                || map == MachineRecipeMaps.AnvilBendBig
+                || map == MachineRecipeMaps.AnvilBendSmall;
     }
 
     private static int contentWidth(int left, int right, int progressWidth) {
@@ -128,8 +131,7 @@ public final class RecipeGuiLayout {
         for (int i = 0; i < items.length; i++)
             if (keepEmpty || items[i] != null && !items[i].isEmpty()) result.add(new Slot(input, false, i, 0, 0));
         for (int i = 0; i < fluids.length; i++)
-            if (fluids[i] != null && fluids[i].getFluid() != Fluids.EMPTY)
-                result.add(new Slot(input, true, i, 0, 0));
+            if (fluids[i] != null && fluids[i].getFluid() != Fluids.EMPTY) result.add(new Slot(input, true, i, 0, 0));
         return result;
     }
 

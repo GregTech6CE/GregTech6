@@ -109,26 +109,34 @@ public final class CraftingOutputComponentTests {
         var tool = ElectricToolAssembly.DRILL;
         var access = helper.getLevel().registryAccess();
         var rowId = ResourceLocation.fromNamespaceAndPath(
-                "gt6ce", "recipe/electric_tools/electric_drill/steel/" + battery.spec().id() + ".json");
+                "gt6ce",
+                "recipe/electric_tools/electric_drill/steel/" + battery.spec().id() + ".json");
         var row = rows.get(rowId);
         if (row == null) {
             helper.fail("Missing powered assembly " + rowId);
             return;
         }
         var json = JsonParser.parseString(new String(row, StandardCharsets.UTF_8));
-        var recipe = Recipe.CODEC.parse(access.createSerializationContext(JsonOps.INSTANCE), json).getOrThrow();
-        helper.assertTrue(recipe instanceof PoweredToolAssemblyRecipe && recipe.getIngredients().size() == 9,
+        var recipe = Recipe.CODEC
+                .parse(access.createSerializationContext(JsonOps.INSTANCE), json)
+                .getOrThrow();
+        helper.assertTrue(
+                recipe instanceof PoweredToolAssemblyRecipe
+                        && recipe.getIngredients().size() == 9,
                 "Generated drill recipe retains all nine inputs");
 
         var stack = new ItemStack(battery);
         var eu = GregTechTags.Energy.EU;
         var expected = tool.item().assembled(Materials.Steel, battery.getEnergyCapacity(stack, eu));
         var output = recipe.getResultItem(access);
-        helper.assertTrue(ItemStack.isSameItemSameComponents(expected, output),
+        helper.assertTrue(
+                ItemStack.isSameItemSameComponents(expected, output),
                 "Published powered assembly preserves material and battery capacity components");
-        helper.assertTrue(tool.recipe(Materials.Steel, new ItemStack(GTChemicalBatteries.item(chemistry, 2)), "") == null,
+        helper.assertTrue(
+                tool.recipe(Materials.Steel, new ItemStack(GTChemicalBatteries.item(chemistry, 2)), "") == null,
                 "LV drill rejects MV batteries");
-        helper.assertTrue(tool.recipe(Materials.Steel, ItemStack.EMPTY, "") == null, "The battery slot cannot be empty");
+        helper.assertTrue(
+                tool.recipe(Materials.Steel, ItemStack.EMPTY, "") == null, "The battery slot cannot be empty");
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)

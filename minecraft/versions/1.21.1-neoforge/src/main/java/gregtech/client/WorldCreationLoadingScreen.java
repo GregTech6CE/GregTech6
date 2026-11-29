@@ -10,7 +10,6 @@ import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -35,7 +34,8 @@ public final class WorldCreationLoadingScreen extends GenericMessageScreen {
     @Override
     protected void init() {
         super.init();
-        cancel = addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).build());
+        cancel = addRenderableWidget(
+                Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).build());
         cancel.active = !cancelled;
         repositionElements();
     }
@@ -62,15 +62,18 @@ public final class WorldCreationLoadingScreen extends GenericMessageScreen {
         return cancelled;
     }
 
-    public static <T> CompletableFuture<T> load(
-            Minecraft minecraft, Function<Executor, CompletableFuture<T>> start) {
+    public static <T> CompletableFuture<T> load(Minecraft minecraft, Function<Executor, CompletableFuture<T>> start) {
         var screen = minecraft.screen;
-        var result = previousLoad.thenComposeAsync(ignored -> {
-            if (!(screen instanceof WorldCreationLoadingScreen loading)
-                    || loading.cancelled || minecraft.screen != screen || !minecraft.isRunning())
-                return CompletableFuture.failedFuture(new CancellationException());
-            return start.apply(APPLY_EXECUTOR);
-        }, APPLY_EXECUTOR);
+        var result = previousLoad.thenComposeAsync(
+                ignored -> {
+                    if (!(screen instanceof WorldCreationLoadingScreen loading)
+                            || loading.cancelled
+                            || minecraft.screen != screen
+                            || !minecraft.isRunning())
+                        return CompletableFuture.failedFuture(new CancellationException());
+                    return start.apply(APPLY_EXECUTOR);
+                },
+                APPLY_EXECUTOR);
         // A cancelled screen may still have an active reload. Let it finish before starting a retry.
         previousLoad = result.handle((context, error) -> null);
         return result;
