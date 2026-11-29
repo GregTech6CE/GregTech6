@@ -84,6 +84,7 @@ public final class RecipeViewerRefresh {
         dispatched = false;
         built = null;
         checked = null;
+        refresh = null;
         OreGenerationSummary.acceptClientSummary(null);
     }
 }
