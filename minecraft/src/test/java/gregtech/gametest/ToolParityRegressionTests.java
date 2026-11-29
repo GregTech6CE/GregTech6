@@ -244,15 +244,12 @@ public final class ToolParityRegressionTests {
             helper.assertFalse(state.canHarvestBlock(level, pos, player), id + " rejects the low-quality wrench");
             helper.assertTrue(state.getDestroyProgress(player, level, pos) == 0.0F,
                     id + " gives the low-quality wrench zero progress");
-            helper.assertFalse(GTToolHelper.canCollectMachineDrop(steel, state),
-                    id + " cannot be collected with the low-quality wrench");
             helper.assertFalse(player.gameMode.destroyBlock(pos), id + " rejects the server-side break");
             helper.assertTrue(level.getBlockState(pos).is(block), id + " remains in the world");
 
             player.setItemInHand(InteractionHand.MAIN_HAND, adamantium);
             helper.assertTrue(state.canHarvestBlock(level, pos, player)
-                    && state.getDestroyProgress(player, level, pos) > 0.0F
-                    && GTToolHelper.canCollectMachineDrop(adamantium, state),
+                    && state.getDestroyProgress(player, level, pos) > 0.0F,
                     id + " accepts a wrench of sufficient quality at all harvest checks");
             helper.assertTrue(player.gameMode.destroyBlock(pos), id + " can be dismantled");
             helper.assertTrue(player.getInventory().countItem(block.asItem()) > 0, id + " is recovered");

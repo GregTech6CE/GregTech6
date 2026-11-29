@@ -3,7 +3,6 @@ package gregtech.content.block.machine;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.crucible.CrucibleHazards;
 import gregtech.engine.machine.GTMachineBlock;
-import gregtech.engine.tool.GTToolHelper;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.util.GTEntityHelper;
@@ -16,10 +15,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import gregtech.content.registry.GTSounds;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -170,28 +165,6 @@ public class SmeltingCrucibleBlock extends GTBlock implements EntityBlock, GTMac
             }
         }
         super.onRemove(state, level, pos, newState, isMoving);
-    }
-
-    @Override
-    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
-                              @Nullable BlockEntity blockEntity, ItemStack tool) {
-        if (!level.isClientSide && GTToolHelper.isMachineWrench(tool)) {
-            level.playSound(null, pos, GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (GTToolHelper.canCollectMachineDrop(tool, state)) {
-                ItemStack machine = new ItemStack(this);
-                gregtech.content.cover.CoverDrops.capture(state,(net.minecraft.server.level.ServerLevel)level,blockEntity,java.util.List.of(machine));
-                if (!machine.isEmpty()) {
-                    if (!player.getInventory().add(machine)) {
-                        popResource(level, pos, machine);
-                    } else if (player instanceof ServerPlayer) {
-                        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS,
-                                0.2F, (player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F);
-                    }
-                }
-                return;
-            }
-        }
-        super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 
     /** GT6 {@code MultiTileEntitySmeltery.removedByPlayer}: a crucible at lava's melting point melts down. */

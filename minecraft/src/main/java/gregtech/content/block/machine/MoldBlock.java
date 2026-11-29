@@ -3,17 +3,11 @@ package gregtech.content.block.machine;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.GTMachineBlock;
-import gregtech.engine.tool.GTToolHelper;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
-import gregtech.content.registry.GTSounds;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -101,29 +95,6 @@ public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, Sim
         return type == GTBlockEntities.MOLD.get()
                 ? (lvl, pos, st, be) -> MoldBlockEntity.serverTick(lvl, pos, st, (MoldBlockEntity) be)
                 : null;
-    }
-
-    @Override
-    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
-                              @Nullable BlockEntity blockEntity, ItemStack tool) {
-        if (!level.isClientSide && GTToolHelper.isMachineWrench(tool)) {
-            level.playSound(null, pos, GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (GTToolHelper.canCollectMachineDrop(tool, state)) {
-                ItemStack machine = Mc.cloneItemStack(state, null, level, pos, player);
-                gregtech.content.cover.CoverDrops.capture(state,(net.minecraft.server.level.ServerLevel)level,blockEntity,java.util.List.of(machine));
-                if (!machine.isEmpty()) {
-                    if (blockEntity instanceof MoldBlockEntity mold) MoldItemData.withShape(machine,mold.getMoldShape());
-                    if (!player.getInventory().add(machine)) {
-                        popResource(level, pos, machine);
-                    } else if (player instanceof ServerPlayer) {
-                        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS,
-                                0.2F, (player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F);
-                    }
-                }
-                return;
-            }
-        }
-        super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 
     @Override

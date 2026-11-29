@@ -428,15 +428,6 @@ public final class GTToolHelper {
         return wrenchReachesQuality(stack, requiredHarvestLevel(state));
     }
 
-    /** GT6 {@code canCollectDropsDirectly} for wrench-dismantleable machines. */
-    public static boolean canCollectMachineDrop(ItemStack stack, BlockState state) {
-        if (!isMachineHarvestTool(stack, state)) {
-            return false;
-        }
-        GTToolType type = getType(stack);
-        return type.canCollect() && (!stack.isDamageableItem() || stack.getDamageValue() < stack.getMaxDamage());
-    }
-
     /** GT6 {@code MultiItemTool#canCollectDropsDirectly}: this tool type collects block drops. */
     public static boolean canCollectDrops(ItemStack stack) {
         if (stack.isEmpty()) {

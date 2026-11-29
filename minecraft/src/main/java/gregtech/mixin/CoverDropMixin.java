@@ -16,6 +16,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Block.class)
 public abstract class CoverDropMixin {
+    @Redirect(
+            method =
+                    //? if >=1.21.1 {
+                    /*"dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)V",
+                    *///?} else {
+                    "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V",
+                    //?}
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/block/Block;getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;",
+                            remap = true),
+            //? if <1.21.1 {
+            // Forge adds this overload. Only its call to the vanilla getDrops needs remapping.
+            remap = false,
+            //?}
+            require = 1)
+    private static List<ItemStack> gregtech$includeDetachedCovers(
+            BlockState state, ServerLevel level, BlockPos pos, BlockEntity owner, Entity breaker, ItemStack tool) {
+        var drops = Block.getDrops(state, level, pos, owner, breaker, tool);
+        return CoverDrops.appendRemovalDrops(level, pos, owner, breaker, drops);
+    }
+
     @Inject(
             method =
                     "getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;",

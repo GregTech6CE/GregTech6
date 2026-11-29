@@ -10,9 +10,6 @@ import gregtech.engine.tool.ToolInteractionTarget;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -97,41 +94,6 @@ public abstract class GTFacingMachineBlock extends GTHorizontalDirectionalBlock
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         return state.getValue(LIT) ? 13 : 0;
-    }
-
-    /** GT6 wrench auto-collect: machine item goes to inventory; spills only when full. */
-    @Override
-    public void playerDestroy(
-            Level level,
-            Player player,
-            BlockPos pos,
-            BlockState state,
-            @Nullable BlockEntity blockEntity,
-            ItemStack tool) {
-        if (!level.isClientSide && GTToolHelper.canCollectMachineDrop(tool, state)) {
-            ItemStack machine = createMachineDrop(state, blockEntity);
-            gregtech.content.cover.CoverDrops.capture(
-                    state, (net.minecraft.server.level.ServerLevel) level, blockEntity, java.util.List.of(machine));
-            if (!machine.isEmpty()) {
-                if (!player.getInventory().add(machine)) {
-                    popResource(level, pos, machine);
-                } else if (player instanceof ServerPlayer) {
-                    level.playSound(
-                            null,
-                            pos,
-                            SoundEvents.ITEM_PICKUP,
-                            SoundSource.PLAYERS,
-                            0.2F,
-                            (player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F);
-                }
-            }
-            level.playSound(null, pos, gregtech.content.registry.GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            return;
-        }
-        if (!level.isClientSide && GTToolHelper.isMachineWrench(tool)) {
-            level.playSound(null, pos, gregtech.content.registry.GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        }
-        super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 
     protected ItemStack createMachineDrop(BlockState state, @Nullable BlockEntity entity) {

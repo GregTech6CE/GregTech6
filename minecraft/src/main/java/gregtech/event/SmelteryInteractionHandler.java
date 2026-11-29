@@ -1,5 +1,7 @@
 package gregtech.event;
 
+import gregtech.content.block.machine.HopperBlock;
+import gregtech.content.block.machine.QueueHopperBlock;
 import gregtech.content.block.machine.VesselInnerFaces;
 import gregtech.content.blockentity.machine.CrucibleFaucetBlockEntity;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
@@ -122,11 +124,12 @@ public final class SmelteryInteractionHandler {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (event.getLevel().isClientSide()) return;
-        var state = event.getState();
-        if (!(state.getBlock() instanceof GTMachineBlock)) return;
         Player player = event.getPlayer();
         ItemStack tool = player.getMainHandItem();
         if (!GTToolHelper.isMachineWrench(tool)) return;
+        var block = event.getState().getBlock();
+        if (!(block instanceof GTMachineBlock)
+                && (player.isCreative() || !(block instanceof HopperBlock || block instanceof QueueHopperBlock))) return;
         event.getLevel().playSound(null, event.getPos(), GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 

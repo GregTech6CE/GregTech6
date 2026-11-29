@@ -3,18 +3,11 @@ package gregtech.content.block.machine;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.GTMachineBlock;
-import gregtech.engine.tool.GTToolHelper;
 import gregtech.content.blockentity.machine.CrucibleCrossingBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
-import gregtech.content.registry.GTSounds;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -93,28 +86,6 @@ public class CrucibleCrossingBlock extends Block implements EntityBlock, GTMachi
         return type == GTBlockEntities.CRUCIBLE_CROSSING.get()
                 ? (lvl, pos, st, be) -> CrucibleCrossingBlockEntity.serverTick(lvl, pos, st, (CrucibleCrossingBlockEntity) be)
                 : null;
-    }
-
-    @Override
-    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
-                              @Nullable BlockEntity blockEntity, ItemStack tool) {
-        if (!level.isClientSide && GTToolHelper.isMachineWrench(tool)) {
-            level.playSound(null, pos, GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (GTToolHelper.canCollectMachineDrop(tool, state)) {
-                ItemStack machine = Mc.cloneItemStack(state, null, level, pos, player);
-                gregtech.content.cover.CoverDrops.capture(state,(net.minecraft.server.level.ServerLevel)level,blockEntity,java.util.List.of(machine));
-                if (!machine.isEmpty()) {
-                    if (!player.getInventory().add(machine)) {
-                        popResource(level, pos, machine);
-                    } else if (player instanceof ServerPlayer) {
-                        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS,
-                                0.2F, (player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F);
-                    }
-                }
-                return;
-            }
-        }
-        super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 
     public static Properties defaultProperties(CrucibleSpec spec) {
