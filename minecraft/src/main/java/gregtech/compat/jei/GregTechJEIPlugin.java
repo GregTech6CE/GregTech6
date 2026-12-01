@@ -1,13 +1,13 @@
 package gregtech.compat.jei;
 
-import gregtech.compat.common.MaterialAtlas;
 import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
+import gregtech.compat.common.MaterialAtlas;
 import gregtech.compat.common.MaterialUnitTagDisplay;
 import gregtech.compat.common.MoldChiselDisplay;
-import gregtech.content.recipe.RecipeMachines;
+import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
@@ -179,9 +179,10 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerAdvanced(mezz.jei.api.registration.IAdvancedRegistration registration) {
-        registration.addTypedRecipeManagerPlugin(AtlasCategory.type(MaterialAtlas.Kind.MATERIAL),
-                new AtlasToolLookup(() -> atlas));
+        registration.addTypedRecipeManagerPlugin(
+                AtlasCategory.type(MaterialAtlas.Kind.MATERIAL), new AtlasToolLookup(() -> atlas));
     }
+
     private final java.util.Set<MaterialAtlas.Page> knownOrePages = new java.util.LinkedHashSet<>();
     private MaterialAtlas atlas;
 
@@ -221,9 +222,17 @@ public final class GregTechJEIPlugin implements IModPlugin {
             var pages = plugin.atlas.pages(MaterialAtlas.Kind.ORE);
             var current = java.util.Set.copyOf(pages);
             // JEI indexes ingredients at registration. Hide or restore the original indexed page.
-            manager.hideRecipes(type, plugin.knownOrePages.stream().filter(p -> !current.contains(p)).toList());
-            manager.unhideRecipes(type, plugin.knownOrePages.stream().filter(current::contains).toList());
-            var added = pages.stream().filter(p -> !plugin.knownOrePages.contains(p)).toList();
+            manager.hideRecipes(
+                    type,
+                    plugin.knownOrePages.stream()
+                            .filter(p -> !current.contains(p))
+                            .toList());
+            manager.unhideRecipes(
+                    type,
+                    plugin.knownOrePages.stream().filter(current::contains).toList());
+            var added = pages.stream()
+                    .filter(p -> !plugin.knownOrePages.contains(p))
+                    .toList();
             if (!added.isEmpty()) manager.addRecipes(type, added);
             plugin.knownOrePages.addAll(added);
         });
@@ -244,7 +253,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
         for (var family : MaterialUnitTagCategory.FAMILIES)
             registration.addRecipeCategories(new MaterialUnitTagCategory(guiHelper, family));
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
-            if (map == gregtech.content.data.MachineRecipeMaps.ByProductList || !map.viewerAllowed
+            if (!map.viewerAllowed
                     || map.recipeRows.stream().noneMatch(recipe -> recipe.enabled && !recipe.hidden)
                             && !map.hasDynamicEnumeration()) continue;
             var category = new RecipeMapCategory(guiHelper, map, iconFor(map));
