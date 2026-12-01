@@ -42,7 +42,7 @@ public final class RecipeLookup {
         int inputSlots = map.itemInputSlots + map.potionInputSlots;
         Recipe direct = map.findRecipe(
                 items,
-                MachineInventory.contents(inventory.tanksInput()),
+                inventory.recipeFluids(false),
                 map.requiresOutputs,
                 inputSlots,
                 map.itemOutputSlots,
@@ -53,7 +53,7 @@ public final class RecipeLookup {
         if (direct == null && searchOutputTanks && inventory.tanksOutput().length > 0) {
             Recipe fromOutput = map.findRecipe(
                     items,
-                    MachineInventory.contents(inventory.tanksOutput()),
+                    inventory.recipeFluids(true),
                     map.requiresOutputs,
                     inputSlots,
                     map.itemOutputSlots,

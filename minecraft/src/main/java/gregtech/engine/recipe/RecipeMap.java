@@ -228,7 +228,7 @@ public class RecipeMap {
     public final Map<String, Collection<Recipe>> recipesByInputFluid = new HashMap<>();
 
     /** Minimum tank size per fluid key, populated when recipes are added. */
-    public final Map<String, Long> minimumInputTankSizes = new HashMap<>();
+    private final Map<String, Long> minimumInputTankSizes = new HashMap<>();
 
     /** Largest single fluid input amount seen so far (min 1000). */
     public int maxFluidInputSize = 1000;
@@ -885,9 +885,13 @@ public class RecipeMap {
 
     // ── Fluid helpers ────────────────────────────────────────────────────
 
+    public long indexedMinTankSize(String fluidKey) {
+        return minimumInputTankSizes.getOrDefault(fluidKey, 0L);
+    }
+
     /** Minimum recommended tank size for a given fluid, or 0 if unknown. */
     public long minTankSize(String fluidKey) {
-        long size = minimumInputTankSizes.getOrDefault(fluidKey, 0L);
+        long size = indexedMinTankSize(fluidKey);
         var id = net.minecraft.resources.ResourceLocation.tryParse(fluidKey);
         var fluid = id == null ? Fluids.EMPTY : net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
         if (fluid != Fluids.EMPTY) for (var recipe : lookupTable.tagged())

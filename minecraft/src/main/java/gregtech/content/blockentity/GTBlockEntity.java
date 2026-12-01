@@ -22,6 +22,9 @@ public abstract class GTBlockEntity extends BlockEntity {
         super(type, pos, state);
     }
 
+    /** Owners of reservable tanks report their live reservations before any native load or update mutates the entity. */
+    public boolean hasPendingFluidTransfer() { return false; }
+
     /** Serializes subclass state; {@code lookup} is {@code null} on 1.20.1. */
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
 
@@ -88,6 +91,7 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
+        if (hasPendingFluidTransfer()) return;
         super.loadAdditional(tag, lookup);
         loadData(tag, lookup);
     }
@@ -101,11 +105,13 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookup) {
+        if (hasPendingFluidTransfer()) return;
         readUpdateTag(tag, lookup);
     }
 
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookup) {
+        if (hasPendingFluidTransfer()) return;
         handleDataPacket(net, pkt, lookup);
     }
 *///?} else {
@@ -117,6 +123,7 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     @Override
     public void load(CompoundTag tag) {
+        if (hasPendingFluidTransfer()) return;
         super.load(tag);
         loadData(tag, null);
     }
@@ -130,11 +137,13 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     @Override
     public void handleUpdateTag(CompoundTag tag) {
+        if (hasPendingFluidTransfer()) return;
         readUpdateTag(tag, null);
     }
 
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
+        if (hasPendingFluidTransfer()) return;
         handleDataPacket(net, pkt, null);
     }
 //?}

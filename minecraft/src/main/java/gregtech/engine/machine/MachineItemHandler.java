@@ -34,6 +34,11 @@ public class MachineItemHandler extends ItemStackHandler {
 
     public int inputCount() { return inputCount; }
 
+    /** RecipeProcessor publishes the inventory change after the entire job is installed. */
+    void setRecipeInput(int slot, ItemStack stack) {
+        stacks.set(slot, stack);
+    }
+
     public Iterable<ItemStack> stacks() {
         return () -> new java.util.Iterator<>() {
             int idx;

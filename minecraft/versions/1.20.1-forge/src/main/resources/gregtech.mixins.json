@@ -41,6 +41,7 @@
     "LegacyConstructionStackMixin",
     "LevelChunkStructureWatchMixin",
     "LevelStructureProbeMixin",
+    "TankRemovalMixin",
     "LoginQueryPayloadMixin",
     "MaterialArrowEnchantmentMixin",
     "MaterialIngredientCandidatesMixin",

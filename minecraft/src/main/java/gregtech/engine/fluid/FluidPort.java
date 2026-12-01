@@ -9,7 +9,10 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 
 /** Transfer permissions around an existing tank; storage always belongs to the controller. */
-public record FluidPort(IFluidHandler delegate,boolean accepts,boolean extracts) implements IFluidHandler {
+public record FluidPort(IFluidHandler delegate,boolean accepts,boolean extracts) implements FluidTransferAccess {
+    public Integer offerReserved(FluidStack stack, java.util.function.ToIntFunction<FluidStack> accept) { return extracts ? FluidTransferAccess.offerReserved(delegate, stack, accept) : Integer.valueOf(0); }
+    public boolean permitsReservedOutput(FluidStack stack) { return extracts && FluidTransferAccess.permitsReservedOutput(delegate, stack); }
+    public Integer receiveReserved(FluidStack stack, java.util.function.IntFunction<FluidStack> supply) { return accepts ? FluidTransferAccess.receiveReserved(delegate, stack, supply) : Integer.valueOf(0); }
     public int getTanks(){return delegate.getTanks();}
     public FluidStack getFluidInTank(int tank){return delegate.getFluidInTank(tank).copy();}
     public int getTankCapacity(int tank){return delegate.getTankCapacity(tank);}

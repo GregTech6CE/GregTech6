@@ -2,6 +2,8 @@ package gregtech.engine.fluid;
 
 import gregtech.content.item.FluidDisplayItemLike;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -9,9 +11,11 @@ import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 *///?} else {
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 //?}
 
 /** Filled-first original interaction priority, with survival-equivalent creative container exchange. */
@@ -47,17 +51,9 @@ public final class FluidContainerInteraction {
         // returning anything. Use the non-stow transfer and apply unified container delivery. A display item
         // only ever pours out; filling it would silently replace the fluid it stands for.
         boolean emptying = filled || display;
-        var result = emptying
-                ? FluidUtil.tryEmptyContainer(held, tank, Integer.MAX_VALUE, player, true)
-                : FluidUtil.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
-        if (!result.isSuccess() && emptying && !display) {
-            // Partially filled containers against output-only endpoints or full tanks fall back to filling.
-            emptying = false;
-            result = FluidUtil.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
-        }
-        if (!result.isSuccess()) return false;
-        applyResult(player, hand, held, result.getResult(), emptying);
-        return true;
+        if (transfer(player, hand, held, item, tank, emptying)) return true;
+        // Partially filled containers against output-only endpoints or full tanks fall back to filling.
+        return emptying && !display && transfer(player, hand, held, item, tank, false);
     }
 
     /**
@@ -67,9 +63,39 @@ public final class FluidContainerInteraction {
     public static boolean pour(Player player, InteractionHand hand, IFluidHandler tank) {
         var held = player.getItemInHand(hand);
         if (held.isEmpty()) return false;
-        var result = FluidUtil.tryEmptyContainer(held, tank, Integer.MAX_VALUE, player, true);
-        if (!result.isSuccess()) return false;
-        applyResult(player, hand, held, result.getResult(), true);
+        var item = FluidUtil.getFluidHandler(held.copyWithCount(1)).orElse(null);
+        if (item == null) return false;
+        return transfer(player, hand, held, item, tank, true);
+    }
+
+    private static boolean transfer(Player player, InteractionHand hand, ItemStack held, IFluidHandlerItem item,
+            IFluidHandler tank, boolean emptying) {
+        var available = (emptying ? item : tank).drain(Integer.MAX_VALUE, FluidCompat.SIMULATE);
+        if (available.isEmpty()) return false;
+        SoundEvent sound;
+        try (var notifications = new FluidTransferNotifications()) {
+            Integer moved = emptying
+                    ? FluidTransferAccess.receiveReserved(tank, available, notifications.supply(
+                            room -> item.drain(FluidCompat.copyWithAmount(available, room), FluidCompat.EXECUTE)))
+                    : FluidTransferAccess.offerReserved(tank, available, notifications.receive(offered -> {
+                        int accepted = FluidTransferSource.deliver(offered, portion -> item.fill(portion, FluidCompat.EXECUTE));
+                        return FluidTransferAccess.permitsReservedOutput(tank, offered) ? accepted : 0;
+                    }));
+            if (moved == null) {
+                var result = emptying
+                        ? FluidUtil.tryEmptyContainer(held, tank, Integer.MAX_VALUE, player, true)
+                        : FluidUtil.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
+                if (!result.isSuccess()) return false;
+                applyResult(player, hand, held, result.getResult(), emptying);
+                return true;
+            }
+            if (moved == 0) return false;
+            applyResult(player, hand, held, item.getContainer(), emptying);
+            sound = FluidCompat.bucketSound(FluidCompat.copyWithAmount(available, moved), emptying);
+        }
+        if (sound != null) {
+            player.level().playSound(null, player.getX(), player.getY() + 0.5, player.getZ(), sound, SoundSource.BLOCKS, 1, 1);
+        }
         return true;
     }
 

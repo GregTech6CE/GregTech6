@@ -19,7 +19,11 @@ public interface FluidToolTarget {
 
     /** Resolve every operation again so a retained part handle cannot access a broken structure. */
     static IFluidHandler relay(Supplier<IFluidHandler> target) {
-        return new IFluidHandler() {
+        return new FluidTransferAccess() {
+            public Integer offerReserved(FluidStack stack, java.util.function.ToIntFunction<FluidStack> accept) { return FluidTransferAccess.offerReserved(target.get(), stack, accept); }
+            public boolean permitsReservedOutput(FluidStack stack) { return FluidTransferAccess.permitsReservedOutput(target.get(), stack); }
+            public Integer receiveReserved(FluidStack stack, java.util.function.IntFunction<FluidStack> supply) { return FluidTransferAccess.receiveReserved(target.get(), stack, supply); }
+
 
             public int getTanks() {
                 var handler = target.get();

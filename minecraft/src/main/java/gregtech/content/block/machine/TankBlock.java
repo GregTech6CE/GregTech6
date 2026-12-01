@@ -15,12 +15,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 fluid container block — wood barrel, plastic canister, or metal drum. */
@@ -78,6 +80,22 @@ public class TankBlock extends GTBlock implements EntityBlock {
         return spec;
     }
 
+    public static boolean transferPending(@Nullable BlockEntity owner) {
+        return owner instanceof TankBlockEntity tank && tank.getFluidTank().hasPendingTransfer();
+    }
+
+    @Override
+    public boolean onDestroyedByPlayer(
+            BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+        return !transferPending(level.getBlockEntity(pos))
+                && super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+    }
+
+    @Override
+    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+        if (!transferPending(level.getBlockEntity(pos))) super.onBlockExploded(state, level, pos, explosion);
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -101,6 +119,7 @@ public class TankBlock extends GTBlock implements EntityBlock {
         if (builder.getOptionalParameter(
                         net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
                 instanceof TankBlockEntity tank) {
+            if (transferPending(tank)) return java.util.List.of();
             var data = tank.saveItemData(builder.getLevel().registryAccess());
             gregtech.engine.stack.BlockEntityData.write(stack, data, tank.getType());
         }

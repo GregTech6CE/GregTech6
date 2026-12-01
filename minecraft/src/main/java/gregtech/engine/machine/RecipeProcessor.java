@@ -123,6 +123,7 @@ public final class RecipeProcessor {
     private @Nullable Evaluation cached;
     private long cachedAt = Long.MIN_VALUE;
     private boolean dirty = true;
+    private boolean starting;
     private final RecipeLookupCache lookupCache = new RecipeLookupCache();
     /** Bumped by {@link #invalidate()}; a negative lookup is only reused under the same version. */
     private long stateVersion;
@@ -207,9 +208,13 @@ public final class RecipeProcessor {
     public Evaluation evaluation() {
         Level level = io.level();
         long now = level == null ? Long.MIN_VALUE : level.getGameTime();
+        MachineInventory inventory = io.inventory();
+        // A cancelled/zero transfer can release a reservation without a contents-changed callback.
+        if (inventory != null && inventory.hasReservedRecipeFluid(config.searchOutputTanks()))
+            return computeEvaluation(now, false);
         if (dirty || cachedAt != now) {
             long version = stateVersion;
-            cached = computeEvaluation(now);
+            cached = computeEvaluation(now, true);
             cachedAt = now;
             // An invalidation during the computation must leave the result dirty, not clear it.
             if (version == stateVersion) dirty = false;
@@ -218,11 +223,11 @@ public final class RecipeProcessor {
     }
 
     @Nullable
-    private Evaluation computeEvaluation(long now) {
+    private Evaluation computeEvaluation(long now, boolean cacheMisses) {
         RecipeMap map = config.recipeMap();
         MachineInventory inventory = io.inventory();
         if (map == null || inventory == null) return null;
-        if (lookupCache.hit(map, now, stateVersion)) return null;
+        if (cacheMisses && lookupCache.hit(map, now, stateVersion)) return null;
         long version = stateVersion;
         RecipeLookupCache.countLookup();
         var match = RecipeLookup.find(io.owner(), map, inventory, io.autocraftingProgram(), config.searchOutputTanks());
@@ -230,15 +235,17 @@ public final class RecipeProcessor {
             // Only a static no-answer may be reused. A found row refused by cost, parallel or
             // output capacity returns null too, and a row that needs empty outputs is skipped
             // while outputs are occupied: both must be re-evaluated at their usual cadence.
-            boolean stable = version == stateVersion;
-            boolean outputRefusal = map.requiresOutputs && map.hasEmptyOutputRows() && inventory.hasItemOutput();
-            lookupCache.record(map, now, version,
-                    stable && !outputRefusal && RecipeLookup.staticAnswerFinal(map), recheckSeed());
+            if (cacheMisses) {
+                boolean stable = version == stateVersion;
+                boolean outputRefusal = map.requiresOutputs && map.hasEmptyOutputRows() && inventory.hasItemOutput();
+                lookupCache.record(map, now, version,
+                        stable && !outputRefusal && RecipeLookup.staticAnswerFinal(map), recheckSeed());
+            }
             return null;
         }
         if (!exclusivePairOrPlain(match.recipe())) return null;
         displayFluidOutputs = match.recipe().fluidOutputs;
-        var fluids = match.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
+        var fluids = inventory.recipeFluids(match.outputTanks());
         int parallel = computeParallel(match.recipe(), fluids);
         var cost = MachineWorkCost.calculate(match.recipe().energyPerTick, match.recipe().durationTicks, parallel,
                 config.parallelScalesDuration(), config.efficiency(), config.inputMinimum(), config.inputMaximum(),
@@ -260,6 +267,16 @@ public final class RecipeProcessor {
      * consumption clears the job like the original did.
      */
     public StartResult startJob() {
+        if (starting) return StartResult.REFUSED;
+        starting = true;
+        try {
+            return startJobIfAllowed();
+        } finally {
+            starting = false;
+        }
+    }
+
+    private StartResult startJobIfAllowed() {
         if (!gate.recipeStartAllowed()) return StartResult.REFUSED;
         if (!gate.lightAllowsStart()) return StartResult.REFUSED;
         if (config.recipeMap() == null) return StartResult.REFUSED;
@@ -271,7 +288,7 @@ public final class RecipeProcessor {
             return StartResult.NO_RECIPE;
         }
         if (evaluation.cost() == null) return StartResult.NO_COST;
-        return start(evaluation) ? StartResult.STARTED : StartResult.NO_RECIPE;
+        return consumeAndStart(evaluation) ? StartResult.STARTED : StartResult.NO_RECIPE;
     }
 
     /**
@@ -279,44 +296,45 @@ public final class RecipeProcessor {
      * consumption clears the job exactly like the original path did.
      */
     public boolean start(Evaluation evaluation) {
+        if (starting) return false;
+        starting = true;
+        try {
+            return consumeAndStart(evaluation);
+        } finally {
+            starting = false;
+        }
+    }
+
+    private boolean consumeAndStart(Evaluation evaluation) {
         MachineInventory inventory = io.inventory();
         RecipeMap map = config.recipeMap();
         if (inventory == null || map == null || evaluation.cost() == null) return false;
-        minimumEnergy = evaluation.cost().minimumPower();
-        totalWork = evaluation.cost().totalWork();
-
-        var fluids = evaluation.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
-        // Keep the snapshot each tank reported: a long tank above the int range reports a capped
-        // amount, so the amount to remove is the snapshot delta, never "current minus remainder".
-        var before = new int[fluids.size()];
-        for (int i = 0; i < before.length; i++) before[i] = fluids.get(i).getAmount();
-        var remaining = RecipeInputs.consume(evaluation.recipe(), inventory.matchingInputItems(), fluids, evaluation.parallel());
-        if (remaining == null || evaluation.parallel() < 1) {
-            totalWork = 0;
-            recipeDetails = null;
-            io.clearStartupEnergy();
-            invalidate();
-            return false;
+        var recipe = evaluation.recipe();
+        var items = inventory.matchingInputItems().stream().map(ItemStack::copy).toList();
+        var fluids = inventory.recipeFluids(evaluation.outputTanks());
+        var remaining = RecipeInputs.consume(recipe, items, fluids, evaluation.parallel());
+        if (remaining != null) {
+            long startupEnergy = config.startupEnergyFor(recipe);
+            var rolled = MachineWorkOutputs.roll(recipe, evaluation.parallel(),
+                    io.level().random::nextInt, config.exclusiveOutputs());
+            if (inventory.consumeRecipeInputs(evaluation.outputTanks(), items, fluids, remaining, () -> {
+                minimumEnergy = evaluation.cost().minimumPower();
+                totalWork = evaluation.cost().totalWork();
+                displayFluidOutputs = recipe.fluidOutputs;
+                pendingOutputs = rolled;
+                parallel = evaluation.parallel();
+                recipeDetails = new RecipeDetails(recipe.energyPerTick, recipe.durationTicks);
+                progress = 0;
+                io.setStartupEnergy(startupEnergy);
+                io.markJobStarted();
+                invalidate();
+            })) return true;
         }
-        displayFluidOutputs = evaluation.recipe().fluidOutputs;
-        pendingOutputs = MachineWorkOutputs.roll(evaluation.recipe(), evaluation.parallel(),
-                io.level().random::nextInt, config.exclusiveOutputs());
-        inventory.applyRemainingItems(remaining.items());
-        var drained = evaluation.outputTanks() ? inventory.tanksOutput() : inventory.tanksInput();
-        // Only the consumed difference reaches a real tank. Tanks the recipe did not touch keep
-        // their long contents instead of being overwritten by the truncated snapshot.
-        for (int i = 0; i < drained.length && i < remaining.fluids().size(); i++) {
-            int consumed = before[i] - remaining.fluids().get(i).getAmount();
-            if (consumed > 0) drained[i].remove(consumed);
-        }
-        io.markJobStarted();
-
-        parallel = evaluation.parallel();
-        recipeDetails = new RecipeDetails(evaluation.recipe().energyPerTick, evaluation.recipe().durationTicks);
-        progress = 0;
-        io.setStartupEnergy(config.startupEnergyFor(evaluation.recipe()));
+        totalWork = 0;
+        recipeDetails = null;
+        io.clearStartupEnergy();
         invalidate();
-        return true;
+        return false;
     }
 
     /**
