@@ -351,7 +351,6 @@ public final class MaterialAtlas {
         if (!recipe.enabled || recipe.hidden
                 || (recipe.fakeRecipe && (recipe.materialInputDisplay(0) == null
                         || (map != MachineRecipeMaps.Anvil && map != MachineRecipeMaps.Mortar)))
-                || map == MachineRecipeMaps.ByProductList
                 || map == MachineRecipeMaps.DidYouKnow) return;
         var row = new MachineRow(map, recipe, index, machines.getOrDefault(map, ItemStack.EMPTY));
         if (recipe.itemOutputs.length != 0) {

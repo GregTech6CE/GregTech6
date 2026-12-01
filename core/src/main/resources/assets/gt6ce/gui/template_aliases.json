@@ -60,7 +60,6 @@
   "recipes/mortar": "gt6ce:machines/mortar",
   "recipes/nanofab": "gt6ce:machines/nanofab",
   "recipes/nei": "gt6ce:machines/nei",
-  "recipes/orebyproducts": "gt6ce:machines/ore_byproducts",
   "recipes/oven": "gt6ce:machines/oven",
   "recipes/plantalyzer": "gt6ce:machines/plantalyzer",
   "recipes/polarizer": "gt6ce:machines/polarizer",

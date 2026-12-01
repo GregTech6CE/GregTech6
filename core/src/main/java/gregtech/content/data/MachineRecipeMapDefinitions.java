@@ -541,13 +541,6 @@ public final class MachineRecipeMapDefinitions {
             .items(1, 12, 1)
             .fluids(1, 0, 1)
             .build();
-    public static final RecipeMapSpec ByProductList = RecipeMapSpec.builder(
-                    "gt.recipe.byproductlist", "Ore Byproduct List", GUI + "OreByproducts")
-            .items(6, 12, 1)
-            .fluids(0, 0, 0)
-            .bucketInput(true)
-            .bucketOutput(true)
-            .build();
     public static final RecipeMapSpec Hammer = RecipeMapSpec.builder("gt.recipe.hammer", "Hammer", GUI + "Hammer")
             .items(1, 1, 1)
             .fluids(0, 0, 0)
@@ -691,7 +684,6 @@ public final class MachineRecipeMapDefinitions {
                 CrucibleAlloying,
                 CrucibleSmelting,
                 BedrockOreList,
-                ByProductList,
                 Hammer,
                 Chisel,
                 Calciner,

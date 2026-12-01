@@ -113,7 +113,6 @@ public final class MachineRecipeMaps {
 
     // ── Extra / utility ───────────────────────────────────────────────────
     , BedrockOreList           = new RecipeMap(MachineRecipeMapDefinitions.BedrockOreList)
-    , ByProductList            = new RecipeMap(MachineRecipeMapDefinitions.ByProductList)
     , Hammer                   = new RecipeMap(MachineRecipeMapDefinitions.Hammer)
     , Chisel                   = new RecipeMap(MachineRecipeMapDefinitions.Chisel)
     , Calciner                 = new RecipeMap(MachineRecipeMapDefinitions.Calciner)

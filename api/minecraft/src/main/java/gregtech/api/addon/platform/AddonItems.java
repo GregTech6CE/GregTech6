@@ -33,7 +33,7 @@ public final class AddonItems {
         return AddonPlatform.services().composition(stack);
     }
 
-    /** Pipes, wires and cables grouped by the registry's canonical material. Each stack is a detached copy. */
+    /** Built-in and addon material products, with their canonical material and a detached stack. */
     public static void visitMaterialProducts(java.util.function.BiConsumer<MaterialKey, ItemStack> visitor) {
         AddonPlatform.services().visitMaterialProducts(java.util.Objects.requireNonNull(visitor));
     }
