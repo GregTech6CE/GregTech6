@@ -43,8 +43,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * </pre>
  * The effects are therefore re-applied <em>every</em> tick (a gas you leave after one tick still
  * leaves you poisoned for 300), while only the 2.0 drown damage is throttled - the split this class
- * keeps: {@link WorldFluidEffects#applyHeadInside} every tick, {@link #breatheIn(LivingEntity)} on
- * {@link #isDrownTick} ticks.
+ * keeps: {@link WorldFluidEffects#applyHeadInside} every tick and damage on {@link #isDrownTick} ticks.
  *
  * <p>The rule is split into pure pieces ({@link #headPos}, {@link #headFluid}, {@link #isDrownTick},
  * {@link #breatheIn(LivingEntity, Fluid)}) so it can be driven without a world, following
@@ -80,8 +79,8 @@ public final class BreathingGasEvents {
         Fluid fluid = headFluid(entity);
         // GT6 BlockBaseFluid - the effects are re-applied on every tick the head is inside,
         // the damage only on the 20-tick beat.
-        WorldFluidEffects.applyHeadInside(entity, fluid);
         if (isDrownTick(level.getGameTime())) breatheIn(entity, fluid);
+        else WorldFluidEffects.applyHeadInside(entity, fluid);
     }
 
     /** GT6's {@code SERVER_TIME % 20 == 0} half of the drown rule, as a pure predicate. */

@@ -121,7 +121,8 @@ public final class GregTechConfig {
 
     /** Set only by runtime tests that need a mode different from the loaded config file. */
     private static FluidDistribution fluidDistributionOverride;
-    private static Boolean tanksRequireFluidToolsOverride;
+    private static volatile Boolean tanksRequireFluidToolsOverride;
+    private static volatile Boolean disableVanillaOresOverride;
 
     public enum Rule {
         STREETS("worldgen.center.streets", false),
@@ -200,9 +201,12 @@ public final class GregTechConfig {
         }
 
         public boolean enabled() {
-            if (this == TANKS_REQUIRE_FLUID_TOOLS && tanksRequireFluidToolsOverride != null)
-                return tanksRequireFluidToolsOverride;
-            return RULES.get(this).getAsBoolean();
+            var override = switch (this) {
+                case TANKS_REQUIRE_FLUID_TOOLS -> tanksRequireFluidToolsOverride;
+                case DISABLE_VANILLA_ORES -> disableVanillaOresOverride;
+                default -> null;
+            };
+            return override != null ? override : RULES.get(this).getAsBoolean();
         }
     }
 
@@ -406,6 +410,11 @@ public final class GregTechConfig {
     /** Runtime tests only: override {@link Rule#TANKS_REQUIRE_FLUID_TOOLS} without rewriting config files. */
     public static void overrideTanksRequireFluidToolsForTesting(Boolean enabled) {
         tanksRequireFluidToolsOverride = enabled;
+    }
+
+    /** Runtime tests only: override {@link Rule#DISABLE_VANILLA_ORES} without rewriting config files. */
+    public static void overrideDisableVanillaOresForTesting(Boolean disabled) {
+        disableVanillaOresOverride = disabled;
     }
 
     public static boolean explodeByOverload() {

@@ -53,6 +53,7 @@
     "ServerLevelStructureDataMixin",
     "SpectatorMenuMixin",
     "VanillaOreConfigMixin",
+    "VanillaOreTargetMixin",
     "VanillaOreVeinMixin",
     "VanillaToolDurabilityBarMixin",
     "VanillaToolDurabilityMixin",

@@ -1,6 +1,6 @@
 package gregtech.mixin;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import gregtech.content.worldgen.VanillaOreGeneration;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.OreFeature;
 import net.minecraft.world.level.levelgen.feature.ScatteredOreFeature;
@@ -15,12 +15,11 @@ public abstract class VanillaOreConfigMixin {
     @Inject(method = "place", at = @At("HEAD"), cancellable = true, require = 1)
     private void gt6ce$vanillaOres(
             FeaturePlaceContext<OreConfiguration> context, CallbackInfoReturnable<Boolean> result) {
-        for (var target : context.config().targetStates) {
-            var id = BuiltInRegistries.BLOCK.getKey(target.state.getBlock());
-            if (gregtech.content.worldgen.VanillaOreGeneration.disabled(id)) {
-                result.setReturnValue(false);
-                return;
-            }
+        // Skip disabled-only features before vanilla does any generation work.
+        var targets = context.config().targetStates;
+        for (var target : targets) {
+            if (VanillaOreGeneration.enabled(target.state)) return;
         }
+        if (!targets.isEmpty()) result.setReturnValue(false);
     }
 }
