@@ -70,21 +70,22 @@ final class SharedFluidPool {
         return result;
     }
 
-    /** The filter sees the first stored stack in the same member and channel order as the pool. */
+    /** The filter sees the first drainable stack in the same member and channel order as the pool. */
     static FluidStack firstDrainCandidate(FluidPipeBlockEntity source, @Nullable FluidPipeNetwork network) {
         if (network != null) {
             network.beginPass();
             for (int index = nextMember(network, 0); index >= 0; index = nextMember(network, index + 1)) {
-                FluidStack candidate = firstStoredFluid(network.pipe(index));
+                FluidStack candidate = firstDrainableFluid(network.pipe(index));
                 if (!candidate.isEmpty()) return candidate;
             }
         }
-        return firstStoredFluid(source);
+        return firstDrainableFluid(source);
     }
 
-    private static FluidStack firstStoredFluid(FluidPipeBlockEntity pipe) {
+    private static FluidStack firstDrainableFluid(FluidPipeBlockEntity pipe) {
         for (FluidTankGT tank : pipe.channelTanks()) {
-            if (!tank.isEmpty()) return tank.getFluid();
+            var candidate = tank.availableFluid();
+            if (!candidate.isEmpty()) return candidate;
         }
         return FluidStack.EMPTY;
     }

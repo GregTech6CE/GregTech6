@@ -18,8 +18,4 @@ public final class GarbageStorageRules {
     public static int take(long count, int requested, int limit) {
         return (int) Math.min(Math.min(count, requested), limit);
     }
-
-    public static int fluidMerge(int held, int added) {
-        return (int) Math.min(Integer.MAX_VALUE, (long) held + added);
-    }
 }

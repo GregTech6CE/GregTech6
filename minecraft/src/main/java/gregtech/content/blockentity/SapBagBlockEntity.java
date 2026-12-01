@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
  * the stored item first and then fills whatever container the player holds. Breaking the bag loses
  * the tank contents, exactly like GT6's {@code GarbageGT.trash(mTank)}.
  */
-public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
+public class SapBagBlockEntity extends GTBlockEntity implements gregtech.engine.fluid.FluidTransferSource, gregtech.engine.fluid.FluidTransferReceiver {
 
     /** GT6 {@code new FluidTankGT(8000)} — 32 taps of 250 mB. */
     public static final long CAPACITY = gregtech.content.tool.UtilityToolRules.SAP_CAPACITY;
@@ -111,6 +111,11 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
     }
 
     @Override
+    public boolean hasPendingFluidTransfer() {
+        return tank.hasPendingTransfer();
+    }
+
+    @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         NbtCompat.readTank(tank, tag, lookup);
@@ -136,6 +141,21 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
     }
 
     // ── Port IFluidHandler extension (original public tank lookup does not expose the bag tank) ──────────────────────
+
+    @Override
+    public int transferOut(FluidStack stack, java.util.function.ToIntFunction<FluidStack> receive) {
+        return permitsReservedOutput(stack) ? tank.transferOut(stack, receive) : 0;
+    }
+
+    @Override
+    public boolean permitsReservedOutput(FluidStack fluid) {
+        return !isRemoved();
+    }
+
+    @Override
+    public int receiveTransfer(FluidStack stack, java.util.function.IntFunction<FluidStack> supply) {
+        return isRemoved() ? 0 : tank.receiveTransfer(stack, supply);
+    }
 
     @Override
     public int getTanks() {

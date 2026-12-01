@@ -8,6 +8,7 @@ import gregtech.engine.fluid.FluidPipeBalance;
 import gregtech.engine.fluid.FluidTankGT;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -36,11 +37,8 @@ final class FluidPipeBalancer {
         FluidTankGT[] channels = new FluidTankGT[size];
         long[] capacity = new long[size];
         for (int i = 0; i < size; i++) {
-            FluidPipeBlockEntity pipe = topology.pipe(i);
-            int channel = isBalanceExcluded(pipe) ? -1 : pipe.fillableChannel(fluid);
-            if (channel < 0) continue;
-            channels[i] = pipe.channelTanks()[channel];
-            capacity[i] = channels[i].capacity(fluid);
+            channels[i] = balanceChannel(topology.pipe(i), fluid);
+            if (channels[i] != null) capacity[i] = channels[i].capacity(fluid);
         }
 
         List<List<Integer>> adjacency = new ArrayList<>(size);
@@ -62,10 +60,25 @@ final class FluidPipeBalancer {
         FluidPipeBalance.distribute(adjacency, capacity,
                 node -> channels[node].isEmpty() ? 0 : channels[node].getAmount(),
                 (from, to, requested) -> {
-                    FluidTankGT source = channels[from];
-                    long limit = Math.min(requested, source.capacity(fluid));
-                    topology.pipe(from).transferToPipe(source, channels[to], limit);
+                    FluidPipeBlockEntity source = topology.pipe(from);
+                    FluidPipeBlockEntity target = topology.pipe(to);
+                    var sourcePos = source.getBlockPos();
+                    var targetPos = target.getBlockPos();
+                    Direction side = Direction.fromDelta(targetPos.getX() - sourcePos.getX(),
+                            targetPos.getY() - sourcePos.getY(), targetPos.getZ() - sourcePos.getZ());
+                    // A previous edge's tank notifications can change either pipe or split the tree.
+                    if (side == null || !source.stillConnectedTo(level, side, target)
+                            || !balanceEdgeOpen(source, side, target, fluid)
+                            || balanceChannel(source, fluid) != channels[from]
+                            || balanceChannel(target, fluid) != channels[to]) return;
+                    long limit = Math.min(requested, channels[from].capacity(fluid));
+                    source.transferToPipe(channels[from], channels[to], fluid, limit);
                 });
+    }
+
+    private static @Nullable FluidTankGT balanceChannel(FluidPipeBlockEntity pipe, FluidStack fluid) {
+        int channel = isBalanceExcluded(pipe) ? -1 : pipe.fillableChannel(fluid);
+        return channel < 0 ? null : pipe.channelTanks()[channel];
     }
 
     /** A balancing edge must pass in both directions, including both ends' filters for this fluid. */
@@ -84,6 +97,7 @@ final class FluidPipeBalancer {
 
     /** Covers that act on a pipe's own tank exclude it from levelling. */
     private static boolean isBalanceExcluded(FluidPipeBlockEntity pipe) {
+        if (!pipe.hasCovers()) return false;
         for (Direction side : Direction.values()) {
             String id = CoverItems.behavior(pipe.getCover(side));
             if (CoverUtilityBehaviors.PRESSURE_VALVE.equals(id)

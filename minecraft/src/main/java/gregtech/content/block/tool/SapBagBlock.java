@@ -71,11 +71,8 @@ public class SapBagBlock extends ShapedToolBlock implements EntityBlock {
             if (!player.addItem(stored)) player.drop(stored, false);
             return InteractionResult.CONSUME;
         }
-        var filled = gregtech.engine.fluid.HandContainerTransfer.prepare(player.getItemInHand(hand), bag.tank().getFluid(), false);
-        if (filled == null) return InteractionResult.PASS;
-        bag.drain(filled.amount(), IFluidHandler.FluidAction.EXECUTE);
-        gregtech.engine.fluid.HandContainerTransfer.replaceOne(player, hand, filled.container());
-        return InteractionResult.CONSUME;
+        return gregtech.engine.fluid.HandContainerTransfer.fillFrom(bag, player, hand)
+                ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 
     /** GT6's {@code breakBlock}: the tank is trashed, the stored resin item drops. */

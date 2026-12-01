@@ -1,5 +1,8 @@
 package gregtech.content.world;
 
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidTransferSource;
+import gregtech.engine.fluid.LongFluidStorage;
 import gregtech.engine.stack.StackCompat;
 
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +20,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 /**
  * GT6 {@code GarbageGT}: the server-wide "Garbage Dimension". Ender Garbage Bins
@@ -50,7 +54,7 @@ public class GarbageData extends SavedData {
     }
 
     private final List<Entry> items = new ArrayList<>();
-    private final List<FluidStack> fluids = new ArrayList<>();
+    private final List<LongFluidStorage<FluidStack>> fluids = new ArrayList<>();
 
     public static GarbageData get(Level level) {
         MinecraftServer server = level.getServer();
@@ -77,17 +81,21 @@ public class GarbageData extends SavedData {
 
     public void trash(FluidStack fluid) {
         if (fluid == null || fluid.isEmpty()) return;
-        for (FluidStack storedFluid : fluids) {
-            if (StackCompat.sameFluid(storedFluid, fluid)) {
-                storedFluid.setAmount(gregtech.content.storage.GarbageStorageRules.fluidMerge(storedFluid.getAmount(),
-                        fluid.getAmount()));
-                setDirty();
+        for (var pile : fluids) {
+            if (pile.matches(fluid)) {
+                if (pile.add(fluid.getAmount()) > 0) setDirty();
                 return;
             }
         }
         trim(fluids);
-        fluids.add(fluid.copy());
+        fluids.add(fluidPile(fluid));
         setDirty();
+    }
+
+    private static LongFluidStorage<FluidStack> fluidPile(FluidStack fluid) {
+        var pile = new LongFluidStorage<FluidStack>(Integer.MAX_VALUE, StackCompat::sameFluid, ignored -> null);
+        pile.fill(FluidCompat.copyWithAmount(fluid, 1), fluid.getAmount());
+        return pile;
     }
 
     /**
@@ -135,25 +143,41 @@ public class GarbageData extends SavedData {
     /** One garbage fluid pile clamped to an int amount, or empty when the index is unused. */
     public FluidStack viewFluid(int index) {
         if (index < 0 || index >= fluids.size()) return FluidStack.EMPTY;
-        FluidStack storedFluid = fluids.get(index);
-        if (storedFluid.isEmpty()) return FluidStack.EMPTY;
-        int take = (int) Math.min(Integer.MAX_VALUE, storedFluid.getAmount());
-        return gregtech.engine.fluid.FluidCompat.copyWithAmount(storedFluid, take);
+        var pile = fluids.get(index);
+        return FluidCompat.copyWithAmount(pile.fluid(), (int) pile.amount());
     }
 
     /** Drains the pile at {@code index}, preserving the insertion order the dump exposes. */
     public FluidStack drainAt(int index, int maxDrain, boolean simulate) {
         if (index < 0 || index >= fluids.size() || maxDrain <= 0) return FluidStack.EMPTY;
-        FluidStack storedFluid = fluids.get(index);
-        if (storedFluid.isEmpty()) return FluidStack.EMPTY;
-        int take = Math.min(maxDrain, storedFluid.getAmount());
-        FluidStack out = gregtech.engine.fluid.FluidCompat.copyWithAmount(storedFluid, take);
+        var pile = fluids.get(index);
+        var identity = pile.fluid();
+        int take = (int) (simulate ? pile.drainable(maxDrain) : pile.remove(maxDrain));
+        if (take == 0) return FluidStack.EMPTY;
         if (!simulate) {
-            storedFluid.shrink(take);
-            if (storedFluid.isEmpty()) fluids.remove(index);
+            if (pile.amount() == 0) fluids.remove(index);
             setDirty();
         }
-        return out;
+        return FluidCompat.copyWithAmount(identity, take);
+    }
+
+    /** The receiver may drain another pile or change its index during the transfer. */
+    public int transferFirst(int maximum, ToIntFunction<FluidStack> receive) {
+        return transfer(null, maximum, receive);
+    }
+
+    public int transfer(@org.jetbrains.annotations.Nullable FluidStack requested, int maximum,
+            ToIntFunction<FluidStack> receive) {
+        for (var pile : fluids) {
+            var offer = pile.reserveOutput(requested == null ? pile.fluid() : requested, maximum);
+            if (offer == null) continue;
+            return FluidTransferSource.settleOutput(pile, offer,
+                    FluidCompat.copyWithAmount(offer.fluid(), (int) offer.amount()), receive, () -> {
+                if (pile.amount() == 0) fluids.remove(pile);
+                setDirty();
+            });
+        }
+        return 0;
     }
 
     /** Drains from the first non-empty garbage fluid, up to {@code maxDrain}. */
@@ -182,7 +206,7 @@ public class GarbageData extends SavedData {
         for (Tag savedTag : tag.getList("Fluids", Tag.TAG_COMPOUND)) {
             if (data.fluids.size() >= MAX_ENTRIES) break;
             FluidStack storedFluid = gregtech.engine.stack.NbtCompat.readFluid((CompoundTag) savedTag, lookup);
-            if (!storedFluid.isEmpty()) data.fluids.add(storedFluid);
+            if (!storedFluid.isEmpty()) data.fluids.add(fluidPile(storedFluid));
         }
         return data;
     }
@@ -210,8 +234,8 @@ public class GarbageData extends SavedData {
         }
         tag.put("Items", itemList);
         ListTag fluidList = new ListTag();
-        for (FluidStack storedFluid : fluids)
-            fluidList.add(gregtech.engine.stack.NbtCompat.saveFluid(storedFluid, lookup));
+        for (int i = 0; i < fluids.size(); i++)
+            fluidList.add(gregtech.engine.stack.NbtCompat.saveFluid(viewFluid(i), lookup));
         tag.put("Fluids", fluidList);
         return tag;
     }

@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.engine.fluid.FluidEndpoint;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.machine.PumpSpec;
 import gregtech.engine.stack.NbtCompat;
@@ -26,7 +27,6 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
-import net.minecraft.world.level.block.entity.BlockEntity;
 
 import javax.annotation.Nullable;
 
@@ -73,6 +73,11 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     }
 
     public void onRemoved() {}
+
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return tank.hasPendingTransfer();
+    }
 
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
@@ -232,14 +237,10 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
                 var bucket = new FluidStack(fluid, 1000);
                 // A world source is indivisible: never remove it for a partial fill,
                 // and do not mint a bucket if the block cannot be removed.
-                if (pump.tank.fill(bucket, IFluidHandler.FluidAction.SIMULATE) == 1000
-                        && level.setBlockAndUpdate(fluidPos, Blocks.AIR.defaultBlockState())) {
-                    int accepted = pump.tank.fill(bucket, IFluidHandler.FluidAction.EXECUTE);
-                    if (accepted != 1000) {
-                        if (accepted > 0) pump.tank.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
-                        level.setBlockAndUpdate(fluidPos, checkState);
-                        break;
-                    }
+                int accepted = pump.tank.receiveTransfer(bucket, space ->
+                        space == bucket.getAmount() && level.setBlockAndUpdate(fluidPos, Blocks.AIR.defaultBlockState())
+                                ? bucket : FluidStack.EMPTY);
+                if (accepted == bucket.getAmount()) {
                     pump.energyBuffer -= ENERGY_PER_DRAIN;
                     pump.setChanged();
                 }
@@ -264,35 +265,8 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
         Direction facing = getBlockState().getValue(PumpBlock.FACING);
         for (Direction side : Direction.values()) {
             if (side == facing || side == facing.getOpposite() || tank.isEmpty()) continue;
-            if (!level.hasChunkAt(worldPosition.relative(side))) continue;
-            BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
-            if (be == null) continue;
-//? if >=1.21.1 {
-            /*IFluidHandler handler = level.getCapability(
-                    net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                    be.getBlockPos(), side.getOpposite());
-            if (handler == null) continue;
-            var offer = tank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
-            if (offer.isEmpty()) continue;
-            int capacity = handler.fill(offer, IFluidHandler.FluidAction.SIMULATE);
-            if (capacity <= 0) continue;
-            offer.setAmount(Math.min(offer.getAmount(), capacity));
-            int received = handler.fill(offer, IFluidHandler.FluidAction.EXECUTE);
-            if (received > 0)
-                tank.drain(Math.min(received, offer.getAmount()), IFluidHandler.FluidAction.EXECUTE);
-
-*///?} else {
-            LazyOptional<IFluidHandler> cap = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite());
-            cap.ifPresent(handler -> {
-                var offer = tank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
-                if (offer.isEmpty()) return;
-                int capacity = handler.fill(offer, IFluidHandler.FluidAction.SIMULATE);
-                if (capacity <= 0) return;
-                offer.setAmount(Math.min(offer.getAmount(), capacity));
-                int received = handler.fill(offer, IFluidHandler.FluidAction.EXECUTE);
-                if (received > 0) tank.drain(Math.min(received, offer.getAmount()), IFluidHandler.FluidAction.EXECUTE);
-            });
-//?}
+            var target = FluidEndpoint.capture(level, worldPosition.relative(side), side.getOpposite());
+            if (target != null && target.owner() != null) tank.pushUpTo(this, side, target, 1000);
         }
     }
 }

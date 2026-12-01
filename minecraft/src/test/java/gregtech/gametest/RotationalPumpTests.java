@@ -4,6 +4,8 @@ import gregtech.content.block.energy.PumpBlock;
 import gregtech.content.blockentity.energy.PumpBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.PumpWorkRules;
+import gregtech.engine.fluid.FluidCompat;
+import net.minecraft.world.level.material.Fluids;
 import gregtech.engine.stack.NbtCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -19,9 +21,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -72,6 +76,36 @@ public final class RotationalPumpTests {
             pump.doEnergyInjection(GregTechTags.Energy.RU, Direction.WEST, 32, PumpWorkRules.DRAIN_ENERGY / 32, true);
             sourcePos = sourcePos.south();
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void pumpSettlesPartialOutputWhenReceiverPullsAgain(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "rotational_pump_bronze"));
+        var state = block.defaultBlockState().setValue(PumpBlock.FACING, Direction.EAST);
+        level.setBlockAndUpdate(pos, state);
+        level.setBlockAndUpdate(pos.south(), state);
+        var pump = (PumpBlockEntity) level.getBlockEntity(pos);
+        var receiver = (PumpBlockEntity) level.getBlockEntity(pos.south());
+        var source = pump.tankForInspection();
+        var sink = receiver.tankForInspection();
+        source.fill(new FluidStack(Fluids.WATER, 100), FluidCompat.EXECUTE);
+        sink.setCapacity(25);
+        int[] callbacks = {0};
+        int[] nested = {0};
+        sink.setOnChanged(() -> {
+            callbacks[0]++;
+            nested[0] += source.drain(100, FluidCompat.EXECUTE).getAmount();
+        });
+        try {
+            PumpBlockEntity.serverTick(level, pos, state, pump);
+        } finally {
+            sink.setOnChanged(receiver::setChanged);
+        }
+        helper.assertTrue(callbacks[0] == 1 && nested[0] == 0 && sink.getAmount() == 25 && source.getAmount() == 75,
+                "Only the 25 mB accepted by the real neighboring tank leave the pump");
         helper.succeed();
     }
 }

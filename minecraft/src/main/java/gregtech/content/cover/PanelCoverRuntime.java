@@ -111,16 +111,16 @@ public final class PanelCoverRuntime {
             return host.coverOwner() instanceof gregtech.content.blockentity.energy.SignalWireBlockEntity
                     && host.coverOwner().getBlockState().getBlock()
                             instanceof gregtech.content.block.energy.SignalWireBlock;
-        if (CoverAttachmentBehaviors.DRAIN.equals(id) || CoverAttachmentBehaviors.AIR_VENT.equals(id))
-            return host.componentTicks()
-                    && host.componentFluids(side) != null
-                    && host.componentFluids(side).getTanks() > 0;
+        boolean needsTickingFluidHost =
+                CoverAttachmentBehaviors.DRAIN.equals(id) || CoverAttachmentBehaviors.AIR_VENT.equals(id);
+        if (needsTickingFluidHost || CoverUtilityBehaviors.FILTER_FLUID.equals(id)) {
+            if (needsTickingFluidHost && !host.componentTicks()) return false;
+            var fluid = host.componentFluids(side);
+            return fluid != null && fluid.getTanks() > 0;
+        }
         if (CoverUtilityBehaviors.FILTER_ITEM.equals(id))
             return host.componentItems(side) != null
                     && !(host instanceof PipeCoverHost pipe && pipe.blocksPipeConnection(side, id));
-        if (CoverUtilityBehaviors.FILTER_FLUID.equals(id))
-            return host.componentFluids(side) != null
-                    && host.componentFluids(side).getTanks() > 0;
         if (CoverUtilityBehaviors.PRESSURE_VALVE.equals(id))
             return host instanceof PipeCoverHost pipe
                     && pipe.supportsPressureValve()

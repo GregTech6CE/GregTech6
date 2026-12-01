@@ -1,6 +1,10 @@
 package gregtech.content.cover;
 
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.WorldFluidTransfer;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -98,7 +102,25 @@ public final class CoverAttachmentBehaviors {
      */
     private static boolean drainFluidBlock(Level level, BlockPos machinePos, Direction side, IFluidHandler sink) {
         BlockPos front = machinePos.relative(side);
-        if (!level.hasChunkAt(front)) return false;
+        if (!(level instanceof ServerLevel server) || !level.hasChunkAt(front) || !level.hasChunkAt(machinePos)) return false;
+        var owner = level.getBlockEntity(machinePos);
+        var host = owner instanceof PanelCoverHost covers ? covers : null;
+        var installed = host == null ? null : host.getCover(side);
+        boolean installedDrain = installed != null && DRAIN.equals(CoverItems.behavior(installed));
+        BooleanSupplier active = () -> level.hasChunkAt(machinePos) && level.getBlockEntity(machinePos) == owner
+                && (owner == null || !owner.isRemoved())
+                && (!installedDrain || !host.panels().stopped() && host.getCover(side) == installed);
+        Supplier<IFluidHandler> target = () -> {
+            if (!active.getAsBoolean()) return null;
+            // Basic machines and pipes supply their own unsided entry point. Other hosts
+            // select their current component handler for this face on every operation.
+            if (!installedDrain || sink == owner) return sink;
+            var current = host.componentFluids(side);
+            return active.getAsBoolean() ? current : null;
+        };
+        var transfer = new WorldFluidTransfer(server, machinePos, side, target);
+        int retried = transfer.retry();
+        if (retried >= 0) return retried > 0;
         BlockState state = level.getBlockState(front);
         // A waterlogged chest/slab is not a fluid block. Never delete its solid host or contents.
         if (!(state.getBlock() instanceof LiquidBlock)) return false;
@@ -111,36 +133,31 @@ public final class CoverAttachmentBehaviors {
         int waterLevel = level.getSeaLevel();
         boolean infiniteVanilla = fluid == Fluids.WATER && front.getY() >= waterLevel - 15
                 && front.getY() <= waterLevel && biome.is(net.minecraft.tags.BiomeTags.IS_RIVER);
-        if (infiniteVanilla) return sink.fill(new FluidStack(fluid, 16000), IFluidHandler.FluidAction.EXECUTE) > 0;
+        if (infiniteVanilla) {
+            var receiver = target.get();
+            return receiver != null && receiver.fill(new FluidStack(fluid, 16000), IFluidHandler.FluidAction.EXECUTE) > 0;
+        }
         if (!gtWorldBlock) {
             if (!drainsAt(side, fluid)) return false;
-            FluidStack bucket = new FluidStack(fluid, FLUID_BLOCK_AMOUNT);
-            if (sink.fill(bucket, IFluidHandler.FluidAction.SIMULATE) < FLUID_BLOCK_AMOUNT) return false;
-            if (sink.fill(bucket, IFluidHandler.FluidAction.EXECUTE) != FLUID_BLOCK_AMOUNT) return false;
-            level.setBlock(front, Blocks.AIR.defaultBlockState(), 3);
-            return true;
+            return transfer.take(new FluidStack(fluid, FLUID_BLOCK_AMOUNT),
+                    () -> level.hasChunkAt(front) && level.getBlockState(front) == state
+                            && level.setBlock(front, Blocks.AIR.defaultBlockState(), 3));
         }
         if (!drainsAtGtFluid(side, fluid)) return false;
-        Fluid collected = gregtech.engine.fluid.ContainerFluidIdentity.source(fluid);
+        var quantity = new FluidStack(gregtech.engine.fluid.ContainerFluidIdentity.source(fluid), QUANTUM_AMOUNT);
         int quanta = Math.max(1, fluidState.getAmount());
-        int drained = 0;
-        for (int i = 0; i < quanta; i++) {
-            FluidStack quantum = new FluidStack(collected, QUANTUM_AMOUNT);
-            if (sink.fill(quantum, IFluidHandler.FluidAction.SIMULATE) < QUANTUM_AMOUNT) break;
-            if (sink.fill(quantum, IFluidHandler.FluidAction.EXECUTE) != QUANTUM_AMOUNT) break;
-            drained++;
+        BlockState expected = state;
+        boolean acted = false;
+        for (int left = quanta - 1; left >= 0; left--) {
+            var before = expected;
+            var after = left == 0 ? Blocks.AIR.defaultBlockState()
+                    : ((FlowingFluid) fluid).getFlowing(left, false).createLegacyBlock();
+            if (!transfer.take(quantity, () -> level.hasChunkAt(front) && level.getBlockState(front) == before
+                    && level.setBlock(front, after, 3))) break;
+            acted = true;
+            expected = after;
         }
-        if (drained == 0) return false;
-        int left = quanta - drained;
-        if (left <= 0) {
-            level.setBlock(front, Blocks.AIR.defaultBlockState(), 3);
-        } else {
-            FlowingFluid flowing = (FlowingFluid) fluid;
-            FluidState remaining = left >= FLUID_BLOCK_AMOUNT / QUANTUM_AMOUNT
-                    ? flowing.getSource(false) : flowing.getFlowing(left, false);
-            level.setBlock(front, remaining.createLegacyBlock(), 3);
-        }
-        return true;
+        return acted;
     }
 
     /** GT6 {@code BlockBaseFluid}: horizontal, or the vertical side gravity allows. */

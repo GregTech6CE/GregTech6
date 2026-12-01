@@ -1,7 +1,9 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
 import gregtech.content.world.GarbageData;
+import gregtech.engine.fluid.FluidEndpoint;
+import gregtech.engine.fluid.FluidTransferSource;
+import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -35,7 +37,7 @@ import javax.annotation.Nullable;
  * the inventory/tank below (never into another bin).
  */
 public class EnderGarbageDumpBlockEntity extends BlockEntity
-        implements MenuProvider, IFluidHandler, gregtech.engine.fluid.FluidToolTarget {
+        implements MenuProvider, FluidTransferSource, gregtech.engine.fluid.FluidToolTarget {
 
     /** Slots shown in the GUI (a double-chest page of the garbage piles). */
     public static final int VIEW_SLOTS = gregtech.content.storage.GarbageStorageRules.VIEW_SLOTS;
@@ -114,27 +116,16 @@ public class EnderGarbageDumpBlockEntity extends BlockEntity
 //? if >=1.21.1 {
             /*}
         }
-        var fluidTarget = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos.below(), Direction.UP);
-        if (fluidTarget != null) {
-*///?} else {
-        });
-        below.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.UP).ifPresent(fluidTarget -> {
-//?}
-            GarbageData garbage = GarbageData.get(level);
-            FluidStack available = garbage.drain(16000, true);
-//? if >=1.21.1 {
-            /*if (!available.isEmpty()) {
-*///?} else {
-            if (available.isEmpty()) return;
-//?}
-            int filled = fluidTarget.fill(available, IFluidHandler.FluidAction.EXECUTE);
-            if (filled > 0) garbage.drain(filled, false);
-//? if >=1.21.1 {
-            /*}
-        }
 *///?} else {
         });
 //?}
+        if (dump.isRemoved() || below.isRemoved() || level.getBlockEntity(pos.below()) != below) return;
+        var endpoint = FluidEndpoint.capture(level, pos.below(), Direction.UP);
+        var fluidTarget = endpoint == null ? null : endpoint.resolve();
+        if (fluidTarget == null || dump.isRemoved()) return;
+        var delivery = new FluidTransferSource.Delivery();
+        delivery.complete(dump, Direction.DOWN, endpoint,
+                () -> GarbageData.get(level).transferFirst(16_000, offer -> delivery.execute(offer, fluidTarget)));
     }
 
     // ── Fluid retrieval ──────────────────────────────────────────────────
@@ -186,6 +177,12 @@ public class EnderGarbageDumpBlockEntity extends BlockEntity
     public FluidStack drain(int maxDrain, FluidAction action) {
         GarbageData data = garbage();
         return data == null ? FluidStack.EMPTY : data.drain(maxDrain, action.simulate());
+    }
+
+    @Override
+    public int transferOut(FluidStack resource, java.util.function.ToIntFunction<FluidStack> receive) {
+        var data = garbage();
+        return isRemoved() || data == null || resource.isEmpty() ? 0 : data.transfer(resource, resource.getAmount(), receive);
     }
 
     /** The dump has no funnel path; taps and nozzles read the garbage fluids. */

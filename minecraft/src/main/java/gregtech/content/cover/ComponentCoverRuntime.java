@@ -20,15 +20,18 @@
 /* Adapted from Gregorius Techneticies' component covers, LGPL-3.0-or-later. */
 package gregtech.content.cover;
 
+import gregtech.engine.fluid.FluidEndpoint;
+import gregtech.engine.fluid.FluidTransfers;
+import gregtech.engine.fluid.PendingFluidTransfers.Port;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 //?}
@@ -97,10 +100,19 @@ public final class ComponentCoverRuntime {
                 && part.isBoundTo(owner.getBlockPos())) return;
         boolean input = visual(stack) != 0;
         if (kind == ComponentCoverRules.Kind.PUMP) {
-            var own = host.componentFluids(side);
-            var adjacent = fluid(neighbor, side.getOpposite());
-            if (own != null && adjacent != null)
-                moveFluid(input ? adjacent : own, input ? own : adjacent, CoverItems.pumpThroughput(stack));
+            var endpoint = FluidEndpoint.capture(level, next, side.getOpposite());
+            if (endpoint == null) return;
+            // The installed pump may be stopped, reversed or removed by either endpoint's callback.
+            BooleanSupplier running = () -> !owner.isRemoved() && level.getBlockEntity(owner.getBlockPos()) == owner
+                    && host.getCover(side) == stack && !host.panels().stopped() && (visual(stack) != 0) == input;
+            Supplier<IFluidHandler> own = () -> running.getAsBoolean() ? host.componentFluids(side) : null;
+            Supplier<IFluidHandler> adjacent = () -> neighbor == null || own.get() == null ? null : endpoint.resolve();
+            var hostPort = new Port(owner.getBlockPos(), side);
+            var neighborPort = new Port(next, side.getOpposite());
+            int budget = CoverItems.pumpThroughput(stack);
+            FluidTransfers.move(level, input ? neighborPort : hostPort, input ? adjacent : own,
+                    input ? hostPort : neighborPort, input ? own : adjacent, fluid -> true,
+                    fluid -> budget, budget, true, running);
         } else {
             var own = host.componentItems(side);
             var adjacent = items(neighbor, side.getOpposite());
@@ -112,43 +124,12 @@ public final class ComponentCoverRuntime {
         }
     }
 
-    private static IFluidHandler fluid(BlockEntity entity, Direction side) {
-//? if >=1.21.1 {
-        /*return entity == null ? null : entity.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, entity.getBlockPos(), side);
-*///?} else {
-        return entity == null ? null : entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
-//?}
-    }
-
     private static IItemHandler items(BlockEntity entity, Direction side) {
 //? if >=1.21.1 {
         /*return entity == null ? null : entity.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, entity.getBlockPos(), side);
 *///?} else {
         return entity == null ? null : entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
 //?}
-    }
-
-    private static void moveFluid(IFluidHandler from, IFluidHandler to, int budget) {
-        // Current pass visits each source tank once, sharing one throughput budget.
-        // GT6 repeated FL.move while progress remained, including within a single tank.
-        for (int tank = 0; tank < from.getTanks() && budget > 0; tank++) {
-            var stored = from.getFluidInTank(tank);
-            if (stored.isEmpty()) continue;
-            var offer = stored.copy();
-            offer.setAmount(Math.min(budget, stored.getAmount()));
-            var available = from.drain(offer, IFluidHandler.FluidAction.SIMULATE);
-            int accepted = to.fill(available, IFluidHandler.FluidAction.SIMULATE);
-            if (accepted <= 0) continue;
-            available.setAmount(Math.min(accepted, available.getAmount()));
-            var moved = from.drain(available, IFluidHandler.FluidAction.EXECUTE);
-            int filled = to.fill(moved, IFluidHandler.FluidAction.EXECUTE);
-            if (filled < moved.getAmount()) {
-                var rest = moved.copy();
-                rest.setAmount(moved.getAmount() - filled);
-                from.fill(rest, IFluidHandler.FluidAction.EXECUTE);
-            }
-            budget -= filled;
-        }
     }
 
     private static ItemStack insert(IItemHandler to, ItemStack stack, int slot, boolean simulate) {

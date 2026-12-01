@@ -5,6 +5,12 @@ import gregtech.api.material.*;
 import gregtech.engine.material.*;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.tool.ToolInteractions;
+import gregtech.engine.fluid.FluidTransferAccess;
+import gregtech.engine.fluid.FluidEndpoint;
+import gregtech.engine.fluid.FluidTransfers;
+import gregtech.engine.fluid.PendingFluidTransfers.Port;
+import java.util.function.Supplier;
+import java.util.function.Predicate;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
@@ -51,8 +57,17 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
             return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
         }
         var tankAccess = access(handler);
-        if (held.isEmpty() && spec.shape().equals("tap"))
-            return pourBelow(level, pos, tankAccess) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        if (held.isEmpty() && spec.shape().equals("tap")) {
+            var original = level.getBlockState(pos);
+            Supplier<IFluidHandler> source = () -> {
+                if (!level.hasChunkAt(pos) || level.getBlockState(pos) != original || !level.hasChunkAt(targetPos)
+                        || target.isRemoved() || level.getBlockEntity(targetPos) != target) return null;
+                var live = attachedHandler(level, targetPos, facing.getOpposite());
+                return live == null ? null : access(live);
+            };
+            return pourBelow(level, pos, new Port(targetPos, facing.getOpposite()), source, this::accepts)
+                    ? InteractionResult.CONSUME : InteractionResult.PASS;
+        }
         return gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, tankAccess)
                 ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
@@ -172,7 +187,19 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
 
     public IFluidHandler access(IFluidHandler tank) {
         boolean fillingTarget = spec.fillsTarget();
-        return new IFluidHandler() {
+        return new FluidTransferAccess() {
+            public Integer offerReserved(FluidStack fluid, java.util.function.ToIntFunction<FluidStack> accept) {
+                return !fillingTarget && accepts(fluid) ? FluidTransferAccess.offerReserved(tank, fluid, accept) : Integer.valueOf(0);
+            }
+
+            public boolean permitsReservedOutput(FluidStack fluid) {
+                return !fillingTarget && accepts(fluid) && FluidTransferAccess.permitsReservedOutput(tank, fluid);
+            }
+
+            public Integer receiveReserved(FluidStack fluid, java.util.function.IntFunction<FluidStack> supply) {
+                return fillingTarget && accepts(fluid) ? FluidTransferAccess.receiveReserved(tank, fluid, supply) : Integer.valueOf(0);
+            }
+
 
             public int getTanks() {
                 return tank.getTanks();
@@ -200,6 +227,10 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
 
             public FluidStack drain(int amount, FluidAction action) {
                 if (fillingTarget || amount <= 0) return FluidStack.EMPTY;
+                if (tank.getTanks() <= 0) {
+                    var sample = tank.drain(amount, FluidAction.SIMULATE);
+                    return accepts(sample) ? tank.drain(sample, action) : FluidStack.EMPTY;
+                }
                 for (int i = 0; i < tank.getTanks(); i++) {
                     var fluid = tank.getFluidInTank(i).copy();
                     if (!accepts(fluid)) continue;
@@ -213,53 +244,65 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
     }
     /** Downward transfer currently uses 250 L by default, 1000 L lava or 144 L molten entries. */
     public static boolean pourBelow(Level level, BlockPos pos, IFluidHandler source) {
+        return pourBelow(level, pos, new Port(pos, null), () -> source, fluid -> true);
+    }
+
+    private static boolean pourBelow(Level level, BlockPos pos, Port origin, Supplier<IFluidHandler> source,
+            Predicate<FluidStack> permitted) {
         var below = pos.below();
         if (!level.hasChunkAt(below)) return false;
-        var fluid = source.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
-        if (fluid.isEmpty()) return false;
-        var distilled = GTFluids.still("DistW");
-        boolean water = fluid.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER) || (distilled != null
-                && fluid.getFluid().isSame(distilled.get()));
         var state = level.getBlockState(below);
-        if (water && (state.is(net.minecraft.world.level.block.Blocks.CAULDRON) || state.is(net.minecraft.world.level.block.Blocks.WATER_CAULDRON))) {
-            int current = state.is(net.minecraft.world.level.block.Blocks.CAULDRON) ? 0
-                    : state.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL);
-            int added = 0, amount = 0;
-            for (int n = 3 - current; n > 0; n--) {
-                int needed = (n * 1000 + 2) / 3;
-                if (fluid.getAmount() >= needed) {
-                    added = n;
-                    amount = needed;
-                    break;
+        var cauldron = state.is(net.minecraft.world.level.block.Blocks.CAULDRON)
+                || state.is(net.minecraft.world.level.block.Blocks.WATER_CAULDRON);
+        var endpoint = FluidEndpoint.capture(level, below, Direction.UP);
+        if (endpoint == null) return false;
+        FluidStack[] delivered = {FluidStack.EMPTY};
+        Supplier<IFluidHandler> target = cauldron ? () -> {
+            if (!level.hasChunkAt(below) || level.getBlockState(below) != state) return null;
+            return new IFluidHandler() {
+                public int getTanks() { return 1; }
+                public FluidStack getFluidInTank(int slot) { return FluidStack.EMPTY; }
+                public int getTankCapacity(int slot) { return 1000; }
+                public boolean isFluidValid(int slot, FluidStack fluid) { return water(fluid); }
+                public FluidStack drain(int amount, FluidAction action) { return FluidStack.EMPTY; }
+                public FluidStack drain(FluidStack fluid, FluidAction action) { return FluidStack.EMPTY; }
+
+                public int fill(FluidStack fluid, FluidAction action) {
+                    if (!water(fluid) || level.getBlockState(below) != state) return 0;
+                    int current = state.is(net.minecraft.world.level.block.Blocks.CAULDRON) ? 0
+                            : state.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL);
+                    for (int layers = 3 - current; layers > 0; layers--) {
+                        int needed = (layers * 1000 + 2) / 3;
+                        if (fluid.getAmount() < needed) continue;
+                        var filled = net.minecraft.world.level.block.Blocks.WATER_CAULDRON.defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, current + layers);
+                        return !action.execute() || level.setBlockAndUpdate(below, filled) ? needed : 0;
+                    }
+                    return 0;
                 }
-            }
-            if (added == 0) return false;
-            var drained = source.drain(gregtech.engine.fluid.FluidCompat.copyWithAmount(fluid, amount),
-                    gregtech.engine.fluid.FluidCompat.EXECUTE);
-            if (drained.getAmount() != amount) return false;
-            level.setBlockAndUpdate(below, net.minecraft.world.level.block.Blocks.WATER_CAULDRON.defaultBlockState().setValue(
-                    net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, current + added));
-            pourSound(level, pos, drained);
-            return true;
-        }
-        var target = level.getBlockEntity(below);
-        if (target == null) return false;
-//? if >=1.21.1 {
-        /*var sink = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, below, Direction.UP);
-        if (sink == null) return false;
-*///?} else {
-        var sink = target.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.UP).orElse(null);
-        if (sink == null) return false;
-//?}
-        int limit = fluid.getFluid().isSame(net.minecraft.world.level.material.Fluids.LAVA) ? 1000 : 250;
-        // entryForFluid, not the FluidType key, keeps the GT6 metadata for the registered fluid.
+            };
+        } : () -> endpoint.owner() == null ? null : endpoint.resolve();
+        int moved = FluidTransfers.moveFirst(level, origin, source, new Port(below, Direction.UP), target,
+                fluid -> {
+                    if (!permitted.test(fluid) || cauldron && !water(fluid)) return false;
+                    delivered[0] = fluid;
+                    return true;
+                }, fluid -> cauldron || fluid.getFluid().isSame(net.minecraft.world.level.material.Fluids.LAVA)
+                        ? 1000 : pourLimit(fluid), 1000);
+        if (moved > 0) pourSound(level, pos, delivered[0]);
+        return moved > 0;
+    }
+
+    private static boolean water(FluidStack fluid) {
+        var distilled = GTFluids.still("DistW");
+        return fluid.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER)
+                || distilled != null && fluid.getFluid().isSame(distilled.get());
+    }
+
+    private static int pourLimit(FluidStack fluid) {
         var entry = GTFluids.entryForFluid(fluid.getFluid());
-        if (!water && entry != null && gregtech.engine.fluid.FluidTexturePolicy.kind(
-                entry) == gregtech.engine.fluid.FluidTexturePolicy.Kind.MOLTEN) limit = 144;
-        var transferred = FluidUtil.tryFluidTransfer(sink, source, limit, true);
-        if (transferred.isEmpty()) return false;
-        pourSound(level, pos, transferred);
-        return true;
+        return !water(fluid) && entry != null && gregtech.engine.fluid.FluidTexturePolicy.kind(entry)
+                == gregtech.engine.fluid.FluidTexturePolicy.Kind.MOLTEN ? 144 : 250;
     }
 
     private static void pourSound(Level level, BlockPos pos, FluidStack fluid) {

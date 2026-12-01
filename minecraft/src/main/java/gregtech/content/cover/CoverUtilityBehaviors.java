@@ -1,5 +1,6 @@
 package gregtech.content.cover;
 
+import gregtech.engine.fluid.FluidEndpoint;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.stack.StackData;
@@ -26,12 +27,10 @@ import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 //?}
 
@@ -466,47 +465,25 @@ public final class CoverUtilityBehaviors {
      * @param tickCounter the owner's cover tick counter, standing in for GT6's {@code aTimer}
      * @return whether the valve acted
      */
-    public static boolean tickPressureValve(Level level, BlockPos machinePos, Direction side,
-                                            FluidTankGT tank, long tickCounter) {
-        if (level == null || tank == null || tank.isEmpty()) return false;
+    public static boolean tickPressureValve(BlockEntity host, Direction side, FluidTankGT tank,
+                                            long tickCounter, java.util.function.BooleanSupplier outletOpen) {
+        Level level = host.getLevel();
+        BlockPos machinePos = host.getBlockPos();
+        if (level == null || host.isRemoved() || tank == null || tank.isEmpty() || !outletOpen.getAsBoolean()) return false;
         if (tickCounter <= VALVE_MIN_TICKS) return false;                 // `aTimer > 2`
         if (tank.getAmount() < tank.capacity()) return false;
         FluidStack content = tank.getFluid();
         if (content.isEmpty()) return false;
         BlockPos front = machinePos.relative(side);
-        if (!level.hasChunkAt(front)) return false;
-
-        IFluidHandler frontTank = null;
-        BlockEntity be = level.getBlockEntity(front);
-        if (be != null) {
-//? if >=1.21.1 {
-            /*frontTank = level.getCapability(Capabilities.FluidHandler.BLOCK,front,side.getOpposite());
-*///?} else {
-            frontTank = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite())
-                    .resolve().orElse(null);
-//?}
-        }
-        if (frontTank != null) return moveInto(frontTank, tank);
+        var target = FluidEndpoint.capture(level, front, side.getOpposite());
+        if (target == null) return false;
+        if (target.owner() != null && target.resolve() != null)
+            return tank.pushUpTo(host, side, target, Integer.MAX_VALUE, outletOpen) > 0;
         // A full pipe can vent gas into open air. Liquid requires a receiving tank.
         return FluidHazards.isGas(content.getFluid())
                 && level.getBlockState(front).getCollisionShape(level, front).isEmpty()
+                && outletOpen.getAsBoolean()
                 && vent(level, machinePos, tank, content);
-    }
-
-    /** GT6 {@code CoverPressureValve} {@code FL.move(tTank, tDelegator)}: as much as fits. */
-    private static boolean moveInto(IFluidHandler frontTank, FluidTankGT tank) {
-        FluidStack offered = tank.drain(intClamp(tank.getAmount()), IFluidHandler.FluidAction.SIMULATE);
-        if (offered.isEmpty()) return false;
-        int accepted = frontTank.fill(offered, IFluidHandler.FluidAction.SIMULATE);
-        if (accepted <= 0) return false;
-        offered.setAmount(Math.min(accepted, offered.getAmount()));
-        int delivered = frontTank.fill(offered.copy(), IFluidHandler.FluidAction.EXECUTE);
-        if (delivered < 0 || delivered > offered.getAmount())
-            throw new IllegalStateException("Fluid handler returned an invalid accepted amount: " + delivered);
-        if (delivered <= 0) return false;
-        offered.setAmount(delivered);
-        tank.drain(offered, IFluidHandler.FluidAction.EXECUTE);
-        return true;
     }
 
     /**
@@ -546,10 +523,6 @@ public final class CoverUtilityBehaviors {
         var entry = GTFluids.entryForFluid(fluid);
         if (entry != null) return entry.temperature();
         return fluid.getFluidType().getTemperature();
-    }
-
-    private static int intClamp(long amount) {
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, amount));
     }
 
     // ── CoverAsphalt ───────────────────────────────────────────────────────────────
