@@ -127,6 +127,10 @@ public final class AddonPlatformServices {
                     .forEach(h -> product(visitor, h.get().spec().material(), h.get()));
             gregtech.content.registry.GTItemPipes.all()
                     .forEach(h -> product(visitor, h.get().spec().material(), h.get()));
+            gregtech.content.registry.AddonPipeRegistration.fluidBlocks()
+                    .forEach(pipe -> product(visitor, pipe.spec().material(), pipe));
+            gregtech.content.registry.AddonPipeRegistration.itemBlocks()
+                    .forEach(pipe -> product(visitor, pipe.spec().material(), pipe));
             gregtech.content.registry.GTWires.all()
                     .forEach(h -> product(visitor, h.get().spec().material(), h.get()));
             gregtech.content.registry.GTSignalWires.all()

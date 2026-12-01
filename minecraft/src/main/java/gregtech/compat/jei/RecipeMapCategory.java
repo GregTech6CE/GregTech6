@@ -6,9 +6,9 @@ import gregtech.engine.recipe.*;
 import gregtech.client.gui.RecipeGuiLayout;
 import gregtech.engine.fluid.FluidDisplayBinding;
 //? if >=1.21.1 {
-/*import static mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK;
+/*import mezz.jei.api.neoforge.NeoForgeTypes;
 *///?} else {
-import static mezz.jei.api.forge.ForgeTypes.FLUID_STACK;
+import mezz.jei.api.forge.ForgeTypes;
 //?}
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
