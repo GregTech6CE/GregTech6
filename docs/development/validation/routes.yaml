@@ -22,7 +22,7 @@ routes:
   - paths: ["build.gradle", "settings.gradle"]
     packages: [api, platforms]
     checks: [junit, format]
-  - paths: ["gradle/*.gradle"]
+  - paths: ["gradle.properties", "gradle/*.gradle"]
     packages: [platforms]
     checks: [compile, assemble, format]
   - paths: [".github/workflows/build.yml"]
