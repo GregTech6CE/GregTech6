@@ -1,12 +1,13 @@
 package gregtech.compat.jei;
 
+import gregtech.compat.common.MaterialAtlas;
 import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
 import gregtech.compat.common.MaterialUnitTagDisplay;
 import gregtech.compat.common.MoldChiselDisplay;
-import gregtech.compat.common.RecipeMachines;
+import gregtech.content.recipe.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
@@ -176,6 +177,14 @@ public final class GregTechJEIPlugin implements IModPlugin {
         return true;
     }
 
+    @Override
+    public void registerAdvanced(mezz.jei.api.registration.IAdvancedRegistration registration) {
+        registration.addTypedRecipeManagerPlugin(AtlasCategory.type(MaterialAtlas.Kind.MATERIAL),
+                new AtlasToolLookup(() -> atlas));
+    }
+    private final java.util.Set<MaterialAtlas.Page> knownOrePages = new java.util.LinkedHashSet<>();
+    private MaterialAtlas atlas;
+
     /** Normal JEI reload discovers the current maps through registerRecipes. */
     public static void overlayChanged() {}
 
@@ -187,12 +196,17 @@ public final class GregTechJEIPlugin implements IModPlugin {
         Minecraft.getInstance().execute(() -> {
             if (active != plugin || plugin.runtime == null || generation != MachineRecipeOverlay.generation()) return;
             var manager = plugin.runtime.getRecipeManager();
+            if (plugin.atlas == null) return;
+            plugin.atlas.clearMachineRecipes();
             for (var entry : plugin.shownRows.entrySet()) {
                 var map = entry.getKey();
                 var category = plugin.categories.get(map);
                 var type = category.getRecipeType();
                 List<Recipe> now = new ArrayList<>();
-                for (Recipe row : map.allRecipes()) if (row.enabled && !row.hidden) now.add(row);
+                map.visitDisplayRows((row, index) -> {
+                    now.add(row);
+                    plugin.atlas.accept(map, row, index);
+                });
                 var removed = new ArrayList<>(entry.getValue());
                 removed.removeAll(new HashSet<>(now));
                 manager.hideRecipes(type, removed);
@@ -203,6 +217,15 @@ public final class GregTechJEIPlugin implements IModPlugin {
                 known.addAll(now);
                 entry.setValue(now);
             }
+            var type = AtlasCategory.type(MaterialAtlas.Kind.ORE);
+            var pages = plugin.atlas.pages(MaterialAtlas.Kind.ORE);
+            var current = java.util.Set.copyOf(pages);
+            // JEI indexes ingredients at registration. Hide or restore the original indexed page.
+            manager.hideRecipes(type, plugin.knownOrePages.stream().filter(p -> !current.contains(p)).toList());
+            manager.unhideRecipes(type, plugin.knownOrePages.stream().filter(current::contains).toList());
+            var added = pages.stream().filter(p -> !plugin.knownOrePages.contains(p)).toList();
+            if (!added.isEmpty()) manager.addRecipes(type, added);
+            plugin.knownOrePages.addAll(added);
         });
     }
 
@@ -221,7 +244,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
         for (var family : MaterialUnitTagCategory.FAMILIES)
             registration.addRecipeCategories(new MaterialUnitTagCategory(guiHelper, family));
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
-            if (!map.viewerAllowed
+            if (map == gregtech.content.data.MachineRecipeMaps.ByProductList || !map.viewerAllowed
                     || map.recipeRows.stream().noneMatch(recipe -> recipe.enabled && !recipe.hidden)
                             && !map.hasDynamicEnumeration()) continue;
             var category = new RecipeMapCategory(guiHelper, map, iconFor(map));
@@ -238,6 +261,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
                 new WorldgenInfoCategories.SmallOreCategory(guiHelper),
                 new WorldgenInfoCategories.LayerCategory(guiHelper),
                 new WorldgenInfoCategories.BedrockCategory(guiHelper));
+        for (var kind : gregtech.compat.common.MaterialAtlas.Kind.values())
+            registration.addRecipeCategories(new AtlasCategory(guiHelper, kind, () -> runtime));
     }
 
     @Override
@@ -288,6 +313,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        atlas = null;
+        knownOrePages.clear();
         shownRows.clear();
         knownRows.clear();
         FluidContainerDisplayBinding.invalidate();
@@ -298,11 +325,13 @@ public final class GregTechJEIPlugin implements IModPlugin {
             if (LoaderHooks.isModLoaded("emi")) return;
             registration.addRecipes(LootInfoCategories.LOOT, LootViewerData.lootGroups());
             registration.addRecipes(LootInfoCategories.MOBS, LootViewerData.mobGroups());
-            var atlas = RecipeViewerRefresh.beginBuild();
-            structures.register(registration, atlas.layouts());
-            for (var pages : atlasPages) pages.register(registration, atlas.summary());
-            RecipeViewerRefresh.finishBuild(atlas, GregTechJEIPlugin::refreshPages);
-            registration.addRecipes(ToolAssemblyCategory.TYPE, ToolAssemblyCatalog.build());
+            var build = RecipeViewerRefresh.beginBuild();
+            structures.register(registration, build.layouts());
+            for (var pages : atlasPages) pages.register(registration, build.summary());
+            RecipeViewerRefresh.finishBuild(build, GregTechJEIPlugin::refreshPages);
+            var assemblies = ToolAssemblyCatalog.build();
+            registration.addRecipes(ToolAssemblyCategory.TYPE, assemblies);
+            atlas = new MaterialAtlas(assemblies, machines);
             registration.addRecipes(MoldChiselCategory.TYPE, MoldChiselDisplay.recipes());
             var unitTags = MaterialUnitTagDisplay.entries();
             for (var family : MaterialUnitTagCategory.FAMILIES)
@@ -310,9 +339,10 @@ public final class GregTechJEIPlugin implements IModPlugin {
                         MaterialUnitTagCategory.type(family), MaterialUnitTagCategory.pages(family, unitTags));
             for (Map.Entry<RecipeMap, RecipeMapCategory> entry : categories.entrySet()) {
                 List<Recipe> recipes = new ArrayList<>();
-                for (Recipe recipe : entry.getKey().allRecipes()) {
-                    if (recipe.enabled && !recipe.hidden) recipes.add(recipe);
-                }
+                entry.getKey().visitDisplayRows((row, index) -> {
+                    recipes.add(row);
+                    atlas.accept(entry.getKey(), row, index);
+                });
                 shownRows.put(entry.getKey(), List.copyOf(recipes));
                 var known = Collections.newSetFromMap(new IdentityHashMap<Recipe, Boolean>());
                 known.addAll(recipes);
@@ -323,6 +353,11 @@ public final class GregTechJEIPlugin implements IModPlugin {
                     category.indexRecipes(() -> registration.addRecipes(category.getRecipeType(), recipes));
                     shown += recipes.size();
                 }
+            }
+            for (var kind : MaterialAtlas.Kind.values()) {
+                var pages = atlas.pages(kind);
+                registration.addRecipes(AtlasCategory.type(kind), pages);
+                if (kind == MaterialAtlas.Kind.ORE) knownOrePages.addAll(pages);
             }
         } finally {
             if (Integer.getInteger("gregtech.materialScale", 0) > 0) {

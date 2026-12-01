@@ -1,4 +1,6 @@
-package gregtech.compat.common;
+package gregtech.content.recipe;
+
+import gregtech.compat.common.WorkstationGroup;
 
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.BehaviorMachineRegistration;

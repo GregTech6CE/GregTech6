@@ -16,7 +16,7 @@ import dev.emi.emi.api.widget.Bounds;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
-import gregtech.compat.common.RecipeMachines;
+import gregtech.content.recipe.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
@@ -125,20 +125,23 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         for (var item : Mc.items())
             if (item instanceof PortableFluidContainerItem || item instanceof WoodenBucketItem)
                 registry.setDefaultComparison(item, Comparison.compareData(GregTechEMIPlugin::vesselContents));
-        ToolAssemblyEmiRecipe.register(registry, candidates);
+        var assemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
+        var machines = RecipeMachines.collectGroups();
+        var materialAtlas = new gregtech.compat.common.MaterialAtlas(assemblies, machines);
+        ToolAssemblyEmiRecipe.register(registry, candidates, assemblies);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
         StructureEmiRecipe.register(registry, MultiblockInfoData.recipes());
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
         // Rebuild aliases from this reload's compositions before creating ingredient templates.
         MaterialDisplayBinding.invalidate();
-        var machines = RecipeMachines.collectGroups();
         MaterialUnitTagEmiRecipe.register(registry);
         var ingredients = new MachineEmiIngredients(candidates);
         long started = System.nanoTime();
         int rows = 0, categories = 0;
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
-            if (!map.viewerAllowed
+            if (map == gregtech.content.data.MachineRecipeMaps.ByProductList
+                    || !map.viewerAllowed
                     || map.recipeRows.stream().noneMatch(r -> r.enabled && !r.hidden) && !map.hasDynamicEnumeration())
                 continue;
             var workstations = machines.getOrDefault(map, List.of());
@@ -152,22 +155,19 @@ public final class GregTechEMIPlugin implements EmiPlugin {
             };
             registry.addCategory(category);
             for (var group : workstations) addWorkstation(registry, category, group);
-            int i = 0;
             int before = rows;
             long mapStarted = System.nanoTime();
             Mc.logger().debug("[gregtech] EMI registering {}", map.internalName);
-            for (var recipe : map.allRecipes()) {
-                int recipeIndex = i++;
-                if (!recipe.enabled || recipe.hidden) continue;
+            rows += map.visitDisplayRows((recipe, recipeIndex) -> {
+                materialAtlas.accept(map, recipe, recipeIndex);
                 registry.addRecipe(new MachineEmiRecipe(
                         category,
                         map,
                         recipe,
                         // EMI reserves leading '/' for recipes outside vanilla RecipeManager.
-                        ResourceLocation.fromNamespaceAndPath("gt6ce", "/machine/" + id.getPath() + "/" + recipeIndex),
+                        gregtech.compat.common.MaterialAtlas.machineId(map, recipeIndex),
                         ingredients));
-                rows++;
-            }
+            });
             categories++;
             if (rows - before >= 1000)
                 Mc.logger()
@@ -177,6 +177,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                                 map.internalName,
                                 (System.nanoTime() - mapStarted) / 1_000_000);
         }
+        AtlasEmiRecipe.register(registry, materialAtlas);
         candidates.finish();
         Mc.logger()
                 .info(

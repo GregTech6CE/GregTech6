@@ -33,7 +33,7 @@ public final class RecipeDisplayCaptions {
     }
 
     private static Lines visibility(RecipeMap map, Recipe recipe) {
-        boolean informational = map == MachineRecipeMaps.ByProductList || map == MachineRecipeMaps.DidYouKnow;
+        boolean informational = map == MachineRecipeMaps.DidYouKnow;
         boolean cost = recipe.energyPerTick != 0;
         boolean startup = map == MachineRecipeMaps.Fusion;
         var power = RecipeCaptionVisibility.of(recipe.energyPerTick, map.combinePower, map.showVoltageAmperage);
