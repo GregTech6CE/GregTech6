@@ -8,6 +8,7 @@ import gregtech.bootstrap.content.ToolBootstrap;
 import gregtech.bootstrap.registration.MaterialItemRegistration;
 import gregtech.bootstrap.registration.MaterialLinkBootstrap;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.mod.SetupOnce;
 import gregtech.network.GTPackets;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -23,6 +24,7 @@ public class GregTech {
     public static final String MODID = gregtech.engine.mod.GregTechIdentity.MOD_ID;
     public static final String NAMESPACE = gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
     public static final Logger LOGGER = LogUtils.getLogger();
+    private static final SetupOnce SHARED_SETUP = new SetupOnce();
 
     public GregTech(FMLJavaModLoadingContext context) {
         gregtech.engine.addon.AddonCoreServices.bind();
@@ -68,48 +70,52 @@ public class GregTech {
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
+        SHARED_SETUP.run(GregTech::finishSharedSetup);
         event.enqueueWork(() -> {
             gregtech.content.registry.GTProjectiles.registerDispensers();
             gregtech.content.registry.GTDungeonBlocks.registerPotPlants();
-            initialize("material linking", new MaterialLinkBootstrap(), new MaterialItemRegistration());
-            gregtech.engine.material.MaterialFormContent.publish();
             gregtech.content.recipe.ForgePotionBrewing.registerExtraIngredients();
-            gregtech.content.recipe.GTBumbleBeeRecipes.register();
-            gregtech.content.recipe.GTBumbleBeeRecipes.registerDisplayRows();
-            gregtech.content.recipe.MachineRecipeBootstrap.load();
-            gregtech.api.addon.GregTechAddons.dispatchRecipesReady(
-                    new gregtech.api.addon.GregTechAddon.Context("forge", "1.20.1"));
-            gregtech.engine.addon.ExclusiveOutputMaps.audit();
-            gregtech.content.multiblock.PlainStructureBlocks.resolve();
-            gregtech.content.registry.MultiblockRegistration.validate();
-            LOGGER.info(
-                    "GT addon API {} ready: {}",
-                    gregtech.api.addon.GregTechAddons.API_VERSION,
-                    gregtech.api.addon.GregTechAddons.registeredIds());
-            // Optimization can drop a row when its inputs and outputs cancel each other out.
-            var collapsed = gregtech.engine.recipe.RecipeMap.collapsedSamples();
-            LOGGER.info(
-                    "Recipe tables: {} rows dropped as collapsed by optimization, per map {}, e.g. {}",
-                    gregtech.engine.recipe.RecipeMap.collapsedRecipesDropped(),
-                    gregtech.engine.recipe.RecipeMap.collapsedByMap(),
-                    collapsed.subList(0, Math.min(8, collapsed.size())));
-
-            long itemCount = ForgeRegistries.ITEMS.getKeys().stream()
-                    .filter(id -> NAMESPACE.equals(id.getNamespace()))
-                    .count();
-            long blockCount = ForgeRegistries.BLOCKS.getKeys().stream()
-                    .filter(id -> NAMESPACE.equals(id.getNamespace()))
-                    .count();
-            LOGGER.info(
-                    "{} loaded: {} materials, {} items, {} blocks",
-                    MODID,
-                    GTMaterialRegistry.allMaterials().size(),
-                    itemCount,
-                    blockCount);
-            if (itemCount == 0) {
-                LOGGER.error("{} registered ZERO items — check MaterialPrefix bootstrap / DeferredRegister", MODID);
-            }
         });
+    }
+
+    private static void finishSharedSetup() {
+        initialize("material linking", new MaterialLinkBootstrap(), new MaterialItemRegistration());
+        gregtech.engine.material.MaterialFormContent.publish();
+        gregtech.content.recipe.GTBumbleBeeRecipes.register();
+        gregtech.content.recipe.GTBumbleBeeRecipes.registerDisplayRows();
+        gregtech.content.recipe.MachineRecipeBootstrap.load();
+        gregtech.api.addon.GregTechAddons.dispatchRecipesReady(
+                new gregtech.api.addon.GregTechAddon.Context("forge", "1.20.1"));
+        gregtech.engine.addon.ExclusiveOutputMaps.audit();
+        gregtech.content.multiblock.PlainStructureBlocks.resolve();
+        gregtech.content.registry.MultiblockRegistration.validate();
+        LOGGER.info(
+                "GT addon API {} ready: {}",
+                gregtech.api.addon.GregTechAddons.API_VERSION,
+                gregtech.api.addon.GregTechAddons.registeredIds());
+        // Optimization can drop a row when its inputs and outputs cancel each other out.
+        var collapsed = gregtech.engine.recipe.RecipeMap.collapsedSamples();
+        LOGGER.info(
+                "Recipe tables: {} rows dropped as collapsed by optimization, per map {}, e.g. {}",
+                gregtech.engine.recipe.RecipeMap.collapsedRecipesDropped(),
+                gregtech.engine.recipe.RecipeMap.collapsedByMap(),
+                collapsed.subList(0, Math.min(8, collapsed.size())));
+
+        long itemCount = ForgeRegistries.ITEMS.getKeys().stream()
+                .filter(id -> NAMESPACE.equals(id.getNamespace()))
+                .count();
+        long blockCount = ForgeRegistries.BLOCKS.getKeys().stream()
+                .filter(id -> NAMESPACE.equals(id.getNamespace()))
+                .count();
+        LOGGER.info(
+                "{} loaded: {} materials, {} items, {} blocks",
+                MODID,
+                GTMaterialRegistry.allMaterials().size(),
+                itemCount,
+                blockCount);
+        if (itemCount == 0) {
+            LOGGER.error("{} registered ZERO items — check MaterialPrefix bootstrap / DeferredRegister", MODID);
+        }
     }
 
     public static ResourceLocation id(String path) {

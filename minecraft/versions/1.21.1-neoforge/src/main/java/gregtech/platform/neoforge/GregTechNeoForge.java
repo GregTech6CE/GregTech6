@@ -68,12 +68,14 @@ public final class GregTechNeoForge {
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> SHARED_SETUP.run(GregTechNeoForge::finishSharedSetup));
+        SHARED_SETUP.run(GregTechNeoForge::finishSharedSetup);
+        event.enqueueWork(() -> {
+            GTProjectiles.registerDispensers();
+            GTDungeonBlocks.registerPotPlants();
+        });
     }
 
     private static void finishSharedSetup() {
-        GTProjectiles.registerDispensers();
-        GTDungeonBlocks.registerPotPlants();
         GTSpecialOreBlocks.registerCompositions();
         GTBlackSands.registerCompositions();
         gregtech.content.material.MaterialItemCompositions.registerVanillaBindings();

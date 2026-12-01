@@ -22,7 +22,7 @@ import org.slf4j.Logger;
 /** Block ids and tags named by addon layouts. Ids are resolved once registries exist. */
 public final class PlainStructureBlocks {
     private static final Logger LOGGER = Mc.logger();
-    private static final Map<String, Block> RESOLVED = new HashMap<>();
+    private static volatile Map<String, Block> resolved = Map.of();
     private static final Set<String> EMPTY_TAG_WARNINGS = new HashSet<>();
 
     private PlainStructureBlocks() {}
@@ -31,11 +31,12 @@ public final class PlainStructureBlocks {
     public static void resolve() {
         if (!AddonMachines.installed()) return;
         AddonMachines.requireKnownBlocks(name -> Mc.hasBlock(location(name)));
-        RESOLVED.clear();
+        var next = new HashMap<String, Block>();
         for (AddonMachines.PlainBlock block : AddonMachines.plainBlocks()) {
             if (block.name().startsWith("#")) continue;
-            RESOLVED.put(block.name(), Mc.block(location(block.name())));
+            next.put(block.name(), Mc.block(location(block.name())));
         }
+        resolved = Map.copyOf(next);
     }
 
     public static boolean matches(Level level, BlockPos pos, String plain, BlockState state) {
@@ -63,7 +64,7 @@ public final class PlainStructureBlocks {
             }
             return state.is(tag);
         }
-        Block expected = RESOLVED.get(plain);
+        Block expected = resolved.get(plain);
         return expected != null && state.getBlock() == expected;
     }
 
@@ -81,7 +82,7 @@ public final class PlainStructureBlocks {
             var id = location(plain.substring(SpecialStructures.FIXED_BLOCK.length()));
             return Mc.hasBlock(id) ? Mc.block(id) : null;
         }
-        return RESOLVED.get(plain);
+        return resolved.get(plain);
     }
 
     /** The block shown in a structure preview. An empty tag uses a barrier until its members arrive. */
@@ -94,8 +95,8 @@ public final class PlainStructureBlocks {
             return fixed == null ? Blocks.BARRIER : fixed;
         }
         if (!plain.startsWith("#")) {
-            Block resolved = RESOLVED.get(plain);
-            return resolved == null ? Blocks.BARRIER : resolved;
+            Block block = resolved.get(plain);
+            return block == null ? Blocks.BARRIER : block;
         }
         var holders = BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, location(plain.substring(1))));
         if (holders.isEmpty() || holders.get().size() == 0) return Blocks.BARRIER;
