@@ -17,9 +17,11 @@ import net.minecraftforge.fluids.FluidStack;
 public interface WorldAccess {
     /**
      * Breaks one block inside the declared range and puts its drops in the output slots.
+     * The machine checks room for known loot before breaking. Extra drops from removal callbacks
+     * or loader events that do not fit are spawned at the broken block.
      * Returns false when the range is closed, the position is outside it or is this machine,
-     * the chunk is not loaded, the block is air or unbreakable, the drops do not fit,
-     * a break event cancels it, or this tick already broke a block.
+     * the chunk is not loaded, the block is air or unbreakable, the known loot does not fit,
+     * a break event cancels it, or this tick already used its break allowance.
      */
     boolean breakBlock(BlockPos pos);
 

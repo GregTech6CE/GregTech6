@@ -249,7 +249,8 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         double y = worldPosition.getY() + 1.0; // Spawn above the basin
         double z = worldPosition.getZ() + 0.5;
         ItemEntity entity = new ItemEntity(level, x, y, z, stack);
-        level.addFreshEntity(entity);
+        if (!gregtech.content.tool.PlayerBlockHarvest.captureMachineRemovalDrop(level, worldPosition, entity))
+            level.addFreshEntity(entity);
     }
 
     private void meltdown() {

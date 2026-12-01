@@ -3,7 +3,6 @@ package gregtech.platform;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.world.Container;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -56,14 +55,6 @@ public final class LoaderHooks {
 /*        EventHooks.onExplosionDetonate(level, explosion, list, diameter);
 *///?} else {
         ForgeEventFactory.onExplosionDetonate(level, explosion, list, diameter);
-//?}
-    }
-
-    public static void onPlayerDestroyItem(Player player, ItemStack original, @Nullable InteractionHand hand) {
-//? if >=1.21.1 {
-/*        EventHooks.onPlayerDestroyItem(player, original, hand);
-*///?} else {
-        ForgeEventFactory.onPlayerDestroyItem(player, original, hand);
 //?}
     }
 

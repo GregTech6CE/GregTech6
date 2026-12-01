@@ -197,8 +197,7 @@ public class MetalChestBlock extends GTHorizontalDirectionalBlock
             var inv = chest.inventory();
             for (int i = 0; i < inv.getSlots(); i++) {
                 ItemStack stack = inv.getStackInSlot(i);
-                if (!stack.isEmpty())
-                    gregtech.util.GTItemDrops.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
+                if (!stack.isEmpty()) gregtech.util.GTItemDrops.dropAtCorner(level, pos, stack);
                 inv.setStackInSlot(i, ItemStack.EMPTY);
             }
         }

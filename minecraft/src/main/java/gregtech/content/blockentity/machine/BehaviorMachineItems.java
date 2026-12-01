@@ -33,30 +33,27 @@ final class BehaviorMachineItems implements MachineInventoryAccess {
 
     @Override
     public ItemStack insertOutput(ItemStack stack) {
+        return insertOutput(items, stack);
+    }
+
+    private ItemStack insertOutput(ItemStackHandler target, ItemStack stack) {
         ItemStack left = stack == null ? ItemStack.EMPTY : stack.copy();
-        for (int slot = 0; slot < items.getSlots() && !left.isEmpty(); slot++) {
+        for (int slot = 0; slot < target.getSlots() && !left.isEmpty(); slot++) {
             if (declaration.items().get(slot).role() == BehaviorMachine.SlotRole.OUTPUT)
-                left = items.insertItem(slot, left, false);
+                left = target.insertItem(slot, left, false);
         }
-        for (int slot = 0; slot < items.getSlots() && !left.isEmpty(); slot++) {
+        for (int slot = 0; slot < target.getSlots() && !left.isEmpty(); slot++) {
             if (declaration.items().get(slot).role() == BehaviorMachine.SlotRole.ANY)
-                left = items.insertItem(slot, left, false);
+                left = target.insertItem(slot, left, false);
         }
         return left;
     }
 
     boolean dropsFit(List<ItemStack> drops) {
-        ItemStack[] before = new ItemStack[items.getSlots()];
-        for (int i = 0; i < before.length; i++) before[i] = snapshot(i);
-        boolean ok = true;
-        for (ItemStack drop : drops) {
-            if (drop == null || drop.isEmpty()) continue;
-            if (!insertOutput(drop).isEmpty()) {
-                ok = false;
-                break;
-            }
-        }
-        for (int i = 0; i < before.length; i++) items.setStackInSlot(i, before[i]);
-        return ok;
+        if (drops.isEmpty()) return true;
+        var preview = new ItemStackHandler(items.getSlots());
+        for (int slot = 0; slot < items.getSlots(); slot++) preview.setStackInSlot(slot, snapshot(slot));
+        for (ItemStack drop : drops) if (!insertOutput(preview, drop).isEmpty()) return false;
+        return true;
     }
 }

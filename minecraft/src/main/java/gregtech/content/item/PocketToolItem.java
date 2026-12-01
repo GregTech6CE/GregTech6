@@ -59,14 +59,6 @@ public final class PocketToolItem extends GTToolItem {
   var result=net.minecraft.world.item.Items.SHEARS.interactLivingEntity(stack.copy(),player,entity,hand);
   if (result.consumesAction()&&!player.level().isClientSide)GTToolHelper.damageForUse(stack,20,player);return result;
  }
- public boolean onBlockStartBreak(ItemStack stack,net.minecraft.core.BlockPos pos,net.minecraft.world.entity.player.Player player){
-  var level=player.level();var state=level.getBlockState(pos);
-  if (activeType()!=GTToolType.SAW||!GTToolHelper.isUsable(stack)||level.isClientSide||player.getAbilities().instabuild||!player.mayBuild()||!level.mayInteract(player,pos)||state.hasBlockEntity()||state.getDestroySpeed(level,pos)<0)return false;
-  if (!state.is(net.minecraft.tags.BlockTags.LEAVES)&&!(state.getBlock() instanceof net.minecraft.world.level.block.IceBlock)&&state.getBlock()!=net.minecraft.world.level.block.Blocks.PACKED_ICE)return false;
-  if (!state.onDestroyedByPlayer(level,pos,player,true,state.getFluidState()))return true;
-  state.getBlock().destroy(level,pos,state);mineBlock(stack,level,state,pos,player);
-  net.minecraft.world.level.block.Block.popResource(level,pos,new ItemStack(state.getBlock()));player.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(state.getBlock()));player.causeFoodExhaustion(.005F);level.levelEvent(player,2001,pos,net.minecraft.world.level.block.Block.getId(state));return true;
- }
  private boolean specialHarvest(ItemStack stack, BlockState state) {
   if (!GTToolHelper.isUsable(stack) || GTToolHelper.getHarvestLevel(stack) < GTToolHelper.requiredHarvestLevel(state)) {
    return false;

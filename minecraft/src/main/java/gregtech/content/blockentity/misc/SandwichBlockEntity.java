@@ -5,12 +5,14 @@ import gregtech.content.food.SandwichIngredients;
 import gregtech.content.food.SandwichNutrition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTSandwich;
+import gregtech.content.tool.KnownRemovalDrops;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -30,11 +32,16 @@ import net.minecraft.world.level.block.state.BlockState;
  * registry lookup, 1.20.1 does not. Stack encoding itself goes through {@link NbtCompat}.
  * The layer logic is shared.</p>
  */
-public final class SandwichBlockEntity extends GTBlockEntity {
+public final class SandwichBlockEntity extends GTBlockEntity implements KnownRemovalDrops {
     public static final int SLOTS = gregtech.content.food.SandwichRules.SLOTS;
     private final ItemStack[] ingredients = new ItemStack[SLOTS];
     private boolean redstone;
     private boolean dropped;
+
+    @Override
+    public Preview previewDrops(Supplier<List<ItemStack>> ordinaryLoot) {
+        return new Preview(List.of(), dropped ? List.of() : List.of(dropItem()));
+    }
 
     public SandwichBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.SANDWICH_BLOCK.get(), pos, state);

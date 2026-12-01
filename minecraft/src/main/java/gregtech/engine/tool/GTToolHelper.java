@@ -13,6 +13,7 @@ import gregtech.content.block.misc.BarsBlock;
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.data.BlockHarvestPolicy;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.ToolBlockConversions;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.behavior.ToolPlantHarvest;
 import gregtech.content.tool.ManualToolHarvest;
@@ -331,7 +332,8 @@ public final class GTToolHelper {
         GTToolType type = getType(stack);
         if (!type.canHarvest(state)
                 && !ToolPlantHarvest.canHarvest(type, state)
-                && !ManualToolHarvest.isAdditionalTarget(type, state)) {
+                && !ManualToolHarvest.isAdditionalTarget(type, state)
+                && !(type == GTToolType.CHISEL && ToolBlockConversions.canChisel(state, stack))) {
             return false;
         }
         if (!state.requiresCorrectToolForDrops() && !isMachineHarvestTarget(state)

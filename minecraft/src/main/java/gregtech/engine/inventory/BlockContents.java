@@ -23,6 +23,6 @@ public interface BlockContents {
     static void drop(BlockEntity owner, ItemStack stack) {
         if (owner.getLevel() == null || owner.getLevel().isClientSide || stack == null || stack.isEmpty()) return;
         var pos = owner.getBlockPos();
-        gregtech.util.GTItemDrops.dropItemStack(owner.getLevel(), pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, stack.copy());
+        gregtech.util.GTItemDrops.dropAtCenter(owner.getLevel(), pos, stack.copy());
     }
 }

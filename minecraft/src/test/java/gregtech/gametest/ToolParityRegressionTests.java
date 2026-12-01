@@ -19,6 +19,7 @@ import gregtech.content.registry.GTWoods;
 import gregtech.content.tool.DynamiteSubstrates;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,9 +47,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -89,12 +96,6 @@ public final class ToolParityRegressionTests {
         player.setPos(Vec3.atBottomCenterOf(lower));
         Item grass = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "grass_2"));
         helper.assertTrue(grass != Items.AIR, "cut grass is registered");
-//? if >=1.21.1 {
-        /*Block shortGrass = Blocks.SHORT_GRASS;
-*///?} else {
-        Block shortGrass = Blocks.GRASS;
-//?}
-
         for (GTToolType type : new GTToolType[] {
                 GTToolType.KNIFE, GTToolType.SWORD, GTToolType.SENSE, GTToolType.POCKET_KNIFE
         }) {
@@ -102,12 +103,99 @@ public final class ToolParityRegressionTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, tool);
             helper.assertTrue(tool.getDestroySpeed(Blocks.STONE.defaultBlockState()) == 0.0F,
                     type + " still cannot mine stone");
-            assertCutsPlant(helper, player, lower, shortGrass, false, grass);
+            assertCutsPlant(helper, player, lower, shortGrass(), false, grass);
             assertCutsPlant(helper, player, lower, Blocks.FERN, false, grass);
             assertCutsPlant(helper, player, lower, Blocks.TALL_GRASS, false, grass);
             assertCutsPlant(helper, player, lower, Blocks.TALL_GRASS, true, grass);
             assertCutsPlant(helper, player, lower, Blocks.LARGE_FERN, false, grass);
             assertCutsPlant(helper, player, lower, Blocks.LARGE_FERN, true, grass);
+        }
+        helper.succeed();
+    }
+
+    private static Block shortGrass() {
+        //? if >=1.21.1 {
+        /*return Blocks.SHORT_GRASS;
+        *///?} else {
+        return Blocks.GRASS;
+        //?}
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void rejectedGrassBreaksPreserveThePlantAndTool(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var lower = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(lower.below(), Blocks.DIRT.defaultBlockState());
+        player.setPos(Vec3.atBottomCenterOf(lower));
+        var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+        var knife = GTToolHelper.displayTool(GTToolType.KNIFE);
+        Consumer<PlayerEvent.HarvestCheck> denyKnife = event -> {
+            if (event.getEntity() == player && player.getMainHandItem() == knife
+                    && (event.getTargetBlock().is(shortGrass()) || event.getTargetBlock().is(Blocks.TALL_GRASS))) {
+                event.setCanHarvest(false);
+            }
+        };
+        //? if >=1.21.1 {
+        /*var bus = NeoForge.EVENT_BUS;
+        *///?} else {
+        var bus = MinecraftForge.EVENT_BUS;
+        //?}
+        bus.addListener(EventPriority.LOWEST, false, PlayerEvent.HarvestCheck.class, denyKnife);
+        try {
+            for (var plant : new Block[] {shortGrass(), Blocks.TALL_GRASS}) {
+                boolean tall = plant == Blocks.TALL_GRASS;
+                if (tall) DoublePlantBlock.placeAt(level, plant.defaultBlockState(), lower, Block.UPDATE_ALL);
+                else level.setBlockAndUpdate(lower, plant.defaultBlockState());
+                var target = tall ? lower.above() : lower;
+                for (var tool : new ItemStack[] {wrench, knife}) {
+                    player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+                    int damage = tool.getDamageValue();
+                    startBlockBreak(player, level, target);
+                    helper.assertTrue(level.getBlockState(lower).is(plant) && level.getBlockState(target).is(plant),
+                            tool + " leaves " + plant + " intact when attacked");
+                    helper.assertFalse(player.gameMode.destroyBlock(target), tool + " cannot finish breaking " + plant);
+                    helper.assertTrue(level.getBlockState(lower).is(plant) && level.getBlockState(target).is(plant),
+                            "A direct server break also preserves the whole plant");
+                    helper.assertTrue(tool.getDamageValue() == damage, "A rejected break does not wear the held tool");
+                }
+            }
+            helper.assertTrue(player.getInventory().items.stream().allMatch(stack -> stack.isEmpty() || stack == knife)
+                            && level.getEntitiesOfClass(ItemEntity.class, new AABB(lower).inflate(1)).isEmpty(),
+                    "Rejected grass breaks produce no items in the inventory or in the world");
+        } finally {
+            bus.unregister(denyKnife);
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void ordinaryGrassBreaksPreserveNativeLoot(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var lower = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(lower.below(), Blocks.DIRT.defaultBlockState());
+        player.setPos(Vec3.atBottomCenterOf(lower));
+        var grass = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "grass_2"));
+        var area = new AABB(lower).inflate(1);
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+            level.setBlockAndUpdate(lower, shortGrass().defaultBlockState());
+            startBlockBreak(player, level, lower);
+            helper.assertTrue(level.isEmptyBlock(lower) && countRecoveredItem(level, player, area, shortGrass().asItem()) == 1,
+                    "Vanilla shears recover the short grass block");
+            for (var tool : new ItemStack[] {ItemStack.EMPTY, GTToolHelper.displayTool(GTToolType.AXE)}) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+                DoublePlantBlock.placeAt(level, Blocks.TALL_GRASS.defaultBlockState(), lower, Block.UPDATE_ALL);
+                startBlockBreak(player, level, lower.above());
+                helper.assertTrue(level.isEmptyBlock(lower) && level.isEmptyBlock(lower.above()),
+                        tool + " clears both halves of tall grass");
+            }
+            helper.assertTrue(countRecoveredItem(level, player, area, grass) == 0,
+                    "Clearing with shears, an empty hand or an axe does not yield GT cut grass");
+        } finally {
+            player.discard();
         }
         helper.succeed();
     }

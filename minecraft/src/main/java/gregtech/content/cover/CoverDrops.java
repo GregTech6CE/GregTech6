@@ -1,15 +1,13 @@
 package gregtech.content.cover;
 
 import gregtech.content.blockentity.energy.ZpmDischargerBlockEntity;
-import java.util.ArrayDeque;
+import gregtech.content.tool.PlayerBlockHarvest;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
-import net.minecraft.core.BlockPos;
+import javax.annotation.Nullable;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -17,61 +15,28 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Detaches covers on removal and includes them in their host's player-break loot. */
 public final class CoverDrops {
-    private record Removal(ServerPlayer player, BlockEntity owner, List<ItemStack> covers) {
-        private static final Removal NONE = new Removal(null, null, List.of());
-    }
-
-    private static final ThreadLocal<Deque<Removal>> REMOVALS = new ThreadLocal<>();
-
     private CoverDrops() {}
-
-    public static void beginRemoval(ServerPlayer player, BlockEntity owner) {
-        var removals = REMOVALS.get();
-        if (removals == null) {
-            removals = new ArrayDeque<>();
-            REMOVALS.set(removals);
-        }
-        removals.push(owner == null ? Removal.NONE : new Removal(player, owner, new ArrayList<>()));
-    }
-
-    public static void endRemoval() {
-        var removals = REMOVALS.get();
-        if (removals == null) return;
-        var removal = removals.pop();
-        if (removals.isEmpty()) REMOVALS.remove();
-        // If the break did not harvest its host, detached covers still use ordinary world drops.
-        if (removal.covers().isEmpty()) return;
-        var owner = removal.owner();
-        for (var cover : removal.covers()) Block.popResource(owner.getLevel(), owner.getBlockPos(), cover);
-    }
-
-    public static List<ItemStack> appendRemovalDrops(
-            ServerLevel level, BlockPos pos, BlockEntity owner, Entity breaker, List<ItemStack> drops) {
-        var removals = REMOVALS.get();
-        if (removals == null || owner == null) return drops;
-        var removal = removals.peek();
-        if (removal.owner() != owner
-                || removal.player() != breaker
-                || owner.getLevel() != level
-                || !owner.getBlockPos().equals(pos)
-                || removal.covers().isEmpty()) return drops;
-        var combined = new ArrayList<>(drops);
-        combined.addAll(removal.covers());
-        removal.covers().clear();
-        return combined;
-    }
 
     public static void dropCover(BlockEntity owner, ItemStack cover) {
         if (cover == null || cover.isEmpty() || owner == null) return;
         var level = owner.getLevel();
         if (level == null || level.isClientSide) return;
-        var removals = REMOVALS.get();
-        var removal = removals == null ? null : removals.peek();
-        if (removal != null && removal.owner() == owner) {
-            removal.covers().add(cover);
-            return;
-        }
-        Block.popResource(level, owner.getBlockPos(), cover);
+        if (!PlayerBlockHarvest.deferRemovalDrop(owner, cover)) Block.popResource(level, owner.getBlockPos(), cover);
+    }
+
+    /** Reads the items the normal removal path will detach, without changing the host. */
+    public static List<ItemStack> preview(@Nullable BlockEntity owner) {
+        var drops = new ArrayList<ItemStack>();
+        if (owner instanceof PanelCoverHost host)
+            for (var side : Direction.values()) addDetached(drops, host.getCover(side));
+        if (owner instanceof gregtech.content.logistics.LogisticsCoverHost host)
+            for (var side : Direction.values())
+                addDetached(drops, host.logisticsCovers().get(side));
+        return drops;
+    }
+
+    private static void addDetached(List<ItemStack> drops, ItemStack cover) {
+        if (!cover.isEmpty()) drops.add(CoverStackData.detached(cover));
     }
 
     public static void saveRuntime(BlockEntity owner, CompoundTag tag) {
@@ -112,7 +77,7 @@ public final class CoverDrops {
     public static void dropAll(BlockEntity owner) {
         if (owner.getLevel() == null || owner.getLevel().isClientSide) return;
         if (owner instanceof PanelCoverHost host)
-            for (var side : net.minecraft.core.Direction.values()) {
+            for (var side : Direction.values()) {
                 var cover = host.removeCover(side);
                 if (!cover.isEmpty()) dropCover(owner, cover);
             }

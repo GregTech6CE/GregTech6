@@ -885,12 +885,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
 
     public void dropContents() {
         if (level == null || level.isClientSide) return;
-        gregtech.util.GTItemDrops.dropItemStack(
-                level,
-                worldPosition.getX() + 0.5,
-                worldPosition.getY() + 0.5,
-                worldPosition.getZ() + 0.5,
-                getCacheStack());
+        gregtech.util.GTItemDrops.dropAtCenter(level, worldPosition, getCacheStack());
         cache.setStackInSlot(0, ItemStack.EMPTY);
     }
 

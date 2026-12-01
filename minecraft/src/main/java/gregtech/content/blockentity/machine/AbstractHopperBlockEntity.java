@@ -195,7 +195,7 @@ public abstract class AbstractHopperBlockEntity extends GTBlockEntity implements
             moved += extracted.getCount() - remainder.getCount();
             if (!remainder.isEmpty()) {
                 ItemStack rejected = source.insertItem(slot, remainder, false);
-                if (!rejected.isEmpty()) spawnItemEntity(rejected, worldPosition);
+                if (!rejected.isEmpty()) level.addFreshEntity(createItemEntity(rejected, worldPosition));
             }
         }
         return moved;
@@ -223,7 +223,7 @@ public abstract class AbstractHopperBlockEntity extends GTBlockEntity implements
     final int dropFromSlot(int slot, BlockPos target, int amount) {
         ItemStack stack = extractItemInternal(slot, amount, false);
         if (stack.isEmpty()) return 0;
-        spawnItemEntity(stack, target);
+        level.addFreshEntity(createItemEntity(stack, target));
         return stack.getCount();
     }
 
@@ -260,12 +260,12 @@ public abstract class AbstractHopperBlockEntity extends GTBlockEntity implements
         return 0;
     }
 
-    /** Spawn an ItemEntity at the given position with zero velocity (no scatter). */
-    final void spawnItemEntity(ItemStack stack, BlockPos pos) {
+    /** Create an ItemEntity at the given position with zero velocity (no scatter). */
+    private ItemEntity createItemEntity(ItemStack stack, BlockPos pos) {
         ItemEntity entity = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
         entity.setDeltaMovement(0, 0, 0);
         entity.setPickUpDelay(10);
-        level.addFreshEntity(entity);
+        return entity;
     }
 
     @Override
@@ -403,7 +403,9 @@ public abstract class AbstractHopperBlockEntity extends GTBlockEntity implements
         for (int i = 0; i < invsize(); i++) {
             ItemStack stack = inventory.get(i);
             if (!stack.isEmpty()) {
-                spawnItemEntity(stack, worldPosition);
+                var drop = createItemEntity(stack, worldPosition);
+                if (!gregtech.content.tool.PlayerBlockHarvest.captureMachineRemovalDrop(level, worldPosition, drop))
+                    level.addFreshEntity(drop);
                 inventory.set(i, ItemStack.EMPTY);
             }
         }

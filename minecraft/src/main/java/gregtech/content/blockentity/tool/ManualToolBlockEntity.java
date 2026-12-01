@@ -340,13 +340,11 @@ public class ManualToolBlockEntity extends GTBlockEntity {
 
     public void dropContents() {
         if (level != null) for (int i = 0; i < outputs.size(); i++) {
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX() + .5, worldPosition.getY() + .5,
-                    worldPosition.getZ() + .5, outputs.get(i));
+            gregtech.util.GTItemDrops.dropAtCenter(level, worldPosition, outputs.get(i));
             outputs.set(i, ItemStack.EMPTY);
         }
         if (level != null && !work.isEmpty()) {
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX() + 0.5,
-                    worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, work);
+            gregtech.util.GTItemDrops.dropAtCenter(level, worldPosition, work);
             work = ItemStack.EMPTY;
         }
     }

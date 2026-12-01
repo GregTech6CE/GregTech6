@@ -202,8 +202,7 @@ if (!(level.getBlockEntity(pos.below()) instanceof SmeltingCrucibleBlockEntity c
         if (level == null) return;
         ItemStack stack;
         while (!(stack = retrieve()).isEmpty()) {
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX() + 0.5,
-                    worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, stack);
+            gregtech.util.GTItemDrops.dropAtCenter(level, worldPosition, stack);
         }
     }
 

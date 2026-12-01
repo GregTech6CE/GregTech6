@@ -1,6 +1,9 @@
 package gregtech.content.blockentity.misc;
 
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.tool.KnownRemovalDrops;
+import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -31,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * the only way to get the bees out is to break it (and only a player's break drops them,
  * {@code onBlockHarvested}/{@code canDrop}).</p>
  */
-public class BumbleHiveBlockEntity extends GTBlockEntity {
+public class BumbleHiveBlockEntity extends GTBlockEntity implements KnownRemovalDrops {
 
     /** GT6's {@code getDefaultInventory}: nine slots. */
     public static final int SLOTS = 9;
@@ -40,6 +43,11 @@ public class BumbleHiveBlockEntity extends GTBlockEntity {
         @Override
         protected void onContentsChanged(int slot) { setChanged(); }
     };
+
+    @Override
+    public Preview previewDrops(Supplier<List<ItemStack>> ordinaryLoot) {
+        return new Preview(ordinaryLoot.get(), contents());
+    }
 
     public BumbleHiveBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.BUMBLE_HIVE.get(), pos, state);

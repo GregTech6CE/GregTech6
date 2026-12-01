@@ -177,16 +177,6 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
 
-//? if >=1.21.1 {
-/*    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, net.minecraft.world.entity.player.Player player) {
-*///?} else {
-    @Override public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, net.minecraft.world.entity.player.Player player) {
-//?}
-
-        return toolName.equals("Chainsaw")
-                && gregtech.content.tool.ElectricChainsawHarvest.convertDrops(this,stack,pos,player)
-                || gregtech.content.tool.ElectricUtilityHarvest.trim(this,stack,pos,player);
-    }
 
     public boolean canInteract(ItemStack stack) {
         return interactionType(stack) != null && isPoweredUsable(stack);

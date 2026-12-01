@@ -18,7 +18,9 @@
  */
 package gregtech.content.tool;
 
+import gregtech.content.block.wood.WoodLeavesBlock;
 import gregtech.content.item.ElectricToolItem;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.*;
@@ -49,20 +51,10 @@ public final class ElectricUtilityHarvest {
         };
     }
 
-    public static boolean trim(
-            ElectricToolItem tool,
-            ItemStack stack,
-            net.minecraft.core.BlockPos pos,
-            net.minecraft.world.entity.player.Player player) {
-        if (!tool.toolName().equals("Trimmer")
-                || player.getAbilities().instabuild
-                || !(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return false;
-        var state = level.getBlockState(pos);
-        if (!stack.isCorrectToolForDrops(state)
-                || state.hasBlockEntity()
-                || state.getDestroySpeed(level, pos) < 0
-                || !player.mayBuild()
-                || !level.mayInteract(player, pos)) return false;
+    static ItemStack trimmerDrop(ServerLevel level, BlockState state) {
+        // GT leaves resolve their species through their own loot rule.
+        if (state.getBlock() instanceof WoodLeavesBlock) return ItemStack.EMPTY;
+        if (state.getBlock() instanceof VineBlock) return new ItemStack(Blocks.VINE);
         var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
         String path = key.getPath();
         String sapling = path.endsWith("_leaves")
@@ -72,17 +64,8 @@ public final class ElectricUtilityHarvest {
                 ? net.minecraft.world.item.Items.AIR
                 : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), sapling));
-        ItemStack drop = state.getBlock() instanceof VineBlock ? new ItemStack(Blocks.VINE) : new ItemStack(item);
-        if (drop.isEmpty()) return false; // Unknown external leaves retain their own drop event.
         if (state.is(Blocks.OAK_LEAVES) && level.random.nextInt(9) == 0)
-            drop = new ItemStack(net.minecraft.world.item.Items.APPLE);
-        if (!state.onDestroyedByPlayer(level, pos, player, true, state.getFluidState())) return true;
-        state.getBlock().destroy(level, pos, state);
-        tool.mineBlock(stack, level, state, pos, player);
-        Block.popResource(level, pos, drop);
-        player.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(state.getBlock()));
-        player.causeFoodExhaustion(.005F);
-        level.levelEvent(player, 2001, pos, Block.getId(state));
-        return true;
+            return new ItemStack(net.minecraft.world.item.Items.APPLE);
+        return new ItemStack(item);
     }
 }

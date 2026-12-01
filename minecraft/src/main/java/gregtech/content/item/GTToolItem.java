@@ -234,8 +234,9 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
 
     @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity entity) {
-        if (GTToolHelper.isUsable(stack))
-            gregtech.content.item.behavior.ToolPlantHarvest.harvest(GTToolHelper.getType(stack), stack, level, state, pos);
+        if (entity instanceof Player player
+                && gregtech.content.tool.PlayerBlockHarvest.chargeConversionWear(stack, level, state, pos, player))
+            return true;
         if (!level.isClientSide && !gregtech.content.item.behavior.AxeColumnHarvest.harvesting()) {
             if (state.getDestroySpeed(level, pos) != 0.0F) GTToolHelper.damageForBlockBreak(stack, state, entity);
             if (entity instanceof net.minecraft.server.level.ServerPlayer player)

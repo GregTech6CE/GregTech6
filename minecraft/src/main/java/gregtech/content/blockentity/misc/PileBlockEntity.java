@@ -6,10 +6,12 @@ import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.MaterialItem;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.tool.KnownRemovalDrops;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -44,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code MultiTileEntityPlate}); the port drives geometry, selection and collision through
  * {@link PileBlock#STACK}, which {@link #syncState} keeps equal to {@link #count}.</p>
  */
-public class PileBlockEntity extends GTBlockEntity {
+public class PileBlockEntity extends GTBlockEntity implements KnownRemovalDrops {
     /** GT6's {@code NBT_VALUE} ({@code CS}) - the key GT6 saves the stack under. */
     public static final String NBT_VALUE = "gt.value";
     /** GT6's stack limit for a pile ({@code MultiTileEntityPlaceable}). */
@@ -52,6 +54,11 @@ public class PileBlockEntity extends GTBlockEntity {
 
     private final PileBlock.Kind kind;
     private ItemStack stored = ItemStack.EMPTY;
+
+    @Override
+    public Preview previewDrops(Supplier<List<ItemStack>> ordinaryLoot) {
+        return new Preview(List.of(), contents());
+    }
 
     public PileBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.PILE.get(), pos, state);

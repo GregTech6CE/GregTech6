@@ -483,7 +483,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.get(slot);
             if (stack.isEmpty()) continue;
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack.copy());
+            gregtech.util.GTItemDrops.dropAtCorner(level, worldPosition, stack.copy());
             clearSlot(slot);
         }
     }

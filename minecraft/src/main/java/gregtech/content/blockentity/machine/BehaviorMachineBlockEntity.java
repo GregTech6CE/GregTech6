@@ -248,10 +248,12 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
     public void dropContents() {
         if (level == null) return;
         behavior.beforeBreak(context);
-        for (int slot = 0; slot < items.getSlots(); slot++)
-            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), items.getStackInSlot(slot));
-        state.forEachStoredItem(stack ->
-                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack));
+        gregtech.content.tool.PlayerBlockHarvest.withRemovalDropSource(level, worldPosition, () -> {
+            for (int slot = 0; slot < items.getSlots(); slot++)
+                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), items.getStackInSlot(slot));
+            state.forEachStoredItem(stack ->
+                    Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack));
+        });
     }
 
     public boolean structureFormed() {

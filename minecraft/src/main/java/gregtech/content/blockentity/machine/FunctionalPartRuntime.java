@@ -174,8 +174,10 @@ public final class FunctionalPartRuntime {
 
     public void dropInto(Level level, BlockPos pos) {
         if (level == null || level.isClientSide) return;
-        for (ItemStack stack : spilled())
-            net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
+        gregtech.content.tool.PlayerBlockHarvest.withRemovalDropSource(level, pos, () -> {
+            for (ItemStack stack : spilled())
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
+        });
         clearSpilled();
     }
 

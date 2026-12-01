@@ -1,11 +1,11 @@
 package gregtech.content.tool;
 
 import gregtech.content.item.ElectricToolItem;
-import gregtech.platform.LoaderHooks;
 import gregtech.platform.Mc;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -44,15 +44,9 @@ public final class ElectricChainsawHarvest {
                 || b instanceof GrowingPlantBlock || b instanceof LeavesBlock
                 || b instanceof IceBlock || b==Blocks.PACKED_ICE || b==Blocks.MELON || b instanceof PumpkinBlock;
     }
-    /** Called by ServerPlayerGameMode after Forge's cancellable break event. */
-    public static boolean convertDrops(ElectricToolItem tool, ItemStack stack, BlockPos pos, Player player) {
-        if (!tool.toolName().equals("Chainsaw") || !(player instanceof ServerPlayer server)
-                || player.getAbilities().instabuild || !player.mayBuild()
-                || !player.level().mayInteract(player,pos)
-                || player.blockActionRestricted(player.level(),pos,server.gameMode.getGameModeForPlayer())) return false;
-        var level=server.serverLevel();var state=level.getBlockState(pos);var block=state.getBlock();
-        if (!stack.isCorrectToolForDrops(state) || state.getDestroySpeed(level,pos)<0 || state.hasBlockEntity()) return false;
-        java.util.List<ItemStack> drops;
+    @Nullable
+    static List<ItemStack> shearLeaves(ServerLevel level, BlockPos pos, BlockState state, Player player, ItemStack stack) {
+        var block = state.getBlock();
 //? if >=1.21.1 {
         /*if ((state.is(BlockTags.LEAVES)||block instanceof LeavesBlock) && block instanceof IShearable shearable
                 && shearable.isShearable(player,stack,level,pos)) {
@@ -63,31 +57,16 @@ public final class ElectricChainsawHarvest {
             if (DEFAULT_SHEARING.get(block.getClass())) {
                 var shears=new ItemStack(net.minecraft.world.item.Items.SHEARS);
                 gregtech.engine.stack.StackData.copyAll(stack, shears);
-                drops=Block.getDrops(state,level,pos,null,player,shears);
+                return Block.getDrops(state, level, pos, null, player, shears);
             } else {
 //? if >=1.21.1 {
-                /*drops=shearable.onSheared(player,stack,level,pos);
+                /*return shearable.onSheared(player,stack,level,pos);
 *///?} else {
-                drops=shearable.onSheared(player,stack,level,pos,
+                return shearable.onSheared(player,stack,level,pos,
                         EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE,stack));
 //?}
             }
-        } else if (block instanceof IceBlock || block==Blocks.PACKED_ICE) {
-            drops=Block.getDrops(state,level,pos,null,player,stack);
-            // Preserve existing silk/loot results. Only replace the original empty-ice result.
-            if (!drops.isEmpty()) return false;
-            var ice=new ItemStack(block);if (ice.isEmpty()) return false;
-            drops=java.util.List.of(ice);
-        } else return false;
-        if (!state.onDestroyedByPlayer(level,pos,player,true,state.getFluidState())) return true;
-        block.destroy(level,pos,state);
-        var before=stack.copy();
-        tool.mineBlock(stack,level,state,pos,player);
-        if (stack.isEmpty()) LoaderHooks.onPlayerDestroyItem(player,before,net.minecraft.world.InteractionHand.MAIN_HAND);
-        for (var drop:drops) if (!drop.isEmpty()) Block.popResource(level,pos,drop);
-        state.spawnAfterBreak(level,pos,before,true);
-        player.awardStat(Stats.BLOCK_MINED.get(block));player.causeFoodExhaustion(.005F);
-        level.levelEvent(player,2001,pos,Block.getId(state));
-        return true;
+        }
+        return null;
     }
 }

@@ -263,13 +263,13 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
             for (int slot = 0; slot < inventory.getSlots(); slot++) {
                 ItemStack stack = inventory.getStackInSlot(slot);
                 if (!stack.isEmpty()) {
-                    gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+                    gregtech.util.GTItemDrops.dropAtCorner(level, worldPosition, stack);
                     inventory.setStackInSlot(slot, ItemStack.EMPTY);
                 }
             }
         }
         if (pendingAsh != null && !pendingAsh.isEmpty()) {
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), pendingAsh);
+            gregtech.util.GTItemDrops.dropAtCorner(level, worldPosition, pendingAsh);
             pendingAsh = null;
         }
     }

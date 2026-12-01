@@ -1,5 +1,6 @@
 package gregtech.mixin;
 
+import gregtech.content.tool.PlayerBlockHarvest;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.List;
 import java.util.function.Consumer;
@@ -35,6 +36,14 @@ public abstract class AutoCollectDropMixin {
             Entity breaker,
             ItemStack tool,
             boolean dropXp) {
+        var machine = PlayerBlockHarvest.machineCollector();
+        if (machine != null) {
+            for (ItemStack drop : drops) {
+                var remainder = machine.apply(drop);
+                if (!remainder.isEmpty()) spawn.accept(remainder);
+            }
+            return;
+        }
         if (!(breaker instanceof Player player)
                 || player.getAbilities().instabuild
                 || !GTToolHelper.canCollectDrops(tool)

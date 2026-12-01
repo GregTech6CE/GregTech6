@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.data.GregTechTags;
+import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.PoweredToolTarget;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -63,9 +64,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity {
         var state = level.getBlockState(target);
         if (!success && entity == null && state.is(BlockTags.MINEABLE_WITH_PICKAXE)) {
             float hardness = state.getDestroySpeed(level, target);
-            int needed = state.is(BlockTags.NEEDS_DIAMOND_TOOL)
-                    ? 3
-                    : state.is(BlockTags.NEEDS_IRON_TOOL) ? 2 : state.is(BlockTags.NEEDS_STONE_TOOL) ? 1 : 0;
+            int needed = GTToolHelper.requiredHarvestLevel(state);
             if (hardness >= 0 && hardness * 50 <= energy && quality() >= needed) {
                 var drops = net.minecraft.world.level.block.Block.getDrops(
                         state, (net.minecraft.server.level.ServerLevel) level, target, null);

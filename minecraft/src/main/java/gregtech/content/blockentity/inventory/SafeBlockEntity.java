@@ -182,9 +182,7 @@ public class SafeBlockEntity extends GTBlockEntity {
         generateDungeonLoot();
         gregtech.util.GTItemDrops.dropContents(level, worldPosition, inventory);
         inventory.clearContent();
-        for (var stack : overflow)
-            gregtech.util.GTItemDrops.dropItemStack(
-                    level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+        for (var stack : overflow) gregtech.util.GTItemDrops.dropAtCorner(level, worldPosition, stack);
         overflow.clear();
         setChanged();
     }

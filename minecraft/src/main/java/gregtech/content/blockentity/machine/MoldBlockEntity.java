@@ -222,7 +222,8 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         double y = worldPosition.getY() + 0.5;
         double z = worldPosition.getZ() + 0.5;
         ItemEntity entity = new ItemEntity(level, x, y, z, stack);
-        level.addFreshEntity(entity);
+        if (!gregtech.content.tool.PlayerBlockHarvest.captureMachineRemovalDrop(level, worldPosition, entity))
+            level.addFreshEntity(entity);
     }
 
     /** Store solidified output in container instead of auto-popping. */

@@ -1,6 +1,9 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.block.GTBlock;
 import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
+import gregtech.content.tool.PlayerBlockHarvest;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -16,12 +19,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-import gregtech.content.block.GTBlock;
 /**
  * GT6's wild bumblebee hive ({@code MultiTileEntityBumbleHive}): a painted block that holds the
  * colony the world generator put in it.
@@ -77,11 +78,19 @@ public class BumbleHiveBlock extends GTBlock implements EntityBlock {
     }
 
     @Override
-    protected void onPlayerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof BumbleHiveBlockEntity hive) {
-            for (ItemStack stack : hive.contents()) popResource(level, pos, stack);
+    public boolean onDestroyedByPlayer(
+            BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+        var owner = level.getBlockEntity(pos);
+        if (!super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid)) return false;
+        if (!level.isClientSide && owner instanceof BumbleHiveBlockEntity hive) {
+            var contents = hive.contents();
             hive.clearContents();
+            for (var stack : contents) {
+                if (player.isCreative() || !PlayerBlockHarvest.deferRemovalDrop(hive, stack))
+                    popResource(level, pos, stack);
+            }
         }
+        return true;
     }
 
     /** GT6's thermometer tooltip ({@code addToolTips}), reusing the port's own lang key. */
