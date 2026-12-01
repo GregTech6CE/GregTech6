@@ -20,7 +20,6 @@ import org.jetbrains.annotations.Nullable;
 /*import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.crafting.RecipeHolder;
 *///?} else {
@@ -36,6 +35,8 @@ public final class CraftingRecipeCompat {
     /*public static <T extends ShapelessRecipe> RecipeSerializer<T> wrapShapelessSerializer(
             Function<ShapelessRecipe, T> wrap, Function<T, ShapelessRecipe> unwrap) {
         MapCodec<T> codec = new ShapelessRecipe.Serializer().codec().xmap(wrap, unwrap);
+        StreamCodec<RegistryFriendlyByteBuf, T> stream =
+                ShapelessRecipe.Serializer.STREAM_CODEC.map(wrap::apply, unwrap::apply);
         return new RecipeSerializer<>() {
             @Override
             public MapCodec<T> codec() {
@@ -44,7 +45,7 @@ public final class CraftingRecipeCompat {
 
             @Override
             public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() {
-                return ByteBufCodecs.fromCodecWithRegistries(codec.codec());
+                return stream;
             }
         };
     }
@@ -52,6 +53,8 @@ public final class CraftingRecipeCompat {
     public static <T extends ShapedRecipe> RecipeSerializer<T> wrapShapedSerializer(
             Function<ShapedRecipe, T> wrap, Function<T, ShapedRecipe> unwrap) {
         MapCodec<T> codec = new ShapedRecipe.Serializer().codec().xmap(wrap, unwrap);
+        StreamCodec<RegistryFriendlyByteBuf, T> stream =
+                ShapedRecipe.Serializer.STREAM_CODEC.map(wrap::apply, unwrap::apply);
         return new RecipeSerializer<>() {
             @Override
             public MapCodec<T> codec() {
@@ -60,7 +63,7 @@ public final class CraftingRecipeCompat {
 
             @Override
             public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() {
-                return ByteBufCodecs.fromCodecWithRegistries(codec.codec());
+                return stream;
             }
         };
     }

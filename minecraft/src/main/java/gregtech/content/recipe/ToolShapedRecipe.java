@@ -14,7 +14,6 @@ import net.minecraft.world.level.Level;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 *///?} else {
 import com.google.gson.JsonObject;
@@ -233,6 +232,22 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
             Codec.STRING.optionalFieldOf("construction_color", "").forGetter((ToolShapedRecipe recipe) -> recipe.constructionColor)
     ).apply(instance, ToolShapedRecipe::new));
 
+    private static final StreamCodec<RegistryFriendlyByteBuf, ToolShapedRecipe> STREAM_CODEC = StreamCodec.of(
+            (buffer, recipe) -> {
+                ShapedRecipe.Serializer.STREAM_CODEC.encode(buffer, recipe);
+                buffer.writeBoolean(recipe.allowMirror);
+                buffer.writeBoolean(recipe.requireEmptyFluidContainers);
+                buffer.writeBoolean(recipe.autocraftable);
+                buffer.writeUtf(recipe.constructionColor);
+            },
+            buffer -> new ToolShapedRecipe(
+                    ShapedRecipe.Serializer.STREAM_CODEC.decode(buffer),
+                    buffer.readBoolean(),
+                    buffer.readBoolean(),
+                    buffer.readBoolean(),
+                    buffer.readUtf(),
+                    false));
+
     public static final RecipeSerializer<ToolShapedRecipe> SERIALIZER = new RecipeSerializer<>() {
         @Override
         public MapCodec<ToolShapedRecipe> codec() {
@@ -241,7 +256,7 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
 
         @Override
         public StreamCodec<RegistryFriendlyByteBuf, ToolShapedRecipe> streamCodec() {
-            return ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
+            return STREAM_CODEC;
         }
     };
 *///?} else {

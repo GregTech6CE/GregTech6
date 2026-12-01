@@ -2,40 +2,50 @@ package gregtech.content.recipe;
 
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
-//? if >=1.21.1 {
-/*import gregtech.content.data.OriginalCraftingJson;
-*///?} else {
-import java.util.ArrayList;
-import net.minecraft.core.NonNullList;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+//? if >=1.21.1 {
+/*import gregtech.content.data.OriginalCraftingJson;
+import java.util.LinkedHashMap;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import org.jetbrains.annotations.Nullable;
+*///?} else {
+import java.util.ArrayList;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
 //?}
 
 /**
  * Shared output sink for generated crafting recipes.
  *
- * <p>On 1.20.1 this buffers concrete {@link Recipe} instances and publishes them through {@link
- * RuntimeRecipeLifecycle#replaceGenerated}; on 1.21.1 it emits JSON entries directly through {@code
- * OriginalCraftingJson}.</p>
+ * <p>Builds concrete crafting recipes directly into a runtime batch on both loaders, and also
+ * supports datapack JSON emission on 1.21.1 when explicitly requested.</p>
  */
 public final class GeneratedCraftingSink {
 //? if >=1.21.1 {
-    /*private final Map<ResourceLocation, byte[]> data;
+    /*private final @Nullable Map<ResourceLocation, byte[]> data;
+    private final @Nullable List<RecipeHolder<?>> recipes;
     private final int initialSize;
 
-    private GeneratedCraftingSink(Map<ResourceLocation, byte[]> data) {
+    private GeneratedCraftingSink(
+            @Nullable Map<ResourceLocation, byte[]> data, @Nullable List<RecipeHolder<?>> recipes) {
         this.data = data;
-        this.initialSize = data.size();
+        this.recipes = recipes;
+        this.initialSize = recipes != null ? recipes.size() : data.size();
     }
 
     public static GeneratedCraftingSink datapack(Map<ResourceLocation, byte[]> data) {
-        return new GeneratedCraftingSink(data);
+        return new GeneratedCraftingSink(data, null);
+    }
+
+    public static GeneratedCraftingSink batch(List<RecipeHolder<?>> recipes) {
+        return new GeneratedCraftingSink(null, recipes);
     }
 
     public void shaped(
@@ -46,6 +56,18 @@ public final class GeneratedCraftingSink {
             String[] pattern,
             Map<Character, Ingredient> key,
             boolean allowMirror) {
+        if (recipes != null) {
+            var usedKey = new LinkedHashMap<Character, Ingredient>();
+            for (String row : pattern) {
+                for (int i = 0; i < row.length(); i++) {
+                    char symbol = row.charAt(i);
+                    if (symbol != ' ') usedKey.put(symbol, key.get(symbol));
+                }
+            }
+            var base = new ShapedRecipe(group, category, ShapedRecipePattern.of(usedKey, List.of(pattern)), output);
+            recipes.add(new RecipeHolder<>(id, new ToolShapedRecipe(base, allowMirror)));
+            return;
+        }
         OriginalCraftingJson.shaped(data, id, group, category, output, pattern, key, allowMirror);
     }
 
@@ -55,6 +77,11 @@ public final class GeneratedCraftingSink {
             CraftingBookCategory category,
             ItemStack output,
             List<Ingredient> ingredients) {
+        if (recipes != null) {
+            recipes.add(new RecipeHolder<>(
+                    id, new ShapelessRecipe(group, category, output, toNonNullList(ingredients))));
+            return;
+        }
         OriginalCraftingJson.shapeless(data, id, group, category, output, ingredients);
     }
 
@@ -66,6 +93,19 @@ public final class GeneratedCraftingSink {
             List<Ingredient> ingredients,
             boolean autocraftable,
             FormConversionSelector selector) {
+        if (recipes != null) {
+            recipes.add(new RecipeHolder<>(
+                    id,
+                    new ToolShapelessRecipe(
+                            new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
+                            autocraftable,
+                            selector,
+                            "",
+                            "",
+                            false,
+                            FormConversionPlacement.FIXED)));
+            return;
+        }
         OriginalCraftingJson.shapeless(data, id, group, category, output, ingredients, autocraftable);
     }
 
@@ -78,16 +118,29 @@ public final class GeneratedCraftingSink {
             FormConversionSelector selector,
             String inputPrefix,
             String materialName) {
+        if (recipes != null) {
+            recipes.add(new RecipeHolder<>(
+                    id,
+                    new ToolShapelessRecipe(
+                            new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
+                            false,
+                            selector,
+                            inputPrefix,
+                            materialName,
+                            false,
+                            FormConversionPlacement.FIXED)));
+            return;
+        }
         OriginalCraftingJson.orderedFormConversion(
                 data, id, group, category, output, ingredients, selector, inputPrefix, materialName);
     }
 
     public int writtenCount() {
-        return data.size() - initialSize;
+        return (recipes != null ? recipes.size() : data.size()) - initialSize;
     }
 
     public boolean isDatapack() {
-        return true;
+        return recipes == null;
     }
 
     public void commit() {}
@@ -108,6 +161,10 @@ public final class GeneratedCraftingSink {
 
     public static GeneratedCraftingSink runtime(RecipeManager manager, List<Recipe<?>> recipes) {
         return new GeneratedCraftingSink(manager, recipes);
+    }
+
+    public static GeneratedCraftingSink batch(List<Recipe<?>> recipes) {
+        return new GeneratedCraftingSink(null, recipes);
     }
 
     public void shaped(
@@ -187,8 +244,9 @@ public final class GeneratedCraftingSink {
     }
 
     public void commit() {
-        RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+        if (manager != null) RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
     }
+//?}
 
     private static NonNullList<Ingredient> toNonNullList(List<Ingredient> ingredients) {
         if (ingredients instanceof NonNullList<Ingredient> existing) return existing;
@@ -196,5 +254,4 @@ public final class GeneratedCraftingSink {
         list.addAll(ingredients);
         return list;
     }
-//?}
 }

@@ -81,13 +81,15 @@ public final class FiniteBottleFillingRecipe implements CraftingRecipe {
 
     public static final MapCodec<FiniteBottleFillingRecipe> CODEC = new ShapelessRecipe.Serializer()
             .codec().xmap(FiniteBottleFillingRecipe::new, recipe -> recipe.base);
+    private static final StreamCodec<RegistryFriendlyByteBuf, FiniteBottleFillingRecipe> STREAM_CODEC =
+            ShapelessRecipe.Serializer.STREAM_CODEC.map(FiniteBottleFillingRecipe::new, recipe -> recipe.base);
     public static final RecipeSerializer<FiniteBottleFillingRecipe> SERIALIZER = new RecipeSerializer<>() {
         public MapCodec<FiniteBottleFillingRecipe> codec() {
             return CODEC;
         }
 
         public StreamCodec<RegistryFriendlyByteBuf, FiniteBottleFillingRecipe> streamCodec() {
-            return ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
+            return STREAM_CODEC;
         }
     };
 

@@ -2,6 +2,7 @@ package gregtech.content.data;
 
 import com.google.common.collect.Iterables;
 import com.mojang.logging.LogUtils;
+import gregtech.GregTechConfig;
 import gregtech.compat.common.CompatCraftingPack;
 import gregtech.engine.mod.GregTechIdentity;
 import java.io.ByteArrayInputStream;
@@ -14,8 +15,10 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -52,13 +55,18 @@ public final class RecipePublishing {
 
     private record Entry(String owner, Contributor contributor) {}
 
+    private record OverrideConfigSnapshot(boolean disableCoalTorches, boolean replaceModRecipes) {}
+
     private static final Set<String> GENERATED_NAMESPACES = Set.of(GregTechIdentity.REGISTRY_NAMESPACE);
     private static final Layer OVERRIDES = new Layer(
             "GregTech original vanilla replacements",
             List.of(),
             List.of(
                     new Entry("original vanilla replacements", VanillaCraftingRecipePack::contribute),
-                    new Entry("optional mod compatibility", CompatCraftingPack::contribute)));
+                    new Entry("optional mod compatibility", CompatCraftingPack::contribute)),
+            () -> new OverrideConfigSnapshot(
+                    GregTechConfig.Rule.DISABLE_COAL_TORCHES.enabled(),
+                    GregTechConfig.Rule.REPLACE_MOD_RECIPES.enabled()));
     private static final Layer GENERATED = new Layer(
             "GregTech generated recipes",
             // These rows use fixed catalogs with item and tag IDs. Tags resolve when the pack reloads.
@@ -70,11 +78,12 @@ public final class RecipePublishing {
                     new Entry("bookshelves", BookshelfRecipePack::contribute),
                     new Entry("scaffolds", ScaffoldRecipePack::contribute),
                     new Entry("energy equipment", EnergyEquipmentRecipePack::contribute),
-                    new Entry("components and smeltery", ComponentAndSmelteryRecipePack::contribute)),
-            List.of(
+                    new Entry("components and smeltery", ComponentAndSmelteryRecipePack::contribute),
                     new Entry("basic machine manufacturing", BasicMachineRecipePack::contribute),
                     new Entry("multiblock manufacturing", MultiblockRecipePack::contribute),
-                    new Entry("sensor manufacturing", SensorRecipePack::contribute)));
+                    new Entry("sensor manufacturing", SensorRecipePack::contribute)),
+            List.of(),
+            () -> Boolean.TRUE);
 
     private RecipePublishing() {}
 
@@ -146,16 +155,23 @@ public final class RecipePublishing {
         private final String description;
         private final List<Entry> fixedEntries;
         private final List<Entry> dynamicEntries;
+        private final Supplier<Object> cacheKey;
         private Contents fixed;
+        private Object dynamicCacheKey;
+        private Contents dynamic;
 
-        private Layer(String description, List<Entry> fixedEntries, List<Entry> dynamicEntries) {
+        private Layer(
+                String description, List<Entry> fixedEntries, List<Entry> dynamicEntries, Supplier<Object> cacheKey) {
             this.description = description;
             this.fixedEntries = fixedEntries;
             this.dynamicEntries = new ArrayList<>(dynamicEntries);
+            this.cacheKey = cacheKey;
         }
 
         private synchronized void contribute(Entry entry) {
             dynamicEntries.add(entry);
+            dynamicCacheKey = null;
+            dynamic = null;
         }
 
         private synchronized List<Entry> entries() {
@@ -163,11 +179,33 @@ public final class RecipePublishing {
         }
 
         private synchronized PackContents load(List<Entry> entries, Set<String> namespaces) {
-            if (fixed == null) fixed = generate(fixedEntries, namespaces, Contents.EMPTY);
-            var dynamic = generate(entries, namespaces, fixed);
-            LogUtils.getLogger()
-                    .info("[gregtech] {} datapack: {} rows", description, fixed.rows().size() + dynamic.rows().size());
-            return new PackContents(fixed, dynamic);
+            boolean generatedAny = false;
+            if (fixed == null) {
+                fixed = generate(fixedEntries, namespaces, Contents.EMPTY);
+                generatedAny = !fixedEntries.isEmpty();
+            }
+            Contents resolvedDynamic;
+            if (entries.isEmpty()) {
+                resolvedDynamic = Contents.EMPTY;
+            } else {
+                Object key = List.of(entries, namespaces, cacheKey.get());
+                if (dynamic != null && Objects.equals(dynamicCacheKey, key)) {
+                    resolvedDynamic = dynamic;
+                } else {
+                    resolvedDynamic = generate(entries, namespaces, fixed);
+                    dynamicCacheKey = key;
+                    dynamic = resolvedDynamic;
+                    generatedAny = true;
+                }
+            }
+            if (generatedAny) {
+                LogUtils.getLogger()
+                        .info(
+                                "[gregtech] {} datapack: {} rows",
+                                description,
+                                fixed.rows().size() + resolvedDynamic.rows().size());
+            }
+            return new PackContents(fixed, resolvedDynamic);
         }
 
         private Contents generate(List<Entry> entries, Set<String> namespaces, Contents fixedRows) {

@@ -3,14 +3,19 @@ package gregtech.gametest;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import gregtech.content.data.GregTechTags;
-import gregtech.content.data.ManualToolRecipePack;
 import gregtech.content.data.OriginalCraftingJson;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.FiniteBottleFillingRecipe;
+import gregtech.content.recipe.OvenRecipeLifecycle;
 import gregtech.content.recipe.PoweredToolAssemblyRecipe;
+import gregtech.content.recipe.ToolShapedRecipe;
+import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.tool.ElectricToolAssembly;
+import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +24,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -27,9 +33,11 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
@@ -90,36 +98,42 @@ public final class CraftingOutputComponentTests {
 
     @GameTest(template = "test_empty", timeoutTicks = 600)
     public static void manualPackRegeneratesAfterDataReload(GameTestHelper helper) {
-        var first = new LinkedHashMap<ResourceLocation, byte[]>();
-        var second = new LinkedHashMap<ResourceLocation, byte[]>();
-        ManualToolRecipePack.contribute(first);
-        ManualToolRecipePack.contribute(second);
+        var access = helper.getLevel().registryAccess();
+        var first = new ArrayList<RecipeHolder<?>>();
+        var second = new ArrayList<RecipeHolder<?>>();
+        OvenRecipeLifecycle.contributeAll(first, access);
+        OvenRecipeLifecycle.contributeAll(second, access);
+        var firstById = indexById(first);
+        var secondById = indexById(second);
         helper.assertTrue(
-                !first.isEmpty() && first.keySet().equals(second.keySet()), "stable recipe IDs on regeneration");
+                !firstById.isEmpty() && firstById.keySet().equals(secondById.keySet()),
+                "stable recipe IDs on runtime regeneration");
         helper.assertTrue(
-                first.keySet().stream().anyMatch(id -> id.getPath().contains("form_conversion/")),
+                firstById.keySet().stream().anyMatch(id -> id.getPath().startsWith("form_conversion/")),
                 "material conversions present after regeneration");
-        assertPoweredToolAssembly(helper, first);
+        assertPoweredToolAssembly(helper, firstById);
+        assertStreamCodecRoundTrips(helper, firstById);
         helper.succeed();
     }
 
-    private static void assertPoweredToolAssembly(GameTestHelper helper, Map<ResourceLocation, byte[]> rows) {
+    private static Map<ResourceLocation, Recipe<?>> indexById(List<RecipeHolder<?>> rows) {
+        var map = new LinkedHashMap<ResourceLocation, Recipe<?>>(rows.size());
+        for (var holder : rows) map.putIfAbsent(holder.id(), holder.value());
+        return map;
+    }
+
+    private static void assertPoweredToolAssembly(GameTestHelper helper, Map<ResourceLocation, Recipe<?>> rows) {
         var chemistry = ChemicalBatterySpec.Chemistry.NICKEL_CADMIUM;
         var battery = GTChemicalBatteries.item(chemistry, 1);
         var tool = ElectricToolAssembly.DRILL;
         var access = helper.getLevel().registryAccess();
         var rowId = ResourceLocation.fromNamespaceAndPath(
-                "gt6ce",
-                "recipe/electric_tools/electric_drill/steel/" + battery.spec().id() + ".json");
-        var row = rows.get(rowId);
-        if (row == null) {
+                "gt6ce", "electric_tools/electric_drill/steel/" + battery.spec().id());
+        var recipe = rows.get(rowId);
+        if (recipe == null) {
             helper.fail("Missing powered assembly " + rowId);
             return;
         }
-        var json = JsonParser.parseString(new String(row, StandardCharsets.UTF_8));
-        var recipe = Recipe.CODEC
-                .parse(access.createSerializationContext(JsonOps.INSTANCE), json)
-                .getOrThrow();
         helper.assertTrue(
                 recipe instanceof PoweredToolAssemblyRecipe
                         && recipe.getIngredients().size() == 9,
@@ -137,6 +151,60 @@ public final class CraftingOutputComponentTests {
                 "LV drill rejects MV batteries");
         helper.assertTrue(
                 tool.recipe(Materials.Steel, ItemStack.EMPTY, "") == null, "The battery slot cannot be empty");
+    }
+
+    private static void assertStreamCodecRoundTrips(GameTestHelper helper, Map<ResourceLocation, Recipe<?>> rows) {
+        var access = helper.getLevel().registryAccess();
+        assertRoundTrip(
+                helper,
+                access,
+                rows.values().stream()
+                        .filter(PoweredToolAssemblyRecipe.class::isInstance)
+                        .findFirst()
+                        .orElseThrow(),
+                "PoweredToolAssemblyRecipe");
+        assertRoundTrip(
+                helper,
+                access,
+                rows.values().stream()
+                        .filter(r -> r.getClass() == ToolShapedRecipe.class)
+                        .findFirst()
+                        .orElseThrow(),
+                "ToolShapedRecipe");
+        assertRoundTrip(
+                helper,
+                access,
+                rows.values().stream()
+                        .filter(ToolShapelessRecipe.class::isInstance)
+                        .findFirst()
+                        .orElseThrow(),
+                "ToolShapelessRecipe");
+        assertRoundTrip(
+                helper,
+                access,
+                rows.values().stream()
+                        .filter(FiniteBottleFillingRecipe.class::isInstance)
+                        .findFirst()
+                        .orElseThrow(),
+                "FiniteBottleFillingRecipe");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <R extends Recipe<?>> void assertRoundTrip(
+            GameTestHelper helper, net.minecraft.core.RegistryAccess access, R recipe, String label) {
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access, ConnectionType.NEOFORGE);
+        try {
+            var serializer = (net.minecraft.world.item.crafting.RecipeSerializer<R>) recipe.getSerializer();
+            serializer.streamCodec().encode(buf, recipe);
+            R decoded = serializer.streamCodec().decode(buf);
+            helper.assertTrue(
+                    ItemStack.isSameItemSameComponents(recipe.getResultItem(access), decoded.getResultItem(access))
+                            && recipe.getIngredients().size()
+                                    == decoded.getIngredients().size(),
+                    label + " must survive STREAM_CODEC network sync losslessly");
+        } finally {
+            buf.release();
+        }
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)

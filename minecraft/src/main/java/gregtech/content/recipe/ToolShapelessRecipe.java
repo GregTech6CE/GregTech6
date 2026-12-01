@@ -14,7 +14,6 @@ import net.minecraft.world.level.Level;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 *///?} else {
 import com.google.gson.JsonObject;
@@ -149,6 +148,26 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
     ).apply(instance, (base, auto, variants, offset, input, material, empty, placement) -> new ToolShapelessRecipe(base, auto,
             new FormConversionSelector(variants, offset), input, material, empty, placement)));
 
+    private static final StreamCodec<RegistryFriendlyByteBuf, ToolShapelessRecipe> STREAM_CODEC = StreamCodec.of(
+            (buffer, recipe) -> {
+                ShapelessRecipe.Serializer.STREAM_CODEC.encode(buffer, recipe);
+                buffer.writeBoolean(recipe.autocraftable);
+                buffer.writeVarInt(recipe.formSelector.variants());
+                buffer.writeVarInt(recipe.formSelector.offset());
+                buffer.writeUtf(recipe.conversionInput);
+                buffer.writeUtf(recipe.conversionMaterial);
+                buffer.writeBoolean(recipe.requireEmptyFluidContainers);
+                buffer.writeEnum(recipe.formPlacement);
+            },
+            buffer -> new ToolShapelessRecipe(
+                    ShapelessRecipe.Serializer.STREAM_CODEC.decode(buffer),
+                    buffer.readBoolean(),
+                    new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()),
+                    buffer.readUtf(),
+                    buffer.readUtf(),
+                    buffer.readBoolean(),
+                    buffer.readEnum(FormConversionPlacement.class)));
+
     public static final RecipeSerializer<ToolShapelessRecipe> SERIALIZER = new RecipeSerializer<>() {
         @Override
         public MapCodec<ToolShapelessRecipe> codec() {
@@ -157,7 +176,7 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
 
         @Override
         public StreamCodec<RegistryFriendlyByteBuf, ToolShapelessRecipe> streamCodec() {
-            return ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
+            return STREAM_CODEC;
         }
     };
 *///?} else {

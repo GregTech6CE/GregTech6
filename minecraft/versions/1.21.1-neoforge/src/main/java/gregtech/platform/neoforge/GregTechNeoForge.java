@@ -59,11 +59,6 @@ public final class GregTechNeoForge {
         NeoContent content = new NeoContent(modEventBus);
         content.bootstrap();
         content.submit();
-        // Every dynamic recipe pack is published by one owner; this node contributes its producers.
-        RecipePublishing.contributeGenerated("original manual tools", ManualToolRecipePack::contribute);
-        RecipePublishing.contributeGenerated("original wood crafting", WoodCraftingRecipePack::contribute);
-        RecipePublishing.contributeGenerated("finite bottle filling", BottleFillingRecipePack::contribute);
-        RecipePublishing.contributeGenerated("original track crafting", TrackCraftingRecipePack::contribute);
         modEventBus.addListener(this::commonSetup);
     }
 
