@@ -46,16 +46,20 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-build
       - name: Comment lint
+        env:
+          PR_BASE: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            git fetch --no-tags origin "${{ github.base_ref }}"
-            range="origin/${{ github.base_ref }}...HEAD"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            git fetch --no-tags origin "$PR_BASE"
+            base="$(git merge-base "origin/$PR_BASE" HEAD)"
+          elif [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
+            base="$BEFORE"
           else
-            range="${{ github.event.before }}..${{ github.sha }}"
-            if [[ "${{ github.event.before }}" =~ ^0+$ ]]; then range="HEAD^..HEAD"; fi
+            base="HEAD^"
           fi
-          python tools/comments/check_comment_refs.py --diff "$range"
+          python tools/comments/check_comment_refs.py --diff "$base..HEAD"
       - name: JUnit and formatting
         run: ./gradlew --no-daemon --stacktrace :api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck
 

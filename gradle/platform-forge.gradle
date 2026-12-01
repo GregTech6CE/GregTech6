@@ -10,6 +10,9 @@ evaluationDependsOn(':core')
 evaluationDependsOn(':api')
 evaluationDependsOn(":api-platform:${project.name}")
 def platformApi = project(":api-platform:${project.name}")
+def mixinExtrasVersion = '0.5.3'
+jarJar.enable()
+jarJar.disableDefaultSources()
 
 // GameTest runs use the normal test source set; it never enters either release jar.
 sourceSets.test {
@@ -179,6 +182,11 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinExtrasVersion}"))
+    def mixinExtras = jarJar("io.github.llamalad7:mixinextras-forge:${mixinExtrasVersion}")
+    project.jarJar.ranged(mixinExtras, "[${mixinExtrasVersion},)")
+    implementation mixinExtras
+
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
     if (project.findProperty('emiOnlySmoke') != 'true') {
@@ -325,13 +333,20 @@ tasks.named('jar', Jar).configure {
     finalizedBy 'reobfJar'
 }
 
+def forgeNestedLibraries = tasks.named('jarJar', Jar) {
+    destinationDirectory = layout.buildDirectory.dir('forge-intermediates')
+}
+
 // RenameJarInPlace replaces jar.archiveFile. Its output must be consumed only after
 // reobfJar finishes, while the shared Java 17 classes remain byte-identical on both loaders.
 def distributionJar = tasks.register('distributionJar', Jar) {
-    dependsOn 'reobfJar', ':core:classes', ':api:classes'
+    dependsOn 'reobfJar', forgeNestedLibraries, ':core:classes', ':api:classes'
     destinationDirectory = layout.buildDirectory.dir('libs')
     from({ zipTree(tasks.named('jar', Jar).get().archiveFile.get().asFile) }) {
         exclude 'META-INF/MANIFEST.MF'
+    }
+    from({ zipTree(forgeNestedLibraries.get().archiveFile.get().asFile) }) {
+        include 'META-INF/jarjar/**'
     }
     from(project(':core').sourceSets.main.output)
     from(project(':api').sourceSets.main.output)
