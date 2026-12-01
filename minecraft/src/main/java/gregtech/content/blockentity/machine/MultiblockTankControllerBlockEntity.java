@@ -140,7 +140,7 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity imp
 
     public static void serverTick(Level level, BlockPos pos, BlockState state,
             MultiblockTankControllerBlockEntity controller) {
-        if (!controller.structureOk() || controller.tank.isEmpty()) return;
+        if (!controller.structureOk() || controller.tank.isEmpty() || controller.tank.hasPendingTransfer()) return;
         if (controller.processHazard(controller.tank.getFluid())) return;
         controller.pushFluid();
     }
@@ -382,6 +382,11 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity imp
         tank.writeToNBT(storedFluidTag, lookup);
         tag.put("gt.tank", storedFluidTag);
         tag.putInt("gt.size", size);
+    }
+
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return tank.hasPendingTransfer();
     }
 
     @Override

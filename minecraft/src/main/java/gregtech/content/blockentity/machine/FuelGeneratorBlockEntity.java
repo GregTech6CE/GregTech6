@@ -2,12 +2,15 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.api.addon.machine.FuelOutput;
-import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
+import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.FluidTransferReceiver;
+import gregtech.engine.fluid.FluidTransferSource;
 import gregtech.engine.recipe.FluidFuelBatch;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.stack.NbtCompat;
 import gregtech.content.block.machine.FuelGeneratorBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -21,28 +24,28 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 *///?} else {
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
 //?}
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
+import java.util.function.ToIntFunction;
 
 /**
  * Fluid fuel to one energy packet per tick. The buffer spends the packet only after a receiver accepts it.
  * Built-in engines and turbines do not use this class.
  */
-public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBlock, IFluidHandler,
+public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBlock, FluidTransferSource, FluidTransferReceiver,
         gregtech.engine.fluid.FluidToolTarget, gregtech.api.platform.machine.MachineControl.Provider {
-    private final FluidTank fuel;
-    private final List<FluidTank> exhaust;
+    private final FluidTankGT fuel;
+    private final List<FluidTankGT> exhaust;
     private final RecipeMap recipes;
     private long stored;
     private boolean stopped;
@@ -64,14 +67,12 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         FuelGenerator declaration = declaration();
         recipes = RecipeMap.RECIPE_MAPS.get(declaration.fuelMap());
         int outputs = recipes == null ? 0 : recipes.fluidOutputTanks;
-        fuel = new FluidTank(declaration.tankCapacity(), stack -> recipes != null && recipes.containsInput(stack)) {
-            @Override protected void onContentsChanged() { setChanged(); }
-        };
-        var tanks = new ArrayList<FluidTank>();
+        fuel = new FluidTankGT(declaration.tankCapacity()) {
+            @Override public boolean isFluidValid(FluidStack stack) { return recipes != null && recipes.containsInput(stack); }
+        }.setOnChanged(this::setChanged);
+        var tanks = new ArrayList<FluidTankGT>();
         for (int i = 0; i < outputs; i++) {
-            tanks.add(new FluidTank(declaration.tankCapacity()) {
-                @Override protected void onContentsChanged() { setChanged(); }
-            });
+            tanks.add(new FluidTankGT(declaration.tankCapacity()).setOnChanged(this::setChanged));
         }
         exhaust = List.copyOf(tanks);
     }
@@ -83,10 +84,10 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
     public long storedEnergy() { return stored; }
     public boolean isStopped() { return stopped; }
     public boolean isFormed() { return formed; }
-    public int fuelAmount() { return fuel.getFluidAmount(); }
+    public int fuelAmount() { return FluidTankGT.bindInt(fuel.getAmount()); }
     public int exhaustAmount() {
         int amount = 0;
-        for (FluidTank tank : exhaust) amount += tank.getFluidAmount();
+        for (FluidTankGT tank : exhaust) amount += FluidTankGT.bindInt(tank.getAmount());
         return amount;
     }
 
@@ -111,33 +112,25 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
 
     /** Takes up to 1000 mB from adjacent compressed gas drums when the fuel map accepts that gas. */
     private void pullCompressedGas() {
-        int budget = Math.min(1000, fuel.getCapacity() - fuel.getFluidAmount());
+        int budget = Math.min(1000, fuel.getCapacity() - fuelAmount());
         if (budget <= 0 || level == null) return;
         for (Direction side : Direction.values()) {
             if (budget <= 0) return;
             BlockPos neighbor = worldPosition.relative(side);
             if (!level.hasChunkAt(neighbor)) continue;
-            if (!(level.getBlockEntity(neighbor) instanceof gregtech.engine.fluid.CompressedGasReceiver receiver))
+            var entity = level.getBlockEntity(neighbor);
+            if (!(entity instanceof gregtech.engine.fluid.CompressedGasReceiver receiver))
                 continue;
             Direction face = side.getOpposite();
             FluidStack preview = receiver.extractCompressedGas(face, budget, false);
-            if (preview.isEmpty() || !fuel.isFluidValid(preview)) continue;
-            int room = fuel.fill(preview, IFluidHandler.FluidAction.SIMULATE);
-            if (room <= 0) continue;
-            FluidStack taken = receiver.extractCompressedGas(face, room, true);
-            if (taken.isEmpty()) continue;
-            int storedAmount = fuel.fill(taken, IFluidHandler.FluidAction.EXECUTE);
-            if (storedAmount < taken.getAmount()) {
-                FluidStack leftover = taken.copy();
-                leftover.setAmount(taken.getAmount() - storedAmount);
-                receiver.receiveCompressedGas(face, leftover);
-            }
-            budget -= storedAmount;
+            if (preview.isEmpty() || isRemoved() || !level.hasChunkAt(neighbor)
+                    || level.getBlockEntity(neighbor) != entity || entity.isRemoved()) continue;
+            budget -= receiveTransfer(preview, room -> receiver.extractCompressedGas(face, room, true));
         }
     }
 
     private void burn() {
-        if (recipes == null || fuel.isEmpty()) return;
+        if (recipes == null || fuel.isEmpty() || hasPendingFluidTransfer()) return;
         long room = Math.multiplyExact(declaration().output().perTick(), 2) - stored;
         if (room <= 0) return;
         var outputs = new ArrayList<FluidStack>();
@@ -182,19 +175,8 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
 
     protected long emitGeneratedEnergy(long packet, long packets) {
         FuelOutput output = declaration().output();
-        return output.behind() > 0 ? injectBehind(packet, packets)
-                : output.front()
-                ? EnergyTransfer.emitEnergyToSide(energyType(), front(), packet, packets, this)
-                : EnergyTransfer.emitEnergyToSide(energyType(), front().getOpposite(), packet, packets, this);
-    }
-
-    private long injectBehind(long packet, long packets) {
-        Direction back = front().getOpposite();
-        BlockPos target = worldPosition.relative(back, declaration().output().behind());
-        if (level == null || !level.hasChunkAt(target)) return 0;
-        IEnergyBlock receiver = EnergyBlockViews.view(level.getBlockEntity(target));
-        if (receiver == null) return 0;
-        return receiver.doEnergyInjection(energyType(), back.getOpposite(), packet, packets, true);
+        Direction side = output.front() ? front() : front().getOpposite();
+        return EnergyTransfer.emitEnergyTo(energyType(), side, Math.max(1, output.behind()), packet, packets, this);
     }
 
     private void updateAppearance() {
@@ -264,7 +246,7 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
     @Override public int getTanks() { return 1 + exhaust.size(); }
     protected IFluidHandler portFuelTank(int tank, boolean input, boolean output) {
         if (tank < 0 || tank >= getTanks()) return null;
-        return new gregtech.engine.fluid.FluidPort(tank == 0 ? fuel : exhaust.get(tank - 1),
+        return new gregtech.engine.fluid.FluidPort(tank == 0 ? toolFill : exhaust.get(tank - 1),
                 tank == 0 && input, tank > 0 && output);
     }
     @Override public FluidStack getFluidInTank(int tank) {
@@ -276,16 +258,33 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         return tank > 0 && tank <= exhaust.size() ? exhaust.get(tank - 1).getCapacity() : 0;
     }
     @Override public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 && fuel.isFluidValid(stack); }
-    @Override public int fill(FluidStack stack, FluidAction action) { return fuel.fill(stack, action); }
+    @Override public int fill(FluidStack stack, FluidAction action) {
+        return isRemoved() || !fuel.isFluidValid(stack) ? 0 : fuel.fill(stack, action);
+    }
+    @Override public int receiveTransfer(FluidStack stack, IntFunction<FluidStack> supply) {
+        return isRemoved() || !fuel.isFluidValid(stack) ? 0 : fuel.receiveTransfer(stack, supply);
+    }
+    @Override public int transferOut(FluidStack stack, ToIntFunction<FluidStack> receive) {
+        if (isRemoved()) return 0;
+        var tank = drainableExhaust(stack);
+        return tank == null ? 0 : tank.transferOut(stack, receive);
+    }
+
+    private @Nullable FluidTankGT drainableExhaust(FluidStack stack) {
+        for (var tank : exhaust) {
+            if (!tank.drain(stack, FluidAction.SIMULATE).isEmpty()) return tank;
+        }
+        return null;
+    }
     @Override public FluidStack drain(FluidStack stack, FluidAction action) {
-        for (FluidTank tank : exhaust) {
+        for (FluidTankGT tank : exhaust) {
             FluidStack drained = tank.drain(stack, action);
             if (!drained.isEmpty()) return drained;
         }
         return FluidStack.EMPTY;
     }
     @Override public FluidStack drain(int amount, FluidAction action) {
-        for (FluidTank tank : exhaust) {
+        for (FluidTankGT tank : exhaust) {
             FluidStack drained = tank.drain(amount, action);
             if (!drained.isEmpty()) return drained;
         }
@@ -296,17 +295,20 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
      * Attachments bypass the facing capability: funnels only reach the fuel tank, taps and
      * nozzles drain exhaust first and then fall back to fuel, as the original generators did.
      */
-    private final IFluidHandler toolFill = new IFluidHandler() {
+    private final FluidTransferReceiver toolFill = new FluidTransferReceiver() {
         public int getTanks() { return 1; }
         public FluidStack getFluidInTank(int tank) { return tank == 0 ? fuel.getFluid().copy() : FluidStack.EMPTY; }
         public int getTankCapacity(int tank) { return tank == 0 ? fuel.getCapacity() : 0; }
         public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 && fuel.isFluidValid(stack); }
-        public int fill(FluidStack stack, FluidAction action) { return fuel.fill(stack, action); }
+        public int fill(FluidStack stack, FluidAction action) { return FuelGeneratorBlockEntity.this.fill(stack, action); }
+        public int receiveTransfer(FluidStack stack, IntFunction<FluidStack> supply) {
+            return FuelGeneratorBlockEntity.this.receiveTransfer(stack, supply);
+        }
         public FluidStack drain(FluidStack stack, FluidAction action) { return FluidStack.EMPTY; }
         public FluidStack drain(int amount, FluidAction action) { return FluidStack.EMPTY; }
     };
 
-    private final IFluidHandler toolDrain = new IFluidHandler() {
+    private final FluidTransferSource toolDrain = new FluidTransferSource() {
         public int getTanks() { return 1 + exhaust.size(); }
         public FluidStack getFluidInTank(int tank) {
             if (tank < 0) return FluidStack.EMPTY;
@@ -320,15 +322,20 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         }
         public boolean isFluidValid(int tank, FluidStack stack) { return false; }
         public int fill(FluidStack stack, FluidAction action) { return 0; }
+        public int transferOut(FluidStack stack, ToIntFunction<FluidStack> receive) {
+            if (isRemoved()) return 0;
+            var tank = drainableExhaust(stack);
+            return (tank == null ? fuel : tank).transferOut(stack, receive);
+        }
         public FluidStack drain(FluidStack stack, FluidAction action) {
-            for (FluidTank tank : exhaust) {
+            for (FluidTankGT tank : exhaust) {
                 FluidStack drained = tank.drain(stack, action);
                 if (!drained.isEmpty()) return drained;
             }
             return fuel.drain(stack, action);
         }
         public FluidStack drain(int amount, FluidAction action) {
-            for (FluidTank tank : exhaust) {
+            for (FluidTankGT tank : exhaust) {
                 FluidStack drained = tank.drain(amount, action);
                 if (!drained.isEmpty()) return drained;
             }
@@ -374,9 +381,9 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         tag.putLong("gt.energy", stored);
         tag.putBoolean("gt.stopped", stopped);
         tag.putBoolean("gt.formed", formed);
-        tag.put("gt.fuel", gregtech.engine.stack.NbtCompat.writeTank(fuel, new CompoundTag(), lookup));
+        tag.put("gt.fuel", writeFluidTank(fuel, lookup));
         for (int i = 0; i < exhaust.size(); i++)
-            tag.put("gt.exhaust" + i, gregtech.engine.stack.NbtCompat.writeTank(exhaust.get(i), new CompoundTag(), lookup));
+            tag.put("gt.exhaust" + i, writeFluidTank(exhaust.get(i), lookup));
     }
 
     protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
@@ -384,10 +391,32 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         stopped = tag.getBoolean("gt.stopped");
         formed = !tag.contains("gt.formed") || tag.getBoolean("gt.formed");
         if (tag.contains("gt.fuel"))
-            gregtech.engine.stack.NbtCompat.readTank(fuel, tag.getCompound("gt.fuel"), lookup);
+            readFluidTank(fuel, tag.getCompound("gt.fuel"), lookup);
         for (int i = 0; i < exhaust.size(); i++) {
             if (tag.contains("gt.exhaust" + i))
-                gregtech.engine.stack.NbtCompat.readTank(exhaust.get(i), tag.getCompound("gt.exhaust" + i), lookup);
+                readFluidTank(exhaust.get(i), tag.getCompound("gt.exhaust" + i), lookup);
         }
+    }
+
+    @Override public boolean hasPendingFluidTransfer() {
+        return fuel.hasPendingTransfer() || exhaust.stream().anyMatch(FluidTankGT::hasPendingTransfer);
+    }
+
+    private static CompoundTag writeFluidTank(FluidTankGT tank, @Nullable HolderLookup.Provider lookup) {
+        // Keep the loader tank format used by existing generators.
+//? if >=1.21.1 {
+        /*var tag = new CompoundTag();
+        if (!tank.isEmpty()) tag.put("Fluid", NbtCompat.saveFluid(tank.getFluid(), lookup));
+        return tag;
+*///?} else {
+        return (CompoundTag) NbtCompat.saveFluid(tank.getFluid(), lookup);
+//?}
+    }
+
+    private static void readFluidTank(FluidTankGT tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        boolean nested = tag.contains("Fluid");
+        var fluid = NbtCompat.readFluid(nested ? tag.getCompound("Fluid") : tag, lookup);
+        long amount = nested && tag.contains("Amount") ? tag.getLong("Amount") : fluid.getAmount();
+        tank.setFluid(fluid, amount);
     }
 }

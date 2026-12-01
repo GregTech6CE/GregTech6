@@ -25,6 +25,7 @@ import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.IEnergyBlock;
+import gregtech.engine.fluid.FluidTransferSource;
 import gregtech.engine.machine.BasicMachineEnergy;
 import gregtech.engine.machine.ITileEntityCrucible;
 import gregtech.engine.machine.ITileEntityMold;
@@ -56,7 +57,6 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -265,6 +265,7 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         powered = stored > 0;
         panel.working(false);
         behavior.tick(context);
+        if (isRemoved()) return;
         stored = BehaviorEnergyRules.finishTick(stored, capacity, accepted.energyInMax());
         BlockState state = getBlockState();
         boolean working = panel.working();
@@ -587,10 +588,10 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         if (index == 1) return panel.progressUnits();
         if (index == 2) return panel.toggleMask();
         int tanksStart = 3;
-        if (index < tanksStart + tanks.length) return tanks[index - tanksStart].amount;
+        if (index < tanksStart + tanks.length) return tanks[index - tanksStart].amount();
         int fluid = index - tanksStart - tanks.length;
-        if (fluid < 0 || fluid >= tanks.length || tanks[fluid].amount <= 0 || tanks[fluid].fluid == Fluids.EMPTY) return -1;
-        return BuiltInRegistries.FLUID.getId(tanks[fluid].fluid);
+        if (fluid < 0 || fluid >= tanks.length || tanks[fluid].amount() <= 0) return -1;
+        return BuiltInRegistries.FLUID.getId(tanks[fluid].fluid());
     }
 
 //? if >=1.21.1 {
@@ -794,6 +795,11 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         readMachine(tag, lookup);
     }
 
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return fluidAccess.hasPendingTransfer();
+    }
+
     public void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putLong("gt.energy", stored);
         if (declaration.energy() != null && declaration.energy().dynamic() && dynamicEnergy != null)
@@ -808,6 +814,7 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
     }
 
     public void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        if (!fluidAccess.read(tag)) return;
         capacity = BehaviorEnergyRules.readCapacity(tag.contains("gt.capacity"), tag.getLong("gt.capacity"), declaredCapacity());
         capacitySet = tag.contains("gt.capacity");
         stored = Math.max(0, Math.min(bufferCapacity(), tag.getLong("gt.energy")));
@@ -822,7 +829,6 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         panel.read(tag);
         worldAccess.readPlacer(tag);
         if (tag.contains("gt.items")) gregtech.engine.stack.HandlerNbt.load(items, tag.getCompound("gt.items"), lookup);
-        fluidAccess.read(tag);
         if (tag.contains("gt.behavior")) state.load(tag.getCompound("gt.behavior"), lookup);
     }
 
@@ -1034,11 +1040,11 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         return ioPorts.portFluids(role, face);
     }
 
-    @Override public IFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
+    @Override public FluidTransferSource portFluidTank(MultiblockLayout.Role role, int tank) {
         return portFluidTank(role, tank, null);
     }
 
-    @Override public IFluidHandler portFluidTank(MultiblockLayout.Role role, int tank, MachineFace face) {
+    @Override public FluidTransferSource portFluidTank(MultiblockLayout.Role role, int tank, MachineFace face) {
         return ioPorts.portFluidTank(role, tank, face);
     }
 

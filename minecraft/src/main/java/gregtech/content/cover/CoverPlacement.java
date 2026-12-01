@@ -3,8 +3,10 @@ package gregtech.content.cover;
 import gregtech.engine.tool.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -19,6 +21,23 @@ public final class CoverPlacement {
     /** Whether the player is using the cover placement gesture; {@code covers.require_sneaking} decides. */
     public static boolean placing(Player player) {
         return !gregtech.GregTechConfig.Rule.COVER_SNEAK.enabled() || player.isShiftKeyDown();
+    }
+
+    public static InteractionResult attachPanel(UseOnContext context) {
+        var player = context.getPlayer();
+        var level = context.getLevel();
+        var pos = context.getClickedPos();
+        if (player == null || !player.mayBuild() || !level.mayInteract(player, pos)) return InteractionResult.FAIL;
+        if (!placing(player)) return InteractionResult.PASS;
+        if (!(level.getBlockEntity(pos) instanceof PanelCoverHost host)) return InteractionResult.FAIL;
+        var stack = context.getItemInHand();
+        if (!CoverAdmission.allowCover(host.coverOwner(), context.getClickedFace(), stack))
+            return InteractionResult.PASS;
+        if (!level.isClientSide) {
+            if (!host.attachCover(context.getClickedFace(), stack)) return InteractionResult.FAIL;
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     public static boolean coverGrid(BlockGetter level, BlockPos pos, Player player) {

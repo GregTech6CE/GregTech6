@@ -7,14 +7,21 @@ import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.MultiblockRegistration;
+import gregtech.engine.machine.MachineInventory;
+import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.StructurePortHandlers;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.stack.NbtCompat;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +38,9 @@ import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -47,58 +56,105 @@ public final class MultiblockPortApiTests {
                 .fluids(0, 2, 0)
                 .build());
         try {
-            var recipe = new gregtech.engine.recipe.Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
+            var recipe = new Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
                     new ItemStack[0], null, new FluidStack[0], new FluidStack[] {new FluidStack(Fluids.WATER, 100)}, 20, 16, 0);
             helper.assertTrue(map.addRecipe(recipe) != null, "Backpressure fixture recipe was rejected");
-            var inventory = new gregtech.engine.machine.MachineInventory(map, 1, () -> {});
+            var inventory = new MachineInventory(map, 1, () -> {});
             inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));
             inventory.tanksOutput()[0].setFluid(new FluidStack(Fluids.WATER, 100));
             inventory.tanksOutput()[1].setFluid(new FluidStack(Fluids.WATER, 16000));
-            var owner = new net.minecraft.world.level.block.entity.FurnaceBlockEntity(helper.absolutePos(BlockPos.ZERO), Blocks.FURNACE.defaultBlockState());
-            owner.setLevel(helper.getLevel());
-            var config = new gregtech.engine.machine.RecipeProcessor.Config() {
-                public gregtech.engine.recipe.RecipeMap recipeMap() { return map; }
-                public boolean searchOutputTanks() { return false; }
-                public boolean exclusiveOutputs() { return false; }
-                public int parallelLimit() { return 1; }
-                public boolean limitFluidOutputAccumulation() { return true; }
-                public boolean parallelScalesDuration() { return false; }
-                public boolean cheapOverclocking() { return false; }
-                public boolean usesTimeEnergy() { return false; }
-                public int efficiency() { return 10000; }
-                public long inputMinimum() { return 1; }
-                public long inputMaximum() { return 32; }
-                public long nominalEnergyInput() { return 16; }
-                public long startupEnergyFor(gregtech.engine.recipe.Recipe row) { return 0; }
-            };
-            var io = new gregtech.engine.machine.RecipeProcessor.IO() {
-                public gregtech.engine.machine.MachineInventory inventory() { return inventory; }
-                public net.minecraft.world.level.Level level() { return helper.getLevel(); }
-                public net.minecraft.world.level.block.entity.BlockEntity owner() { return owner; }
-                public ItemStack autocraftingProgram() { return ItemStack.EMPTY; }
-                public void setStartupEnergy(long value) {}
-                public void clearStartupEnergy() {}
-                public void markJobStarted() {}
-            };
-            var gate = new gregtech.engine.machine.RecipeProcessor.Gate() {
-                public boolean structureComplete() { return true; }
-                public boolean switchesAllowRunning() { return true; }
-                public boolean recipeStartAllowed() { return true; }
-                public boolean lightAllowsStart() { return true; }
-            };
-            var processor = new gregtech.engine.machine.RecipeProcessor(config, io, gate);
-            helper.assertTrue(processor.startJob() != gregtech.engine.machine.RecipeProcessor.StartResult.STARTED
+            var processor = processorForTest(helper, map, inventory, false, true);
+            helper.assertTrue(processor.startJob() != RecipeProcessor.StartResult.STARTED
                     && inventory.items().getStackInSlot(0).getCount() == 2,
                     "A full later tank was ignored or blocked work consumed inputs");
             inventory.tanksOutput()[1].drain(1, IFluidHandler.FluidAction.EXECUTE);
             processor.invalidate();
-            helper.assertTrue(processor.startJob() == gregtech.engine.machine.RecipeProcessor.StartResult.STARTED
+            helper.assertTrue(processor.startJob() == RecipeProcessor.StartResult.STARTED
                     && inventory.items().getStackInSlot(0).getCount() == 1,
                     "Draining below the backpressure limit did not resume processing");
             helper.succeed();
         } finally {
-            gregtech.engine.recipe.RecipeMap.unregister(map);
+            RecipeMap.unregister(map);
         }
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void jobCannotSpendFluidAlreadyOfferedToAReceiver(GameTestHelper helper) {
+        var map = new RecipeMap(RecipeMapSpec.builder("gt6ce_test_reserved_recipe_fluid", "Test", "textures/gui/test")
+                .items(1, 1, 1)
+                .fluids(2, 2, 1)
+                .build());
+        try {
+            var water = new FluidStack(Fluids.WATER, 100);
+            var lava = new FluidStack(Fluids.LAVA, 50);
+            var recipe = new Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
+                    new ItemStack[] {new ItemStack(Items.GOLD_INGOT)}, null, new FluidStack[] {water, lava},
+                    new FluidStack[0], 20, 16, 0);
+            helper.assertTrue(map.addRecipe(recipe) != null, "Reserved recipe fluid fixture recipe was rejected");
+            var inventory = new MachineInventory(map, 1, () -> {});
+            inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));
+            var source = inventory.tanksOutput()[0];
+            var second = inventory.tanksOutput()[1];
+            source.setFluid(water);
+            second.setFluid(new FluidStack(Fluids.LAVA, 100));
+            var processor = processorForTest(helper, map, inventory, true, false);
+            var initial = processor.evaluation();
+            helper.assertTrue(initial != null && initial.outputTanks() && initial.cost() != null,
+                    "The fixture must have an executable evaluation using the output tanks");
+            source.transferOut(water, offered -> {
+                helper.assertTrue(offered.getAmount() == 100 && source.getAmount() == 100,
+                        "The physical source still displays all of its reserved contents");
+                helper.assertTrue(processor.startJob() != RecipeProcessor.StartResult.STARTED
+                                && !processor.hasJob() && !processor.hasPendingOutputs()
+                                && inventory.items().getStackInSlot(0).getCount() == 2
+                                && source.getAmount() == 100 && second.getAmount() == 100,
+                        "Reentrant start must leave both fluid inputs, the item input and the job untouched");
+                return 0;
+            });
+            helper.assertTrue(processor.startJob() == RecipeProcessor.StartResult.STARTED && processor.hasPendingOutputs()
+                            && inventory.items().getStackInSlot(0).getCount() == 1 && source.isEmpty() && second.getAmount() == 50,
+                    "A rejected transfer released the reservation, allowing a same-tick start that pays every input");
+            helper.succeed();
+        } finally {
+            RecipeMap.unregister(map);
+        }
+    }
+
+    private static RecipeProcessor processorForTest(GameTestHelper helper, RecipeMap map, MachineInventory inventory,
+            boolean searchOutputTanks, boolean checkBackpressure) {
+        var owner = new net.minecraft.world.level.block.entity.FurnaceBlockEntity(helper.absolutePos(BlockPos.ZERO), Blocks.FURNACE.defaultBlockState());
+        owner.setLevel(helper.getLevel());
+        var config = new RecipeProcessor.Config() {
+            public RecipeMap recipeMap() { return map; }
+            public boolean searchOutputTanks() { return searchOutputTanks; }
+            public boolean exclusiveOutputs() { return false; }
+            public int parallelLimit() { return 1; }
+            public boolean limitFluidOutputAccumulation() { return checkBackpressure; }
+            public boolean parallelScalesDuration() { return false; }
+            public boolean cheapOverclocking() { return false; }
+            public boolean usesTimeEnergy() { return false; }
+            public int efficiency() { return 10000; }
+            public long inputMinimum() { return 1; }
+            public long inputMaximum() { return 32; }
+            public long nominalEnergyInput() { return 16; }
+            public long startupEnergyFor(Recipe row) { return 0; }
+        };
+        var io = new RecipeProcessor.IO() {
+            public MachineInventory inventory() { return inventory; }
+            public net.minecraft.world.level.Level level() { return helper.getLevel(); }
+            public net.minecraft.world.level.block.entity.BlockEntity owner() { return owner; }
+            public ItemStack autocraftingProgram() { return ItemStack.EMPTY; }
+            public void setStartupEnergy(long value) {}
+            public void clearStartupEnergy() {}
+            public void markJobStarted() {}
+        };
+        var gate = new RecipeProcessor.Gate() {
+            public boolean structureComplete() { return true; }
+            public boolean switchesAllowRunning() { return true; }
+            public boolean recipeStartAllowed() { return true; }
+            public boolean lightAllowsStart() { return true; }
+        };
+        return new RecipeProcessor(config, io, gate);
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 160)
@@ -119,6 +175,11 @@ public final class MultiblockPortApiTests {
                 machine[0] = (BehaviorMachineBlockEntity) level.getBlockEntity(origin);
                 for (var pos : shell) level.setBlockAndUpdate(pos, LargeMachineParts.block(18009).defaultBlockState());
                 level.setBlockAndUpdate(target, receiver.defaultBlockState());
+//? if <1.21.1 {
+                var installed = new LookupClosingReceiver((BehaviorMachineBlockEntity) level.getBlockEntity(target));
+                level.removeBlockEntity(target);
+                level.setBlockEntity(installed);
+//?}
                 level.setBlockAndUpdate(blocked, receiver.defaultBlockState());
                 ((StructureApiTestAddon.PortsBehavior) machine[0].behavior()).seed = true;
             }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk()
@@ -146,11 +207,79 @@ public final class MultiblockPortApiTests {
                         helper.assertTrue(items(level, target, front).getStackInSlot(0).getCount() == 4, "Active items were lost");
                         helper.assertTrue(gregtech.engine.multiblock.StructureOutputs.fluid(machine[0], fluidOut, 2,
                                 machine[0].portFluidTank(Role.FLUID_OUTPUT, 2), 250) == 0, "Active fluid ignored tank selection");
+//? if <1.21.1 {
+                        var lookupReceiver = (LookupClosingReceiver) level.getBlockEntity(target);
+                        lookupReceiver.beforeFluidLookup = () -> helper.assertTrue(
+                                coverHost.attachCover(front.getOpposite(), shutter.copy()), "Lookup could not close the outlet");
+                        int blockedByLookup = gregtech.engine.multiblock.StructureOutputs.fluid(machine[0], fluidOut, 3,
+                                machine[0].portFluidTank(Role.FLUID_OUTPUT, 3), 250);
+                        helper.assertTrue(lookupReceiver.beforeFluidLookup == null
+                                        && coverHost.panels().shuttered(front.getOpposite()) && blockedByLookup == 0
+                                        && fluids(level, target, front).getFluidInTank(0).isEmpty()
+                                        && machine[0].portFluids(Role.FLUID_OUTPUT).getFluidInTank(3).getAmount() == 400,
+                                "Closing the outlet while resolving the receiver must prevent the active transfer");
+                        coverHost.removeCover(front.getOpposite());
+//?}
                         helper.assertTrue(gregtech.engine.multiblock.StructureOutputs.fluid(machine[0], fluidOut, 3,
                                 machine[0].portFluidTank(Role.FLUID_OUTPUT, 3), 250) == 250, "Active fluid transfer failed");
                         helper.assertTrue(fluids(level, target, front).getFluidInTank(0).getAmount() == 250
                                 && machine[0].portFluids(Role.FLUID_OUTPUT).getFluidInTank(3).getAmount() == 150,
                                 "Active fluid transfer duplicated or lost contents");
+                        var receiverMachine = (BehaviorMachineBlockEntity) level.getBlockEntity(target);
+                        var receiverBehavior = (StructureApiTestAddon.ReceiverBehavior) receiverMachine.behavior();
+                        receiverBehavior.fluidExecutionLimit = 60;
+                        var simultaneousDrain = new AtomicInteger();
+                        receiverBehavior.afterFluidFill = () -> {
+                            simultaneousDrain.set(machine[0].portFluidTank(Role.FLUID_OUTPUT, 3)
+                                    .drain(120, IFluidHandler.FluidAction.EXECUTE).getAmount());
+                            coverHost.attachCover(front.getOpposite(), shutter.copy());
+                        };
+                        helper.assertTrue(gregtech.engine.multiblock.StructureOutputs.fluid(machine[0], fluidOut, 3,
+                                        machine[0].portFluidTank(Role.FLUID_OUTPUT, 3), 120) == 60
+                                && coverHost.panels().shuttered(front.getOpposite())
+                                && fluids(level, target, front).getFluidInTank(0).getAmount() == 310
+                                && simultaneousDrain.get() == 30
+                                && machine[0].portFluids(Role.FLUID_OUTPUT).getFluidInTank(3).getAmount() == 60,
+                                "A competing drain gets only unreserved fluid, and the closure affects the next transfer");
+                        coverHost.removeCover(front.getOpposite());
+                        var lookup = level.registryAccess();
+                        var saved = NbtCompat.saveWithoutMetadata(machine[0], lookup);
+                        var replacement = saved.copy();
+                        replacement.putLong("gt.capacity", 42);
+                        var loaderData = new CompoundTag();
+                        loaderData.putInt("replacement", 42);
+//? if >=1.21.1 {
+/*                        replacement.put("NeoForgeData", loaderData);
+                        var components = new CompoundTag();
+                        components.putInt("minecraft:max_stack_size", 32);
+                        replacement.put("components", components);
+*///?} else {
+                        replacement.put("ForgeData", loaderData);
+//?}
+                        var replacementTanks = replacement.getList("gt.fluids", Tag.TAG_COMPOUND);
+                        replacementTanks.getCompound(0).putString("Fluid", "minecraft:water");
+                        replacementTanks.getCompound(0).putInt("Amount", 100);
+                        replacementTanks.getCompound(3).putString("Fluid", "minecraft:water");
+                        replacementTanks.getCompound(3).putInt("Amount", 100);
+                        receiverBehavior.fluidExecutionLimit = 25;
+                        var loadAttempts = new AtomicInteger();
+                        receiverBehavior.afterFluidFill = () -> {
+                            loadAttempts.incrementAndGet();
+                            NbtCompat.loadBlockEntityWithComponents(machine[0], replacement, lookup);
+                            helper.assertTrue(saved.equals(NbtCompat.saveWithoutMetadata(machine[0], lookup)),
+                                    "A full block-entity load must leave the whole behavior machine untouched during output");
+                            machine[0].readMachine(replacement, lookup);
+                            helper.assertTrue(saved.equals(NbtCompat.saveWithoutMetadata(machine[0], lookup)),
+                                    "Explicit machine loading must honor the same guard");
+                        };
+                        int delivered = gregtech.engine.multiblock.StructureOutputs.fluid(machine[0], fluidOut, 3,
+                                machine[0].portFluidTank(Role.FLUID_OUTPUT, 3), 60);
+                        var received = fluids(level, target, front).getFluidInTank(0);
+                        var left = machine[0].portFluids(Role.FLUID_OUTPUT).getFluidInTank(3);
+                        helper.assertTrue(loadAttempts.get() == 1 && delivered == 25
+                                && received.getFluid() == Fluids.LAVA && received.getAmount() == 335
+                                && left.getFluid() == Fluids.LAVA && left.getAmount() == 35,
+                                "Partial delivery must debit the original lava even if the receiver tries to load water");
                         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
 //? if >=1.21.1 {
                         /*var eject = new net.neoforged.neoforge.items.ItemStackHandler(4);
@@ -179,6 +308,26 @@ public final class MultiblockPortApiTests {
         }
         sequence.thenSucceed();
     }
+
+//? if <1.21.1 {
+    private static final class LookupClosingReceiver extends BehaviorMachineBlockEntity {
+        private Runnable beforeFluidLookup;
+
+        private LookupClosingReceiver(BehaviorMachineBlockEntity receiver) {
+            super(receiver.getType(), receiver.getBlockPos(), receiver.getBlockState());
+        }
+
+        @Override
+        public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
+            if (capability == ForgeCapabilities.FLUID_HANDLER && beforeFluidLookup != null) {
+                var callback = beforeFluidLookup;
+                beforeFluidLookup = null;
+                callback.run();
+            }
+            return super.getCapability(capability, side);
+        }
+    }
+//?}
 
     // Reloads also invalidate tagged structures, so run after the callback-count fixtures.
     @GameTest(template = "test_empty", batch = "structure_port_reload", timeoutTicks = 300)

@@ -1,5 +1,9 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.engine.fluid.FluidEndpoint;
+
+import gregtech.content.cover.ComponentCoverAccess;
+import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.LayoutStructures;
@@ -17,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -97,19 +102,6 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity imple
         return be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, face).resolve().orElse(null);
 //?}
     }
-    private IFluidHandler fluidsAt(BlockPos pos, Direction face) {
-        if (level == null || !level.hasChunkAt(pos)) return null;
-        var be = level.getBlockEntity(pos);
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition)) return null;
-        if (be == null) return null;
-        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, face);
-*///?} else {
-        if (be instanceof MultiblockPortBlockEntity part && part.isBoundTo(worldPosition)) return null;
-        if (be == null) return null;
-        return be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, face).resolve().orElse(null);
-//?}
-    }
     private void pushItems(BlockPos pos, Direction face) {
         StructureOutputs.items(this, StructureOutputs.at(this, gregtech.api.multiblock.PortChannel.ITEM_OUTPUT,
                 pos, face, originalProcessingController()), itemView(), visibleInputSlots());
@@ -146,9 +138,21 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity imple
         }
     }
     private void pullFluids(BlockPos pos, Direction face) {
-        var source = fluidsAt(pos, face);
+        if (level == null) return;
+        var source = MachineAutoIO.externalFluidEndpoint(level, pos, face, worldPosition);
         if (source == null) return;
-        MachineAutoIO.pullFluids(source, this);
+        var intakePoint = FluidEndpoint.capture(level, pos.relative(face), face.getOpposite());
+        if (intakePoint == null) return;
+        var intake = intakePoint.owner();
+        boolean ownIntake = isOwnFluidIntake(intake);
+        PanelCoverHost coverHost = ownIntake && intake instanceof PanelCoverHost host ? host : null;
+        MachineAutoIO.pullFluids(() -> MachineAutoIO.resolveExternalFluid(source, worldPosition), autoIOInventory(),
+                stack -> !isRemoved() && intakePoint.isCurrent()
+                        && (!ownIntake || isOwnFluidIntake(intake))
+                        && (coverHost == null || ComponentCoverAccess.allowsFluid(coverHost, face.getOpposite(), stack, true)));
+    }
+    private boolean isOwnFluidIntake(BlockEntity intake) {
+        return intake == this || intake instanceof BoundMachinePort part && part.isBoundTo(worldPosition);
     }
     // The source multiblock parent suppresses ordinary six-neighbor requests; only explicit layouts opt in.
     protected record EnergySourceCell(int right, int up, int back, String face) {}

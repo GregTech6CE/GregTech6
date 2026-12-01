@@ -3,6 +3,8 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.addon.machine.BehaviorMachine;
 import gregtech.api.addon.platform.FluidAccess;
 import gregtech.engine.fluid.FluidHazards;
+import gregtech.engine.fluid.FluidTransferSource;
+import gregtech.engine.fluid.LongFluidStorage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -17,6 +19,7 @@ import net.minecraftforge.fluids.FluidStack;
 //?}
 
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 final class BehaviorMachineTanks implements FluidAccess {
     private final Tank[] tanks;
@@ -29,6 +32,13 @@ final class BehaviorMachineTanks implements FluidAccess {
     }
 
     Tank[] entries() { return tanks; }
+
+    boolean hasPendingTransfer() {
+        for (Tank tank : tanks) {
+            if (tank.storage.hasPendingTransfer()) return true;
+        }
+        return false;
+    }
 
     @Override public int tanks() { return tanks.length; }
     @Override public FluidStack snapshot(int tank) { return tanks[tank].copy(); }
@@ -81,63 +91,69 @@ final class BehaviorMachineTanks implements FluidAccess {
         ListTag fluids = new ListTag();
         for (Tank tank : tanks) {
             CompoundTag row = new CompoundTag();
-            ResourceLocation name = BuiltInRegistries.FLUID.getKey(tank.fluid);
+            ResourceLocation name = BuiltInRegistries.FLUID.getKey(tank.fluid());
             row.putString("Fluid", name == null ? "" : name.toString());
-            row.putInt("Amount", tank.amount);
+            row.putInt("Amount", tank.amount());
             fluids.add(row);
         }
         tag.put("gt.fluids", fluids);
     }
 
-    void read(CompoundTag tag) {
+    boolean read(CompoundTag tag) {
+        if (hasPendingTransfer()) return false;
         ListTag fluids = tag.getList("gt.fluids", Tag.TAG_COMPOUND);
         for (int i = 0; i < tanks.length; i++) {
-            tanks[i].amount = 0;
-            tanks[i].fluid = Fluids.EMPTY;
-            if (i >= fluids.size()) continue;
+            if (i >= fluids.size()) {
+                tanks[i].restore(null, 0);
+                continue;
+            }
             CompoundTag row = fluids.getCompound(i);
             ResourceLocation name = ResourceLocation.tryParse(row.getString("Fluid"));
             Fluid fluid = name == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(name);
             int amount = row.getInt("Amount");
-            if (fluid != null && fluid != Fluids.EMPTY && amount > 0) {
-                tanks[i].fluid = fluid;
-                tanks[i].amount = Math.min(tanks[i].capacity, amount);
-            }
+            tanks[i].restore(fluid, amount);
         }
+        return true;
     }
 
     static final class Tank {
         final int capacity;
-        Fluid fluid = Fluids.EMPTY;
-        int amount;
+        private final LongFluidStorage<Fluid> storage;
 
-        Tank(BehaviorMachine.FluidSlot slot) { this.capacity = slot.capacity(); }
+        Tank(BehaviorMachine.FluidSlot slot) {
+            capacity = slot.capacity();
+            storage = new LongFluidStorage<>(capacity, (first, second) -> first == second, fluid -> null);
+        }
+
+        Fluid fluid() { return storage.fluid() == null ? Fluids.EMPTY : storage.fluid(); }
+        int amount() { return (int) storage.amount(); }
+
+        private void restore(Fluid fluid, int amount) {
+            storage.replace(fluid == Fluids.EMPTY || amount <= 0 ? null : fluid, Math.min(capacity, amount));
+        }
 
         FluidStack copy() {
-            return amount <= 0 || fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(fluid, amount);
+            return amount() == 0 ? FluidStack.EMPTY : new FluidStack(fluid(), amount());
         }
 
         int fill(FluidStack stack, boolean simulate) {
             if (stack == null || stack.isEmpty()) return 0;
-            if (amount > 0 && fluid != stack.getFluid()) return 0;
-            int taken = Math.min(capacity - amount, stack.getAmount());
-            if (taken <= 0) return 0;
-            if (!simulate) {
-                fluid = stack.getFluid();
-                amount += taken;
-            }
-            return taken;
+            return (int) (simulate ? storage.fillable(stack.getFluid(), stack.getAmount())
+                    : storage.fill(stack.getFluid(), stack.getAmount()));
+        }
+
+        int transferOut(FluidStack resource, ToIntFunction<FluidStack> receive, Runnable changed) {
+            if (resource.isEmpty()) return 0;
+            var reservation = storage.reserveOutput(resource.getFluid(), resource.getAmount());
+            if (reservation == null) return 0;
+            return FluidTransferSource.settleOutput(storage, reservation,
+                    new FluidStack(reservation.fluid(), (int) reservation.amount()), receive, changed);
         }
 
         FluidStack drain(int requested, boolean simulate) {
-            if (amount <= 0 || requested <= 0 || fluid == Fluids.EMPTY) return FluidStack.EMPTY;
-            int taken = Math.min(amount, requested);
-            Fluid drained = fluid;
-            if (!simulate) {
-                amount -= taken;
-                if (amount == 0) fluid = Fluids.EMPTY;
-            }
-            return new FluidStack(drained, taken);
+            Fluid fluid = storage.fluid();
+            int taken = (int) (simulate ? storage.drainable(requested) : storage.remove(requested));
+            return taken == 0 ? FluidStack.EMPTY : new FluidStack(fluid, taken);
         }
     }
 }

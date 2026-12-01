@@ -427,6 +427,11 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     }
 
     @Override
+    public boolean hasPendingFluidTransfer() {
+        return FluidTankGT.anyPendingTransfer(tanks);
+    }
+
+    @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         energy = Math.max(0, tag.getLong("gt.energy"));

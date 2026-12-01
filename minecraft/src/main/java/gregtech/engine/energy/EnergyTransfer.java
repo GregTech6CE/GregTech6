@@ -4,6 +4,7 @@ import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.util.GTEnergySides;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -32,15 +33,28 @@ public final class EnergyTransfer {
 
     public static long emitEnergyToSide(
             GregTechTags.Tag energyType, Direction sideOutOf, long size, long amount, BlockEntity emitter) {
-        if (amount <= 0 || emitter.getLevel() == null) {
-            return 0;
-        }
-        if (!MachineEnvironmentalChecks.check(emitter, EnergyBlockViews.view(emitter))) return 0;
-        BlockEntity receiver = GTEnergySides.getNeighbor(emitter.getLevel(), emitter.getBlockPos(), sideOutOf);
-        if (receiver == null) {
-            return 0;
-        }
-        return insertEnergyInto(energyType, GTEnergySides.receiverSide(sideOutOf), size, amount, receiver);
+        return emitEnergyTo(energyType, sideOutOf, 1, size, amount, emitter);
+    }
+
+    /** Sends energy to a position along an output face, including the standard compatibility bridges. */
+    public static long emitEnergyTo(
+            GregTechTags.Tag energyType,
+            Direction sideOutOf,
+            int distance,
+            long size,
+            long amount,
+            BlockEntity emitter) {
+        var level = emitter.getLevel();
+        if (amount <= 0
+                || distance < 1
+                || level == null
+                || !MachineEnvironmentalChecks.check(emitter, EnergyBlockViews.view(emitter))) return 0;
+        BlockPos position = emitter.getBlockPos().relative(sideOutOf, distance);
+        if (!level.hasChunkAt(position)) return 0;
+        BlockEntity receiver = level.getBlockEntity(position);
+        return receiver == null
+                ? 0
+                : insertEnergyInto(energyType, GTEnergySides.receiverSide(sideOutOf), size, amount, receiver);
     }
 
     public static long insertEnergyInto(

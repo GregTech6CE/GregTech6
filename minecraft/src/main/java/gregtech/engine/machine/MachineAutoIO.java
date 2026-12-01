@@ -1,5 +1,11 @@
 package gregtech.engine.machine;
 
+import gregtech.engine.fluid.FluidEndpoint;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidTransferSource;
+import gregtech.engine.multiblock.BoundMachinePort;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -26,22 +32,20 @@ public final class MachineAutoIO {
         boolean autoIOShutters(Direction side);
         boolean autoIOAllowsItemTraffic(Direction side, ItemStack stack, boolean inserting);
         boolean autoIOAcceptsInput(int slot, ItemStack stack);
-        IFluidHandler autoIOFluidOutputTarget(Level level, BlockPos pos, Direction absolute);
+        boolean autoIOAllowsFluidTraffic(int relativeSide, FluidStack stack, boolean filling);
+        FluidEndpoint autoIOFluidOutputTarget(Level level, BlockPos pos, Direction absolute);
         BlockEntity autoIOOwner();
     }
 
     private final Host host;
     private final AdjacentCapabilityCache<IItemHandler> adjacentItems;
-    private final AdjacentCapabilityCache<IFluidHandler> adjacentFluids;
 
     public MachineAutoIO(Host host) {
         this.host = host;
 //? if >=1.21.1 {
 /*        this.adjacentItems = new AdjacentCapabilityCache<>(host.autoIOOwner(), net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK);
-        this.adjacentFluids = new AdjacentCapabilityCache<>(host.autoIOOwner(), net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK);
 *///?} else {
         this.adjacentItems = new AdjacentCapabilityCache<>(host.autoIOOwner(), ForgeCapabilities.ITEM_HANDLER);
-        this.adjacentFluids = new AdjacentCapabilityCache<>(host.autoIOOwner(), ForgeCapabilities.FLUID_HANDLER);
 //?}
     }
 
@@ -143,45 +147,41 @@ public final class MachineAutoIO {
         if (inventory == null || !inventory.hasFluidInputSpace()) return;
         Direction absolute = host.autoIORelativeToAbsolute(relDir);
         if (host.autoIOShutters(absolute)) return;
-        BlockPos adj = pos.relative(absolute);
-        if (!level.hasChunkAt(adj)) return;
-        BlockEntity be = level.getBlockEntity(adj);
-
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
-*///?} else {
-        if (be instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
-//?}
-
-        if (be == null) return;
-        IFluidHandler source = adjacentFluids.get(be, absolute.getOpposite());
+        BlockEntity owner = host.autoIOOwner();
+        var source = externalFluidEndpoint(level, pos.relative(absolute), absolute.getOpposite(), owner.getBlockPos());
         if (source == null) return;
-        pullFluids(source, inventory);
+        pullFluids(() -> resolveExternalFluid(source, owner.getBlockPos()), inventory, stack -> !owner.isRemoved()
+                && !host.autoIOShutters(absolute) && host.autoIOAllowsFluidTraffic(relDir, stack, true));
     }
 
     /**
      * Offers every fluid the source exposes, as GT6 does: one full input tank must not hide the
      * source's other fluids and starve the remaining inputs.
      */
-    public static void pullFluids(IFluidHandler source, IFluidHandler target) {
-        int tanks = source.getTanks();
+    public static void pullFluids(Supplier<IFluidHandler> resolve, MachineInventory target, Predicate<FluidStack> allowed) {
+        IFluidHandler current = resolve.get();
+        if (current == null) return;
+        int tanks = current.getTanks();
         if (tanks <= 0) {
-            moveFluid(source, target, source.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE));
+            moveFluid(resolve, target, current.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE), allowed);
             return;
         }
         for (int tank = 0; tank < tanks; tank++) {
-            moveFluid(source, target, source.getFluidInTank(tank));
+            if (tank > 0) current = resolve.get();
+            if (current == null || tank >= current.getTanks()) return;
+            moveFluid(resolve, target, current.getFluidInTank(tank), allowed);
         }
     }
 
-    private static void moveFluid(IFluidHandler source, IFluidHandler target, FluidStack candidate) {
-        if (candidate == null || candidate.isEmpty()) return;
-        int filled = target.fill(candidate.copy(), IFluidHandler.FluidAction.SIMULATE);
-        if (filled <= 0) return;
-        FluidStack offer = candidate.copy();
-        offer.setAmount(filled);
-        FluidStack drained = source.drain(offer, IFluidHandler.FluidAction.EXECUTE);
-        if (!drained.isEmpty()) target.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+    private static void moveFluid(Supplier<IFluidHandler> resolve, MachineInventory target, FluidStack candidate,
+            Predicate<FluidStack> allowed) {
+        if (candidate == null || candidate.isEmpty() || !allowed.test(candidate)) return;
+        var requested = candidate.copy();
+        target.receiveTransfer(requested, amount -> {
+            var current = resolve.get();
+            if (current == null || !allowed.test(requested)) return FluidStack.EMPTY;
+            return current.drain(FluidCompat.copyWithAmount(requested, amount), IFluidHandler.FluidAction.EXECUTE);
+        });
     }
 
     public void outputFluids(Level level, BlockPos pos, int relDir) {
@@ -189,21 +189,33 @@ public final class MachineAutoIO {
         if (inventory == null || !inventory.hasFluidOutput()) return;
         Direction absolute = host.autoIORelativeToAbsolute(relDir);
         if (host.autoIOShutters(absolute)) return;
-        IFluidHandler target = host.autoIOFluidOutputTarget(level, pos, absolute);
+        FluidEndpoint target = host.autoIOFluidOutputTarget(level, pos, absolute);
         if (target == null) return;
-        FluidStack drained = inventory.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
-        if (drained.isEmpty()) return;
-        int filled = target.fill(drained, IFluidHandler.FluidAction.SIMULATE);
-        if (filled <= 0) return;
-        FluidStack offered = drained.copy();
-        offered.setAmount(Math.min(filled, drained.getAmount()));
-        int accepted = target.fill(offered.copy(), IFluidHandler.FluidAction.EXECUTE);
-        if (accepted < 0 || accepted > offered.getAmount())
-            throw new IllegalStateException("Fluid handler returned an invalid accepted amount: " + accepted);
-        if (accepted > 0) {
-            offered.setAmount(accepted);
-            inventory.drain(offered, IFluidHandler.FluidAction.EXECUTE);
+        for (var tank : inventory.tanksOutput()) {
+            if (host.autoIOOwner().isRemoved() || host.autoIOShutters(absolute)) return;
+            FluidStack offered = tank.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
+            if (offered.isEmpty() || !host.autoIOAllowsFluidTraffic(relDir, offered, false)) continue;
+            IFluidHandler receiver = resolveExternalFluid(target, pos);
+            if (receiver == null || host.autoIOOwner().isRemoved() || host.autoIOShutters(absolute)
+                    || host.autoIORelativeToAbsolute(relDir) != absolute) return;
+            if (!host.autoIOAllowsFluidTraffic(relDir, offered, false)) continue;
+            if (pushFluid(host.autoIOOwner(), absolute, target, tank, receiver, offered) > 0) return;
         }
+    }
+
+    /** Reserve before execution and settle from the receipt when the receiver returns one. */
+    public static int pushFluid(FluidTransferSource tank, IFluidHandler target, FluidStack offered) {
+        var delivery = new FluidTransferSource.Delivery();
+        return delivery.complete(() -> tank.transferOut(offered, reserved -> delivery.execute(reserved, target)));
+    }
+
+    /** Records unconfirmed output against the selected source and receiver. */
+    public static int pushFluid(BlockEntity owner, Direction side, FluidEndpoint target,
+            FluidTransferSource tank, IFluidHandler receiver, FluidStack offered) {
+        if (!target.isCurrent()) return 0;
+        var delivery = new FluidTransferSource.Delivery();
+        return delivery.complete(owner, side, target,
+                () -> tank.transferOut(offered, reserved -> delivery.execute(reserved, receiver)));
     }
 
     /** Deduct only deliveries confirmed by the shared transfer engine. */
@@ -232,18 +244,22 @@ public final class MachineAutoIO {
     }
 
     /** Default target lookup; controllers may override the host method to pick another face. */
-    public IFluidHandler defaultFluidOutputTarget(Level level, BlockPos pos, Direction absolute) {
-        BlockPos adj = pos.relative(absolute);
-        if (!level.hasChunkAt(adj)) return null;
-        BlockEntity be = level.getBlockEntity(adj);
+    public FluidEndpoint defaultFluidOutputTarget(Level level, BlockPos pos, Direction absolute) {
+        return externalFluidEndpoint(level, pos.relative(absolute), absolute.getOpposite(), host.autoIOOwner().getBlockPos());
+    }
 
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return null;
-*///?} else {
-        if (be instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return null;
-//?}
+    public static FluidEndpoint externalFluidEndpoint(Level level, BlockPos pos, Direction face, BlockPos controller) {
+        var endpoint = FluidEndpoint.capture(level, pos, face);
+        if (endpoint == null || !isExternal(endpoint.owner(), controller)) return null;
+        return endpoint;
+    }
 
-        if (be == null) return null;
-        return adjacentFluids.get(be, absolute.getOpposite());
+    public static IFluidHandler resolveExternalFluid(FluidEndpoint endpoint, BlockPos controller) {
+        var current = endpoint.resolve();
+        return current != null && isExternal(endpoint.owner(), controller) ? current : null;
+    }
+
+    private static boolean isExternal(BlockEntity owner, BlockPos controller) {
+        return owner != null && !(owner instanceof BoundMachinePort part && part.isBoundTo(controller));
     }
 }

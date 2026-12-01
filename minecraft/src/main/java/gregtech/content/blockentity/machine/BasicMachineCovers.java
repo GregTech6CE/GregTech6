@@ -256,11 +256,6 @@ final class BasicMachineCovers {
                 machine.getCover(side), machine.panels().stopped(), candidate, level.registryAccess());
     }
 
-    boolean fluidFilterPermits(Direction side, FluidStack candidate, Level level) {
-        return CoverUtilityBehaviors.fluidFilterPermits(
-                machine.getCover(side), machine.panels().stopped(), candidate, level.registryAccess());
-    }
-
     ItemStack itemFilter(Direction side, Level level) {
         return CoverUtilityBehaviors.itemFilter(machine.getCover(side), level.registryAccess());
     }

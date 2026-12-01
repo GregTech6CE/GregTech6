@@ -674,7 +674,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
 
     /**
      * GT6 {@code CoverFilterFluid} asked about the cover on {@code side}; the pipe's
-     * counterpart of {@link BasicMachineBlockEntity#coverFluidFilterPermits(Direction, FluidStack)}.
+     * counterpart of the fluid cover checks used by {@link BasicMachineBlockEntity}.
      * {@code true} means "may pass", which is the inverse of the original's
      * {@code interceptFluidFill} / {@code interceptFluidDrain}.
      *

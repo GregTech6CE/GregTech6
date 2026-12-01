@@ -1,8 +1,11 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.machine.MachineInventory;
+import gregtech.engine.fluid.FluidTransferSource;
+import gregtech.engine.fluid.FluidTransferReceiver;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
@@ -24,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
 final class BasicMachineIOPorts {
     private final BasicMachineBlockEntity machine;
     private IItemHandler itemView;
+    private final IFluidHandler[] fluidViewsBySide = new IFluidHandler[6];
 
 //? if <1.21.1 {
     private final LazyOptional<IItemHandler> internalItemCap;
@@ -37,10 +41,7 @@ final class BasicMachineIOPorts {
     BasicMachineIOPorts(BasicMachineBlockEntity machine) {
         this.machine = machine;
 //? if <1.21.1 {
-        internalItemCap = LazyOptional.of(() -> {
-            MachineInventory inventory = machine.inventoryStorage();
-            return inventory == null ? null : inventory.items();
-        });
+        internalItemCap = LazyOptional.of(() -> itemView);
         internalFluidCap = LazyOptional.of(() -> machine);
 //?}
     }
@@ -63,16 +64,13 @@ final class BasicMachineIOPorts {
         return canIn || canOut ? new SidedItemHandler(machine, relativeSide, itemView, canIn, canOut) : null;
     }
 
-    IFluidHandler fluidCapability(@Nullable Direction side, FaceConfig faces) {
+    IFluidHandler fluidCapability(@Nullable Direction side) {
         if (machine.inventoryStorage() == null) return null;
-        if (side == null) return machine;
-        int relativeSide = machine.relativeDir(side);
-        boolean canIn = FaceConfig.has(faces.fluidInputs(), relativeSide);
-        boolean canOut = FaceConfig.has(faces.fluidOutputs(), relativeSide);
-        return canIn || canOut ? new SidedFluidHandler(relativeSide, canIn, canOut) : null;
+        return side == null ? machine : fluidPort(machine.relativeDir(side));
     }
 *///?} else {
     LazyOptional<IItemHandler> itemCapability(@Nullable Direction side, FaceConfig faces) {
+        if (machine.inventoryStorage() == null) return LazyOptional.empty();
         if (side == null) return internalItemCap;
         int relativeSide = machine.relativeDir(side);
         boolean canIn = FaceConfig.has(faces.itemInputs(), relativeSide);
@@ -85,14 +83,14 @@ final class BasicMachineIOPorts {
         return itemCapsBySide[relativeSide];
     }
 
-    LazyOptional<IFluidHandler> fluidCapability(@Nullable Direction side, FaceConfig faces) {
+    LazyOptional<IFluidHandler> fluidCapability(@Nullable Direction side) {
+        if (machine.inventoryStorage() == null) return LazyOptional.empty();
         if (side == null) return internalFluidCap;
         int relativeSide = machine.relativeDir(side);
-        boolean canIn = FaceConfig.has(faces.fluidInputs(), relativeSide);
-        boolean canOut = FaceConfig.has(faces.fluidOutputs(), relativeSide);
-        if (!canIn && !canOut) return LazyOptional.empty();
+        IFluidHandler view = fluidPort(relativeSide);
+        if (view == null) return LazyOptional.empty();
         if (fluidCapsBySide[relativeSide] == null) {
-            fluidCapsBySide[relativeSide] = LazyOptional.of(() -> new SidedFluidHandler(relativeSide, canIn, canOut));
+            fluidCapsBySide[relativeSide] = LazyOptional.of(() -> view);
         }
         return fluidCapsBySide[relativeSide];
     }
@@ -119,6 +117,26 @@ final class BasicMachineIOPorts {
         }
     }
 //?}
+
+    @Nullable
+    private IFluidHandler fluidPort(int relativeSide) {
+        if (!fluidFaceAllows(relativeSide, true) && !fluidFaceAllows(relativeSide, false)) return null;
+        IFluidHandler view = fluidViewsBySide[relativeSide];
+        if (view == null) fluidViewsBySide[relativeSide] = view = new SidedFluidHandler(relativeSide);
+        return view;
+    }
+
+    private boolean fluidFaceAllows(int relativeSide, boolean filling) {
+        FaceConfig faces = machine.faceConfig();
+        return FaceConfig.has(filling ? faces.fluidInputs() : faces.fluidOutputs(), relativeSide);
+    }
+
+    boolean allowsAutoFluidTraffic(int relativeSide, FluidStack stack, boolean filling) {
+        FaceConfig faces = machine.faceConfig();
+        // MachineIo declares active transfer independently of the face exposed to external pipes.
+        return relativeSide == (filling ? faces.fluidAutoInput() : faces.fluidAutoOutput())
+                && ComponentCoverAccess.allowsFluid(machine, machine.relativeToAbsolute(relativeSide), stack, filling);
+    }
 
     IItemHandler componentItems() {
         if (machine.inventoryStorage() == null) return null;
@@ -178,15 +196,11 @@ final class BasicMachineIOPorts {
         }
     }
 
-    private final class SidedFluidHandler implements IFluidHandler {
+    private final class SidedFluidHandler implements FluidTransferSource, FluidTransferReceiver {
         private final int relativeSide;
-        private final boolean canFill;
-        private final boolean canDrain;
 
-        SidedFluidHandler(int relativeSide, boolean canFill, boolean canDrain) {
+        SidedFluidHandler(int relativeSide) {
             this.relativeSide = relativeSide;
-            this.canFill = canFill;
-            this.canDrain = canDrain;
         }
 
         @Override public int getTanks() { return machine.getTanks(); }
@@ -203,6 +217,20 @@ final class BasicMachineIOPorts {
             return allowsFluidTraffic(side, resource, true) ? machine.fill(resource, action) : 0;
         }
 
+        @Override public int receiveTransfer(FluidStack fluid, java.util.function.IntFunction<FluidStack> supply) {
+            Direction side = machine.relativeToAbsolute(relativeSide);
+            return allowsFluidTraffic(side, fluid, true) ? machine.receiveTransfer(fluid, supply) : 0;
+        }
+
+        @Override public int transferOut(FluidStack fluid, java.util.function.ToIntFunction<FluidStack> receive) {
+            return permitsReservedOutput(fluid) ? machine.transferOut(fluid, receive) : 0;
+        }
+
+        @Override public boolean permitsReservedOutput(FluidStack fluid) {
+            Direction side = machine.relativeToAbsolute(relativeSide);
+            return allowsFluidTraffic(side, fluid, false);
+        }
+
         @Override public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
             Direction side = machine.relativeToAbsolute(relativeSide);
             return allowsFluidTraffic(side, resource, false) ? machine.drain(resource, action) : FluidStack.EMPTY;
@@ -210,16 +238,20 @@ final class BasicMachineIOPorts {
 
         @Override public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
             Direction side = machine.relativeToAbsolute(relativeSide);
-            FluidStack existing = machine.drain(maxDrain, FluidAction.SIMULATE);
-            return allowsFluidTraffic(side, existing, false) ? machine.drain(maxDrain, action) : FluidStack.EMPTY;
+            MachineInventory inventory = machine.inventoryStorage();
+            if (maxDrain <= 0 || inventory == null || machine.isRemoved()
+                    || !fluidFaceAllows(relativeSide, false)) return FluidStack.EMPTY;
+            for (var tank : inventory.tanksOutput()) {
+                FluidStack existing = tank.drain(maxDrain, FluidAction.SIMULATE);
+                if (!existing.isEmpty() && allowsFluidTraffic(side, existing, false))
+                    return action.simulate() ? existing : tank.drain(maxDrain, action);
+            }
+            return FluidStack.EMPTY;
         }
 
         private boolean allowsFluidTraffic(Direction side, FluidStack stack, boolean filling) {
-            return ComponentCoverRuntime.allowsFluid(machine.getCover(side), filling)
-                    && (filling ? canFill : canDrain)
-                    && !machine.isRemoved()
-                    && !machine.isFaceShuttered(side)
-                    && machine.coverFluidFilterPermits(side, stack);
+            return fluidFaceAllows(relativeSide, filling)
+                    && ComponentCoverAccess.allowsFluid(machine, side, stack, filling);
         }
     }
 

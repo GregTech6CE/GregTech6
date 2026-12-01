@@ -34,7 +34,7 @@ import java.util.Set;
  * Stores one gas. Pipes, buckets and funnels cannot fill it.
  * {@link #fillCompressed} is the compressor path. Drain is open, so a fuel machine can take the gas.
  */
-public class CompressedGasTankBlockEntity extends GTBlockEntity implements IFluidHandler,
+public class CompressedGasTankBlockEntity extends GTBlockEntity implements gregtech.engine.fluid.FluidTransferAccess,
         gregtech.engine.fluid.CompressedGasReceiver {
     private final FluidTankGT tank;
     private final Set<FluidHazard> protections;
@@ -126,6 +126,12 @@ public class CompressedGasTankBlockEntity extends GTBlockEntity implements IFlui
         fluids = LazyOptional.of(() -> this);
     }
 //?}
+
+    @Override public Integer offerReserved(FluidStack stack, java.util.function.ToIntFunction<FluidStack> accept) {
+        return isRemoved() ? 0 : tank.transferOut(stack, accept);
+    }
+
+    @Override public boolean hasPendingFluidTransfer() { return tank.hasPendingTransfer(); }
 
     @Override public int getTanks() { return 1; }
     @Override public FluidStack getFluidInTank(int index) { return index == 0 ? tank.getFluid() : FluidStack.EMPTY; }

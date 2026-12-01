@@ -3,12 +3,12 @@ package gregtech.engine.inventory.menu;
 import gregtech.api.addon.machine.LayoutPart;
 import gregtech.content.blockentity.machine.FunctionalPartRuntime;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.inventory.MultiblockMenuAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -22,7 +22,7 @@ import net.minecraftforge.items.SlotItemHandler;
 public class PartMenu extends AbstractContainerMenu {
     private static final int PLAYER_SLOTS = 36;
     private final FunctionalPartRuntime runtime;
-    private final ContainerLevelAccess access;
+    private final MultiblockMenuAccess access;
     private final int machineSlots;
     private final PartGuiLayout layout;
 
@@ -35,7 +35,7 @@ public class PartMenu extends AbstractContainerMenu {
         this.runtime = host.function();
         LayoutPart part = runtime.declaration();
         this.layout = PartGuiLayout.of(part);
-        this.access = ContainerLevelAccess.create(host.level(), host.pos());
+        this.access = new MultiblockMenuAccess((BlockEntity) host);
         for (int slot = 0; slot < runtime.slotCount(); slot++)
             addSlot(new SlotItemHandler(runtime.inventory(), slot, layout.slotX[slot], layout.slotY[slot]));
         machineSlots = runtime.slotCount();
@@ -80,6 +80,6 @@ public class PartMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, player.level().getBlockState(runtime.context().pos()).getBlock());
+        return access.stillValid(player);
     }
 }

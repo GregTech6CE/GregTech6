@@ -10,7 +10,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.IEnergyBlock;
+import gregtech.engine.fluid.FluidEndpoint;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.FluidTransferReceiver;
+import gregtech.engine.fluid.FluidTransferSource;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.machine.MachineDirections;
@@ -66,7 +69,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 
-public class BasicMachineBlockEntity extends GTEnergyBlockEntity implements MenuProvider, IFluidHandler, gregtech.engine.fluid.FluidToolTarget, gregtech.engine.inventory.BlockContents, gregtech.api.platform.machine.MachineControl.Provider, gregtech.content.cover.PanelCoverHost, gregtech.content.cover.CoverStore.Hooks, gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable, gregtech.api.sensor.CompressionSensorSource, MachineEnergyPort.Host, MachineAutoIO.Host {
+public class BasicMachineBlockEntity extends GTEnergyBlockEntity implements MenuProvider, FluidTransferSource, FluidTransferReceiver, gregtech.engine.fluid.FluidToolTarget, gregtech.engine.inventory.BlockContents, gregtech.api.platform.machine.MachineControl.Provider, gregtech.content.cover.PanelCoverHost, gregtech.content.cover.CoverStore.Hooks, gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable, gregtech.api.sensor.CompressionSensorSource, MachineEnergyPort.Host, MachineAutoIO.Host {
     private static final String NBT_INVENTORY = "gt.inventory";
     private static final String NBT_TANKS_IN = "gt.tanks_input";
     private static final String NBT_TANKS_OUT = "gt.tanks_output";
@@ -630,7 +633,10 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity implements Menu
     @Override public boolean autoIOShutters(Direction side) { return isFaceShuttered(side); }
     @Override public boolean autoIOAllowsItemTraffic(Direction side, ItemStack stack, boolean inserting) { return BasicMachineIOPorts.allowsItemTraffic(this, side, stack, inserting); }
     @Override public boolean autoIOAcceptsInput(int slot, ItemStack stack) { return canInsertAutomatically(slot, stack); }
-    @Override public IFluidHandler autoIOFluidOutputTarget(Level level, BlockPos pos, Direction absolute) { return automaticFluidOutputTarget(level, pos, absolute); }
+    @Override public boolean autoIOAllowsFluidTraffic(int relativeSide, FluidStack stack, boolean filling) {
+        return ioPorts.allowsAutoFluidTraffic(relativeSide, stack, filling);
+    }
+    @Override public FluidEndpoint autoIOFluidOutputTarget(Level level, BlockPos pos, Direction absolute) { return automaticFluidOutputTarget(level, pos, absolute); }
     @Override public BlockEntity autoIOOwner() { return this; }
 
     protected void autoInputItems(Level level, BlockPos pos, int relDir) {
@@ -650,7 +656,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity implements Menu
     }
 
     /** Dedicated controllers may output beneath their structure rather than the main block. */
-    protected IFluidHandler automaticFluidOutputTarget(Level level,BlockPos pos,Direction absolute) {
+    protected FluidEndpoint automaticFluidOutputTarget(Level level,BlockPos pos,Direction absolute) {
         return autoIO.defaultFluidOutputTarget(level, pos, absolute);
     }
 
@@ -695,6 +701,16 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity implements Menu
     @Override
     public int fill(FluidStack resource, FluidAction action) {
         return inventory == null ? 0 : inventory.fill(resource, action);
+    }
+
+    @Override
+    public int receiveTransfer(FluidStack fluid, java.util.function.IntFunction<FluidStack> supply) {
+        return isRemoved() || inventory == null ? 0 : inventory.receiveTransfer(fluid, supply);
+    }
+
+    @Override
+    public int transferOut(FluidStack fluid, java.util.function.ToIntFunction<FluidStack> receive) {
+        return isRemoved() || inventory == null ? 0 : inventory.transferOut(fluid, receive);
     }
 
     @Override
@@ -830,14 +846,14 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity implements Menu
     }
 
     public IFluidHandler fluidCapability(@Nullable Direction side) {
-        return ioPorts.fluidCapability(side, faceConfig);
+        return ioPorts.fluidCapability(side);
     }
 *///?} else {
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (inventory != null) {
             if (cap == ForgeCapabilities.ITEM_HANDLER) return ioPorts.itemCapability(side, faceConfig).cast();
-            if (cap == ForgeCapabilities.FLUID_HANDLER) return ioPorts.fluidCapability(side, faceConfig).cast();
+            if (cap == ForgeCapabilities.FLUID_HANDLER) return ioPorts.fluidCapability(side).cast();
         }
         return super.getCapability(cap, side);
     }
@@ -921,6 +937,12 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity implements Menu
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.load(tag, lookup);
         gregtech.engine.multiblock.tracking.ClientFormedSync.read(this, tag);
+    }
+
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return inventory != null && (FluidTankGT.anyPendingTransfer(inventory.tanksInput())
+                || FluidTankGT.anyPendingTransfer(inventory.tanksOutput()));
     }
 
     @Override
@@ -1039,10 +1061,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity implements Menu
 
     public boolean coverFilterPermits(Direction side, ItemStack candidate) {
         return covers.itemFilterPermits(side, candidate, level);
-    }
-
-    public boolean coverFluidFilterPermits(Direction side, FluidStack candidate) {
-        return covers.fluidFilterPermits(side, candidate, level);
     }
 
     public ItemStack coverItemFilter(Direction side) { return covers.itemFilter(side, level); }

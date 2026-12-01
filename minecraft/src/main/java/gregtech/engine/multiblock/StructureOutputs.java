@@ -9,6 +9,8 @@ import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.transport.ItemPipeTransferAdapter;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.PanelCoverHost;
+import gregtech.engine.fluid.FluidEndpoint;
+import gregtech.engine.fluid.FluidTransferSource;
 import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.multiblock.tracking.*;
 import net.minecraft.core.BlockPos;
@@ -119,40 +121,35 @@ public final class StructureOutputs {
     }
 
     private static IFluidHandler fluids(TrackedMultiblock machine, Outlet outlet) {
-        var level = machine.trackedEntity().getLevel();
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, outlet.target(), outlet.receiver());
-*///?} else {
-        var target = level.getBlockEntity(outlet.target());
-        return target == null ? null : target.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,
-                outlet.receiver()).resolve().orElse(null);
-//?}
+        var endpoint = FluidEndpoint.capture(machine.trackedEntity().getLevel(), outlet.target(), outlet.receiver());
+        return endpoint == null ? null : endpoint.resolve();
     }
 
     /** The supplied tank is the controller's physical tank; the index is in its port's index space. */
     public static int fluid(TrackedMultiblock machine, StructureOutput output, int tankIndex,
-            IFluidHandler tank, int maximum) {
+            FluidTransferSource tank, int maximum) {
         if (output.channel() != PortChannel.FLUID_OUTPUT) throw new IllegalArgumentException("Not a fluid outlet");
         Outlet outlet = resolve(machine, output);
         if (outlet == null || maximum <= 0 || !outlet.slot(tankIndex)) return 0;
-        var source = machine.trackedEntity().getLevel().getBlockEntity(outlet.target().relative(outlet.receiver()));
-        if (source instanceof PanelCoverHost host)
-            tank = ComponentCoverAccess.fluids(host, outlet.receiver().getOpposite(), tank);
         FluidStack offered = tank.drain(maximum, IFluidHandler.FluidAction.SIMULATE);
         if (!StructurePortHandlers.matches(outlet.rule(), offered) || !StructurePortHandlers.matches(outlet.cellRule(), offered)) return 0;
-        var target = fluids(machine, outlet);
-        if (target == null) return 0;
-        int capacity = target.fill(offered.copy(), IFluidHandler.FluidAction.SIMULATE);
-        if (capacity <= 0) return 0;
-        offered.setAmount(Math.min(capacity, offered.getAmount()));
-        int accepted = target.fill(offered.copy(), IFluidHandler.FluidAction.EXECUTE);
-        if (accepted < 0 || accepted > offered.getAmount()) throw new IllegalStateException("Invalid fluid receiver amount: " + accepted);
-        if (accepted > 0) {
-            offered.setAmount(accepted);
-            tank.drain(offered, IFluidHandler.FluidAction.EXECUTE);
-            machine.trackedEntity().setChanged();
-        }
+        var owner = machine.trackedEntity();
+        var level = owner.getLevel();
+        var sourcePos = outlet.target().relative(outlet.receiver());
+        var side = outlet.receiver().getOpposite();
+        var source = level.getBlockEntity(sourcePos);
+        if (!allowsFluidOutput(source, side, offered)) return 0;
+        var endpoint = FluidEndpoint.capture(level, outlet.target(), outlet.receiver());
+        var target = endpoint == null ? null : endpoint.resolve();
+        if (target == null || !outlet.equals(resolve(machine, output)) || level.getBlockEntity(sourcePos) != source
+                || !allowsFluidOutput(source, side, offered)) return 0;
+        int accepted = MachineAutoIO.pushFluid(owner, side, endpoint, tank, target, offered);
+        if (accepted > 0) machine.trackedEntity().setChanged();
         return accepted;
+    }
+
+    private static boolean allowsFluidOutput(BlockEntity source, Direction side, FluidStack offered) {
+        return !(source instanceof PanelCoverHost host) || ComponentCoverAccess.allowsFluid(host, side, offered, false);
     }
 
     public static int items(TrackedMultiblock machine, StructureOutput output, IItemHandler source, int firstSlot) {

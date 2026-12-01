@@ -7,6 +7,7 @@ import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortChannel;
 import gregtech.content.blockentity.machine.BehaviorMachineTanks.Tank;
 import gregtech.engine.energy.FaceConfig;
+import gregtech.engine.fluid.FluidTransferSource;
 import gregtech.engine.multiblock.MultiblockLayout;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -128,24 +129,15 @@ final class BehaviorMachineIOPorts {
 
 //?}
 
-    private boolean insertable(int slot) {
-        var role = declaration.items().get(slot).role();
-        return role == BehaviorMachine.SlotRole.INPUT || role == BehaviorMachine.SlotRole.ANY;
+    private boolean acceptsItem(int slot, ItemStack stack, @Nullable MachineFace face) {
+        return itemSlotAllows(slot, true) && items.isItemValid(slot, stack)
+                && behavior.canInsert(context, slot, stack)
+                && behavior.canInsert(context, slot, stack, face);
     }
 
-    private boolean extractable(int slot) {
-        var role = declaration.items().get(slot).role();
-        return role == BehaviorMachine.SlotRole.OUTPUT || role == BehaviorMachine.SlotRole.ANY;
-    }
-
-    private boolean fillable(int tank) {
-        var role = declaration.fluids().get(tank).role();
-        return role == BehaviorMachine.SlotRole.INPUT || role == BehaviorMachine.SlotRole.ANY;
-    }
-
-    private boolean drainable(int tank) {
-        var role = declaration.fluids().get(tank).role();
-        return role == BehaviorMachine.SlotRole.OUTPUT || role == BehaviorMachine.SlotRole.ANY;
+    private boolean acceptsFluid(int tank, FluidStack stack, @Nullable MachineFace face) {
+        return tankAllows(tank, true) && behavior.canFill(context, tank, stack)
+                && behavior.canFill(context, tank, stack, face);
     }
 
     private final class PipeItems implements IItemHandler {
@@ -164,16 +156,15 @@ final class BehaviorMachineIOPorts {
         @Override public int getSlots() { return items.getSlots(); }
         @Override public ItemStack getStackInSlot(int slot) { return items.getStackInSlot(slot); }
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!allowInsert || !insertable(slot) || stack == null || stack.isEmpty()
-                    || !behavior.canInsert(context, slot, stack, face)) return stack;
+            if (stack == null || stack.isEmpty() || !isItemValid(slot, stack)) return stack;
             return items.insertItem(slot, stack, simulate);
         }
         @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return allowExtract && extractable(slot) ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+            return allowExtract && itemSlotAllows(slot, false) ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
         }
         @Override public int getSlotLimit(int slot) { return items.getSlotLimit(slot); }
         @Override public boolean isItemValid(int slot, ItemStack stack) {
-            return allowInsert && insertable(slot) && behavior.canInsert(context, slot, stack, face);
+            return allowInsert && acceptsItem(slot, stack, face);
         }
     }
 
@@ -194,12 +185,12 @@ final class BehaviorMachineIOPorts {
         @Override public FluidStack getFluidInTank(int tank) { return tanks[tank].copy(); }
         @Override public int getTankCapacity(int tank) { return tanks[tank].capacity; }
         @Override public boolean isFluidValid(int tank, FluidStack stack) {
-            return allowFill && fillable(tank) && behavior.canFill(context, tank, stack, face);
+            return allowFill && acceptsFluid(tank, stack, face);
         }
         @Override public int fill(FluidStack resource, FluidAction action) {
             if (!allowFill || resource == null || resource.isEmpty()) return 0;
             for (int tank = 0; tank < tanks.length; tank++) {
-                if (!fillable(tank) || !behavior.canFill(context, tank, resource, face)) continue;
+                if (!isFluidValid(tank, resource)) continue;
                 int taken = behavior.acceptFluid(context, tank, resource, action.simulate());
                 if (taken > 0) return taken;
             }
@@ -208,7 +199,7 @@ final class BehaviorMachineIOPorts {
         @Override public FluidStack drain(FluidStack resource, FluidAction action) {
             if (!allowDrain || resource == null || resource.isEmpty()) return FluidStack.EMPTY;
             for (int tank = 0; tank < tanks.length; tank++) {
-                if (!drainable(tank) || tanks[tank].fluid != resource.getFluid()) continue;
+                if (!tankAllows(tank, false) || tanks[tank].fluid() != resource.getFluid()) continue;
                 FluidStack drained = tanks[tank].drain(resource.getAmount(), action.simulate());
                 if (!action.simulate() && !drained.isEmpty()) machine.setChanged();
                 return drained;
@@ -218,7 +209,7 @@ final class BehaviorMachineIOPorts {
         @Override public FluidStack drain(int maxDrain, FluidAction action) {
             if (!allowDrain) return FluidStack.EMPTY;
             for (int tank = 0; tank < tanks.length; tank++) {
-                if (!drainable(tank)) continue;
+                if (!tankAllows(tank, false)) continue;
                 FluidStack drained = tanks[tank].drain(maxDrain, action.simulate());
                 if (!drained.isEmpty()) {
                     if (!action.simulate()) machine.setChanged();
@@ -273,9 +264,7 @@ final class BehaviorMachineIOPorts {
             }
             @Override public int getSlotLimit(int slot) { return items.getSlotLimit(slot); }
             @Override public boolean isItemValid(int slot, ItemStack stack) {
-                return itemInput(role) && itemSlotAllows(slot, true) && items.isItemValid(slot, stack)
-                        && behavior.canInsert(context, slot, stack)
-                        && behavior.canInsert(context, slot, stack, face);
+                return itemInput(role) && acceptsItem(slot, stack, face);
             }
         };
     }
@@ -287,8 +276,7 @@ final class BehaviorMachineIOPorts {
             @Override public FluidStack getFluidInTank(int tank) { return tanks[tank].copy(); }
             @Override public int getTankCapacity(int tank) { return tanks[tank].capacity; }
             @Override public boolean isFluidValid(int tank, FluidStack stack) {
-                return fluidInput(role) && tankAllows(tank, true) && behavior.canFill(context, tank, stack)
-                        && behavior.canFill(context, tank, stack, face);
+                return fluidInput(role) && acceptsFluid(tank, stack, face);
             }
             @Override public int fill(FluidStack stack, FluidAction action) {
                 if (!fluidInput(role) || stack == null || stack.isEmpty()) return 0;
@@ -317,8 +305,8 @@ final class BehaviorMachineIOPorts {
                 int remaining = amount;
                 for (int tank = 0; tank < tanks.length && remaining > 0; tank++) {
                     if (!tankAllows(tank, false)) continue;
-                    if (fluid != null && tanks[tank].fluid != fluid) continue;
-                    if (!out.isEmpty() && tanks[tank].fluid != out.getFluid()) continue;
+                    if (fluid != null && tanks[tank].fluid() != fluid) continue;
+                    if (!out.isEmpty() && tanks[tank].fluid() != out.getFluid()) continue;
                     FluidStack got = tanks[tank].drain(remaining, simulate);
                     if (got.isEmpty()) continue;
                     if (out.isEmpty()) out = got.copy();
@@ -331,21 +319,28 @@ final class BehaviorMachineIOPorts {
         };
     }
 
-    IFluidHandler portFluidTank(MultiblockLayout.Role role, int tank, MachineFace face) {
+    FluidTransferSource portFluidTank(MultiblockLayout.Role role, int tank, MachineFace face) {
         if (tank < 0 || tank >= tanks.length) return null;
-        return new IFluidHandler() {
+        return new FluidTransferSource() {
+            public boolean permitsReservedOutput(FluidStack stack) {
+                return !machine.isRemoved() && fluidOutput(role) && tankAllows(tank, false);
+            }
+
+            public int transferOut(FluidStack stack, java.util.function.ToIntFunction<FluidStack> receive) {
+                return permitsReservedOutput(stack) ? tanks[tank].transferOut(stack, receive, machine::setChanged) : 0;
+            }
+
             public int getTanks() { return 1; }
             public FluidStack getFluidInTank(int index) { return index == 0 ? tanks[tank].copy() : FluidStack.EMPTY; }
             public int getTankCapacity(int index) { return index == 0 ? tanks[tank].capacity : 0; }
             public boolean isFluidValid(int index, FluidStack stack) {
-                return index == 0 && fluidInput(role) && tankAllows(tank, true) && behavior.canFill(context, tank, stack)
-                        && behavior.canFill(context, tank, stack, face);
+                return index == 0 && fluidInput(role) && acceptsFluid(tank, stack, face);
             }
             public int fill(FluidStack stack, FluidAction action) {
                 return isFluidValid(0, stack) ? behavior.acceptFluid(context, tank, stack, action.simulate()) : 0;
             }
             public FluidStack drain(FluidStack stack, FluidAction action) {
-                return !stack.isEmpty() && stack.getFluid() == tanks[tank].fluid ? drain(stack.getAmount(), action) : FluidStack.EMPTY;
+                return !stack.isEmpty() && stack.getFluid() == tanks[tank].fluid() ? drain(stack.getAmount(), action) : FluidStack.EMPTY;
             }
             public FluidStack drain(int amount, FluidAction action) {
                 return fluidOutput(role) && tankAllows(tank, false) ? fluidAccess.drain(tank, amount, action.simulate()) : FluidStack.EMPTY;
