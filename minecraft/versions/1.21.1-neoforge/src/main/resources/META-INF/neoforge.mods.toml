@@ -33,5 +33,26 @@ versionRange="[2101.7.2,)"
 ordering="AFTER"
 side="BOTH"
 
+[[dependencies.${mod_id}]]
+modId="jei"
+type="optional"
+versionRange="[19.16.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="emi"
+type="optional"
+versionRange="[1.1.13,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="jade"
+type="optional"
+versionRange="[15.1.6,)"
+ordering="NONE"
+side="BOTH"
+
 [[mixins]]
 config="gregtech-neoforge.mixins.json"
