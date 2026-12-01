@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.machine.BlockFace;
+import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
@@ -8,8 +9,11 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.MoltenFluidPlans;
+import gregtech.engine.fluid.MoltenMaterialUnits;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.InitialSmelteryDefinitions;
+import gregtech.engine.machine.ITileEntityMold;
 import gregtech.engine.machine.crucible.*;
 import gregtech.engine.stack.HandlerNbt;
 import gregtech.engine.tool.GTToolHelper;
@@ -32,6 +36,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -75,6 +80,8 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
 
     public static final long MAX_AMOUNT = 16L * GTValues.U;
     private final List<CrucibleMaterialStack> content = new java.util.concurrent.CopyOnWriteArrayList<>();
+    @Nullable private CrucibleMaterialStack castingOffer;
+    private boolean castingSyncPending;
     /** Client-facing snapshot; renderers run on chunk-build threads and must not read {@code content}. */
     private byte displayedHeight;
 
@@ -154,6 +161,10 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     protected void sync() {
+        if (castingOffer != null) {
+            castingSyncPending = true;
+            return;
+        }
         updateDisplayState();
         setChanged();
         syncToClient();
@@ -210,26 +221,6 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
                     new ThermalState(temp, thermal.previousTemperatureK(), getEnergyBuffer(), thermal.cooldownTicks());
             sync();
         }
-    }
-
-    protected boolean takeMaterial(gregtech.api.material.GTMaterial material, long amount) {
-        if (amount <= 0
-                || content.stream()
-                                .filter(s -> s.material.resolve() == material.resolve())
-                                .mapToLong(s -> s.amount)
-                                .sum()
-                        < amount) return false;
-        long remaining = amount;
-        for (var stack : content) {
-            if (stack.material.resolve() != material.resolve()) continue;
-            long taken = Math.min(remaining, stack.amount);
-            stack.amount -= taken;
-            remaining -= taken;
-            if (remaining == 0) break;
-        }
-        content.removeIf(s -> s.amount <= 0);
-        sync();
-        return true;
     }
 
     protected void reactWithAir(long amount) {
@@ -341,28 +332,18 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             long incomingTemperature,
             boolean execute,
             gregtech.engine.fluid.MoltenMaterialUnits.Ratio ratio) {
-        if (level == null || level.isClientSide) return 0;
-        int accepted = gregtech.engine.fluid.MoltenFluidPlans.fillAmount(
-                content, maxMaterialAmount(), material, requested, incomingTemperature, ratio);
-        if (accepted <= 0) return 0;
-        var destination = execute
-                ? content
-                : new ArrayList<>(
-                        content.stream().map(CrucibleMaterialStack::copy).toList());
-        Long mixed = CrucibleProcess.admit(
-                destination,
-                List.of(CrucibleMaterialStack.of(
-                        material, gregtech.engine.fluid.MoltenFluidPlans.toUnits(accepted, ratio))),
-                maxMaterialAmount(),
-                thermalMassKg(),
-                getTemperature(),
-                incomingTemperature);
-        if (mixed == null) return 0;
-        if (execute) {
-            thermal = new ThermalState(
-                    mixed, thermal.previousTemperatureK(), thermal.energyHU(), thermal.cooldownTicks());
-            sync();
-        }
+        return fillMoltenMaterial(material, requested, incomingTemperature, execute, ratio, null);
+    }
+
+    private int fillMoltenMaterial(GTMaterial material, int requested, long incomingTemperature,
+            boolean execute, MoltenMaterialUnits.Ratio ratio, @Nullable Runnable publishContainer) {
+        if (level == null || level.isClientSide || isRemoved()) return 0;
+        int accepted = MoltenFluidPlans.fillAmount(
+                content, admissionCapacity(), material, requested, incomingTemperature, ratio);
+        if (accepted <= 0 || (publishContainer != null && accepted != requested)) return 0;
+        if (!admitMaterialStacks(List.of(CrucibleMaterialStack.of(material, MoltenFluidPlans.toUnits(accepted, ratio))),
+                incomingTemperature, execute)) return 0;
+        if (execute) finishMoltenTransfer(publishContainer);
         return accepted;
     }
 
@@ -378,16 +359,38 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             int requested,
             boolean execute,
             gregtech.engine.fluid.MoltenMaterialUnits.Ratio ratio) {
-        if (level == null || level.isClientSide) return 0;
-        int amount = gregtech.engine.fluid.MoltenFluidPlans.drainAmount(
+        return drainMoltenMaterial(material, requested, execute, ratio, null);
+    }
+
+    private int drainMoltenMaterial(GTMaterial material, int requested, boolean execute,
+            MoltenMaterialUnits.Ratio ratio, @Nullable Runnable publishContainer) {
+        if (level == null || level.isClientSide || isRemoved()) return 0;
+        int amount = MoltenFluidPlans.drainAmount(
                 content, material, requested, getTemperature(), ratio);
+        if (publishContainer != null && amount != requested) return 0;
         if (execute && amount > 0) {
-            gregtech.engine.fluid.MoltenFluidPlans.remove(content, material, amount, ratio);
-            sync();
+            MoltenFluidPlans.remove(content, material, amount, ratio);
+            finishMoltenTransfer(publishContainer);
         }
         return amount;
     }
 
+    /** Publish one staged item together with its exact U delta, before notifying world listeners. */
+    public boolean exchangeContainerMaterial(GTMaterial material, int amount, long incomingTemperature,
+            MoltenMaterialUnits.Ratio ratio, boolean pouring, Runnable publishContainer) {
+        if (amount <= 0 || !isLiveInLevel(this)) return false;
+        int moved = pouring ? fillMoltenMaterial(material, amount, incomingTemperature, true, ratio, publishContainer)
+                : drainMoltenMaterial(material, amount, true, ratio, publishContainer);
+        return moved == amount;
+    }
+
+    private void finishMoltenTransfer(@Nullable Runnable publishContainer) {
+        try {
+            if (publishContainer != null) publishContainer.run();
+        } finally {
+            sync();
+        }
+    }
     public long getEnergyBuffer() {
         return thermal.energyHU();
     }
@@ -471,11 +474,38 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     public boolean addMaterialStacks(List<CrucibleMaterialStack> incoming, long incomingTemperature) {
+        return addMaterialStacks(incoming, incomingTemperature, true);
+    }
+
+    protected boolean addMaterialStacks(List<CrucibleMaterialStack> incoming, long incomingTemperature, boolean execute) {
+        if (!admitMaterialStacks(incoming, incomingTemperature, execute)) return false;
+        if (execute) setChanged();
+        return true;
+    }
+
+    public boolean addMaterialStacks(List<CrucibleMaterialStack> incoming, long incomingTemperature, Runnable publishContainer) {
+        if (!isLiveInLevel(this) || !admitMaterialStacks(incoming, incomingTemperature, true)) return false;
+        try {
+            publishContainer.run();
+        } finally {
+            setChanged();
+        }
+        return true;
+    }
+
+    private long admissionCapacity() {
+        return maxMaterialAmount() - (castingOffer == null ? 0 : castingOffer.amount);
+    }
+
+    private boolean admitMaterialStacks(List<CrucibleMaterialStack> incoming, long incomingTemperature, boolean execute) {
+        var destination = execute ? content : new ArrayList<>(getContentView());
+        double hullMass = thermalMassKg() + (castingOffer == null ? 0 : castingOffer.weightKg());
         Long mixed = CrucibleProcess.admit(
-                content, incoming, maxMaterialAmount(), thermalMassKg(), getTemperature(), incomingTemperature);
+                destination, incoming, admissionCapacity(), hullMass, getTemperature(), incomingTemperature);
         if (mixed == null) return false;
-        thermal = new ThermalState(mixed, thermal.previousTemperatureK(), thermal.energyHU(), thermal.cooldownTicks());
-        setChanged();
+        if (execute) {
+            thermal = new ThermalState(mixed, thermal.previousTemperatureK(), thermal.energyHU(), thermal.cooldownTicks());
+        }
         return true;
     }
 
@@ -554,27 +584,60 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
 
     @Override
     public long getCrucibleContentAmount() {
-        return CrucibleMaterialStack.total(content);
+        return CrucibleMaterialStack.total(content) + (castingOffer == null ? 0 : castingOffer.amount);
     }
 
     @Override
-    public boolean fillMoldAtSide(gregtech.engine.machine.ITileEntityMold mold, int crucibleSide, int moldSide) {
-        if (mold == null) return false;
+    public boolean fillMoldAtSide(ITileEntityMold mold, int crucibleSide, int moldSide) {
+        if (mold == null || castingOffer != null) return false;
         boolean transferred = false;
-        for (var stack : content) {
-            if (stack.amount <= 0 || getTemperature() < stack.material.getMeltingPoint()) continue;
-            long consumed = mold.fillMold(stack.material, stack.amount, getTemperature(), moldSide);
-            if (consumed > 0) {
-                stack.amount -= consumed;
-                transferred = true;
+        try {
+            for (var candidate : getContentView()) {
+                if (!canCastIntoMold() || (mold instanceof BlockEntity owner && !isLiveInLevel(owner))) break;
+                long temperature = getTemperature();
+                if (candidate.amount <= 0 || temperature < candidate.material.getMeltingPoint()) continue;
+                // A preceding callback may have changed the live stacks or added new material.
+                var live = content.stream()
+                        .filter(stack -> stack.amount > 0 && stack.material.resolve() == candidate.material)
+                        .findFirst().orElse(null);
+                if (live != null && offerToMold(live, candidate.amount, mold, moldSide, temperature) > 0) {
+                    transferred = true;
+                }
+            }
+            return transferred;
+        } finally {
+            boolean syncRequired = transferred || castingSyncPending;
+            castingSyncPending = false;
+            if (syncRequired && isLiveInLevel(this)) sync();
+        }
+    }
+
+    private long offerToMold(CrucibleMaterialStack live, long maximum, ITileEntityMold mold, int side, long temperature) {
+        long amount = Math.min(live.amount, maximum);
+        live.amount -= amount;
+        var offer = CrucibleMaterialStack.of(live.material, amount);
+        // Keep the offer out of other withdrawal paths, with its space and heat still reserved.
+        castingOffer = offer;
+        long accepted = 0;
+        try {
+            accepted = Math.max(0, Math.min(amount, mold.fillMold(offer.material, amount, temperature, side)));
+            return accepted;
+        } finally {
+            castingOffer = null;
+            if (isLiveInLevel(this)) {
+                CrucibleMaterialStack.of(offer.material, amount - accepted).addToList(content);
+                content.removeIf(stack -> stack.amount <= 0);
             }
         }
-        content.removeIf(stack -> stack.amount <= 0);
-        if (transferred) {
-            CrucibleMaterialStack.consolidate(content);
-            sync();
-        }
-        return transferred;
+    }
+
+    protected boolean canCastIntoMold() {
+        return level != null && !level.isClientSide && isLiveInLevel(this);
+    }
+
+    protected final boolean isLiveInLevel(BlockEntity owner) {
+        return level != null && owner.getLevel() == level && !owner.isRemoved()
+                && level.hasChunkAt(owner.getBlockPos()) && level.getBlockEntity(owner.getBlockPos()) == owner;
     }
 
     public boolean use(Player player, InteractionHand hand, BlockHitResult hit) {

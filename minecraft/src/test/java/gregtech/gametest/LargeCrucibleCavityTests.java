@@ -7,6 +7,13 @@ import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.registry.GTMultiblocks;
+import gregtech.content.registry.GTFluids;
+import gregtech.content.material.Materials;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidEndpoint;
+import gregtech.engine.fluid.MoltenMaterialUnits;
+import gregtech.engine.material.StoredMaterial;
+import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.event.CrucibleInteractionHandler;
@@ -15,6 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -44,6 +53,58 @@ public final class LargeCrucibleCavityTests {
     private static final int WALL_ID = 18002;
 
     private LargeCrucibleCavityTests() {}
+
+    @GameTest(template = "test_empty", timeoutTicks = 240)
+    public static void moltenPortsReportActualMaterialChanges(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var machine = buildCrucible(helper, origin);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "the large crucible is formed"))
+                .thenExecute(() -> {
+                    var wall = FluidEndpoint.capture(level, origin.east().above(2), Direction.EAST).resolve();
+                    var controller = FluidEndpoint.capture(level, origin, Direction.UP).resolve();
+                    helper.assertTrue(wall != null && controller != null, "both physical capabilities are exposed");
+                    var mercury = GTFluids.stack("GenLiquid_Mercury", 144);
+                    var ratio = MoltenMaterialUnits.STANDARD;
+                    helper.assertTrue(wall.fill(mercury, FluidCompat.SIMULATE) == 144
+                                    && machine.getCrucibleContentAmount() == 0,
+                            "the upper ring previews one material unit without storing it");
+                    helper.assertTrue(wall.fill(mercury, FluidCompat.EXECUTE) == 144
+                                    && machine.getCrucibleContentAmount() == ratio.toUnits(144),
+                            "the physical upper ring admitted exactly one material unit");
+                    var surface = controller.getFluidInTank(0);
+                    helper.assertTrue(!surface.isEmpty()
+                                    && controller.drain(FluidCompat.copyWithAmount(surface, 44), FluidCompat.EXECUTE).getAmount() == 44
+                                    && wall.drain(100, FluidCompat.EXECUTE).getAmount() == 100
+                                    && machine.getCrucibleContentAmount() == 0,
+                            "typed controller and untyped upper-ring drains debit the same material");
+
+                    // Each positive row is loadable; their total overflows a long in an old or edited save.
+                    var saved = new CompoundTag();
+                    saved.putLong("gt.temperature", 300);
+                    var entries = new ListTag();
+                    for (int i = 0; i < 2; i++) {
+                        var row = new CompoundTag();
+                        StoredMaterial.writeStack(row, Materials.Mercury, Long.MAX_VALUE);
+                        entries.add(row);
+                    }
+                    saved.put("gt.materials", entries);
+                    NbtCompat.loadBlockEntity(machine, saved, level.registryAccess());
+                    var overflowSurface = controller.getFluidInTank(0);
+                    helper.assertTrue(!overflowSurface.isEmpty() && controller.isFluidValid(0, mercury),
+                            "the stored molten surface and the offered mercury remain recognizable");
+                    helper.assertTrue(controller.fill(mercury, FluidCompat.SIMULATE) == 0
+                                    && controller.fill(mercury, FluidCompat.EXECUTE) == 0,
+                            "failed material admission reports zero to the controller caller");
+                    helper.assertTrue(wall.drain(FluidCompat.copyWithAmount(overflowSurface, 1), FluidCompat.EXECUTE).isEmpty()
+                                    && wall.drain(1, FluidCompat.EXECUTE).isEmpty(),
+                            "neither upper-ring extraction reports a debit rejected by the material store");
+                    var contents = machine.getContentView();
+                    helper.assertTrue(contents.size() == 2 && contents.stream().allMatch(s -> s.amount == Long.MAX_VALUE),
+                            "both saved material rows retain their original amounts");
+                }).thenSucceed();
+    }
 
     @GameTest(template = "test_empty", timeoutTicks = 240)
     public static void formedHollowRejectsFireAndPlacement(GameTestHelper helper) {

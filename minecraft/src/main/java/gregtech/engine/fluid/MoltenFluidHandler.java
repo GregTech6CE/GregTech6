@@ -125,11 +125,8 @@ public final class MoltenFluidHandler implements IFluidHandler {
     public FluidStack drain(FluidStack resource, FluidAction action) {
         var material = material(resource);
         if (material == null) return FluidStack.EMPTY;
-        int planned = storage.drainMoltenMaterial(material, resource.getAmount(), false, ratio(material, resource));
-        if (planned <= 0) return FluidStack.EMPTY;
-        FluidStack result = resource.copy(); result.setAmount(planned);
-        if (action.execute()) storage.drainMoltenMaterial(material, planned, true, ratio(material, resource));
-        return result;
+        int drained = storage.drainMoltenMaterial(material, resource.getAmount(), action.execute(), ratio(material, resource));
+        return drained > 0 ? FluidCompat.copyWithAmount(resource, drained) : FluidStack.EMPTY;
     }
     public FluidStack drain(int maxDrain, FluidAction action) {
         if (maxDrain <= 0) return FluidStack.EMPTY;
@@ -139,12 +136,30 @@ public final class MoltenFluidHandler implements IFluidHandler {
             FluidStack result = fluid(entry.material, 1);
             if (result.isEmpty()) continue;
             var ratio = ratio(entry.material, result);
-            int planned = storage.drainMoltenMaterial(entry.material, maxDrain, false, ratio);
-            if (planned <= 0) continue;
-            result.setAmount(planned);
-            if (action.execute()) storage.drainMoltenMaterial(entry.material, planned, true, ratio);
+            int drained = storage.drainMoltenMaterial(entry.material, maxDrain, action.execute(), ratio);
+            if (drained <= 0) continue;
+            result.setAmount(drained);
             return result;
         }
         return FluidStack.EMPTY;
+    }
+
+    /** Execute only on an unpublished, single-item copy. The caller commits its actual mB to the crucible. */
+    public FluidStack stageContainerTransfer(IFluidHandler itemCopy, boolean pouring) {
+        if (pouring) {
+            FluidStack available = itemCopy.drain(Integer.MAX_VALUE, FluidAction.SIMULATE).copy();
+            if (available.isEmpty()) return FluidStack.EMPTY;
+            int room = fill(available, FluidAction.SIMULATE);
+            if (room <= 0) return FluidStack.EMPTY;
+            FluidStack drained = itemCopy.drain(FluidCompat.copyWithAmount(available, room), FluidAction.EXECUTE);
+            return !drained.isEmpty() && drained.getAmount() <= room && FluidCompat.sameFluid(drained, available)
+                    ? drained.copy() : FluidStack.EMPTY;
+        }
+        FluidStack available = drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
+        if (available.isEmpty()) return FluidStack.EMPTY;
+        int room = Math.min(available.getAmount(), itemCopy.fill(available.copy(), FluidAction.SIMULATE));
+        if (room <= 0) return FluidStack.EMPTY;
+        int filled = itemCopy.fill(FluidCompat.copyWithAmount(available, room), FluidAction.EXECUTE);
+        return filled > 0 && filled <= room ? FluidCompat.copyWithAmount(available, filled) : FluidStack.EMPTY;
     }
 }

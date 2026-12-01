@@ -215,6 +215,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     }
 
     private boolean process(Player player, ItemStack powered) {
+        for (var tank : inputs) if (tank.hasPendingTransfer()) return false;
         if (juicer || level == null || level.isClientSide) return false;
         var batch = planBatch(inputItems(), inputFluids());
         if (batch == null) return false;
@@ -479,6 +480,11 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         migrated.putLong("Capacity", gregtech.content.tool.OpenVesselRules.outputCapacity(true, wooden));
         return migrated;
     }
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return FluidTankGT.anyPendingTransfer(inputs) || FluidTankGT.anyPendingTransfer(outputs);
+    }
+
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);

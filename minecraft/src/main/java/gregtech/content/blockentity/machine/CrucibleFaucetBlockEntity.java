@@ -5,6 +5,7 @@ import gregtech.engine.machine.ITileEntityCrucible;
 import gregtech.engine.machine.ITileEntityMold;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
+import gregtech.engine.fluid.FluidEndpoint;
 import gregtech.engine.fluid.MoltenFluidHandler;
 import gregtech.engine.fluid.MoltenFluidPlans;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
@@ -164,7 +165,7 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
 
     @Override
     public long fillMold(GTMaterial material, long amount, long temperature, int side) {
-        if (side != facing.ordinal()) return 0;
+        if (side != facing.ordinal() || !isCurrentFaucet()) return 0;
         if (material == null) return 0;
         // GT6: acid melts reject non-acid-proof faucets
         if (!spec().acidProof() && material.has(gregtech.api.material.MaterialProperty.ACID)) return 0;
@@ -177,9 +178,25 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
         return pushMaterialToMold(material, amount, temperature);
     }
 
-    private long pushMaterialToMold(GTMaterial material, long amount, long temperature) {
-        if (level == null) return 0;
+    private boolean isCurrentFaucet() {
+        return !isRemoved() && level != null && level.hasChunkAt(worldPosition)
+                && level.getBlockEntity(worldPosition) == this;
+    }
 
+    private long pushMaterialToMold(GTMaterial material, long amount, long temperature) {
+        Direction input = facing;
+        BlockEntity target = findPourTarget();
+        if (target instanceof ITileEntityMold mold) {
+            return mold.fillMold(material, amount, temperature, Direction.UP.ordinal());
+        }
+        if (target instanceof ProcessingToolBlockEntity vessel) {
+            return fillOpenVessel(vessel, input, material, amount);
+        }
+        return 0;
+    }
+
+    private @Nullable BlockEntity findPourTarget() {
+        if (level == null || !level.hasChunkAt(worldPosition)) return null;
         // GT6 falls through extra faucets and open air, then pours into the first mold,
         // bathing pot or mixing bowl; a colliding block stops the search.
         BlockPos below = worldPosition.below();
@@ -189,20 +206,16 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
                 below = below.below();
                 continue;
             }
-            if (be instanceof ITileEntityMold mold) {
-                return mold.fillMold(material, amount, temperature, Direction.UP.ordinal());
-            }
-            if (be instanceof ProcessingToolBlockEntity vessel && vessel.acceptsFaucetPour()) {
-                return fillOpenVessel(below, material, amount);
-            }
+            if (be instanceof ITileEntityMold
+                    || be instanceof ProcessingToolBlockEntity vessel && vessel.acceptsFaucetPour()) return be;
             if (!level.getBlockState(below).getCollisionShape(level, below).isEmpty()) break;
             below = below.below();
         }
-        return 0;
+        return null;
     }
 
     /** GT6 pours one material unit, or the exact remainder below one, into the vessel's own tanks. */
-    private long fillOpenVessel(BlockPos pos, GTMaterial material, long amount) {
+    private long fillOpenVessel(ProcessingToolBlockEntity vessel, Direction input, GTMaterial material, long amount) {
         long units = Math.min(amount, GTValues.U);
         FluidStack molten = MoltenFluidHandler.moltenFluid(material, 1);
         if (molten.isEmpty()) return 0;
@@ -211,24 +224,17 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
         if (millibuckets <= 0) return 0;
         FluidStack pour = molten.copy();
         pour.setAmount(millibuckets);
-        IFluidHandler sink = fluidHandlerBelow(pos);
+        FluidEndpoint endpoint = FluidEndpoint.capture(level, vessel.getBlockPos(), Direction.UP);
+        if (endpoint == null || endpoint.owner() != vessel) return 0;
+        IFluidHandler sink = endpoint.resolve();
         if (sink == null) return 0;
-        // GT6's FL.fillAll accepts the whole portion or nothing, so no material is lost.
-        if (sink.fill(pour, IFluidHandler.FluidAction.SIMULATE) != millibuckets) return 0;
-        int filled = sink.fill(pour, IFluidHandler.FluidAction.EXECUTE);
+        if (sink.fill(pour.copy(), IFluidHandler.FluidAction.SIMULATE) != millibuckets) return 0;
+        // Both the capability and the unobstructed pour through the original faucet must still exist.
+        IFluidHandler live = endpoint.resolve();
+        if (live == null || findPourTarget() != vessel || !endpoint.isCurrent()
+                || facing != input || !isCurrentFaucet()) return 0;
+        int filled = live.fill(pour, IFluidHandler.FluidAction.EXECUTE);
         return Math.min(units, MoltenFluidPlans.toUnits(filled, ratio));
-    }
-
-    private IFluidHandler fluidHandlerBelow(BlockPos pos) {
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                pos, Direction.UP);
-*///?} else {
-        BlockEntity below = level.getBlockEntity(pos);
-        return below == null ? null
-                : below.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,
-                        Direction.UP).orElse(null);
-//?}
     }
 
     @Override
