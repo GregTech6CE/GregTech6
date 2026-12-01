@@ -158,7 +158,7 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
             if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
                 if (!level.isClientSide) {
                     var tank = diesel.exhaustTank().isEmpty() ? diesel.fuelTank() : diesel.exhaustTank();
-                    if (!tank.isEmpty()) { tank.setEmpty(); GTToolHelper.damageForUse(held, 1, player); }
+                    if (!tank.isEmpty() && tank.setEmpty()) GTToolHelper.damageForUse(held, 1, player);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }

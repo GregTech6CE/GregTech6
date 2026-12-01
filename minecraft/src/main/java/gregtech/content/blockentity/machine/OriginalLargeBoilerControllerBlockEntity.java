@@ -138,6 +138,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
 
     /** Legacy stacks can still carry live boiler state, so placement always rebuilds from empty tanks. */
     public void loadItemConfig(CompoundTag tag) {
+        if (hasPendingFluidTransfer()) return;
         efficiency = tag.contains("gt.efficiency")
                 ? gregtech.content.machine.OriginalFunctionalTooltipData.boilerEfficiency(tag.getInt("gt.efficiency")) : 10_000;
         heat = 0;
@@ -294,6 +295,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
 
     private void boil() {
         if (heat < HU_PER_WATER || water.isEmpty() || level == null) return;
+        if (hasPendingFluidTransfer()) return;
         var steamFluid = GTFluids.still("Steam");
         if (steamFluid == null || !GTFluids.isPresent(steamFluid)) return;
         // Source GT6 caps conversions by total steam capacity / 2560, not output space.
@@ -355,6 +357,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     /** No heat survives destruction. The source's pressure-dependent blast scales with steam. */
     public void explode() {
         if (level == null || level.isClientSide || isRemoved()) return;
+        if (hasPendingFluidTransfer()) return;
         float power = (float) (2 + Math.max(1, Math.sqrt(steam.getAmount()) / 1000.0));
         level.removeBlock(worldPosition, false);
         level.explode(null, worldPosition.getX() + .5, worldPosition.getY() + .5,
@@ -370,20 +373,20 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
         }
         if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
             if (!level.isClientSide) {
-                if (!water.isEmpty()) water.setEmpty();
-                else steam.setEmpty();
+                if (!(water.isEmpty() ? steam : water).setEmpty()) return InteractionResult.FAIL;
                 GTToolHelper.damageForToolClickReturn(held, 100L, player);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (GTToolHelper.matchesTool(held, GTToolType.CHISEL) && efficiency < 10_000) {
             if (!level.isClientSide) {
+                if (hasPendingFluidTransfer()) return InteractionResult.FAIL;
                 if (barometer > 15) explode();
                 else {
                     long hot = heat + steam.getAmount() / 2;
                     int repaired = 10_000 - efficiency;
+                    if (!steam.setEmpty()) return InteractionResult.FAIL;
                     efficiency = 10_000;
-                    steam.setEmpty();
                     heat = 0;
                     if (hot > 2000) player.hurt(player.damageSources().inFire(), hot / 2000f);
                     GTToolHelper.damageForToolClickReturn(held, repaired, player);
@@ -563,6 +566,11 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
         CompoundTag waterTag = new CompoundTag(); water.writeToNBT(waterTag, lookup); tag.put("gt.water", waterTag);
         CompoundTag steamTag = new CompoundTag(); steam.writeToNBT(steamTag, lookup); tag.put("gt.steam", steamTag);
     }
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return water.hasPendingTransfer() || steam.hasPendingTransfer();
+    }
+
     @Override protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         heat = Math.max(0, tag.getLong("gt.heat"));

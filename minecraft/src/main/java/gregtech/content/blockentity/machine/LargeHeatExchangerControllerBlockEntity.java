@@ -102,40 +102,20 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
     // ── HeatHandler: buffered heat is not gated on the shell, matching the source tick ──────
 
     @Override public long heatStored() { return heat; }
-    @Override public long heatCapacity() { return settings.bufferTarget(); }
+    @Override public long heatCapacity() { return HeatExchangerRules.BUFFER_CAPACITY; }
     @Override public long temperatureK() { return gregtech.content.data.GregTechConstants.DEF_ENV_TEMP; }
 
     @Override public long insertHeat(long signedHU, boolean simulate) {
-        if (signedHU == 0) return 0;
-        if (signedHU > 0) {
-            long accepted = heat < 0 ? signedHU : Math.min(signedHU, Long.MAX_VALUE - heat);
-            if (!simulate && accepted > 0) {
-                heat += accepted;
-                setChanged();
-            }
-            return accepted;
-        }
-        if (signedHU == Long.MIN_VALUE) return 0;
-        long removed = Math.min(Math.max(0, heat), -signedHU);
-        if (!simulate && removed > 0) {
-            heat -= removed;
+        long accepted = HeatExchangerRules.heatChange(heat, signedHU);
+        if (!simulate && accepted != 0) {
+            heat += accepted;
             setChanged();
         }
-        return -removed;
+        return accepted;
     }
 
     @Override public long extractHeat(long signedHU, boolean simulate) {
-        if (signedHU == 0) return 0;
-        if (signedHU > 0) {
-            long removed = Math.min(Math.max(0, heat), signedHU);
-            if (!simulate && removed > 0) {
-                heat -= removed;
-                setChanged();
-            }
-            return removed;
-        }
-        if (signedHU == Long.MIN_VALUE) return 0;
-        return -insertHeat(-signedHU, simulate);
+        return signedHU == Long.MIN_VALUE ? 0 : -insertHeat(-signedHU, simulate);
     }
 
     public long tankAmount(int index) {
@@ -323,6 +303,7 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
         long perOutlet = HeatExchangerRules.perOutlet(settings.rate(), heat);
         if (perOutlet > 0) {
             heat -= perOutlet * 8;
+            markMachineDataChanged();
             var emitted = settings.energyType();
             if (emitted != null) for (var output : gregtech.content.multiblock.OriginalMultiblockOutputRules.HEAT_EXCHANGER_ENERGY)
                 gregtech.engine.multiblock.StructureOutputs.energy(this, output, emitted, 1, perOutlet);
@@ -340,11 +321,16 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     private void burnFuel() {
-        var result = gregtech.engine.fluid.HotFluidFuelCycle.charge(settings, hot, cold, heat, activityHistory, lastRecipe);
-        heat = result.heat();
-        lastRecipe = result.recipe();
-        active = result.active();
-        if (active) setChanged();
+        beginMachineChanges();
+        try {
+            var result = gregtech.engine.fluid.HotFluidFuelCycle.charge(settings, hot, cold, heat, activityHistory, lastRecipe);
+            heat = result.heat();
+            lastRecipe = result.recipe();
+            active = result.active();
+            if (active) setChanged();
+        } finally {
+            endMachineChanges();
+        }
     }
 
     @Override
@@ -473,7 +459,7 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
-        return type != null && type == settings.energyType() ? settings.bufferTarget() : 0;
+        return type != null && type == settings.energyType() ? heatCapacity() : 0;
     }
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
@@ -490,6 +476,11 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
         tag.put("gt.hot", inputTag);
         tag.put("gt.cold", outputTag);
     }
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return hot.hasPendingTransfer() || cold.hasPendingTransfer();
+    }
+
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);

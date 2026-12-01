@@ -515,6 +515,11 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
     }
 
     @Override
+    public boolean hasPendingFluidTransfer() {
+        return fuelTank != null && fuelTank.hasPendingTransfer();
+    }
+
+    @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         energy = tag.getLong("gt.energy");

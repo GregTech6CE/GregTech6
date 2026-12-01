@@ -6,27 +6,46 @@ import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.nuclear.ReactorCoolants;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.registry.GTFuelRods;
 import gregtech.content.world.GarbageData;
+import gregtech.engine.fluid.FluidContainerInteraction;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.machine.MachineInventory;
+import gregtech.engine.fluid.FluidTransfers;
+import gregtech.engine.fluid.PendingFluidTransfers;
+import gregtech.engine.fluid.PendingFluidTransfers.Port;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.stack.NbtCompat;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -40,6 +59,463 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class FluidToolAccessTests {
 
     private FluidToolAccessTests() {}
+
+    @GameTest(template = "test_empty")
+    public static void heldBucketMatchesTankAfterNotificationFailure(GameTestHelper helper) {
+        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var hand = InteractionHand.MAIN_HAND;
+        var tank = new FluidTankGT(1_000);
+        var failure = new IllegalStateException("test tank notification failed");
+        var observed = new java.util.ArrayList<ItemStack>();
+        tank.setOnChanged(() -> {
+            observed.add(player.getItemInHand(hand).copy());
+            throw failure;
+        });
+        try {
+            player.setItemInHand(hand, new ItemStack(Items.WATER_BUCKET));
+            try {
+                FluidContainerInteraction.pour(player, hand, tank);
+                helper.fail("Pour should propagate the original tank notification failure");
+            } catch (IllegalStateException actual) {
+                if (actual != failure) throw actual;
+            }
+            var afterPour = player.getItemInHand(hand).copy();
+            long storedAfterPour = tank.getAmount();
+            player.setItemInHand(hand, new ItemStack(Items.BUCKET));
+            try {
+                FluidContainerInteraction.use(player, hand, tank);
+                helper.fail("Fill should propagate the original tank notification failure");
+            } catch (IllegalStateException actual) {
+                if (actual != failure) throw actual;
+            }
+            var afterFill = player.getItemInHand(hand);
+            helper.assertTrue(afterPour.is(Items.BUCKET) && afterPour.getCount() == 1 && storedAfterPour == 1_000
+                            && afterFill.is(Items.WATER_BUCKET) && afterFill.getCount() == 1 && tank.getAmount() == 0,
+                    "After both notification failures, pour left " + afterPour + " and " + storedAfterPour
+                            + " mB, fill left " + afterFill + " and " + tank.getAmount() + " mB");
+            helper.assertTrue(observed.size() == 2 && observed.get(0).is(Items.BUCKET)
+                            && observed.get(1).is(Items.WATER_BUCKET),
+                    "One tank notification per transfer observes the committed container");
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    @GameTest(template = "test_empty")
+    public static void heldBucketRejectionLeavesContentsAndSkipsNotification(GameTestHelper helper) {
+        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var hand = InteractionHand.MAIN_HAND;
+        var tank = new FluidTankGT(999);
+        tank.setOnChanged(() -> helper.fail("A rejected bucket must not notify the tank owner"));
+        try {
+            player.setItemInHand(hand, new ItemStack(Items.WATER_BUCKET));
+            helper.assertTrue(!FluidContainerInteraction.pour(player, hand, tank) && tank.isEmpty()
+                            && player.getItemInHand(hand).is(Items.WATER_BUCKET),
+                    "A short input must leave the full bucket and empty tank in place");
+            tank.setOnChanged(() -> {}).setFluid(new FluidStack(Fluids.WATER, 999));
+            tank.setOnChanged(() -> helper.fail("A rejected extraction must not notify the tank owner"));
+            player.setItemInHand(hand, new ItemStack(Items.BUCKET));
+            helper.assertTrue(!FluidContainerInteraction.use(player, hand, tank) && tank.getAmount() == 999
+                            && player.getItemInHand(hand).is(Items.BUCKET),
+                    "A short output must leave the empty bucket and 999 mB in place");
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    @GameTest(template = "test_empty")
+    public static void dieselPlungerWearsOnlyAfterClearingTheSelectedTank(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.stream()
+                .filter(candidate -> candidate instanceof gregtech.content.block.machine.EngineBlock engine
+                        && engine.engineType() == gregtech.engine.machine.EngineType.DIESEL)
+                .findFirst().orElseThrow();
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var diesel = (gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity) level.getBlockEntity(pos);
+        var exhaust = diesel.exhaustTank();
+        var fuel = diesel.fuelTank();
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var plunger = gregtech.engine.tool.GTToolHelper.displayTool(gregtech.engine.tool.GTToolType.PLUNGER);
+        player.setItemInHand(hand, plunger);
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                Direction.SOUTH, pos, false);
+        Runnable use = () -> player.gameMode.useItemOn(player, level, plunger, hand, hit);
+        var water = new FluidStack(Fluids.WATER, 64);
+        fuel.setFluid(GTFluids.stack("Diesel", 64));
+        exhaust.setFluid(water);
+        int wear = plunger.getDamageValue();
+        use.run();
+        helper.assertTrue(exhaust.isEmpty() && fuel.getAmount() == 64 && plunger.getDamageValue() == wear + 1,
+                "A successful purge clears exhaust first and wears the plunger once");
+
+        exhaust.setFluid(water);
+        int moved = exhaust.transferOut(new FluidStack(Fluids.WATER, 16), offer -> {
+            helper.assertTrue(exhaust.hasPendingTransfer(), "The exhaust has a live output reservation");
+            use.run();
+            return 0;
+        });
+        helper.assertTrue(moved == 0 && exhaust.getAmount() == 64 && fuel.getAmount() == 64
+                        && plunger.getDamageValue() == wear + 1,
+                "A rejected purge preserves both tanks and does not wear the plunger");
+
+        exhaust.setEmpty();
+        use.run();
+        helper.assertTrue(fuel.isEmpty() && plunger.getDamageValue() == wear + 2,
+                "Empty exhaust falls back to fuel and the successful purge wears the plunger");
+        use.run();
+        helper.assertTrue(plunger.getDamageValue() == wear + 2, "Two empty tanks do not wear the plunger");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void pendingFluidTransferRetriesAfterReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = new Port(helper.absolutePos(new BlockPos(1, 2, 1)), Direction.EAST);
+        var destination = new Port(origin.pos().east(), Direction.WEST);
+        level.setBlockAndUpdate(origin.pos(), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(destination.pos(), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+        var water = new FluidStack(Fluids.WATER, 250);
+        var source = new FluidTank(250) {
+            @Override public int fill(FluidStack fluid, FluidAction action) { return 0; }
+            @Override public int getTanks() { return 0; }
+        };
+        source.setFluid(water.copy());
+        int[] perFill = {100};
+        var sink = new FluidTank(250) {
+            @Override public int fill(FluidStack fluid, FluidAction action) {
+                var offered = fluid.copy();
+                if (action.execute()) offered.setAmount(Math.min(offered.getAmount(), perFill[0]));
+                return super.fill(offered, action);
+            }
+        };
+        java.util.function.IntSupplier move = () -> FluidTransfers.moveFirst(level, origin, () -> source,
+                destination, () -> sink, candidate -> candidate.getFluid() == Fluids.WATER, candidate -> 250, 250);
+        helper.assertTrue(move.getAsInt() == 100 && source.isEmpty() && sink.getFluidAmount() == 100,
+                "The generic receiver takes 100 of the 250 mB extracted through an amount-only view");
+        var saved = PendingFluidTransfers.get(level).write(new CompoundTag(), level.registryAccess());
+        boolean hasBalance = false;
+        for (var tag : saved.getList("Pending", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var entry = (CompoundTag) tag;
+            if (entry.getCompound("Source").getLong("Pos") == origin.pos().asLong())
+                hasBalance |= NbtCompat.readFluid(entry.getCompound("Fluid"), level.registryAccess()).getAmount() == 150;
+        }
+        helper.assertTrue(hasBalance, "The refused 150 mB must survive in the level data");
+        level.getDataStorage().set("gt6ce_pending_fluid_transfers", PendingFluidTransfers.load(saved, level.registryAccess()));
+        perFill[0] = 250;
+        helper.assertTrue(move.getAsInt() == 150 && sink.getFluidAmount() == 250
+                        && source.isEmpty() && move.getAsInt() == 0,
+                "The reloaded balance is delivered once, including when the physical source is already empty");
+        var owned = new gregtech.engine.fluid.FluidTankGT(250);
+        owned.fill(water, IFluidHandler.FluidAction.EXECUTE);
+        int[] simulated = {0};
+        var reentrantSink = new FluidTank(100) {
+            @Override public int fill(FluidStack fluid, FluidAction action) {
+                if (action.simulate()) {
+                    simulated[0]++;
+                    helper.assertTrue(owned.drain(250, FluidAction.EXECUTE).isEmpty(),
+                            "The entire offer must already be reserved when the receiving port simulates");
+                }
+                return super.fill(fluid, action);
+            }
+        };
+        int sent = FluidTransfers.moveFirst(level, origin, () -> owned, destination, () -> reentrantSink,
+                candidate -> true, candidate -> 250, 250);
+        helper.assertTrue(sent == 100 && simulated[0] == 1 && reentrantSink.getFluidAmount() == 100
+                        && owned.getAmount() == 150,
+                "The single quote and the partial execution settle against the same reservation");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void tapDeliversOnlyAcceptedFluid(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var tapPos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var drumPos = tapPos.south();
+        var drumBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
+        var tap = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
+        level.setBlockAndUpdate(drumPos, drumBlock.defaultBlockState());
+        level.setBlockAndUpdate(tapPos.below(), drumBlock.defaultBlockState());
+        level.setBlockAndUpdate(tapPos, tap.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.SOUTH));
+        var source = ((TankBlockEntity) level.getBlockEntity(drumPos)).getFluidTank();
+        var receiver = ((TankBlockEntity) level.getBlockEntity(tapPos.below())).getFluidTank();
+        source.fill(new FluidStack(Fluids.WATER, 250), IFluidHandler.FluidAction.EXECUTE);
+        receiver.setCapacity(250);
+        int[] injected = {0};
+        source.setOnChanged(() -> injected[0] += receiver.fill(new FluidStack(Fluids.WATER, 150), IFluidHandler.FluidAction.EXECUTE));
+        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        try {
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            var hit = new net.minecraft.world.phys.BlockHitResult(tapPos.getCenter(), Direction.NORTH, tapPos, false);
+            var result = player.gameMode.useItemOn(player, level, ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(result.consumesAction() && source.getAmount() == 0 && receiver.getAmount() == 250
+                            && injected[0] == 0,
+                    "The tap must settle the accepted 250 before notifying the source; an early drain loses 150");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    private static ReactorCoreBlockEntity placeReactor(GameTestHelper helper, String blockId) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", blockId));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        return (ReactorCoreBlockEntity) level.getBlockEntity(pos);
+    }
+
+    @GameTest(template = "test_empty")
+    public static void reactorHandJugKeepsOutputPriority(GameTestHelper helper) {
+        var reactor = placeReactor(helper, "reactor_core");
+        var player = reactorPlayer(helper, reactor);
+        var jug = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_jug")));
+        var distilled = ReactorCoolants.DISTILLED.inputFluid();
+        var lithiumChloride = ReactorCoolants.THORIUM_SALT.outputFluid();
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, containerWithFluid(jug, distilled, 1_000));
+            helper.assertTrue(rightClickReactor(player, reactor).consumesAction()
+                            && reactor.input.getAmount() == 1_000 && reactor.output.isEmpty(),
+                    "A jug pours 1000 mB of distilled water into the input tank");
+            assertHeldJug(helper, player.getMainHandItem(), jug, 0);
+
+            reactor.output.setFluid(new FluidStack(lithiumChloride, 500));
+            var automation = fluidCapability(helper.getLevel(), reactor.getBlockPos(), Direction.NORTH);
+            helper.assertTrue(automation != null && automation.drain(1_000, IFluidHandler.FluidAction.SIMULATE).getFluid()
+                            == lithiumChloride, "Automation can drain the output tank");
+            helper.assertTrue(rightClickReactor(player, reactor).consumesAction()
+                            && reactor.output.isEmpty() && reactor.input.getAmount() == 1_000,
+                    "The jug takes the 500 mB of output before the input tank can be drained");
+            var heldOutput = containedFluid(player.getMainHandItem());
+            helper.assertTrue(heldOutput.getFluid() == lithiumChloride && heldOutput.getAmount() == 500,
+                    "The jug must receive the output fluid");
+            helper.assertTrue(automation.drain(1_000, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+                    "Automation cannot drain the input tank when the output is empty");
+            player.setItemInHand(InteractionHand.MAIN_HAND, jug.copy());
+            helper.assertTrue(rightClickReactor(player, reactor).consumesAction()
+                            && reactor.input.isEmpty() && reactor.output.isEmpty(),
+                    "The jug can recover the unused coolant once the output is empty");
+            assertHeldJug(helper, player.getMainHandItem(), jug, 1_000);
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    @GameTest(template = "test_empty")
+    public static void reactorHandJugSettlesBeforeThrowingNotifications(GameTestHelper helper) {
+        var reactor = placeReactor(helper, "reactor_core");
+        var player = reactorPlayer(helper, reactor);
+        var jug = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_jug")));
+        var failure = new IllegalStateException("Reactor coolant notification failed");
+        var observations = new ArrayList<ItemStack>();
+        var observedTank = new ArrayList<Long>();
+        reactor.input.setOnChanged(() -> {
+            observedTank.add(reactor.input.getAmount());
+            observations.add(player.getMainHandItem().copy());
+            throw failure;
+        });
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND,
+                    containerWithFluid(jug, ReactorCoolants.DISTILLED.inputFluid(), 1_000));
+            assertReactorNotificationFailure(helper, player, reactor, failure);
+            var afterPour = player.getMainHandItem().copy();
+            long poured = reactor.input.getAmount();
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, jug.copy());
+            assertReactorNotificationFailure(helper, player, reactor, failure);
+            helper.assertTrue(poured == 1_000 && reactor.input.isEmpty() && reactor.output.isEmpty(),
+                    "The tank must hold 1000 mB after the failed pour notification and 0 mB after the failed fill notification");
+            assertHeldJug(helper, afterPour, jug, 0);
+            assertHeldJug(helper, player.getMainHandItem(), jug, 1_000);
+            helper.assertTrue(observedTank.equals(List.of(1_000L, 0L)),
+                    "Each transfer must notify its owner once with the settled tank amount, observed " + observedTank);
+            assertHeldJug(helper, observations.get(0), jug, 0);
+            assertHeldJug(helper, observations.get(1), jug, 1_000);
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    @GameTest(template = "test_empty")
+    public static void reactorHandJugSettlesBeforeNestedRightClick(GameTestHelper helper) {
+        var reactor = placeReactor(helper, "reactor_core");
+        var player = reactorPlayer(helper, reactor);
+        var jug = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_jug")));
+        var observations = new ArrayList<List<Long>>();
+        reactor.input.setOnChanged(() -> {
+            observations.add(List.of(reactor.input.getAmount(), (long) containedFluid(player.getMainHandItem()).getAmount()));
+            if (observations.size() == 1) rightClickReactor(player, reactor);
+        });
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND,
+                    containerWithFluid(jug, ReactorCoolants.DISTILLED.inputFluid(), 1_000));
+            helper.assertTrue(rightClickReactor(player, reactor).consumesAction(), "The initial pour must consume the click");
+            helper.assertTrue(observations.equals(List.of(List.of(1_000L, 0L), List.of(0L, 1_000L))),
+                    "The nested click should take the coolant back into the already empty jug, observed tank/hand " + observations);
+            helper.assertTrue(reactor.input.isEmpty() && reactor.output.isEmpty(), "The nested click must leave both tanks empty");
+            assertHeldJug(helper, player.getMainHandItem(), jug, 1_000);
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    private static ServerPlayer reactorPlayer(GameTestHelper helper, ReactorCoreBlockEntity reactor) {
+        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        player.initInventoryMenu();
+        player.setGameMode(GameType.SURVIVAL);
+        var pos = reactor.getBlockPos();
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() - 0.5);
+        return player;
+    }
+
+    private static InteractionResult rightClickReactor(ServerPlayer player, ReactorCoreBlockEntity reactor) {
+        var pos = reactor.getBlockPos();
+        var hit = new BlockHitResult(pos.getCenter().add(0, 0, -0.5), Direction.NORTH, pos, false);
+        return player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+    }
+
+    private static void assertReactorNotificationFailure(GameTestHelper helper, ServerPlayer player,
+            ReactorCoreBlockEntity reactor, IllegalStateException failure) {
+        try {
+            rightClickReactor(player, reactor);
+            helper.fail("The right click must propagate the coolant notification failure");
+        } catch (IllegalStateException actual) {
+            if (actual != failure) throw actual;
+        }
+    }
+
+    private static void assertHeldJug(GameTestHelper helper, ItemStack held, ItemStack jug, int amount) {
+        var fluid = containedFluid(held);
+        helper.assertTrue(held.is(jug.getItem()) && held.getCount() == 1 && fluid.getAmount() == amount
+                        && (amount == 0 || fluid.getFluid() == ReactorCoolants.DISTILLED.inputFluid()),
+                "Expected one jug with " + amount + " mB of distilled water, got " + held + " with " + fluid.getAmount() + " mB");
+    }
+
+    private static void reactWithDistilledWater(GameTestHelper helper, ReactorCoreBlockEntity reactor, int water) {
+        var input = new FluidStack(ReactorCoolants.DISTILLED.inputFluid(), water);
+        helper.assertTrue(reactor.fluids.fill(input, IFluidHandler.FluidAction.EXECUTE) == water,
+                "The reactor must receive the whole distilled-water batch");
+        reactor.storedHeat = 80L * water;
+        reactor.react();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void reactorKeepsItsRodUntilAWholeSteamBatchNoLongerFits(GameTestHelper helper) {
+        var reactor = placeReactor(helper, "reactor_core");
+        var steam = new FluidStack(ReactorCoolants.DISTILLED.outputFluid(), 1);
+        helper.assertTrue(reactor.insertRod(new ItemStack(GTFuelRods.FUEL_ROD_U_235.get())),
+                "Could not install the fuel rod");
+        reactor.setStopped(false);
+        for (int water : new int[] {400, 401}) {
+            reactor.output.setEmpty();
+            helper.assertTrue(reactor.fluids.getTankCapacity(1) == 64_000 && reactor.output.capacity(steam) == 10_240_000,
+                    "An empty output reports the base capacity and resolves steam to its expanded capacity");
+            reactWithDistilledWater(helper, reactor, water);
+            helper.assertTrue(!reactor.failed && reactor.rodCount() == 1 && reactor.input.isEmpty()
+                            && reactor.storedHeat == 0 && reactor.output.getFluid().getFluid() == steam.getFluid()
+                            && reactor.output.getAmount() == 160L * water && reactor.fluids.getTankCapacity(1) == 10_240_000,
+                    "Cooling " + water + " mB of distilled water must produce the full steam batch and preserve the rod");
+        }
+
+        reactor.output.setFluid(steam, 10_239_840);
+        reactWithDistilledWater(helper, reactor, 1);
+        helper.assertTrue(reactor.output.getAmount() == 10_240_000 && reactor.input.isEmpty() && reactor.storedHeat == 0
+                        && !reactor.failed && reactor.rodCount() == 1,
+                "Exactly 160 mB of room must admit the last steam batch");
+        reactor.fluids.drain(159, IFluidHandler.FluidAction.EXECUTE);
+        reactWithDistilledWater(helper, reactor, 1);
+        helper.assertTrue(reactor.failed && reactor.rodCount() == 0 && reactor.input.getAmount() == 1 && reactor.storedHeat == 80
+                        && reactor.output.getAmount() == 10_239_841,
+                "With 159 mB free the whole batch must fail, retaining water and heat and destroying the rod");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void reactorRestoresSavedSteamAndLimitsOtherHotCoolants(GameTestHelper helper) {
+        var reactor = placeReactor(helper, "reactor_core_2x2");
+        var lookup = helper.getLevel().registryAccess();
+        var savedOutput = new CompoundTag();
+        savedOutput.putLong("Capacity", 64_000);
+        savedOutput.putLong("Amount", 100_000);
+        savedOutput.put("Fluid", NbtCompat.saveFluid(new FluidStack(ReactorCoolants.DISTILLED.outputFluid(), 1), lookup));
+        var saved = new CompoundTag();
+        saved.putInt("gt.reactor_version", 1);
+        saved.put("gt.output", savedOutput);
+        NbtCompat.loadBlockEntity(reactor, saved, lookup);
+        reactWithDistilledWater(helper, reactor, 1);
+        helper.assertTrue(reactor.output.getAmount() == 100_160 && reactor.input.isEmpty() && reactor.storedHeat == 0,
+                "A saved steam tank with a 64,000 mB base must keep its contents and still accept new steam");
+
+        var industrial = ReactorCoolants.INDUSTRIAL;
+        reactor.output.setFluid(new FluidStack(industrial.outputFluid(), 1), 63_999);
+        reactor.input.setFluid(new FluidStack(industrial.inputFluid(), 2));
+        reactor.storedHeat = 40;
+        helper.assertTrue(!reactor.coolHeat() && reactor.input.getAmount() == 2 && reactor.storedHeat == 40
+                        && reactor.output.getAmount() == 63_999 && reactor.fluids.getTankCapacity(1) == 64_000,
+                "Two mB of industrial coolant must remain untouched when only one mB of hot coolant fits");
+        reactor.storedHeat = 20;
+        helper.assertTrue(reactor.coolHeat() && reactor.input.getAmount() == 1 && reactor.storedHeat == 0
+                        && reactor.output.getAmount() == 64_000,
+                "The final mB of hot industrial coolant must fit exactly");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void reactorWaitsForCoolantAlreadyOfferedToAPort(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "reactor_core"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var reactor = (ReactorCoreBlockEntity) level.getBlockEntity(pos);
+        var coolant = gregtech.content.nuclear.ReactorCoolants.DISTILLED;
+        var water = new FluidStack(coolant.inputFluid(), 2);
+        reactor.input.setFluid(water);
+        reactor.storedHeat = 2L * coolant.heat;
+        reactor.input.transferOut(water, reserved -> {
+            //? if >=1.21.1 {
+            /*reactor.restorePersistentState(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+            *///?}
+            helper.assertTrue(reactor.coolHeat() && reactor.output.isEmpty() && reactor.storedHeat == 2L * coolant.heat,
+                    "Cooling in the outlet callback must defer without consuming heat or creating steam");
+            return 0;
+        });
+        helper.assertTrue(reactor.coolHeat() && reactor.input.isEmpty() && reactor.storedHeat == 0
+                        && reactor.output.getAmount() == 2L * coolant.expansion,
+                "Releasing the offer lets the same whole coolant batch run once");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void garbageDumpDebitsTheOfferedPileAcrossNestedDrains(GameTestHelper helper) {
+        var lookup = helper.getLevel().registryAccess();
+        var saved = new net.minecraft.nbt.CompoundTag();
+        var list = new net.minecraft.nbt.ListTag();
+        // The persisted dump retains the exact native fluid, including older non-source identities.
+        list.add(gregtech.engine.stack.NbtCompat.saveFluid(new FluidStack(Fluids.FLOWING_WATER, 100), lookup));
+        list.add(gregtech.engine.stack.NbtCompat.saveFluid(new FluidStack(Fluids.LAVA, 60), lookup));
+        saved.put("Fluids", list);
+        var garbage = GarbageData.load(saved, lookup);
+        int delivered = garbage.transferFirst(100, offered -> {
+            helper.assertTrue(offered.getFluid() == Fluids.FLOWING_WATER && offered.getAmount() == 100,
+                    "The dump must send the first saved pile with its original identity");
+            var nested = garbage.drain(100, false);
+            helper.assertTrue(nested.getFluid() == Fluids.LAVA && nested.getAmount() == 60,
+                    "A simultaneous drain can take lava but cannot take the offered water");
+            return 25;
+        });
+        helper.assertTrue(delivered == 25 && garbage.fluidCount() == 1
+                        && garbage.viewFluid(0).getFluid() == Fluids.FLOWING_WATER && garbage.viewFluid(0).getAmount() == 75,
+                "The receiver's partial fill debits its own pile even after the neighboring pile was removed");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)
     public static void basicMachineUpdatesRedstoneAndFluidAccessWhenCoversChange(GameTestHelper helper) {

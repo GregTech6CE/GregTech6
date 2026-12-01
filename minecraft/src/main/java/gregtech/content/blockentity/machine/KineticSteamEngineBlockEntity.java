@@ -239,6 +239,12 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
     }
 
     @Override
+    public boolean hasPendingFluidTransfer() {
+        return steamTank != null && steamTank.hasPendingTransfer()
+                || distilledWaterTank != null && distilledWaterTank.hasPendingTransfer();
+    }
+
+    @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         if (tag.contains("steamTank") && steamTank != null) {
@@ -312,19 +318,12 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
             if (!level.hasChunkAt(be.worldPosition.relative(side)))continue;
             BlockEntity adjBe = level.getBlockEntity(be.worldPosition.relative(side));
             if (adjBe == null) continue;
-//? if >=1.21.1 {
-            /*IFluidHandler target = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,adjBe.getBlockPos(),side.getOpposite());
-*///?} else {
-            IFluidHandler target = adjBe.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).resolve().orElse(null);
-//?}
+            var endpoint = gregtech.engine.fluid.FluidEndpoint.capture(level, adjBe.getBlockPos(), side.getOpposite());
+            var target = endpoint == null ? null : endpoint.resolve();
             if (target == null) continue;
             FluidStack drained = be.distilledWaterTank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
-            if (drained.isEmpty()) continue;
-            int filled = target.fill(drained, IFluidHandler.FluidAction.SIMULATE);
-            if (filled <= 0) continue;
-            drained.setAmount(Math.min(drained.getAmount(),filled));
-            int accepted=target.fill(drained,IFluidHandler.FluidAction.EXECUTE);
-            be.distilledWaterTank.remove(Math.max(0,Math.min(accepted,drained.getAmount())));
+            if (!drained.isEmpty() && !be.isRemoved())
+                gregtech.engine.machine.MachineAutoIO.pushFluid(be, side, endpoint, be.distilledWaterTank, target, drained);
         }
     }
 

@@ -172,18 +172,10 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
         Direction rear = facing().getOpposite();
         BlockPos targetPos = worldPosition.relative(rear);
         if (!level.hasChunkAt(targetPos)) return;
-//? if >=1.21.1 {
-        /*IFluidHandler target = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, targetPos, rear.getOpposite());
-*///?} else {
-        var owner = level.getBlockEntity(targetPos);
-        IFluidHandler target = owner == null ? null : owner.getCapability(ForgeCapabilities.FLUID_HANDLER, rear.getOpposite()).orElse(null);
-//?}
-        if (target != null) {
-            FluidStack offered = exhaustTank.getFluid().copy();
-            // Only remove the amount actually accepted, not a prior simulation result.
-            int accepted = target.fill(offered, IFluidHandler.FluidAction.EXECUTE);
-            exhaustTank.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
-        }
+        var endpoint = gregtech.engine.fluid.FluidEndpoint.capture(level, targetPos, rear.getOpposite());
+        var target = endpoint == null ? null : endpoint.resolve();
+        if (target != null && !isRemoved())
+            gregtech.engine.machine.MachineAutoIO.pushFluid(this, rear, endpoint, exhaustTank, target, exhaustTank.getFluid());
         FluidStack exhaust = exhaustTank.getFluid();
         if (!exhaust.isEmpty()
                 && gregtech.engine.fluid.FluidHazards.isGas(exhaust.getFluid())
@@ -225,6 +217,11 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
         CompoundTag exhaustTag = new CompoundTag();
         NbtCompat.writeTank(exhaustTank, exhaustTag, lookup);
         tag.put("exhaustTank", exhaustTag);
+    }
+
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return fuelTank.hasPendingTransfer() || exhaustTank.hasPendingTransfer();
     }
 
     @Override

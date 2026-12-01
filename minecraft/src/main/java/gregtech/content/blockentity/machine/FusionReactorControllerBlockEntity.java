@@ -144,6 +144,7 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
 
     private boolean startRecipe() {
         if (!toolModeAllowsStart()) return false;
+        for (var tank : getTanksInput()) if (tank.hasPendingTransfer()) return false;
         var items=new ArrayList<ItemStack>();
         for (int i=0;i<inputSlots();i++)items.add(inventory().getStackInSlot(i));
         var fluids=Arrays.stream(getTanksInput()).map(t->t.getFluidInTank(0)).toList();

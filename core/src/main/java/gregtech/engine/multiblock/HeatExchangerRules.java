@@ -10,6 +10,15 @@ public final class HeatExchangerRules {
 
     private HeatExchangerRules() {}
 
+    public static final long BUFFER_CAPACITY = Long.MAX_VALUE;
+
+    /** Signed change of the warm buffer, which cannot store negative heat. */
+    public static long heatChange(long buffered, long requested) {
+        if (requested == Long.MIN_VALUE) return 0;
+        long stored = Math.max(0, buffered);
+        return requested >= 0 ? Math.min(requested, BUFFER_CAPACITY - stored) : Math.max(requested, -stored);
+    }
+
     public record Settings(long rate, int efficiency, String fuelMap, String energyId) {
         public Settings {
             rate = Math.max(0, rate);
@@ -83,7 +92,7 @@ public final class HeatExchangerRules {
         if (perBatch > 0) {
             long needed = target - buffered;
             batchCount = Math.min(batchCount, needed / perBatch + (needed % perBatch == 0 ? 0 : 1));
-            batchCount = Math.min(batchCount, (Long.MAX_VALUE - buffered) / perBatch);
+            batchCount = Math.min(batchCount, (BUFFER_CAPACITY - buffered) / perBatch);
         }
         return batchCount <= 0
                 ? null

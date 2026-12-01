@@ -2,6 +2,7 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.machine.BlockFace;
 
+import gregtech.engine.fluid.FluidEndpoint;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.machine.BoilerSpec;
 import gregtech.engine.tool.GTToolHelper;
@@ -49,14 +50,6 @@ import java.util.List;
  * loss); chisel it off at low pressure. Magnifying glass inspects calcification.</p>
  */
 public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregtech.api.sensor.CompressionSensorSource, gregtech.api.machine.HeatHandler {
-
-//? if >=1.21.1 {
-    /*private final gregtech.engine.machine.AdjacentCapabilityCache<IFluidHandler> steamOutput =
-            new gregtech.engine.machine.AdjacentCapabilityCache<>(this, net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK);
-*///?} else {
-    private final gregtech.engine.machine.AdjacentCapabilityCache<IFluidHandler> steamOutput =
-            new gregtech.engine.machine.AdjacentCapabilityCache<>(this, ForgeCapabilities.FLUID_HANDLER);
-//?}
 
     private BoilerSpec spec;
     private long heat;
@@ -193,6 +186,7 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
 
     private void boil() {
         if (heat < BoilerSpec.HU_PER_WATER || waterTank.isEmpty()) return;
+        if (hasPendingFluidTransfer()) return;
         var steamFluid = gregtech.content.registry.GTFluids.still("Steam");
         if (steamFluid == null || !GTFluids.isPresent(steamFluid)) return;
 
@@ -232,19 +226,10 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
     /** GT6 boilers emit steam upward; the output keeps the lower half of its pressure buffer. */
     private void pushSteamUp() {
         if (level == null || steamTank.getAmount() <= steamTank.getCapacity() / 2) return;
-        if (!level.hasChunkAt(worldPosition.above()))return;
-        var above = level.getBlockEntity(worldPosition.above());
-        if (above == null) return;
-        IFluidHandler target = steamOutput.get(above, Direction.DOWN);
-        if (target == null) return;
+        var target = FluidEndpoint.capture(level, worldPosition.above(), Direction.DOWN);
+        if (target == null || target.owner() == null) return;
         long want = gregtech.engine.energy.BoilerSteamOutput.offered(steamTank.getAmount(), steamTank.capacity(), spec.steamOutput());
-        FluidStack offer = steamTank.drain((int) Math.min(want, Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE);
-        if (offer.isEmpty()) return;
-        int filled = target.fill(offer, IFluidHandler.FluidAction.SIMULATE);
-        if (filled <= 0) return;
-        offer.setAmount(Math.min(filled,offer.getAmount()));
-        int accepted=target.fill(offer,IFluidHandler.FluidAction.EXECUTE);
-        steamTank.remove(Math.max(0,Math.min(accepted,offer.getAmount())));
+        steamTank.pushUpTo(this, Direction.UP, target, FluidTankGT.bindInt(want));
     }
 
     public float contactDamage() {
@@ -258,6 +243,7 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
     }
     public void explode() {
         if (level == null || level.isClientSide || isRemoved() || level.getBlockEntity(worldPosition) != this) return;
+        if (hasPendingFluidTransfer()) return;
         float power = explosionPower();
         level.removeBlock(worldPosition, false);
         level.explode(null, worldPosition.getX()+.5,worldPosition.getY()+.5,worldPosition.getZ()+.5,
@@ -278,13 +264,15 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
         if (GTToolHelper.matchesTool(held, GTToolType.CHISEL)) {
             int removed = 10000 - efficiency;
             if (removed <= 0) return InteractionResult.PASS;
+            if (hasPendingFluidTransfer()) return InteractionResult.FAIL;
             if (barometerValue() > 15) {
                 explode();
                 return InteractionResult.CONSUME;
             }
-            gregtech.util.GTEntityHelper.applyHeatDamage(player, descalingDamage());
+            var damage = descalingDamage();
+            if (!steamTank.setEmpty()) return InteractionResult.FAIL;
+            gregtech.util.GTEntityHelper.applyHeatDamage(player, damage);
             efficiency = 10000;
-            steamTank.setEmpty();
             heat = 0;
             setChanged();
             GTToolHelper.damageForToolClickReturn(held, removed, player,
@@ -316,11 +304,11 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
         // Plunger: empty tanks
         if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
             if (!steamTank.isEmpty()) {
-                steamTank.setEmpty();
+                if (!steamTank.setEmpty()) return InteractionResult.FAIL;
                 player.displayClientMessage(Component.literal("Steam tank emptied.")
                         .withStyle(ChatFormatting.RED), false);
             } else if (!waterTank.isEmpty()) {
-                waterTank.setEmpty();
+                if (!waterTank.setEmpty()) return InteractionResult.FAIL;
                 player.displayClientMessage(Component.literal("Water tank emptied.")
                         .withStyle(ChatFormatting.RED), false);
             }
@@ -469,6 +457,11 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
         CompoundTag s = new CompoundTag();
         steamTank.writeToNBT(s, lookup);
         tag.put("gt.steam", s);
+    }
+
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return waterTank.hasPendingTransfer() || steamTank.hasPendingTransfer();
     }
 
     @Override

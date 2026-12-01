@@ -3,11 +3,16 @@ package gregtech.gametest;
 import static gregtech.engine.fluid.FluidCompat.EXECUTE;
 import static gregtech.engine.fluid.FluidCompat.SIMULATE;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
+import gregtech.api.machine.HeatHandler;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.blockentity.SapBagBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.BehaviorMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
+import gregtech.content.blockentity.machine.HeatExchangerBlockEntity;
+import gregtech.content.blockentity.machine.LargeHeatExchangerControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverStackData;
@@ -34,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
@@ -498,6 +504,37 @@ public final class MachineTransferRulesTests {
     }
 
     @GameTest(template = "test_empty", batch = "machine_transfer_rules")
+    public static void heatExchangeHonorsCapacityAndPreservesWholeFuelBatches(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var smallPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var largePos = helper.absolutePos(new BlockPos(3, 1, 1));
+        level.setBlockAndUpdate(smallPos,
+                BuiltInRegistries.BLOCK.get(Mc.gregtechId("heat_exchanger_invar")).defaultBlockState());
+        level.setBlockAndUpdate(largePos,
+                BuiltInRegistries.BLOCK.get(Mc.gregtechId("heat_exchanger_main")).defaultBlockState());
+        var small = (HeatExchangerBlockEntity) level.getBlockEntity(smallPos);
+        var large = (HeatHandler) level.getBlockEntity(largePos);
+
+        helper.assertTrue(small.fill(new FluidStack(Fluids.LAVA, 1), EXECUTE) == 1, "the exchanger accepts a lava batch");
+        small.tick();
+        helper.assertTrue(small.heatStored() > small.settings().bufferTarget()
+                        && small.heatStored() <= small.heatCapacity() && small.getFluidInTank(0).isEmpty(),
+                "a whole fuel batch may exceed the refill target without exceeding capacity");
+        for (HeatHandler handler : new HeatHandler[] {small, large}) {
+            long stored = handler.heatStored();
+            long room = handler.heatCapacity() - stored;
+            helper.assertTrue(handler.insertHeat(Long.MAX_VALUE, true) == room && handler.heatStored() == stored
+                            && handler.insertHeat(Long.MAX_VALUE, false) == room,
+                    "simulated and committed inserts agree at the real buffer limit");
+            helper.assertTrue(handler.heatStored() == handler.heatCapacity()
+                            && handler.insertHeat(1, false) == 0 && handler.extractHeat(1, false) == 1
+                            && handler.insertHeat(1, false) == 1,
+                    "extra heat is refused until the buffer has room");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "machine_transfer_rules")
     public static void recipeMachineReloadWaitsForEitherTank(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
@@ -529,6 +566,56 @@ public final class MachineTransferRulesTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = "machine_transfer_rules")
+    public static void exchangerReloadCannotSplitHeatFromItsTanks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        for (boolean large : new boolean[] {false, true}) {
+            var pos = helper.absolutePos(new BlockPos(large ? 4 : 1, 1, 2));
+            String id = large ? "heat_exchanger_main" : "heat_exchanger_invar";
+            level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(Mc.gregtechId(id)).defaultBlockState());
+            var machine = (GTBlockEntity) level.getBlockEntity(pos);
+            var initial = NbtCompat.saveWithoutMetadata(machine, lookup);
+            var seed = new FluidTankGT();
+            seed.setFluid(new FluidStack(Fluids.WATER, 100));
+            seed.writeToNBT(initial.getCompound("gt.cold"), lookup);
+            NbtCompat.loadBlockEntityWithComponents(machine, initial, lookup);
+            var replacement = initial.copy();
+            replacement.putLong("gt.energy", 900);
+            seed.setFluid(new FluidStack(Fluids.LAVA, 300));
+            seed.writeToNBT(replacement.getCompound("gt.hot"), lookup);
+            seed.writeToNBT(replacement.getCompound("gt.cold"), lookup);
+            var receiver = placeDrum(helper, pos.north());
+            receiver.getFluidTank().setCapacity(25);
+            int[] attempts = {0};
+            receiver.getFluidTank().setOnChanged(() -> {
+                attempts[0]++;
+                assertLoadRefused(helper, machine, replacement);
+            });
+            try {
+                if (machine instanceof HeatExchangerBlockEntity small) {
+                    small.tick();
+                } else {
+                    var controller = (LargeHeatExchangerControllerBlockEntity) machine;
+                    var port = (gregtech.engine.fluid.FluidPort) controller.portFluidTank(
+                            gregtech.engine.multiblock.MultiblockLayout.Role.FLUID_OUTPUT, 1);
+                    var outlet = (FluidTankGT) port.delegate();
+                    MachineAutoIO.pushFluid(outlet, receiver, outlet.getFluid());
+                }
+            } finally {
+                receiver.getFluidTank().setOnChanged(receiver::setChanged);
+            }
+            var after = NbtCompat.saveWithoutMetadata(machine, lookup);
+            helper.assertTrue(attempts[0] == 1 && receiver.getFluidTank().getAmount() == 25 && after.getCompound("gt.cold").getLong("Amount") == 75
+                            && after.getCompound("gt.hot").getLong("Amount") == 0 && after.getLong("gt.energy") == 0,
+                    "Partial delivery must leave both exchanger tanks and the heat buffer on the same save");
+            NbtCompat.loadBlockEntityWithComponents(machine, replacement, lookup);
+            helper.assertTrue(((HeatHandler) machine).heatStored() == 900,
+                    "The same load must restore exchanger heat after settlement");
+        }
+        helper.succeed();
+    }
+
     private static void assertLoadRefused(GameTestHelper helper, GTBlockEntity machine, CompoundTag replacement) {
         var lookup = helper.getLevel().registryAccess();
         var before = NbtCompat.saveWithoutMetadata(machine, lookup);
@@ -540,6 +627,64 @@ public final class MachineTransferRulesTests {
                 "A nested custom-data load must obey the same rule");
     }
 
+    @GameTest(template = "test_empty", batch = "machine_transfer_rules")
+    public static void heatExchangeDebitsTheOutletBeforeCallingItsReceiver(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos,
+                BuiltInRegistries.BLOCK.get(Mc.gregtechId("heat_exchanger_invar")).defaultBlockState());
+        var exchanger = (HeatExchangerBlockEntity) level.getBlockEntity(pos);
+        var receiverPos = pos.above();
+        var receiverState = Blocks.BARREL.defaultBlockState();
+        level.setBlockAndUpdate(receiverPos, receiverState);
+        var receiver = new HeatReceiver(receiverPos, receiverState, exchanger);
+        level.removeBlockEntity(receiverPos);
+        level.setBlockEntity(receiver);
+
+        exchanger.insertHeat(1, false);
+        exchanger.tick();
+        helper.assertTrue(receiver.received == 1 && receiver.extracted == 0 && exchanger.heatStored() == 0,
+                "the receiver can accept the offer but cannot also pull the same unit from the source");
+        helper.assertTrue(exchanger.insertHeat(1, false) == 1 && exchanger.heatStored() == 1,
+                "the next insert adds exactly one unit to the spent buffer");
+
+        level.setBlockAndUpdate(receiverPos, Blocks.AIR.defaultBlockState());
+        exchanger.tick();
+        helper.assertTrue(exchanger.heatStored() == 0, "an unconnected outlet still dissipates the offered heat");
+        helper.succeed();
+    }
+
+    private static final class HeatReceiver extends BarrelBlockEntity implements EnergyBlock {
+        private final HeatHandler source;
+        private long received;
+        private long extracted;
+
+        private HeatReceiver(BlockPos pos, BlockState state, HeatHandler source) {
+            super(pos, state);
+            this.source = source;
+        }
+
+        @Override public boolean isEnergyType(EnergyType energy, Direction side, boolean emitting) {
+            return energy == EnergyType.HU && side == Direction.DOWN && !emitting;
+        }
+
+        @Override public Collection<EnergyType> getEnergyTypes(Direction side) { return List.of(EnergyType.HU); }
+        @Override public long getEnergyDemanded(EnergyType energy, Direction side, long size) { return 1; }
+        @Override public long getEnergyOffered(EnergyType energy, Direction side, long size) { return 0; }
+        @Override public long getEnergySizeInputRecommended(EnergyType energy, Direction side) { return 1; }
+        @Override public long getEnergySizeOutputRecommended(EnergyType energy, Direction side) { return 0; }
+
+        @Override
+        public long doInject(EnergyType energy, Direction side, long size, long amount, boolean execute) {
+            if (execute) {
+                received += size * amount;
+                extracted += source.extractHeat(1, false);
+            }
+            return amount;
+        }
+    }
+
+//? if <1.21.1 {
     @GameTest(template = "test_empty", batch = "machine_transfer_rules")
     public static void adjacentAndBehindFuelOutputBothReachFeOnlyReceivers(GameTestHelper helper) {
         var level = helper.getLevel();

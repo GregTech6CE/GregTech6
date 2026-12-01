@@ -75,7 +75,7 @@ final class OmniMachineInfo {
                 }
         } else if (entity instanceof HeatExchangerBlockEntity heat) {
             info.state(true, heat.isConverting());
-            info.line("buffer", heat.heatStored(), heat.heatCapacity(), "HU");
+            info.line("stored", heat.heatStored(), "HU");
             info.line("rated_output", heat.settings().rate(), "HU");
             for (int i = 0; i < heat.getTanks(); i++)
                 info.fluid(

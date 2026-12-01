@@ -771,28 +771,6 @@ public final class GregTechClient {
         });
     }
 
-    /**
-     * Heat color gradient for steam engines: blue (cold/0%) → green (warm/50%) → red (hot/100%).
-     * The engine core tintindex uses this to show fill/temperature visually.
-     */
-    private static int engineHeatColor(long kuEnergy, long capacity) {
-        if (capacity <= 0) return 0x0000FF;
-        int pct = (int) Math.min(100, kuEnergy * 100 / capacity);
-        int r, g, b;
-        if (pct <= 50) {
-            double f = pct / 50.0;
-            r = 0;
-            g = (int) (255.0 * f);
-            b = (int) (255.0 * (1.0 - f));
-        } else {
-            double f = (pct - 50) / 50.0;
-            r = (int) (255.0 * f);
-            g = (int) (255.0 * (1.0 - f));
-            b = 0;
-        }
-        return (r << 16) | (g << 8) | b;
-    }
-
     private static void registerCrucibleTint(
             RegisterColorHandlersEvent.Block event, net.minecraft.world.level.block.Block block) {
         if (block instanceof SmeltingCrucibleBlock crucible) {

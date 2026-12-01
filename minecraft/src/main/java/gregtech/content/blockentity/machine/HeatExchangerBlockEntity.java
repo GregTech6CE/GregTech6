@@ -49,47 +49,39 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
     // ── HeatHandler: the exchanger buffers HU for its upward outlets ────────────────────────
 
     @Override public long heatStored() { return heat; }
-    @Override public long heatCapacity() { return settings.bufferTarget(); }
+    @Override public long heatCapacity() { return HeatExchangerRules.BUFFER_CAPACITY; }
     @Override public long temperatureK() { return gregtech.content.data.GregTechConstants.DEF_ENV_TEMP; }
 
     @Override public long insertHeat(long signedHU, boolean simulate) {
-        if (signedHU == 0) return 0;
-        if (signedHU > 0) {
-            long accepted = heat < 0 ? signedHU : Math.min(signedHU, Long.MAX_VALUE - heat);
-            if (!simulate && accepted > 0) {
-                heat += accepted;
-                setChanged();
-            }
-            return accepted;
-        }
-        if (signedHU == Long.MIN_VALUE) return 0;
-        long removed = Math.min(Math.max(0, heat), -signedHU);
-        if (!simulate && removed > 0) {
-            heat -= removed;
+        long accepted = HeatExchangerRules.heatChange(heat, signedHU);
+        if (!simulate && accepted != 0) {
+            heat += accepted;
             setChanged();
         }
-        return -removed;
+        return accepted;
     }
 
     @Override public long extractHeat(long signedHU, boolean simulate) {
-        if (signedHU == 0) return 0;
-        if (signedHU > 0) {
-            long removed = Math.min(Math.max(0, heat), signedHU);
-            if (!simulate && removed > 0) {
-                heat -= removed;
-                setChanged();
-            }
-            return removed;
-        }
-        if (signedHU == Long.MIN_VALUE) return 0;
-        return -insertHeat(-signedHU, simulate);
+        return signedHU == Long.MIN_VALUE ? 0 : -insertHeat(-signedHU, simulate);
     }
     public void tick() {
         if (level == null || level.isClientSide) return;
+        beginMachineChanges();
+        try {
+            tickMachine();
+        } finally {
+            endMachineChanges();
+        }
+    }
+
+    private void tickMachine() {
         long offered = Math.min(settings.rate(), heat);
         if (offered > 0) {
+            // The outlet spends its full offer, even without a receiver. Debit it before
+            // calling a neighbor that can also extract from this buffer.
+            heat -= offered;
+            markMachineDataChanged();
             EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.HU, Direction.UP, 1, offered, this);
-            heat -= offered; // Original wastes heat even without a connected consumer.
             if (settings.efficiency() < 1 || level.random.nextInt(settings.efficiency()) == 0) {
                 BlockPos fire = worldPosition.offset(level.random.nextInt(5) - 2, level.random.nextInt(4) - 1, level.random.nextInt(5) - 2);
                 if (level.hasChunkAt(fire) && level.isEmptyBlock(fire)) {
@@ -109,15 +101,13 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
         var state = getBlockState();
         if (state.getValue(HeatExchangerBlock.ACTIVE) != (history != 0))
             level.setBlock(worldPosition, state.setValue(HeatExchangerBlock.ACTIVE, history != 0), 3);
-        BlockPos front = worldPosition.relative(state.getValue(HeatExchangerBlock.FACING));
+        Direction facing = state.getValue(HeatExchangerBlock.FACING);
+        BlockPos front = worldPosition.relative(facing);
         if (!cold.isEmpty() && level.hasChunkAt(front)) {
-//? if >=1.21.1 {
-            /*var target = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, front, state.getValue(HeatExchangerBlock.FACING).getOpposite());
-*///?} else {
-            var owner = level.getBlockEntity(front);
-            var target = owner == null ? null : owner.getCapability(ForgeCapabilities.FLUID_HANDLER, state.getValue(HeatExchangerBlock.FACING).getOpposite()).orElse(null);
-//?}
-            if (target != null) cold.drain(target.fill(cold.getFluid().copy(), FluidAction.EXECUTE), FluidAction.EXECUTE);
+            var endpoint = FluidEndpoint.capture(level, front, facing.getOpposite());
+            var target = endpoint == null ? null : endpoint.resolve();
+            if (target != null && !isRemoved())
+                gregtech.engine.machine.MachineAutoIO.pushFluid(this, facing, endpoint, cold, target, cold.getFluid());
         }
         setChanged();
     }
@@ -126,7 +116,10 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
         if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
             if (!level.isClientSide) {
                 var tank = cold.isEmpty() ? hot : cold;
-                if (!tank.isEmpty()) { tank.setEmpty(); GTToolHelper.damageForUse(held, 1, player); }
+                if (!tank.isEmpty()) {
+                    if (!tank.setEmpty()) return InteractionResult.FAIL;
+                    GTToolHelper.damageForUse(held, 1, player);
+                } else if (tank.hasPendingTransfer()) return InteractionResult.FAIL;
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -176,7 +169,7 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
     @Override public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) { return Math.min(settings.rate(), heat); }
     @Override public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) { return 0; }
     @Override public long getEnergyStored(GregTechTags.Tag type, Direction side) { return type == GregTechTags.Energy.HU ? heat : 0; }
-    @Override public long getEnergyCapacity(GregTechTags.Tag type, Direction side) { return type == GregTechTags.Energy.HU ? settings.bufferTarget() : 0; }
+    @Override public long getEnergyCapacity(GregTechTags.Tag type, Direction side) { return type == GregTechTags.Energy.HU ? heatCapacity() : 0; }
     @Override protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         var input = new CompoundTag(); var output = new CompoundTag();
@@ -184,6 +177,11 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
         tag.put("gt.hot", input); tag.put("gt.cold", output);
         tag.putLong("gt.energy", heat); tag.putLong("gt.active.data", history); tag.putBoolean("gt.active", active);
     }
+    @Override
+    public boolean hasPendingFluidTransfer() {
+        return hot.hasPendingTransfer() || cold.hasPendingTransfer();
+    }
+
     @Override protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         hot.readFromNBT(tag.getCompound("gt.hot"), lookup); cold.readFromNBT(tag.getCompound("gt.cold"), lookup);

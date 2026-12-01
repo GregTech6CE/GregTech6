@@ -22,6 +22,7 @@ public final class HotFluidFuelCycle {
     public static Result charge(HeatExchangerRules.Settings settings, FluidTankGT hot, FluidTankGT cold,
             long heat, long history, Recipe lastRecipe) {
         var idleResult = new Result(heat, lastRecipe, false);
+        if (hot.hasPendingTransfer() || cold.hasPendingTransfer()) return idleResult;
         var map = RecipeMap.RECIPE_MAPS.get(settings.fuelMap());
         if (hot.isEmpty() || map == null) return idleResult;
         Recipe fuelRecipe = map.recipeRows.contains(lastRecipe) && matches(lastRecipe, hot) ? lastRecipe : null;
