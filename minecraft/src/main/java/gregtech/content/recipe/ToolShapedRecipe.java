@@ -28,6 +28,9 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
     private final String constructionColor;
     private final boolean allowMirror;
     private final boolean requireEmptyFluidContainers;
+//? if >=1.21.1 {
+    /*private final long requiredSlots;
+*///?}
 
     @Override
     public boolean isAutocraftableByGT() {
@@ -66,6 +69,9 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
         this.autocraftable = autocraftable;
         this.constructionColor = constructionColor;
         displayConstructionColor();
+//? if >=1.21.1 {
+        /*requiredSlots = getIngredients().stream().filter(ingredient -> !ingredient.isEmpty()).count();
+*///?}
     }
 
     private static boolean coloredConstruction(ItemStack stack) {
@@ -94,7 +100,7 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
 
     @Override
     protected boolean onMatches(CraftingGridView grid, Level level) {
-        if (!(allowMirror ? super.onMatches(grid, level) : matchesUnmirrored(grid))) return false;
+        if (matchPlacement(grid) == null) return false;
         if (!constructionColor.isEmpty()) {
             boolean color = false;
             for (int i = 0; i < grid.size(); i++) {
@@ -110,37 +116,24 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
 
     /** Every GT tool in the grid has to be a usable tool of its own type. */
     protected boolean toolsUsable(CraftingGridView grid) {
-        for (int slot = 0; slot < grid.size(); slot++) {
-            var stack = grid.getItem(slot);
-            if (!gregtech.content.item.behavior.BehaviorLighter.usableForCrafting(stack)) return false;
-            if (requireEmptyFluidContainers && gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(stack)) return false;
-            if (requireEmptyFluidContainers && !StackCompat.fluidContained(stack).isEmpty()) return false;
-            if ((stack.getItem() instanceof GTToolItem
-                            || stack.getItem() instanceof gregtech.content.item.ElectricToolItem)
-                    && !GTToolHelper.matchesTool(stack, GTToolHelper.getType(stack))) return false;
-        }
+        for (int slot = 0; slot < grid.size(); slot++) if (!allowsGridItem(grid.getItem(slot))) return false;
         return true;
     }
 
-    private boolean matchesUnmirrored(CraftingGridView grid) {
-        for (int left = 0; left <= grid.width() - getWidth(); left++) {
-            for (int top = 0; top <= grid.height() - getHeight(); top++) {
-                boolean ok = true;
-                for (int y = 0; y < grid.height() && ok; y++) {
-                    for (int x = 0; x < grid.width(); x++) {
-                        int dx = x - left, dy = y - top;
-                        var ingredient = dx >= 0 && dy >= 0 && dx < getWidth() && dy < getHeight()
-                                ? getIngredients().get(dx + dy * getWidth()) : Ingredient.EMPTY;
-                        if (!ingredient.test(grid.getItem(x + y * grid.width()))) {
-                            ok = false;
-                            break;
-                        }
-                    }
-                }
-                if (ok) return true;
-            }
-        }
-        return false;
+    public final boolean allowsGridItem(ItemStack stack) {
+        if (!gregtech.content.item.behavior.BehaviorLighter.usableForCrafting(stack)) return false;
+        if (requireEmptyFluidContainers && (gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(stack)
+                || !StackCompat.fluidContained(stack).isEmpty())) return false;
+        return !(stack.getItem() instanceof GTToolItem || stack.getItem() instanceof gregtech.content.item.ElectricToolItem)
+                || GTToolHelper.matchesTool(stack, GTToolHelper.getType(stack));
+    }
+
+    private CraftingGridView.ShapedPlacement matchPlacement(CraftingGridView grid) {
+//? if >=1.21.1 {
+        /*if (allowMirror && (grid.occupiedCount() != requiredSlots
+                || grid.width() != getWidth() || grid.height() != getHeight())) return null;
+*///?}
+        return CraftingGridView.ShapedPlacement.find(this, grid.width(), grid.height(), grid::getItem);
     }
 
     @Override
@@ -171,40 +164,16 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
 
     /** Return finite vessels only from the matched slots, including offsets and permitted mirrors. */
     private void drainFiniteIngredients(CraftingGridView grid, NonNullList<ItemStack> remains) {
-        if (getIngredients().stream()
-                .map(CraftingRecipeCompat::customIngredientOf)
-                .noneMatch(i -> i instanceof FiniteBottleFillingRecipe.ContainerIngredient
-                        || i instanceof QuarterFluidCraftingIngredient)) return;
-        for (int left = 0; left <= grid.width() - getWidth(); left++) {
-            for (int top = 0; top <= grid.height() - getHeight(); top++) {
-                for (int mirror = 0; mirror <= (allowMirror ? 1 : 0); mirror++) {
-                    Ingredient[] mapped = new Ingredient[grid.size()];
-                    boolean matched = true;
-                    for (int y = 0; y < grid.height() && matched; y++) {
-                        for (int x = 0; x < grid.width(); x++) {
-                            int dx = x - left, dy = y - top;
-                            var ingredient = dx >= 0 && dy >= 0 && dx < getWidth() && dy < getHeight()
-                                    ? getIngredients().get((mirror == 1 ? getWidth() - 1 - dx : dx)
-                                            + dy * getWidth()) : Ingredient.EMPTY;
-                            int slot = x + y * grid.width();
-                            mapped[slot] = ingredient;
-                            if (!ingredient.test(grid.getItem(slot))) {
-                                matched = false;
-                                break;
-                            }
-                        }
-                    }
-                    if (!matched) continue;
-                    for (int slot = 0; slot < mapped.length; slot++) {
-                        var custom = CraftingRecipeCompat.customIngredientOf(mapped[slot]);
-                        if (custom instanceof FiniteBottleFillingRecipe.ContainerIngredient) {
-                            remains.set(slot, FiniteBottleFillingRecipe.ContainerIngredient.drainOne(grid.getItem(slot)));
-                        } else if (custom instanceof QuarterFluidCraftingIngredient quarter) {
-                            remains.set(slot, quarter.drainOne(grid.getItem(slot)));
-                        }
-                    }
-                    return;
-                }
+        if (getIngredients().stream().noneMatch(FiniteFluidCraftingIngredient::contains))
+            return;
+        var placement = matchPlacement(grid);
+        if (placement == null) return;
+        for (int y = 0; y < getHeight(); y++) {
+            for (int x = 0; x < getWidth(); x++) {
+                int slot = placement.gridSlot(x, y, getWidth(), grid.width());
+                var stack = grid.getItem(slot);
+                var finite = FiniteFluidCraftingIngredient.matched(getIngredients().get(x + y * getWidth()), stack);
+                if (finite != null) remains.set(slot, finite.drainOne(stack));
             }
         }
     }

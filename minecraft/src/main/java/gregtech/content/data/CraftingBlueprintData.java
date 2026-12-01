@@ -6,6 +6,7 @@ package gregtech.content.data;
 
 import gregtech.content.recipe.AutocraftingRules;
 import java.util.Arrays;
+import java.util.function.IntFunction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -42,6 +43,16 @@ public final class CraftingBlueprintData {
 
     public static ItemStack[] readItem(Level level, ItemStack stack) {
         return read(level, itemData(stack));
+    }
+
+    /** Filled grid slots override the blueprint. Empty grid slots inherit its ghost ingredients. */
+    public static ItemStack[] worktablePattern(ItemStack[] cells, IntFunction<ItemStack> grid) {
+        var pattern = new ItemStack[AutocraftingRules.CELLS];
+        for (int slot = 0; slot < pattern.length; slot++) {
+            var stack = grid.apply(slot);
+            pattern[slot] = stack.isEmpty() && slot < cells.length ? cells[slot] : stack.copyWithCount(1);
+        }
+        return pattern;
     }
 
     public static CompoundTag write(Level level, ItemStack[] pattern) {

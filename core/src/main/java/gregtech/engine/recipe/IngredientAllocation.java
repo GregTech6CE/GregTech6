@@ -68,6 +68,15 @@ public final class IngredientAllocation {
      * @return per-input per-slot amounts, or {@code null} when the demand cannot be met
      */
     public static int[][] planMixed(int[] available, long[] demand, boolean[][] accepts) {
+        return planMixed(available, demand, accepts, true);
+    }
+
+    /** Maximum allocation even when the inventory cannot meet the full demand. */
+    public static int[][] planMixedPartial(int[] available, long[] demand, boolean[][] accepts) {
+        return planMixed(available, demand, accepts, false);
+    }
+
+    private static int[][] planMixed(int[] available, long[] demand, boolean[][] accepts, boolean requireFull) {
         int inputs = demand.length;
         int slots = available.length;
         long total = 0;
@@ -110,7 +119,7 @@ public final class IngredientAllocation {
             }
             flow += push;
         }
-        if (flow != total) return null;
+        if (requireFull && flow != total) return null;
         int[][] taken = new int[inputs][slots];
         for (int input = 0; input < inputs; input++)
             for (int slot = 0; slot < slots; slot++) {

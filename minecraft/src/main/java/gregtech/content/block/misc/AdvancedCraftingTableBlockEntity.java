@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.data.CraftingBlueprintData;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.stack.StackCompat;
@@ -9,6 +10,7 @@ import gregtech.platform.LoaderHooks;
 import gregtech.platform.Mc;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +32,8 @@ import net.minecraftforge.fluids.capability.templates.FluidTank;
 //?}
 import javax.annotation.Nullable;
 import java.util.*;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 
 /** GT6 Advanced Crafting Table: 71 addressed slots, ordinary grid and two independent stores.
@@ -52,7 +56,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     private long cachedTick = Long.MIN_VALUE;
     private RecipeManager cachedManager;
     private long cachedRecipeGeneration = -1;
-    private net.minecraft.resources.ResourceLocation lastRecipeId;
+    private ResourceLocation lastRecipeId;
     private Object cachedRecipeIdentity;
     private Plan cachedPlan;
     private ItemStack cachedPreview = ItemStack.EMPTY;
@@ -146,20 +150,11 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         ItemStack written = new ItemStack(java.util.Objects.requireNonNull(Mc.item(Mc.gregtechId("blueprint"))));
         ItemStack[] pattern = new ItemStack[9];
         for (int i = 0; i < pattern.length; i++) pattern[i] = inventory.getStackInSlot(i + 21).copyWithCount(1);
-        gregtech.content.data.CraftingBlueprintData.writeItem(level, written, pattern);
+        CraftingBlueprintData.writeItem(level, written, pattern);
         ItemStack result = preview();
         if (!result.isEmpty()) Mc.setCustomName(written, result.getHoverName());
         inventory.setStackInSlot(30, written);
         return true;
-    }
-
-    private ItemStack[] pattern() {
-        ItemStack[] result = new ItemStack[9];
-        var blueprint = inventory.getStackInSlot(30);
-        var cells = gregtech.content.data.CraftingBlueprintData.readItem(level, blueprint);
-        for (int i = 0; i < 9; i++) result[i] = !inventory.getStackInSlot(i + 21).isEmpty() ? inventory.getStackInSlot(i + 21).copyWithCount(1)
-                : i < cells.length ? cells[i] : ItemStack.EMPTY;
-        return result;
     }
 
     private static CraftingContainer grid(ItemStack[] stacks) {
@@ -211,27 +206,38 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         cachedRecipeIdentity = identity;
         cachedPlan = null;
         cachedPreview = ItemStack.EMPTY;
-        ItemStack[] pattern = pattern(), after = new ItemStack[SIZE], used = new ItemStack[9];
+        return cachedPlan = buildPlan(inventory::getStackInSlot, lastRecipeId, true);
+    }
+
+    private Plan buildPlan(IntFunction<ItemStack> slots, @Nullable ResourceLocation preferredRecipe, boolean updatePreview) {
+        var manager = level.getRecipeManager();
+        var blueprint = CraftingBlueprintData.readItem(level, slots.apply(30));
+        var pattern = CraftingBlueprintData.worktablePattern(blueprint, slot -> slots.apply(21 + slot));
+        ItemStack[] after = new ItemStack[SIZE], used = new ItemStack[9];
         var connected = connectedInputs();
         int[] sources = new int[9];
         Arrays.fill(sources, -1);
 //? if >=1.21.1 {
         /*CraftingContainer template = grid(pattern);
-        var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template.asCraftInput(), level, lastRecipeId).orElse(null);
+        var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template.asCraftInput(), level, preferredRecipe).orElse(null);
         if (displayed == null) return null;
-        lastRecipeId = displayed.id();
-        cachedRecipeIdentity = displayed;
-        cachedPreview = displayed.value().assemble(template.asCraftInput(), level.registryAccess()).copy();
+        if (updatePreview) {
+            lastRecipeId = displayed.id();
+            cachedRecipeIdentity = displayed;
+            cachedPreview = displayed.value().assemble(template.asCraftInput(), level.registryAccess()).copy();
+        }
 *///?} else {
         CraftingContainer template = grid(pattern);
         var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template, level,
-                lastRecipeId).map(com.mojang.datafixers.util.Pair::getSecond).orElse(null);
+                preferredRecipe).map(com.mojang.datafixers.util.Pair::getSecond).orElse(null);
         if (displayed == null) return null;
-        lastRecipeId = displayed.getId();
-        cachedRecipeIdentity = displayed;
-        cachedPreview = displayed.assemble(template, level.registryAccess()).copy();
+        if (updatePreview) {
+            lastRecipeId = displayed.getId();
+            cachedRecipeIdentity = displayed;
+            cachedPreview = displayed.assemble(template, level.registryAccess()).copy();
+        }
 //?}
-        for (int i = 0; i < SIZE; i++) after[i] = inventory.getStackInSlot(i).copy();
+        for (int i = 0; i < SIZE; i++) after[i] = slots.apply(i).copy();
         for (int i = 0; i < 9; i++) {
             used[i] = ItemStack.EMPTY;
             if (pattern[i].isEmpty()) continue;
@@ -248,11 +254,12 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         var positioned = grid.asPositionedCraftInput();
         var input = positioned.input();
         var recipe = displayed.value().matches(input, level) ? displayed
-                : manager.getRecipeFor(RecipeType.CRAFTING, input, level, lastRecipeId).orElse(null);
+                : manager.getRecipeFor(RecipeType.CRAFTING, input, level, displayed.id()).orElse(null);
 *///?} else {
         CraftingContainer grid = grid(used);
         var recipe = displayed.matches(grid, level) ? displayed
-                : manager.getRecipeFor(RecipeType.CRAFTING, grid, level, lastRecipeId).map(com.mojang.datafixers.util.Pair::getSecond).orElse(null);
+                : manager.getRecipeFor(RecipeType.CRAFTING, grid, level, displayed.getId())
+                        .map(com.mojang.datafixers.util.Pair::getSecond).orElse(null);
 //?}
         if (recipe == null) return null;
 //? if >=1.21.1 {
@@ -280,7 +287,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
             // Never destroy a bucket/tool when all destinations are full. No source mutation on failure.
             if (!rest.isEmpty()) return null;
         }
-        return cachedPlan = new Plan(after, result, recipe, grid, connected);
+        return new Plan(after, result, recipe, grid, connected);
     }
 
     private static ItemStack put(ItemStack[] state, int slot, ItemStack stack) {
@@ -303,17 +310,65 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     }
 
     public ItemStack craftOutput() {
+        return craftOutput(null);
+    }
+
+    public ItemStack craftOutput(@Nullable ResourceLocation expectedRecipe) {
         Plan plan = plan();
-        return plan == null ? ItemStack.EMPTY : plan.output.copy();
+        return isExpectedRecipe(plan, expectedRecipe) ? plan.output.copy() : ItemStack.EMPTY;
+    }
+
+    public void applyRecipeTransfer(ResourceLocation recipe, Map<Integer, ItemStack> slots) {
+        loading = true;
+        try {
+            slots.forEach(inventory::setStackInSlot);
+        } finally {
+            loading = false;
+        }
+        lastRecipeId = recipe;
+        inventoryChanged();
+    }
+
+    private static boolean isExpectedRecipe(@Nullable Plan planned, @Nullable ResourceLocation recipe) {
+        if (planned == null) return false;
+        if (recipe == null) return true;
+//? if >=1.21.1 {
+        /*return recipe.equals(planned.recipe().id());
+*///?} else {
+        return recipe.equals(planned.recipe().getId());
+//?}
     }
 
     public ItemStack craftOne(Player player) {
+        return craftOne(player, null);
+    }
+
+    public ItemStack craftOne(Player player, @Nullable ResourceLocation expectedRecipe) {
         // Neighbours can change without changing this inventory, even within the current tick.
         cachedRevision = -1;
         Plan plan = plan();
-        if (plan == null) return ItemStack.EMPTY;
+        if (!isExpectedRecipe(plan, expectedRecipe)) return ItemStack.EMPTY;
         long before = revision;
-        boolean committed = plan.connected.commit(() -> revision == before && !isRemoved(), this::recoverItem, this::recoverFluid);
+        return commitCraft(player, plan, () -> revision == before && !isRemoved(), null);
+    }
+
+    /** Executes a craft against proposed slots, applying the placement together with the craft. */
+    public ItemStack craftRefilled(Player player, ResourceLocation recipeId, Map<Integer, ItemStack> slots,
+            ItemStack expectedOutput, BooleanSupplier canCommit, Runnable applyPlayerSlots) {
+        if (!usableBy(player) || level.isClientSide) return ItemStack.EMPTY;
+        long before = revision;
+        var plan = buildPlan(slot -> slots.getOrDefault(slot, inventory.getStackInSlot(slot)), recipeId, false);
+        BooleanSupplier unchanged = () -> revision == before && usableBy(player) && canCommit.getAsBoolean();
+        if (!isExpectedRecipe(plan, recipeId) || !ItemStack.matches(plan.output, expectedOutput)
+                || !unchanged.getAsBoolean()) return ItemStack.EMPTY;
+        return commitCraft(player, plan, unchanged, () -> {
+            lastRecipeId = recipeId;
+            applyPlayerSlots.run();
+        });
+    }
+
+    private ItemStack commitCraft(Player player, Plan plan, BooleanSupplier unchanged, @Nullable Runnable applyPlayerSlots) {
+        boolean committed = plan.connected.commit(unchanged, this::recoverItem, this::recoverFluid);
         recoveredFluids.removeIf(FluidTank::isEmpty);
         cachedRevision = -1;
         if (!committed) return ItemStack.EMPTY;
@@ -323,6 +378,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         } finally {
             loading = false;
         }
+        if (applyPlayerSlots != null) applyPlayerSlots.run();
         inventoryChanged();
         ItemStack result = plan.output.copy();
         result.onCraftedBy(level, player, result.getCount());

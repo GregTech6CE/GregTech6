@@ -1,6 +1,6 @@
 package gregtech.engine.addon;
 
-import gregtech.engine.recipe.RecipeKeptInputs;
+import gregtech.api.addon.recipe.RecipeInputValidation;
 import gregtech.api.addon.recipe.RecipeOutputChances;
 import gregtech.api.addon.platform.AddonFluids;
 import gregtech.api.addon.platform.AddonLoader;
@@ -167,14 +167,14 @@ public final class AddonLoaderServices {
         ItemStack[] inputs = line.itemInputs();
         for (int i = 0; i < inputs.length; i++) {
             ItemStack stack = inputs[i];
-            RecipeKeptInputs.requirePositiveCount(stack == null || stack.isEmpty() ? 0 : stack.getCount(), i);
+            RecipeInputValidation.requirePositiveCount(stack == null || stack.isEmpty() ? 0 : stack.getCount(), i);
         }
         FluidStack[] fluidInputs = line.fluidInputs();
         for (int i = 0; i < fluidInputs.length; i++) {
             FluidStack stack = fluidInputs[i];
             if (stack == null || stack.getFluid() == Fluids.EMPTY)
                 throw new IllegalArgumentException("Fluid input " + i + " is empty");
-            RecipeKeptInputs.requirePositiveFluid(stack.getAmount(), i);
+            RecipeInputValidation.requirePositiveFluid(stack.getAmount(), i);
         }
         int[] outputChances = line.outputChances();
         long[] chances = new long[outputChances.length];

@@ -253,7 +253,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
-        registration.addRecipeTransferHandler(new AdvancedCraftingTransferInfo());
+        var handler = new AdvancedCraftingJeiHandler(registration.getTransferHelper());
+        registration.addRecipeTransferHandler(handler, handler.getRecipeType());
     }
 
     @Override

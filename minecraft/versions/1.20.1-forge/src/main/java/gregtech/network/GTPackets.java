@@ -18,10 +18,29 @@ public final class GTPackets {
             () -> ORE_GENERATION_PROTOCOL,
             NetworkRegistry.acceptMissingOr(ORE_GENERATION_PROTOCOL::equals),
             NetworkRegistry.acceptMissingOr(ORE_GENERATION_PROTOCOL::equals));
+    public static final SimpleChannel ADVANCED_CRAFTING = NetworkRegistry.newSimpleChannel(
+            GregTech.id("advanced_crafting_fill"),
+            () -> "1",
+            NetworkRegistry.acceptMissingOr("1"),
+            NetworkRegistry.acceptMissingOr("1"));
 
     private static int packetId;
 
     public static void register() {
+        ADVANCED_CRAFTING.registerMessage(
+                0,
+                PacketFillAdvancedCrafting.class,
+                (packet, buffer) -> PacketFillAdvancedCrafting.write(buffer, packet),
+                PacketFillAdvancedCrafting::read,
+                (packet, contextSupplier) -> {
+                    var context = contextSupplier.get();
+                    context.enqueueWork(() -> {
+                        var player = context.getSender();
+                        if (player != null) packet.apply(player);
+                    });
+                    context.setPacketHandled(true);
+                },
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(
                 packetId++,
                 PacketSyncComponentCovers.class,

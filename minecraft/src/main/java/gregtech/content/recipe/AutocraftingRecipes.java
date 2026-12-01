@@ -38,34 +38,60 @@ public final class AutocraftingRecipes {
     public static final TagKey<Item> INFINITE = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("gt6ce",
             "autocrafter/infinite"));
 
+    private record Candidate(ResourceLocation id, CraftingRecipe recipe, int occupiedSlots) {}
+
     private static final class Cache {
-//? if >=1.21.1 {
-        /*final RecipeHolder<CraftingRecipe> anchor;
-        final List<RecipeHolder<CraftingRecipe>> allowed, recent = new ArrayList<>();
-*///?} else {
-        final CraftingRecipe anchor;
-        final List<CraftingRecipe> allowed, recent = new ArrayList<>();
-//?}
+        private final List<Candidate> recipes;
+        private final Map<Integer, List<Candidate>> byOccupiedSlots = new HashMap<>();
         final Map<ResourceLocation, Boolean> permissions = new HashMap<>();
+
+        Cache(RecipeManager manager) {
+            var ordered = new ArrayList<Candidate>();
+            for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
 //? if >=1.21.1 {
-        /*Cache(List<RecipeHolder<CraftingRecipe>> recipes) {
+                /*var recipe = entry.value();
+                var id = entry.id();
 *///?} else {
-        Cache(List<CraftingRecipe> recipes) {
+                var recipe = entry;
+                var id = entry.getId();
 //?}
-            anchor = recipes.isEmpty() ? null : recipes.get(0);
-            allowed = new ArrayList<>();
-            for (var holder : recipes) {
-//? if >=1.21.1 {
-                /*var recipe = holder.value();
-*///?} else {
-                var recipe = holder;
-//?}
-                if (!(recipe instanceof AutocraftableCraftingRecipe gt) || gt.isAutocraftableByGT())
-                allowed.add(holder);
+                ordered.add(new Candidate(id, recipe, occupiedSlots(recipe)));
             }
+            recipes = List.copyOf(ordered);
+        }
+
+        List<Candidate> candidates(int occupiedSlots) {
+            // Native order still decides overlaps, including custom recipes without a known size.
+            return byOccupiedSlots.computeIfAbsent(occupiedSlots, size -> recipes.stream()
+                    .filter(candidate -> candidate.occupiedSlots() < 0 || candidate.occupiedSlots() == size)
+                    .toList());
         }
     }
-    private static final Map<RecipeManager, Cache> CACHES = new WeakHashMap<>();
+
+    private static int occupiedSlots(CraftingRecipe recipe) {
+        var recipeClass = recipe.getClass();
+        if (recipeClass == ShapelessRecipe.class || recipeClass == ToolShapelessRecipe.class
+                || recipeClass == FiniteBottleFillingRecipe.class)
+            return recipe.getIngredients().size();
+        if (recipeClass != ShapedRecipe.class && recipeClass != ToolShapedRecipe.class) return -1;
+        int count = 0;
+        for (var ingredient : recipe.getIngredients()) {
+            // An unknown predicate can accept an empty slot, so only native ingredients constrain the count.
+//? if >=1.21.1 {
+            /*if (ingredient.isCustom()) return -1;
+*///?} else {
+            if (ingredient.getClass() != Ingredient.class) return -1;
+//?}
+            if (!ingredient.isEmpty()) count++;
+        }
+        return count;
+    }
+
+    private static final Map<RecipeManager, Cache> CACHES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static void invalidate(RecipeManager manager) {
+        CACHES.remove(manager);
+    }
 
     private static String id(ItemStack stack) {
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
@@ -103,7 +129,7 @@ public final class AutocraftingRecipes {
         return false;
     }
 
-    private static boolean permitted(Level level, Cache cache, ResourceLocation id, CraftingRecipe recipe, ItemStack[] pattern) {
+    private static boolean permitted(Level level, Cache cache, ResourceLocation id, CraftingRecipe recipe) {
         if (recipe instanceof AutocraftableCraftingRecipe gt && !gt.isAutocraftableByGT()) return false;
         if (!(recipe instanceof AutocraftableCraftingRecipe)
                 && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(id)
@@ -130,7 +156,10 @@ public final class AutocraftingRecipes {
     public static Recipe find(Level level, BlockEntity machine, ItemStack program,
             List<ItemStack> available, List<FluidStack> fluids) {
         if (level == null || level.isClientSide || available.isEmpty()) return null;
-        ItemStack[] pattern = blueprint(level, machine, program);
+        return plan(level, level.getRecipeManager(), blueprint(level, machine, program));
+    }
+
+    static Recipe plan(Level level, RecipeManager manager, ItemStack[] pattern) {
         var grouped = AutocraftingRules.inputs(Arrays.asList(pattern), ItemStack::isEmpty,
                 s -> s.getItem() instanceof gregtech.content.item.GTToolItem
                 || s.getItem() instanceof gregtech.content.item.ElectricToolItem,
@@ -147,65 +176,35 @@ public final class AutocraftingRecipes {
             }
         };
         var grid = new TransientCraftingContainer(owner, 3, 3);
-        for (int i = 0; i < pattern.length; i++) grid.setItem(i, pattern[i].copy());
-        var manager = level.getRecipeManager();
-        Cache cache = CACHES.get(manager);
-        if (cache == null || cache.anchor == null
-//? if >=1.21.1 {
-                /*|| manager.byKey(cache.anchor.id()).orElse(null) != cache.anchor) {
-*///?} else {
-                || manager.byKey(cache.anchor.getId()).orElse(null) != cache.anchor) {
-//?}
-            cache = new Cache(manager.getAllRecipesFor(RecipeType.CRAFTING));
-            CACHES.put(manager, cache);
+        int occupied = 0;
+        for (int i = 0; i < pattern.length; i++) {
+            if (pattern[i].isEmpty()) continue;
+            grid.setItem(i, pattern[i].copy());
+            occupied++;
         }
+        var cache = CACHES.computeIfAbsent(manager, Cache::new);
+//? if >=1.21.1 {
+        /*var craftingInput = grid.asCraftInput();
+*///?} else {
+        var craftingInput = grid;
+//?}
         CraftingRecipe chosen = null;
-        for (var holder : cache.recent) {
-//? if >=1.21.1 {
-            /*var candidate = holder.value();
-            if (candidate.matches(grid.asCraftInput(), level)
-                    && permitted(level, cache, holder.id(), candidate, pattern)) {
-                chosen = candidate;
-                break;
-            }
-*///?} else {
-            var candidate = holder;
-            if (candidate.matches(grid, level)
-                    && permitted(level, cache, candidate.getId(), candidate, pattern)) {
-                chosen = candidate;
-                break;
-            }
-//?}
-        }
-        if (chosen == null) for (int i = 0; i < cache.allowed.size(); i++) {
-            var holder = cache.allowed.get(i);
-//? if >=1.21.1 {
-            /*var candidate = holder.value();
-            if (!candidate.matches(grid.asCraftInput(), level)
-                    || !permitted(level, cache, holder.id(), candidate, pattern)) continue;
-*///?} else {
-            var candidate = holder;
-            if (!candidate.matches(grid, level)
-                    || !permitted(level, cache, candidate.getId(), candidate, pattern)) continue;
-//?}
-            chosen = candidate;
-            cache.recent.add(holder);
-            cache.allowed.remove(i);
+        for (var candidate : cache.candidates(occupied)) {
+            var recipe = candidate.recipe();
+            if (!recipe.matches(craftingInput, level) || !permitted(level, cache, candidate.id(), recipe)) continue;
+            chosen = recipe;
             break;
         }
         if (chosen == null) return null;
-//? if >=1.21.1 {
-        /*ItemStack product = chosen.assemble(grid.asCraftInput(), level.registryAccess());
-*///?} else {
-        ItemStack product = chosen.assemble(grid, level.registryAccess());
-//?}
+        ItemStack product = chosen.assemble(craftingInput, level.registryAccess());
         if (product.isEmpty()) return null;
         var outputs = new ArrayList<AutocraftingRules.Amount<ItemStack>>();
         outputs.add(new AutocraftingRules.Amount<>(product, product.getCount()));
-        // The source returns each plan item's container, rather than arbitrary recipe-specific leftovers.
-        for (ItemStack cell : pattern) if (!cell.isEmpty()) {
-            ItemStack container = cell.getCraftingRemainingItem();
-            if (!container.isEmpty()) outputs.add(new AutocraftingRules.Amount<>(container, container.getCount()));
+        var remaining = chosen.getRemainingItems(craftingInput);
+        for (int slot = 0; slot < remaining.size(); slot++) {
+            var container = remaining.get(slot);
+            if (!container.isEmpty() && !infinite(craftingInput.getItem(slot)))
+                outputs.add(new AutocraftingRules.Amount<>(container, container.getCount()));
         }
         var plan = AutocraftingRules.optimize(grouped, outputs, StackCompat::sameItem);
         if (plan.outputs().isEmpty()) return null;

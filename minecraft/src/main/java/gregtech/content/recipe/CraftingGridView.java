@@ -1,7 +1,11 @@
 package gregtech.content.recipe;
 
 import java.util.List;
+import java.util.function.IntFunction;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
 /*import net.minecraft.world.item.crafting.CraftingInput;
 *///?} else {
@@ -13,6 +17,42 @@ import net.minecraft.world.inventory.CraftingContainer;
  * {@code CraftingContainer} on 1.20.1), including uncropped form-conversion slot metadata.
  */
 public final class CraftingGridView {
+    /** Physical position of a shaped recipe in a crafting grid. */
+    public record ShapedPlacement(int left, int top, boolean mirrored) {
+        public int gridSlot(int x, int y, int recipeWidth, int gridWidth) {
+            return left + (mirrored ? recipeWidth - 1 - x : x) + (top + y) * gridWidth;
+        }
+
+        public static @Nullable ShapedPlacement find(ShapedRecipe recipe, int width, int height, IntFunction<ItemStack> grid) {
+            boolean mirrors = !(recipe instanceof ToolShapedRecipe tool) || tool.allowMirror();
+            for (int left = 0; left <= width - recipe.getWidth(); left++) {
+                for (int top = 0; top <= height - recipe.getHeight(); top++) {
+                    if (mirrors && matchesAt(recipe, grid, width, height, left, top, true))
+                        return new ShapedPlacement(left, top, true);
+                    if (matchesAt(recipe, grid, width, height, left, top, false))
+                        return new ShapedPlacement(left, top, false);
+                }
+            }
+            return null;
+        }
+
+        private static boolean matchesAt(ShapedRecipe recipe, IntFunction<ItemStack> grid,
+                int width, int height, int left, int top, boolean mirrored) {
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int dx = x - left, dy = y - top;
+                    var ingredient = Ingredient.EMPTY;
+                    if (dx >= 0 && dy >= 0 && dx < recipe.getWidth() && dy < recipe.getHeight()) {
+                        int column = mirrored ? recipe.getWidth() - 1 - dx : dx;
+                        ingredient = recipe.getIngredients().get(column + dy * recipe.getWidth());
+                    }
+                    if (!ingredient.test(grid.apply(x + y * width))) return false;
+                }
+            }
+            return true;
+        }
+    }
+
 //? if >=1.21.1 {
     /*private final CraftingInput grid;
 

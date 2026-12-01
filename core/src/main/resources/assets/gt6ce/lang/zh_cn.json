@@ -22188,6 +22188,8 @@
   "gt6ce.jei.assembly_matter": "5×5×6：97 块致密铅壁板、26 个锇线圈，中心留空。顶部：16 个通风口，中央通用处理器，4 个控制与 4 个转换处理器，顺序不限。壁板和线圈可输入 QU 并输入输出物品、流体；主方块下方自动输出。",
   "gt6ce.jei.assembly_steam_turbine": "实心 3×3×4：前方输入蒸汽，下方排出蒸馏水，后方中央输出 RU。",
   "gt6ce.jei.assembly_tank": "从底到顶逐层俯视。C 朝向图上方。所有壁板均可输入输出流体，浅色格须留空。主方块也可位于顶面或底面中央。",
+  "gt6ce.crafting.worktable_transfer_unsupported": "服务器不支持此次工作台配方填充",
+  "gt6ce.crafting.blueprint_conflict": "请取出蓝图后再填充此配方",
   "gt6ce.jei.catalyst": "不消耗",
   "gt6ce.jei.ore_host_legacy": "未对齐矿石宿主的旧版兼容配方；所示宿主仅为示例，并非已核实的 GT6 原版配方",
   "gt6ce.jei.category.bedrock_ores": "GT 基岩矿脉",

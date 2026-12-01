@@ -1,6 +1,7 @@
 package gregtech.mixin;
 
 import com.google.gson.JsonElement;
+import gregtech.content.recipe.AutocraftingRecipes;
 import gregtech.content.recipe.ConstructionRecipeMigration;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -20,6 +21,14 @@ public abstract class ConstructionRecipeMixin {
                                          ProfilerFiller profiler, CallbackInfo callback) {
         gregtech.content.recipe.ConfiguredRecipeRules.apply(recipes, resources);
         ConstructionRecipeMigration.migrateAll(recipes.values());
+    }
+
+    @Inject(method = {
+            "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
+            "replaceRecipes"
+    }, at = @At("RETURN"), require = 2)
+    private void gt6ce$invalidateAutocrafting(CallbackInfo callback) {
+        AutocraftingRecipes.invalidate((RecipeManager) (Object) this);
     }
 
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "replaceRecipes", at = @At("HEAD"), argsOnly = true, require = 1)

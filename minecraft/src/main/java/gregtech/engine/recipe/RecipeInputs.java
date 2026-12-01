@@ -12,6 +12,11 @@ import net.minecraftforge.fluids.FluidStack;
 
 /** Plans consumption on copies, including repeated ingredients and split stacks/tanks. */
 public final class RecipeInputs {
+    /** A kept fluid is checked once. An ordinary fluid is checked once per parallel. */
+    private static long fluidDemand(boolean kept, int declared, int parallel) {
+        if (declared < 1 || parallel < 1) return 0;
+        return (long) declared * (kept ? 1 : parallel);
+    }
     private RecipeInputs() {}
     public record Remaining(List<ItemStack> items, List<FluidStack> fluids) {}
     public static Remaining consume(Recipe recipe, List<ItemStack> items, List<FluidStack> fluids, int parallel) {
@@ -92,7 +97,7 @@ public final class RecipeInputs {
                 var required = recipe.fluidInputs[input];
                 if (required == null || required.isEmpty() || recipe.isPresenceFluidInput(input)) continue;
                 boolean catalyst = recipe.isCatalystFluidInput(input);
-                long needed = RecipeKeptInputs.fluidDemand(catalyst, required.getAmount(), parallel);
+                long needed = fluidDemand(catalyst, required.getAmount(), parallel);
                 boolean anyAccepted = false;
                 for (int tank = 0; tank < fluids.size(); tank++) {
                     if (fluidCounts[tank] <= 0 || !sameFluid(fluids.get(tank), required)) continue;
@@ -155,7 +160,7 @@ public final class RecipeInputs {
             for (int input = 0; input < recipe.fluidInputs.length; input++) {
                 var required = recipe.fluidInputs[input];
                 if (required == null || required.isEmpty() || recipe.isPresenceFluidInput(input)) continue;
-                demand[input] = RecipeKeptInputs.fluidDemand(
+                demand[input] = fluidDemand(
                         recipe.isCatalystFluidInput(input), required.getAmount(), parallel);
                 for (int tank = 0; tank < fluids.size(); tank++)
                     accepts[input][tank] = recipe.matchesFluidInput(input, fluids.get(tank));
@@ -228,7 +233,7 @@ public final class RecipeInputs {
                 }
                 if (recipe.isPresenceFluidInput(input)) {
                     if (!present) return false;
-                } else fluidDemand[input] = RecipeKeptInputs.fluidDemand(recipe.isCatalystFluidInput(input), required.getAmount(), parallel);
+                } else fluidDemand[input] = fluidDemand(recipe.isCatalystFluidInput(input), required.getAmount(), parallel);
             }
             int[] fluidIdentities = new int[fluids.size()];
             for (int tank = 0; tank < fluids.size(); tank++) {

@@ -1,5 +1,6 @@
 package gregtech.engine.recipe;
 
+import gregtech.api.addon.recipe.RecipeInputValidation;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -362,7 +363,7 @@ public class Recipe {
 
     /** Presence-only gates use positive native representatives, never zero-sized native stacks. */
     public Recipe withPresenceFluidInputs(int... indices) {
-        for (int index : RecipeKeptInputs.normalizeFluids(indices, fluidInputs.length)) {
+        for (int index : RecipeInputValidation.keptFluids(indices, fluidInputs.length)) {
             if (fluidInputs[index] == null || fluidInputs[index].isEmpty())
                 throw new IllegalArgumentException("Presence fluid input " + index + " needs a positive representative");
             if (isCatalystFluidInput(index))

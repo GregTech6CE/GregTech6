@@ -1,10 +1,8 @@
 package gregtech.content.recipe;
 
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluids;
-import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.stack.StackCompat;
 import gregtech.engine.mod.GregTechIdentity;
-import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -50,19 +48,9 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
         return SERIALIZER;
     }
 
-    @Override
-    protected NonNullList<ItemStack> onGetRemainingItems(CraftingGridView grid) {
-        var remains = super.onGetRemainingItems(grid);
-        for (int slot = 0; slot < grid.size(); slot++) {
-            var original = grid.getItem(slot);
-            if (creosote().test(original)) remains.set(slot, ContainerIngredient.drainOne(original));
-        }
-        return remains;
-    }
-
 //? if >=1.21.1 {
     /*/^* No registry-bound example is constructed during serializer registration. ^/
-    public static final class ContainerIngredient implements ICustomIngredient {
+    public static final class ContainerIngredient implements ICustomIngredient, FiniteFluidCraftingIngredient {
         public static final MapCodec<ContainerIngredient> CODEC = MapCodec.unit(CreosoteAxleRecipe::creosote);
 *///?} else {
     public static void registerIngredient() {
@@ -70,7 +58,7 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
     }
 
     /** A real, drainable 1000 mB creosote vessel; viewers show cells and wooden buckets. */
-    public static final class ContainerIngredient extends AbstractIngredient {
+    public static final class ContainerIngredient extends AbstractIngredient implements FiniteFluidCraftingIngredient {
         private static final IIngredientSerializer<ContainerIngredient> SERIALIZER = new IIngredientSerializer<>() {
             @Override public ContainerIngredient parse(FriendlyByteBuf buffer) { return creosote(); }
             @Override public ContainerIngredient parse(JsonObject json) { return creosote(); }
@@ -92,31 +80,15 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
             return FiniteCraftingVessels.examples(required().getFluid()).stream();
         }
         @Override public boolean test(@org.jetbrains.annotations.Nullable ItemStack input) {
-            if (input == null || input.isEmpty() || input.getItem() instanceof FluidDisplayItemLike
-                    || FluidDisplayBinding.hasPayload(input)) return false;
-            FluidStack need = required();
-            if (need.isEmpty()) return false;
-            ItemStack one = input.copyWithCount(1);
-            var handler = gregtech.engine.stack.StackCompat.fluidHandler(one);
-            if (handler == null) return false;
-            FluidStack before = gregtech.engine.stack.StackCompat.fluidContained(one);
-            if (before.isEmpty() || !gregtech.engine.fluid.FluidCompat.sameFluid(before, need) || before.getAmount() < 1000)
-                return false;
-            FluidStack taken = handler.drain(need, gregtech.engine.fluid.FluidCompat.EXECUTE);
-            if (taken.isEmpty() || !gregtech.engine.fluid.FluidCompat.sameFluid(taken, need) || taken.getAmount() != 1000)
-                return false;
-            FluidStack after = gregtech.engine.stack.StackCompat.fluidContained(handler.getContainer());
-            // Reject creative/infinite handlers even if they claim to drain successfully.
-            return before.getAmount() - after.getAmount() == 1000;
+            return remainder(input) != null;
         }
 
-        static ItemStack drainOne(ItemStack input) {
-            var handler = gregtech.engine.stack.StackCompat.fluidHandlerOrThrow(input.copyWithCount(1));
-            FluidStack need = required();
-            FluidStack drained = handler.drain(need, gregtech.engine.fluid.FluidCompat.EXECUTE);
-            if (drained.isEmpty() || !gregtech.engine.fluid.FluidCompat.sameFluid(drained, need) || drained.getAmount() != 1000)
-                throw new IllegalStateException("Creosote axle did not drain 1000 mB");
-            return handler.getContainer();
+        @Override
+        public @org.jetbrains.annotations.Nullable ItemStack remainder(@org.jetbrains.annotations.Nullable ItemStack input) {
+            if (!FiniteFluidCraftingIngredient.physical(input)) return null;
+            var need = required();
+            return need.isEmpty() ? null : FiniteFluidCraftingIngredient.drainVessel(input, 1000,
+                    fluid -> StackCompat.sameFluid(fluid, need));
         }
 
 //? if >=1.21.1 {

@@ -80,19 +80,20 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
     @Override
     protected boolean onMatches(CraftingGridView grid, Level level) {
         if (!super.onMatches(grid, level)) return false;
-        for (var stack : grid.items()) {
-            if (!stack.isEmpty() && !conversionInput.isEmpty()
-                    && !ItemMaterialForms.matches(conversionInput, conversionMaterial, stack)) return false;
-            if (requireEmptyFluidContainers && (gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(stack)
-                    || !StackCompat.fluidContained(stack).isEmpty())) return false;
-            if (stack.getItem() instanceof GTToolItem && !GTToolHelper.isUsable(stack)) return false;
-            // An electric tool with no charge must not craft, exactly like the shaped serializer.
-            if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric
-                    && !electric.canInteract(stack)) return false;
-            if (!gregtech.content.item.behavior.BehaviorLighter.usableForCrafting(stack)) return false;
-        }
+        for (var stack : grid.items()) if (!allowsGridItem(stack)) return false;
         if (formSelector.variants() == 0) return true;
         return formPlacement.matches(formSelector, grid.formGridSize(), grid.formFirstSlot(), grid.occupiedCount());
+    }
+
+    public boolean allowsGridItem(ItemStack stack) {
+        if (!stack.isEmpty() && !conversionInput.isEmpty()
+                && !ItemMaterialForms.matches(conversionInput, conversionMaterial, stack)) return false;
+        if (requireEmptyFluidContainers && (gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(stack)
+                || !StackCompat.fluidContained(stack).isEmpty())) return false;
+        if (stack.getItem() instanceof GTToolItem && !GTToolHelper.isUsable(stack)) return false;
+        if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric
+                && !electric.canInteract(stack)) return false;
+        return gregtech.content.item.behavior.BehaviorLighter.usableForCrafting(stack);
     }
     @Override
     public boolean canCraftInDimensions(int width, int height) {

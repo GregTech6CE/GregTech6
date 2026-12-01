@@ -29,5 +29,12 @@ public final class MachinePayloads {
                         PacketSyncOreGeneration.TYPE,
                         PacketSyncOreGeneration.STREAM_CODEC,
                         (packet, context) -> context.enqueueWork(packet::apply));
+        event.registrar("1")
+                .optional()
+                .playToServer(
+                        PacketFillAdvancedCrafting.TYPE, PacketFillAdvancedCrafting.STREAM_CODEC, (packet, context) -> {
+                            if (context.player() instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
+                                packet.apply(serverPlayer);
+                        });
     }
 }

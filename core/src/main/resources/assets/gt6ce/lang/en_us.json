@@ -6174,6 +6174,8 @@
   "gt6ce.jei.assembly_matter": "5 x 5 x 6: 97 dense lead walls, 26 osmium coils and one empty center. Top: 16 vents, central versatile processor, 4 control + 4 conversion processors in any order. QU input and item/fluid IO through walls/coils; auto output below controller.",
   "gt6ce.jei.assembly_steam_turbine": "Solid 3×3×4: steam at front, distilled water below, RU at rear centre.",
   "gt6ce.jei.assembly_tank": "Top-down layers, bottom to top. C faces the top edge. All walls allow fluid I/O. Keep the light cells empty. Controller also fits the top or bottom face center.",
+  "gt6ce.crafting.worktable_transfer_unsupported": "This server does not support this worktable transfer",
+  "gt6ce.crafting.blueprint_conflict": "Remove the blueprint to use this recipe layout",
   "gt6ce.jei.catalyst": "Not consumed",
   "gt6ce.jei.ore_host_legacy": "Legacy compatibility for unsupported ore hosts; the displayed host is an example, not a verified GT6 recipe",
   "gt6ce.jei.fluid_presence": "Presence only (0 mB consumed; no amount reserved)",

@@ -2,7 +2,6 @@ package gregtech.content.recipe;
 
 import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -14,10 +13,9 @@ import com.mojang.serialization.MapCodec;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /^* The original container250 torch ingredient consumes one finite quarter-bucket portion. ^/
-public final class QuarterFluidCraftingIngredient implements ICustomIngredient {
+public final class QuarterFluidCraftingIngredient implements ICustomIngredient, FiniteFluidCraftingIngredient {
     public static final MapCodec<QuarterFluidCraftingIngredient> CODEC = Codec.STRING
             .xmap(QuarterFluidCraftingIngredient::new, value -> value.fluidKey).fieldOf("fluid");
 *///?} else {
@@ -28,10 +26,9 @@ import net.minecraftforge.common.crafting.AbstractIngredient;
 import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.crafting.IIngredientSerializer;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /** The original container250 torch ingredient consumes one finite quarter-bucket portion. */
-public final class QuarterFluidCraftingIngredient extends AbstractIngredient {
+public final class QuarterFluidCraftingIngredient extends AbstractIngredient implements FiniteFluidCraftingIngredient {
     private static final IIngredientSerializer<QuarterFluidCraftingIngredient> SERIALIZER = new IIngredientSerializer<>() {
         @Override public QuarterFluidCraftingIngredient parse(FriendlyByteBuf buffer) {
             return new QuarterFluidCraftingIngredient(buffer.readUtf());
@@ -52,29 +49,19 @@ public final class QuarterFluidCraftingIngredient extends AbstractIngredient {
     public QuarterFluidCraftingIngredient(String fluidKey) { this.fluidKey = fluidKey; }
 
     @Override public boolean test(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || FluidDisplayBinding.hasPayload(stack)) return false;
-        if (stack.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) return false;
-        var wanted = GTDrinks.fluidForField(fluidKey);
-        if (wanted == null) return false;
-        if (stack.getItem() instanceof BottleItem bottle) return bottle.fluid() == wanted;
-        var handler = StackCompat.fluidHandler(stack.copyWithCount(1));
-        if (handler == null) return false;
-        var before = StackCompat.fluidContained(handler.getContainer());
-        if (before.isEmpty() || before.getFluid() != wanted || before.getAmount() != 250) return false;
-        var requested = new FluidStack(wanted, 250);
-        var taken = handler.drain(requested, IFluidHandler.FluidAction.EXECUTE);
-        if (!StackCompat.sameFluid(taken, requested) || taken.getAmount() != 250) return false;
-        var after = StackCompat.fluidContained(handler.getContainer());
-        return before.getAmount() - after.getAmount() == 250;
+        return remainder(stack) != null;
     }
 
-    public ItemStack drainOne(ItemStack stack) {
-        if (!test(stack)) throw new IllegalStateException("Invalid finite 250 mB crafting ingredient");
-        if (stack.getItem() instanceof BottleItem) return BottleItem.emptyBottle();
-        var handler = StackCompat.fluidHandlerOrThrow(stack.copyWithCount(1));
-        var drained = handler.drain(new FluidStack(GTDrinks.fluidForField(fluidKey), 250), IFluidHandler.FluidAction.EXECUTE);
-        if (drained.getAmount() != 250) throw new IllegalStateException("Torch recipe did not drain 250 mB");
-        return handler.getContainer();
+    @Override
+    public @org.jetbrains.annotations.Nullable ItemStack remainder(ItemStack stack) {
+        if (!FiniteFluidCraftingIngredient.physical(stack)) return null;
+        var wanted = GTDrinks.fluidForField(fluidKey);
+        if (wanted == null) return null;
+        if (stack.getItem() instanceof BottleItem bottle)
+            return bottle.fluid() == wanted ? BottleItem.emptyBottle() : null;
+        var need = new FluidStack(wanted, 250);
+        return FiniteFluidCraftingIngredient.drainVessel(stack, 250,
+                fluid -> fluid.getAmount() == 250 && StackCompat.sameFluid(fluid, need));
     }
 
     private java.util.stream.Stream<ItemStack> examples() {
