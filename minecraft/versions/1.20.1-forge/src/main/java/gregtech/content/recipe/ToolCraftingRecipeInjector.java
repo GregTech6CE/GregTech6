@@ -31,6 +31,11 @@ public final class ToolCraftingRecipeInjector {
 
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        apply(recipes, access);
+        gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+    }
+
+    static void apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {
         REGISTERED.clear();
 
         int shaped = 0;
@@ -70,7 +75,6 @@ public final class ToolCraftingRecipeInjector {
         recipes.addAll(electric);
         electric.forEach(recipe -> REGISTERED.add(recipe.getId().toString()));
         GregTech.LOGGER.info("Registered {} material-specific GT6 LV electric tool crafting rows", electric.size());
-        gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
         GregTech.LOGGER.info(
                 "Registered GT6 tool crafting rows: {} shaped tools, {} head + handle"
                         + " assemblies, {} tool heads ({} tools without a manual recipe: {})",

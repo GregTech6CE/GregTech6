@@ -64,6 +64,11 @@ public final class TrackRecipeInjector {
 
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        if (apply(recipes, access) > 0)
+            gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+    }
+
+    static int apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {
         REGISTERED.clear();
         SKIPPED.clear();
         int added = 0;
@@ -75,9 +80,8 @@ public final class TrackRecipeInjector {
             };
         }
         added += vanilla(recipes, access);
-        if (added > 0) gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
         GregTech.LOGGER.info("Registered {} GT6 track crafting rows", added);
-        return;
+        return added;
     }
 
     /** GT6's {@code DEL_OTHER_SHAPED_RECIPES} applies to shaped crafting rows only. */

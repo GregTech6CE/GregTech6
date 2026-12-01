@@ -19,9 +19,14 @@ public final class HandToolCraftingRecipeInjector {
     }
 
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
+        List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        apply(recipes, access);
+        if (!REGISTERED.isEmpty()) gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+    }
+
+    static void apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {
         Map<ResourceLocation, byte[]> rows = new LinkedHashMap<>();
         OriginalHandCraftingRows.add(rows);
-        List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
         REGISTERED.clear();
         for (var entry : rows.entrySet()) {
             var path = entry.getKey().getPath();
@@ -37,7 +42,6 @@ public final class HandToolCraftingRecipeInjector {
             recipes.add(serializer.fromJson(id, json));
             REGISTERED.add(id.toString());
         }
-        if (!REGISTERED.isEmpty()) gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
         com.mojang.logging.LogUtils.getLogger().info("[gregtech] Shared original hand recipes: {}", REGISTERED.size());
     }
 }

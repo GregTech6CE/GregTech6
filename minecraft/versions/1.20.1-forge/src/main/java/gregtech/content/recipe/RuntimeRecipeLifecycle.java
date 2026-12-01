@@ -16,15 +16,17 @@ import net.minecraftforge.fml.common.Mod;
 public final class RuntimeRecipeLifecycle {
     static {
         RecipePublication.register((manager, access) -> {
-            BottleFillingRecipeInjector.apply(manager, access);
-            ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.runtime(manager));
-            FormConversionRuntimeInjector.apply(manager, access);
-            HandToolCraftingRecipeInjector.apply(manager, access);
-            StoneCraftingRecipeInjector.add(GeneratedCraftingSink.runtime(manager));
-            ToolCraftingRecipeInjector.apply(manager, access);
-            TrackRecipeInjector.apply(manager, access);
-            WoodCraftingRuntimeInjector.apply(manager, access);
-            BedrockFlowerCraftingRecipeInjector.add(GeneratedCraftingSink.runtime(manager));
+            List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+            BottleFillingRecipeInjector.apply(recipes, access);
+            ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
+            FormConversionRuntimeInjector.apply(recipes, access);
+            HandToolCraftingRecipeInjector.apply(recipes, access);
+            StoneCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
+            ToolCraftingRecipeInjector.apply(recipes, access);
+            TrackRecipeInjector.apply(recipes, access);
+            WoodCraftingRuntimeInjector.apply(recipes, access);
+            BedrockFlowerCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
+            replaceGenerated(manager, recipes);
         });
     }
 
@@ -42,7 +44,7 @@ public final class RuntimeRecipeLifecycle {
 
     /** Input rows precede generated rows. Existing data-pack IDs win instead of throwing duplicates. */
     public static void replaceGenerated(RecipeManager manager, Collection<Recipe<?>> recipes) {
-        Map<ResourceLocation, Recipe<?>> unique = new LinkedHashMap<>();
+        Map<ResourceLocation, Recipe<?>> unique = new LinkedHashMap<>(recipes.size());
         for (var recipe : recipes) unique.putIfAbsent(recipe.getId(), recipe);
         manager.replaceRecipes(unique.values());
     }

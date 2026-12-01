@@ -14,9 +14,14 @@ final class FormConversionRuntimeInjector {
     private FormConversionRuntimeInjector() {}
 
     static void apply(RecipeManager manager, RegistryAccess access) {
+        List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        apply(recipes, access);
+        RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+    }
+
+    static void apply(List<Recipe<?>> recipes, RegistryAccess access) {
         synchronized (FormConversionCraftingRecipeInjector.class) {
             var previousGenerated = FormConversionCraftingRecipeInjector.snapshotRegistered();
-            List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
             int before = recipes.size();
             recipes.removeIf(recipe -> recipe instanceof CraftingRecipe crafting
                     && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(recipe.getId())
@@ -25,8 +30,7 @@ final class FormConversionRuntimeInjector {
             // Regenerate only the rows this injector owns; other GT rows must survive the pass above.
             recipes.removeIf(recipe -> previousGenerated.contains(recipe.getId().toString()));
             Mc.logger().info("Replaced {} plain source-equivalent crafting rows", removedPlain);
-            FormConversionCraftingRecipeInjector.add(
-                    GeneratedCraftingSink.runtime(manager, recipes), ItemMaterialForms.aliases());
+            FormConversionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes), ItemMaterialForms.aliases());
         }
     }
 }

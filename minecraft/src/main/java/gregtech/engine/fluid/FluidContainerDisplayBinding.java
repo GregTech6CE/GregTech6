@@ -17,8 +17,9 @@ import net.minecraftforge.fluids.FluidStack;
 public final class FluidContainerDisplayBinding {
     private FluidContainerDisplayBinding() {}
     private static final java.util.Map<net.minecraft.world.level.material.Fluid, List<ItemStack>> CACHE = new java.util.IdentityHashMap<>();
+    private static final java.util.Map<WoodenBucketItem, List<ItemStack>> BUCKET_VARIANTS = new java.util.IdentityHashMap<>();
     private static List<BucketItem> buckets;
-    public static void invalidate() { CACHE.clear(); buckets = null; }
+    public static void invalidate() { CACHE.clear(); BUCKET_VARIANTS.clear(); buckets = null; }
     public static List<ItemStack> containers(FluidStack fluid) {
         if (fluid.isEmpty()) return List.of();
         return CACHE.computeIfAbsent(fluid.getFluid(), FluidContainerDisplayBinding::find);
@@ -41,10 +42,16 @@ public final class FluidContainerDisplayBinding {
         return List.copyOf(result);
     }
 
+    public static boolean mayHaveBucketVariants(ItemStack stack) {
+        return stack.getItem() instanceof WoodenBucketItem bucket && bucket.content().empty();
+    }
+
     public static List<ItemStack> bucketVariants(ItemStack empty) {
         if (!(empty.getItem() instanceof WoodenBucketItem bucket) || !bucket.content().empty()) return List.of();
-        return WoodenBucketCatalog.CONTENTS.stream().map(content -> new ItemStack(BuiltInRegistries.ITEM.get(
-                ResourceLocation.fromNamespaceAndPath("gt6ce", WoodenBucketCatalog.itemId(bucket.band(), content)))))
-                .filter(stack -> !stack.isEmpty()).toList();
+        return BUCKET_VARIANTS.computeIfAbsent(bucket, key -> WoodenBucketCatalog.CONTENTS.stream()
+                .map(content -> new ItemStack(BuiltInRegistries.ITEM.get(
+                        ResourceLocation.fromNamespaceAndPath("gt6ce", WoodenBucketCatalog.itemId(key.band(), content)))))
+                .filter(stack -> !stack.isEmpty())
+                .toList());
     }
 }

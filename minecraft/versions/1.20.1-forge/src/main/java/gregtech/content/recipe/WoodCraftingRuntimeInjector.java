@@ -28,11 +28,14 @@ final class WoodCraftingRuntimeInjector {
 
     static void apply(RecipeManager manager, RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        if (apply(recipes, access) > 0) RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+    }
+
+    static int apply(List<Recipe<?>> recipes, RegistryAccess access) {
         WoodCraftingRecipeInjector.clearDiagnostics();
         for (var row : GTWoodRecipes.buildingRows()) addRow(recipes, row, CraftingBookCategory.BUILDING);
         for (var row : TreatedWoodCraftingRows.ROWS) addRow(recipes, row, CraftingBookCategory.MISC);
         int added = WoodCraftingRecipeInjector.totalRegisteredCount();
-        if (added > 0) RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
         var skipped = WoodCraftingRecipeInjector.skipped();
         Mc.logger()
                 .info(
@@ -41,6 +44,7 @@ final class WoodCraftingRuntimeInjector {
                         WoodCraftingRecipeInjector.speciesIds().size(),
                         skipped.size());
         for (String reason : skipped) Mc.logger().debug("[gregtech] wood row skipped: {}", reason);
+        return added;
     }
 
     private static void addRow(List<Recipe<?>> recipes, WoodCraftingRow row, CraftingBookCategory category) {

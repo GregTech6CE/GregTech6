@@ -59,18 +59,23 @@ public final class BottleFillingRecipeInjector {
 
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        if (apply(recipes, access) > 0)
+            gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+    }
+
+    static int apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {
         REGISTERED.clear();
         SKIPPED.clear();
         int added = 0;
         for (gregtech.content.food.BottleFillingRows.Family family : FAMILIES) added += fill(recipes, family);
         added += fillLubricant(recipes);
-        if (added > 0) gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
         GregTech.LOGGER.info(
                 "Registered {} GT6 bottle filling rows for {} families ({} skipped)",
                 added,
                 FAMILIES.size(),
                 SKIPPED.size());
         for (String reason : SKIPPED) GregTech.LOGGER.debug("[gregtech] bottle filling row skipped: {}", reason);
+        return added;
     }
 
     /** The four GT6 counts (4/3/2/1 bottles) of one family, in GT6's order. */

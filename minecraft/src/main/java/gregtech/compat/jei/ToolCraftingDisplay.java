@@ -18,6 +18,8 @@ final class ToolCraftingDisplay {
         /*registration.getCraftingCategory().addExtension(ToolShapedRecipe.class, new ICraftingCategoryExtension<ToolShapedRecipe>() {
             @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<ToolShapedRecipe> holder,
                     IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) { layout(holder.value(), builder, grid); }
+            @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<ToolShapedRecipe> holder) { return holder.value().getWidth(); }
+            @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<ToolShapedRecipe> holder) { return holder.value().getHeight(); }
         });
         registration.getCraftingCategory().addExtension(ToolShapelessRecipe.class, new ICraftingCategoryExtension<ToolShapelessRecipe>() {
             @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<ToolShapelessRecipe> holder,
@@ -26,34 +28,68 @@ final class ToolCraftingDisplay {
             @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<ToolShapelessRecipe> holder) { return dimension(holder.value()); }
         });
 *///?} else {
-        registration.getCraftingCategory().addCategoryExtension(ToolShapedRecipe.class, recipe -> new ICraftingCategoryExtension() {
-            @Override public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) { layout(recipe, builder, grid); }
-            @Override public net.minecraft.resources.ResourceLocation getRegistryName() { return recipe.getId(); }
-        });
-        registration.getCraftingCategory().addCategoryExtension(ToolShapelessRecipe.class, recipe -> new ICraftingCategoryExtension() {
-            @Override public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) { layout(recipe, builder, grid); }
-            @Override public net.minecraft.resources.ResourceLocation getRegistryName() { return recipe.getId(); }
-            @Override public int getWidth() { return dimension(recipe); }
-            @Override public int getHeight() { return dimension(recipe); }
-        });
+        record ShapedExtension(ToolShapedRecipe recipe) implements ICraftingCategoryExtension {
+            @Override
+            public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                layout(recipe, builder, grid);
+            }
+
+            @Override
+            public net.minecraft.resources.ResourceLocation getRegistryName() {
+                return recipe.getId();
+            }
+
+            @Override
+            public int getWidth() {
+                return recipe.getWidth();
+            }
+
+            @Override
+            public int getHeight() {
+                return recipe.getHeight();
+            }
+        }
+        record ShapelessExtension(ToolShapelessRecipe recipe) implements ICraftingCategoryExtension {
+            @Override
+            public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                layout(recipe, builder, grid);
+            }
+
+            @Override
+            public net.minecraft.resources.ResourceLocation getRegistryName() {
+                return recipe.getId();
+            }
+
+            @Override
+            public int getWidth() {
+                return dimension(recipe);
+            }
+
+            @Override
+            public int getHeight() {
+                return dimension(recipe);
+            }
+        }
+        registration.getCraftingCategory().addCategoryExtension(ToolShapedRecipe.class, ShapedExtension::new);
+        registration.getCraftingCategory().addCategoryExtension(ToolShapelessRecipe.class, ShapelessExtension::new);
 //?}
     }
-    private static int dimension(ToolShapelessRecipe recipe) { return FormConversionDisplay.layout(recipe).isPresent() ? 3 : 0; }
+
+    private static int dimension(ToolShapelessRecipe recipe) { return FormConversionDisplay.hasLayout(recipe) ? 3 : 0; }
     private static void layout(ToolShapelessRecipe recipe, IRecipeLayoutBuilder builder, ICraftingGridHelper grid) {
         var positioned = FormConversionDisplay.layout(recipe);
-        var inputs = positioned.orElseGet(() -> List.copyOf(recipe.getIngredients()));
+        var inputs = positioned.orElseGet(recipe::getIngredients);
         int size = positioned.isPresent() ? 3 : 0;
-        grid.createAndSetInputs(builder, inputs.stream().map(i -> List.of(i.getItems())).toList(), size, size);
+        grid.createAndSetIngredients(builder, inputs, size, size);
         grid.createAndSetOutputs(builder, List.of(recipe.getResultItem(Minecraft.getInstance().level.registryAccess())));
     }
     private static void layout(ToolShapedRecipe recipe, IRecipeLayoutBuilder builder, ICraftingGridHelper grid) {
-        int width = 1, height = 1;
-        while (width < 3 && !recipe.canCraftInDimensions(width, 3)) width++;
-        while (height < 3 && !recipe.canCraftInDimensions(3, height)) height++;
-        grid.createAndSetInputs(builder, recipe.getIngredients().stream().map(i -> List.of(i.getItems())).toList(), width, height);
+        grid.createAndSetIngredients(builder, recipe.getIngredients(), recipe.getWidth(), recipe.getHeight());
         var output = recipe.getResultItem(Minecraft.getInstance().level.registryAccess());
         grid.createAndSetOutputs(builder, List.of(output));
-        var variants = FluidContainerDisplayBinding.bucketVariants(output);
-        if (!variants.isEmpty()) builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(variants);
+        if (FluidContainerDisplayBinding.mayHaveBucketVariants(output)) {
+            var variants = FluidContainerDisplayBinding.bucketVariants(output);
+            if (!variants.isEmpty()) builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(variants);
+        }
     }
 }
