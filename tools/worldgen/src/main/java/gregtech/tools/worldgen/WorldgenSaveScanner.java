@@ -241,6 +241,8 @@ public final class WorldgenSaveScanner {
                 if (data.length != packedLength(bits)) continue;
                 // Both 11 and 12 bits pack five entries per long. Check the actual indices and padding.
                 if (bits >= 11 && !fits(data, size, bits)) continue;
+                // Vanilla writes the width dictated by its serialized palette, even when a wider reading also fits.
+                if (bits == minimum) return bits;
                 if (width == 0) width = bits;
                 else {
                     for (int i = 0; i < 4096; i++) {
