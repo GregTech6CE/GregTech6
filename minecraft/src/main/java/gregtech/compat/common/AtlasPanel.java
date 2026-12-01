@@ -1,13 +1,9 @@
 package gregtech.compat.common;
 
-import com.google.common.collect.ImmutableMultiset;
 import gregtech.api.material.GTValues;
 import gregtech.client.PreviewViewport;
 import gregtech.client.gui.GuiTemplates;
 import gregtech.compat.common.MaterialAtlas.*;
-import gregtech.content.data.MachineRecipeMaps;
-import gregtech.engine.recipe.Recipe;
-import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -35,120 +31,11 @@ public final class AtlasPanel {
 
     private record Line(int x, int y, int right, int bottom) {}
 
-    private record Output(ItemStack stack, String detail) {
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof Output output
-                    && ItemStack.matches(stack, output.stack)
-                    && detail.equals(output.detail);
-        }
+    private static final int OUTPUT_PITCH = 22, OUTPUT_ROW = 26;
 
-        @Override
-        public int hashCode() {
-            return Objects.hash(stack.getItem(), stack.getCount(), detail);
-        }
-    }
-
-    private record Choice(List<MachineRow> machines, List<Output> outputs) {
-        MachineRow row() {
-            return machines.get(0);
-        }
-    }
-
-    private static final int OUTPUT_COLS = 3, OUTPUT_PITCH = 22, OUTPUT_ROW = 26;
-    private static final int ARROW_WIDTH = 14, ARROW_HEIGHT = 12, ARROW_GAP = 3;
-
-    private static final class Cell {
-        final int x, y, width;
-        final ItemStack stack;
-        final Assembly assembly;
-        final Route route;
-        final int outputRows;
-        final List<Choice> choices;
-        int variant;
-
-        Cell(int x, int y, int width, ItemStack stack, Assembly assembly) {
-            this(x, y, width, stack, assembly, null, List.of());
-        }
-
-        Cell(int x, int y, int width, ItemStack stack, Assembly assembly, Route route, List<Choice> choices) {
-            this.x = x;
-            this.y = y;
-            this.width = width;
-            this.stack = stack;
-            this.assembly = assembly;
-            this.route = route;
-            this.choices = choices;
-            int max = choices.stream()
-                    .mapToInt(choice -> choice.outputs().size())
-                    .max()
-                    .orElse(0);
-            outputRows = (max + OUTPUT_COLS - 1) / OUTPUT_COLS;
-        }
-
-        static List<Choice> choicesOf(Route route) {
-            var variants = new LinkedHashMap<ImmutableMultiset<Output>, Choice>();
-            for (var row : route.variants()) {
-                var outputs = outputsOf(row);
-                var choice = variants.computeIfAbsent(
-                        ImmutableMultiset.copyOf(outputs), key -> new Choice(new ArrayList<>(), outputs));
-                if (choice.machines().stream().noneMatch(machine -> machine.map() == row.map()))
-                    choice.machines().add(row);
-            }
-            return List.copyOf(variants.values());
-        }
-
-        private static List<Output> outputsOf(MachineRow row) {
-            Recipe recipe = row.recipe();
-            var list = new ArrayList<Output>();
-            for (int i = 0; i < recipe.itemOutputs.length; i++) {
-                var output = recipe.itemOutputs[i];
-                if (output == null || output.isEmpty() || row.isHostDust(i)) continue;
-                int chance = recipe.getOutputChance(i);
-                String detail = chance == 10000
-                        ? ""
-                        : java.math.BigDecimal.valueOf(chance, 2)
-                                        .stripTrailingZeros()
-                                        .toPlainString() + "%";
-                list.add(new Output(output, detail));
-            }
-            for (var fluid : recipe.fluidOutputs)
-                if (fluid != null && !fluid.isEmpty())
-                    list.add(new Output(
-                            MaterialAtlas.fluid(fluid), gregtech.engine.fluid.FluidUnits.exact(fluid.getAmount())));
-            return list;
-        }
-
-        Choice choice() {
-            return choices.get(variant);
-        }
-
-        int arrowX(int direction) {
-            return x + (width - 2 * ARROW_WIDTH - ARROW_GAP) / 2 + (direction > 0 ? ARROW_WIDTH + ARROW_GAP : 0);
-        }
-
-        int arrowAt(double mouseX, double docY) {
-            if (choices.size() < 2 || docY < arrowY() || docY >= arrowY() + ARROW_HEIGHT) return 0;
-            if (mouseX >= arrowX(-1) && mouseX < arrowX(-1) + ARROW_WIDTH) return -1;
-            if (mouseX >= arrowX(1) && mouseX < arrowX(1) + ARROW_WIDTH) return 1;
-            return 0;
-        }
-
-        int arrowY() {
-            return y + 16;
-        }
-
-        int outputY() {
-            return arrowY() + (choices.size() > 1 ? ARROW_HEIGHT : 0);
-        }
-
-        Preview recipe(Entry entry) {
-            if (assembly != null) return assembly;
-            return route == null ? entry.preview(stack) : choice().row();
-        }
-
-        int height() {
-            return route == null ? width : outputY() - y + outputRows * OUTPUT_ROW;
+    private record Cell(int x, int y, int size, ItemStack stack, Preview preview, boolean machine, String detail) {
+        Cell(int x, int y, int size, ItemStack stack, Preview preview) {
+            this(x, y, size, stack, preview, false, "");
         }
     }
 
@@ -242,7 +129,10 @@ public final class AtlasPanel {
         }
         for (var stage : MaterialAtlas.STAGES) {
             if (!MaterialAtlas.stage(stage).equals(stage)) continue;
-            var branches = processRoutes(entry, stage);
+            var branches = entry.routes.entrySet().stream()
+                    .filter(r -> r.getKey().stage().equals(stage))
+                    .map(Map.Entry::getValue)
+                    .toList();
             if (branches.isEmpty()) continue;
             var forms = entry.forms.stream()
                     .filter(f ->
@@ -278,21 +168,8 @@ public final class AtlasPanel {
                     int tip = x + 30;
                     lines.add(new Line(tip, mid, tip + 1, mid + 5));
                     lines.add(new Line(tip - 1, mid + 3, tip + 2, mid + 4));
-                    var route = branches.get(i + j);
-                    var choices = Cell.choicesOf(route);
-                    // Keep each device visible, including devices with different yields for the same process.
-                    var rows = route.variants().stream().anyMatch(row -> row.map() != route.map())
-                            ? choices.stream().map(List::of).toList()
-                            : List.of(choices);
-                    int y = height + 7;
-                    for (var variants : rows) {
-                        var cell = new Cell(x, y, 71, route.feed(), null, route, variants);
-                        cells.add(cell);
-                        if (y > height + 7) lines.add(new Line(x - 2, y + 7, x + 1, y + 8));
-                        y += cell.height() + 2;
-                    }
-                    if (rows.size() > 1) lines.add(new Line(x - 2, mid, x - 1, cells.get(cells.size() - 1).y + 8));
-                    rowHeight = Math.max(rowHeight, y - height - 9);
+                    int width = i + 1 < branches.size() ? 70 : RIGHT - x - 1;
+                    rowHeight = Math.max(rowHeight, processCard(x, height + 7, width, branches.get(i + j), forms));
                 }
                 trunk = mid;
                 height += 10 + rowHeight;
@@ -301,21 +178,91 @@ public final class AtlasPanel {
         }
     }
 
-    private static List<Route> processRoutes(Entry entry, String stage) {
-        record Process(RecipeMap family, net.minecraft.world.item.Item output) {}
-        var routes = new LinkedHashMap<Process, Route>();
-        entry.routes.forEach((key, route) -> {
-            if (!key.stage().equals(stage)) return;
-            var family = key.map();
-            if (family == MachineRecipeMaps.Hammer || family == MachineRecipeMaps.Anvil)
-                family = MachineRecipeMaps.Crusher;
-            if (family == MachineRecipeMaps.Mortar) family = MachineRecipeMaps.Shredder;
-            var group = routes.computeIfAbsent(
-                    new Process(family, key.primaryOutput()),
-                    ignored -> new Route(route.feed(), route.map(), new ArrayList<>()));
-            group.variants().addAll(route.variants());
-        });
-        return List.copyOf(routes.values());
+    private int processCard(int x, int y, int width, OreRoute route, List<Form> forms) {
+        int left = x + 1, top = y;
+        int columns = width / OUTPUT_PITCH;
+        int index = 0;
+        for (var machine : route.machines.values()) {
+            cells.add(
+                    new Cell(left + index % 4 * 16, y + index / 4 * 16, 14, machine.workstation(), machine, true, ""));
+            if (route.machines.size() == 1) captions.add(new Caption(machine.title(), left + 16, y + 3, width - 16));
+            index++;
+        }
+        y += (index + 3) / 4 * 16;
+
+        record Band(boolean byproduct, List<String> sources) {}
+        var bands = new LinkedHashMap<Band, List<OreRoute.Output>>();
+        for (var output : route.outputs()) {
+            var band = new Band(output.byproduct, sourceLabels(route, output, forms));
+            bands.computeIfAbsent(band, ignored -> new ArrayList<>()).add(output);
+        }
+        for (var band : bands.entrySet()) {
+            var labels = band.getKey();
+            if (labels.byproduct() || !labels.sources().isEmpty()) {
+                var caption = MaterialAtlas.label(labels.byproduct() ? "byproduct" : "input_source");
+                var font = Minecraft.getInstance().font;
+                captions.add(new Caption(caption, left, y, width));
+                y += font.lineHeight;
+                for (var source : labels.sources()) {
+                    for (var line : font.getSplitter()
+                            .splitLines(Component.literal(source), width, net.minecraft.network.chat.Style.EMPTY)) {
+                        captions.add(new Caption(Component.literal(line.getString()), left, y, width));
+                        y += font.lineHeight;
+                    }
+                }
+            }
+            index = 0;
+            for (var output : band.getValue()) {
+                cells.add(new Cell(
+                        x + 4 + index % columns * OUTPUT_PITCH,
+                        y + index / columns * OUTPUT_ROW,
+                        18,
+                        output.icon(),
+                        output.recipe,
+                        false,
+                        output.detail()));
+                index++;
+            }
+            y += (index + columns - 1) / columns * OUTPUT_ROW;
+        }
+        return y - top;
+    }
+
+    private static List<String> sourceLabels(OreRoute route, OreRoute.Output output, List<Form> forms) {
+        record Profile(List<String> names, boolean all) {}
+        var groups = new LinkedHashMap<Profile, List<String>>();
+        for (var machine : route.machines.values()) {
+            var sources = new ArrayList<String>();
+            boolean partial = false;
+            for (var form : forms) {
+                var input = new OreRoute.Input(form.prefix(), machine.map());
+                var count = output.sources.get(input);
+                if (count == null) continue;
+                Component name = MaterialAtlas.stage(form.prefix()).equals("ore")
+                        ? MaterialAtlas.label("source." + form.prefix())
+                        : form.stack().getHoverName();
+                if (!count.equals(route.inputs.get(input))) {
+                    partial = true;
+                    name = MaterialAtlas.label("source.some", name);
+                }
+                sources.add(name.getString());
+            }
+            if (sources.isEmpty()) continue;
+            boolean all = sources.size() == forms.size() && !partial;
+            var profile = new Profile(sources, all);
+            groups.computeIfAbsent(profile, ignored -> new ArrayList<>())
+                    .add(machine.title().getString());
+        }
+        var labels = new ArrayList<String>();
+        for (var group : groups.entrySet()) {
+            boolean specificMachine = group.getValue().size() < route.machines.size();
+            var names = String.join(" / ", group.getKey().names());
+            if (specificMachine) {
+                var machines = String.join(" / ", group.getValue());
+                labels.add(machines + " · " + names);
+            } else if (!group.getKey().all()) labels.add(names);
+        }
+        return labels;
     }
 
     private int limit() {
@@ -359,27 +306,14 @@ public final class AtlasPanel {
         if (x >= header.x && x < header.x + 18 && y >= header.y && y < header.y + 18) return header;
         if (x < 0 || x >= RIGHT || y < TOP || y >= bottom) return null;
         double localY = y - TOP + scroll;
-        for (var c : cells) if (x >= c.x && x < c.x + c.width && localY >= c.y && localY < c.y + c.height()) return c;
+        for (var c : cells) if (x >= c.x && x < c.x + c.size && localY >= c.y && localY < c.y + c.size) return c;
         return null;
-    }
-
-    private int outputAt(Cell cell, double x, double y) {
-        double dx = x - cell.x - 4, dy = y - TOP + scroll - cell.outputY();
-        if (dx < 0 || dy < 0 || dx >= OUTPUT_COLS * OUTPUT_PITCH || dx % OUTPUT_PITCH >= 18 || dy % OUTPUT_ROW >= 18)
-            return -1;
-        int index = (int) dy / OUTPUT_ROW * OUTPUT_COLS + (int) dx / OUTPUT_PITCH;
-        return index < cell.choice().outputs().size() ? index : -1;
     }
 
     public MachineRow workstationAt(double x, double y) {
         if (page.kind() != Kind.ORE) return null;
-        var c = hit(x, y);
-        if (c == null || c.route == null || y - TOP + scroll >= c.y + 14) return null;
-        double dx = x - c.x - 1;
-        int index = (int) dx / 16;
-        return dx >= 0 && dx % 16 < 14 && index < c.choice().machines().size()
-                ? c.choice().machines().get(index)
-                : null;
+        var cell = hit(x, y);
+        return cell != null && cell.machine ? (MachineRow) cell.preview : null;
     }
 
     public boolean clickControl(double x, double y) {
@@ -392,12 +326,7 @@ public final class AtlasPanel {
             openMaterial.run();
             return true;
         }
-        var c = hit(x, y);
-        if (c == null || c.choices.size() < 2) return false;
-        int direction = c.arrowAt(x, y - TOP + scroll);
-        if (direction == 0) return false;
-        c.variant = Math.floorMod(c.variant + direction, c.choices.size());
-        return true;
+        return false;
     }
 
     public void draw(GuiGraphics g, double mouseX, double mouseY) {
@@ -429,65 +358,15 @@ public final class AtlasPanel {
         g.enableScissor(region.left(), region.top(), region.right(), region.bottom());
         g.pose().popPose();
         var selected = hit(mouseX, mouseY);
-        var hoveredStation = workstationAt(mouseX, mouseY);
         try {
             g.pose().pushPose();
             g.pose().translate(0, TOP - scroll, 0);
             for (var line : lines)
                 if (visible(line.y, line.bottom - line.y)) g.fill(line.x, line.y, line.right, line.bottom, RULE);
             for (var t : captions) if (visible(t.y, 10)) text(g, t.text, t.x, t.y, t.width);
-            for (var c : cells)
-                if (visible(c.y, c.height())) {
-                    if (c.route != null) {
-                        var choice = c.choice();
-                        var recipe = choice.row();
-                        for (int i = 0; i < choice.machines().size(); i++) {
-                            var machine = choice.machines().get(i);
-                            int stationX = c.x + 1 + i * 16;
-                            g.pose().pushPose();
-                            g.pose().translate(stationX, c.y, 0);
-                            g.pose().scale(14f / 16, 14f / 16, 1);
-                            g.renderItem(machine.workstation(), 0, 0);
-                            g.pose().popPose();
-                            if (selected == c && hoveredStation == machine)
-                                g.fill(stationX, c.y, stationX + 14, c.y + 14, 0x66ffffff);
-                        }
-                        if (choice.machines().size() == 1) text(g, recipe.title(), c.x + 17, c.y + 3, c.width - 17);
-                        for (int i = 0; i < choice.outputs().size(); i++) {
-                            var output = choice.outputs().get(i);
-                            int sx = c.x + 4 + i % OUTPUT_COLS * OUTPUT_PITCH;
-                            int sy = c.outputY() + i / OUTPUT_COLS * OUTPUT_ROW;
-                            slot(g, output.stack(), sx, sy);
-                            if (!output.detail().isEmpty()) {
-                                var font = Minecraft.getInstance().font;
-                                float scale = Math.min(.75f, (OUTPUT_PITCH - 1f) / font.width(output.detail()));
-                                g.pose().pushPose();
-                                g.pose().translate(sx, sy + 18, 0);
-                                g.pose().scale(scale, scale, 1);
-                                g.drawString(font, output.detail(), 0, 0, INK, false);
-                                g.pose().popPose();
-                            }
-                            if (selected == c && outputAt(c, mouseX, mouseY) == i)
-                                g.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0x66ffffff);
-                        }
-                        if (c.choices.size() > 1) {
-                            int hovered = selected == c ? c.arrowAt(mouseX, mouseY - TOP + scroll) : 0;
-                            drawArrow(g, c, -1, hovered == -1);
-                            drawArrow(g, c, 1, hovered == 1);
-                        }
-                    } else {
-                        if (c.width == 18) slot(g, c.stack, c.x, c.y);
-                        else {
-                            g.pose().pushPose();
-                            g.pose().translate(c.x, c.y, 0);
-                            g.pose().scale(c.width / 18f, c.width / 18f, 1);
-                            slot(g, c.stack, 0, 0);
-                            g.pose().popPose();
-                        }
-                        if (c == selected)
-                            g.fill(c.x + 1, c.y + 1, c.x + c.width - 1, c.y + c.height() - 1, 0x66ffffff);
-                    }
-                }
+            for (var cell : cells) {
+                if (visible(cell.y, cell.size + (cell.detail.isEmpty() ? 0 : 8))) drawCell(g, cell, cell == selected);
+            }
             g.pose().popPose();
             g.flush();
         } finally {
@@ -504,14 +383,28 @@ public final class AtlasPanel {
         return y + h > scroll && y < scroll + bottom - TOP;
     }
 
-    private static void drawArrow(GuiGraphics g, Cell cell, int direction, boolean hovered) {
-        int x = cell.arrowX(direction), y = cell.arrowY();
-        var font = Minecraft.getInstance().font;
-        String glyph = direction < 0 ? "<" : ">";
-        if (hovered) g.fill(x, y, x + ARROW_WIDTH, y + ARROW_HEIGHT, RULE);
-        int glyphX = x + (ARROW_WIDTH - font.width(glyph)) / 2;
-        int glyphY = y + (ARROW_HEIGHT - font.lineHeight) / 2 + 1;
-        g.drawString(font, glyph, glyphX, glyphY, hovered ? 0xffffffff : INK, false);
+    private static void drawCell(GuiGraphics g, Cell cell, boolean selected) {
+        if (cell.machine || cell.size != 18) {
+            g.pose().pushPose();
+            g.pose().translate(cell.x, cell.y, 0);
+            float scale = cell.size / (cell.machine ? 16f : 18f);
+            g.pose().scale(scale, scale, 1);
+            if (cell.machine) g.renderItem(cell.stack, 0, 0);
+            else slot(g, cell.stack, 0, 0);
+            g.pose().popPose();
+        } else {
+            slot(g, cell.stack, cell.x, cell.y);
+        }
+        if (selected) g.fill(cell.x + 1, cell.y + 1, cell.x + cell.size - 1, cell.y + cell.size - 1, 0x66ffffff);
+        if (!cell.detail.isEmpty()) {
+            var font = Minecraft.getInstance().font;
+            float scale = Math.min(.75f, (OUTPUT_PITCH - 1f) / font.width(cell.detail));
+            g.pose().pushPose();
+            g.pose().translate(cell.x, cell.y + cell.size, 0);
+            g.pose().scale(scale, scale, 1);
+            g.drawString(font, cell.detail, 0, 0, INK, false);
+            g.pose().popPose();
+        }
     }
 
     private static void text(GuiGraphics g, Component t, int x, int y, int width) {
@@ -531,22 +424,17 @@ public final class AtlasPanel {
     }
 
     public ItemStack hovered(double x, double y) {
-        var station = workstationAt(x, y);
-        if (station != null) return station.workstation();
         var cell = hit(x, y);
-        if (cell == null) return ItemStack.EMPTY;
-        if (cell.route == null) return cell.stack;
-        int index = outputAt(cell, x, y);
-        return index < 0 ? ItemStack.EMPTY : cell.choice().outputs().get(index).stack();
+        return cell == null ? ItemStack.EMPTY : cell.stack;
     }
 
     public AtlasRecipeCard card(double x, double y) {
         var cell = hit(x, y);
-        if (cell == null || (cell.route != null && outputAt(cell, x, y) < 0)) return null;
-        var preview = cell.recipe(page.entry());
+        if (cell == null || cell.machine) return null;
+        var preview = cell.preview != null ? cell.preview : page.entry().preview(cell.stack);
         if (preview == null) return null;
-        if (cardCell != cell || card.preview() != preview) {
-            card = new AtlasRecipeCard(preview, cell.route != null);
+        if (card == null || card.preview() != preview || cardCell != cell) {
+            card = new AtlasRecipeCard(preview, page.kind() == Kind.ORE && cell.preview instanceof MachineRow);
             cardCell = cell;
         }
         return card;

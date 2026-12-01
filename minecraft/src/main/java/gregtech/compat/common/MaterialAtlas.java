@@ -129,7 +129,6 @@ public final class MaterialAtlas {
             return new FluidKey(stack.getFluid(), FluidCompat.metadataKey(stack));
         }
     }
-    public record Route(ItemStack feed, RecipeMap map, List<MachineRow> variants) {}
     public record Page(Kind kind, Entry entry) {
         public List<ItemStack> byproducts() {
             return kind == Kind.ORE ? List.copyOf(entry.byproducts) : List.of();
@@ -162,7 +161,7 @@ public final class MaterialAtlas {
         public final List<Assembly> tools = new ArrayList<>();
         public final List<ItemStack> products = new ArrayList<>();
         public final List<ItemStack> byproducts = new ArrayList<>();
-        public final Map<RouteKey, Route> routes = new LinkedHashMap<>();
+        final Map<OreRoute.Key, OreRoute> routes = new LinkedHashMap<>();
         private final Map<Item, Preview> previews;
         private final Map<FluidKey, MachineRow> fluidPreviews;
         private final Map<GTMaterial, Entry> catalog;
@@ -196,10 +195,10 @@ public final class MaterialAtlas {
         return entry == null || entry.icon.isEmpty() ? null : new Page(Kind.MATERIAL, entry);
     }
 
-    public record RouteKey(String stage, RecipeMap map, Item primaryOutput) {}
     private final Map<GTMaterial, Entry> entries = new LinkedHashMap<>();
     private final Map<Item, Entry> oreInputs = new IdentityHashMap<>();
-    private final Map<Item, String> routeStages = new IdentityHashMap<>();
+    private final Map<Item, String> orePrefixes = new IdentityHashMap<>();
+    private final Map<Item, GTMaterial> powders = new IdentityHashMap<>();
     private final Set<Item> displayItems = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<Item, Preview> previews = new IdentityHashMap<>();
     private final Map<FluidKey, MachineRow> fluidPreviews = new HashMap<>();
@@ -246,13 +245,16 @@ public final class MaterialAtlas {
                 if (stack.isEmpty()) continue;
                 entry.forms.add(new Form(prefix, stack));
                 displayItems.add(stack.getItem());
+                switch (prefix) {
+                    case "dust", "dustSmall", "dustTiny", "dustDiv72" -> powders.put(stack.getItem(), m);
+                }
                 int rank = ICONS.indexOf(prefix);
                 if (rank < 0) rank = ICONS.size();
                 if (ambientGas && prefix.equals("gas") && form.kind() == MaterialFormKind.FLUID) rank = -1;
                 if (rank < best) { entry.icon = stack; best = rank; }
                 if (STAGES.contains(prefix)) {
                     oreInputs.put(stack.getItem(), entry);
-                    routeStages.put(stack.getItem(), stage(prefix));
+                    orePrefixes.put(stack.getItem(), prefix);
                 }
             }
         }
@@ -377,10 +379,7 @@ public final class MaterialAtlas {
         if (!ORE_MACHINES.contains(map) && Arrays.stream(recipe.itemOutputs)
                 .noneMatch(s -> !s.isEmpty() && oreInputs.containsKey(s.getItem()) && s.getItem() != feed.getItem()))
             return;
-        var primary = recipe.itemOutputs.length == 0 ? ItemStack.EMPTY : recipe.itemOutputs[0];
-        var key = new RouteKey(routeStages.get(feed.getItem()), map, primary.getItem());
-        var route = entry.routes.computeIfAbsent(key, k -> new Route(feed.copyWithCount(1), map, new ArrayList<>()));
-        route.variants.add(row);
+        OreRoute.collect(entry.routes, orePrefixes.get(feed.getItem()), row, powders);
     }
 
     private static int priority(RecipeMap map) {
