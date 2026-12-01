@@ -1,6 +1,7 @@
 package gregtech.content.worldgen;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
+import gregtech.api.material.GTMaterial;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreSourceCatalog.Kind;
 import gregtech.content.worldgen.OreVeinLayout.Center;
@@ -11,11 +12,13 @@ import gregtech.content.worldgen.dungeon.GTDungeonLayout;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.block.Blocks;
@@ -28,20 +31,72 @@ final class WorldgenProspecting {
 
     static BlockPos find(ServerLevel level, OreGenerationSummary summary, Target target, Area area, Set<Long> checked) {
         String dim = level.dimension().location().toString();
-        long seed = level.getSeed();
         if (target.kind() == WorldgenLocate.Kind.LAYER) return sample(level, summary, target, area, checked);
         if (target.kind() == WorldgenLocate.Kind.BEDROCK_ORE)
             return bedrock(level, dim, summary, target, area, checked);
         var center = vein(level, dim, summary, target, area, checked);
         if (target.kind() == WorldgenLocate.Kind.VEIN) return center;
-        for (var source : target.sources()) {
-            if (source.kind() == Kind.COLTAN_FIELD) {
-                var p = MineralWorldgenRules.coltanCentre(seed);
-                var band = summary.specialDeposits().get(source.kind());
-                center = closer(center, new BlockPos(p.x(), (band.min() + band.max()) / 2, p.z()), area, checked);
+        if (target.sources().stream().anyMatch(source -> source.kind() == Kind.COLTAN_FIELD))
+            center = coltanField(level, summary, target, area, checked, center);
+        return center != null ? center : sample(level, summary, target, area, checked);
+    }
+
+    private static BlockPos coltanField(
+            ServerLevel level,
+            OreGenerationSummary summary,
+            Target target,
+            Area area,
+            Set<Long> checked,
+            BlockPos best) {
+        long seed = level.getSeed();
+        var field = MineralWorldgenRules.coltanCentre(seed);
+        int radius = SpecialOreDeposits.COLTAN_RADIUS;
+        // The generator measures the field radius from each chunk's minimum block coordinates.
+        int minX = Math.max(area.minX() >> 4, (field.x() - radius + 15) >> 4);
+        int minZ = Math.max(area.minZ() >> 4, (field.z() - radius + 15) >> 4);
+        int maxX = Math.min(area.maxX() >> 4, (field.x() + radius) >> 4);
+        int maxZ = Math.min(area.maxZ() >> 4, (field.z() + radius) >> 4);
+        if (minX > maxX || minZ > maxZ) return best;
+
+        var chunks = ChunkPos.rangeClosed(new ChunkPos(minX, minZ), new ChunkPos(maxX, maxZ))
+                .filter(chunk -> !checked.contains(chunk.toLong()))
+                .sorted(Comparator.comparingLong(chunk -> horizontalDistance(chunk, area)))
+                .toList();
+        var band = summary.specialDeposits().get(Kind.COLTAN_FIELD);
+        var dimension = summary.dimensions().get(level.dimension().location().toString());
+        var strata = dimension != null && dimension.strata() ? new StoneLayerField(seed) : null;
+        long bestDistance = best == null ? Long.MAX_VALUE : horizontalDistance(best.getX(), best.getZ(), area);
+        var rolls = new LinkedHashMap<BlockPos, GTMaterial>();
+        for (var chunk : chunks) {
+            if (horizontalDistance(chunk, area) >= bestDistance) break;
+            int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
+            rolls.clear();
+            SpecialOreDeposits.scatterColtan(
+                    MineralWorldgenRules.coltanFieldSeed(seed, x, z),
+                    field,
+                    x,
+                    z,
+                    band,
+                    (bx, y, bz, material, small) ->
+                            area.contains(bx, bz) && rolls.putIfAbsent(new BlockPos(bx, y, bz), material) == null);
+            for (var roll : rolls.entrySet()) {
+                if (roll.getValue().resolve() != target.material()) continue;
+                var pos = roll.getKey();
+                long distance = horizontalDistance(pos.getX(), pos.getZ(), area);
+                if (distance < bestDistance
+                        && acceptsOre(level, summary, target, strata, pos.getX(), pos.getY(), pos.getZ())) {
+                    best = pos;
+                    bestDistance = distance;
+                }
             }
         }
-        return center != null ? center : sample(level, summary, target, area, checked);
+        return best;
+    }
+
+    private static long horizontalDistance(ChunkPos chunk, Area area) {
+        int x = Mth.clamp(area.origin().getX(), chunk.getMinBlockX(), chunk.getMaxBlockX());
+        int z = Mth.clamp(area.origin().getZ(), chunk.getMinBlockZ(), chunk.getMaxBlockZ());
+        return horizontalDistance(x, z, area);
     }
 
     private static BlockPos bedrock(
@@ -223,6 +278,18 @@ final class WorldgenProspecting {
 
     private static boolean acceptsOre(
             ServerLevel level,
+            OreGenerationSummary summary,
+            Target target,
+            StoneLayerField field,
+            int x,
+            int y,
+            int z) {
+        var layers = field == null ? null : field.sample(x, z, 1, 1, y, y);
+        return acceptsOre(level, layers, summary, target, terrain(level, x, z).getBlock(y), x, y, z);
+    }
+
+    private static boolean acceptsOre(
+            ServerLevel level,
             StoneLayerField.Samples layers,
             OreGenerationSummary summary,
             Target target,
@@ -313,16 +380,9 @@ final class WorldgenProspecting {
                             active.heights(),
                             (bx, y, bz, material, small) -> {
                                 if (!area.contains(bx, bz)) return false;
-                                var layers = active.strata() ? strata.field.sample(bx, bz, 1, 1, y, y) : null;
                                 if (!acceptsOre(
-                                        level,
-                                        layers,
-                                        summary,
-                                        target,
-                                        terrain(level, bx, bz).getBlock(y),
-                                        bx,
-                                        y,
-                                        bz)) return false;
+                                        level, summary, target, active.strata() ? strata.field : null, bx, y, bz))
+                                    return false;
                                 found.set(bx, y, bz);
                                 return true;
                             })) return found.immutable();
