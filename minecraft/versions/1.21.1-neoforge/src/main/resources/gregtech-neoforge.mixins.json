@@ -64,7 +64,6 @@
   "client": [
     "BlockPaintColorMixin",
     "EmiMaterialUsesMixin",
-    "EmiStructureFocusMixin",
     "FluidAlphaConfigMixin",
     "FormConversionGhostPlaceMixin",
     "GasFluidRenderMixin",

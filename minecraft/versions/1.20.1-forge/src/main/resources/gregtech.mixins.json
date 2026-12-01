@@ -69,7 +69,6 @@
     "CreativeTabSearchMixin",
     "EmiCreativeTabCollectionMixin",
     "EmiMaterialUsesMixin",
-    "EmiStructureFocusMixin",
     "FluidAlphaConfigMixin",
     "FormConversionGhostPlaceMixin",
     "GasFluidRenderMixin",

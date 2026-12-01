@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "snownee.jade.addon.harvest.HarvestToolProvider", remap = false)
 public abstract class JadeOreHarvestToolMixin {
-    @Inject(method = "getTool", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
+    @Inject(method = "getTool", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private static void gt6ce$hostHarvestTool(
             BlockState state, Level level, BlockPos pos, CallbackInfoReturnable<ImmutableList<ItemStack>> result) {
         if (!(state.getBlock() instanceof OreBlock) || !OreBlock.stoneOf(state).isSediment()) return;
