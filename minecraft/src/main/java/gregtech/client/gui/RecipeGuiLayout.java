@@ -29,11 +29,16 @@ public final class RecipeGuiLayout {
     private final int width, height, captionY, arrowX, arrowY;
 
     public RecipeGuiLayout(RecipeMap map, Recipe recipe) {
+        this(map, recipe, slot -> false);
+    }
+
+    public RecipeGuiLayout(RecipeMap map, Recipe recipe, java.util.function.IntPredicate hideOutput) {
         this.map = map;
         template = template(map);
         progress = progress(template);
         var left = side(recipe, true, keepEmptyInputs(map));
         var right = side(recipe, false, false);
+        right.removeIf(slot -> !slot.fluid() && hideOutput.test(slot.index()));
         int leftColumns = Math.min(3, left.size()), rightColumns = Math.min(3, right.size());
         int leftWidth = leftColumns * 18;
         int centerWidth = Math.max(18, progress.width());
@@ -141,6 +146,10 @@ public final class RecipeGuiLayout {
             target.add(new Slot(
                     slot.input(), slot.fluid(), slot.index(), x + i % columns * 18 + 1, y + i / columns * 18 + 1));
         }
+    }
+
+    public List<Slot> slots() {
+        return slots;
     }
 
     public int width() {
