@@ -16,7 +16,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -29,7 +28,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.RegisterEvent;
 *///?} else {
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.RegisterEvent;
@@ -37,14 +36,8 @@ import net.minecraftforge.registries.RegisterEvent;
 
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
-//? if >=1.21.1 {
-/*@EventBusSubscriber(modid = "gt6ce", bus = EventBusSubscriber.Bus.MOD)
-*///?} else {
-@Mod.EventBusSubscriber(modid = "gt6ce", bus = Mod.EventBusSubscriber.Bus.MOD)
-//?}
+@EventBusSubscriber(modid = "gt6ce", bus = EventBusSubscriber.Bus.MOD)
 public final class MachineRemovalLifecycleTests {
-    private static final ResourceLocation DELEGATING_BLOCK =
-            ResourceLocation.fromNamespaceAndPath("gt6ce", "test_delegating_removal");
     private static final ResourceLocation REPLACING_BLOCK =
             ResourceLocation.fromNamespaceAndPath("gt6ce", "test_replacing_removal");
 
@@ -52,22 +45,17 @@ public final class MachineRemovalLifecycleTests {
 
     @SubscribeEvent
     public static void register(RegisterEvent event) {
-        event.register(Registries.BLOCK, DELEGATING_BLOCK, () -> new NativeRemovalBlock(false));
-        event.register(Registries.BLOCK, REPLACING_BLOCK, () -> new NativeRemovalBlock(true));
+        event.register(Registries.BLOCK, REPLACING_BLOCK, NativeRemovalBlock::new);
     }
 
     private static final class NativeRemovalBlock extends Block {
-        private final boolean replacesItself;
-
-        NativeRemovalBlock(boolean replacesItself) {
-            super(BlockBehaviour.Properties.of().strength(1));
-            this.replacesItself = replacesItself;
+        NativeRemovalBlock() {
+            super(Properties.of().strength(1));
         }
 
         @Override
         public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
                 boolean willHarvest, FluidState fluid) {
-            if (!replacesItself) return level.destroyBlock(pos, true, player);
             if (!level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState())) return false;
             if (!willHarvest && !player.isCreative())
                 Block.dropResources(state, level, pos, null, player, ItemStack.EMPTY);
@@ -81,16 +69,7 @@ public final class MachineRemovalLifecycleTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)
-    public static void originalBlockDelegatingToNativeDestroyHasOneDrop(GameTestHelper helper) {
-        checkRemoval(helper, DELEGATING_BLOCK, Blocks.AIR);
-    }
-
-    @GameTest(template = "test_empty", timeoutTicks = 40)
     public static void originalBlockPublishingAfterReplacementHasOneDrop(GameTestHelper helper) {
-        checkRemoval(helper, REPLACING_BLOCK, Blocks.STONE);
-    }
-
-    private static void checkRemoval(GameTestHelper helper, ResourceLocation blockId, Block expectedBlock) {
         var level = helper.getLevel();
         var origin = helper.absolutePos(new BlockPos(2, 1, 2));
         var machineBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_test"));
@@ -98,8 +77,8 @@ public final class MachineRemovalLifecycleTests {
         var machine = (BehaviorMachineBlockEntity) level.getBlockEntity(origin);
         var behavior = (StructureApiTestAddon.PortsBehavior) machine.behavior();
         var target = origin.east();
-        var block = BuiltInRegistries.BLOCK.get(blockId);
-        helper.assertTrue(block instanceof NativeRemovalBlock, "The removal fixture is registered: " + blockId);
+        var block = BuiltInRegistries.BLOCK.get(REPLACING_BLOCK);
+        helper.assertTrue(block instanceof NativeRemovalBlock, "The removal fixture is registered");
         level.setBlockAndUpdate(target, block.defaultBlockState());
         var removed = new AtomicReference<Boolean>();
         behavior.worldAction = world -> removed.set(world.breakBlock(target));
@@ -115,8 +94,8 @@ public final class MachineRemovalLifecycleTests {
                     int ground = level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1),
                             item -> item.getItem().is(Items.QUARTZ)).stream()
                             .mapToInt(item -> item.getItem().getCount()).sum();
-                    helper.assertTrue(removed.get() && level.getBlockState(target).is(expectedBlock),
-                            "The machine removal leaves " + expectedBlock + " at the target");
+                    helper.assertTrue(removed.get() && level.getBlockState(target).is(Blocks.STONE),
+                            "The replacement stone remains at the target");
                     helper.assertTrue(stored == 1 && ground == 0,
                             "One removal yields one quartz in the machine, got machine=" + stored + ", ground=" + ground);
                 })

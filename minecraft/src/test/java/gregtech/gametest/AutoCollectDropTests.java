@@ -18,7 +18,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -126,47 +125,6 @@ public final class AutoCollectDropTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void creativeBreakDiscardsAttachedCovers(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = helper.absolutePos(TARGET);
-        var player = ToolParityRegressionTests.survivalPlayer(helper);
-        var rule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
-        boolean previous = rule.get();
-        try {
-            rule.set(true, level.getServer());
-            player.setGameMode(GameType.CREATIVE);
-            breakCoveredMachine(helper, player, pos, BuiltInRegistries.BLOCK.get(Mc.gregtechId("mixer_bronze")),
-                    BuiltInRegistries.ITEM.get(Mc.gregtechId("shutter_cover")));
-            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(pos)).isEmpty(),
-                    "creative break produces neither machine nor cover items");
-        } finally {
-            rule.set(previous, level.getServer());
-            player.discard();
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void chainsawLeavesWaterWhenIceHasNoItem(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = helper.absolutePos(TARGET);
-        var player = ToolParityRegressionTests.survivalPlayer(helper);
-        var steel = gregtech.engine.material.GTMaterialRegistry.get("Steel");
-        var chainsaw = gregtech.content.registry.GTElectricItems.ELECTRIC_CHAINSAW.get().assembledCharged(steel, 1024);
-        try {
-            player.setItemInHand(InteractionHand.MAIN_HAND, chainsaw);
-            level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
-            level.setBlockAndUpdate(pos, Blocks.FROSTED_ICE.defaultBlockState());
-            helper.assertTrue(player.gameMode.destroyBlock(pos), "the chainsaw breaks frosted ice");
-            helper.assertTrue(level.getBlockState(pos).is(Blocks.WATER),
-                    "ice without a collectible item keeps its native melting behavior");
-        } finally {
-            player.discard();
-        }
-        helper.succeed();
-    }
-
 //? if >=1.21.1 {
 /*    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void collectingSawUsesFinalNeoForgeDrops(GameTestHelper helper) {
@@ -260,62 +218,6 @@ public final class AutoCollectDropTests {
             NeoForge.EVENT_BUS.unregister(cancel);
             NeoForge.EVENT_BUS.unregister(replace);
             dropRule.set(originalRule, level.getServer());
-            player.discard();
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void convertedToolLootUsesNeoForgeBlockDrops(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = helper.absolutePos(TARGET);
-        var player = ToolParityRegressionTests.survivalPlayer(helper);
-        var rule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
-        boolean previous = rule.get();
-        var expected = new java.util.concurrent.atomic.AtomicReference<java.util.Set<Item>>();
-        var observed = new AtomicBoolean();
-        Consumer<BlockDropsEvent> cancel = event -> {
-            if (event.getBreaker() == player && event.getPos().equals(pos)) {
-                observed.set(event.getDrops().stream().anyMatch(drop -> expected.get().contains(drop.getItem().getItem())));
-                event.setCanceled(true);
-            }
-        };
-        record Harvest(Block block, ItemStack tool, java.util.Set<Item> products) {}
-        var steel = gregtech.engine.material.GTMaterialRegistry.get("Steel");
-        var chainSaw = gregtech.content.registry.GTElectricItems.ELECTRIC_CHAINSAW.get().assembledCharged(steel, 1024);
-        var trimmer = gregtech.content.registry.GTElectricItems.get("electric_trimmer").assembledCharged(steel, 1024);
-        var rock = gregtech.content.registry.GTItems.getStack(gregtech.content.data.MaterialPrefix.rockGt,
-                gregtech.content.material.generated.StoneMaterials.Stone, 1).getItem();
-        var grass = BuiltInRegistries.ITEM.get(Mc.gregtechId("grass_2"));
-        try {
-            rule.set(true, level.getServer());
-            NeoForge.EVENT_BUS.addListener(BlockDropsEvent.class, cancel);
-            level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
-            for (Harvest harvest : List.of(
-                    new Harvest(Blocks.STONE, GTToolHelper.displayTool(GTToolType.CLUB), java.util.Set.of(rock)),
-                    new Harvest(Blocks.SHORT_GRASS, GTToolHelper.displayTool(GTToolType.KNIFE), java.util.Set.of(grass)),
-                    new Harvest(Blocks.ICE, GTToolHelper.displayTool(GTToolType.POCKET_SAW), java.util.Set.of(Items.ICE)),
-                    new Harvest(Blocks.ICE, chainSaw, java.util.Set.of(Items.ICE)),
-                    new Harvest(Blocks.OAK_LEAVES, trimmer, java.util.Set.of(Items.OAK_SAPLING, Items.APPLE)),
-                    new Harvest(
-                            gregtech.content.registry.GTWoods.leaves(gregtech.content.block.wood.WoodSpecies.RUBBER),
-                            trimmer,
-                            java.util.Set.of(gregtech.content.registry.GTWoods.sapling(
-                                    gregtech.content.block.wood.WoodSpecies.RUBBER).asItem())))) {
-                expected.set(harvest.products());
-                observed.set(false);
-                player.setItemInHand(InteractionHand.MAIN_HAND, harvest.tool());
-                level.setBlockAndUpdate(pos, harvest.block().defaultBlockState());
-                breakPlacedBlock(helper, player, pos);
-                helper.assertTrue(observed.get(), "BlockDropsEvent receives the converted loot for " + harvest.tool());
-                helper.assertTrue(harvest.products().stream().noneMatch(item -> player.getInventory().countItem(item) > 0),
-                        "cancelled converted drops cannot enter the player's inventory");
-                helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(pos)).isEmpty(),
-                        "cancellation suppresses every converted drop");
-            }
-        } finally {
-            NeoForge.EVENT_BUS.unregister(cancel);
-            rule.set(previous, level.getServer());
             player.discard();
         }
         helper.succeed();

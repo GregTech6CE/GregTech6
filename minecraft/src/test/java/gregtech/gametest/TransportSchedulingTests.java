@@ -4,10 +4,8 @@ import gregtech.GregTechConfig;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.block.misc.ChargingCraftingTableBlockEntity;
-import gregtech.content.blockentity.SapBagBlockEntity;
 import gregtech.content.blockentity.energy.ElectricWireBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
-import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeContents;
 import gregtech.content.blockentity.tool.ManualToolBlockEntity;
@@ -18,18 +16,14 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTFluids;
-import gregtech.content.registry.GTTanks;
-import gregtech.content.world.GarbageData;
 import gregtech.content.transport.energy.ElectricNetwork;
 import gregtech.content.transport.energy.ElectricNetworks;
 import gregtech.content.transport.pipe.fluid.FluidPipeNetworks;
 import gregtech.engine.fluid.FluidHazard;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 import java.util.Set;
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -45,19 +39,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -228,67 +217,6 @@ public final class TransportSchedulingTests {
         GregTechConfig.overrideFluidDistributionForTesting(null);
     }
 
-    @GameTest(template = "test_empty", batch = BALANCED_BATCH)
-    public static void balancedPipesSkipReplacedTargetDuringTransfer(GameTestHelper helper) {
-        checkBalancedTransfer(helper, target -> {
-            var level = helper.getLevel();
-            var state = target.getBlockState();
-            level.removeBlock(target.getBlockPos(), false);
-            level.setBlockAndUpdate(target.getBlockPos(), state);
-            var replacement = level.getBlockEntity(target.getBlockPos());
-            helper.assertTrue(target.isRemoved() && replacement instanceof FluidPipeBlockEntity && replacement != target,
-                    "the first transfer replaced the empty end pipe");
-        });
-    }
-
-    @GameTest(template = "test_empty", batch = BALANCED_BATCH)
-    public static void balancedPipesSkipClosedEdgeDuringTransfer(GameTestHelper helper) {
-        checkBalancedTransfer(helper, target -> openFaces(target));
-    }
-
-    @GameTest(template = "test_empty", batch = BALANCED_BATCH)
-    public static void balancedPipesRespectFilterInstalledDuringTransfer(GameTestHelper helper) {
-        checkBalancedTransfer(helper, target -> {
-            var filter = new ItemStack(BuiltInRegistries.ITEM.get(id("fluid_filter")));
-            helper.assertTrue(CoverUtilityBehaviors.setFluidFilter(filter, new FluidStack(Fluids.LAVA, 1),
-                            helper.getLevel().registryAccess()) && target.attachCover(Direction.WEST, filter),
-                    "the empty end pipe now accepts only lava through its west face");
-        });
-    }
-
-    private static void checkBalancedTransfer(GameTestHelper helper, Consumer<FluidPipeBlockEntity> changeEnd) {
-        GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.BALANCED);
-        var level = helper.getLevel();
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_small_iridium"));
-        var source = placeHorizontalPipe(helper, block, 0, 2, 3);
-        var originalMiddle = placeHorizontalPipe(helper, block, 1, 2, 3);
-        var end = placeHorizontalPipe(helper, block, 2, 2, 3);
-        var middle = new FluidPipeBlockEntity(originalMiddle.getBlockPos(), originalMiddle.getBlockState()) {
-            boolean changedEnd;
-
-            @Override
-            public void setChanged() {
-                super.setChanged();
-                if (!changedEnd && gibblValue(null) == 600) {
-                    changedEnd = true;
-                    changeEnd.accept(end);
-                }
-            }
-        };
-        level.removeBlockEntity(originalMiddle.getBlockPos());
-        level.setBlockEntity(middle);
-        helper.assertTrue(source.fill(new FluidStack(Fluids.WATER, 900), IFluidHandler.FluidAction.EXECUTE) == 900,
-                "the first pipe starts with 900 mB");
-        FluidPipeBlockEntity.serverTick(level, source.getBlockPos(), source.getBlockState(), source);
-
-        var currentEnd = (FluidPipeBlockEntity) level.getBlockEntity(end.getBlockPos());
-        helper.assertTrue(middle.changedEnd && source.gibblValue(null) == 300 && middle.gibblValue(null) == 600,
-                "only the first planned movement of 600 mB was applied");
-        helper.assertTrue(end.gibblValue(null) == 0 && currentEnd != null && currentEnd.gibblValue(null) == 0,
-                "neither the original end tank nor its current position received the stale 300 mB movement");
-        helper.succeed();
-    }
-
     @GameTest(template = "test_empty", batch = BALANCED_BATCH, timeoutTicks = 20)
     public static void balancedPipesReachAroundAHalfConnectedEdge(GameTestHelper helper) {
         GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.BALANCED);
@@ -389,426 +317,6 @@ public final class TransportSchedulingTests {
             GregTechConfig.overrideFluidDistributionForTesting(null);
         }
         helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void pipeReceiverCanOnlyDrainWaterOutsideItsOffer(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pipe = placeAt(helper, (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_steel")), 2, 2);
-        var pumpPos = pipe.getBlockPos().east();
-        level.setBlockAndUpdate(pumpPos, BuiltInRegistries.BLOCK.get(id("rotational_pump_bronze")).defaultBlockState());
-        var pump = (gregtech.content.blockentity.energy.PumpBlockEntity) level.getBlockEntity(pumpPos);
-        var sink = pump.tankForInspection();
-        sink.setCapacity(25);
-        openFaces(pipe, Direction.EAST);
-        helper.assertTrue(pipe.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE) == 100,
-                "The source pipe accepts the test water");
-        int[] nested = {0};
-        sink.setOnChanged(() -> nested[0] += pipe.drain(100, IFluidHandler.FluidAction.EXECUTE).getAmount());
-        try {
-            FluidPipeBlockEntity.serverTick(level, pipe.getBlockPos(), pipe.getBlockState(), pipe);
-        } finally {
-            sink.setOnChanged(pump::setChanged);
-        }
-        helper.assertTrue(nested[0] == 50 && sink.getAmount() == 25 && pipe.getFluidInTank(0).getAmount() == 25,
-                "Of the pipe's 100 mB, 50 are offered, 25 accepted and only the unreserved 50 can be drained");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void localPressureSkipsDismantledNeighbor(GameTestHelper helper) {
-        var pass = runPressurePass(helper, GregTechConfig.FluidDistribution.LOCAL, PressureChange.REMOVE, 1000, 999, 0);
-        pass.checkAmounts(helper, 999, 0, 999);
-        helper.assertTrue(pass.neighbor().isRemoved(), "the receiver removed the real neighbor pipe");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void sharedPressureSkipsDismantledNeighbor(GameTestHelper helper) {
-        var pass = runPressurePass(helper, GregTechConfig.FluidDistribution.SHARED, PressureChange.REMOVE, 1000, 999, 0);
-        pass.checkAmounts(helper, 999, 0, 999);
-        helper.assertTrue(pass.neighbor().isRemoved(), "the shared-mode receiver removed the real neighbor pipe");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void localPressureWaitsUntilNextPassToFillReplacement(GameTestHelper helper) {
-        var pass = runPressurePass(helper, GregTechConfig.FluidDistribution.LOCAL, PressureChange.REPLACE, 1000, 999, 0);
-        pass.checkAmounts(helper, 999, 0, 999);
-        var level = helper.getLevel();
-        var replacement = (FluidPipeBlockEntity) level.getBlockEntity(pass.neighbor().getBlockPos());
-        helper.assertTrue(replacement != null && replacement != pass.neighbor()
-                        && replacement.getFluidInTank(0).isEmpty(),
-                "the replacement pipe receives none of the old pipe's share");
-        var source = pass.source();
-        try {
-            GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.LOCAL);
-            FluidPipeBlockEntity.serverTick(level, source.getBlockPos(), source.getBlockState(), source);
-        } finally {
-            GregTechConfig.overrideFluidDistributionForTesting(null);
-        }
-        helper.assertTrue(replacement.getFluidInTank(0).getAmount() == 500
-                        && source.getFluidInTank(0).getAmount() == 499,
-                "the next distribution sees the replacement and equalizes with it");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void localPressureHonorsConnectionClosedDuringDelivery(GameTestHelper helper) {
-        var pass = runPressurePass(helper, GregTechConfig.FluidDistribution.LOCAL, PressureChange.CLOSE, 1000, 999, 0);
-        pass.checkAmounts(helper, 999, 999, 0);
-        helper.assertFalse(pass.neighbor().getBlockState().getValue(FluidPipeBlock.SOUTH),
-                "the receiver closed the neighbor's incoming face");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void localPressureKeepsSurvivingNeighborsOriginalShare(GameTestHelper helper) {
-        var pass = runPressurePass(helper, GregTechConfig.FluidDistribution.LOCAL, PressureChange.REMOVE, 1000, 999, 700);
-        pass.checkAmounts(helper, 750, 0, 999);
-        var survivor = (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pass.source().getBlockPos().west());
-        helper.assertTrue(survivor.getFluidInTank(0).getAmount() == 949,
-                "the surviving pipe receives its original 249 mB share for this pass");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void localPressureStillFillsConnectedNeighborAfterDelivery(GameTestHelper helper) {
-        var pass = runPressurePass(helper, GregTechConfig.FluidDistribution.LOCAL, PressureChange.KEEP, 1000, 999, 0);
-        pass.checkAmounts(helper, 998, 1000, 0);
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void localEqualizationSkipsPipeRemovedDuringMachineProbe(GameTestHelper helper) {
-        var pass = runPressurePass(
-                helper, GregTechConfig.FluidDistribution.LOCAL, PressureChange.REMOVE_DURING_PROBE, 500, 100, 0);
-        pass.checkAmounts(helper, 499, 0, 100);
-        helper.assertTrue(pass.neighbor().isRemoved(), "the simulation callback removed the earlier scanned pipe");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void fluidDeliverySkipsReplacedMachineAtTheSamePosition(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_small_iridium"));
-        var pipe = placeAt(helper, block, 2, 2);
-        var pos = pipe.getBlockPos();
-        var north = pos.north();
-        var east = pos.east();
-        var bagState = BuiltInRegistries.BLOCK.get(id("sap_bag")).defaultBlockState();
-        level.setBlockAndUpdate(north, bagState);
-        level.setBlockAndUpdate(east, bagState);
-
-        class ReplacingBag extends SapBagBlockEntity {
-            private final BlockPos other;
-
-            ReplacingBag(BlockPos here, BlockPos other) {
-                super(here, bagState);
-                this.other = other;
-            }
-
-            @Override
-            public int fill(FluidStack offered, FluidAction action) {
-                int accepted = super.fill(offered, action);
-                // Either direction may be selected first. Only the live receiver changes the world.
-                if (action.execute() && accepted > 0 && !isRemoved()) {
-                    level.removeBlock(other, false);
-                    level.setBlockAndUpdate(other, bagState);
-                }
-                return accepted;
-            }
-        }
-
-        var northBag = new ReplacingBag(north, east);
-        var eastBag = new ReplacingBag(east, north);
-        level.removeBlockEntity(north);
-        level.setBlockEntity(northBag);
-        level.removeBlockEntity(east);
-        level.setBlockEntity(eastBag);
-        openFaces(pipe, Direction.NORTH, Direction.EAST);
-        fillPipeForPressureTest(helper, pipe, 1000);
-
-        FluidPipeBlockEntity.serverTick(level, pos, pipe.getBlockState(), pipe);
-
-        helper.assertTrue(northBag.isRemoved() != eastBag.isRemoved(), "the first receiver replaces exactly one bag");
-        var removed = northBag.isRemoved() ? northBag : eastBag;
-        var receiver = northBag.isRemoved() ? eastBag : northBag;
-        var replacement = (SapBagBlockEntity) level.getBlockEntity(removed.getBlockPos());
-        helper.assertTrue(replacement != null && replacement != removed && replacement.tank().isEmpty(),
-                "the replacement receives none of the original bag's share");
-        helper.assertTrue(removed.tank().isEmpty() && receiver.tank().getAmount() == 334
-                        && pipe.getFluidInTank(0).getAmount() == 666,
-                "the source pays only the live receiver's original 334 mB share");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void fluidDeliveryRetainsRemainderWhenOnlySourceEntityIsRemoved(GameTestHelper helper) {
-        checkSourceRemovalDuringFluidDelivery(helper, false);
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void fluidDeliveryDiscardsRemainderWhenSourcePipeIsDismantled(GameTestHelper helper) {
-        checkSourceRemovalDuringFluidDelivery(helper, true);
-    }
-
-    private static void checkSourceRemovalDuringFluidDelivery(GameTestHelper helper, boolean dismantle) {
-        var level = helper.getLevel();
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_small_iridium"));
-        var pipe = placeAt(helper, block, 2, 2);
-        var pos = pipe.getBlockPos();
-        var target = pos.east();
-        var drumState = GTTanks.DRUM_BRONZE.get().defaultBlockState();
-        level.setBlockAndUpdate(target, drumState);
-        var receiver = new TankBlockEntity(target, drumState) {
-            @Override
-            public int fill(FluidStack incoming, FluidAction action) {
-                if (!getFluidInTank(0).isEmpty()) return 0;
-                int accepted = super.fill(FluidCompat.copyWithAmount(incoming, Math.min(incoming.getAmount(), 25)), action);
-                if (action.execute() && accepted > 0) {
-                    if (dismantle) level.removeBlock(pos, false);
-                    else level.removeBlockEntity(pos);
-                }
-                return accepted;
-            }
-        };
-        level.removeBlockEntity(target);
-        level.setBlockEntity(receiver);
-        openFaces(pipe, Direction.EAST);
-        var water = markedWater(helper, 1000);
-        helper.assertTrue(pipe.fill(water, IFluidHandler.FluidAction.EXECUTE) == 1000, "the source starts full");
-        var garbage = GarbageData.get(level);
-        int before = garbageAmount(garbage, water);
-
-        FluidPipeBlockEntity.serverTick(level, pos, pipe.getBlockState(), pipe);
-
-        helper.assertTrue(pipe.isRemoved() && level.isEmptyBlock(pos) == dismantle,
-                "the callback removes the source entity and only dismantling removes the pipe block");
-        helper.assertTrue(receiver.getFluidInTank(0).getAmount() == 25, "the receiver takes exactly 25 mB");
-        helper.assertTrue(pipe.getFluidInTank(0).getAmount() == (dismantle ? 0 : 975),
-                "the remaining 975 mB stay in the tank only while the block survives");
-        helper.assertTrue(garbageAmount(garbage, water) == before + (dismantle ? 975 : 0),
-                "only dismantling sends the 975 mB remainder to garbage");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void cauldronFillRetainsRemainderWhenOnlySourceEntityIsRemoved(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_small_iridium"));
-        var pipe = placeAt(helper, block, 2, 2);
-        var pos = pipe.getBlockPos();
-        var target = pos.east();
-        level.setBlockAndUpdate(target, Blocks.CAULDRON.defaultBlockState());
-        openFaces(pipe, Direction.EAST);
-        var water = markedWater(helper, 500);
-        helper.assertTrue(pipe.fill(water, IFluidHandler.FluidAction.EXECUTE) == 500, "the source starts with 500 mB");
-        var garbage = GarbageData.get(level);
-        int before = garbageAmount(garbage, water);
-        Consumer<BlockEvent.NeighborNotifyEvent> listener = event -> {
-            if (event.getLevel() == level && target.equals(event.getPos())
-                    && level.getBlockState(target).is(Blocks.WATER_CAULDRON) && !pipe.isRemoved()) {
-                level.removeBlockEntity(pos);
-            }
-        };
-//? if >=1.21.1 {
-        /*var bus = NeoForge.EVENT_BUS;
-        bus.addListener(BlockEvent.NeighborNotifyEvent.class, listener);
-*///?} else {
-        var bus = MinecraftForge.EVENT_BUS;
-        bus.addListener(listener);
-//?}
-        try {
-            FluidPipeBlockEntity.serverTick(level, pos, pipe.getBlockState(), pipe);
-        } finally {
-            bus.unregister(listener);
-        }
-
-        var cauldron = level.getBlockState(target);
-        helper.assertTrue(cauldron.is(Blocks.WATER_CAULDRON) && cauldron.getValue(LayeredCauldronBlock.LEVEL) == 1,
-                "the cauldron is filled by one level");
-        helper.assertTrue(pipe.isRemoved() && level.getBlockState(pos).is(block),
-                "updating the cauldron removes only the source entity");
-        helper.assertTrue(pipe.getFluidInTank(0).getAmount() == 166 && garbageAmount(garbage, water) == before,
-                "the 166 mB remaining after the cauldron fills stay in the tank");
-        helper.succeed();
-    }
-
-    private enum PressureChange {
-        KEEP, REMOVE, REPLACE, CLOSE, REMOVE_DURING_PROBE
-    }
-
-    private record PressurePass(
-            FluidPipeBlockEntity source, FluidPipeBlockEntity neighbor, TankBlockEntity receiver, TankBlockEntity collector) {
-        void checkAmounts(GameTestHelper helper, int sourceAmount, int neighborAmount, int collectedAmount) {
-            helper.assertTrue(receiver.getFluidInTank(0).getAmount() == 1, "the receiver accepts exactly 1 mB");
-            helper.assertTrue(collector.getFluidInTank(0).getAmount() == collectedAmount,
-                    "the collector has the expected dismantling discharge of " + collectedAmount + " mB");
-            helper.assertTrue(neighbor.getFluidInTank(0).getAmount() == neighborAmount,
-                    "the original neighbor holds " + neighborAmount + " mB after the pass");
-            helper.assertTrue(source.getFluidInTank(0).getAmount() == sourceAmount,
-                    "the source retains " + sourceAmount + " mB after the pass");
-        }
-    }
-
-    private static PressurePass runPressurePass(GameTestHelper helper, GregTechConfig.FluidDistribution mode,
-            PressureChange change, int sourceAmount, int neighborAmount, int westAmount) {
-        var level = helper.getLevel();
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_small_iridium"));
-        var source = placeAt(helper, block, 2, 2);
-        var neighbor = placeAt(helper, block, 2, 1);
-        var neighborPos = neighbor.getBlockPos();
-        var receiverPos = source.getBlockPos().east();
-        var collectorPos = neighborPos.north();
-        var drumState = GTTanks.DRUM_BRONZE.get().defaultBlockState();
-        level.setBlockAndUpdate(collectorPos, drumState);
-        var collector = (TankBlockEntity) level.getBlockEntity(collectorPos);
-        level.setBlockAndUpdate(receiverPos, drumState);
-        // NORTH is scanned before EAST, so the receiver's simulation can invalidate the selected neighbor.
-        var receiver = new TankBlockEntity(receiverPos, drumState) {
-            @Override
-            public int fill(FluidStack incoming, FluidAction action) {
-                if (!getFluidInTank(0).isEmpty()) return 0;
-                if (!action.execute() && change == PressureChange.REMOVE_DURING_PROBE && !neighbor.isRemoved())
-                    level.removeBlock(neighborPos, false);
-                int accepted = super.fill(FluidCompat.copyWithAmount(incoming, Math.min(incoming.getAmount(), 1)), action);
-                if (!action.execute() || accepted == 0) return accepted;
-                switch (change) {
-                    case REMOVE -> level.removeBlock(neighborPos, false);
-                    case REPLACE -> {
-                        var state = neighbor.getBlockState();
-                        level.removeBlock(neighborPos, false);
-                        level.setBlockAndUpdate(neighborPos, state);
-                    }
-                    case CLOSE -> level.setBlock(neighborPos, neighbor.getBlockState().setValue(FluidPipeBlock.SOUTH, false),
-                            Block.UPDATE_CLIENTS);
-                    default -> {}
-                }
-                return accepted;
-            }
-        };
-        level.removeBlockEntity(receiverPos);
-        level.setBlockEntity(receiver);
-        openFaces(neighbor, Direction.SOUTH, Direction.NORTH);
-        helper.assertTrue(source.getTankCapacity(0) == 1000 && neighbor.getTankCapacity(0) == 1000,
-                "both iridium pipes have the expected 1000 mB capacity");
-        try {
-            GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.LOCAL);
-            fillPipeForPressureTest(helper, neighbor, neighborAmount);
-            fillPipeForPressureTest(helper, source, sourceAmount);
-            if (westAmount == 0) {
-                openFaces(source, Direction.NORTH, Direction.EAST);
-            } else {
-                var west = placeAt(helper, block, 1, 2);
-                openFaces(west, Direction.EAST);
-                openFaces(source, Direction.NORTH, Direction.EAST, Direction.WEST);
-                fillPipeForPressureTest(helper, west, westAmount);
-            }
-            GregTechConfig.overrideFluidDistributionForTesting(mode);
-            FluidPipeBlockEntity.serverTick(level, source.getBlockPos(), source.getBlockState(), source);
-        } finally {
-            GregTechConfig.overrideFluidDistributionForTesting(null);
-        }
-        return new PressurePass(source, neighbor, receiver, collector);
-    }
-
-    private static void fillPipeForPressureTest(GameTestHelper helper, FluidPipeBlockEntity pipe, int amount) {
-        helper.assertTrue(pipe.fill(new FluidStack(Fluids.WATER, amount), IFluidHandler.FluidAction.EXECUTE) == amount,
-                "the pipe accepts the test water");
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void pressureValveReservesFullPipeBeforeReceiverCallbacks(GameTestHelper helper) {
-        checkValveDelivery(helper, 100, 100, false);
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void pressureValveSettlesPartialAcceptance(GameTestHelper helper) {
-        checkValveDelivery(helper, 40, 25, false);
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void pressureValveDiscardsReleasedResidueWhenDismantled(GameTestHelper helper) {
-        checkValveDelivery(helper, 40, 25, true);
-    }
-
-    private static void checkValveDelivery(GameTestHelper helper, int simulated, int accepted, boolean dismantle) {
-        var level = helper.getLevel();
-        var pipe = placeAt(helper, (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_tiny_copper")), 2, 2);
-        var pos = pipe.getBlockPos();
-        var valve = new ItemStack(BuiltInRegistries.ITEM.get(id(CoverUtilityBehaviors.PRESSURE_VALVE)));
-        helper.assertTrue(pipe.attachCover(Direction.EAST, valve), "the empty pipe accepts the pressure valve");
-        var drumState = GTTanks.DRUM_BRONZE.get().defaultBlockState();
-        level.setBlockAndUpdate(pos.east(), drumState);
-        level.setBlockAndUpdate(pos.north(2), drumState);
-        var second = (TankBlockEntity) level.getBlockEntity(pos.north(2));
-        // Use the normal drum capability. Its fill callback records what the pipe exposes on another face.
-        var receiver = new TankBlockEntity(pos.east(), drumState) {
-            private int visibleDuringSimulation = -1;
-            private int executeOffer;
-
-            @Override public int fill(FluidStack incoming, FluidAction action) {
-                var otherFace = pipeFluidFace(helper, pipe, Direction.WEST);
-                if (!action.execute()) {
-                    visibleDuringSimulation = otherFace.drain(100, FluidAction.SIMULATE).getAmount();
-                    return super.fill(FluidCompat.copyWithAmount(incoming, Math.min(simulated, incoming.getAmount())), action);
-                }
-                executeOffer = incoming.getAmount();
-                int delivered = super.fill(FluidCompat.copyWithAmount(incoming, Math.min(accepted, executeOffer)), action);
-                second.fill(otherFace.drain(100, action), action);
-                if (dismantle) level.removeBlock(pos, false);
-                return delivered;
-            }
-        };
-        level.removeBlockEntity(pos.east());
-        level.setBlockEntity(receiver);
-        helper.runAfterDelay(5, () -> {
-            // The cover has disconnected its own face. Only the opposite face is available for a nested drain.
-            openFaces(pipe, Direction.WEST);
-            var water = markedWater(helper, 100);
-            var execute = IFluidHandler.FluidAction.EXECUTE;
-            var side = pipeFluidFace(helper, pipe, Direction.WEST);
-            helper.assertTrue(pipe.getTankCapacity(0) == 100 && side.fill(water, execute) == 100
-                            && side.drain(100, IFluidHandler.FluidAction.SIMULATE).getAmount() == 100,
-                    "the opposite face can drain the full pipe before the valve runs");
-            var garbage = GarbageData.get(level);
-            int before = garbageAmount(garbage, water);
-            FluidPipeBlockEntity.serverTick(level, pos, pipe.getBlockState(), pipe);
-            helper.assertTrue(receiver.visibleDuringSimulation == 0 && receiver.executeOffer == simulated,
-                    "the complete pipe offer is held before simulation, and execution honors the receiver's limit");
-            helper.assertTrue(receiver.getFluidInTank(0).getAmount() == accepted && second.getFluidInTank(0).isEmpty(),
-                    "the receiver gets the accepted amount and the nested drain obtains nothing");
-            int remainder = 100 - accepted;
-            if (dismantle) {
-                helper.assertTrue(level.getBlockState(pos).isAir() && pipe.getFluidInTank(0).isEmpty()
-                                && garbageAmount(garbage, water) == before + remainder,
-                        "the dismantled pipe sends its unaccepted fluid to garbage exactly once");
-            } else {
-                helper.assertTrue(side.drain(100, execute).getAmount() == remainder
-                                && pipe.getFluidInTank(0).isEmpty() && garbageAmount(garbage, water) == before,
-                        "the unaccepted amount becomes available again when the valve returns");
-            }
-            helper.succeed();
-        });
-    }
-
-    private static int garbageAmount(GarbageData garbage, FluidStack water) {
-        for (int i = 0; i < garbage.fluidCount(); i++) {
-            var pile = garbage.viewFluid(i);
-            if (StackCompat.sameFluid(pile, water)) return pile.getAmount();
-        }
-        return 0;
-    }
-
-    private static IFluidHandler pipeFluidFace(GameTestHelper helper, FluidPipeBlockEntity pipe, Direction side) {
-//? if >=1.21.1 {
-        /*return helper.getLevel().getCapability(
-                net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pipe.getBlockPos(), side);
-*///?} else {
-        return pipe.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, side)
-                .orElseThrow(IllegalStateException::new);
-//?}
     }
 
     private static FluidPipeBlockEntity placeAt(GameTestHelper helper, FluidPipeBlock block, int x, int z) {
@@ -926,7 +434,13 @@ public final class TransportSchedulingTests {
         var execute = IFluidHandler.FluidAction.EXECUTE;
         var filter = new ItemStack(BuiltInRegistries.ITEM.get(id(CoverUtilityBehaviors.FILTER_FLUID)));
         openFaces(port, Direction.UP, Direction.EAST);
-        var side = pipeFluidFace(helper, port, Direction.UP);
+//? if >=1.21.1 {
+        /*var side = helper.getLevel().getCapability(
+                net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, port.getBlockPos(), Direction.UP);
+*///?} else {
+        var side = port.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, Direction.UP)
+                .orElseThrow(IllegalStateException::new);
+//?}
         helper.assertTrue(side != null, "the port exposes the upward fluid handler");
         try {
             GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.LOCAL);

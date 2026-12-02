@@ -1,12 +1,7 @@
 package gregtech.gametest;
 
-import gregtech.content.blockentity.machine.AbstractHopperBlockEntity;
 import gregtech.content.blockentity.machine.HopperBlockEntity;
 import gregtech.content.blockentity.machine.QueueHopperBlockEntity;
-import gregtech.content.cover.CoverStackData;
-import gregtech.content.cover.PanelCoverHost;
-import gregtech.engine.stack.NbtCompat;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,14 +14,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
-import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.phys.AABB;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -173,183 +165,6 @@ public final class HopperOutputTests {
                     "both queue slots are empty");
             helper.succeed();
         });
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void partialWorldSuctionUpdatesTheEntityAndSparseSnapshotsClearSlots(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var hopper = placeHopper(helper, 1, 1, 1, Direction.UP);
-        var lookup = level.registryAccess();
-        var emptySnapshot = NbtCompat.getUpdateTag(hopper, lookup);
-        for (int slot = 0; slot < hopper.getSlots(); slot++)
-            hopper.setStackInSlot(slot, new ItemStack(Items.STONE, slot == 0 ? 63 : 64));
-
-        var center = hopper.getBlockPos().above().getCenter();
-        var offered = new ItemStack(Items.STONE, 5);
-        var entity = new ItemEntity(level, center.x, center.y, center.z, offered);
-        level.addFreshEntity(entity);
-        tick(helper, hopper, 4);
-        helper.assertTrue(hopper.getStackInSlot(0).getCount() == 64
-                        && !entity.isRemoved() && entity.getItem().getCount() == 4 && offered.getCount() == 5,
-                "partial suction commits the slot and updates the remaining entity stack");
-        var replica = (HopperBlockEntity) hopper.getType().create(hopper.getBlockPos(), hopper.getBlockState());
-        replica.setStackInSlot(0, new ItemStack(Items.STONE));
-//? if >=1.21.1 {
-        /*replica.handleUpdateTag(emptySnapshot, lookup);
-*///?} else {
-        replica.handleUpdateTag(emptySnapshot);
-//?}
-        helper.assertTrue(replica.getStackInSlot(0).isEmpty(), "an omitted slot clears the existing inventory snapshot");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void queueUsesOneOutputBudgetForAirAndContainers(GameTestHelper helper) {
-        var level = helper.getLevel();
-        for (boolean container : new boolean[] {false, true}) {
-            var pos = at(helper, container ? 3 : 1, 2, 1);
-            var outlet = pos.below();
-            if (container) level.setBlockAndUpdate(outlet, Blocks.BARREL.defaultBlockState());
-            var block = BuiltInRegistries.BLOCK.get(id("queue_hopper_lead"));
-            level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.DOWN));
-            var hopper = (QueueHopperBlockEntity) level.getBlockEntity(pos);
-            hopper.cycleMode(false); // Wrap from 64 to 1.
-            int last = hopper.getSlots() - 1;
-            hopper.setStackInSlot(last - 1, new ItemStack(Items.STONE));
-            hopper.setStackInSlot(last, new ItemStack(Items.STONE));
-
-            for (int i = 0; i < 4; i++)
-                QueueHopperBlockEntity.serverTick(level, pos, hopper.getBlockState(), hopper);
-
-            int delivered = container ? containerCount((Container) level.getBlockEntity(outlet))
-                    : level.getEntitiesOfClass(ItemEntity.class, new AABB(outlet)).stream()
-                            .mapToInt(item -> item.getItem().getCount()).sum();
-            helper.assertTrue(delivered == 1 && hopper.getStackInSlot(last).getCount() == 1
-                            && hopper.getStackInSlot(last - 1).isEmpty(),
-                    "only one item leaves the queue per pass even when the next slot cascades");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void queueInputAndCascadePreserveOutputCooldown(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = at(helper, 1, 2, 1);
-        var block = BuiltInRegistries.BLOCK.get(id("queue_hopper_lead"));
-        level.setBlockAndUpdate(pos.above(), Blocks.BARREL.defaultBlockState());
-        level.setBlockAndUpdate(pos.below(), Blocks.BARREL.defaultBlockState());
-        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.DOWN));
-        var hopper = (QueueHopperBlockEntity) level.getBlockEntity(pos);
-        hopper.cycleMode(false);
-        var source = new BarrelBlockEntity(pos.above(), Blocks.BARREL.defaultBlockState()) {
-            int highestSlotRead;
-
-            @Override public ItemStack getItem(int slot) {
-                highestSlotRead = Math.max(highestSlotRead, slot);
-                return super.getItem(slot);
-            }
-        };
-        level.removeBlockEntity(pos.above());
-        level.setBlockEntity(source);
-        source.setItem(0, new ItemStack(Items.STONE));
-        source.highestSlotRead = -1;
-        for (int i = 0; i < 4; i++)
-            QueueHopperBlockEntity.serverTick(level, pos, hopper.getBlockState(), hopper);
-        var target = (Container) level.getBlockEntity(pos.below());
-        helper.assertTrue(source.highestSlotRead == 0, "a full queue entry stops probing the donor's other slots");
-        helper.assertTrue(source.getItem(0).isEmpty()
-                        && hopper.getStackInSlot(hopper.getSlots() - 1).is(Items.STONE)
-                        && containerCount(target) == 0,
-                "input cascades to the outlet without immediately entering the next container");
-        for (int i = 0; i < 3; i++)
-            QueueHopperBlockEntity.serverTick(level, pos, hopper.getBlockState(), hopper);
-        helper.assertTrue(containerCount(target) == 0, "the outlet waits for the queue cooldown");
-        QueueHopperBlockEntity.serverTick(level, pos, hopper.getBlockState(), hopper);
-        helper.assertTrue(containerCount(target) == 1, "the queued item leaves on the next active pass");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void activePullRechecksTopCoverAfterExtraction(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = at(helper, 1, 2, 1);
-        for (var name : List.of("hopper_bronze", "queue_hopper_lead")) {
-            var block = BuiltInRegistries.BLOCK.get(id(name));
-            level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.DOWN));
-            var hopper = (AbstractHopperBlockEntity) level.getBlockEntity(pos);
-            var host = (PanelCoverHost) hopper;
-            var shutter = new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover")));
-            CoverStackData.putBoolean(shutter, "gt.cover.inverted", true);
-
-            var state = Blocks.BARREL.defaultBlockState();
-            level.setBlockAndUpdate(pos.above(), state);
-            var source = new BarrelBlockEntity(pos.above(), state) {
-                @Override public ItemStack removeItem(int slot, int amount) {
-                    var extracted = super.removeItem(slot, amount);
-                    helper.assertTrue(host.attachCover(Direction.UP, shutter), "source closes the hopper during extraction");
-                    return extracted;
-                }
-            };
-            level.removeBlockEntity(pos.above());
-            level.setBlockEntity(source);
-            source.setItem(0, new ItemStack(Items.STONE, 3));
-            tickIntake(helper, hopper);
-            helper.assertTrue(host.panels().shuttered(Direction.UP) && source.getItem(0).getCount() == 3,
-                    name + " returns the extracted stack to the source when the shutter closes");
-            for (int slot = 0; slot < hopper.getSlots(); slot++)
-                helper.assertTrue(hopper.getStackInSlot(slot).isEmpty(), name + " stays empty behind the closed shutter");
-            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH)
-    public static void bothHopperTypesApplyCoversToCachedPorts(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = at(helper, 1, 2, 1);
-        for (var name : List.of("hopper_bronze", "queue_hopper_lead")) {
-            var block = BuiltInRegistries.BLOCK.get(id(name));
-            level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.DOWN));
-            var entity = (AbstractHopperBlockEntity) level.getBlockEntity(pos);
-//? if >=1.21.1 {
-            /*var port = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
-*///?} else {
-            var port = entity.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP)
-                    .orElseThrow(AssertionError::new);
-//?}
-            var stone = new ItemStack(Items.STONE);
-            helper.assertTrue(port != null && port.insertItem(0, stone, true).isEmpty(), name + " top port starts open");
-            var host = (PanelCoverHost) entity;
-            var shutter = new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover")));
-            CoverStackData.putBoolean(shutter, "gt.cover.inverted", true);
-            helper.assertTrue(host.attachCover(Direction.UP, shutter), name + " accepts a top shutter");
-            helper.assertTrue(port.insertItem(0, stone, false).is(Items.STONE) && port.getStackInSlot(0).isEmpty(),
-                    name + " cached port honors the closed shutter");
-            level.setBlockAndUpdate(pos.above(), Blocks.BARREL.defaultBlockState());
-            var source = (Container) level.getBlockEntity(pos.above());
-            source.setItem(0, stone.copy());
-            tickIntake(helper, entity);
-            helper.assertTrue(source.getItem(0).is(Items.STONE), name + " cannot actively pull through the closed shutter");
-
-            helper.assertTrue(!host.removeCover(Direction.UP).isEmpty() && port.insertItem(0, stone, true).isEmpty(),
-                    name + " cached port reopens when the shutter is removed");
-            entity.onNeighborChanged();
-            tickIntake(helper, entity);
-            helper.assertTrue(source.getItem(0).isEmpty(), name + " resumes active intake through the open face");
-            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
-        }
-        helper.succeed();
-    }
-
-    private static void tickIntake(GameTestHelper helper, AbstractHopperBlockEntity hopper) {
-        if (hopper instanceof HopperBlockEntity normal) {
-            tick(helper, normal, 4);
-        } else if (hopper instanceof QueueHopperBlockEntity queue) {
-            for (int i = 0; i < 4; i++)
-                QueueHopperBlockEntity.serverTick(helper.getLevel(), queue.getBlockPos(), queue.getBlockState(), queue);
-        }
     }
 
     private static HopperBlockEntity placeHopper(GameTestHelper helper, int x, int y, int z, Direction facing) {

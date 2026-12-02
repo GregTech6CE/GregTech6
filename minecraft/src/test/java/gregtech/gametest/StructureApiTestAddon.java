@@ -2,13 +2,11 @@ package gregtech.gametest;
 
 import gregtech.api.addon.machine.*;
 import gregtech.api.addon.platform.*;
-import gregtech.api.addon.recipe.RecipeMachine;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.energy.EnergyOutput;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineCasing;
 import gregtech.api.machine.MachineFace;
-import gregtech.api.machine.MachineIo;
 import gregtech.api.multiblock.*;
 import java.util.List;
 import java.util.Set;
@@ -26,18 +24,6 @@ import net.minecraftforge.fluids.FluidStack;
 public final class StructureApiTestAddon implements AddonMachineContributor, BehaviorMachineContributor {
     @Override public String addonId() { return "gt6ce_api_test"; }
     @Override public Set<String> machineTypes() { return Set.of("structure_api_test", "ports_api_test", "ports_api_receiver"); }
-
-    @Override public List<LayoutPart> layoutParts() {
-        return List.of(LayoutPart.builder("menu_part", "Iron").hardness(1)
-                .slots(PartSlots.builder(1).build())
-                .gui("minecraft:textures/gui/container/furnace.png").build());
-    }
-
-    public static final class PartFactories implements LayoutPartContributor {
-        @Override public String addonId() { return "gt6ce_api_test"; }
-        @Override public Set<String> partNames() { return Set.of("menu_part"); }
-        @Override public PartBehavior create(String partName) { return new PartBehavior() {}; }
-    }
 
     @Override public List<CompressedGasTankDeclaration> compressedGasTanks() {
         return List.of(new CompressedGasTankDeclaration("compressed_gas_api_test", "Iron", 8000, false, false, false));
@@ -59,16 +45,11 @@ public final class StructureApiTestAddon implements AddonMachineContributor, Beh
                 .clientState("shared")
                 .gui("minecraft:textures/gui/container/furnace.png").build().withStructure(layout), portsMachine(),
                 BehaviorMachine.builder(MachineCasing.builder("ports_api_receiver", "Iron").build())
-                        .io(MachineIo.builder().itemInputs(MachineFace.values()).fluidInputs(MachineFace.values()).build())
                         .energy(EnergyInput.builder(EnergyType.EU, 32).capacity(1024).faces(MachineFace.values()).build())
                         .item(30, 9, BehaviorMachine.SlotRole.INPUT)
                         .fluid(1000, 30, 90, BehaviorMachine.SlotRole.INPUT)
                         .gui("minecraft:textures/gui/container/furnace.png").guiSize(176, 256).build(),
-                fuelMachine(),
-                fluxGenerator("flux_back", FuelOutput.builder(EnergyType.RF, 32).back().build()),
-                fluxGenerator("flux_behind", FuelOutput.builder(EnergyType.RF, 32).behind(2).build()),
-                remoteFluidIntakeMachine(),
-                FuelGenerator.builder(MachineCasing.builder("turbine_api_test", "Iron")
+                fuelMachine(), FuelGenerator.builder(MachineCasing.builder("turbine_api_test", "Iron")
                                 .machineType("test_fuel_turbine").build())
                         .fuelMap("gt.recipe.fuels.engine").output(FuelOutput.builder(EnergyType.EU, 32).build())
                         .multi().build().withStructure(StructureLayout.pattern("test_fuel_template").layer(0, "SA")
@@ -83,24 +64,6 @@ public final class StructureApiTestAddon implements AddonMachineContributor, Beh
                 .tank(4000)
                 .single()
                 .build();
-    }
-
-    private static AddonMachine fluxGenerator(String id, FuelOutput output) {
-        return FuelGenerator.builder(MachineCasing.builder(id, "Iron").build())
-                .fuelMap("gt.recipe.fuels.engine")
-                .output(output)
-                .tank(4000)
-                .single()
-                .build();
-    }
-
-    private static AddonMachine remoteFluidIntakeMachine() {
-        return RecipeMachine.builder(MachineCasing.builder("remote_fluid_intake", "Iron").build())
-                .energy(EnergyInput.builder(EnergyType.TU, 1).build())
-                .io(MachineIo.builder().fluidInputSource(1, 1, 0, MachineFace.BOTTOM).build())
-                .recipeMap("gt.recipe.mixer").largeRecipe().build()
-                .withStructure(StructureLayout.pattern("remote_fluid_intake_layout").layer(0, "SA")
-                        .where('A', CellMatch.part("steel_wall"), StructureRole.FLUID_INPUT).build());
     }
 
     static StructureLayout portsLayout() {
@@ -140,30 +103,8 @@ public final class StructureApiTestAddon implements AddonMachineContributor, Beh
 
     public static final class ReceiverBehavior implements MachineBehavior {
         @Override public void tick(MachineBehaviorContext context) {}
-        boolean filterGlobally;
-        boolean blockFaces;
-        int fluidExecutionLimit = Integer.MAX_VALUE;
-        Runnable afterFluidFill = () -> {};
-        @Override public boolean canInsert(MachineBehaviorContext context, int slot, ItemStack stack) {
-            return !filterGlobally || stack.is(Items.IRON_INGOT);
-        }
-        @Override public boolean canFill(MachineBehaviorContext context, int tank, FluidStack stack) {
-            return !filterGlobally || stack.getFluid() == Fluids.WATER;
-        }
-        @Override public boolean canInsert(MachineBehaviorContext context, int slot, ItemStack stack, MachineFace face) {
-            return !blockFaces;
-        }
-        @Override public boolean canFill(MachineBehaviorContext context, int tank, FluidStack stack, MachineFace face) {
-            return !blockFaces;
-        }
-        @Override public int acceptFluid(MachineBehaviorContext context, int tank, FluidStack stack, boolean simulate) {
-            if (simulate) return context.fluids().fill(tank, stack, true);
-            var offered = stack.copy();
-            offered.setAmount(Math.min(stack.getAmount(), fluidExecutionLimit));
-            int accepted = context.fluids().fill(tank, offered, false);
-            if (accepted > 0) afterFluidFill.run();
-            return accepted;
-        }
+        @Override public boolean canInsert(MachineBehaviorContext context, int slot, ItemStack stack) { return true; }
+        @Override public boolean canFill(MachineBehaviorContext context, int tank, FluidStack stack) { return true; }
     }
 
     public static final class PortsBehavior implements MachineBehavior {

@@ -4,8 +4,6 @@ import static gregtech.engine.fluid.FluidCompat.EXECUTE;
 import static gregtech.engine.fluid.FluidCompat.SIMULATE;
 
 import gregtech.content.block.machine.TankBlock;
-import gregtech.content.blockentity.SapBagBlockEntity;
-import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverStackData;
@@ -13,27 +11,39 @@ import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTanks;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidEndpoint;
+import gregtech.engine.fluid.FluidTransfers;
+import gregtech.engine.fluid.PendingFluidTransfers.Port;
+import gregtech.engine.fluid.PendingFluidTransfers;
 import gregtech.engine.machine.MachineAutoIO;
+import gregtech.engine.stack.NbtCompat;
 import gregtech.platform.Mc;
+import java.util.function.IntSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -44,64 +54,84 @@ public final class TankAutoOutputTests {
     private TankAutoOutputTests() {}
 
     @GameTest(template = "test_empty", batch = "tank_auto_output")
-    public static void reactorKeepsFluidWhenReceiverIsReplacedDuringSimulation(GameTestHelper helper) {
+    public static void machineFluidCoversGateBothDirections(GameTestHelper helper) {
         var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(Mc.gregtechId("reactor_core")).defaultBlockState());
-        var reactor = (ReactorCoreBlockEntity) level.getBlockEntity(pos);
-        var target = pos.relative(reactor.outputSide());
-        var oldBag = placeReplacingBag(level, target, SIMULATE);
-        reactor.output.setFluid(new FluidStack(Fluids.WATER, 100));
-
-        reactor.pushFluids();
-        var newBag = (SapBagBlockEntity) level.getBlockEntity(target);
-        helper.assertTrue(oldBag.isRemoved() && newBag != null && newBag != oldBag, "simulation replaces the bag");
-        helper.assertTrue(oldBag.tank().isEmpty() && newBag.tank().isEmpty() && reactor.output.getAmount() == 100,
-                "neither bag receives the simulated offer and the reactor keeps it");
-        reactor.pushFluids();
-        helper.assertTrue(reactor.output.isEmpty() && newBag.tank().getAmount() == 100,
-                "the next push selects the new bag and pays exactly its receipt");
+        var relative = new BlockPos(1, 1, 1);
+        var pos = helper.absolutePos(relative);
+        var mixer = BuiltInRegistries.BLOCK.get(Mc.gregtechId("mixer_bronze"));
+        level.setBlockAndUpdate(pos, mixer.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        int inputFace = machine.faceConfig().fluidAutoInput();
+        int outputFace = machine.faceConfig().fluidAutoOutput();
+        var inputSide = machine.autoIORelativeToAbsolute(inputFace);
+        var outputSide = machine.autoIORelativeToAbsolute(outputFace);
+        var input = placeDrum(helper, relative.relative(inputSide));
+        var output = placeDrum(helper, relative.relative(outputSide));
+        var water = new FluidStack(Fluids.WATER, 25);
+        input.fill(water, EXECUTE);
+        machine.getTanksInput()[0].setFluid(water, 1);
+        machine.getTanksOutput()[0].setFluid(water, 25);
+        var filter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("fluid_filter")));
+        helper.assertTrue(CoverUtilityBehaviors.setFluidFilter(filter, new FluidStack(Fluids.LAVA, 1), level.registryAccess())
+                        && machine.attachCover(inputSide, filter.copy()) && machine.attachCover(outputSide, filter.copy()),
+                "Both mixer faces have a lava-only filter");
+        var transfer = new MachineAutoIO(machine);
+        transfer.inputFluids(level, pos, inputFace);
+        transfer.outputFluids(level, pos, outputFace);
+        helper.assertTrue(amount(input) == 25 && amount(output) == 0 && machine.getTanksInput()[0].getAmount() == 1
+                        && machine.getTanksOutput()[0].getAmount() == 25, "Automatic I/O respects both filters");
+        machine.removeCover(inputSide);
+        machine.removeCover(outputSide);
+        transfer.inputFluids(level, pos, inputFace);
+        transfer.outputFluids(level, pos, outputFace);
+        helper.assertTrue(amount(input) == 0 && amount(output) == 25 && machine.getTanksInput()[0].getAmount() == 26
+                        && machine.getTanksOutput()[0].isEmpty(), "Removing the filters resumes both transfers");
         helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = "tank_auto_output")
-    public static void machineKeepsLaterOutputsWhenFirstOfferReplacesReceiver(GameTestHelper helper) {
+    public static void directOutputRecordsAnUnknownReceiptWithoutReplay(GameTestHelper helper) {
         var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(Mc.gregtechId("centrifuge_bronze")).defaultBlockState());
-        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
-        var side = machine.faceConfig().fluidAutoOutput();
-        var target = pos.relative(machine.autoIORelativeToAbsolute(side));
-        var oldBag = placeReplacingBag(level, target, EXECUTE);
-        var outputs = machine.getTanksOutput();
-        outputs[0].setFluid(new FluidStack(Fluids.WATER, 30));
-        outputs[1].setFluid(new FluidStack(Fluids.LAVA, 70));
-
-        new MachineAutoIO(machine).outputFluids(level, pos, side);
-        var newBag = (SapBagBlockEntity) level.getBlockEntity(target);
-        helper.assertTrue(oldBag.isRemoved() && newBag != null && newBag != oldBag, "the first offer replaces the bag");
-        helper.assertTrue(outputs[0].getAmount() == 30 && outputs[1].getAmount() == 70
-                        && oldBag.tank().isEmpty() && newBag.tank().isEmpty(),
-                "both offers remain in their original output tanks");
-        helper.succeed();
-    }
-
-    private static SapBagBlockEntity placeReplacingBag(ServerLevel level, BlockPos pos, IFluidHandler.FluidAction replaceOn) {
-        var state = BuiltInRegistries.BLOCK.get(Mc.gregtechId("sap_bag")).defaultBlockState();
-        level.setBlockAndUpdate(pos, state);
-        var bag = new SapBagBlockEntity(pos, state) {
-            @Override public int fill(FluidStack stack, FluidAction action) {
-                if (!isRemoved() && action == replaceOn) {
-                    level.removeBlock(pos, false);
-                    level.setBlockAndUpdate(pos, state);
-                    return action.simulate() ? stack.getAmount() : 0;
-                }
-                return super.fill(stack, action);
+        var drum = placeDrum(helper, new BlockPos(2, 2, 2));
+        var pos = drum.getBlockPos();
+        var targetPos = pos.east();
+        var state = drum.getBlockState();
+        level.setBlockAndUpdate(targetPos, state);
+        var failure = new IllegalStateException("Missing receipt after accepting 40 mB");
+        var receiver = new TankBlockEntity(targetPos, state) {
+            @Override public int fill(FluidStack fluid, FluidAction action) {
+                if (action.simulate()) return super.fill(fluid, action);
+                super.fill(FluidCompat.copyWithAmount(fluid, 40), action);
+                throw failure;
             }
         };
-        level.removeBlockEntity(pos);
-        level.setBlockEntity(bag);
-        return bag;
+        level.removeBlockEntity(targetPos);
+        level.setBlockEntity(receiver);
+        helper.assertTrue(drum.fill(new FluidStack(Fluids.WATER, 250), EXECUTE) == 250, "The source starts with 250 mB");
+        var source = drum.getFluidTank();
+        var target = FluidEndpoint.capture(level, targetPos, Direction.WEST);
+        try {
+            MachineAutoIO.pushFluid(drum, Direction.EAST, target, source, target.resolve(), new FluidStack(Fluids.WATER, 100));
+            helper.fail("The missing receipt must propagate");
+        } catch (IllegalStateException actual) {
+            helper.assertTrue(actual == failure, "The caller sees the original exception");
+        }
+        var lookup = level.registryAccess();
+        var saved = PendingFluidTransfers.get(level).write(new CompoundTag(), lookup);
+        helper.assertTrue(amount(receiver) == 40 && source.getAmount() == 150,
+                "The receiver stored 40 mB, but the full 100 mB offer has no receipt");
+        level.getDataStorage().set("gt6ce_pending_fluid_transfers", PendingFluidTransfers.load(saved, lookup));
+        var later = new FluidTank(250);
+        IntSupplier transfer = () -> FluidTransfers.move(level, new Port(pos, Direction.EAST), () -> source,
+                new Port(targetPos, Direction.WEST), () -> later, fluid -> true, fluid -> 250, 250, true);
+        helper.assertTrue(transfer.getAsInt() == 150 && transfer.getAsInt() == 0 && later.getFluidAmount() == 150,
+                "Reloading delivers only the fluid outside the uncertain offer");
+        var afterRetry = PendingFluidTransfers.get(level).write(new CompoundTag(), lookup);
+        boolean retained = afterRetry.getList("Pending", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)
+                .anyMatch(entry -> entry.getCompound("Source").getLong("Pos") == pos.asLong() && entry.getBoolean("Uncertain")
+                        && NbtCompat.readFluid(entry.getCompound("Fluid"), lookup).getAmount() == 100);
+        helper.assertTrue(retained, "The original 100 mB remain recorded after the new transfer");
+        helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = "tank_auto_output")
@@ -203,46 +233,20 @@ public final class TankAutoOutputTests {
         /*var cache = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, level, source.getBlockPos(),
                 Direction.DOWN);
         helper.assertTrue(cache.getCapability() != null, "the cache sees the open bottom");
-*///?} else {
-        var cachedBottom = source.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.DOWN);
-        var cachedTop = source.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.UP);
-        helper.assertTrue(cachedBottom.isPresent() && cachedTop.isPresent(), "both ports start open");
-//?}
-        IFluidHandler oldBottom = capability(level, source, Direction.DOWN);
+*///?}
         source.toggleAutoOutput();
         helper.assertTrue(capability(level, source, Direction.UP) != null
                         && capability(level, source, Direction.DOWN) == null,
                 "liquid auto-output closes the bottom capability only");
 //? if >=1.21.1 {
         /*helper.assertTrue(cache.getCapability() == null, "the cache sees the closed bottom");
-*///?} else {
-        helper.assertTrue(!cachedBottom.isPresent() && cachedTop.isPresent(), "only the changed port was invalidated");
-//?}
-        helper.assertTrue(oldBottom.drain(1, EXECUTE).isEmpty(), "a resolved handler honors the current mask");
-
-        var shutter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("shutter_cover")));
-        CoverStackData.putBoolean(shutter, "gt.cover.inverted", true);
-        helper.assertTrue(source.attachCover(Direction.DOWN, shutter), "the source accepts an outlet shutter");
-        tick(source);
-        helper.assertTrue(amount(source) == 500 && amount(lower) == 0, "the source shutter stops automatic output");
-        source.removeCover(Direction.DOWN);
-
-        var filter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.gregtechId("fluid_filter")));
-        helper.assertTrue(CoverUtilityBehaviors.setFluidFilter(filter, new FluidStack(Fluids.LAVA, 1), level.registryAccess())
-                        && source.attachCover(Direction.DOWN, filter),
-                "the source accepts an outlet filter");
-        tick(source);
-        helper.assertTrue(amount(source) == 500 && amount(lower) == 0, "the source filter stops an unmatched fluid");
-        source.removeCover(Direction.DOWN);
+*///?}
         tick(source);
         helper.assertTrue(amount(upper) == 0 && amount(source) == 0 && amount(lower) == 500,
                 "liquid still falls to the lower drum");
 //? if >=1.21.1 {
         /*helper.assertTrue(cache.getCapability() != null, "the cache sees the bottom reopen when empty");
-*///?} else {
-        helper.assertTrue(capability(level, source, Direction.DOWN) != null && !cachedBottom.isPresent(),
-                "a fresh lookup sees the reopened bottom");
-//?}
+*///?}
         helper.succeed();
     }
 

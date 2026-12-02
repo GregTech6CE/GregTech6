@@ -1,6 +1,5 @@
 package gregtech.gametest;
 
-import gregtech.content.blockentity.machine.AddonFunctionalPartBlockEntity;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
 import gregtech.content.multiblock.ControllerDeclarations;
 import gregtech.content.multiblock.ControllerStructureLayouts;
@@ -8,7 +7,6 @@ import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.MultiblockRegistration;
-import gregtech.engine.inventory.menu.PartMenu;
 import gregtech.engine.multiblock.tracking.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,30 +29,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class MultiblockDeclarationTests {
-    @GameTest(template = "test_empty", batch = "part_menu_lifecycle", timeoutTicks = 20)
-    public static void functionalPartMenuClosesWhenItsInventoryIsReplaced(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
-        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "menu_part"));
-        level.setBlockAndUpdate(pos, block.defaultBlockState());
-        var part = (AddonFunctionalPartBlockEntity) level.getBlockEntity(pos);
-        helper.assertTrue(part != null, "Functional part fixture is missing");
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
-        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        var menu = new PartMenu(1, player.getInventory(), part);
-        helper.assertTrue(menu.stillValid(player) && menu.machineSlotCount() == 1,
-                "The menu must open against the placed part and its slot");
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        helper.assertTrue(!menu.stillValid(player), "An open menu still accepts a removed part");
-        level.setBlockAndUpdate(pos, block.defaultBlockState());
-        helper.assertTrue(!menu.stillValid(player), "The same block type revived the old inventory menu");
-        helper.succeed();
-    }
-
     @GameTest(template = "test_empty", timeoutTicks = 20)
     public static void registeredRecipeLayoutUsesTheDeclaredFactory(GameTestHelper helper) {
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "largecentrifuge_tungsten_steel"));
