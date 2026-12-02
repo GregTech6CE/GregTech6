@@ -8,10 +8,8 @@ import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.engine.recipe.IngredientAllocation;
 import gregtech.engine.stack.StackCompat;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.core.NonNullList;
@@ -117,18 +115,13 @@ public final class AdvancedCraftingTransfer {
 
     public record Selection(List<Boolean> available, @Nullable Placement placement, boolean blueprintConflict) {}
 
-    public record Placement(List<ItemStack> sourcesAfter) {
-        public List<ItemStack> grid() {
-            return sourcesAfter.subList(0, SIZE);
-        }
-    }
+    public record Placement(List<ItemStack> sourcesAfter) {}
 
     private static final class SourceGroup {
         final ItemStack sample;
         final List<Integer> slots = new ArrayList<>();
         int count;
         int gridLimit;
-        int storageLimit;
 
         SourceGroup(ItemStack sample) {
             this.sample = sample;
@@ -183,12 +176,17 @@ public final class AdvancedCraftingTransfer {
                 low = candidate + 1;
             }
         }
+        // Choose a matching grid before trying to return its displaced stacks.
+        boolean foundMatchingGrid = false;
         for (int batch = batches; !lockedGrid && batch > existing; batch--) {
-            var placement = planner.plan(preferred, batch);
+            var selected = planner.selectGrid(preferred, batch);
+            if (selected == null) continue;
+            foundMatchingGrid = true;
+            var placement = placeInCopies(groups, sources, stacks, selected, batch);
             if (placement != null) return new Selection(available, placement, false);
         }
         if (existing > 0) return new Selection(available, new Placement(stacks.stream().map(ItemStack::copy).toList()), false);
-        return new Selection(available, null, !lockedGrid && planner.ghostCells != 0 && !planner.hasCompatibleLayout);
+        return new Selection(available, null, !lockedGrid && planner.ghostCells != 0 && !foundMatchingGrid);
     }
 
     private static ItemStack[] matchesBlueprint(Recipe recipe, Level level, AdvancedCraftingMenu menu, ItemStack[] blueprint) {
@@ -235,12 +233,7 @@ public final class AdvancedCraftingTransfer {
         private final boolean[][] ghostFits = new boolean[SIZE][SIZE];
         private final int[][] capacities;
         private final long[] demand = new long[SIZE];
-        private final int[] originalGridCounts;
-        private final int storageSlots;
         private int ghostCells;
-        private int[][] storageByUses;
-        private boolean canReturnDisplaced;
-        private boolean hasCompatibleLayout;
 
         TransferPlanner(Recipe recipe, Level level, AdvancedCraftingMenu menu, List<Slot> sources,
                 List<ItemStack> stacks, List<SourceGroup> groups, ItemStack[] blueprint) {
@@ -253,30 +246,19 @@ public final class AdvancedCraftingTransfer {
             this.blueprint = blueprint;
             requirements = IntStream.range(0, SIZE).filter(role -> !recipe.ingredients().get(role).isEmpty()).toArray();
             capacities = new int[SIZE][groups.size()];
-            originalGridCounts = new int[groups.size()];
-            int removableStorageSlots = (int) stacks.subList(SIZE, stacks.size()).stream().filter(ItemStack::isEmpty).count();
             Arrays.fill(originalGroups, -1);
             for (int group = 0; group < groups.size(); group++) {
                 var source = groups.get(group);
-                for (int slot = 0; slot < sources.size(); slot++) {
-                    var target = sources.get(slot);
-                    if (!target.mayPlace(source.sample)) continue;
-                    int limit = target.getMaxStackSize(source.sample);
-                    if (slot < SIZE) source.gridLimit = Math.max(source.gridLimit, limit);
-                    else source.storageLimit = Math.max(source.storageLimit, limit);
-                }
-                for (int slot : source.slots) {
-                    if (slot < SIZE) {
-                        originalGroups[slot] = group;
-                        originalGridCounts[group] += stacks.get(slot).getCount();
-                    } else {
-                        removableStorageSlots++;
-                        // Existing over-limit stacks may remain where they are.
-                        source.storageLimit = Math.max(source.storageLimit, stacks.get(slot).getCount());
+                for (int cell = 0; cell < SIZE; cell++) {
+                    var target = sources.get(cell);
+                    if (target.mayPlace(source.sample)) {
+                        source.gridLimit = Math.max(source.gridLimit, target.getMaxStackSize(source.sample));
                     }
                 }
+                for (int slot : source.slots) {
+                    if (slot < SIZE) originalGroups[slot] = group;
+                }
             }
-            storageSlots = removableStorageSlots;
             for (int cell = 0; cell < blueprint.length; cell++) {
                 if (!blueprint[cell].isEmpty()) ghostCells |= 1 << cell;
             }
@@ -296,18 +278,11 @@ public final class AdvancedCraftingTransfer {
             }
         }
 
-        private @Nullable Placement plan(int[] preferred, int batches) {
+        private int @Nullable [] selectGrid(int[] preferred, int batches) {
             if (Integer.bitCount(ghostCells) > requirements.length) return null;
-            storageByUses = minimumStorageSlots(batches);
-            int[] possibleUses = new int[groups.size()];
-            for (int group = 0; group < groups.size(); group++) {
-                for (int role : requirements) if (capacities[role][group] >= batches) possibleUses[group]++;
-                possibleUses[group] = Math.min(possibleUses[group], groups.get(group).count / batches);
-            }
-            canReturnDisplaced = storageCanFit(requirements.length, possibleUses, possibleUses, new int[groups.size()]);
-            if (!canReturnDisplaced && (ghostCells == 0 || hasCompatibleLayout)) return null;
-            var placement = tryLayout(preferred, batches);
-            if (placement != null || hasCompatibleLayout && !canReturnDisplaced) return placement;
+            var selected = selectForLayout(preferred, batches);
+            if (selected != null) return selected;
+
             var cells = preferred.clone();
             if (recipe.recipe() instanceof ShapedRecipe shaped) {
                 boolean allowMirror = !(shaped instanceof ToolShapedRecipe tool) || tool.allowMirror();
@@ -318,8 +293,8 @@ public final class AdvancedCraftingTransfer {
                             for (int role : requirements)
                                 cells[role] = offset.gridSlot(role % 3, role / 3, shaped.getWidth(), 3);
                             if (sameLayout(cells, preferred)) continue;
-                            placement = tryLayout(cells, batches);
-                            if (placement != null || hasCompatibleLayout && !canReturnDisplaced) return placement;
+                            selected = selectForLayout(cells, batches);
+                            if (selected != null) return selected;
                         }
                     }
                 }
@@ -328,66 +303,16 @@ public final class AdvancedCraftingTransfer {
             return shapelessLayout(cells, preferred, 0, 0, batches);
         }
 
-        /** Lower bound on storage slots needed after assigning a number of grid cells to each item. */
-        private int[][] minimumStorageSlots(int batches) {
-            int[][] required = new int[groups.size()][requirements.length + 1];
-            for (int group = 0; group < groups.size(); group++) {
-                var source = groups.get(group);
-                // The most permissive real slot gives an optimistic bound for heterogeneous storage.
-                int limit = Math.max(1, source.storageLimit);
-                required[group][0] = originalGridCounts[group] == 0 ? source.slots.size()
-                        : (source.count + limit - 1) / limit;
-                for (int uses = 1; uses <= Math.min(requirements.length, source.count / batches); uses++) {
-                    int onGrid = Math.max(uses * batches, Math.min(originalGridCounts[group], uses * source.gridLimit));
-                    required[group][uses] = (source.count - onGrid + limit - 1) / limit;
-                }
-            }
-            return required;
-        }
-
-        private boolean storageCanFit(int freeCells, int[] supply, int[] remainingChoices, int[] uses) {
-            int unavailable = storageSlots + 1;
-            int[] best = new int[freeCells + 1];
-            int[] next = new int[freeCells + 1];
-            Arrays.fill(best, unavailable);
-            best[0] = 0;
-            int fixedSlots = 0;
-            for (int group = 0; group < groups.size(); group++) {
-                int used = uses[group];
-                int maxAdded = Math.min(freeCells, Math.min(supply[group], remainingChoices[group]));
-                int[] requiredSlots = storageByUses[group];
-                if (maxAdded == 0) {
-                    fixedSlots += requiredSlots[used];
-                    continue;
-                }
-                // Each saving consumes the number of recipe cells needed to achieve it.
-                // This remains optimistic because different identities can count the same eligible cell.
-                Arrays.fill(next, unavailable);
-                for (int assigned = 0; assigned <= freeCells; assigned++) {
-                    if (best[assigned] == unavailable) continue;
-                    int limit = Math.min(maxAdded, freeCells - assigned);
-                    for (int added = 0; added <= limit; added++) {
-                        int occupied = best[assigned] + requiredSlots[used + added];
-                        next[assigned + added] = Math.min(next[assigned + added], occupied);
-                    }
-                }
-                int[] swap = best;
-                best = next;
-                next = swap;
-            }
-            return best[freeCells] + fixedSlots <= storageSlots;
-        }
-
         private boolean sameLayout(int[] cells, int[] preferred) {
             for (int role : requirements) if (cells[role] != preferred[role]) return false;
             return true;
         }
 
-        private @Nullable Placement shapelessLayout(int[] cells, int[] preferred, int index, int used, int batches) {
+        private int @Nullable [] shapelessLayout(int[] cells, int[] preferred, int index, int used, int batches) {
             int unassignedGhosts = ghostCells & ~used;
             if (Integer.bitCount(unassignedGhosts) > requirements.length - index) return null;
             if (index == requirements.length)
-                return sameLayout(cells, preferred) ? null : tryLayout(cells, batches);
+                return sameLayout(cells, preferred) ? null : selectForLayout(cells, batches);
 
             int role = requirements[index];
             // Identical ingredients may use their cells in ascending order.
@@ -408,8 +333,8 @@ public final class AdvancedCraftingTransfer {
                     triedEmptyCell = true;
                 }
                 cells[role] = cell;
-                var placement = shapelessLayout(cells, preferred, index + 1, used | flag, batches);
-                if (placement != null || hasCompatibleLayout && !canReturnDisplaced) return placement;
+                var selected = shapelessLayout(cells, preferred, index + 1, used | flag, batches);
+                if (selected != null) return selected;
             }
             return null;
         }
@@ -420,7 +345,7 @@ public final class AdvancedCraftingTransfer {
             return original >= 0 && capacities[role][original] >= batches;
         }
 
-        private @Nullable Placement tryLayout(int[] cells, int batches) {
+        private int @Nullable [] selectForLayout(int[] cells, int batches) {
             int used = 0;
             for (int role : requirements) {
                 int cell = cells[role];
@@ -430,7 +355,6 @@ public final class AdvancedCraftingTransfer {
             if ((used & ghostCells) != ghostCells) return null;
 
             var choices = new boolean[SIZE][groups.size()];
-            int[] choiceCounts = new int[SIZE];
             for (int role : requirements) {
                 int cell = cells[role];
                 var target = sources.get(cell);
@@ -440,7 +364,6 @@ public final class AdvancedCraftingTransfer {
                             || !ghostFits[role][cell] && group != originalGroups[cell]
                             || !target.mayPlace(source.sample) || target.getMaxStackSize(source.sample) < batches) continue;
                     choices[role][group] = true;
-                    choiceCounts[role]++;
                 }
             }
             int[] supply = groups.stream().mapToInt(group -> group.count / batches).toArray();
@@ -453,247 +376,32 @@ public final class AdvancedCraftingTransfer {
                     if (allocation[role][group] > 0) selected[cells[role]] = group;
                 }
             }
-            var placement = place(selected, batches);
-            if (placement != null || hasCompatibleLayout && !canReturnDisplaced) return placement;
-            // One complete ingredient allocation can still fail to return displaced items.
-            // Try the remaining eligible identities, starting with the most constrained ingredient.
-            int[] order = Arrays.stream(requirements).boxed()
-                    .sorted(Comparator.comparingInt(role -> choiceCounts[role])).mapToInt(Integer::intValue).toArray();
-            int[][] remainingChoices = new int[order.length + 1][groups.size()];
-            for (int i = order.length - 1; i >= 0; i--) {
-                for (int group = 0; group < groups.size(); group++)
-                    remainingChoices[i][group] = remainingChoices[i + 1][group] + (choices[order[i]][group] ? 1 : 0);
-            }
-            return chooseSources(cells, batches, choices, supply, order, 0, selected.clone(), selected,
-                    remainingChoices, new int[groups.size()]);
-        }
-
-        private @Nullable Placement chooseSources(int[] cells, int batches, boolean[][] choices, int[] supply,
-                int[] order, int at, int[] selected, int[] firstChoice, int[][] remainingChoices, int[] uses) {
-            if (hasCompatibleLayout && !storageCanFit(order.length - at, supply, remainingChoices[at], uses)) return null;
-            if (at == order.length) return Arrays.equals(selected, firstChoice) ? null : place(selected, batches);
-            int role = order[at];
-            for (int group = 0; group < groups.size(); group++) {
-                if (!choices[role][group] || supply[group] == 0) continue;
-                selected[cells[role]] = group;
-                supply[group]--;
-                uses[group]++;
-                var placement = chooseSources(cells, batches, choices, supply, order, at + 1, selected, firstChoice,
-                        remainingChoices, uses);
-                uses[group]--;
-                supply[group]++;
-                if (placement != null) return placement;
-            }
-            return null;
-        }
-
-        private @Nullable Placement place(int[] selected, int batches) {
+            if (recipe.recipe() instanceof ToolShapedRecipe shaped && !shaped.constructionColor().isEmpty()
+                    && !selectConstructionColor(shaped, cells, choices, selected)) return null;
             var pattern = CraftingBlueprintData.worktablePattern(blueprint,
                     cell -> selected[cell] < 0 ? ItemStack.EMPTY : groups.get(selected[cell]).sample);
-            if (!matches(recipe.recipe(), level, menu, pattern)) return null;
-            hasCompatibleLayout = true;
-            if (!canReturnDisplaced) return null;
-            var retained = placement(groups, sources, stacks, selected, batches);
-            return retained != null ? retained : packDisplaced(selected, batches);
+            return matches(recipe.recipe(), level, menu, pattern) ? selected : null;
         }
 
-        private @Nullable Placement packDisplaced(int[] selected, int batches) {
-            var remaining = new ArrayList<>(stacks.stream().map(ItemStack::copy).toList());
-            int[] storageCounts = new int[groups.size()];
-            for (int cell = 0; cell < SIZE; cell++) {
-                if (selected[cell] >= 0) storageCounts[selected[cell]] += batches;
+        private boolean selectConstructionColor(ToolShapedRecipe recipe, int[] cells, boolean[][] choices, int[] selected) {
+            for (int group : selected) {
+                if (group >= 0 && recipe.matchesConstructionColor(groups.get(group).sample)) return true;
             }
+            // No correctly colored group was allocated. Any eligible one can supply a single cell.
             for (int group = 0; group < groups.size(); group++) {
-                if (storageCounts[group] == 0 && originalGridCounts[group] == 0) continue;
-                var source = groups.get(group);
-                int extraGrid = Math.max(0, originalGridCounts[group] - storageCounts[group]);
-                storageCounts[group] = source.count - storageCounts[group];
-                for (int cell = 0; cell < SIZE; cell++) {
-                    if (selected[cell] != group) continue;
-                    int kept = Math.min(extraGrid, sources.get(cell).getMaxStackSize(source.sample) - batches);
-                    remaining.set(cell, source.sample.copyWithCount(batches + kept));
-                    extraGrid -= kept;
-                    storageCounts[group] -= kept;
-                }
-                for (int slot : source.slots) {
-                    if (slot >= SIZE) remaining.set(slot, ItemStack.EMPTY);
+                if (!recipe.matchesConstructionColor(groups.get(group).sample)) continue;
+                for (int role : requirements) {
+                    if (choices[role][group]) {
+                        selected[cells[role]] = group;
+                        return true;
+                    }
                 }
             }
-            for (int cell = 0; cell < SIZE; cell++) {
-                if (selected[cell] < 0) remaining.set(cell, ItemStack.EMPTY);
-            }
-            return new StoragePacking(sources, stacks, remaining).pack(groups, storageCounts);
+            return false;
         }
     }
 
-    private static final class StoragePacking {
-        private final List<Slot> sources;
-        private final List<ItemStack> before;
-        private final List<ItemStack> after;
-        private final List<Integer> table = new ArrayList<>();
-        private final List<Integer> player = new ArrayList<>();
-
-        private StoragePacking(List<Slot> sources, List<ItemStack> before, List<ItemStack> after) {
-            this.sources = sources;
-            this.before = before;
-            this.after = after;
-            for (int slot = sources.size() - 1; slot >= SIZE; slot--) {
-                if (after.get(slot).isEmpty()) {
-                    var area = sources.get(slot).index < AdvancedCraftingMenu.PLAYER_START ? table : player;
-                    area.add(slot);
-                }
-            }
-        }
-
-        private @Nullable Placement pack(List<SourceGroup> groups, int[] counts) {
-            var returns = new ArrayList<StorageReturn>();
-            for (int group = 0; group < groups.size(); group++) {
-                int count = counts[group];
-                if (count == 0) continue;
-                var source = groups.get(group);
-                var tableSlots = capacity(source, table);
-                var playerSlots = capacity(source, player);
-                var options = new ArrayList<StorageOption>();
-                for (int t = 0; t < tableSlots.total().length && t <= count; t++) {
-                    for (int p = 0; p < playerSlots.total().length && p <= count - t; p++) {
-                        int tableCapacity = tableSlots.total()[t];
-                        int playerCapacity = playerSlots.total()[p];
-                        if (tableCapacity + playerCapacity < count) continue;
-                        // An extra slot that adds no retained stack and is not needed for capacity is dominated.
-                        if ((t > tableSlots.originals().size() && tableSlots.total()[t - 1] + playerCapacity >= count)
-                                || (p > playerSlots.originals().size() && tableCapacity + playerSlots.total()[p - 1] >= count)) {
-                            continue;
-                        }
-                        int retained = Math.min(t, tableSlots.originals().size()) + Math.min(p, playerSlots.originals().size());
-                        // Preserve the greatest number of occupied slots, then use the fewest slots overall.
-                        options.add(new StorageOption(t, p, retained * (sources.size() + 1) - t - p));
-                    }
-                }
-                if (options.isEmpty()) return null;
-                returns.add(new StorageReturn(source.sample, count, tableSlots.originals(), playerSlots.originals(), options));
-            }
-            var plan = chooseSlots(returns);
-            if (plan == null) return null;
-            var assigned = new ArrayList<List<Integer>>();
-            for (int i = 0; i < returns.size(); i++) {
-                var items = returns.get(i);
-                var option = plan.get(i);
-                var slots = new ArrayList<Integer>();
-                reserveOriginals(items.sample(), items.originalTable(), option.table(), slots);
-                reserveOriginals(items.sample(), items.originalPlayer(), option.player(), slots);
-                assigned.add(slots);
-            }
-            var freeTable = freeSlots(table);
-            var freePlayer = freeSlots(player);
-            for (int i = 0; i < returns.size(); i++) {
-                var items = returns.get(i);
-                var option = plan.get(i);
-                var slots = assigned.get(i);
-                for (int t = items.originalTable().size(); t < option.table(); t++) slots.add(freeTable.removeFirst());
-                for (int p = items.originalPlayer().size(); p < option.player(); p++) slots.add(freePlayer.removeFirst());
-                if (!writeStacks(items, slots)) return null;
-            }
-            return new Placement(List.copyOf(after));
-        }
-
-        private AreaCapacity capacity(SourceGroup source, List<Integer> area) {
-            var originals = source.slots.stream().filter(area::contains)
-                    .sorted(Comparator.comparingInt((Integer slot) -> before.get(slot).getCount()).reversed()).toList();
-            // Table storage slots share one limit and player slots share another, for this item.
-            // A pre-existing over-limit stack can contribute its extra capacity only in its own slot.
-            int limit = area.isEmpty() ? 0 : limit(area.get(0), source.sample);
-            int[] total = new int[(limit == 0 ? originals.size() : area.size()) + 1];
-            for (int i = 0; i < total.length - 1; i++) {
-                int original = i < originals.size() ? before.get(originals.get(i)).getCount() : 0;
-                total[i + 1] = total[i] + Math.max(limit, original);
-            }
-            return new AreaCapacity(originals, total);
-        }
-
-        private @Nullable List<StorageOption> chooseSlots(List<StorageReturn> returns) {
-            int tableSlots = table.size();
-            int playerSlots = player.size();
-            var choices = new StorageOption[returns.size()][tableSlots + 1][playerSlots + 1];
-            // Each state scores the remaining identities given the two available slot counts.
-            int[][] next = new int[tableSlots + 1][playerSlots + 1];
-            for (int i = returns.size() - 1; i >= 0; i--) {
-                int[][] current = new int[tableSlots + 1][playerSlots + 1];
-                var options = returns.get(i).options();
-                for (int t = 0; t <= tableSlots; t++) {
-                    for (int p = 0; p <= playerSlots; p++) {
-                        int best = Integer.MIN_VALUE;
-                        for (var option : options) {
-                            if (option.table() > t || option.player() > p) continue;
-                            int rest = next[t - option.table()][p - option.player()];
-                            if (rest == Integer.MIN_VALUE || option.score() + rest <= best) continue;
-                            best = option.score() + rest;
-                            choices[i][t][p] = option;
-                        }
-                        current[t][p] = best;
-                    }
-                }
-                next = current;
-            }
-            if (next[tableSlots][playerSlots] == Integer.MIN_VALUE) return null;
-            var plan = new ArrayList<StorageOption>();
-            for (int i = 0; i < returns.size(); i++) {
-                var option = choices[i][tableSlots][playerSlots];
-                plan.add(option);
-                tableSlots -= option.table();
-                playerSlots -= option.player();
-            }
-            return plan;
-        }
-
-        private void reserveOriginals(ItemStack sample, List<Integer> originals, int count, List<Integer> assigned) {
-            for (int i = 0; i < Math.min(count, originals.size()); i++) {
-                int slot = originals.get(i);
-                after.set(slot, sample.copy());
-                assigned.add(slot);
-            }
-        }
-
-        private ArrayDeque<Integer> freeSlots(List<Integer> area) {
-            var slots = new ArrayDeque<Integer>();
-            for (int slot : area) if (after.get(slot).isEmpty()) slots.addLast(slot);
-            return slots;
-        }
-
-        private boolean writeStacks(StorageReturn items, List<Integer> slots) {
-            var sample = items.sample();
-            int left = items.count();
-            for (int i = 0; i < slots.size(); i++) {
-                int slot = slots.get(i);
-                var original = before.get(slot);
-                boolean sameStack = StackCompat.sameItem(original, sample);
-                if (!sameStack && limit(slot, sample) <= 0) return false;
-                int kept = sameStack ? original.getCount() : 1;
-                kept = Math.min(kept, left - (slots.size() - i - 1));
-                after.set(slot, sample.copyWithCount(kept));
-                left -= kept;
-            }
-            for (int slot : slots) {
-                if (left == 0) break;
-                var stack = after.get(slot);
-                int added = Math.min(left, Math.max(0, limit(slot, sample) - stack.getCount()));
-                stack.grow(added);
-                left -= added;
-            }
-            return left == 0;
-        }
-
-        private int limit(int slot, ItemStack sample) {
-            var target = sources.get(slot);
-            return target.mayPlace(sample) ? target.getMaxStackSize(sample) : 0;
-        }
-
-        private record AreaCapacity(List<Integer> originals, int[] total) {}
-        private record StorageOption(int table, int player, int score) {}
-        private record StorageReturn(ItemStack sample, int count, List<Integer> originalTable,
-                List<Integer> originalPlayer, List<StorageOption> options) {}
-    }
-
-    private static @Nullable Placement placement(List<SourceGroup> groups, List<Slot> sources, List<ItemStack> stacks,
+    private static @Nullable Placement placeInCopies(List<SourceGroup> groups, List<Slot> sources, List<ItemStack> stacks,
             int[] selected, int batches) {
         var grid = new ArrayList<ItemStack>(java.util.Collections.nCopies(SIZE, ItemStack.EMPTY));
         var remaining = new ArrayList<ItemStack>(stacks.size());

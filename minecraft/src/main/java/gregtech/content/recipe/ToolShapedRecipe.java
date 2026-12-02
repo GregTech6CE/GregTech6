@@ -101,17 +101,13 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
     @Override
     protected boolean onMatches(CraftingGridView grid, Level level) {
         if (matchPlacement(grid) == null) return false;
-        if (!constructionColor.isEmpty()) {
-            boolean color = false;
-            for (int i = 0; i < grid.size(); i++) {
-                if (coloredConstruction(grid.getItem(i))) {
-                    color |= constructionColor.equals(
-                            gregtech.content.block.misc.ColoredConstructionBlock.itemColor(grid.getItem(i)).getName());
-                }
-            }
-            if (!color) return false;
-        }
+        if (!constructionColor.isEmpty() && grid.items().stream().noneMatch(this::matchesConstructionColor)) return false;
         return toolsUsable(grid);
+    }
+
+    public final boolean matchesConstructionColor(ItemStack stack) {
+        return coloredConstruction(stack) && constructionColor.equals(
+                gregtech.content.block.misc.ColoredConstructionBlock.itemColor(stack).getName());
     }
 
     /** Every GT tool in the grid has to be a usable tool of its own type. */
