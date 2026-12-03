@@ -3,11 +3,11 @@ package gregtech.compat.jei;
 import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
+import gregtech.compat.common.CraftingTableDisplay;
 import gregtech.compat.common.MaterialUnitTagDisplay;
 import gregtech.compat.common.MoldChiselDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
-import gregtech.content.block.misc.AdvancedCraftingTableBlock;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
 import gregtech.content.multiblock.MultiblockInfoData;
@@ -240,9 +240,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         for (var mold : MoldChiselDisplay.molds()) registration.addRecipeCatalyst(mold, MoldChiselCategory.TYPE);
-        for (var table : Mc.blocks())
-            if (table instanceof AdvancedCraftingTableBlock)
-                registration.addRecipeCatalyst(new ItemStack(table), RecipeTypes.CRAFTING);
+        for (var table : CraftingTableDisplay.tables()) registration.addRecipeCatalyst(table, RecipeTypes.CRAFTING);
         // Assembly controllers are recipe outputs, not catalysts for every structure in the category.
         // JEI indexes each controller and its construction parts in MultiblockInfoCategory.setRecipe.
         machines.forEach((map, stacks) -> {

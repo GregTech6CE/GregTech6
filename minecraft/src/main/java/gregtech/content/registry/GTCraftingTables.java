@@ -22,6 +22,11 @@ public final class GTCraftingTables {
         throw new IllegalArgumentException("No crafting table for " + material.getName());
     }
 
+    public static ChargingCraftingTableBlock charging(gregtech.api.material.GTMaterial material) {
+        for (var table : CHARGING) if (table.get().material() == material) return table.get();
+        throw new IllegalArgumentException("No charging crafting table for " + material.getName());
+    }
+
     public static void initialize(ContentRegistrar registrar) {
         for (var spec : GTStorageMetals.ALL) {
             String suffix = spec.suffix().equals("steel") ? "" : "_" + spec.suffix();

@@ -14,9 +14,9 @@ import dev.emi.emi.api.widget.Bounds;
 import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
+import gregtech.compat.common.CraftingTableDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
-import gregtech.content.block.misc.AdvancedCraftingTableBlock;
 import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.GTToolItem;
@@ -109,9 +109,8 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         WoodenBucketLookupRecipe.register(registry);
         FormConversionEmiRecipe.register(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
-        for (var table : Mc.blocks())
-            if (table instanceof AdvancedCraftingTableBlock)
-                registry.addWorkstation(VanillaEmiRecipeCategories.CRAFTING, EmiStack.of(new ItemStack(table)));
+        for (var table : CraftingTableDisplay.tables())
+            registry.addWorkstation(VanillaEmiRecipeCategories.CRAFTING, EmiStack.of(table));
         EmiCatalogRepair.apply();
         // Native fluid proxies carry a creative payload only in cheat mode; never filter them out.
         registry.removeEmiStacks(
