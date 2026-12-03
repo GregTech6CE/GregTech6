@@ -2,7 +2,7 @@ package gregtech.content.block.machine;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
 import gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity;
-import gregtech.content.multiblock.OriginalLargeBoilerSpecs;
+import gregtech.content.multiblock.OriginalLargeBoilerParameters.Variant;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.MachineRotationType;
@@ -37,15 +37,15 @@ import net.minecraft.world.phys.HitResult;
 /** Material-specific GT6 large boiler main barometer, original IDs 17201–17205. */
 public final class OriginalLargeBoilerControllerBlock extends GTHorizontalDirectionalBlock
         implements gregtech.engine.multiblock.StructurePreviewSource, ToolInteractionTarget {
-    private final OriginalLargeBoilerSpecs.Variant variant;
+    private final Variant variant;
 
-    public OriginalLargeBoilerControllerBlock(OriginalLargeBoilerSpecs.Variant variant, Properties properties) {
+    public OriginalLargeBoilerControllerBlock(Variant variant, Properties properties) {
         super(properties);
         this.variant = variant;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    public OriginalLargeBoilerSpecs.Variant variant() {
+    public Variant variant() {
         return variant;
     }
 

@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.engine.tool.MachineRotationType;
-import gregtech.content.multiblock.AxialGeneratorDefinitions;
+import gregtech.content.multiblock.OriginalGeneratorParameters.AxialGrade;
 import gregtech.content.blockentity.machine.AxialGeneratorBlockEntity;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -30,11 +30,11 @@ public abstract class AxialGeneratorBlock extends GTDirectionalBlock implements 
         return gregtech.engine.tool.GTToolHelper.isMachineWrench(tool)
                 ? gregtech.engine.tool.ToolInteractionSpec.facing(FACING,MachineRotationType.ALL) : null;
     }
-    private final AxialGeneratorDefinitions.Grade grade;
-    protected AxialGeneratorBlock(AxialGeneratorDefinitions.Grade grade,Properties properties) {
+    private final AxialGrade grade;
+    protected AxialGeneratorBlock(AxialGrade grade,Properties properties) {
         super(properties);this.grade=grade;registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH));
     }
-    public AxialGeneratorDefinitions.Grade grade() { return grade; }
+    public AxialGrade grade() { return grade; }
     @Override
     protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {

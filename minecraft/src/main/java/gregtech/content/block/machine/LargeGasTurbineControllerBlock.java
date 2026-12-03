@@ -2,6 +2,8 @@ package gregtech.content.block.machine;
 
 import gregtech.content.block.GTDirectionalBlock;
 import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
+import gregtech.content.multiblock.OriginalGeneratorParameters;
+import gregtech.content.multiblock.OriginalGeneratorParameters.GasGrade;
 import gregtech.engine.tool.MachineRotationType;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -17,9 +19,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 
 public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
         implements gregtech.engine.multiblock.StructurePreviewSource, gregtech.engine.tool.ToolInteractionTarget {
-    private final gregtech.content.multiblock.GasTurbineDefinitions.Grade grade;
+    private final GasGrade grade;
 
-    public gregtech.content.multiblock.GasTurbineDefinitions.Grade grade() {
+    public GasGrade grade() {
         return grade;
     }
 
@@ -33,11 +35,10 @@ public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
     }
 
     public LargeGasTurbineControllerBlock(Properties properties) {
-        this(gregtech.content.multiblock.GasTurbineDefinitions.GRADES.get(0), properties);
+        this(OriginalGeneratorParameters.GRADES.get(0), properties);
     }
 
-    public LargeGasTurbineControllerBlock(
-            gregtech.content.multiblock.GasTurbineDefinitions.Grade grade, Properties properties) {
+    public LargeGasTurbineControllerBlock(GasGrade grade, Properties properties) {
         super(properties);
         this.grade = grade;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
