@@ -21,18 +21,23 @@ import gregtech.content.block.OreBlock;
 import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.item.PortableFluidContainerItem;
+import gregtech.content.item.WoodenBucketItem;
 import gregtech.content.multiblock.MultiblockInfoData;
 import gregtech.content.recipe.MachineRecipeOverlay;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.material.MaterialDisplayBinding;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
+import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -139,6 +144,11 @@ public final class GregTechEMIPlugin implements EmiPlugin {
             if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)
                 registry.setDefaultComparison(
                         item, Comparison.compareData(stack -> OreBlock.viewerSubtype(stack.getItemStack())));
+        // Filled vessels share one item; EMI's default comparison would otherwise fill a water
+        // vessel into a slot that asks for creosote.
+        for (var item : Mc.items())
+            if (item instanceof PortableFluidContainerItem || item instanceof WoodenBucketItem)
+                registry.setDefaultComparison(item, Comparison.compareData(GregTechEMIPlugin::vesselContents));
         ToolAssemblyEmiRecipe.register(registry, candidates);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
@@ -211,6 +221,14 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                             Mc.itemStream().count(),
                             (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L);
         }
+    }
+
+    /** Fluid identity, amount and stack data: the contents a vessel ingredient actually matches. */
+    private static String vesselContents(EmiStack stack) {
+        var contents = StackCompat.fluidContained(stack.getItemStack());
+        if (contents.isEmpty()) return "";
+        return BuiltInRegistries.FLUID.getKey(contents.getFluid()) + "/" + contents.getAmount() + "/"
+                + FluidCompat.metadataKey(contents);
     }
 
     /** EMI's repair entry lives outside its API artifact, so match it by class name and GT tool output. */
