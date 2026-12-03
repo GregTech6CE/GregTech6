@@ -41,12 +41,16 @@ public final class CatalogVisibility {
                     && form.prefix().getName().startsWith("ore")
                     && !form.prefix().getName().equals("ore")) return false;
         }
+        // Host variants follow the original OreBlocks rule, except the four loose-sediment hosts:
+        // they are a distinct obtainable item with their own DUST_ORE sifting row, so they stay
+        // listed even when the other rock backgrounds are hidden.
         if (!Rule.ORE_BLOCKS.enabled()
                 && item instanceof BlockItem block
-                && block.getBlock() instanceof gregtech.content.block.OreBlock
-                && (gregtech.content.block.OreBlock.isBrokenStack(stack)
-                        || gregtech.content.block.OreBlock.stoneOfStack(stack)
-                                != gregtech.content.block.OreHostStone.STONE)) return false;
+                && block.getBlock() instanceof gregtech.content.block.OreBlock) {
+            var host = gregtech.content.block.OreBlock.stoneOfStack(stack);
+            if (gregtech.content.block.OreBlock.isBrokenStack(stack)
+                    || host != gregtech.content.block.OreHostStone.STONE && !host.isSediment()) return false;
+        }
         if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return true;
         // A used roll without its gt.remaining counter is the empty roll the original consumes on its
         // first use; listing it would offer a roll that cannot stack or be repacked.

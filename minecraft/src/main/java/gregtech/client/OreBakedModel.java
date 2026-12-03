@@ -93,7 +93,9 @@ public final class OreBakedModel implements IDynamicBakedModel {
 
     private final BakedModel template;
     private final ResourceLocation overlayTexture;
-    private record StoneFace(String stone, boolean broken, @Nullable Direction side) {}
+    /** GT6 {@code oreDust} sprite for the loose sediment hosts; equals the normal overlay on fallback. */
+    private final ResourceLocation sedimentOverlayTexture;
+    private record StoneFace(OreHostStone stone, boolean broken, @Nullable Direction side) {}
     private final BoundedCache<StoneFace, List<BakedQuad>> quads = new BoundedCache<>(512);
     private record ModelHost(OreHostStone stone, boolean broken) {}
     /** One host-pinned model for each intact/broken host-rock view. */
@@ -106,9 +108,11 @@ public final class OreBakedModel implements IDynamicBakedModel {
         }
     };
 
-    public OreBakedModel(BakedModel template, ResourceLocation overlayTexture) {
+    public OreBakedModel(
+            BakedModel template, ResourceLocation overlayTexture, ResourceLocation sedimentOverlayTexture) {
         this.template = template;
         this.overlayTexture = overlayTexture;
+        this.sedimentOverlayTexture = sedimentOverlayTexture;
     }
 
     /**
@@ -139,20 +143,21 @@ public final class OreBakedModel implements IDynamicBakedModel {
 
     private List<BakedQuad> quadsFor(OreHostStone stone, boolean broken, @Nullable Direction side) {
         OreHostStone key = stone == null ? OreHostStone.STONE : stone;
-        return quads.computeIfAbsent(new StoneFace(key.id(), broken, side),
+        return quads.computeIfAbsent(new StoneFace(key, broken, side),
                 k -> List.copyOf(buildQuads(k.stone(), k.broken(), k.side())));
     }
 
-    private List<BakedQuad> buildQuads(String stone, boolean broken, @Nullable Direction side) {
+    private List<BakedQuad> buildQuads(OreHostStone stone, boolean broken, @Nullable Direction side) {
         Map<String, ResourceLocation> textures = broken ? BROKEN_TEXTURES : STONE_TEXTURES;
-        TextureAtlasSprite base = sprite(textures.getOrDefault(stone,
+        TextureAtlasSprite base = sprite(textures.getOrDefault(stone.id(),
                 STONE_TEXTURES.get(OreHostStone.STONE.id())));
-        TextureAtlasSprite overlay = sprite(overlayTexture);
+        // GT6 renders DUST_ORE hosts (sand, red sand, gravel, mud) with the oreDust icon set.
+        TextureAtlasSprite overlay = sprite(stone.isSediment() ? sedimentOverlayTexture : overlayTexture);
         List<BakedQuad> source = template.getQuads(null, side, RandomSource.create(42L));
         List<BakedQuad> out = new ArrayList<>(source.size() * 2);
         // Vanilla deepslate and sandstone are columns: their ends use a different texture from
         // their sides, so their ore ends must use those too.
-        EndTextures ends = broken ? null : END_TEXTURES.get(stone);
+        EndTextures ends = broken ? null : END_TEXTURES.get(stone.id());
         for (BakedQuad quad : source) {
             TextureAtlasSprite faceBase = ends != null
                     ? switch (quad.getDirection()) {

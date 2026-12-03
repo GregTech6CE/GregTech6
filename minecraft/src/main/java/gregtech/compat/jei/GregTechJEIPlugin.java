@@ -8,6 +8,7 @@ import gregtech.compat.common.MaterialUnitTagDisplay;
 import gregtech.compat.common.MoldChiselDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
+import gregtech.content.block.OreBlock;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
 import gregtech.content.multiblock.MultiblockInfoData;
@@ -52,6 +53,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
@@ -258,6 +260,11 @@ public final class GregTechJEIPlugin implements IModPlugin {
     public void registerItemSubtypes(ISubtypeRegistration registration) {
         for (var item : UsbRecipeDisplayBinding.sticks())
             registration.registerSubtypeInterpreter(item, (stack, context) -> UsbRecipeDisplayBinding.subtype(stack));
+
+        // Ore stacks share one block item; the host rock and broken flag live in the stack data.
+        for (var item : Mc.items())
+            if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)
+                registration.registerSubtypeInterpreter(item, (stack, context) -> OreBlock.viewerSubtype(stack));
 
         for (var entry : GTFluidItems.allEntries())
             if (entry.isPresent())

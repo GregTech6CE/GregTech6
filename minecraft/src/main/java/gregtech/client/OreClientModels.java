@@ -51,7 +51,7 @@ public final class OreClientModels {
 
         Map<String, ResourceLocation> overlayCache = new HashMap<>();
         // Material RGB is supplied by color handlers, not stored in the geometry.
-        Map<ResourceLocation, OreBakedModel> sharedModels = new HashMap<>();
+        Map<OverlayPair, OreBakedModel> sharedModels = new HashMap<>();
         int mapped = 0;
         int states = 0;
         for (var entry : GTBlocks.allEntries()) {
@@ -59,8 +59,11 @@ public final class OreClientModels {
             ResourceLocation blockId = Mc.blockId(ore);
             if (blockId == null) continue;
 
-            ResourceLocation overlay = resolveOverlayTexture(ore, overlayCache);
-            OreBakedModel model = sharedModels.computeIfAbsent(overlay, texture -> new OreBakedModel(template, texture));
+            var overlays = new OverlayPair(
+                    resolveOverlayTexture(ore, false, overlayCache),
+                    resolveOverlayTexture(ore, true, overlayCache));
+            OreBakedModel model = sharedModels.computeIfAbsent(
+                    overlays, pair -> new OreBakedModel(template, pair.normal(), pair.sediment()));
             for (BlockState state : ore.getStateDefinition().getPossibleStates()) {
                 models.putState(blockId, state, model.stoneModel(OreBlock.stoneOf(state), OreBlock.isBroken(state)));
                 states++;
@@ -72,13 +75,31 @@ public final class OreClientModels {
                 GregTechIdentity.REGISTRY_NAMESPACE, mapped, states, sharedModels.size());
     }
 
+    /** Normal and {@code oreDust} overlays for one ore block; equal when the icon set ships no dust art. */
+    private record OverlayPair(ResourceLocation normal, ResourceLocation sediment) {}
+
     /**
      * {@code material_icons/<set>/ore[small].png} for the material's texture set, walking the icon
-     * inheritance chain and retrying METALLIC, which ships every ore overlay.
+     * inheritance chain and retrying METALLIC, which ships every ore overlay. The sediment variant
+     * resolves GT6's {@code oreDust} art along the same chain and falls back to the normal overlay
+     * when no set ships it.
      */
-    private static ResourceLocation resolveOverlayTexture(OreBlock ore, Map<String, ResourceLocation> cache) {
+    private static ResourceLocation resolveOverlayTexture(
+            OreBlock ore, boolean sediment, Map<String, ResourceLocation> cache) {
         String file = ore.isSmall() ? "oresmall" : "ore";
         MaterialTextureSet primary = MaterialIcons.resolveTextureSet(ore.material());
+        if (sediment) {
+            String dustFile = ore.isSmall() ? "oredustsmall" : "oredust";
+            String dustKey = primary.folder() + "/" + dustFile;
+            ResourceLocation cached = cache.get(dustKey);
+            if (cached != null) return cached;
+            MaterialTextureSet owner = BlockMaterialIcons.resolveTextureOwner(primary, dustFile);
+            ResourceLocation resolved = owner == null
+                    ? resolveOverlayTexture(ore, false, cache)
+                    : BlockMaterialIcons.resolveTexture(owner, dustFile);
+            cache.put(dustKey, resolved);
+            return resolved;
+        }
         String cacheKey = primary.folder() + "/" + file;
         return cache.computeIfAbsent(cacheKey, key -> {
             MaterialTextureSet owner = BlockMaterialIcons.resolveTextureOwner(primary, file);

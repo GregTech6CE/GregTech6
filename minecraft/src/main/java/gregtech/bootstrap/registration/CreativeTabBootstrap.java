@@ -4,6 +4,8 @@ import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.content.block.OreBlock;
+import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.registry.GTBlocks;
@@ -14,6 +16,7 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
 
@@ -97,7 +100,19 @@ public final class CreativeTabBootstrap {
             if (material.resolve() != material) continue;
             if (!prefix.isValidFor(material)) continue;
             ItemStack stack = GTBlocks.getCreativeStack(prefix, material);
-            if (!stack.isEmpty() && CatalogVisibility.visible(stack)) event.accept(stack);
+            if (stack.isEmpty() || !CatalogVisibility.visible(stack)) continue;
+            event.accept(stack);
+            if (prefix == BlockMaterialPrefix.ore) acceptSedimentVariants(event, stack);
+        }
+    }
+
+    /** The four DUST_ORE hosts share the one ore block, so their obtainable stacks are listed explicitly. */
+    private static void acceptSedimentVariants(BuildCreativeModeTabContentsEvent event, ItemStack stack) {
+        if (!(stack.getItem() instanceof BlockItem block) || !(block.getBlock() instanceof OreBlock ore)) return;
+        for (OreHostStone host : OreHostStone.values()) {
+            if (!host.isSediment()) continue;
+            ItemStack variant = OreBlock.withStone(stack.copy(), ore.stateFor(host));
+            if (CatalogVisibility.visible(variant)) event.accept(variant);
         }
     }
 }

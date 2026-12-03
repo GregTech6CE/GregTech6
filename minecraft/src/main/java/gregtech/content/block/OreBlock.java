@@ -220,6 +220,14 @@ public class OreBlock extends Block implements MaterialBlockLike {
         return withStone(new ItemStack(ore), ore.brokenStateFor(stone));
     }
 
+    /**
+     * Recipe-viewer identity of an ore item: the host rock plus the broken flag, matching what
+     * {@link #withStone} writes. Keeps sediment-host stacks from sharing uses with plain stone ores.
+     */
+    public static String viewerSubtype(ItemStack stack) {
+        return stoneOfStack(stack).id() + (isBrokenStack(stack) ? "/broken" : "");
+    }
+
     /** The host rock an ore item carries: {@code BlockStateTag} first, then the legacy {@code BlockEntityTag}. */
     public static OreHostStone stoneOfStack(ItemStack stack) {
         String stone = gregtech.engine.stack.BlockStateData.getProperty(stack, STONE.getName());

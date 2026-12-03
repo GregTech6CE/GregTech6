@@ -68,8 +68,8 @@ class MaterialIconIntegrityTest {
             List.of("crucible_bowl", "mold_basin", "crucible_mold", "crucible_crossing", "crucible_faucet");
 
     private static final Predicate<String> EXISTS = MaterialIconDefinitions::classpathResourceExists;
-    /** Ore templates the creative-tab entries point at directly, without a material of their own. */
-    private static final List<String> ORE_ICONS = List.of("ore", "oresmall");
+    /** Ore sprites the client resolves directly, without a material of their own. */
+    private static final List<String> ORE_ICONS = List.of("ore", "oresmall", "oredust");
     /** Sprite ids carry no suffixes, so the classpath probe rebuilds the resource path around them. */
     private static final Predicate<String> SPRITE_EXISTS =
             spritePath -> MaterialIconDefinitions.classpathResourceExists("textures/" + spritePath + ".png");

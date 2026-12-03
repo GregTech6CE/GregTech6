@@ -17,6 +17,7 @@ import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
+import gregtech.content.block.OreBlock;
 import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.GTToolItem;
@@ -34,6 +35,7 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
 /** Native EMI integration: machine maps are independent of the vanilla RecipeManager and JEI. */
@@ -132,6 +134,11 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         for (var item : Mc.items())
             if (item instanceof CannedFoodItem)
                 registry.setDefaultComparison(item, Comparison.compareData(stack -> ""));
+        // Ore stacks share one block item; the host rock and broken flag live in the stack data.
+        for (var item : Mc.items())
+            if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)
+                registry.setDefaultComparison(
+                        item, Comparison.compareData(stack -> OreBlock.viewerSubtype(stack.getItemStack())));
         ToolAssemblyEmiRecipe.register(registry, candidates);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
