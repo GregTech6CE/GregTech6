@@ -3,7 +3,6 @@
 package gregtech.content.item;
 
 import gregtech.content.block.misc.PanelBlock;
-import gregtech.content.cover.PanelCoverHost;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.*;
@@ -27,19 +26,6 @@ public final class PanelBlockItem extends BlockItem implements PanelItemView {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        var player = context.getPlayer();
-        var level = context.getLevel();
-        var pos = context.getClickedPos();
-        if (player == null || !player.mayBuild() || !level.mayInteract(player, pos)) return InteractionResult.FAIL;
-        if (!gregtech.content.cover.CoverPlacement.placing(player)) return InteractionResult.PASS;
-        if (!(level.getBlockEntity(pos) instanceof PanelCoverHost host)) return InteractionResult.FAIL;
-        var stack = context.getItemInHand();
-        if (!gregtech.content.cover.CoverAdmission.allowCover(host.coverOwner(), context.getClickedFace(), stack))
-            return InteractionResult.PASS;
-        if (!level.isClientSide) {
-            if (!host.attachCover(context.getClickedFace(), stack)) return InteractionResult.FAIL;
-            if (!player.getAbilities().instabuild) stack.shrink(1);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return PanelItemView.placeOn(context);
     }
 }
