@@ -294,7 +294,8 @@ public final class ItemBehaviors {
      * ({@code Behavior_DataStorage16}) render the data their item carries, so they have no click
      * half at all; the tape rolls ({@code Behavior_Duct_Tape}) and the four spray families print
      * their remaining uses; the lighter families ({@code Behavior_Lighter}) print their fuel counter
-     * and chance. Dispatch is by id, like every other entry point in this class, and an item without
+     * and chance; the chunk eraser, worldgen debug wand and remote activator print their original
+     * hint lines. Dispatch is by id, like every other entry point in this class, and an item without
      * a tooltip behaviour adds nothing.</p>
      */
     public static void tooltip(ItemStack stack, List<Component> lines) {
@@ -333,6 +334,20 @@ public final class ItemBehaviors {
         if (id.startsWith("fire_extinguisher_co2")) {
             sprayTooltip(stack, BehaviorSprayExtinguisher.fireExtinguisher(),
                     "gt.behaviour.extinguisher.tooltip", "gt.behaviour.extinguisher.uses", lines);
+            return;
+        }
+        // Behaviour hints that are a single original tooltip line.
+        if (id.equals("chunk_eraser")) {
+            lines.add(Component.translatable("gt.behaviour.chunkremove"));
+            return;
+        }
+        if (id.equals("worldgen_debug_wand")) {
+            lines.add(Component.translatable("gt.behaviour.worldgendebug"));
+            lines.add(Component.translatable("gt.behaviour.worldgendebug.note"));
+            return;
+        }
+        if (id.equals("remote_activator")) {
+            lines.add(Component.translatable("gt.behaviour.remote"));
             return;
         }
         BehaviorLighter.LighterSpec spec = lighterSpec(id);

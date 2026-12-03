@@ -83,6 +83,20 @@ public final class GTToolTooltips {
             tooltip.add(Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".tool_autocollect")
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
+        // Behaviour lines that ride the tool itself: the plunger's tank drain and the
+        // flint-and-tinder's ignition chance (Behavior_Plunger_Fluid / Behavior_FlintAndTinder).
+        if (type == GTToolType.PLUNGER) {
+            tooltip.add(Component.translatable("gt.behaviour.plunger.fluid").withStyle(ChatFormatting.DARK_GRAY));
+        } else if (type == GTToolType.FLINT_AND_TINDER) {
+            GTMaterial material = GTToolHelper.getStatMaterial(stack);
+            int chance = gregtech.content.item.behavior.BehaviorFlintAndTinder.ignitionChance(
+                    material.getToolDurability(),
+                    material.has(gregtech.api.material.MaterialProperty.FLAMMABLE),
+                    gregtech.content.item.behavior.BehaviorFlintAndTinder.DEFAULT_FLINT_CHANCE);
+            tooltip.add(Component.translatable("gt.behaviour.flintandtinder")
+                    .append(chance + "%")
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
         if (type.tooltipKey() != null) {
             var hint = Component.translatable(
                     "tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".tool_hint." + type.tooltipKey());
