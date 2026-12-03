@@ -1,5 +1,6 @@
 package gregtech.content.tool;
 
+import gregtech.api.energy.GTVoltageTiers;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import java.util.List;
@@ -24,7 +25,7 @@ public final class ElectricToolCatalog {
         }
 
         public long voltage() {
-            return 8L << (2 * tier);
+            return GTVoltageTiers.tierVoltage(tier);
         }
 
         public long energyPerUse() {

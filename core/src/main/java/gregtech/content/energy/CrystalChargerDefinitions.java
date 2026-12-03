@@ -1,6 +1,7 @@
 /* GregTech-6 Team / Gregorius Techneticies; LGPL-3.0-or-later. Original IDs 10130..10149. */
 package gregtech.content.energy;
 
+import gregtech.api.energy.GTVoltageTiers;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
@@ -14,7 +15,7 @@ public final class CrystalChargerDefinitions {
         var result = new ArrayList<EnergyNodeSpec>();
         for (int tier = 0; tier < 10; tier++)
             for (boolean large : new boolean[] {false, true}) {
-                long size = 8L << (2 * tier);
+                long size = GTVoltageTiers.tierVoltage(tier);
                 result.add(EnergyNodeSpec.builder(
                                 (large ? "large_crystal_charger_" : "crystal_charger_")
                                         + BatteryBoxDefinitions.TIERS.get(tier),

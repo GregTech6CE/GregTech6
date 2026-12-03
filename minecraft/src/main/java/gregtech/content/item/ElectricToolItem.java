@@ -1,5 +1,6 @@
 package gregtech.content.item;
 
+import gregtech.api.energy.GTVoltageTiers;
 import gregtech.api.material.*;
 import gregtech.content.tool.ElectricChainsawHarvest;
 import gregtech.content.tool.ElectricUtilityHarvest;
@@ -379,7 +380,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
     @Override public boolean canEnergyInjection(ItemStack stack, GregTechTags.Tag type, long size) {
-        long voltage = 8L << (2 * tier);
+        long voltage = GTVoltageTiers.tierVoltage(tier);
         return stack.getCount() == 1 && isEnergyType(stack,type) && size >= voltage / 2 && size <= voltage * 2;
     }
     @Override public boolean canEnergyExtraction(ItemStack stack, GregTechTags.Tag type, long size) { return false; }

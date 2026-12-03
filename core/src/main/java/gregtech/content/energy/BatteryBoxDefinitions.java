@@ -1,5 +1,6 @@
 package gregtech.content.energy;
 
+import gregtech.api.energy.GTVoltageTiers;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.material.Materials;
@@ -43,8 +44,8 @@ public final class BatteryBoxDefinitions {
                                 (large ? "energy_storage_" : "battery_box_") + TIERS.get(tier), material(tier))
                         .deviceType(DeviceType.BATTERY_BOX)
                         .texture("energystorages/battery_electric" + (large ? "_large" : ""))
-                        .input(GregTechTags.Energy.EU, 8L << (2 * tier))
-                        .output(GregTechTags.Energy.EU, 8L << (2 * tier))
+                        .input(GregTechTags.Energy.EU, GTVoltageTiers.tierVoltage(tier))
+                        .output(GregTechTags.Energy.EU, GTVoltageTiers.tierVoltage(tier))
                         .batterySlots(large ? 16 : 4)
                         .capacity(0)
                         .name(name)
