@@ -75,7 +75,8 @@ public final class GTCreativeTabs {
         registered = true;
         PrefixRegistry.ensurePrefixesLoaded();
         for (MaterialPrefix prefix : PrefixRegistry.all()) {
-            if (!GTItems.hasBoundItems(prefix)) continue;
+            // A hidden prefix gets no tab; an empty tab leaves a visible gap in Forge 1.20.1's tab bar.
+            if (prefix.isHiddenFromCreative() || !GTItems.hasBoundItems(prefix)) continue;
             MaterialPrefix bound = prefix;
 //? if >=1.21.1 {
             /*DeferredHolder<CreativeModeTab, CreativeModeTab> tab = TABS.register(prefix.getRegistryName(), () -> CreativeModeTab.builder()

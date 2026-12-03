@@ -286,8 +286,8 @@ public final class MaterialPrefix {
         dustSmall = child("dustSmall", "Small Dust", dust);
         dustTiny = child("dustTiny", "Tiny Dust", dust);
         dustDiv72 = child("dustDiv72", "1/72 Dust", dust);
-        // Unit marker items exist for every material (recipe display / JEI bookkeeping).
-        unit = def("unit", "Unit", m -> true);
+        // Unit marker items exist for every material (recipe display / JEI bookkeeping) and never in creative.
+        unit = def("unit", "Unit", m -> true, true);
         crushed = def("crushed", "Crushed Ore", HAS_ORE_PROCESSING);
         crushedTiny = child("crushedTiny", "Tiny Crushed Ore", crushed);
         rawOreChunk = def("rawOreChunk", "Raw Ore Chunks", HAS_ORE_PROCESSING);
