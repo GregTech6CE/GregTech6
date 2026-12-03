@@ -73,17 +73,24 @@ public enum ElectricToolAssembly {
         var ingredients = prepareIngredients(material, battery);
         if (ingredients == null) return null;
         long capacity = energy.getEnergyCapacity(battery, GregTechTags.Energy.EU);
-        var result=item().assembled(material,capacity);
 //? if >=1.21.1 {
-        /*var key=ResourceLocation.fromNamespaceAndPath("gt6ce","electric_tools/"+id+"/"+material.getName().toLowerCase(Locale.ROOT)+suffix);
+        /*var result=item().assembled(material,capacity);
         return new gregtech.content.recipe.PoweredToolAssemblyRecipe(new ShapedRecipe("gt6ce.electric_tools",
                 CraftingBookCategory.EQUIPMENT,new ShapedRecipePattern(3,3,ingredients,Optional.empty()),result),this,material,battery);
 *///?} else {
-        var key=ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, ("electric_tools/"+id+"/"+material.getName().toLowerCase(Locale.ROOT)+suffix).toLowerCase());
-        return new ToolShapedRecipe(new ShapedRecipe(key,"gt6ce.electric_tools",
-                CraftingBookCategory.EQUIPMENT,3,3,ingredients,result),false);
+        return forgeRecipe(material, suffix, ingredients, capacity, false);
 //?}
     }
+
+//? if <1.21.1 {
+    private ToolShapedRecipe forgeRecipe(GTMaterial material, String suffix, NonNullList<Ingredient> ingredients,
+                                         long capacity, boolean toolsExpanded) {
+        var key=ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, ("electric_tools/"+id+"/"+material.getName().toLowerCase(Locale.ROOT)+suffix).toLowerCase());
+        var base = new ShapedRecipe(key, "gt6ce.electric_tools", CraftingBookCategory.EQUIPMENT, 3, 3,
+                ingredients, item().assembled(material, capacity));
+        return toolsExpanded ? ToolShapedRecipe.withExpandedTools(base, false) : new ToolShapedRecipe(base, false);
+    }
+//?}
 
     /** Checks one material and tool combination independently of its battery variants. */
     public boolean hasNonBatteryIngredients(GTMaterial material) {
@@ -96,9 +103,13 @@ public enum ElectricToolAssembly {
     }
 
     private @Nullable ChemicalBatteryItem matchingBattery(ItemStack battery) {
+        var energy = chemicalBattery(battery);
+        return energy != null && energy.spec().tier() == definition().tier() ? energy : null;
+    }
+
+    private static @Nullable ChemicalBatteryItem chemicalBattery(ItemStack battery) {
         if (battery.isEmpty() || !(battery.getItem() instanceof ChemicalBatteryItem energy)) return null;
-        var spec = energy.spec();
-        return spec.energyType() == GregTechTags.Energy.EU && spec.tier() == definition().tier() ? energy : null;
+        return energy.spec().energyType() == GregTechTags.Energy.EU ? energy : null;
     }
 
     private @Nullable NonNullList<Ingredient> prepareIngredients(GTMaterial material, @Nullable ItemStack battery) {
@@ -142,17 +153,53 @@ public enum ElectricToolAssembly {
 //?}
     }
     public static List<ToolShapedRecipe> build() {
-        List<ToolShapedRecipe> result=new ArrayList<>();
-        for (var material:GTMaterialRegistry.allMaterials()) for (var spec:values()) {
-            for (var entry:GTChemicalBatteries.all())if (entry.get().spec().tier()==spec.definition().tier()) {
 //? if >=1.21.1 {
-                /*var chemical=spec.recipe(material,new ItemStack(entry.get().asItem()),"/"+entry.getId().getPath());
-*///?} else {
-                var chemical=spec.recipe(material,new ItemStack(entry.get()),"/"+entry.getId().getPath());
-//?}
-                if (chemical!=null)result.add(chemical);
+        /*List<ToolShapedRecipe> result = new ArrayList<>();
+        for (var material : GTMaterialRegistry.allMaterials()) for (var spec : values()) {
+            for (var entry : GTChemicalBatteries.all()) if (entry.get().spec().tier() == spec.definition().tier()) {
+                var chemical = spec.recipe(material, new ItemStack(entry.get().asItem()), "/" + entry.getId().getPath());
+                if (chemical != null) result.add(chemical);
             }
         }
         return result;
+*///?} else {
+        Map<Integer, List<AssemblyBattery>> batteriesByTier = new HashMap<>();
+        for (var entry : GTChemicalBatteries.all()) {
+            var block = entry.get();
+            var stack = new ItemStack(block);
+            var battery = chemicalBattery(stack);
+            if (battery == null || battery.spec().tier() != block.spec().tier()) continue;
+            batteriesByTier.computeIfAbsent(block.spec().tier(), tier -> new ArrayList<>())
+                    .add(new AssemblyBattery(stack, "/" + entry.getId().getPath(),
+                            battery.getEnergyCapacity(stack, GregTechTags.Energy.EU)));
+        }
+        List<ToolShapedRecipe> result = new ArrayList<>();
+        var assemblies = values();
+        for (var material : GTMaterialRegistry.allMaterials()) {
+            for (var assembly : assemblies) {
+                var batteries = batteriesByTier.get(assembly.definition().tier());
+                if (batteries == null) continue;
+                var template = assembly.prepareIngredients(material, null);
+                if (template == null) continue;
+                template.replaceAll(gregtech.content.recipe.CraftingTools::expand);
+                for (var battery : batteries) {
+                    // Each recipe owns its slot list. The non-battery ingredients keep their lazy tag values.
+                    var slots = template.toArray(Ingredient[]::new);
+                    for (int i = 0; i < slots.length; i++) {
+                        if (assembly.rows[i / 3].charAt(i % 3) == 'V') {
+                            slots[i] = Ingredient.of(battery.stack().copy());
+                        }
+                    }
+                    result.add(assembly.forgeRecipe(material, battery.suffix(),
+                            NonNullList.of(Ingredient.EMPTY, slots), battery.capacity(), true));
+                }
+            }
+        }
+        return result;
+//?}
     }
+
+//? if <1.21.1 {
+    private record AssemblyBattery(ItemStack stack, String suffix, long capacity) {}
+//?}
 }
