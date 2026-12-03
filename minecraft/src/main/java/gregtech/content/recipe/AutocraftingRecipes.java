@@ -202,10 +202,15 @@ public final class AutocraftingRecipes {
         if (product.isEmpty()) return null;
         var outputs = new ArrayList<AutocraftingRules.Amount<ItemStack>>();
         outputs.add(new AutocraftingRules.Amount<>(product, product.getCount()));
-        // The source returns each plan item's container, rather than arbitrary recipe-specific leftovers.
-        for (ItemStack cell : pattern) if (!cell.isEmpty()) {
-            ItemStack container = cell.getCraftingRemainingItem();
-            if (!container.isEmpty()) outputs.add(new AutocraftingRules.Amount<>(container, container.getCount()));
+        // The matched recipe owns its leftovers; GT recipes may return containers the items alone cannot.
+//? if >=1.21.1 {
+/*        var remaining = chosen.getRemainingItems(grid.asCraftInput());
+*///?} else {
+        var remaining = chosen.getRemainingItems(grid);
+//?}
+        for (ItemStack container : remaining) {
+            if (container == null || container.isEmpty()) continue;
+            outputs.add(new AutocraftingRules.Amount<>(container, container.getCount()));
         }
         var plan = AutocraftingRules.optimize(grouped, outputs, StackCompat::sameItem);
         if (plan.outputs().isEmpty()) return null;
