@@ -53,3 +53,4 @@
 | 石墨碳产率 | 石墨的熔炼/坩埚转换与热回收按 1 单位石墨产出 1 单位碳计算；原版为 0.5 U（石墨:碳 = 2:1）。 | 石墨作为碳源效率过低，按 [#290](https://github.com/GregTech6CE/GregTech6/issues/290) 提高碳产率。 |
 | 瓶装饮料饮用时长 | 瓶装饮料按 `max(32, 食物值 × 8)` tick 结算，最低 32 tick（1.6 秒）；原版 GT6 的 `MultiItemRandom.getMaxItemUseDuration` 为 `max(食物值 × 8, 16)`，最低 16 tick。汞瓶食物值为 0，因此本端 32 tick、原版 16 tick。 | 采用原版 MC 药水的 1.6 秒作为下限，避免误触消耗；见 [#334](https://github.com/GregTech6CE/GregTech6/issues/334)。 |
 | 72U 及以上大份量物品粉尘回收 | 原版 GT6 `OM.dust` 按单栈 64 上限截断超出部分；本端保留 `OM.dust`（另附未表示余量报告）服务单输出槽兼容路径，对支持多输出的分解、零件余料与外部矿石路径改用 `OM.dustAll` / `MaterialRecoveryRules.dustPlan()`，按 64 上限拆分为多组合法堆叠（如 72U 附魔金苹果拆为 64 + 8 堆叠）。 | 修复大份量材料在回收与分解时的无声截断，保证材料数量守恒并兼顾既有单输出槽约束。 |
+| 自动合成余料 | `AutocraftingRecipes` 使用匹配配方的 `getRemainingItems` 计算余料；装瓶、杂酚油木轴等配方自定义的容器返还进入自动合成。原版 GT6 按蓝图中各物品的 `getCraftingRemainingItem` 逐格返还。 | 避免自动合成吞掉有限流体容器及剩余流体；配方级余料是当前 GT 配方的权威定义。 |

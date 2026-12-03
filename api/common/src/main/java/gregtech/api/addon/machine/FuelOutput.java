@@ -11,6 +11,10 @@ import gregtech.api.energy.EnergyType;
  * the packet is a single per-tick amount, and the position is {@link Placement#FRONT},
  * {@link Placement#BACK}, or {@link Placement#BEHIND}. Equality compares the energy type by
  * its canonical name, the same as {@link EnergyOutput}.
+ * <p>
+ * A {@link Placement#BEHIND} distance of one is the adjacent back face and uses the same
+ * transfer path as {@link Placement#BACK}, including its FE fallback; greater distances use
+ * the native GT energy injection.
  *
  * @param type the energy type
  * @param perTick energy emitted each tick
