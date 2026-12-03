@@ -209,7 +209,7 @@ public final class AutocraftingRecipes {
         var remaining = chosen.getRemainingItems(grid);
 //?}
         for (ItemStack container : remaining) {
-            if (container == null || container.isEmpty()) continue;
+            if (container.isEmpty()) continue;
             outputs.add(new AutocraftingRules.Amount<>(container, container.getCount()));
         }
         var plan = AutocraftingRules.optimize(grouped, outputs, StackCompat::sameItem);
