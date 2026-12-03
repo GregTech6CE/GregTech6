@@ -12,6 +12,7 @@ import gregtech.api.material.CrushingMaterialHelper;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.OreProcessingMaterialHelper;
 import gregtech.api.material.PulverizationMaterialHelper;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.storage.ItemBarrelCatalog;
 import gregtech.content.tool.AnvilVariantCatalog;
@@ -27,6 +28,35 @@ class MaterialCatalogTest {
         MaterialTestFixture.ensureInitialized();
         var iron = GregTechMaterials.catalog().find(new MaterialKey("Iron")).orElseThrow();
         assertEquals(56L, iron.property(MaterialProperties.MASS).orElseThrow());
+    }
+
+    @Test
+    void gasAndLiquidElementsDoNotGenerateSolidForms() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "Argon",
+                "Bromine",
+                "Chlorine",
+                "Deuterium",
+                "Fluorine",
+                "Helium",
+                "Helium3",
+                "Hydrogen",
+                "Krypton",
+                "Neon",
+                "Nitrogen",
+                "Oxygen",
+                "Radon",
+                "Tritium",
+                "Xenon")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertFalse(MaterialPrefix.dust.isValidFor(material), name);
+            assertFalse(MaterialPrefix.scrapGt.isValidFor(material), name);
+        }
+        assertFalse(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Fluorine")));
+        assertTrue(MaterialPrefix.dust.isValidFor(GTMaterialRegistry.get("Iron")));
+        assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
     }
 
     @Test

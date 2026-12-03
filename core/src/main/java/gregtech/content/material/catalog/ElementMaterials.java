@@ -2141,11 +2141,7 @@ public final class ElementMaterials {
                 .atomicProperties(9, 9, 9, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GAS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.LIQUID,
-                        MaterialProperty.UUM)
+                        MaterialProperty.ELEMENT, MaterialProperty.GAS, MaterialProperty.LIQUID, MaterialProperty.UUM)
                 .localName("F")
                 .source("RotaryCraft", "RotaryCraft")
                 .crushing("Fluorite", 648648000L)

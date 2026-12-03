@@ -166,8 +166,9 @@ public final class MaterialPrefix {
     }
 
     private static final Predicate<GTMaterial> HAS_DUST = nativeOr(
-            m -> m.hasAny(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.ELEMENT),
-            m -> MaterialForms.has(m, "DUSTS"));
+            m -> m.hasAny(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST),
+            m -> MaterialForms.has(m, "DUSTS")
+                    || MaterialForms.has(m, "DIRTY_DUSTS")); // GT6 OP.dust = Or(DUSTS, DIRTY_DUSTS)
     private static final Predicate<GTMaterial> HAS_ORE_PROCESSING =
             m -> m.hasAny(MaterialProperty.ORE, MaterialProperty.GENERATE_ORE, MaterialProperty.GENERATE_ORE_PROCESSING)
                     || MaterialForms.has(m, "ORES"); // GT6 OP.ore = ORES
