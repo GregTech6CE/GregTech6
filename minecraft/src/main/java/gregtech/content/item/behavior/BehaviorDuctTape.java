@@ -2,9 +2,13 @@ package gregtech.content.item.behavior;
 
 import gregtech.content.item.behavior.ItemBehaviors.Consumable;
 import gregtech.content.item.behavior.ItemBehaviors.Outcome;
+import gregtech.engine.stack.StackData;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -138,6 +142,35 @@ public final class BehaviorDuctTape {
             if (can != null && can.matches(stack)) return can;
         }
         return null;
+    }
+
+    /** Whether a registry path is one of the three used rolls, without resolving a {@link Consumable}. */
+    public static boolean isUsedItemPath(String path) {
+        return switch (path) {
+            case "tape_2", "duct_tape_2", "braintech_aerospace_advanced_reinforced_duct_tape_fal_84_2" -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * Whether a used roll still carries a positive {@code gt.remaining} counter. A roll without
+     * the tag is the degenerate empty roll the original consumes on its first use, so the catalog
+     * cannot hand it out.
+     */
+    public static boolean hasUses(ItemStack stack) {
+        CompoundTag tag = StackData.read(stack);
+        return tag != null && tag.getLong(Consumable.USES_KEY) > 0;
+    }
+
+    /**
+     * GT6 {@code Behavior_Duct_Tape.getAdditionalToolTips}: the "can fix anything" line, the
+     * remaining uses ({@code mUses} for a full roll, the {@code gt.remaining} counter otherwise)
+     * and the stacking note.
+     */
+    public static void tooltip(ItemStack stack, Consumable roll, List<Component> lines) {
+        lines.add(Component.translatable("gt.behaviour.ducttape.tooltip"));
+        lines.add(Component.translatable("gt.behaviour.ducttape.uses").append(" " + roll.remaining(stack)));
+        lines.add(Component.translatable("gt.lang.requirement.unstacked"));
     }
 
     /**

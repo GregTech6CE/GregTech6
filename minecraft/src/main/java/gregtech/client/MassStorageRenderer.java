@@ -5,15 +5,22 @@ import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 
 /** Shows the stored item and amount on the front face of a mass storage. */
 public final class MassStorageRenderer<T extends MassStorageBlockEntity> implements BlockEntityRenderer<T> {
+
+    /** GT6 {@code Textures.BlockIcons.DUCT_TAPE}, the overlay a taped storage carries on every face. */
+    private static final ResourceLocation DUCT_TAPE =
+            ResourceLocation.fromNamespaceAndPath("gt6ce", "block/iconsets/duct_tape");
 
     public MassStorageRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -22,7 +29,10 @@ public final class MassStorageRenderer<T extends MassStorageBlockEntity> impleme
             T be, float partialTick, PoseStack ps, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         // This reproduces the taped-state gate only. Original isFaceVisible also
         // excludes opaque front covers; that host check is still absent (ALIGN-138).
-        if (be.isPacked()) return;
+        if (be.isPacked()) {
+            renderTape(be, ps, buffer, packedLight);
+            return;
+        }
         ItemStack shown = be.template();
         if (be.getLevel() == null) return;
         var state = be.getBlockState();
@@ -55,5 +65,31 @@ public final class MassStorageRenderer<T extends MassStorageBlockEntity> impleme
                         gregtech.GregTechConfig.massStorageLeadingZeroes());
         SixCellDisplayRenderer.draw(digits, ps, buffer, light);
         ps.popPose();
+    }
+
+    /**
+     * GT6 {@code MultiTileEntityMassStorageStandard.getTexture2}: while taped, every face carries
+     * the duct-tape icon over the machine texture. The tape sprite is transparent outside the
+     * crossed strips, so the hull stays visible through it.
+     */
+    private static void renderTape(MassStorageBlockEntity be, PoseStack ps, MultiBufferSource buffer, int packedLight) {
+        TextureAtlasSprite tape = ArmRenderHelper.findSprite(DUCT_TAPE);
+        if (tape == null) return;
+        int light = be.getLevel() == null ? packedLight : LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos());
+        float edge = 0.002f;
+        ArmRenderHelper.drawCuboid(
+                ps.last().pose(),
+                buffer.getBuffer(RenderType.cutout()),
+                -edge,
+                -edge,
+                -edge,
+                1 + edge,
+                1 + edge,
+                1 + edge,
+                1f,
+                1f,
+                1f,
+                tape,
+                light);
     }
 }

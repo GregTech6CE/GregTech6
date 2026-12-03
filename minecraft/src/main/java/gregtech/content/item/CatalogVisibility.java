@@ -48,6 +48,13 @@ public final class CatalogVisibility {
                         || gregtech.content.block.OreBlock.stoneOfStack(stack)
                                 != gregtech.content.block.OreHostStone.STONE)) return false;
         if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return true;
+        // A used roll without its gt.remaining counter is the empty roll the original consumes on its
+        // first use; listing it would offer a roll that cannot stack or be repacked.
+        if (gregtech.content.item.behavior.BehaviorDuctTape.isUsedItemPath(id.getPath())
+                && !gregtech.content.item.behavior.BehaviorDuctTape.hasUses(stack)) return false;
+        // GT6 marks every used spray can TD.Creative.HIDDEN; a bare used can cannot stack with a
+        // real one, and the full can is the catalog entry that matters.
+        if (isUsedSprayCan(id.getPath())) return false;
         // The generic carrier is a bare shell: only a payload-carrying stack (e.g. creative water) is listed.
         if (id.getPath().equals("fluid_display") && !gregtech.engine.fluid.FluidDisplayBinding.hasPayload(stack))
             return false;
@@ -60,5 +67,14 @@ public final class CatalogVisibility {
             if (item instanceof ColoredBookItem book && book.variant().hidden()) return false;
         }
         return true;
+    }
+
+    /** The used halves of the four GT6 spray families and the sixteen paint sprays. */
+    private static boolean isUsedSprayCan(String path) {
+        return switch (path) {
+            case "hardening_spray_2", "paint_removal_spray_2", "c_foam_removal_spray_2", "fire_extinguisher_co2_2" ->
+                true;
+            default -> path.startsWith("spray_paint_") && path.endsWith("_2");
+        };
     }
 }

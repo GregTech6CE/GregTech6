@@ -292,9 +292,10 @@ public final class ItemBehaviors {
      *
      * <p>The USB stick ({@code Behavior_DataStorage}) and the USB drive
      * ({@code Behavior_DataStorage16}) render the data their item carries, so they have no click
-     * half at all; the lighter families ({@code Behavior_Lighter}) print their fuel counter and
-     * chance. Dispatch is by id, like every other entry point in this class, and an item without a
-     * tooltip behaviour adds nothing.</p>
+     * half at all; the tape rolls ({@code Behavior_Duct_Tape}) and the four spray families print
+     * their remaining uses; the lighter families ({@code Behavior_Lighter}) print their fuel counter
+     * and chance. Dispatch is by id, like every other entry point in this class, and an item without
+     * a tooltip behaviour adds nothing.</p>
      */
     public static void tooltip(ItemStack stack, List<Component> lines) {
         String id = itemId(stack);
@@ -307,12 +308,52 @@ public final class ItemBehaviors {
             BehaviorDataStorage.tooltip(stack, lines);
             return;
         }
+        if (id.startsWith("tape") || id.startsWith("duct_tape") || id.startsWith("braintech_aerospace")) {
+            Consumable roll = BehaviorDuctTape.consumableOf(stack);
+            if (roll != null) BehaviorDuctTape.tooltip(stack, roll, lines);
+            return;
+        }
+        // The four spray families print their behaviour line, the counter in tenths and the
+        // stacking note, exactly like the original spray behaviours' getAdditionalToolTips.
+        if (id.startsWith("hardening_spray")) {
+            sprayTooltip(stack, BehaviorSprayFoamHardener.hardeningSpray(),
+                    "gt.behaviour.foamhardenerspray.tooltip", "gt.behaviour.hardenerspray.uses", lines);
+            return;
+        }
+        if (id.startsWith("paint_removal_spray")) {
+            sprayTooltip(stack, BehaviorSprayColorRemover.paintRemovalSpray(),
+                    "gt.behaviour.paintremoverspray.tooltip", "gt.behaviour.paintremoverspray.uses", lines);
+            return;
+        }
+        if (id.startsWith("c_foam_removal_spray")) {
+            sprayTooltip(stack, BehaviorSprayFoamRemover.cFoamRemovalSpray(),
+                    "gt.behaviour.foamremoverspray.tooltip", "gt.behaviour.removerspray.uses", lines);
+            return;
+        }
+        if (id.startsWith("fire_extinguisher_co2")) {
+            sprayTooltip(stack, BehaviorSprayExtinguisher.fireExtinguisher(),
+                    "gt.behaviour.extinguisher.tooltip", "gt.behaviour.extinguisher.uses", lines);
+            return;
+        }
         BehaviorLighter.LighterSpec spec = lighterSpec(id);
         // GT6 attaches Behavior_Lighter to the used and full variants only; an empty or broken
         // lighter is inert and shows no behaviour tooltip.
         if (spec != null && (spec.singleUse() || spec.can().matches(stack))) {
             BehaviorLighter.tooltip(stack, spec, lines);
         }
+    }
+
+    /**
+     * GT6's spray-can tooltip lines: the behaviour line, the counter in tenths (the original prints
+     * {@code remaining / 10 + "." + remaining % 10}) and the stacking note.
+     */
+    private static void sprayTooltip(
+            ItemStack stack, Consumable can, String tooltipKey, String usesKey, List<Component> lines) {
+        long remaining = can.remaining(stack);
+        lines.add(Component.translatable(tooltipKey));
+        lines.add(Component.translatable(usesKey)
+                .append(" " + (remaining / 10) + "." + (remaining % 10)));
+        lines.add(Component.translatable("gt.lang.requirement.unstacked"));
     }
 
     /**
