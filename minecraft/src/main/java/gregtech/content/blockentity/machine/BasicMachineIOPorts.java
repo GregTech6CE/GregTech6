@@ -39,7 +39,7 @@ final class BasicMachineIOPorts {
 //? if <1.21.1 {
         internalItemCap = LazyOptional.of(() -> {
             MachineInventory inventory = machine.inventoryStorage();
-            return inventory == null ? null : inventory.items();
+            return inventory == null ? null : itemView;
         });
         internalFluidCap = LazyOptional.of(() -> machine);
 //?}
