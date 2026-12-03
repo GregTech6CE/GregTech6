@@ -182,10 +182,11 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
 
     protected long emitGeneratedEnergy(long packet, long packets) {
         FuelOutput output = declaration().output();
-        return output.behind() > 0 ? injectBehind(packet, packets)
-                : output.front()
-                ? EnergyTransfer.emitEnergyToSide(energyType(), front(), packet, packets, this)
-                : EnergyTransfer.emitEnergyToSide(energyType(), front().getOpposite(), packet, packets, this);
+        // A distance of one is the adjacent back face; share the normal transfer path with back().
+        if (output.back() || output.behind() == 1)
+            return EnergyTransfer.emitEnergyToSide(energyType(), front().getOpposite(), packet, packets, this);
+        if (output.behind() > 1) return injectBehind(packet, packets);
+        return EnergyTransfer.emitEnergyToSide(energyType(), front(), packet, packets, this);
     }
 
     private long injectBehind(long packet, long packets) {
