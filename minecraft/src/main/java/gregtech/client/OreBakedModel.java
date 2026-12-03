@@ -51,6 +51,18 @@ public final class OreBakedModel implements IDynamicBakedModel {
     /** Host-stone id → base texture, keyed by {@link OreHostStone#id()} (see {@code GTOreBlockResolver}). */
     private static final Map<String, ResourceLocation> STONE_TEXTURES = new HashMap<>();
     private static final Map<String, ResourceLocation> BROKEN_TEXTURES = new HashMap<>();
+    /** Vanilla end sprites for hosts whose top and bottom differ from their sides, keyed by host id. */
+    private record EndTextures(ResourceLocation top, ResourceLocation bottom) {}
+
+    private static final Map<String, EndTextures> END_TEXTURES = Map.of(
+            "deepslate",
+                    new EndTextures(
+                            ResourceLocation.fromNamespaceAndPath("minecraft", "block/deepslate_top"),
+                            ResourceLocation.fromNamespaceAndPath("minecraft", "block/deepslate_top")),
+            "sandstone",
+                    new EndTextures(
+                            ResourceLocation.fromNamespaceAndPath("minecraft", "block/sandstone_top"),
+                            ResourceLocation.fromNamespaceAndPath("minecraft", "block/sandstone_bottom")));
     static {
         STONE_TEXTURES.put("stone", ResourceLocation.fromNamespaceAndPath("minecraft", "block/stone"));
         STONE_TEXTURES.put("granite", ResourceLocation.fromNamespaceAndPath("minecraft", "block/granite"));
@@ -60,6 +72,7 @@ public final class OreBakedModel implements IDynamicBakedModel {
         STONE_TEXTURES.put("tuff", ResourceLocation.fromNamespaceAndPath("minecraft", "block/tuff"));
         STONE_TEXTURES.put("netherrack", ResourceLocation.fromNamespaceAndPath("minecraft", "block/netherrack"));
         STONE_TEXTURES.put("end_stone", ResourceLocation.fromNamespaceAndPath("minecraft", "block/end_stone"));
+        STONE_TEXTURES.put("sandstone", ResourceLocation.fromNamespaceAndPath("minecraft", "block/sandstone"));
         // Loose sediments — GT6's DUST_ORE hosts.
         STONE_TEXTURES.put("sand", ResourceLocation.fromNamespaceAndPath("minecraft", "block/sand"));
         STONE_TEXTURES.put("red_sand", ResourceLocation.fromNamespaceAndPath("minecraft", "block/red_sand"));
@@ -137,12 +150,17 @@ public final class OreBakedModel implements IDynamicBakedModel {
         TextureAtlasSprite overlay = sprite(overlayTexture);
         List<BakedQuad> source = template.getQuads(null, side, RandomSource.create(42L));
         List<BakedQuad> out = new ArrayList<>(source.size() * 2);
+        // Vanilla deepslate and sandstone are columns: their ends use a different texture from
+        // their sides, so their ore ends must use those too.
+        EndTextures ends = broken ? null : END_TEXTURES.get(stone);
         for (BakedQuad quad : source) {
-            // Vanilla deepslate is a column: its ends use a different texture from its sides.
-            // Bedrock veins prepare vertical deepslate, so their ore tops must use that end too.
-            TextureAtlasSprite faceBase = !broken && stone.equals(OreHostStone.DEEPSLATE.id())
-                    && quad.getDirection().getAxis() == Direction.Axis.Y
-                    ? sprite(ResourceLocation.fromNamespaceAndPath("minecraft", "block/deepslate_top")) : base;
+            TextureAtlasSprite faceBase = ends != null
+                    ? switch (quad.getDirection()) {
+                        case UP -> sprite(ends.top());
+                        case DOWN -> sprite(ends.bottom());
+                        default -> base;
+                    }
+                    : base;
             out.add(BakedQuadCompat.retexture(quad, faceBase, -1));
             out.add(BakedQuadCompat.retexture(quad, overlay, 0));
         }

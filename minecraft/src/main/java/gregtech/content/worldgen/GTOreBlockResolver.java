@@ -188,12 +188,13 @@ public final class GTOreBlockResolver {
         return null;
     }
 
-    /** GT6's DUST_ORE backgrounds: both normal and small ores replace sand and gravel. */
+    /** GT6's DUST_ORE backgrounds: both normal and small ores replace sand, red sand, gravel and mud. */
     @Nullable
     public static OreHostStone sedimentOf(BlockState host) {
         if (host.is(Blocks.SAND)) return OreHostStone.SAND;
         if (host.is(Blocks.RED_SAND)) return OreHostStone.RED_SAND;
         if (host.is(Blocks.GRAVEL)) return OreHostStone.GRAVEL;
+        if (host.is(Blocks.MUD)) return OreHostStone.MUD;
         return null;
     }
 

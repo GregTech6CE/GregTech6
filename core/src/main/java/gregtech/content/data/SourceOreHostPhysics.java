@@ -199,6 +199,13 @@ public final class SourceOreHostPhysics {
                     case BROKEN -> new Tuple(0.5F, 1F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(1F, 2F, -1, 0, "PICKAXE");
                 };
+            // Loader_Ores direct
+            case "sandstone" ->
+                switch (mode) {
+                    case NORMAL -> new Tuple(0.60F, 0.80F, 0, 0, "PICKAXE");
+                    case BROKEN -> new Tuple(0.30F, 0.40F, -1, 0, "PICKAXE");
+                    case SMALL -> new Tuple(0.60F, 0.80F, -1, 0, "PICKAXE");
+                };
             // Loader_Ores direct; no distinct broken source block
             case "sand" ->
                 switch (mode) {
