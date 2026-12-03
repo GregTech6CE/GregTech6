@@ -11,6 +11,8 @@ import java.util.Map;
 
 /** Required vanilla overrides; {@link RecipePublishing} owns the pack that publishes them. */
 public final class VanillaCraftingRecipePack {
+    private static final Gson GSON = new Gson();
+
     /** Replaced by {@code VanillaWoodCraftingRows}: GT6 NERFED_WOOD log/stripped-log counts. */
     private static final String[] REPLACED_PLANK_RECIPES = {
             "minecraft:oak_planks", "minecraft:spruce_planks", "minecraft:birch_planks",
@@ -43,14 +45,14 @@ public final class VanillaCraftingRecipePack {
             var id = ResourceLocation.parse(row.id());
             generated.put(
                     ResourceLocation.fromNamespaceAndPath(id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
-                    new Gson().toJson(json).getBytes(StandardCharsets.UTF_8));
+                    GSON.toJson(json).getBytes(StandardCharsets.UTF_8));
         }
         gregtech.content.recipe.TorchCraftingRecipes.recipes().forEach((id, json) -> generated.put(
                 ResourceLocation.fromNamespaceAndPath(id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
-                new Gson().toJson(json).getBytes(StandardCharsets.UTF_8)));
+                GSON.toJson(json).getBytes(StandardCharsets.UTF_8)));
         gregtech.content.recipe.HandMaterialCraftingRecipes.recipes().forEach((id, json) -> generated.put(
                 ResourceLocation.fromNamespaceAndPath(id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
-                new Gson().toJson(json).getBytes(StandardCharsets.UTF_8)));
+                GSON.toJson(json).getBytes(StandardCharsets.UTF_8)));
         for (var recipeId : REPLACED_PLANK_RECIPES) disablePlanks(generated, recipeId);
         com.mojang.logging.LogUtils.getLogger()
                 .info("[gregtech] Original vanilla overrides: {} rows", generated.size() - before);
@@ -70,7 +72,7 @@ public final class VanillaCraftingRecipePack {
         json.put("result", GeneratedRecipeJson.result("minecraft:barrier"));
         generated.put(
                 ResourceLocation.fromNamespaceAndPath(id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
-                new Gson().toJson(json).getBytes(StandardCharsets.UTF_8));
+                GSON.toJson(json).getBytes(StandardCharsets.UTF_8));
     }
 
     private static Object ingredient(String spec) {

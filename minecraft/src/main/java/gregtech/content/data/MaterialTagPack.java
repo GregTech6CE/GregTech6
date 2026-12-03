@@ -4,7 +4,9 @@ import gregtech.api.addon.material.MaterialFormKind;
 import gregtech.api.addon.material.SpecialProcessValue;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.recipe.SpecialProcessForms;
+import gregtech.content.recipe.TechnologyIngredients;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.material.VanillaUnificationDefinitions;
@@ -114,6 +116,13 @@ public final class MaterialTagPack extends AbstractPackResources {
             add(tags,"gt6ce","items","crafting_hardened_clay","minecraft:"+dyeColor.getName()+"_terracotta");
         var moldForms=gregtech.content.recipe.ClayMoldCatalog.FORMS.stream()
                 .collect(java.util.stream.Collectors.groupingBy(f -> f.prefix().equals("casingSmall") ? "itemCasing" : f.prefix()));
+        var technologyFamilies = TechnologyIngredients.FAMILIES.stream()
+                .collect(java.util.stream.Collectors.groupingBy(TechnologyIngredients.Family::prefix));
+        var craftingToolKinds = new HashMap<String, List<String>>();
+        for (var tool : CraftingToolDefinitions.ALL) {
+            craftingToolKinds.computeIfAbsent(tool.tip(), ignored -> new ArrayList<>()).addAll(tool.kinds());
+            craftingToolKinds.computeIfAbsent(tool.token(), ignored -> new ArrayList<>()).addAll(tool.kinds());
+        }
         var byMaterial=new TreeMap<String,Set<String>>();
         var blocksByMaterial=new TreeMap<String,Set<String>>();
         // Block-form items keyed by "material|blockPrefix", for the other mods' own material tags.
@@ -147,7 +156,7 @@ public final class MaterialTagPack extends AbstractPackResources {
                 for (var moldForm:moldForms.getOrDefault(form.prefix().getName(),java.util.List.of()))
                     if (moldForm.accepts(form.prefix(),form.material()))
                         add(tags,"gt6ce","items",moldForm.tag(),id.toString());
-                for (var family:gregtech.content.recipe.TechnologyIngredients.FAMILIES)
+                for (var family : technologyFamilies.getOrDefault(form.prefix(), List.of()))
                     if (family.accepts(form.prefix(),form.material()))
                         add(tags,"gt6ce","items","technology/"+family.tag(),id.toString());
                 // ANY.Iron pickaxe heads for the gem-tipped pickaxe shapeless rows (GT6
@@ -227,12 +236,12 @@ public final class MaterialTagPack extends AbstractPackResources {
                     }
                 }
             }
-            if (id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE))
-                for (String tag:gregtech.content.recipe.TechnologyIngredients.usbTags(id.getPath()))
-                    add(tags,"gt6ce","items",tag,id.toString());
-            for (var tool:gregtech.content.tool.CraftingToolDefinitions.ALL)
-                if (id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) && (tool.tip().equals(id.getPath()) || tool.token().equals(id.getPath())))
-                    for (String toolKind:tool.kinds()) add(tags,"forge","items","tools/"+toolKind,id.toString());
+            if (id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) {
+                for (String tag : TechnologyIngredients.usbTags(id.getPath()))
+                    add(tags, "gt6ce", "items", tag, id.toString());
+                for (String toolKind : craftingToolKinds.getOrDefault(id.getPath(), List.of()))
+                    add(tags, "forge", "items", "tools/" + toolKind, id.toString());
+            }
             // GT tools: standard Forge convention, e.g. forge:tools/wrench, plus the extra GT6
             // identities of the same tool (a Knife is also a blade, a Monkey Wrench also a wrench).
 // Registry tags describe tool identities, before any stack receives material/durability data.
@@ -429,13 +438,14 @@ public final class MaterialTagPack extends AbstractPackResources {
         }
         // Common spelling aliases used by Forge 1.20 packs. References keep datapack additions shared.
         var aliases=gregtech.engine.material.MaterialTagAliases.ALTERNATE_SPELLINGS;
-        for (var path:new ArrayList<>(tags.keySet())) for (var alias:aliases.entrySet()) {
-            String suffix="/"+alias.getKey()+".json";
-            if (path.startsWith("forge:")&&path.endsWith(suffix)) {
-                String alt=path.substring(0,path.length()-suffix.length())+"/"+alias.getValue()+".json";
-                // Union aliases without recursive tag references.
-                var values=tags.get(path);tags.computeIfAbsent(alt,k->new TreeSet<>()).addAll(values);
-            }
+        for (String path : new ArrayList<>(tags.keySet())) {
+            if (!path.startsWith("forge:")) continue;
+            int slash = path.lastIndexOf('/');
+            String alternate = aliases.get(path.substring(slash + 1, path.length() - ".json".length()));
+            if (alternate == null) continue;
+            String aliasPath = path.substring(0, slash + 1) + alternate + ".json";
+            // Union aliases without recursive tag references.
+            tags.computeIfAbsent(aliasPath, ignored -> new TreeSet<>()).addAll(tags.get(path));
         }
         // NeoForge reads the c: namespace for common tags; the forge: spelling stays for older
         // consumers. The mirror runs after the alias pass so alias tags get one as well.

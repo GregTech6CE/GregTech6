@@ -122,11 +122,27 @@ public final class CraftingMaterialForms {
         // result cannot be one. Most generated tool and machine rows stop here.
         var output = ItemMaterialForms.plainForm(recipe.getResultItem(access));
         if (output == null) return false;
-        var cells = new ArrayList<ItemMaterialForm>();
-        for (var ingredient : recipe.getIngredients()) {
-            if (ingredient == Ingredient.EMPTY) { cells.add(null); continue; }
+        var ingredients = recipe.getIngredients();
+        int occupied = 0;
+        for (int slot = 0; slot < ingredients.size(); slot++) {
+            if (ingredients.get(slot) != Ingredient.EMPTY) occupied++;
+        }
+        if (!OriginalFormConversions.canReplaceOutput(output, occupied)) return false;
+
+        var cells = new ArrayList<ItemMaterialForm>(ingredients.size());
+        ItemMaterialForm first = null;
+        for (var ingredient : ingredients) {
+            if (ingredient == Ingredient.EMPTY) {
+                cells.add(null);
+                continue;
+            }
             var form = ingredientForm(ingredient);
-            cells.add(form == null ? OriginalFormConversions.UNKNOWN : form);
+            if (form == null) return false;
+            if (first == null) {
+                if (form.material().isEmpty()) return false;
+                first = form;
+            } else if (!form.prefix().equals(first.prefix())) return false;
+            cells.add(form);
         }
         int width = shapeless ? cells.size() : recipe instanceof ToolShapedRecipe tool
                 ? tool.getWidth() : ((ShapedRecipe) recipe).getWidth();

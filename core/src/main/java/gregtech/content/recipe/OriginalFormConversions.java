@@ -6,6 +6,7 @@ import static gregtech.engine.material.ItemMaterialForm.STANDARD_ORES;
 
 import gregtech.engine.material.ItemMaterialForm;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /** Hand-transcribed from {@code Loader_Recipes_Handlers} and {@code OP}; no generator is kept. */
 public final class OriginalFormConversions {
@@ -87,7 +88,8 @@ public final class OriginalFormConversions {
         return new FormConversionSelector(Math.max(1, variants), offset);
     }
 
-    private static final List<Conversion> RULES = rules();
+    private static final Map<String, List<Conversion>> RULES_BY_OUTPUT =
+            rules().stream().collect(Collectors.groupingBy(Conversion::output));
 
     private static List<Conversion> rules() {
         var rules = new ArrayList<>(FIXED);
@@ -104,6 +106,15 @@ public final class OriginalFormConversions {
         return List.copyOf(rules);
     }
 
+    /** Checks for a possible conversion before any ingredient candidates are resolved. */
+    public static boolean canReplaceOutput(ItemMaterialForm output, int occupied) {
+        if (output.material().isEmpty()) return false;
+        for (var rule : RULES_BY_OUTPUT.getOrDefault(output.prefix(), List.of())) {
+            if (rule.inputCount() == occupied) return true;
+        }
+        return false;
+    }
+
     /** The source constructors replace plain shaped/shapeless recipes; their output count is irrelevant. */
     public static boolean replaces(
             List<ItemMaterialForm> grid,
@@ -117,10 +128,8 @@ public final class OriginalFormConversions {
         if (occupied.isEmpty()) return false;
         ItemMaterialForm input = occupied.get(0);
         if (input.material().isEmpty()) return false;
-        for (Conversion rule : RULES) {
-            if (occupied.size() != rule.inputCount()
-                    || !input.prefix().equals(rule.input())
-                    || !output.prefix().equals(rule.output())) continue;
+        for (Conversion rule : RULES_BY_OUTPUT.getOrDefault(output.prefix(), List.of())) {
+            if (occupied.size() != rule.inputCount() || !input.prefix().equals(rule.input())) continue;
             if (!shapeless && !rule.single() && rule.inputCount() != 9) {
                 // Source XToY accepts the special full 3x3 input array with its upper-left 2x2 occupied.
                 if (rule.inputCount() != 4

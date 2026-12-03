@@ -41,6 +41,14 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
         this(base, allowMirror, false);
     }
 
+//? if <1.21.1 {
+    /** Wraps a recipe with its own slot list whose GT tool ingredients are already expanded. */
+    public static ToolShapedRecipe withExpandedTools(ShapedRecipe base, boolean allowMirror) {
+        return new ToolShapedRecipe(base, allowMirror, false, true, "", false);
+    }
+//?}
+
+
     public ToolShapedRecipe(ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers) {
         this(base, allowMirror, requireEmptyFluidContainers, true);
     }

@@ -25,6 +25,11 @@ import java.util.*;
 /** Registry-driven built-in datapack: avoids thousands of tiny processResources files. */
 @EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class BlockLootPack extends AbstractPackResources {
+//? if >=1.21.1 {
+    /*private static final String LOOT_ROOT = "loot_table";
+*///?} else {
+    private static final String LOOT_ROOT = "loot_tables";
+//?}
     private Map<ResourceLocation, byte[]> resources;
     private ResourcePrefixIndex index;
 //? if >=1.21.1 {
@@ -83,11 +88,7 @@ public final class BlockLootPack extends AbstractPackResources {
                     "properties", stateful.lootStateProperties())))
                     : Map.of("type", "minecraft:item", "name", Mc.itemId(block.asItem()).toString());
             var pool = Map.of("rolls", 1, "entries", List.of(entry), "conditions", List.of(Map.of("condition", "minecraft:survives_explosion")));
-//? if >=1.21.1 {
-            /*result.put(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "loot_table/blocks/" + id.getPath() + ".json"),
-*///?} else {
-            result.put(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "loot_tables/blocks/" + id.getPath() + ".json"),
-//?}
+            result.put(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), LOOT_ROOT + "/blocks/" + id.getPath() + ".json"),
                     gson.toJson(Map.of("type", "minecraft:block", "pools", List.of(pool))).getBytes(StandardCharsets.UTF_8));
         }
         tags.forEach((tag, values) -> {
@@ -115,18 +116,23 @@ public final class BlockLootPack extends AbstractPackResources {
     }
 
     public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
-        if (type != PackType.SERVER_DATA) return null;
+        if (type != PackType.SERVER_DATA || !providesPath(id.getPath())) return null;
         var bytes = data().get(id);
         return bytes == null ? null : () -> new ByteArrayInputStream(bytes);
     }
 
     public void listResources(PackType type, String ns, String path, ResourceOutput out) {
-        if (type != PackType.SERVER_DATA) return;
+        if (type != PackType.SERVER_DATA || !providesPath(path)) return;
         var data = data();
         for (var id : index.under(ns, path)) {
             byte[] bytes = data.get(id);
             if (bytes != null) out.accept(id, () -> new ByteArrayInputStream(bytes));
         }
+    }
+
+    private static boolean providesPath(String path) {
+        return path.equals(LOOT_ROOT) || path.startsWith(LOOT_ROOT + "/")
+                || path.equals("tags") || path.startsWith("tags/");
     }
 
     public Set<String> getNamespaces(PackType type) {
