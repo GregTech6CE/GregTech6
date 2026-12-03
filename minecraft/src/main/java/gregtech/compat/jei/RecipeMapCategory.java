@@ -93,14 +93,15 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
         boolean visual = layout != null;
         for (int i=0;i<items.length;i++) {
             if (items[i]==null||items[i].isEmpty()) continue;
-            var itemSlot = slot(builder, layout, role, input, false, i);
+            var itemRole=input&&recipe.isCatalystInput(i)?RecipeIngredientRole.CATALYST:role;
+            var itemSlot = slot(builder, layout, itemRole, input, false, i);
             var unit = input ? recipe.materialInputDisplay(i) : null;
             if (unit != null) {
                 itemSlot.addItemStack(items[i].copyWithCount(1));
                 if (visual) itemSlot
                         .setCustomRenderer(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, new MaterialUnitRenderer(unit.amount()))
                         .addTooltipCallback((view, tooltip) -> tooltip.addAll(gregtech.client.MaterialUnitDisplay.tooltip(unit)));
-                builder.addInvisibleIngredients(role).addItemStacks(unitAliases(items[i]));
+                builder.addInvisibleIngredients(itemRole).addItemStacks(unitAliases(items[i]));
                 continue;
             }
             var choices=input?recipe.viewerInputAlternatives(i):java.util.List.<ItemStack>of();
@@ -119,7 +120,7 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
                 var aliases = gregtech.content.recipe.CrucibleDisplayItems.isCrucible(map)
                         ? gregtech.content.recipe.CrucibleDisplayItems.aliases(items[i])
                         : gregtech.engine.material.MaterialDisplayBinding.alternatives(items[i]);
-                if (!aliases.isEmpty()) builder.addInvisibleIngredients(role).addItemStacks(aliases);
+                if (!aliases.isEmpty()) builder.addInvisibleIngredients(itemRole).addItemStacks(aliases);
             }
             if (visual) {
                 var inputNote=input?recipe.viewerInputNote(i):"";
