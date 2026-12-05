@@ -4,12 +4,16 @@ import gregtech.client.OrthogonalMachineFamilies;
 import gregtech.content.block.energy.OriginalMotorBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.EngineBlock;
+import gregtech.content.block.machine.SmeltingCrucibleBlockItem;
 import gregtech.content.registry.GTBasicMachines;
+import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTBurningBoxes;
 import gregtech.content.registry.GTEnergyNodes;
 import gregtech.content.registry.GTEngines;
+import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.GTPumps;
+import gregtech.content.registry.GTSmeltery;
 import gregtech.engine.machine.EngineType;
 import gregtech.engine.machine.OrthogonalMachineModels;
 import gregtech.engine.mod.GregTechIdentity;
@@ -17,10 +21,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
@@ -231,6 +238,30 @@ public final class MachineModelCoverageTests {
         helper.assertTrue(problems.isEmpty(), "Items that do not match the display policy: " + problems);
         System.out.println("MACHINE_MODEL_COVERAGE basics=" + basics + " nodes=" + nodes + " motors=" + motors
                 + " boxes=" + boxes + " staticModels=" + staticModels);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void everySmeltingCrucibleItemRegistersInBlockItems(GameTestHelper helper) {
+        Set<Item> blockItems = new HashSet<>();
+        for (var entry : GTBlocks.BLOCK_ITEMS.getEntries()) blockItems.add(entry.get());
+        Set<Item> plainItems = new HashSet<>();
+        for (var entry : GTItems.ITEMS.getEntries()) plainItems.add(entry.get());
+        List<String> problems = new ArrayList<>();
+        int count = 0;
+        for (var entry : GTSmeltery.crucibles()) {
+            Item item = entry.get().asItem();
+            String id = entry.getId().toString();
+            if (!(item instanceof SmeltingCrucibleBlockItem)) {
+                problems.add(id + " item is " + item.getClass().getName());
+                continue;
+            }
+            if (!blockItems.contains(item)) problems.add(id + " missing from GTBlocks.BLOCK_ITEMS");
+            if (plainItems.contains(item)) problems.add(id + " unexpectedly present in GTItems.ITEMS");
+            count++;
+        }
+        helper.assertTrue(count == 29, "Expected 29 smelting crucibles, found " + count);
+        helper.assertTrue(problems.isEmpty(), "Smelting crucible item registration mismatch: " + problems);
         helper.succeed();
     }
 

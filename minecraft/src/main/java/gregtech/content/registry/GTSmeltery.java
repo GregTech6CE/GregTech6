@@ -60,7 +60,7 @@ public final class GTSmeltery {
         if (!CRUCIBLES.isEmpty()) return;
         CERAMIC_CRUCIBLE = crucible(registrar, InitialSmelteryDefinitions.ceramicCrucible());
         CERAMIC_MOLD = mold(registrar, InitialSmelteryDefinitions.ceramicCrucible());
-        registrar.item(
+        registrar.blockItem(
                 REGISTRY_NAMESPACE,
                 "smelting_crucible_ceramic",
                 () -> new SmeltingCrucibleBlockItem(
@@ -70,7 +70,7 @@ public final class GTSmeltery {
         for (var spec : OriginalCrucibleDefinitions.all()) {
             if (spec.id().equals("smelting_crucible_ceramic")) continue;
             var holder = crucible(registrar, spec);
-            registrar.item(
+            registrar.blockItem(
                     REGISTRY_NAMESPACE,
                     spec.id(),
                     () -> new SmeltingCrucibleBlockItem(holder.get(), new Item.Properties().stacksTo(16), spec));
