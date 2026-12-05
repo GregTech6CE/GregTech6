@@ -64,9 +64,8 @@ final class OmniMachineInfo {
         } else if (entity instanceof MoldBasinBlockEntity basin) {
             moldSides(info, basin, basin.getAutoPullDirections());
         } else if (entity instanceof DustFunnelBlockEntity funnel) {
+            info.groupedInventory();
             info.item("input", 0, funnel.inputForInspection());
-            info.item("prepared", 0, funnel.preparedForInspection());
-            info.item("output", 0, funnel.outputForInspection());
         } else if (entity instanceof ReactorCoreBlockEntity reactor) {
             for (int i = 0; i < reactor.rods.length; i++)
                 if (!reactor.rods[i].isEmpty()) {

@@ -31,7 +31,7 @@ public final class SmelteryCompanionTooltips {
         }
         appendInteract(tooltip, true);
         appendHeat(spec, tooltip, true);
-        add(tooltip, "gt.lang.use.pincers.to.take", ChatFormatting.DARK_GRAY);
+        add(tooltip, "tooltip.gt6ce.smeltery.tool.pincers", ChatFormatting.DARK_GRAY);
         add(tooltip, "gt.lang.use.monkey.wrench.to.toggle.auto.inputs", ChatFormatting.DARK_GRAY);
         add(tooltip, "gt.lang.use.soft.hammer.to.reset", ChatFormatting.DARK_GRAY);
     }
@@ -43,7 +43,7 @@ public final class SmelteryCompanionTooltips {
                 .withStyle(ChatFormatting.AQUA));
         appendInteract(tooltip, true);
         appendHeat(spec, tooltip, true);
-        add(tooltip, "gt.lang.use.pincers.to.take", ChatFormatting.DARK_GRAY);
+        add(tooltip, "tooltip.gt6ce.smeltery.tool.pincers", ChatFormatting.DARK_GRAY);
     }
 
     public static void appendCrucibleFaucet(CrucibleSpec spec, List<Component> tooltip) {

@@ -6,6 +6,7 @@ import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.stack.BlockEntityData;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -40,7 +41,7 @@ public class DustFunnelBlock extends GTBlock implements EntityBlock {
     /** GT6 output forms in toggle order: blockDust, dust, dustSmall, dustTiny, dustDiv72. */
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 4);
 
-    private static final String MODE_TAG = "gt.mode";
+    public static final String MODE_TAG = "gt.mode";
 
     // GT6 bounds: full top half plus four corner legs; the spout narrows one pixel per mode.
     private static final VoxelShape[] SHAPES = new VoxelShape[5];
@@ -68,7 +69,7 @@ public class DustFunnelBlock extends GTBlock implements EntityBlock {
         if (!level.isClientSide) {
             if (gregtech.engine.tool.GTToolHelper.isMonkeyWrench(held)) {
                 funnel.cycleMode(player.isShiftKeyDown());
-                player.displayClientMessage(funnel.modeIcon().getHoverName(), true);
+                player.displayClientMessage(modeMessage(funnel.mode()), true);
                 gregtech.engine.tool.GTToolHelper.damageForUse(held, 1, player);
             } else if (gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.PINCERS)) {
                 ItemStack out = funnel.retrieveFraction();
@@ -152,6 +153,14 @@ public class DustFunnelBlock extends GTBlock implements EntityBlock {
         return data == null ? 0 : Math.floorMod(data.getInt(MODE_TAG), 5);
     }
 
+    public static Component modeName(int mode) {
+        return Component.translatable("jade.gt6ce.dust_funnel.size." + Math.floorMod(mode, 5));
+    }
+
+    public static Component modeMessage(int mode) {
+        return Component.translatable("message.gt6ce.dust_funnel.mode", modeName(mode));
+    }
+
     private static ItemStack withMode(Item item, int mode) {
         ItemStack stack = new ItemStack(item);
         // Mode 0 is the item's default; leaving it untagged keeps recovered funnels
@@ -169,17 +178,16 @@ public class DustFunnelBlock extends GTBlock implements EntityBlock {
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("gt.tooltip.dust_funnel.1").withStyle(net.minecraft.ChatFormatting.GRAY));
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("gt.tooltip.dust_funnel.1", modeName(itemMode(stack)))
+                .withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("gt.lang.nogui.rightclick.interact")
                 .append(" (")
                 .append(Component.translatable("gt.lang.face.top"))
                 .append(")")
-                .withStyle(net.minecraft.ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("gt.lang.use.pincers.to.take")
-                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                .withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("gt.lang.use.pincers.to.take").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("gt.lang.use.monkey.wrench.to.toggle.outputs")
-                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                .withStyle(ChatFormatting.DARK_GRAY));
     }
 }

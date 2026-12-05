@@ -13,8 +13,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
@@ -135,10 +137,8 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
         return mode() == 0 ? gregtech.content.registry.GTBlocks.getStack(gregtech.engine.prefix.BlockMaterialPrefix.blockDust, mat)
                 : gregtech.content.registry.GTItems.getStack(outputPrefix(), mat, 1);
     }
-    public ItemStack modeIcon() { return output(gregtech.content.material.Materials.Iron); }
     public ItemStack inputForInspection() { return buffer.getStackInSlot(0).copy(); }
     public ItemStack outputForInspection() { return buffer.getStackInSlot(1).copy(); }
-    public ItemStack preparedForInspection() { return material == null ? ItemStack.EMPTY : output(material); }
 
     private boolean accepts(ItemStack stack) {
         if (!isDust(stack)) return false;
@@ -182,20 +182,36 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
             }
         }
         if (!transfer || funnel.buffer.getStackInSlot(1).isEmpty()) return;
-        var below = gregtech.engine.inventory.NativeItemInventories.at(level, pos.below(), Direction.UP);
+        BlockPos belowPos = pos.below();
+        var below = gregtech.engine.inventory.NativeItemInventories.at(level, belowPos, Direction.UP);
         var output = funnel.buffer.getStackInSlot(1);
         if (below != null) {
             ItemStack remaining = output.copy();
-            for (int slot = 0; slot < below.getSlots() && !remaining.isEmpty(); slot++) remaining = below.insertItem(slot, remaining, false);
-            funnel.buffer.setStackInSlot(1, remaining); return;
+            for (int slot = 0; slot < below.getSlots() && !remaining.isEmpty(); slot++)
+                remaining = below.insertItem(slot, remaining, false);
+            funnel.buffer.setStackInSlot(1, remaining);
+            return;
         }
-if (!(level.getBlockEntity(pos.below()) instanceof SmeltingCrucibleBlockEntity crucible)) return;
-        List<CrucibleMaterialStack> incoming = CrucibleItemInput.parse(output.copyWithCount(1));
-        if (incoming.isEmpty()) return;
-        if (crucible.addMaterialStacks(incoming, crucible.getTemperature())) {
-            output.shrink(1);
-            funnel.buffer.setStackInSlot(1, output);
+        if (level.getBlockEntity(belowPos) instanceof SmeltingCrucibleBlockEntity crucible) {
+            List<CrucibleMaterialStack> incoming = CrucibleItemInput.parse(output.copyWithCount(1));
+            if (incoming.isEmpty()) return;
+            if (crucible.addMaterialStacks(incoming, crucible.getTemperature())) {
+                output.shrink(1);
+                funnel.buffer.setStackInSlot(1, output);
+            }
+            return;
         }
+        // GT6 MultiTileEntityDustFunnel.java:126 -> ST.move/ST.put: eject into non-colliding space below (not onto rails).
+        BlockState belowState = level.getBlockState(belowPos);
+        if (belowState.getBlock() instanceof BaseRailBlock
+                || !belowState.getCollisionShape(level, belowPos).isEmpty()) return;
+        ItemStack ejected = output.copy();
+        funnel.buffer.setStackInSlot(1, ItemStack.EMPTY);
+        ItemEntity dropped = new ItemEntity(
+                level, belowPos.getX() + 0.5, belowPos.getY() + 0.5, belowPos.getZ() + 0.5, ejected);
+        dropped.setDeltaMovement(0, 0, 0);
+        dropped.setDefaultPickUpDelay();
+        level.addFreshEntity(dropped);
     }
 
     public void dropContents() {

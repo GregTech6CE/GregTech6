@@ -3,6 +3,7 @@ package gregtech.content.material;
 import gregtech.content.block.inventory.LootChestBlock;
 import gregtech.content.block.inventory.MetalChestBlock;
 import gregtech.content.block.machine.MoldBlock;
+import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.recipe.ClayMoldCatalog;
 import gregtech.engine.material.ItemMaterialRuntimeFacts;
 import gregtech.engine.stack.StackData;
@@ -56,6 +57,10 @@ final class ItemMaterialContentFacts implements ItemMaterialRuntimeFacts.StoredC
                 && item.getBlock() instanceof MoldBlock
                 && Set.of("id", ClayMoldCatalog.SHAPE_KEY).containsAll(tag.getAllKeys())
                 && "gt6ce:mold".equals(tag.getString("id"))) return false;
+        if (stack.getItem() instanceof BlockItem item
+                && item.getBlock() instanceof DustFunnelBlock
+                && Set.of("id", DustFunnelBlock.MODE_TAG).containsAll(tag.getAllKeys())
+                && (!tag.contains("id") || "gt6ce:dust_funnel".equals(tag.getString("id")))) return false;
         // Old empty chest drops carry loot bookkeeping even though their inventory drops separately.
         if (!(stack.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof MetalChestBlock))
             return true;
