@@ -10,11 +10,18 @@ import net.minecraft.world.level.block.*;
 public final class ControllerStructureLayouts {
     private ControllerStructureLayouts() {}
 
+    private static volatile int revision;
     private static int epoch = -1;
     private static Map<Block, List<StructurePlan.Cell>> plans = Map.of();
 
     public static synchronized void invalidate() {
         epoch = -1;
+        revision++;
+    }
+
+    /** Changes on both server-side tag/structure epochs and client-side synced layout invalidations. */
+    public static long version() {
+        return (((long) revision) << 32) | (StructureEpoch.get() & 0xffffffffL);
     }
 
     public static synchronized Map<Block, List<StructurePlan.Cell>> plans() {

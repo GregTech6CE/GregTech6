@@ -39,7 +39,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.food` | 食物/饮料数值、瓶装、罐头与医疗辐射清除行 | `FoodNutritionRows`、`FoodStatisticRows`、`BottleFillingRows` |
 | `content.book` | 书籍、书架、材料字典与附魔书目录 | `GTBookContent`、`BookCraftingCatalog` |
 | `content.loot` | 战利品、掉落与抽取规则 | `LootChestCatalog`、`MobDropRules` |
-| `content.creative` | 创造栏和配方查看器的内容排序目录 | `CreativeTabCatalog`、`EmiCatalogOrder` |
+| `content.creative` | 创造栏页签与来源内容目录 | `CreativeTabCatalog`、`SourceCreativeCatalog` |
 | `content.registry` | 既有内容目录/兼容门面 | `GTMultiItemsGen`、`GTStorageMetals`；原生注册在游戏层 |
 
 ## Minecraft：具体内容与注册

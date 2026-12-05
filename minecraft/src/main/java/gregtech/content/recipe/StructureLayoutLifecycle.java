@@ -8,11 +8,13 @@ import net.minecraft.server.level.ServerPlayer;
 /*import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 *///?} else {
+import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -45,6 +47,17 @@ public final class StructureLayoutLifecycle {
     public static void started(ServerStartedEvent event) {
         StructureLayoutOverlayRuntime.apply(event.getServer());
         gregtech.engine.multiblock.tracking.StructureEpoch.bump(StructureLayoutOverlayRuntime.lastAffected());
+    }
+
+    @SubscribeEvent
+    public static void sync(OnDatapackSyncEvent event) {
+        var player = event.getPlayer();
+        if (player != null) {
+            PacketSyncStructureLayouts.send(player);
+            return;
+        }
+        var players = event.getPlayerList();
+        if (!players.getPlayers().isEmpty()) PacketSyncStructureLayouts.send(players.getServer());
     }
 
     @SubscribeEvent

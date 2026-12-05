@@ -76,9 +76,9 @@ GUI 模板、碎片图标与 JEI/EMI 的布局接入见[GUI 开发指南](../../
 
 ## 查看器的失败恢复
 
-独立客户端的机器配方 overlay 失败后恢复到基线；JEI 在客户端队列更新已注册的机器配方集合，EMI 通过运行时重载重新枚举配方。EMI 1.1.24 的公共 API 没有提供重载入口，适配器直接反射调用其运行时重载器；入口缺失或调用失败时会记录警告并停用后续重载。需要在 JEI-only、EMI-only 与双装的远程客户端分别验证失败路径。
+独立客户端的机器配方 overlay 失败后，`MachineRecipeClient` 在 `HIGHEST` 优先级同步恢复到基线（早于 EMI 原生 `NORMAL` 监听器的重载触发），EMI 仅依靠原生重载流程重新枚举配方，不反射调用内部重载器；JEI 在客户端队列通过公开 `IRecipeManager` 更新已注册的机器配方集合。需要在 JEI-only、EMI-only 与双装的远程客户端分别验证失败路径。
 
-进入世界或重载数据包时，服务端通过可选的 `PacketSyncOreGeneration` 发布各维度实际挂载的生成特性、有效高度和基岩矿概率。`OreGenerationSummary` 保存快照，客户端在查看器可用时刷新矿物图鉴，包括钶钽矿区和地牢矿房。双装时由 EMI 刷新其原生分类，单装 JEI 时刷新 JEI。
+进入世界或重载数据包时，服务端在 `OnDatapackSyncEvent` 阶段通过 `PacketSyncOreGeneration` 与 `PacketSyncStructureLayouts` 同批下发矿脉摘要与多方块结构布局。`OreGenerationSummary` 保存快照，`StructureEmiRecipe` 在构建控件与渲染时动态读取对应主控方块的最新编译布局；单装 JEI 时由 `RecipeViewerRefresh` 经公开 `IRecipeManager` 刷新矿物图鉴与多方块页面。
 
 ## 验收
 

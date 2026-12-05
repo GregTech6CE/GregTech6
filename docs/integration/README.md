@@ -10,7 +10,7 @@
 
 | 联动模组（`modId`） | `1.20.1-forge` 基准（最低下界） | `1.21.1-neoforge` 基准（最低下界） | 清单声明方式 | 下界核定依据 |
 | --- | --- | --- | --- | --- |
-| **EMI**（`emi`） | `1.1.24`（`[1.1.0,)`） | `1.1.24`（`[1.1.13,)`） | `optional`，`ordering="NONE"`，`side="BOTH"` | 1.20.1 自 `1.1.0` 起引入 `EmiInitRegistry`（流体展示栈序列化）、`EmiRecipes$Manager` 四参构造器及运行时重载签名；1.21.1 自首个 NeoForge 发布版 `1.1.13` 起即满足。 |
+| **EMI**（`emi`） | `1.1.24`（`[1.1.0,)`） | `1.1.24`（`[1.1.13,)`） | `optional`，`ordering="NONE"`，`side="BOTH"` | 全部集成仅依赖 `dev.emi.emi.api.*` 公开契约；1.20.1 自 `1.1.0` 起引入 `EmiInitRegistry`（流体展示栈序列化）、`EmiRegistry#addEmiStackAfter` / `removeEmiStacks` 与 `EmiPatternCraftingRecipe` 等公开 API 签名；1.21.1 自首个 NeoForge 发布版 `1.1.13` 起即满足。 |
 | **JEI**（`jei`） | `15.56.0.205`（`[15.33.0.174,)`） | `19.57.0.450`（`[19.16.0,)`） | `optional`，`ordering="NONE"`，`side="BOTH"` | 图鉴单页定位所需的 `IAdvancedRegistration#addTypedRecipeManagerPlugin`（`ISimpleRecipeManagerPlugin`）自 `15.17.0` / `19.16.0` 引入；分类去边框公开方法 `IRecipeCategory#needsRecipeBorder()` 自 `15.33.0.174`（`@since 15.32.1` 回迁）/ `19.5.3` 提供，不再为更早版本维护兼容 Mixin。 |
 | **Jade**（`jade`） | `11.13.2`（`[11.0.3,)`） | `15.10.6`（`[15.1.6,)`） | `optional`，`ordering="NONE"`，`side="BOTH"` | 现有组件使用的 `JadeFluidObject`、`FluidView`、`BoxStyle#getNestedBox` 以及 `JadeOreHarvestToolMixin`（`require = 0`）注入的 `HarvestToolProvider#getTool` 自双端首个大版本发布（`11.0.3` / `15.1.6`）起即具备。 |
 | **REMI**（`remi`） | `4.9.0`（`[4.6.7,)`） | `4.9.0`（`[4.0.0,)`） | 无清单阻断（软兼容） | 零编译依赖，仅由 `@Pseudo` `ReliableEmiNamespaceMixin`（`require = 0`）拦截 `StackGroupManager#registerMatch` 以阻止 `gt6ce` 物品并入 `minecraft`/`c` 折叠组；低于对应版本时静默降级不崩溃，但分组隔离不生效。 |

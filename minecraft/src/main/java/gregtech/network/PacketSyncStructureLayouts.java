@@ -26,7 +26,11 @@ public record PacketSyncStructureLayouts(Map<String, String> layouts) implements
     public void apply() { gregtech.client.StructureLayoutClient.accept(this); }
 
     public static void send(ServerPlayer player) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new PacketSyncStructureLayouts(StructureLayoutOverlayRuntime.documents()));
+        if (player.connection == null
+                || !net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(
+                        player.connection, TYPE.id())) return;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                player, new PacketSyncStructureLayouts(StructureLayoutOverlayRuntime.documents()));
     }
 
     public static void send(MinecraftServer server) {
@@ -59,7 +63,9 @@ public record PacketSyncStructureLayouts(Map<String, String> layouts) {
     }
 
     public static void send(ServerPlayer player) {
-        GTPackets.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+        if (player.connection == null) return;
+        GTPackets.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
                 new PacketSyncStructureLayouts(StructureLayoutOverlayRuntime.documents()));
     }
 
