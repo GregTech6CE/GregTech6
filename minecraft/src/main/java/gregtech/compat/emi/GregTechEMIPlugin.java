@@ -5,13 +5,13 @@ import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiInitRegistry;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
+import dev.emi.emi.api.recipe.EmiPatternCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
 import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
-import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
@@ -20,12 +20,13 @@ import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.content.block.OreBlock;
 import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
+import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.PortableFluidContainerItem;
 import gregtech.content.item.WoodenBucketItem;
 import gregtech.content.multiblock.MultiblockInfoData;
-import gregtech.content.recipe.MachineRecipeOverlay;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.material.MaterialDisplayBinding;
@@ -33,10 +34,10 @@ import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
 import gregtech.engine.stack.StackCompat;
+import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -61,34 +62,6 @@ public final class GregTechEMIPlugin implements EmiPlugin {
 
     public static int overlayGeneration() {
         return overlayGeneration;
-    }
-
-    /** EMI's locked 1.1.24 release exposes reload through its runtime, not its public API. */
-    public static void overlayFailed() {
-        long generation = MachineRecipeOverlay.generation();
-        Minecraft.getInstance().execute(() -> {
-            if (generation != MachineRecipeOverlay.generation()) return;
-            reload();
-        });
-    }
-
-    private static boolean reloadFailed;
-
-    private static boolean reload() {
-        if (reloadFailed) return true;
-        try {
-            Class.forName("dev.emi.emi.runtime.EmiReloadManager")
-                    .getMethod("reload")
-                    .invoke(null);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
-            disableReload(error);
-        }
-        return true;
-    }
-
-    private static void disableReload(Throwable error) {
-        reloadFailed = true;
-        Mc.logger().warn("Cannot refresh EMI recipes", error);
     }
 
     @Override
@@ -118,10 +91,15 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
         for (var table : CraftingTableDisplay.tables())
             registry.addWorkstation(VanillaEmiRecipeCategories.CRAFTING, EmiStack.of(table));
-        EmiCatalogRepair.apply();
+        EmiCatalogRepair.apply(registry);
         // Native fluid proxies carry a creative payload only in cheat mode; never filter them out.
         registry.removeEmiStacks(
                 stack -> !(stack instanceof NativeFluidEmiStack) && !CatalogVisibility.visible(stack.getItemStack()));
+        // Hide bare electric tools without assembled stats/charge (e.g. REGISTERED or PLUS_REGISTERED modes).
+        registry.removeEmiStacks(stack -> {
+            var item = stack.getItemStack();
+            return item.getItem() instanceof ElectricToolItem && !StackData.hasCustomData(item);
+        });
         // Dedicated lava display and the generic fluid_display carrier duplicate native fluids in EMI's item list.
         var lavaDisplayId =
                 ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "fluid_item_lava");
@@ -152,10 +130,8 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         ToolAssemblyEmiRecipe.register(registry, candidates);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
-        var atlas = RecipeViewerRefresh.beginBuild();
-        StructureEmiRecipe.register(registry, MultiblockInfoData.recipes(atlas.layouts()));
-        WorldgenEmiRecipe.register(registry, atlas.summary());
-        RecipeViewerRefresh.finishBuild(atlas, GregTechEMIPlugin::reload);
+        StructureEmiRecipe.register(registry, MultiblockInfoData.recipes());
+        WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
         // Rebuild aliases from this reload's compositions before creating ingredient templates.
         MaterialDisplayBinding.invalidate();
         var machines = RecipeMachines.collect();
@@ -231,9 +207,11 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                 + FluidCompat.metadataKey(contents);
     }
 
-    /** EMI's repair entry lives outside its API artifact, so match it by class name and GT tool output. */
+    /** Match EMI's built-in tool-repair pattern recipe through its public API contract. */
     private static boolean repairedGtTool(EmiRecipe recipe) {
-        if (!recipe.getClass().getName().equals("dev.emi.emi.recipe.special.EmiRepairItemRecipe")) return false;
+        if (!(recipe instanceof EmiPatternCraftingRecipe)) return false;
+        var id = recipe.getId();
+        if (id == null || !"emi".equals(id.getNamespace())) return false;
         for (EmiStack stack : recipe.getOutputs()) {
             if (stack.getItemStack().getItem() instanceof GTToolItem) return true;
         }

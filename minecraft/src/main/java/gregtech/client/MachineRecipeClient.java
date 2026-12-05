@@ -59,7 +59,6 @@ public final class MachineRecipeClient {
         MachineRecipeOverlay.publishFurnace(recipes, access);
         if (overlay.failed()) {
             refresh("jei", "gregtech.compat.jei.GregTechJEIPlugin", "overlayFailed");
-            refresh("emi", "gregtech.compat.emi.GregTechEMIPlugin", "overlayFailed");
             return;
         }
         gregtech.engine.material.MaterialPublication.commit(MachineRecipeOverlay.lastPublication());
