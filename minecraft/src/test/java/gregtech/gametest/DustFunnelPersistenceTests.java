@@ -2,22 +2,34 @@ package gregtech.gametest;
 
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
+import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
@@ -32,7 +44,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class DustFunnelPersistenceTests {
     private static final String BATCH = "dust_funnel_persistence";
-    private static final String MODE_TAG = "gt.mode";
+    private static final String MODE_TAG = DustFunnelBlock.MODE_TAG;
 
     private DustFunnelPersistenceTests() {}
 
@@ -115,6 +127,90 @@ public final class DustFunnelPersistenceTests {
             helper.assertTrue(level.getBlockState(invalidPos).getValue(DustFunnelBlock.MODE) == 0,
                     "invalid old mode NBT preserves the default");
         });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void tooltipRecoveryModeMessageAndAirEjection(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos airFunnelPos = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos blockedFunnelPos = airFunnelPos.east(2);
+        level.setBlockAndUpdate(airFunnelPos.below(2), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(airFunnelPos.below(), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(blockedFunnelPos.below(), Blocks.STONE.defaultBlockState());
+
+        var funnelBlock = GTManualStations.DUST_FUNNEL.get();
+        for (int mode = 0; mode < 5; mode++) {
+            var state = funnelBlock.defaultBlockState().setValue(DustFunnelBlock.MODE, mode);
+            List<ItemStack> drops = Block.getDrops(state, level, airFunnelPos, null);
+            helper.assertTrue(drops.size() == 1, "mode " + mode + " drops a single funnel item");
+            ItemStack dropped = drops.get(0);
+
+            helper.assertFalse(
+                    ItemMaterialRegistry.hasStoredContents(dropped),
+                    "empty funnel item in mode " + mode + " is not treated as holding stored contents");
+            helper.assertTrue(
+                    ItemMaterialRegistry.recoveryRejection(dropped) == ItemMaterialRegistry.RecoveryRejection.ELIGIBLE,
+                    "empty funnel item in mode " + mode + " remains eligible for material recovery");
+
+            List<Component> tooltip = new ArrayList<>();
+            funnelBlock.appendTooltip(dropped, level, tooltip, TooltipFlag.NORMAL);
+            helper.assertTrue(
+                    !tooltip.isEmpty() && matchesSizeKey(tooltip.get(0), "gt.tooltip.dust_funnel.1", mode),
+                    "first tooltip row reports current output size for mode " + mode);
+            helper.assertTrue(
+                    matchesSizeKey(DustFunnelBlock.modeMessage(mode), "message.gt6ce.dust_funnel.mode", mode),
+                    "mode switch message reports output size key for mode " + mode);
+        }
+
+        ItemStack contaminated = Block.getDrops(
+                        funnelBlock.defaultBlockState().setValue(DustFunnelBlock.MODE, 2), level, airFunnelPos, null)
+                .get(0);
+        BlockEntityData.update(contaminated, tag -> tag.put("Buffer", new CompoundTag()));
+        helper.assertTrue(
+                ItemMaterialRegistry.hasStoredContents(contaminated)
+                        && ItemMaterialRegistry.recoveryRejection(contaminated)
+                                == ItemMaterialRegistry.RecoveryRejection.STORED_CONTENTS,
+                "non-mode block entity payload still blocks material recovery");
+
+        DustFunnelBlockEntity airFunnel = funnelAt(level, airFunnelPos, 1);
+        DustFunnelBlockEntity blockedFunnel = funnelAt(level, blockedFunnelPos, 1);
+        ItemStack ironDust = GTItems.getStack(MaterialPrefix.dust, Materials.Iron, 1);
+        helper.assertTrue(airFunnel.insert(ironDust.copy()) == 1, "air funnel accepts iron dust");
+        helper.assertTrue(blockedFunnel.insert(ironDust.copy()) == 1, "blocked funnel accepts iron dust");
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(
+                    airFunnel.outputForInspection().isEmpty(),
+                    "converted dust leaves the output slot when air is below");
+            List<ItemEntity> belowAirItems =
+                    level.getEntitiesOfClass(ItemEntity.class, new AABB(airFunnelPos.below()).inflate(0.25));
+            helper.assertTrue(
+                    belowAirItems.size() == 1
+                            && belowAirItems.get(0).getItem().is(ironDust.getItem())
+                            && belowAirItems.get(0).getItem().getCount() == 1,
+                    "dust funnel ejects converted dust into air below");
+
+            helper.assertFalse(
+                    blockedFunnel.outputForInspection().isEmpty(),
+                    "converted dust stays in the output slot when a solid block is below");
+            List<ItemEntity> belowBlockedItems =
+                    level.getEntitiesOfClass(ItemEntity.class, new AABB(blockedFunnelPos.below()).inflate(0.25));
+            helper.assertTrue(
+                    belowBlockedItems.isEmpty(),
+                    "dust funnel does not eject dropped items into a solid block below");
+        });
+    }
+
+    private static boolean matchesSizeKey(Component component, String outerKey, int mode) {
+        if (!(component.getContents() instanceof TranslatableContents outer) || !outerKey.equals(outer.getKey())) {
+            return false;
+        }
+        Object[] args = outer.getArgs();
+        if (args.length != 1 || !(args[0] instanceof Component sizeComponent)) {
+            return false;
+        }
+        return sizeComponent.getContents() instanceof TranslatableContents size
+                && ("jade.gt6ce.dust_funnel.size." + mode).equals(size.getKey());
     }
 
     private static DustFunnelBlockEntity funnelAt(ServerLevel level, BlockPos pos, int mode) {
