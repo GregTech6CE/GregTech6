@@ -30,10 +30,6 @@ public final class MaterialUnitEmiIngredient implements EmiIngredient {
     public List<EmiStack> getEmiStacks() {
         return aliases;
     }
-    /** Only the uses index substitutes this key; rendering and recipe-tree matching retain aliases. */
-    public EmiStack indexKey() {
-        return icon;
-    }
 
     public boolean openTag() {
         return input.tag() != null && MaterialUnitTagEmiRecipe.open(input.tag());
