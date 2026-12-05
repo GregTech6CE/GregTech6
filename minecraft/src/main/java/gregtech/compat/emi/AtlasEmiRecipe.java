@@ -147,6 +147,9 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 var stack = panel.hovered(x, y);
                 if (stack.isEmpty()) return List.of();
                 var lines = new java.util.ArrayList<>(ingredient(stack).getTooltip());
+                for (var note : panel.notes(x, y))
+                    lines.add(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(
+                            note.getVisualOrderText()));
                 if (panel.workstationAt(x, y) != null)
                     lines.add(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(
                             MaterialAtlas.label("open_process").getVisualOrderText()));

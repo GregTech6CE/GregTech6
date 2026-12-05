@@ -4,118 +4,143 @@ import gregtech.api.material.GTMaterial;
 import gregtech.compat.common.MaterialAtlas.MachineRow;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.fluid.FluidCompat;
-import gregtech.engine.fluid.FluidUnits;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.stack.StackData;
-import java.math.BigDecimal;
 import java.util.*;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
-/** One conversion in the ore chart. Its machine links and output previews refer to real viewer rows. */
+/** Qualitative conversions for the chart. Every displayed route keeps its original recipe for inspection. */
 final class OreRoute {
-    record Product(Object type, Object data) {
-        Product target(Map<Item, GTMaterial> powders) {
-            var powder = type instanceof Item item ? powders.get(item) : null;
-            return powder == null ? this : new Product(powder, data);
-        }
-    }
+    static final String GRINDING = "grinding";
 
-    record Key(String stage, RecipeMap process, Product target) {}
+    record Form(GTMaterial material, String prefix, Item display) {}
+
+    record Key(String stage, RecipeMap process) {}
 
     record Input(String prefix, RecipeMap machine) {}
 
-    private record Drop(Product product, int chance, int roll) {}
+    private record Product(Object type, Object data) {}
 
-    private record Yield(Drop drop, int quantity) {}
-
-    private record Amount(ItemStack stack, int quantity) {}
+    enum Role {
+        MAIN,
+        BYPRODUCT,
+        FLUID
+    }
 
     static final class Output {
-        final MachineRow recipe;
+        final ItemStack icon;
         final Map<Input, Integer> sources = new LinkedHashMap<>();
-        final boolean byproduct;
-        private final ItemStack stack;
-        private final Drop drop;
-        private final int quantity;
+        MachineRow recipe;
+        Role role;
 
-        Output(MachineRow recipe, Drop drop, Amount amount, boolean byproduct) {
+        Output(ItemStack icon, MachineRow recipe, Role role) {
+            this.icon = icon;
             this.recipe = recipe;
-            this.drop = drop;
-            this.stack = amount.stack;
-            this.quantity = amount.quantity;
-            this.byproduct = byproduct;
+            this.role = role;
+        }
+    }
+
+    static final class Branch {
+        final Map<Input, Integer> inputs = new LinkedHashMap<>();
+        final Map<Product, Output> outputs = new LinkedHashMap<>();
+        MachineRow recipe;
+
+        List<Output> orderedOutputs() {
+            return outputs.values().stream()
+                    .sorted(Comparator.comparing(o -> o.role))
+                    .toList();
         }
 
-        ItemStack icon() {
-            if (!(drop.product.type instanceof Fluid)) return stack.copyWithCount(quantity);
-            var fluid = MaterialAtlas.displayedFluid(stack);
-            if (fluid.isEmpty() || fluid.getAmount() == quantity) return stack;
-            var total = fluid.copy();
-            total.setAmount(quantity);
-            return MaterialAtlas.fluid(total);
-        }
-
-        String detail() {
-            if (drop.product.type instanceof Fluid) return FluidUnits.exact(quantity);
-            if (drop.chance == 10000) return "";
-            return BigDecimal.valueOf(drop.chance, 2).stripTrailingZeros().toPlainString() + "%";
+        ItemStack reagent() {
+            var r = recipe.recipe();
+            for (var fluid : r.fluidInputs) {
+                if (fluid != null && !fluid.isEmpty()) return MaterialAtlas.fluid(fluid);
+            }
+            for (int i = 1; i < r.itemInputs.length; i++) {
+                var stack = r.itemInputs[i];
+                if (!stack.isEmpty()) return stack.copyWithCount(1);
+            }
+            return ItemStack.EMPTY;
         }
     }
 
     final Map<RecipeMap, MachineRow> machines = new LinkedHashMap<>();
-    final Map<Input, Integer> inputs = new LinkedHashMap<>();
-    private final Map<Yield, Output> outputs = new LinkedHashMap<>();
+    final Map<Set<Product>, Branch> branches = new LinkedHashMap<>();
 
-    Collection<Output> outputs() {
-        return outputs.values();
+    static String whole(String prefix) {
+        return switch (prefix) {
+            case "crushedTiny" -> "crushed";
+            case "crushedPurifiedTiny" -> "crushedPurified";
+            case "crushedCentrifugedTiny" -> "crushedCentrifuged";
+            case "dustSmall", "dustTiny", "dustDiv72" -> "dust";
+            default -> prefix;
+        };
     }
 
-    static void collect(Map<Key, OreRoute> routes, String source, MachineRow row, Map<Item, GTMaterial> powders) {
-        var recipe = row.recipe();
-        var amounts = new LinkedHashMap<Drop, Amount>();
-        for (int i = 0; i < recipe.itemOutputs.length; i++) {
-            var stack = recipe.itemOutputs[i];
+    static void collect(Map<Key, OreRoute> routes, Form feed, MachineRow row, Map<Item, Form> forms) {
+        var r = row.recipe();
+        var products = new LinkedHashMap<Product, ItemStack>();
+        for (int i = 0; i < r.itemOutputs.length; i++) {
+            var stack = r.itemOutputs[i];
             if (stack == null || stack.isEmpty() || row.isHostDust(i)) continue;
-            var product = new Product(stack.getItem(), StackData.dataKey(stack));
-            add(amounts, product, recipe.getOutputChance(i), stack, stack.getCount());
+            var form = forms.get(stack.getItem());
+            var item = form == null ? stack.getItem() : form.display;
+            var product = new Product(item, StackData.dataKey(stack));
+            products.computeIfAbsent(
+                    product, ignored -> item == stack.getItem() ? stack.copyWithCount(1) : new ItemStack(item));
         }
-        for (var fluid : recipe.fluidOutputs) {
+        for (var fluid : r.fluidOutputs) {
             if (fluid == null || fluid.isEmpty()) continue;
             var product = new Product(fluid.getFluid(), FluidCompat.metadataKey(fluid));
-            add(amounts, product, 10000, MaterialAtlas.fluid(fluid), fluid.getAmount());
+            products.computeIfAbsent(product, ignored -> MaterialAtlas.fluid(fluid));
         }
-        if (amounts.isEmpty()) return;
-        var target = amounts.keySet().iterator().next().product.target(powders);
-        var key = new Key(MaterialAtlas.stage(source), process(row.map(), target), target);
-        var route = routes.computeIfAbsent(key, ignored -> new OreRoute());
-        route.machines.putIfAbsent(row.map(), row);
-        var input = new Input(source, row.map());
-        route.inputs.merge(input, 1, Integer::sum);
-        amounts.forEach((drop, amount) -> route.outputs
-                .computeIfAbsent(
-                        new Yield(drop, amount.quantity),
-                        ignored -> new Output(
-                                row, drop, amount, !drop.product.target(powders).equals(target)))
-                .sources
-                .merge(input, 1, Integer::sum));
+        if (products.isEmpty()) return;
+
+        var primary = products.keySet().iterator().next();
+        var main = primary.type instanceof Item item ? forms.get(item) : null;
+        boolean powder = main != null && whole(main.prefix).equals("dust");
+        var process = row.map();
+        if (process == MachineRecipeMaps.Anvil
+                || process == MachineRecipeMaps.Hammer
+                || process == MachineRecipeMaps.Crusher)
+            process = powder ? MachineRecipeMaps.Shredder : MachineRecipeMaps.Crusher;
+        else if (process == MachineRecipeMaps.Mortar && powder) process = MachineRecipeMaps.Shredder;
+        String stage = MaterialAtlas.stage(feed.prefix);
+        if (process == MachineRecipeMaps.Shredder && powder && stage.startsWith("crushed")) stage = GRINDING;
+        var route = routes.computeIfAbsent(new Key(stage, process), ignored -> new OreRoute());
+        route.machines.merge(row.map(), row, (old, candidate) -> preferWhole(old, candidate, forms));
+
+        // Equivalent waters or reagents share an outlet. Different output sets get separate, clickable branches.
+        boolean hasReagent = Arrays.stream(r.fluidInputs).anyMatch(f -> f != null && !f.isEmpty())
+                || Arrays.stream(r.itemInputs).skip(1).anyMatch(s -> !s.isEmpty());
+        Set<Product> signature = hasReagent ? Set.copyOf(products.keySet()) : Set.of();
+        var branch = route.branches.computeIfAbsent(signature, ignored -> new Branch());
+        branch.recipe = preferWhole(branch.recipe, row, forms);
+        var input = new Input(feed.prefix, row.map());
+        branch.inputs.merge(input, 1, Integer::sum);
+        products.forEach((product, stack) -> {
+            var role = roleOf(product, primary, feed, main, forms);
+            var output = branch.outputs.computeIfAbsent(product, ignored -> new Output(stack, row, role));
+            if (role == Role.MAIN) output.role = role;
+            output.recipe = preferWhole(output.recipe, row, forms);
+            output.sources.merge(input, 1, Integer::sum);
+        });
     }
 
-    private static RecipeMap process(RecipeMap map, Product target) {
-        if (map == MachineRecipeMaps.Anvil || map == MachineRecipeMaps.Hammer || map == MachineRecipeMaps.Crusher)
-            return target.type instanceof GTMaterial ? MachineRecipeMaps.Shredder : MachineRecipeMaps.Crusher;
-        return map == MachineRecipeMaps.Mortar ? MachineRecipeMaps.Shredder : map;
+    private static Role roleOf(Product product, Product primary, Form feed, Form main, Map<Item, Form> forms) {
+        if (product.type instanceof Fluid) return Role.FLUID;
+        var form = forms.get(product.type);
+        boolean mainMaterial =
+                form != null && (form.material == feed.material || main != null && form.material == main.material);
+        return product.equals(primary) || mainMaterial ? Role.MAIN : Role.BYPRODUCT;
     }
 
-    private static void add(Map<Drop, Amount> amounts, Product product, int chance, ItemStack stack, int quantity) {
-        var drop = new Drop(product, chance, 0);
-        // Equal chance slots are independent rolls. Only guaranteed stacks can have their amounts added.
-        if (chance != 10000) {
-            while (amounts.containsKey(drop)) drop = new Drop(product, chance, drop.roll + 1);
-        }
-        var previous = amounts.get(drop);
-        if (previous != null) quantity += previous.quantity;
-        amounts.put(drop, new Amount(stack, quantity));
+    private static MachineRow preferWhole(MachineRow old, MachineRow candidate, Map<Item, Form> forms) {
+        if (old == null) return candidate;
+        String previous = forms.get(old.recipe().itemInputs[0].getItem()).prefix;
+        String next = forms.get(candidate.recipe().itemInputs[0].getItem()).prefix;
+        return !previous.equals(whole(previous)) && next.equals(whole(next)) ? candidate : old;
     }
 }
