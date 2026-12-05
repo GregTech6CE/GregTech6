@@ -139,26 +139,29 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
             boolean catalyst=input&&(presence||recipe.isCatalystFluidInput(i));
             var fluidRole=catalyst?RecipeIngredientRole.CATALYST:role;
             var fluidSlot = slot(builder, layout, fluidRole, input, true, i);
+            var lookup = gregtech.engine.stack.RegistryContext.current();
             for (var shown : input ? recipe.viewerFluidInputAlternatives(i) : java.util.List.of(fluid)) {
-                var level = net.minecraft.client.Minecraft.getInstance().level;
-                var display = FluidDisplayBinding.display(shown, level == null ? null : level.registryAccess());
+                var display = FluidDisplayBinding.display(shown, lookup);
                 if (input) {
                     var containers = gregtech.engine.fluid.FluidContainerDisplayBinding.containers(shown);
                     if (!containers.isEmpty()) builder.addInvisibleIngredients(fluidRole).addItemStacks(containers);
                 }
-                if (!display.isEmpty()) fluidSlot.addItemStack(display);
-                else {
-                    fluidSlot.addIngredient(FLUID_STACK, shown);
-                    if (visual) fluidSlot.setFluidRenderer(Math.max(1000, shown.getAmount()), false, 16, 16);
-                }
-                builder.addInvisibleIngredients(fluidRole).addIngredient(FLUID_STACK, shown);
-                // Generic creative proxies still find all compatible fluid variants via U/R.
+                fluidSlot.addIngredient(FLUID_STACK, shown);
                 if (!display.isEmpty()) {
-                    builder.addInvisibleIngredients(fluidRole).addItemStack(new ItemStack(display.getItem()));
+                    builder.addInvisibleIngredients(fluidRole).addItemStack(display);
+                    if (display.getItem() != gregtech.content.registry.GTFluidItems.generic())
+                        builder.addInvisibleIngredients(fluidRole).addItemStack(new ItemStack(display.getItem()));
                 }
             }
             if (visual) {
-                fluidSlot.addTooltipCallback((view,tooltip)->tooltip.add(gregtech.engine.fluid.FluidUnits.text("gt6ce.fluid.amount",presence?0:fluid.getAmount())));
+                fluidSlot.setFluidRenderer(Math.max(1, fluid.getAmount()),false,16,16);
+                fluidSlot.addTooltipCallback((view,tooltip)->view.getDisplayedIngredient(FLUID_STACK).ifPresent(shown -> {
+                    var details = gregtech.client.gui.FluidSlotPresentation.viewerTooltip(
+                            shown, presence ? 0 : shown.getAmount());
+                    for (int line = 1; line < details.size(); line++) {
+                        if (!tooltip.contains(details.get(line))) tooltip.add(details.get(line));
+                    }
+                }));
                 if (catalyst) fluidSlot.addTooltipCallback((view,tooltip)->tooltip.add(gregtech.engine.fluid.FluidUnits.text(
                         presence ? "gt6ce.jei.fluid_presence" : "gt6ce.jei.catalyst")));
             }

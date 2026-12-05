@@ -32,7 +32,6 @@ import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.material.MaterialDisplayBinding;
-import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
 import gregtech.engine.stack.StackCompat;
@@ -95,20 +94,16 @@ public final class GregTechEMIPlugin implements EmiPlugin {
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
         EmiCatalogRepair.apply(registry);
         // Native fluid proxies carry a creative payload only in cheat mode; never filter them out.
-        registry.removeEmiStacks(
-                stack -> !(stack instanceof NativeFluidEmiStack) && !CatalogVisibility.visible(stack.getItemStack()));
-        // Hide bare electric tools without assembled stats/charge (e.g. REGISTERED or PLUS_REGISTERED modes).
+        var genericDisplay = gregtech.content.registry.GTFluidItems.generic();
+        var lavaDisplay = Mc.item(Mc.gregtechId("fluid_item_lava"));
         registry.removeEmiStacks(stack -> {
+            if (stack instanceof NativeFluidEmiStack) return false;
             var item = stack.getItemStack();
-            return item.getItem() instanceof ElectricToolItem && !StackData.hasCustomData(item);
+            return item.getItem() == genericDisplay
+                    || item.getItem() == lavaDisplay
+                    || item.getItem() instanceof ElectricToolItem && !StackData.hasCustomData(item)
+                    || !CatalogVisibility.visible(item);
         });
-        // Dedicated lava display and the generic fluid_display carrier duplicate native fluids in EMI's item list.
-        var lavaDisplayId =
-                ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "fluid_item_lava");
-        var genericDisplayId =
-                ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "fluid_display");
-        registry.removeEmiStacks(stack -> !(stack instanceof NativeFluidEmiStack)
-                && (lavaDisplayId.equals(stack.getId()) || genericDisplayId.equals(stack.getId())));
         // EMI builds repair entries from canBeDepleted() alone, so GT tools would still show a dead recipe.
         registry.removeRecipes(GregTechEMIPlugin::repairedGtTool);
         for (var item : UsbRecipeDisplayBinding.sticks())
@@ -129,14 +124,16 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         for (var item : Mc.items())
             if (item instanceof PortableFluidContainerItem || item instanceof WoodenBucketItem)
                 registry.setDefaultComparison(item, Comparison.compareData(GregTechEMIPlugin::vesselContents));
-        ToolAssemblyEmiRecipe.register(registry, candidates);
+        var assemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
+        var machines = RecipeMachines.collectGroups();
+        var materialAtlas = new gregtech.compat.common.MaterialAtlas(assemblies, machines);
+        ToolAssemblyEmiRecipe.register(registry, candidates, assemblies);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
         StructureEmiRecipe.register(registry, MultiblockInfoData.recipes());
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
         // Rebuild aliases from this reload's compositions before creating ingredient templates.
         MaterialDisplayBinding.invalidate();
-        var machines = RecipeMachines.collectGroups();
         MaterialUnitTagEmiRecipe.register(registry);
         var ingredients = new MachineEmiIngredients(candidates);
         long started = System.nanoTime();
@@ -156,22 +153,19 @@ public final class GregTechEMIPlugin implements EmiPlugin {
             };
             registry.addCategory(category);
             for (var group : workstations) addWorkstation(registry, category, group);
-            int i = 0;
             int before = rows;
             long mapStarted = System.nanoTime();
             Mc.logger().debug("[gregtech] EMI registering {}", map.internalName);
-            for (var recipe : map.allRecipes()) {
-                int recipeIndex = i++;
-                if (!recipe.enabled || recipe.hidden) continue;
+            rows += map.visitDisplayRows((recipe, recipeIndex) -> {
+                materialAtlas.accept(map, recipe, recipeIndex);
                 registry.addRecipe(new MachineEmiRecipe(
                         category,
                         map,
                         recipe,
                         // EMI reserves leading '/' for recipes outside vanilla RecipeManager.
-                        ResourceLocation.fromNamespaceAndPath("gt6ce", "/machine/" + id.getPath() + "/" + recipeIndex),
+                        gregtech.compat.common.MaterialAtlas.machineId(map, recipeIndex),
                         ingredients));
-                rows++;
-            }
+            });
             categories++;
             if (rows - before >= 1000)
                 Mc.logger()
@@ -181,6 +175,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                                 map.internalName,
                                 (System.nanoTime() - mapStarted) / 1_000_000);
         }
+        AtlasEmiRecipe.register(registry, materialAtlas);
         candidates.finish();
         Mc.logger()
                 .info(
