@@ -30,6 +30,7 @@ public final class StructureEmiRecipe implements EmiRecipe {
             };
     private final MultiblockInfoData.Info info;
     private final List<EmiIngredient> inputs;
+    private final List<EmiIngredient> catalysts;
     private final List<EmiStack> outputs;
 
     public StructureEmiRecipe(MultiblockInfoData.Info info) {
@@ -37,15 +38,15 @@ public final class StructureEmiRecipe implements EmiRecipe {
         inputs = MultiblockInfoData.parts(info).stream()
                 .map(stack -> (EmiIngredient) EmiStack.of(stack))
                 .toList();
-        outputs = List.of(EmiStack.of(info.controller()));
+        var controller = EmiStack.of(info.controller());
+        catalysts = List.of(controller);
+        outputs = List.of(controller);
     }
 
     public static void register(EmiRegistry registry, List<MultiblockInfoData.Info> recipes) {
         registry.addCategory(CATEGORY);
-        for (var info : recipes) {
-            registry.addRecipe(new StructureEmiRecipe(info));
-            registry.addWorkstation(CATEGORY, EmiStack.of(info.controller()));
-        }
+        // Controllers are per-recipe catalysts and outputs, not category-wide workstations.
+        for (var info : recipes) registry.addRecipe(new StructureEmiRecipe(info));
     }
 
     @Override
@@ -62,6 +63,11 @@ public final class StructureEmiRecipe implements EmiRecipe {
     @Override
     public List<EmiIngredient> getInputs() {
         return inputs;
+    }
+
+    @Override
+    public List<EmiIngredient> getCatalysts() {
+        return catalysts;
     }
 
     @Override
