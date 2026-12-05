@@ -36,12 +36,13 @@ public final class RecipeViewerIcons {
         return stack;
     }
 
-    /** Resolves the preferred category icon, falling back to a workstation. */
-    public static ItemStack category(RecipeMap map, java.util.Map<RecipeMap, java.util.List<ItemStack>> machines) {
+    /** Resolves the preferred category icon, falling back to the first workstation group's representative. */
+    public static ItemStack category(
+            RecipeMap map, java.util.Map<RecipeMap, java.util.List<WorkstationGroup>> machines) {
         ItemStack preferred = map(map);
         if (!preferred.isEmpty()) return preferred;
         var workstations = machines.getOrDefault(map, java.util.List.of());
-        if (!workstations.isEmpty()) return workstations.get(0).copy();
+        if (!workstations.isEmpty()) return workstations.get(0).representative().copy();
         for (var recipe : map.recipeRows)
             for (var output : recipe.itemOutputs) if (output != null && !output.isEmpty()) return output.copy();
         return new ItemStack(net.minecraft.world.item.Items.ANVIL);

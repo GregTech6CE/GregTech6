@@ -44,6 +44,11 @@ public final class MoldChiselDisplay {
                 .toList();
     }
 
+    public static List<WorkstationGroup> moldGroups() {
+        var all = molds();
+        return all.isEmpty() ? List.of() : List.of(new WorkstationGroup("mold", all));
+    }
+
     public static List<Info> recipes() {
         var rows = new ArrayList<Info>();
         for (var pattern : MoldChiselPatterns.all()) {

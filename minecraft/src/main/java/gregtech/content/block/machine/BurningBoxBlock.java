@@ -29,6 +29,7 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     private static final VoxelShape COLLISION_SHAPE = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, 0.875D, 1.0D);
 
     private final BurningBoxFuelType fuelType;
+    private final boolean dense;
 
     @Override
     protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
@@ -60,11 +61,18 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
 *///?}
 
     public BurningBoxBlock(BurningBoxFuelType fuelType, MachineSpec spec, Properties properties) {
+        this(fuelType, spec, spec.id().contains("_dense_"), properties);
+    }
+
+    public BurningBoxBlock(BurningBoxFuelType fuelType, MachineSpec spec, boolean dense, Properties properties) {
         super(spec, properties);
         this.fuelType = fuelType;
+        this.dense = dense;
     }
 
     public BurningBoxFuelType fuelType() { return fuelType; }
+
+    public boolean dense() { return dense; }
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

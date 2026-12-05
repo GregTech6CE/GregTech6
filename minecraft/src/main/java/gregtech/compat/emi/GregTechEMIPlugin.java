@@ -10,6 +10,7 @@ import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
 import dev.emi.emi.api.stack.Comparison;
+import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
 import gregtech.client.gui.MachineContainerScreen;
@@ -17,6 +18,7 @@ import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
+import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
 import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
@@ -89,8 +91,8 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         WoodenBucketLookupRecipe.register(registry);
         FormConversionEmiRecipe.register(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
-        for (var table : CraftingTableDisplay.tables())
-            registry.addWorkstation(VanillaEmiRecipeCategories.CRAFTING, EmiStack.of(table));
+        for (var group : CraftingTableDisplay.tableGroups())
+            addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
         EmiCatalogRepair.apply(registry);
         // Native fluid proxies carry a creative payload only in cheat mode; never filter them out.
         registry.removeEmiStacks(
@@ -134,7 +136,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
         // Rebuild aliases from this reload's compositions before creating ingredient templates.
         MaterialDisplayBinding.invalidate();
-        var machines = RecipeMachines.collect();
+        var machines = RecipeMachines.collectGroups();
         MaterialUnitTagEmiRecipe.register(registry);
         var ingredients = new MachineEmiIngredients(candidates);
         long started = System.nanoTime();
@@ -153,7 +155,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                 }
             };
             registry.addCategory(category);
-            for (var station : workstations) registry.addWorkstation(category, EmiStack.of(station));
+            for (var group : workstations) addWorkstation(registry, category, group);
             int i = 0;
             int before = rows;
             long mapStarted = System.nanoTime();
@@ -197,6 +199,17 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                             Mc.itemStream().count(),
                             (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L);
         }
+    }
+
+    /** Register one sidebar workstation slot, cycling same-family variants in place. */
+    static void addWorkstation(EmiRegistry registry, EmiRecipeCategory category, WorkstationGroup group) {
+        if (!group.isCycling()) {
+            registry.addWorkstation(category, EmiStack.of(group.representative()));
+            return;
+        }
+        List<EmiIngredient> variants =
+                group.stacks().stream().<EmiIngredient>map(EmiStack::of).toList();
+        registry.addWorkstation(category, EmiIngredient.of(variants));
     }
 
     /** Fluid identity, amount and stack data: the contents a vessel ingredient actually matches. */

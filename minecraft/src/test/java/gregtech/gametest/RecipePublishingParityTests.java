@@ -1,18 +1,29 @@
 package gregtech.gametest;
 
 import com.google.gson.JsonParser;
+import gregtech.compat.common.CraftingTableDisplay;
+import gregtech.compat.common.RecipeMachines;
+import gregtech.compat.common.WorkstationGroup;
+import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
+import gregtech.content.registry.GTCraftingTables;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.recipe.AutocraftableCraftingRecipe;
+import gregtech.engine.recipe.RecipeMap;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import net.minecraft.core.RegistryAccess;
@@ -22,6 +33,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -94,6 +106,129 @@ public final class RecipePublishingParityTests {
         assertWireTagsAndNoBarriers(helper, manager, "efrine");
         assertFoodMoldAndSlicerUses(helper);
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void workstationGroupsMergeSameFamilyAndKeepDistinctMachinesSeparate(GameTestHelper helper) {
+        var groupsByMap = RecipeMachines.collectGroups();
+        helper.assertTrue(!groupsByMap.isEmpty(), "RecipeMachines.collectGroups must not be empty");
+        for (var entry : groupsByMap.entrySet()) {
+            Set<String> seenKeys = new HashSet<>();
+            Set<Item> seenItems = new HashSet<>();
+            for (WorkstationGroup group : entry.getValue()) {
+                helper.assertTrue(
+                        seenKeys.add(group.key()),
+                        entry.getKey().internalName + " contains duplicate workstation group " + group.key());
+                helper.assertTrue(
+                        group.isCycling() == (group.stacks().size() > 1),
+                        group.key() + " cycling flag mismatch");
+                for (ItemStack stack : group.stacks()) {
+                    helper.assertTrue(
+                            seenItems.add(stack.getItem()),
+                            entry.getKey().internalName + " repeats item " + stack.getItem() + " across groups");
+                }
+            }
+        }
+
+        assertWorkstationCounts(
+                helper,
+                groupsByMap,
+                MachineRecipeMaps.CrucibleSmelting,
+                Map.of("smelting_crucible", 29, "large_crucible", 8));
+        assertWorkstationCounts(
+                helper,
+                groupsByMap,
+                MachineRecipeMaps.CrucibleAlloying,
+                Map.of("smelting_crucible", 29, "large_crucible", 8));
+        assertWorkstationCounts(
+                helper,
+                groupsByMap,
+                FuelRecipeMaps.Burn,
+                Map.of("burning_box:liquid:regular", 14, "burning_box:liquid:dense", 14));
+        assertWorkstationCounts(
+                helper,
+                groupsByMap,
+                FuelRecipeMaps.FluidBed,
+                Map.of("burning_box:fluidized_bed:regular", 14, "burning_box:fluidized_bed:dense", 14));
+        assertWorkstationCounts(
+                helper,
+                groupsByMap,
+                FuelRecipeMaps.Gas,
+                Map.of(
+                        "burning_box:gas:regular", 14,
+                        "burning_box:gas:dense", 14,
+                        "large_gas_turbine", 4));
+        assertWorkstationCounts(
+                helper,
+                groupsByMap,
+                FuelRecipeMaps.Hot,
+                Map.of("heat_exchanger_main", 1, "heat_exchanger:regular", 4, "heat_exchanger:dense", 4));
+        assertWorkstationCounts(helper, groupsByMap, MachineRecipeMaps.Anvil, Map.of("anvil", 26));
+        assertWorkstationCounts(helper, groupsByMap, MachineRecipeMaps.AnvilBendSmall, Map.of("anvil", 26));
+        assertWorkstationCounts(helper, groupsByMap, MachineRecipeMaps.AnvilBendBig, Map.of("anvil", 26));
+        assertWorkstationCounts(
+                helper,
+                groupsByMap,
+                MachineRecipeMaps.Mixer,
+                Map.of(
+                        "basic:gt6ce:mixer", 4,
+                        "basic:gt6ce:electricmixer", 5,
+                        "basic:gt6ce:largemixer", 1,
+                        "vessel:mixing_bowl", 1,
+                        "vessel:mixing_bowl_table", 1));
+        assertWorkstationCounts(
+                helper,
+                groupsByMap,
+                MachineRecipeMaps.Electrolyzer,
+                Map.of("basic:gt6ce:electrolyzer", 5, "basic:gt6ce:largeelectrolyzer", 1));
+        assertWorkstationCounts(helper, groupsByMap, MachineRecipeMaps.Mortar, Map.of("manual:mortar", 5));
+        assertWorkstationCounts(
+                helper, groupsByMap, MachineRecipeMaps.Hammer, Map.of("hard_hammer", 1, "auto_hammer", 4));
+        var engineGroups = groupsByMap.getOrDefault(FuelRecipeMaps.Engine, List.of());
+        Map<String, Integer> nativeEngine = new LinkedHashMap<>();
+        for (var group : engineGroups) {
+            if (!group.key().startsWith("addon_")) nativeEngine.put(group.key(), group.stacks().size());
+        }
+        helper.assertTrue(
+                Map.of("engine:diesel", 8).equals(nativeEngine),
+                "gt.recipe.fuels.engine native workstation groups mismatch: got " + nativeEngine);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void craftingTableWorkstationsGroupAllMaterialsWithSteelFirst(GameTestHelper helper) {
+        var groups = CraftingTableDisplay.tableGroups();
+        helper.assertTrue(groups.size() == 2, "Expected 2 crafting table workstation groups, got " + groups.size());
+        var advanced = groups.get(0);
+        var charging = groups.get(1);
+        helper.assertTrue("advanced_crafting_table".equals(advanced.key()), "Unexpected key: " + advanced.key());
+        helper.assertTrue("charging_crafting_table".equals(charging.key()), "Unexpected key: " + charging.key());
+        helper.assertTrue(
+                advanced.stacks().size() == GTCraftingTables.ADVANCED.size() && advanced.isCycling(),
+                "Advanced crafting table group size mismatch: " + advanced.stacks().size());
+        helper.assertTrue(
+                charging.stacks().size() == GTCraftingTables.CHARGING.size() && charging.isCycling(),
+                "Charging crafting table group size mismatch: " + charging.stacks().size());
+        helper.assertTrue(
+                advanced.representative().is(GTCraftingTables.advanced(Materials.Steel).asItem()),
+                "Steel must be first in advanced_crafting_table group");
+        helper.assertTrue(
+                charging.representative().is(GTCraftingTables.charging(Materials.Steel).asItem()),
+                "Steel must be first in charging_crafting_table group");
+        helper.succeed();
+    }
+
+    private static void assertWorkstationCounts(
+            GameTestHelper helper,
+            Map<RecipeMap, List<WorkstationGroup>> groupsByMap,
+            RecipeMap map,
+            Map<String, Integer> expected) {
+        var groups = groupsByMap.getOrDefault(map, List.of());
+        Map<String, Integer> actual = new LinkedHashMap<>();
+        for (var group : groups) actual.put(group.key(), group.stacks().size());
+        helper.assertTrue(
+                expected.equals(actual),
+                map.internalName + " workstation groups mismatch: expected " + expected + ", got " + actual);
     }
 
     private static void assertWireTagsAndNoBarriers(

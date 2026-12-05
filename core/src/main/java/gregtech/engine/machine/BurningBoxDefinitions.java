@@ -8,7 +8,11 @@ import java.util.List;
 public final class BurningBoxDefinitions {
     private BurningBoxDefinitions() {}
 
-    public record Entry(BurningBoxFuelType fuelType, MachineSpec spec) {}
+    public record Entry(BurningBoxFuelType fuelType, MachineSpec spec, boolean dense) {
+        public Entry(BurningBoxFuelType fuelType, MachineSpec spec) {
+            this(fuelType, spec, spec.id().contains("_dense_"));
+        }
+    }
 
     private static final List<Entry> ALL = create();
 

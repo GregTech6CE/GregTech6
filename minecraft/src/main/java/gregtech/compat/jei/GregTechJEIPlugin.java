@@ -8,6 +8,7 @@ import gregtech.compat.common.MaterialUnitTagDisplay;
 import gregtech.compat.common.MoldChiselDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
+import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
@@ -205,7 +206,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
         });
     }
 
-    private Map<RecipeMap, List<ItemStack>> machines = Map.of();
+    private Map<RecipeMap, List<WorkstationGroup>> machines = Map.of();
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -215,7 +216,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
-        machines = RecipeMachines.collect();
+        machines = RecipeMachines.collectGroups();
         IGuiHelper guiHelper = registration.getJeiHelpers().getGuiHelper();
         for (var family : MaterialUnitTagCategory.FAMILIES)
             registration.addRecipeCategories(new MaterialUnitTagCategory(guiHelper, family));
@@ -241,14 +242,25 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        for (var mold : MoldChiselDisplay.molds()) registration.addRecipeCatalyst(mold, MoldChiselCategory.TYPE);
-        for (var table : CraftingTableDisplay.tables()) registration.addRecipeCatalyst(table, RecipeTypes.CRAFTING);
+        for (var group : MoldChiselDisplay.moldGroups()) addCatalyst(registration, MoldChiselCategory.TYPE, group);
+        for (var group : CraftingTableDisplay.tableGroups()) addCatalyst(registration, RecipeTypes.CRAFTING, group);
         // Assembly controllers are recipe outputs, not catalysts for every structure in the category.
         // JEI indexes each controller and its construction parts in MultiblockInfoCategory.setRecipe.
-        machines.forEach((map, stacks) -> {
+        machines.forEach((map, groups) -> {
             if (!categories.containsKey(map)) return;
-            for (var stack : stacks) registration.addRecipeCatalyst(stack, RecipeMapCategory.recipeType(map));
+            var type = RecipeMapCategory.recipeType(map);
+            for (var group : groups) addCatalyst(registration, type, group);
         });
+    }
+
+    private static void addCatalyst(
+            IRecipeCatalystRegistration registration, RecipeType<?> type, WorkstationGroup group) {
+        if (!group.isCycling()) {
+            registration.addRecipeCatalyst(group.representative(), type);
+            return;
+        }
+        List<ItemStack> stacks = group.stacks();
+        registration.addRecipeCatalyst(type, acceptor -> acceptor.addItemStacks(stacks));
     }
 
     @Override

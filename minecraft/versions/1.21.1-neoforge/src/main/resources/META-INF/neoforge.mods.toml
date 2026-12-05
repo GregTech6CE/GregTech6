@@ -36,7 +36,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="jei"
 type="optional"
-versionRange="[19.16.0,)"
+versionRange="[19.54.0,)"
 ordering="NONE"
 side="BOTH"
 

@@ -57,7 +57,8 @@ public final class GTBurningBoxes {
                 FUEL.add(registrar.block(
                         REGISTRY_NAMESPACE,
                         entry.spec().id(),
-                        () -> new BurningBoxBlock(entry.fuelType(), entry.spec(), fuelProperties(entry.spec())),
+                        () -> new BurningBoxBlock(
+                                entry.fuelType(), entry.spec(), entry.dense(), fuelProperties(entry.spec())),
                         box -> new BurningBoxBlockItem(box, new Item.Properties().stacksTo(16), entry.spec())));
             }
         }

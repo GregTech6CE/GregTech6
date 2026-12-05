@@ -33,7 +33,7 @@ public final class MoldChiselEmiRecipe implements EmiRecipe {
                     }
                 };
         registry.addCategory(category);
-        for (var mold : MoldChiselDisplay.molds()) registry.addWorkstation(category, EmiStack.of(mold));
+        for (var group : MoldChiselDisplay.moldGroups()) GregTechEMIPlugin.addWorkstation(registry, category, group);
         for (var info : MoldChiselDisplay.recipes()) registry.addRecipe(new MoldChiselEmiRecipe(category, info));
     }
 
