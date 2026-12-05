@@ -138,7 +138,7 @@ public final class MaterialAtlas {
             if (kind == Kind.ORE) {
                 var feeds = new LinkedHashMap<Item, ItemStack>();
                 for (var form : entry.forms)
-                    if (STAGES.contains(form.prefix()) || LOOKUP_ONLY.contains(form.prefix()))
+                    if (STAGES.contains(stage(form.prefix())) || LOOKUP_ONLY.contains(form.prefix()))
                         feeds.putIfAbsent(form.stack().getItem(), form.stack());
                 if (!entry.byproducts.isEmpty()) {
                     for (var form : entry.forms) {
@@ -196,9 +196,7 @@ public final class MaterialAtlas {
     }
 
     private final Map<GTMaterial, Entry> entries = new LinkedHashMap<>();
-    private final Map<Item, Entry> oreInputs = new IdentityHashMap<>();
-    private final Map<Item, String> orePrefixes = new IdentityHashMap<>();
-    private final Map<Item, GTMaterial> powders = new IdentityHashMap<>();
+    private final Map<Item, OreRoute.Form> oreForms = new IdentityHashMap<>();
     private final Set<Item> displayItems = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<Item, Preview> previews = new IdentityHashMap<>();
     private final Map<FluidKey, MachineRow> fluidPreviews = new HashMap<>();
@@ -207,11 +205,10 @@ public final class MaterialAtlas {
     public static final List<String> STAGES = List.of(
             "ore", "oreRaw", "oreDense", "oreSmall", "rawOreChunk",
             "crushed", "crushedPurified", "crushedCentrifuged");
-    private static final Set<String> LOOKUP_ONLY = Set.of(
-            "crushedTiny", "crushedPurifiedTiny", "crushedCentrifugedTiny", "dustSmall", "dustTiny");
+    private static final Set<String> LOOKUP_ONLY = Set.of("dustSmall", "dustTiny");
 
     public static String stage(String prefix) {
-        return prefix.equals("oreRaw") || prefix.equals("oreDense") ? "ore" : prefix;
+        return prefix.equals("oreRaw") || prefix.equals("oreDense") ? "ore" : OreRoute.whole(prefix);
     }
     private static final List<String> ICONS = List.of("ingot", "gem", "dust", "oreRaw", "liquid", "unit");
     private static final Set<RecipeMap> ORE_MACHINES = Set.of(MachineRecipeMaps.Crusher, MachineRecipeMaps.Hammer,
@@ -245,18 +242,12 @@ public final class MaterialAtlas {
                 if (stack.isEmpty()) continue;
                 entry.forms.add(new Form(prefix, stack));
                 displayItems.add(stack.getItem());
-                switch (prefix) {
-                    case "dust", "dustSmall", "dustTiny", "dustDiv72" -> powders.put(stack.getItem(), m);
-                }
                 int rank = ICONS.indexOf(prefix);
                 if (rank < 0) rank = ICONS.size();
                 if (ambientGas && prefix.equals("gas") && form.kind() == MaterialFormKind.FLUID) rank = -1;
                 if (rank < best) { entry.icon = stack; best = rank; }
-                if (STAGES.contains(prefix)) {
-                    oreInputs.put(stack.getItem(), entry);
-                    orePrefixes.put(stack.getItem(), prefix);
-                }
             }
+            indexOreForms(entry);
         }
         var processes = GregTechMaterials.processes();
         for (var entry : entries.values()) {
@@ -319,6 +310,27 @@ public final class MaterialAtlas {
         craftingPreviews.putAll(previews);
     }
 
+    private void indexOreForms(Entry entry) {
+        var wholeItems = new HashMap<String, Item>();
+        for (var form : entry.forms) {
+            if (!(form.stack().getItem() instanceof FluidDisplayItemLike))
+                wholeItems.putIfAbsent(form.prefix(), form.stack().getItem());
+        }
+        for (var form : entry.forms) {
+            var item = form.stack().getItem();
+            if (item instanceof FluidDisplayItemLike) continue;
+            var prefix = form.prefix();
+            String whole = OreRoute.whole(prefix);
+            var icon = whole.equals(prefix) ? item : wholeItems.getOrDefault(whole, item);
+            oreForms.putIfAbsent(item, new OreRoute.Form(entry.material, prefix, icon));
+        }
+    }
+
+    private OreRoute.Form oreInput(ItemStack stack) {
+        var form = oreForms.get(stack.getItem());
+        return form != null && STAGES.contains(stage(form.prefix())) ? form : null;
+    }
+
     public void clearMachineRecipes() {
         fluidPreviews.clear();
         previews.clear();
@@ -371,15 +383,15 @@ public final class MaterialAtlas {
         if (recipe.itemInputs.length == 0 || map == MachineRecipeMaps.Boxinator
                 || map == MachineRecipeMaps.Unboxinator) return;
         var feed = recipe.itemInputs[0];
-        var entry = oreInputs.get(feed.getItem());
-        if (entry == null) return;
+        var form = oreInput(feed);
+        if (form == null) return;
         if (map == MachineRecipeMaps.Sifting && feed.getItem() instanceof net.minecraft.world.item.BlockItem block
                 && block.getBlock() instanceof OreBlock && OreBlock.stoneOfStack(feed).isSediment()) return;
         // Additional maps belong here when they actually refine an ore into a later intermediate.
         if (!ORE_MACHINES.contains(map) && Arrays.stream(recipe.itemOutputs)
-                .noneMatch(s -> !s.isEmpty() && oreInputs.containsKey(s.getItem()) && s.getItem() != feed.getItem()))
+                .noneMatch(s -> !s.isEmpty() && oreInput(s) != null && s.getItem() != feed.getItem()))
             return;
-        OreRoute.collect(entry.routes, orePrefixes.get(feed.getItem()), row, powders);
+        OreRoute.collect(entries.get(form.material()).routes, form, row, oreForms);
     }
 
     private static int priority(RecipeMap map) {

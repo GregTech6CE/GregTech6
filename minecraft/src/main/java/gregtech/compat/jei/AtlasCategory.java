@@ -112,6 +112,7 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
                             .ifPresent(tooltip::setIngredient);
                     tooltip.addAll(net.minecraft.client.gui.screens.Screen.getTooltipFromItem(client, stack));
                 }
+                tooltip.addAll(panel.notes(x, y));
                 if (panel.workstationAt(x, y) != null) tooltip.add(MaterialAtlas.label("open_process"));
                 var card = panel.card(x, y);
                 if (card != null) tooltip.add(card);

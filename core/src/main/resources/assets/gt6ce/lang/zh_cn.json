@@ -7,6 +7,7 @@
   "commands.gt6ce.worldgen.locate.missing": "附近已加载区块未发现%1$s，半径 %2$s 区块内的勘探抽样也未命中。",
   "commands.gt6ce.worldgen.locate.error": "读取世界生成数据失败，详见服务端日志。",
   "item.gt6ce.fluid_display": "流体展示物品",
+  "gt6ce.atlas.grinding": "研磨",
   "gt6ce.atlas.byproducts": "矿物副产物",
   "gt6ce.atlas.byproduct": "副产物",
   "gt6ce.atlas.input_source": "来源",
