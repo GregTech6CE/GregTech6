@@ -1,5 +1,7 @@
 // Runtime source tree; public contracts live in the inlined api/ sources.
 
+import org.gradle.process.CommandLineArgumentProvider
+
 stonecutter.filters.include('**/*.json', '**/*.mcmeta')
 // Restrict loader rewriting to entire JSON documents. Java text blocks also
 // contain model examples and must retain their original native literals.
@@ -50,6 +52,36 @@ tasks.named('processTestResources', ProcessResources).configure {
         include '*.nbt'
         into(project.name.endsWith('neoforge') ? 'data/gt6ce/structure' : 'data/gt6ce/structures')
     }
+}
+
+// Unit tests run on JUnit 5 + Mockito on both Stonecutter nodes (Java 17 Forge and Java 21 NeoForge).
+// GameTests stay in the same test source set under *Tests.java and never import JUnit or Mockito.
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.14.2'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    // Convention: JUnit 5 unit tests use singular *Test.java; GameTests use plural *Tests.java.
+    include '**/*Test.class'
+    exclude '**/gametest/**'
+    // Silences the JDK 21 CDS warning when attaching the Mockito/ByteBuddy agent; valid on JDK 17 too.
+    jvmArgs '-Xshare:off'
+    // Explicit -javaagent avoids JDK 21 dynamic-agent warnings without breaking JDK 17
+    // (which rejects -XX:+EnableDynamicAgentLoading as an unrecognized VM option).
+    jvmArgumentProviders.add(new CommandLineArgumentProvider() {
+        @Override
+        Iterable<String> asArguments() {
+            def agent = configurations.testRuntimeClasspath.files.find {
+                it.name.startsWith('byte-buddy-agent-') && it.name.endsWith('.jar')
+            }
+            return agent != null ? ["-javaagent:${agent.absolutePath}".toString()] : []
+        }
+    })
 }
 
 // CI builds each loader node directly; retain the API and core verification lifecycle.

@@ -22,9 +22,9 @@ routes:
   - paths: ["build.gradle", "settings.gradle"]
     packages: [api, platforms]
     checks: [junit, format]
-  - paths: ["gradle.properties", "gradle/*.gradle"]
+  - paths: ["gradle.properties", "gradle/*.gradle", "minecraft/build.gradle"]
     packages: [platforms]
-    checks: [compile, assemble, format]
+    checks: [compile, junit, assemble, format]
   - paths: [".github/workflows/build.yml"]
     packages: [api, platforms]
     checks: [junit, assemble, format]
@@ -66,15 +66,15 @@ routes:
   # minecraft 共享输入
   - paths: ["minecraft/src/main/java/gregtech/content/**"]
     packages: [content]
-    checks: [compile, format]
+    checks: [compile, junit, format]
   - paths:
       - "minecraft/src/main/java/gregtech/engine/**"
       - "minecraft/src/main/java/gregtech/util/**"
     packages: [engine]
-    checks: [compile, format]
+    checks: [compile, junit, format]
   - paths: ["minecraft/src/main/java/gregtech/platform/**"]
     packages: [platforms]
-    checks: [compile, format]
+    checks: [compile, junit, format]
   - paths:
       - "minecraft/src/main/java/gregtech/bootstrap/**"
       - "minecraft/src/main/java/gregtech/client/**"
@@ -85,21 +85,21 @@ routes:
       - "minecraft/src/main/java/gregtech/GregTechConfig.java"
       - "minecraft/src/main/java/gregtech/ConfigFileFormatting.java"
     packages: [runtime]
-    checks: [compile, format]
+    checks: [compile, junit, format]
   - paths: ["minecraft/src/main/resources/**"]
     packages: [content]
     checks: [assemble, format]
   - paths: ["minecraft/src/test/**"]
     packages: [content, engine]
-    checks: [gametest, format]
+    checks: [junit, gametest, format]
   - paths: ["minecraft/versions/*/src/test/**"]
     packages: [content, engine]
-    checks: [gametest, format]
+    checks: [junit, gametest, format]
 
   # 版本节点：基础编译、组装与格式检查
   - paths: ["minecraft/versions/*/src/main/**"]
     packages: [platforms]
-    checks: [compile, assemble, format]
+    checks: [compile, junit, assemble, format]
   - paths:
       - "minecraft/versions/*/src/main/java/gregtech/content/**"
       - "minecraft/versions/*/src/main/resources/**"
