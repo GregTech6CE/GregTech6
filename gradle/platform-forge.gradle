@@ -136,36 +136,13 @@ minecraft {
 // Native resources are supplied by the Stonecutter resource artifacts above.
 
 repositories {
-    exclusiveContent {
-        forRepository {
-            maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' }
-        }
-        filter { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
-        }
-        filter { includeGroup 'maven.modrinth' }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { name = 'EMI'; url = 'https://repo.sleeping.town/' }
-        }
-        filter { includeGroup 'dev.emi' }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases' }
-        }
-        filter { includeGroup 'dev.latvian.mods' }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { name = 'Architectury'; url = 'https://maven.architectury.dev/' }
-        }
-        filter { includeGroup 'dev.architectury' }
-    }
+    // ForgeGradle resolves fg.deobf dependencies through its local mapped-artifact repository.
+    // Exclusive group filters prevent those synthetic mapped coordinates from reaching it.
+    maven { name = 'BlameJared'; url = 'https://maven.blamejared.com'; content {includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }}
+    maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven'; content {includeGroup 'maven.modrinth' }}
+    maven { name = 'EMI'; url = 'https://repo.sleeping.town/'; content {includeGroup 'dev.emi' }}
+    maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases'; content {includeGroup 'dev.latvian.mods' }}
+    maven { name = 'Architectury'; url = 'https://maven.architectury.dev/'; content {includeGroup 'dev.architectury' }}
 }
 
 dependencies {
