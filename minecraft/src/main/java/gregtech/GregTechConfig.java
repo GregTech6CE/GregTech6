@@ -61,7 +61,7 @@ public final class GregTechConfig {
 
     public enum Worldgen {
         NEXUS("nexus", false, "Generate the Nexus."),
-        GEOLOGY("geology", true, "Generate geological layers, their ores, regular veins, small ores and ocean mineral pillars. Bedrock ores are separate."),
+        GEOLOGY("geology", true, "Generate geological layers, their ores, regular veins and small ores. Bedrock ores are separate."),
         BEDROCK_ORES("bedrock_ores", true, "Generate bedrock ores and indicators, including veins placed by dungeons and coltan fields."),
         DEPOSITS("deposits", true, "Generate deposits and pits, including clay, peat and magnetite sand."),
         FLUID_SPRINGS("fluid_springs", true, "Generate natural fluid springs."),
