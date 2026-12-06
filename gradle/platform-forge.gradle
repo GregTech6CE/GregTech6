@@ -136,8 +136,6 @@ minecraft {
 // Native resources are supplied by the Stonecutter resource artifacts above.
 
 repositories {
-    maven { name = 'BMCLAPI'; url = 'https://bmclapi2.bangbang93.com/maven' }
-
     exclusiveContent {
         forRepository {
             maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' }

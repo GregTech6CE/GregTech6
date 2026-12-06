@@ -21,7 +21,6 @@ java {
 
 repositories.clear() //neoforged plugin adds maven.neoforged.net by default, and may try to reconnect many times if it fails to connect.
 repositories {
-    maven { url = 'https://bmclapi2.bangbang93.com/maven' }
     maven { url = 'https://neoforged.forgecdn.net/releases' }
     maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
     // Official fallback; reached only when the mirrors lack an artifact.
