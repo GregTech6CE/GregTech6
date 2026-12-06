@@ -1,8 +1,6 @@
 package gregtech.content.worldgen;
 
 import gregtech.platform.Mc;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,8 +36,6 @@ public class GTNetherDepositFeature extends Feature<NoneFeatureConfiguration> {
     public static final int QUARTZ_OPTIONS = NetherDepositRules.QUARTZ_OPTIONS;
     public static final float[] QUARTZ_NOISE_Y = NetherDepositRules.QUARTZ_NOISE_Y;
 
-    private static final Map<Long, GTCellNoise> NOISE_BY_SEED = new ConcurrentHashMap<>();
-
     public GTNetherDepositFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -50,7 +46,7 @@ public class GTNetherDepositFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         RandomSource random = context.random();
         BlockPos origin = context.origin();
-        GTCellNoise noise = NOISE_BY_SEED.computeIfAbsent(level.getSeed(), GTCellNoise::new);
+        GTCellNoise noise = new GTCellNoise(level.getSeed());
 
         boolean placedAny = placeClay(level, noise, origin);
         placedAny |= placeSeams(level, noise, origin);

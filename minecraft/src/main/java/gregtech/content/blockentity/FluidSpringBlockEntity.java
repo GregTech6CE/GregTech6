@@ -47,7 +47,7 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
         super(GTBlockEntities.FLUID_SPRING.get(), pos, state);
     }
 
-    private gregtech.content.worldgen.FluidSpringRules.Spring definition() {
+    private gregtech.content.worldgen.FluidSprings.Spring definition() {
         return ((gregtech.content.block.FluidSpringBlock) getBlockState().getBlock()).spring();
     }
 
@@ -122,7 +122,7 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
             }
             else return;
         }
-        if (!gregtech.content.worldgen.FluidSpringRules.rolls(level.random::nextInt, amount())) return;
+        if (!gregtech.content.worldgen.FluidSprings.Spring.rolls(level.random::nextInt, amount())) return;
         emit();
     }
 
@@ -157,19 +157,19 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
 
     /** Nominal roll interval after positivity clamping; not the first-output delay. */
     public static int expectedTicks(int amount) {
-        return gregtech.content.worldgen.FluidSpringRules.positiveAmount(amount);
+        return gregtech.content.worldgen.FluidSprings.Spring.positiveAmount(amount);
     }
 
     /** Uses the supplied RNG and the port's clamped roll interval. */
     public static boolean rollsThisTick(RandomSource random, int amount) {
-        return gregtech.content.worldgen.FluidSpringRules.rolls(random::nextInt, amount);
+        return gregtech.content.worldgen.FluidSprings.Spring.rolls(random::nextInt, amount);
     }
 
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         fluidId = definition() == null ? tag.getString("spring") : "";
-        amount = gregtech.content.worldgen.FluidSpringRules.positiveAmount(tag.contains("amount") ? tag.getInt("amount") : DEFAULT_AMOUNT);
+        amount = gregtech.content.worldgen.FluidSprings.Spring.positiveAmount(tag.contains("amount") ? tag.getInt("amount") : DEFAULT_AMOUNT);
         active = tag.getBoolean("active");
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();

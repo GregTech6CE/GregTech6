@@ -5,11 +5,23 @@ import gregtech.content.material.Materials;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import java.util.List;
-import java.util.Random;
+import java.util.SplittableRandom;
 
 /** Mineral tables and placement ranges for the special deposits inherited from GT6. */
 public final class SpecialOreDeposits {
+    private static final long COLTAN_CENTER_DOMAIN = WorldgenRandom.domain("coltan.center");
+    private static final long COLTAN_FIELD_DOMAIN = WorldgenRandom.domain("coltan.field");
+    private static final long COLTAN_CORE_DOMAIN = WorldgenRandom.domain("coltan.core");
+
     private SpecialOreDeposits() {}
+
+    public record ColtanCenter(int x, int z) {
+        public long distanceSquaredTo(int targetX, int targetZ) {
+            long dx = (long) x - targetX;
+            long dz = (long) z - targetZ;
+            return dx * dx + dz * dz;
+        }
+    }
 
     public static final int COLTAN_RADIUS = 480;
     public static final int COLTAN_FULL_ORE_RADIUS = 64;
@@ -17,8 +29,8 @@ public final class SpecialOreDeposits {
     private static final int COLTAN_FIRST_LEGACY_Y = 20;
     private static final int COLTAN_END_LEGACY_Y = 40;
     public static final HeightRange COLTAN_HEIGHTS = new HeightRange(
-            MineralWorldgenRules.overworldHeight(COLTAN_FIRST_LEGACY_Y, MineralWorldgenRules.LEGACY_ORE_FLOOR),
-            MineralWorldgenRules.overworldHeight(COLTAN_END_LEGACY_Y, MineralWorldgenRules.LEGACY_ORE_FLOOR) - 1);
+            WorldgenHeights.overworldHeight(COLTAN_FIRST_LEGACY_Y, WorldgenHeights.LEGACY_ORE_FLOOR),
+            WorldgenHeights.overworldHeight(COLTAN_END_LEGACY_Y, WorldgenHeights.LEGACY_ORE_FLOOR) - 1);
     public static final List<GTMaterial> COLTAN_ROLLS = List.of(
             OreMaterials.Columbite,
             OreMaterials.Tantalite,
@@ -26,39 +38,42 @@ public final class SpecialOreDeposits {
             OreMaterials.Coltan,
             OreMaterials.Coltan);
 
+    public static ColtanCenter coltanCenter(long worldSeed) {
+        var rng = WorldgenRandom.of(worldSeed ^ COLTAN_CENTER_DOMAIN);
+        return new ColtanCenter((int) (rng.nextGaussian() * 1500), (int) (rng.nextGaussian() * 1500));
+    }
+
+    public static long coltanFieldSeed(long worldSeed, int minX, int minZ) {
+        return WorldgenRandom.at(worldSeed ^ COLTAN_FIELD_DOMAIN, minX, minZ);
+    }
+
+    public static long coltanCoreSeed(long fieldSeed) {
+        return fieldSeed ^ COLTAN_CORE_DOMAIN;
+    }
+
     /** Full blocks occupy the inner circle in addition to the field-wide poor ore. */
     public static boolean scatterColtan(
-            long fieldSeed,
-            MineralWorldgenRules.Point center,
-            int minX,
-            int minZ,
-            HeightRange terrain,
-            MineralWorldgenRules.OrePlacer placer) {
-        long distance = MineralWorldgenRules.distanceSquared(center.x(), center.z(), minX, minZ);
-        if (distance > COLTAN_RADIUS * COLTAN_RADIUS) return false;
+            long fieldSeed, ColtanCenter center, int minX, int minZ, HeightRange terrain, OrePlacementSink sink) {
+        long distance = center.distanceSquaredTo(minX, minZ);
+        if (distance > (long) COLTAN_RADIUS * COLTAN_RADIUS) return false;
         var heights = COLTAN_HEIGHTS.intersect(terrain);
         if (heights.isEmpty()) return false;
-        var random = new Random(fieldSeed);
-        boolean placed = scatterColtan(random, minX, minZ, heights, true, placer);
-        if (distance <= COLTAN_FULL_ORE_RADIUS * COLTAN_FULL_ORE_RADIUS)
-            placed |= scatterColtan(random, minX, minZ, heights, false, placer);
+        var rng = WorldgenRandom.of(fieldSeed);
+        boolean placed = scatterColtan(rng, minX, minZ, heights, true, sink);
+        if (distance <= (long) COLTAN_FULL_ORE_RADIUS * COLTAN_FULL_ORE_RADIUS)
+            placed |= scatterColtan(rng, minX, minZ, heights, false, sink);
         return placed;
     }
 
     private static boolean scatterColtan(
-            Random random,
-            int minX,
-            int minZ,
-            HeightRange heights,
-            boolean small,
-            MineralWorldgenRules.OrePlacer placer) {
-        int attempts = MineralWorldgenRules.scatterAttempts(COLTAN_AMOUNT, random::nextInt);
+            SplittableRandom rng, int minX, int minZ, HeightRange heights, boolean small, OrePlacementSink sink) {
+        int attempts = GTOreVeins.SmallOre.attempts(COLTAN_AMOUNT, rng::nextInt);
         boolean placed = false;
         for (int i = 0; i < attempts; i++) {
-            int x = minX + random.nextInt(16);
-            int z = minZ + random.nextInt(16);
-            int y = heights.min() + random.nextInt(heights.max() - heights.min() + 1);
-            placed |= placer.place(x, y, z, COLTAN_ROLLS.get(random.nextInt(COLTAN_ROLLS.size())), small);
+            int x = minX + rng.nextInt(16);
+            int z = minZ + rng.nextInt(16);
+            int y = heights.min() + rng.nextInt(heights.max() - heights.min() + 1);
+            placed |= sink.place(x, y, z, COLTAN_ROLLS.get(rng.nextInt(COLTAN_ROLLS.size())), small);
         }
         return placed;
     }

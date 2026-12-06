@@ -22263,6 +22263,7 @@
   "gt6ce.jei.info.triangular": "三角分布",
   "gt6ce.jei.info.uniform": "均匀分布",
   "gt6ce.jei.info.small_ore_attempts": "每区块尝试 %s 次",
+  "gt6ce.jei.info.vein_host_rocks": "宿主岩石：%s",
   "gt6ce.jei.info.vein_shape": "形态：%s",
   "gt6ce.jei.shape.cluster": "矿簇",
   "gt6ce.jei.shape.dike": "岩墙",

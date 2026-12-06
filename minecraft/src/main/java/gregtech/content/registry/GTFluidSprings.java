@@ -3,7 +3,7 @@ package gregtech.content.registry;
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.content.block.FluidSpringBlock;
-import gregtech.content.worldgen.FluidSpringRules;
+import gregtech.content.worldgen.FluidSprings;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -27,11 +27,11 @@ public final class GTFluidSprings {
     public static void initialize(ContentRegistrar registrar) {
         if (FLUID_SPRING != null) throw new IllegalStateException("Spring registration repeated");
         FLUID_SPRING = register(registrar, "fluid_spring", null);
-        for (var spring : FluidSpringRules.SPRINGS) register(registrar, FluidSpringRules.blockPath(spring), spring);
+        for (var spring : FluidSprings.ALL) register(registrar, spring.blockPath(), spring);
     }
 
     private static RegisteredBlock<FluidSpringBlock> register(
-            ContentRegistrar registrar, String path, FluidSpringRules.Spring spring) {
+            ContentRegistrar registrar, String path, FluidSprings.Spring spring) {
         var block = registrar.block(
                 REGISTRY_NAMESPACE,
                 path,
@@ -54,9 +54,9 @@ public final class GTFluidSprings {
     }
 
     public static FluidSpringBlock byFluid(String fluid) {
-        var spring = FluidSpringRules.byFluid(fluid);
+        var spring = FluidSprings.byFluid(fluid);
         if (spring == null) return null;
-        return VARIANTS.get(FluidSpringRules.blockPath(spring)).get();
+        return VARIANTS.get(spring.blockPath()).get();
     }
 
     public static Block[] allBlocks() {

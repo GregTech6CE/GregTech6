@@ -30,18 +30,18 @@ import org.jetbrains.annotations.Nullable;
  * way, so a spring head plus a pump is a real (if slow) infinite fluid source.
  */
 public class FluidSpringBlock extends GTBlock implements EntityBlock {
-    private final gregtech.content.worldgen.FluidSpringRules.Spring spring;
+    private final gregtech.content.worldgen.FluidSprings.Spring spring;
 
     public FluidSpringBlock(Properties properties) {
         this(null, properties);
     }
 
-    public FluidSpringBlock(gregtech.content.worldgen.FluidSpringRules.Spring spring, Properties properties) {
+    public FluidSpringBlock(gregtech.content.worldgen.FluidSprings.Spring spring, Properties properties) {
         super(properties);
         this.spring = spring;
     }
 
-    public gregtech.content.worldgen.FluidSpringRules.Spring spring() {
+    public gregtech.content.worldgen.FluidSprings.Spring spring() {
         return spring;
     }
 

@@ -110,6 +110,7 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
         var orePlacement = new OrePlacement(level, cursor);
         var hosts = new IdentityHashMap<BlockState, Host>();
         boolean surfaceRocks = GregTechConfig.Worldgen.SURFACE_ROCKS.enabled();
+        var indicators = GregTechConfig.surfaceIndicators();
         int gemProbability = GregTechConfig.Number.BOUNDARY_GEM_PROBABILITY.value();
         boolean changed = false;
 
@@ -119,7 +120,8 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
                 int z = minZ + dz;
                 int topY = Math.min(maxY, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, dx, dz) + 1);
                 if (topY < minY) continue;
-                var surface = new SurfaceRockRules.ColumnState();
+                int surfaceAirY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, dx, dz);
+                var surface = new SurfaceRockColumn();
                 surface.gap();
 
                 for (int y = minY; y <= topY; y++) {
@@ -131,14 +133,14 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
                     Layer layer = Catalog.LAYERS.get(rock);
 
                     if (kind == Host.NATURAL) {
-                        long positionSeed = WorldgenHash.at(seed, x, y, z);
+                        long positionSeed = WorldgenRandom.at(seed, x, y, z);
                         BlockState background = layer.stone() == null ? host : layer.stone();
                         samples.contacts(x, y, z, contacts);
                         orePlacement.background = background;
-                        var ore = StratumOreRules.place(rock, y, contacts, positionSeed, orePlacement);
+                        var ore = StratumOreSampler.sample(rock, y, contacts, positionSeed, orePlacement);
                         if (ore != null) {
                             surface.replaced(layer.pebble(host));
-                            surface.ore(ore.material().getName(), ore.indicators());
+                            surface.ore(ore.material().getName(), ore.indicators(), y);
                             changed = true;
                         } else {
                             boolean replaced = layer.stone() != null
@@ -165,14 +167,14 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
                         surface.gap();
                     } else if (kind == Host.REPLACEABLE) {
                         support.set(x, y - 1, z);
-                        long positionSeed = WorldgenHash.at(seed, x, y, z);
                         if (y > minY
+                                && (indicators.allowCaveRocks() || y >= surfaceAirY)
                                 && surface.canPlaceRocks()
-                                && chunk.getBlockState(support).isFaceSturdy(level, support, Direction.UP)
-                                && SurfaceRockRules.roll(positionSeed)) {
-                            var pebble = SurfaceRockRules.pebble(
-                                    surface, positionSeed, GTStoneLayerFeature::crushingMaterial);
-                            if (pebble.shouldPlace(surfaceRocks))
+                                && chunk.getBlockState(support).isFaceSturdy(level, support, Direction.UP)) {
+                            long positionSeed = WorldgenRandom.at(seed, x, y, z);
+                            var pebble = surface.trySample(
+                                    y, positionSeed, indicators, GTStoneLayerFeature::crushingMaterial);
+                            if (pebble != null && pebble.shouldPlace(surfaceRocks))
                                 changed |= GTRockPlacement.placeStratum(level, cursor, pebble);
                         }
                         surface.gap();
@@ -236,7 +238,7 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
         return stone != null && GTOreBlockResolver.placeOre(level, pos, stone, gem, true);
     }
 
-    private static final class OrePlacement implements StratumOreRules.Placer {
+    private static final class OrePlacement implements StratumOreSampler.OreSink {
         private final WorldGenLevel level;
         private final BlockPos pos;
         private BlockState background;
@@ -247,7 +249,7 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
         }
 
         @Override
-        public boolean place(StratumOreRules.Ore ore, boolean small) {
+        public boolean place(StratumOreSampler.Ore ore, boolean small) {
             if (ore.blockId().isEmpty())
                 return GTOreBlockResolver.placeOre(level, pos, background, ore.material(), small);
             BlockState state = StoneLayerOrePlacement.enabledState(ResourceLocation.parse(ore.blockId()));

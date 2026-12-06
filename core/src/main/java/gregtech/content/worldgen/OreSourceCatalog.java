@@ -72,7 +72,7 @@ public final class OreSourceCatalog {
 
     private static volatile OreSourceCatalog linked;
 
-    final StratumOreRules.Catalog strata;
+    final StratumOreSampler.Table strata;
     private final Set<GTMaterial> oreForms;
     private final Map<GTMaterial, Set<Source>> sources;
     private final Map<String, List<BedrockOre>> bedrock;
@@ -80,7 +80,7 @@ public final class OreSourceCatalog {
     private final Map<String, List<RegionalPlan>> regionalPlans;
     private final Map<String, List<SmallOre>> smallOres;
 
-    private OreSourceCatalog(Builder builder, Map<String, List<OreVein>> addonVeins, StratumOreRules.Catalog strata) {
+    private OreSourceCatalog(Builder builder, Map<String, List<OreVein>> addonVeins, StratumOreSampler.Table strata) {
         this.strata = strata;
         veins = freeze(builder.veins);
         var plans = new LinkedHashMap<String, List<RegionalPlan>>();
@@ -104,7 +104,7 @@ public final class OreSourceCatalog {
 
     static OreSourceCatalog installBuiltins() {
         GTMaterialRegistry.requireCatalogInstalled();
-        var builtins = build(Map.of(), Map.of(), new StratumOreRules.Catalog());
+        var builtins = build(Map.of(), Map.of(), new StratumOreSampler.Table());
         if (linked == null) linked = builtins;
         return builtins;
     }
@@ -199,9 +199,9 @@ public final class OreSourceCatalog {
                     || !active.test(source)) continue;
             var heights = source.availableHeights(terrain);
             if (heights.isEmpty()) continue;
-            int minY = source.kind() == Kind.SEAM ? MineralWorldgenRules.HEIGHT_ANCHOR_Y : heights.min();
+            int minY = source.kind() == Kind.SEAM ? WorldgenHeights.HEIGHT_ANCHOR_Y : heights.min();
             if (minY < 0) depthBalance--;
-            else if (minY >= MineralWorldgenRules.HEIGHT_ANCHOR_Y) depthBalance++;
+            else if (minY >= WorldgenHeights.HEIGHT_ANCHOR_Y) depthBalance++;
         }
         if (depthBalance > 0) {
             return new BedrockOre(ore.name(), ore.material(), ore.chance() * 5 / 4, ore.flowerId(), Depth.SHALLOW);
@@ -215,7 +215,7 @@ public final class OreSourceCatalog {
     private static OreSourceCatalog build(
             Map<String, List<OreVein>> addonVeins,
             Map<String, List<SmallOre>> addonSmallOres,
-            StratumOreRules.Catalog strata) {
+            StratumOreSampler.Table strata) {
         var builder = new Builder();
         for (OreVein vein : GTOreVeins.OVERWORLD_VEINS) builder.vein(OVERWORLD, vein);
         for (OreVein vein : GTOreVeins.END_VEINS) builder.vein(END, vein);
@@ -288,9 +288,9 @@ public final class OreSourceCatalog {
 
         private void stratum(Kind kind, String host, GTStoneLayersGen.OreDef ore, boolean shallow) {
             if (!ore.providesOre()) return;
-            int min = MineralWorldgenRules.stratumOreMinY(ore);
+            int min = WorldgenHeights.stratumOreMinY(ore);
             if (shallow) min = Math.max(min, StoneLayerField.SHALLOW_LAYER_MIN_Y);
-            var heights = new HeightRange(min, MineralWorldgenRules.stratumOreMaxY(ore));
+            var heights = new HeightRange(min, WorldgenHeights.stratumOreMaxY(ore));
             if (heights.isEmpty() || ore.chanceDiv() <= 0) {
                 throw new IllegalStateException("Invalid stratum ore range or chance: " + host + "/" + ore.material());
             }

@@ -2,10 +2,12 @@
 
 package gregtech.api.addon.worldgen;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WorldgenDeclarationsTest {
     @Test
@@ -45,6 +47,17 @@ class WorldgenDeclarationsTest {
         assertEquals(-40, ore.minY());
         assertThrows(IllegalArgumentException.class, () -> new SmallOreDeclaration(
                 "test_ore", SmallOreDeclaration.OVERWORLD, -2033, -12, 1, "Iron", HeightCoordinates.ABSOLUTE));
+    }
+
+    @Test
+    void hostRocksDefaultEmptyAndValidateOrderPreservingNames() {
+        var plain = vein(OreVeinDeclaration.OVERWORLD, 10, 40);
+        assertTrue(plain.hostRocks().isEmpty());
+        var hosted = plain.withHostRocks("Basalt", "Greenschist", "Basalt");
+        assertEquals(List.of("Basalt", "Greenschist"), hosted.hostRocks());
+        assertThrows(IllegalArgumentException.class, () -> plain.withHostRocks("bad rock!"));
+        assertThrows(IllegalArgumentException.class, () -> plain.withHostRocks(""));
+        assertThrows(NullPointerException.class, () -> plain.withHostRocks((List<String>) null));
     }
 
     private static OreVeinDeclaration vein(String dimension, int minY, int maxY) {

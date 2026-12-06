@@ -27,8 +27,8 @@ class GregTechAddonsTest {
     void apiVersionCodeMatchesTheMajorAndMinorParts() {
         assertEquals(GregTechAddons.apiMajor() * 1000 + GregTechAddons.apiMinor(), GregTechAddons.apiVersion());
         assertEquals(1, GregTechAddons.apiMajor());
-        assertEquals(11, GregTechAddons.apiMinor());
-        assertEquals(1011, GregTechAddons.apiVersion());
+        assertEquals(12, GregTechAddons.apiMinor());
+        assertEquals(1012, GregTechAddons.apiVersion());
     }
 
     @Test

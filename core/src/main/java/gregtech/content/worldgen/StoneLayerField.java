@@ -1,12 +1,11 @@
 package gregtech.content.worldgen;
 
-import static gregtech.content.worldgen.WorldgenHash.at;
-import static gregtech.content.worldgen.WorldgenHash.mix;
-
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 
 /** Seeded rock sequences with folded layers and dipping province boundaries. */
 public final class StoneLayerField {
@@ -22,6 +21,7 @@ public final class StoneLayerField {
     private static final int DEEP_TRANSITION_Y = -22;
     private static final double FUEL_SEAM_THICKNESS = 1.5;
     private static final int LIGNITE_SEAM_OFFSET = 8;
+    private static final long FUEL_DOMAIN = WorldgenRandom.domain("strata.fuel");
     private static final List<GTStoneLayersGen.LayerDef> LAYERS = catalog();
     private static final int[] ROCKS = rockIndices();
     private static final int ANTHRACITE = layerForBlock("block_ore_anthracite");
@@ -43,14 +43,38 @@ public final class StoneLayerField {
         static final Palette[] BY_PROVINCE = palettes();
     }
 
-    private final long seed;
+    private final long foldSeed;
+    private final long stretchSeed;
+    private final long shiftSeed;
+    private final long regionSeed;
 
     public StoneLayerField(long seed) {
-        this.seed = seed;
+        this.foldSeed = WorldgenRandom.named(seed, "strata.fold");
+        this.stretchSeed = WorldgenRandom.named(seed, "strata.stretch");
+        this.shiftSeed = WorldgenRandom.named(seed, "strata.shift");
+        this.regionSeed = WorldgenRandom.named(seed, "strata.region");
     }
 
     public static List<GTStoneLayersGen.LayerDef> layers() {
         return LAYERS;
+    }
+
+    /** Whether {@code layerIndex}'s rock material is accepted by {@code hostRocks} (empty = unrestricted). */
+    public static boolean layerMatchesHostRocks(int layerIndex, List<String> hostRocks) {
+        return hostRocks.isEmpty() || hostRocks.contains(LAYERS.get(layerIndex).material());
+    }
+
+    /** Geological provinces derived automatically from the stone layers whose rock material is in {@code hostRocks}. */
+    public static Set<Province> provincesForHostRocks(List<String> hostRocks) {
+        if (hostRocks.isEmpty()) return EnumSet.allOf(Province.class);
+        var result = EnumSet.noneOf(Province.class);
+        for (var layer : LAYERS) {
+            if (!hostRocks.contains(layer.material())) continue;
+            for (Province province : PROVINCES) {
+                if (matches(layer, province)) result.add(province);
+            }
+        }
+        return result;
     }
 
     /**
@@ -65,9 +89,9 @@ public final class StoneLayerField {
     }
 
     public Column column(int x, int z) {
-        double fold = noise(seed ^ 0x85EBCA77L, x, z, 112);
-        double stretch = noise(seed ^ 0x27D4EB2FL, x, z, 192);
-        double shift = fold * 18.0 + noise(seed ^ 0xC2B2AE3DL, x, z, 40) * 5.0;
+        double fold = noise(foldSeed, x, z, 112);
+        double stretch = noise(stretchSeed, x, z, 192);
+        double shift = fold * 18.0 + noise(shiftSeed, x, z, 40) * 5.0;
         return new Column(x + fold * REGION_WARP, z + stretch * REGION_WARP, shift, 1.0 + stretch * 0.12);
     }
 
@@ -158,7 +182,7 @@ public final class StoneLayerField {
             var scores = new RegionScores();
             for (int dx = 0; dx < width + CORE_DEPTH * 2; dx++) {
                 for (int dz = 0; dz < paddedDepth; dz++) {
-                    field.column(minX + dx, minZ + dz).fill(minY, layers, dx * row + dz * height, height, scores);
+                    field.column(minX + dx, minZ + dz).fill(minY, layers, null, dx * row + dz * height, height, scores);
                 }
             }
             for (Face face : FACES) steps[face.ordinal()] = face.x * row + face.y + face.z * height;
@@ -218,12 +242,23 @@ public final class StoneLayerField {
             return withFuelSeam(height, layer, fuelHorizon(region, province));
         }
 
-        /** Fill the requested range, reusing the selection while the column stays inside one layer. */
-        public void fill(int firstY, int[] samples, int length) {
-            fill(firstY, samples, 0, length, new RegionScores());
+        /** The geological province at Y. */
+        public Province provinceAt(int y) {
+            return provinceOf(regionAt(y, null));
         }
 
-        private void fill(int firstY, int[] samples, int offset, int length, RegionScores scores) {
+        /** Fill the requested range, reusing the selection while the column stays inside one layer. */
+        public void fill(int firstY, int[] samples, int length) {
+            fill(firstY, samples, null, 0, length, new RegionScores());
+        }
+
+        /** Fill both layer indices and geological provinces over the requested Y range in a single pass. */
+        public void fill(int firstY, int[] samples, Province[] provinces, int length) {
+            fill(firstY, samples, provinces, 0, length, new RegionScores());
+        }
+
+        private void fill(
+                int firstY, int[] samples, Province[] provinces, int offset, int length, RegionScores scores) {
             if (length <= 0) return;
             long region = regionAt(firstY, scores);
             long lastRegion = scores.closest(firstY + length - 1);
@@ -231,6 +266,7 @@ public final class StoneLayerField {
             while (from < length) {
                 int to = region == lastRegion ? length : firstDifferentRegion(firstY, from, length - 1, region, scores);
                 Province province = provinceOf(region);
+                if (provinces != null) Arrays.fill(provinces, offset + from, offset + to, province);
                 fillRegion(region, province, firstY + from, samples, offset + from, to - from);
                 from = to;
                 if (from < length) region = scores.closest(firstY + from);
@@ -292,11 +328,12 @@ public final class StoneLayerField {
             // 7/16 * REGION_SIZE^2 farther in squared distance. The capped dip cannot close that gap.
             for (int cx = cellX - 1; cx <= cellX + 1; cx++) {
                 for (int cz = cellZ - 1; cz <= cellZ + 1; cz++) {
-                    long site = at(seed ^ 0xA24BAED4963EE407L, cx, cz);
-                    double dx = cx * (double) REGION_SIZE + REGION_SIZE * (0.25 + unit(site) * 0.5) - x;
-                    double dz = cz * (double) REGION_SIZE + REGION_SIZE * (0.25 + unit(mix(site)) * 0.5) - z;
+                    long site = WorldgenRandom.at(regionSeed, cx, cz);
+                    var rng = WorldgenRandom.of(site);
+                    double dx = cx * (double) REGION_SIZE + REGION_SIZE * (0.25 + rng.nextDouble() * 0.5) - x;
+                    double dz = cz * (double) REGION_SIZE + REGION_SIZE * (0.25 + rng.nextDouble() * 0.5) - z;
                     double distance = dx * dx + dz * dz;
-                    double dip = ((site & 0xFFFFL) * (2.0 / 65535.0) - 1.0) * REGION_DIP;
+                    double dip = rng.nextDouble(-REGION_DIP, REGION_DIP);
                     if (scores != null) scores.set(index, site, distance, dip);
                     index++;
                     double score = distance + depth * dip;
@@ -353,7 +390,7 @@ public final class StoneLayerField {
     }
 
     private static Province provinceOf(long region) {
-        return PROVINCES[WorldgenHash.roll(region, PROVINCES.length)];
+        return PROVINCES[WorldgenRandom.of(region).nextInt(PROVINCES.length)];
     }
 
     private static int bandAt(double height) {
@@ -361,7 +398,9 @@ public final class StoneLayerField {
     }
 
     private static int fuelHorizon(long region, Province province) {
-        return province == Province.SEDIMENTARY ? 18 + WorldgenHash.roll(mix(region ^ 0x35D0F1AB7CA2DE4FL), 6) : 0;
+        return province == Province.SEDIMENTARY
+                ? 18 + WorldgenRandom.of(region ^ FUEL_DOMAIN).nextInt(6)
+                : 0;
     }
 
     private static int withFuelSeam(double height, int ordinary, int horizon) {
@@ -375,8 +414,7 @@ public final class StoneLayerField {
     private static int layerInBand(long region, Province province, int band, int y) {
         Palette palette = Palettes.BY_PROVINCE[province.ordinal()];
         int[] choices = band * BAND_THICKNESS < DEEP_TRANSITION_Y ? palette.deep() : palette.shallow();
-        long roll = mix(region ^ (band * 0x9E3779B97F4A7C15L));
-        int index = choices[WorldgenHash.roll(roll, choices.length)];
+        int index = choices[WorldgenRandom.of(WorldgenRandom.step(region, band)).nextInt(choices.length)];
         return y < SHALLOW_LAYER_MIN_Y && LAYERS.get(index).noDeep() ? DEEPSLATE : index;
     }
 
@@ -385,8 +423,14 @@ public final class StoneLayerField {
         int gz = Math.floorDiv(z, scale);
         double fx = smooth(Math.floorMod(x, scale) / (double) scale);
         double fz = smooth(Math.floorMod(z, scale) / (double) scale);
-        double near = lerp(unit(at(seed, gx, gz)), unit(at(seed, gx + 1, gz)), fx);
-        double far = lerp(unit(at(seed, gx, gz + 1)), unit(at(seed, gx + 1, gz + 1)), fx);
+        double near = lerp(
+                WorldgenRandom.of(seed, gx, gz).nextDouble(),
+                WorldgenRandom.of(seed, gx + 1, gz).nextDouble(),
+                fx);
+        double far = lerp(
+                WorldgenRandom.of(seed, gx, gz + 1).nextDouble(),
+                WorldgenRandom.of(seed, gx + 1, gz + 1).nextDouble(),
+                fx);
         return 2.0 * lerp(near, far, fz) - 1.0;
     }
 
@@ -396,10 +440,6 @@ public final class StoneLayerField {
 
     private static double lerp(double start, double end, double weight) {
         return start + (end - start) * weight;
-    }
-
-    private static double unit(long value) {
-        return (value >>> 11) * 0x1.0p-53;
     }
 
     private static List<GTStoneLayersGen.LayerDef> catalog() {
@@ -477,7 +517,7 @@ public final class StoneLayerField {
         if (layer.stoneType() == null) return !layer.ores().isEmpty();
         return switch (layer.stoneType()) {
             case "LIMESTONE" ->
-                layer.ores().stream().anyMatch(ore -> MineralWorldgenRules.stratumOreMaxY(ore) < DEEP_TRANSITION_Y);
+                layer.ores().stream().anyMatch(ore -> WorldgenHeights.stratumOreMaxY(ore) < DEEP_TRANSITION_Y);
             case "SHALE" -> false;
             default -> true;
         };

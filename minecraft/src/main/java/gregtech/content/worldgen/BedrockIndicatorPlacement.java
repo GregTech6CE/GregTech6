@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -27,6 +26,7 @@ final class BedrockIndicatorPlacement {
             ChunkPos target,
             GTBedrockOres.BedrockOre ore,
             long seed,
+            SurfaceIndicatorSettings indicators,
             int terrainTop,
             boolean underRoof) {
         Block flower = ore.flowerId() == null ? null : Mc.block(Mc.gregtechId(ore.flowerId()));
@@ -36,19 +36,21 @@ final class BedrockIndicatorPlacement {
         ResourceLocation rawId = raw.isEmpty() ? null : Mc.itemId(raw.getItem());
         if (flowerState == null && rawId == null) return 0;
         String rawItem = rawId == null ? null : rawId.toString();
-        return BedrockIndicatorRules.scatterInto(
-                origin.x, origin.z, target.x, target.z, RandomSource.create(seed)::nextInt, (x, z) -> {
-                    return underRoof
-                            ? placeUnderground(level, x, z, material.getName(), rawItem, terrainTop)
-                            : placeColumn(
-                                    level,
-                                    x,
-                                    z,
-                                    flowerState,
-                                    material.getName(),
-                                    rawItem,
-                                    WorldgenHash.roll(WorldgenHash.at(seed, x, z), 4) != 0);
-                });
+        return new BedrockIndicatorPlanner(origin.x, origin.z, seed, indicators)
+                .placeInChunk(
+                        target.x,
+                        target.z,
+                        marker -> underRoof
+                                ? placeUnderground(
+                                        level, marker.x(), marker.z(), material.getName(), rawItem, terrainTop)
+                                : placeColumn(
+                                        level,
+                                        marker.x(),
+                                        marker.z(),
+                                        flowerState,
+                                        material.getName(),
+                                        rawItem,
+                                        marker.preferFlower()));
     }
 
     private static boolean placeColumn(

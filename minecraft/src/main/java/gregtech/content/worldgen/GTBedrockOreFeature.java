@@ -4,6 +4,7 @@ import gregtech.GregTechConfig;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.FluidSpringBlock;
 import gregtech.content.block.OreBlock;
+import java.util.function.IntUnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -35,7 +36,8 @@ public final class GTBedrockOreFeature extends Feature<NoneFeatureConfiguration>
         var ores = generation.ores();
         if (ores.isEmpty()) return false;
         var chunk = new ChunkPos(context.origin());
-        long seed = MineralWorldgenRules.bedrockSeed(level.getSeed(), dimensionId);
+        long seed = BedrockDepositLayout.dimensionSeed(level.getSeed(), dimensionId);
+        var indicators = GregTechConfig.surfaceIndicators();
         boolean underRoof = dimension == Level.NETHER;
         int terrainTop = level.getMaxBuildHeight() - 1;
         if (underRoof && context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)
@@ -45,15 +47,15 @@ public final class GTBedrockOreFeature extends Feature<NoneFeatureConfiguration>
             for (int cz = chunk.z - 1; cz <= chunk.z + 1; cz++) {
                 boolean local = cx == chunk.x && cz == chunk.z;
                 for (var ore : ores) {
-                    if (!MineralWorldgenRules.bedrockHit(seed, cx, cz, ore.name(), ore.chance(), generation.density()))
+                    if (!BedrockDepositLayout.hits(seed, cx, cz, ore.name(), ore.chance(), generation.density()))
                         continue;
                     var origin = new ChunkPos(cx, cz);
-                    long depositSeed = MineralWorldgenRules.bedrockDepositSeed(seed, cx, cz, ore.name());
+                    long depositSeed = BedrockDepositLayout.depositSeed(seed, cx, cz, ore.name());
                     if (!enabledAt(level, context.chunkGenerator(), origin)) continue;
                     if (local) {
                         if (!placeVein(
                                 level,
-                                RandomSource.create(depositSeed),
+                                WorldgenRandom.of(depositSeed)::nextInt,
                                 origin.getMinBlockX(),
                                 origin.getMinBlockZ(),
                                 ore.material())) continue;
@@ -63,7 +65,14 @@ public final class GTBedrockOreFeature extends Feature<NoneFeatureConfiguration>
                         continue;
                     }
                     placed |= BedrockIndicatorPlacement.place(
-                                    level, origin, chunk, ore, depositSeed ^ 0x494E444943415445L, terrainTop, underRoof)
+                                    level,
+                                    origin,
+                                    chunk,
+                                    ore,
+                                    BedrockDepositLayout.indicatorSeed(depositSeed),
+                                    indicators,
+                                    terrainTop,
+                                    underRoof)
                             != 0;
                 }
             }
@@ -85,15 +94,19 @@ public final class GTBedrockOreFeature extends Feature<NoneFeatureConfiguration>
         String dimension = level.getLevel().dimension().location().toString();
         var generation =
                 GTBedrockOreDimensions.generation(dimension, OreGenerationSummary.ordinarySources(level, generator));
-        long seed = MineralWorldgenRules.bedrockSeed(level.getSeed(), dimension);
+        long seed = BedrockDepositLayout.dimensionSeed(level.getSeed(), dimension);
         for (var ore : generation.ores())
-            if (MineralWorldgenRules.bedrockHit(seed, chunk.x, chunk.z, ore.name(), ore.chance(), generation.density()))
+            if (BedrockDepositLayout.hits(seed, chunk.x, chunk.z, ore.name(), ore.chance(), generation.density()))
                 return enabledAt(level, generator, chunk);
         return false;
     }
 
     /** Common placement for naturally selected, dungeon and coltan veins. */
     public static boolean placeVein(WorldGenLevel level, RandomSource random, int minX, int minZ, GTMaterial material) {
+        return placeVein(level, random::nextInt, minX, minZ, material);
+    }
+
+    static boolean placeVein(WorldGenLevel level, IntUnaryOperator random, int minX, int minZ, GTMaterial material) {
         if (!GregTechConfig.Worldgen.BEDROCK_ORES.enabled() || material == null) return false;
         int floor = level.getMinBuildHeight();
         var cursor = new BlockPos.MutableBlockPos();
@@ -103,14 +116,14 @@ public final class GTBedrockOreFeature extends Feature<NoneFeatureConfiguration>
         var defaultStone = level.getLevel().dimension() == Level.NETHER
                 ? Blocks.NETHERRACK.defaultBlockState()
                 : Blocks.DEEPSLATE.defaultBlockState();
-        return MineralWorldgenRules.bedrockVein(
+        return BedrockDepositLayout.carve(
                 minX,
                 minZ,
                 floor,
                 Math.min(level.getSeaLevel(), level.getMaxBuildHeight()),
                 prepare,
-                random::nextInt,
-                new MineralWorldgenRules.VeinSink() {
+                random,
+                new BedrockDepositLayout.VeinSink() {
                     @Override
                     public boolean isBedrockFloor(int x, int y, int z) {
                         return OreBlock.isBedrockFloor(level.getBlockState(cursor.set(x, y, z)));

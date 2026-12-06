@@ -5,8 +5,8 @@ import static gregtech.tools.worldgen.WorldgenSampler.TOP;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
+import gregtech.content.worldgen.BedrockDepositLayout;
 import gregtech.content.worldgen.GTOreVeins;
-import gregtech.content.worldgen.MineralWorldgenRules;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.OreVeinLayout;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -67,10 +67,10 @@ final class OreWorldgenReport {
                         var vein = center.vein();
                         centers.computeIfAbsent(vein.name(), key -> new ArrayList<>())
                                 .add(center);
-                        if (center.x() < minX - OreVeinLayout.MAX_RADIUS
-                                || center.x() > maxX + OreVeinLayout.MAX_RADIUS
-                                || center.z() < minZ - OreVeinLayout.MAX_RADIUS
-                                || center.z() > maxZ + OreVeinLayout.MAX_RADIUS) continue;
+                        if (center.x() < minX - OreVeinLayout.MAX_REACH
+                                || center.x() > maxX + OreVeinLayout.MAX_REACH
+                                || center.z() < minZ - OreVeinLayout.MAX_REACH
+                                || center.z() > maxZ + OreVeinLayout.MAX_REACH) continue;
                         var heights = vein.heights(DIMENSION);
                         var body = center.body(heights.intersect(new GTOreVeins.HeightRange(BOTTOM, TOP)));
                         if (body == null) continue;
@@ -280,13 +280,13 @@ final class OreWorldgenReport {
         BufferedImage map = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         var points = new StringBuilder("material,chunk_x,chunk_z\n");
         plan.setColor(new Color(0x68DEDF));
-        long bedrockSeed = MineralWorldgenRules.bedrockSeed(seed, DIMENSION);
+        long bedrockSeed = BedrockDepositLayout.dimensionSeed(seed, DIMENSION);
         var deposits = OreSourceCatalog.current().bedrockOres(DIMENSION, OreSourceCatalog.Geology.WITHOUT_VANILLA_ORES);
         for (int dx = 0; dx < width; dx++) {
             for (int dz = 0; dz < height; dz++) {
                 int count = 0;
                 for (var ore : deposits) {
-                    if (!MineralWorldgenRules.bedrockHit(
+                    if (!BedrockDepositLayout.hits(
                             bedrockSeed, firstX + dx, firstZ + dz, ore.name(), ore.chance(), 100)) continue;
                     points.append("%s,%d,%d%n".formatted(ore.name(), firstX + dx, firstZ + dz));
                     count++;

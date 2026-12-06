@@ -1,17 +1,33 @@
 package gregtech.content.worldgen;
 
-/** Spring catalog and crater write order shared by the platform features.
- * The source amount is a per-tick roll bound, not a drainable tank capacity. */
-public final class FluidSpringRules {
+import java.util.List;
+import java.util.function.IntUnaryOperator;
 
+/**
+ * Fluid spring catalog and crater carving shared by platform features and block entities.
+ * The source amount is a per-tick roll bound, not a drainable tank capacity.
+ */
+public final class FluidSprings {
     private static final int CRATER_LAYERS = 7;
     private static final int CRATER_SPRING_CHANCE = 16;
 
-    private FluidSpringRules() {}
+    private FluidSprings() {}
 
-    public record Spring(String name, String fluidId, String blockId, int probability, int indicatorType, int amount) {}
+    public record Spring(String name, String fluidId, String blockId, int probability, int indicatorType, int amount) {
+        public String blockPath() {
+            return "fluid_spring_" + fluidId.substring(fluidId.indexOf(':') + 1);
+        }
 
-    public static final java.util.List<Spring> SPRINGS = java.util.List.of(
+        public static int positiveAmount(int amount) {
+            return Math.max(1, amount);
+        }
+
+        public static boolean rolls(IntUnaryOperator random, int amount) {
+            return random.applyAsInt(positiveAmount(amount)) == 0;
+        }
+    }
+
+    public static final List<Spring> ALL = List.of(
             new Spring(
                     "overworld.fluid.oil.extraheavy",
                     "gt6ce:liquid_extra_heavy_oil",
@@ -29,19 +45,7 @@ public final class FluidSpringRules {
 
     /** Returns the fixed spring definition, or {@code null} for an unknown or null fluid ID. */
     public static Spring byFluid(String id) {
-        return SPRINGS.stream().filter(s -> s.fluidId().equals(id)).findFirst().orElse(null);
-    }
-
-    public static String blockPath(Spring spring) {
-        return "fluid_spring_" + spring.fluidId().substring(spring.fluidId().indexOf(':') + 1);
-    }
-
-    public static int positiveAmount(int amount) {
-        return Math.max(1, amount);
-    }
-
-    public static boolean rolls(java.util.function.IntUnaryOperator random, int amount) {
-        return random.applyAsInt(positiveAmount(amount)) == 0;
+        return ALL.stream().filter(s -> s.fluidId().equals(id)).findFirst().orElse(null);
     }
 
     public interface CraterSink {
@@ -55,10 +59,10 @@ public final class FluidSpringRules {
     }
 
     /** Returns whether the field placed any fluid or a spring outlet. */
-    public static boolean carve(int minX, int minZ, java.util.function.IntUnaryOperator random, CraterSink sink) {
+    public static boolean carveCrater(int minX, int minZ, IntUnaryOperator random, CraterSink sink) {
         boolean placed = false;
-        for (int i = 0; i < CRATER_LAYERS; i++)
-            for (int x = minX + i; x <= minX + 15 - i; x++)
+        for (int i = 0; i < CRATER_LAYERS; i++) {
+            for (int x = minX + i; x <= minX + 15 - i; x++) {
                 for (int z = minZ + i; z <= minZ + 15 - i; z++) {
                     sink.filler(x, 1 + i, z);
                     if (i > 0) placed |= sink.fluid(x, i, z);
@@ -66,6 +70,8 @@ public final class FluidSpringRules {
                         placed |= sink.spring(x, z);
                     }
                 }
+            }
+        }
         return placed;
     }
 }

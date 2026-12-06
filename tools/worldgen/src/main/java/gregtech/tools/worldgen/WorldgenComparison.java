@@ -62,6 +62,34 @@ public final class WorldgenComparison {
                     WorldgenHeatmap.write(output.resolve("heatmap-" + (i + 1) + ".svg"), mineral, baseline, candidate);
             }
         }
+        writeMarkerComparison(output, comparisons);
+    }
+
+    private static void writeMarkerComparison(Path output, ArrayList<Comparison> comparisons) throws IOException {
+        boolean any = comparisons.stream()
+                .anyMatch(c -> !c.baseline().markers().isEmpty()
+                        || !c.candidate().markers().isEmpty());
+        if (!any) return;
+        try (var out = Files.newBufferedWriter(output.resolve("markers.csv"))) {
+            out.write("seed,dimension,build,source,total_markers,markers_per_chunk\n");
+            for (var comparison : comparisons) {
+                var sources = new TreeSet<>(comparison.baseline().markers().keySet());
+                sources.addAll(comparison.candidate().markers().keySet());
+                writeMarkers(out, comparison.baseline(), "baseline", sources);
+                writeMarkers(out, comparison.candidate(), "candidate", sources);
+            }
+        }
+    }
+
+    private static void writeMarkers(BufferedWriter out, Sample sample, String label, Iterable<String> sources)
+            throws IOException {
+        var region = sample.region();
+        int chunks = region.chunks();
+        String prefix = "%d,%s,%s,".formatted(region.seed(), region.dimension(), label);
+        for (String source : sources) {
+            long total = sample.markers().getOrDefault(source, 0L);
+            out.write(prefix + String.format(Locale.ROOT, "%s,%d,%.4f%n", source, total, total / (double) chunks));
+        }
     }
 
     record Region(long seed, String dimension, int originX, int originZ, int side) {
@@ -84,6 +112,7 @@ public final class WorldgenComparison {
             Double millis,
             Map<String, Mineral> minerals,
             Map<String, Long> rocks,
+            Map<String, Long> markers,
             WorldgenHeatmap heatmap) {}
 
     private record Comparison(Sample baseline, Sample candidate) {}
@@ -175,12 +204,27 @@ public final class WorldgenComparison {
                 rocks.merge(column[0], count(column[1]), Long::sum);
             }
         }
+        var markers = new TreeMap<String, Long>();
+        Path markerFile = directory.resolve("surface-markers.csv");
+        if (Files.isRegularFile(markerFile)) {
+            try (var input = Files.newBufferedReader(markerFile)) {
+                if (!"source,total_markers,markers_per_chunk".equals(input.readLine()))
+                    throw new IllegalArgumentException("Unexpected surface-markers header in " + directory);
+                for (String row; (row = input.readLine()) != null; ) {
+                    var column = row.split(",", -1);
+                    if (column.length != 3 || column[0].isBlank())
+                        throw new IllegalArgumentException("Invalid surface-markers row in " + directory + ": " + row);
+                    markers.merge(column[0], count(column[1]), Long::sum);
+                }
+            }
+        }
         return new Sample(
                 region,
                 properties.getProperty("revision", directory.getFileName().toString()),
                 millis,
                 minerals,
                 rocks,
+                markers,
                 heatmap);
     }
 

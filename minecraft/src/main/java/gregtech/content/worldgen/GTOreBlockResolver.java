@@ -4,7 +4,9 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
+import gregtech.content.block.RockOreBlock;
 import gregtech.content.block.stone.GTStoneBlock;
+import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.registry.GTBlocks;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -74,6 +76,42 @@ public final class GTOreBlockResolver {
                 || state.is(BlockTags.BASE_STONE_NETHER)
                 || state.is(Blocks.END_STONE)
                 || state.getBlock() instanceof GTStoneBlock stone && stone.variant() == StoneVariant.STONE;
+    }
+
+    /**
+     * Ordinary natural stone that a guaranteed vein's intrusion halo may replace.
+     * Deliberately excludes air, fluids, bedrock, block entities, sediments, and all existing ore blocks.
+     */
+    public static boolean isNaturalIntrusionTarget(BlockState state) {
+        return !state.hasBlockEntity()
+                && state.getFluidState().isEmpty()
+                && !state.is(Blocks.BEDROCK)
+                && !(state.getBlock() instanceof OreBlock)
+                && !(state.getBlock() instanceof DenseOreBlock)
+                && !(state.getBlock() instanceof RockOreBlock)
+                && isBaseRock(state);
+    }
+
+    /** Resolved wall-rock block state and matching ore host for an intrusive vein envelope. */
+    public record IntrusionStone(BlockState state, OreHostStone host) {}
+
+    /** Resolves a host rock material name (for example {@code "Basalt"} or {@code "Deepslate"}) to its natural block and ore host. */
+    @Nullable
+    public static IntrusionStone resolveIntrusionStone(@Nullable String materialName) {
+        if (materialName == null || materialName.isEmpty()) return null;
+        for (StoneType type : StoneType.values()) {
+            if (type.material().getName().equals(materialName)) {
+                return new IntrusionStone(GTBlocks.getStoneState(type, StoneVariant.STONE), OreHostStone.of(type));
+            }
+        }
+        return switch (materialName) {
+            case "Stone" -> new IntrusionStone(Blocks.STONE.defaultBlockState(), OreHostStone.STONE);
+            case "Deepslate" -> new IntrusionStone(Blocks.DEEPSLATE.defaultBlockState(), OreHostStone.DEEPSLATE);
+            case "Tuff" -> new IntrusionStone(Blocks.TUFF.defaultBlockState(), OreHostStone.TUFF);
+            case "Netherrack" -> new IntrusionStone(Blocks.NETHERRACK.defaultBlockState(), OreHostStone.NETHERRACK);
+            case "Endstone" -> new IntrusionStone(Blocks.END_STONE.defaultBlockState(), OreHostStone.END_STONE);
+            default -> null;
+        };
     }
 
     /** A resolved ore placement: the block state (host stone included) plus the host rock. */

@@ -4,10 +4,12 @@ import gregtech.GregTechConfig;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreBlock;
+import gregtech.content.block.RockBlock;
+import gregtech.content.blockentity.RockBlockEntity;
+import gregtech.content.worldgen.GTOreBlockResolver.IntrusionStone;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.GTOreVeins.OreVein;
 import gregtech.content.worldgen.OreVeinLayout.RegionalPlan;
-import java.util.HashSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -18,8 +20,9 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import org.jetbrains.annotations.Nullable;
 
-/** Consumes the portion of the planned mineral bodies belonging to this chunk. */
+/** Consumes the portion of the planned mineral bodies, intrusion halos and surface markers belonging to this chunk. */
 public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
     public GTOreVeinFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -37,53 +40,66 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         var veins = catalog.veins(dimension);
         if (veins.isEmpty()) return false;
         var terrain = OreGenerationSummary.terrainHeights(level, chunkGenerator);
-        boolean placed =
-                OreVeinDeclaration.END.equals(dimension) && placeWeighted(level, chunk, dimension, veins, terrain);
+        var veinSettings = GregTechConfig.oreVeins();
+        var indicators = GregTechConfig.surfaceIndicators();
+        boolean placed = OreVeinDeclaration.END.equals(dimension)
+                && placeWeighted(level, chunk, dimension, veins, terrain, indicators);
         for (var plan : catalog.regionalPlans(dimension)) {
-            placed |= placeRegionVeins(level, chunk, chunkGenerator, plan, terrain);
+            placed |= placeRegionVeins(level, chunk, chunkGenerator, plan, terrain, veinSettings, indicators);
         }
         return placed;
     }
 
     private static boolean placeWeighted(
-            WorldGenLevel level, ChunkAccess chunk, String dimension, List<OreVein> veins, HeightRange terrain) {
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            String dimension,
+            List<OreVein> veins,
+            HeightRange terrain,
+            SurfaceIndicatorSettings indicators) {
         ChunkPos chunkPos = chunk.getPos();
         int weight = GTOreVeins.selectionWeight(dimension, veins);
         int cellSize = OreVeinLayout.CELL_SIZE;
-        int radius = OreVeinLayout.MAX_RADIUS;
+        int reach = OreVeinLayout.MAX_REACH;
         boolean placed = false;
-        for (int cellX = Math.floorDiv(chunkPos.getMinBlockX() - radius, cellSize);
-                cellX <= Math.floorDiv(chunkPos.getMaxBlockX() + radius, cellSize);
+        for (int cellX = Math.floorDiv(chunkPos.getMinBlockX() - reach, cellSize);
+                cellX <= Math.floorDiv(chunkPos.getMaxBlockX() + reach, cellSize);
                 cellX++) {
-            for (int cellZ = Math.floorDiv(chunkPos.getMinBlockZ() - radius, cellSize);
-                    cellZ <= Math.floorDiv(chunkPos.getMaxBlockZ() + radius, cellSize);
+            for (int cellZ = Math.floorDiv(chunkPos.getMinBlockZ() - reach, cellSize);
+                    cellZ <= Math.floorDiv(chunkPos.getMaxBlockZ() + reach, cellSize);
                     cellZ++) {
                 var center = OreVeinLayout.weightedCenter(level.getSeed(), cellX, cellZ, veins, weight);
                 if (center == null) continue;
                 var range = center.vein().heights(dimension);
                 var body = center.body(range.intersect(terrain));
-                if (body != null && touches(body, chunkPos)) placed |= placeBody(level, chunk, body);
+                if (body != null && touches(body, chunkPos)) placed |= placeBody(level, chunk, body, indicators);
             }
         }
         return placed;
     }
 
     private static boolean placeRegionVeins(
-            WorldGenLevel level, ChunkAccess chunk, ChunkGenerator generator, RegionalPlan plan, HeightRange bounds) {
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            ChunkGenerator generator,
+            RegionalPlan plan,
+            HeightRange bounds,
+            OreVeinSettings settings,
+            SurfaceIndicatorSettings indicators) {
         ChunkPos pos = chunk.getPos();
         int side = plan.cells() * OreVeinLayout.CELL_SIZE;
-        int radius = OreVeinLayout.MAX_RADIUS;
+        int reach = OreVeinLayout.MAX_REACH;
         boolean placed = false;
-        for (int x = Math.floorDiv(pos.getMinBlockX() - radius, side);
-                x <= Math.floorDiv(pos.getMaxBlockX() + radius, side);
+        for (int x = Math.floorDiv(pos.getMinBlockX() - reach, side);
+                x <= Math.floorDiv(pos.getMaxBlockX() + reach, side);
                 x++) {
-            for (int z = Math.floorDiv(pos.getMinBlockZ() - radius, side);
-                    z <= Math.floorDiv(pos.getMaxBlockZ() + radius, side);
+            for (int z = Math.floorDiv(pos.getMinBlockZ() - reach, side);
+                    z <= Math.floorDiv(pos.getMaxBlockZ() + reach, side);
                     z++) {
-                var region = VeinTerrain.region(level, plan, bounds, x, z);
+                var region = VeinTerrain.region(level, plan, bounds, settings, x, z);
                 for (var center : region.centers()) {
                     var body = region.body(level, generator, center);
-                    if (body != null && touches(body, pos)) placed |= placeBody(level, chunk, body);
+                    if (body != null && touches(body, pos)) placed |= placeBody(level, chunk, body, indicators);
                 }
             }
         }
@@ -92,57 +108,122 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
 
     private static boolean touches(OreVeinLayout.Body body, ChunkPos chunk) {
         var center = body.center();
-        int radius = body.radius();
-        return center.x() + radius >= chunk.getMinBlockX()
-                && center.x() - radius <= chunk.getMaxBlockX()
-                && center.z() + radius >= chunk.getMinBlockZ()
-                && center.z() - radius <= chunk.getMaxBlockZ();
+        int reach = body.reach();
+        return center.x() + reach >= chunk.getMinBlockX()
+                && center.x() - reach <= chunk.getMaxBlockX()
+                && center.z() + reach >= chunk.getMinBlockZ()
+                && center.z() - reach <= chunk.getMaxBlockZ();
     }
 
-    private static boolean placeBody(WorldGenLevel level, ChunkAccess chunk, OreVeinLayout.Body body) {
+    private static boolean placeBody(
+            WorldGenLevel level, ChunkAccess chunk, OreVeinLayout.Body body, SurfaceIndicatorSettings indicators) {
         var center = body.center();
         ChunkPos pos = chunk.getPos();
-        int r = body.radius();
-        int minX = Math.max(pos.getMinBlockX(), center.x() - r);
-        int minZ = Math.max(pos.getMinBlockZ(), center.z() - r);
-        int maxX = Math.min(pos.getMaxBlockX(), center.x() + r);
-        int maxZ = Math.min(pos.getMaxBlockZ(), center.z() + r);
+        IntrusionStone intrusion =
+                body.isIntrusive() ? GTOreBlockResolver.resolveIntrusionStone(body.intrusionHost()) : null;
+        int reach = intrusion != null ? body.reach() : body.radius();
+        int minX = Math.max(pos.getMinBlockX(), center.x() - reach);
+        int minZ = Math.max(pos.getMinBlockZ(), center.z() - reach);
+        int maxX = Math.min(pos.getMaxBlockX(), center.x() + reach);
+        int maxZ = Math.min(pos.getMaxBlockZ(), center.z() + reach);
+        int haloMinY = Math.max(level.getMinBuildHeight(), body.haloMinY());
+        int haloMaxY = Math.min(level.getMaxBuildHeight() - 1, body.haloMaxY());
         var cursor = new BlockPos.MutableBlockPos();
-        boolean centerChunk = center.guaranteed() && pos.x == (center.x() >> 4) && pos.z == (center.z() >> 4);
-        var indicated = new HashSet<GTMaterial>();
-        boolean placed = false;
+        var above = new BlockPos.MutableBlockPos();
+        boolean placedOre = false;
+        boolean placedAny = false;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 var column = body.column(x, z);
-                if (column == null) continue;
-                boolean mayMark = centerChunk
-                        || center.guaranteed() && indicated.isEmpty()
-                        || WorldgenHash.roll(WorldgenHash.at(center.seed() ^ 0xC13FA9A902A6328FL, x, z), 128) == 0;
-                for (int y = body.minY(); y <= body.maxY(); y++) {
-                    var sample = column.sample(y);
-                    if (sample == null) continue;
-                    GTMaterial material = sample.role().material(center.vein()).resolve();
-                    cursor.set(x, y, z);
-                    if (!placeOre(level, chunk, cursor, chunk.getBlockState(cursor), material, sample.small()))
-                        continue;
-                    placed = true;
-                    if (mayMark && (!centerChunk || !sample.small()) && !indicated.contains(material)) {
-                        mayMark = false;
-                        if (GTRockPlacement.placeVeinMarker(level, chunk, x, z, material)) indicated.add(material);
+                if (intrusion == null) {
+                    if (column == null) continue;
+                    for (int y = body.minY(); y <= body.maxY(); y++) {
+                        var sample = column.sample(y);
+                        if (sample == null) continue;
+                        GTMaterial material =
+                                sample.role().material(center.vein()).resolve();
+                        cursor.set(x, y, z);
+                        if (placeOre(
+                                level, chunk, cursor, chunk.getBlockState(cursor), material, sample.small(), null)) {
+                            placedOre = true;
+                            placedAny = true;
+                        }
+                    }
+                } else {
+                    for (int y = haloMinY; y <= haloMaxY; y++) {
+                        cursor.set(x, y, z);
+                        BlockState host = chunk.getBlockState(cursor);
+                        var sample = column != null ? column.sample(y) : null;
+                        if (sample != null) {
+                            GTMaterial material =
+                                    sample.role().material(center.vein()).resolve();
+                            if (placeOre(level, chunk, cursor, host, material, sample.small(), intrusion)) {
+                                placedOre = true;
+                                placedAny = true;
+                                continue;
+                            }
+                        }
+                        if (body.containsIntrusion(x, y, z) && GTOreBlockResolver.isNaturalIntrusionTarget(host)) {
+                            if (!host.is(intrusion.state().getBlock())
+                                    && GTOreBlockResolver.setInChunk(level, chunk, cursor, intrusion.state())) {
+                                placedAny = true;
+                                syncOverlyingPebble(level, chunk, above.set(x, y + 1, z), body.intrusionHost());
+                            }
+                        }
                     }
                 }
             }
         }
-        return placed;
+        if (placedOre) {
+            placedAny |= new VeinIndicatorPlanner(body, indicators)
+                            .placeInChunk(
+                                    pos.x,
+                                    pos.z,
+                                    marker -> GTRockPlacement.placeVeinMarker(
+                                            level,
+                                            chunk,
+                                            marker.x(),
+                                            marker.z(),
+                                            marker.role().material(center.vein()),
+                                            body.minY(),
+                                            body.maxY(),
+                                            indicators))
+                    > 0;
+        }
+        return placedAny;
+    }
+
+    /** If shallow intrusion replaces a surface stone directly beneath a plain rock pebble, keep the pebble in sync. */
+    private static void syncOverlyingPebble(
+            WorldGenLevel level, ChunkAccess chunk, BlockPos abovePos, String intrusionHost) {
+        if (level.isOutsideBuildHeight(abovePos.getY())) return;
+        BlockState aboveState = chunk.getBlockState(abovePos);
+        if (!(aboveState.getBlock() instanceof RockBlock)
+                || aboveState.getValue(RockBlock.APPEARANCE) != RockBlock.Appearance.MATERIAL) {
+            return;
+        }
+        if (level.getBlockEntity(abovePos) instanceof RockBlockEntity rock
+                && !rock.hasRawOre()
+                && rock.itemId().isEmpty()) {
+            rock.setMaterial(intrusionHost);
+        }
     }
 
     private static boolean placeOre(
-            WorldGenLevel level, ChunkAccess chunk, BlockPos pos, BlockState host, GTMaterial material, boolean small) {
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            BlockPos pos,
+            BlockState host,
+            GTMaterial material,
+            boolean small,
+            @Nullable IntrusionStone intrusion) {
         GTOreBlockResolver.OrePlacement placement;
         if (host.getBlock() instanceof OreBlock ore) {
             if (ore.material().resolve() != material || OreBlock.isBedrockOre(host)) return false;
             if (small || !ore.isSmall()) return true;
             placement = GTOreBlockResolver.resolve(OreBlock.stoneOf(host), material, false);
+        } else if (intrusion != null && GTOreBlockResolver.isNaturalIntrusionTarget(host)) {
+            placement = GTOreBlockResolver.resolve(intrusion.host(), material, small);
         } else {
             placement = GTOreBlockResolver.resolve(host, material, small);
         }

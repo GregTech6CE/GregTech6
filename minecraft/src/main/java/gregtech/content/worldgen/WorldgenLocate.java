@@ -28,6 +28,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -249,12 +250,12 @@ final class WorldgenLocate {
             if (chunk == null) continue;
             checked.add(chunk.getPos().toLong());
             int minX = cx << 4, minZ = cz << 4;
-            int nearX = Math.max(minX, Math.min(minX + 15, origin.getX()));
-            int nearZ = Math.max(minZ, Math.min(minZ + 15, origin.getZ()));
+            int nearX = Mth.clamp(origin.getX(), minX, minX + 15);
+            int nearZ = Mth.clamp(origin.getZ(), minZ, minZ + 15);
             var sections = chunk.getSections();
             for (int i = 0; i < sections.length; i++) {
                 int baseY = level.getSectionYFromSectionIndex(i) << 4;
-                int nearY = Math.max(baseY, Math.min(baseY + 15, origin.getY()));
+                int nearY = Mth.clamp(origin.getY(), baseY, baseY + 15);
                 if (origin.distToLowCornerSqr(nearX, nearY, nearZ) >= distance) continue;
                 var section = sections[i];
                 if (section.hasOnlyAir() || !section.maybeHas(target)) continue;

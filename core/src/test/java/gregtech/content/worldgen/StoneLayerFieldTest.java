@@ -18,4 +18,20 @@ class StoneLayerFieldTest {
         // Top-most section clamps at maxBuildHeight - 1.
         assertEquals(319, StoneLayerField.maxScanY(-64, 320, 23));
     }
+
+    @Test
+    void columnFillMatchesPointwiseLayerAndProvinceSampling() {
+        var field = new StoneLayerField(2026L);
+        var column = field.column(123, -456);
+        int firstY = -64;
+        int length = 160;
+        int[] layers = new int[length];
+        var provinces = new StoneLayerField.Province[length];
+        column.fill(firstY, layers, provinces, length);
+        for (int i = 0; i < length; i++) {
+            int y = firstY + i;
+            assertEquals(column.layerIndex(y), layers[i], () -> "layer mismatch at y=" + y);
+            assertEquals(column.provinceAt(y), provinces[i], () -> "province mismatch at y=" + y);
+        }
+    }
 }
