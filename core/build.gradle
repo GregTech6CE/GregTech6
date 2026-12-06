@@ -2,6 +2,8 @@ plugins {
     id 'java-library'
 }
 
+import org.gradle.process.CommandLineArgumentProvider
+
 repositories {
     mavenCentral()
 }
@@ -12,10 +14,28 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.14.2'
 }
 
 tasks.named('test').configure {
     useJUnitPlatform()
+    jvmArgs '-Xshare:off'
+    def byteBuddyAgent = configurations.testRuntimeClasspath.elements.map { locations ->
+        locations.collect { it.asFile }.find {
+            it.name.startsWith('byte-buddy-agent-') && it.name.endsWith('.jar')
+        }
+    }
+    jvmArgumentProviders.add(new CommandLineArgumentProvider() {
+        @org.gradle.api.tasks.Internal
+        final org.gradle.api.provider.Provider<File> agentJar = byteBuddyAgent
+
+        @Override
+        Iterable<String> asArguments() {
+            def agent = agentJar.orNull
+            return agent != null ? ["-javaagent:${agent.absolutePath}".toString()] : []
+        }
+    })
     systemProperty 'gt6ce.recipeRoot',
             layout.projectDirectory.dir('src/main/resources/data/gt6ce/recipes').asFile.absolutePath
     // Asset roots for the material icon and machine model integrity checks.

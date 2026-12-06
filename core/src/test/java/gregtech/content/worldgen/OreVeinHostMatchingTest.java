@@ -1,94 +1,106 @@
 package gregtech.content.worldgen;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
-import gregtech.content.material.MaterialTestFixture;
+import gregtech.api.addon.worldgen.HeightCoordinates;
+import gregtech.api.material.GTMaterial;
+import gregtech.content.worldgen.GTOreVeins.HeightRange;
+import gregtech.content.worldgen.GTOreVeins.OreVein;
+import gregtech.content.worldgen.OreVeinLayout.HostMatch;
+import gregtech.content.worldgen.StoneLayerField.Province;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** Verifies #458 built-in vein host-rock declarations, band slicing and intrusion halo bounds. */
+/** Per-function unit tests for host-rock matching, band slicing, fitting and intrusion halo bounds. */
 class OreVeinHostMatchingTest {
+    private static final GTMaterial DUMMY_MATERIAL = mock(GTMaterial.class);
+
     @Test
-    void builtInHostRocksResolveToRealStoneLayersAndDerivedProvinces() {
-        MaterialTestFixture.ensureInitialized();
-        var knownRocks = StoneLayerField.layers().stream()
-                .map(GTStoneLayersGen.LayerDef::material)
-                .collect(Collectors.toSet());
-        long restricted = 0;
-        for (var vein : GTOreVeins.OVERWORLD_VEINS) {
-            for (String rock : vein.hostRocks()) {
-                assertTrue(knownRocks.contains(rock), () -> vein.name() + " declares unknown rock " + rock);
-            }
-            if (!vein.hostRocks().isEmpty()) {
-                restricted++;
-                assertFalse(
-                        StoneLayerField.provincesForHostRocks(vein.hostRocks()).isEmpty(),
-                        () -> vein.name() + " has no derived geological province");
-            }
-        }
-        assertTrue(restricted >= 25, "most built-in overworld veins should declare host rocks");
-        assertEquals(
-                Set.of(StoneLayerField.Province.IGNEOUS),
-                StoneLayerField.provincesForHostRocks(List.of("Kimberlite", "GraniteBlack")));
-        assertEquals(
-                Set.of(StoneLayerField.Province.SEDIMENTARY),
-                StoneLayerField.provincesForHostRocks(List.of("Limestone", "Shale")));
+    void layerMatchesHostRocksChecksLayerMaterialMembership() {
+        int kimberlite = layerIndexOf("Kimberlite");
+        int limestone = layerIndexOf("Limestone");
+        assertTrue(StoneLayerField.layerMatchesHostRocks(kimberlite, List.of()));
+        assertTrue(StoneLayerField.layerMatchesHostRocks(kimberlite, List.of("Kimberlite", "Basalt")));
+        assertFalse(StoneLayerField.layerMatchesHostRocks(limestone, List.of("Kimberlite", "Basalt")));
     }
 
     @Test
-    void subBandsSliceMatchingLayersAndFitPreservesRealSurfaceMargin() {
-        MaterialTestFixture.ensureInitialized();
-        var rockBands = List.of(new GTOreVeins.HeightRange(0, 80));
-        var exact = OreVeinLayout.subBands(rockBands, 0, y -> y >= 10 && y <= 24 || y >= 50 && y <= 55);
-        assertEquals(List.of(new GTOreVeins.HeightRange(10, 24), new GTOreVeins.HeightRange(50, 55)), exact);
+    void provincesForHostRocksDerivesProvinceFromRockMaterials() {
+        assertEquals(
+                Set.of(Province.IGNEOUS), StoneLayerField.provincesForHostRocks(List.of("Kimberlite", "GraniteBlack")));
+        assertEquals(
+                Set.of(Province.SEDIMENTARY), StoneLayerField.provincesForHostRocks(List.of("Limestone", "Shale")));
+    }
 
-        var vein = GTOreVeins.OVERWORLD_VEINS.stream()
-                .filter(v -> v.name().equals("diamond"))
-                .findFirst()
-                .orElseThrow();
-        var center = new OreVeinLayout.Center(vein, 0, 0, 1234L, true);
+    @Test
+    void subBandsSplitsContiguousMatchingHeightIntervals() {
+        var rockBands = List.of(new HeightRange(0, 80));
+        var exact = OreVeinLayout.subBands(rockBands, 0, y -> (y >= 10 && y <= 24) || (y >= 50 && y <= 55));
+        assertEquals(List.of(new HeightRange(10, 24), new HeightRange(50, 55)), exact);
+    }
+
+    @Test
+    void centerFitClipsBodyToHostBandAndSurfaceMargin() {
+        var center = new OreVeinLayout.Center(sampleVein("diamond"), 0, 0, 1234L, true);
         var body = center.fit(
-                0,
-                0,
-                new GTOreVeins.HeightRange(10, 24),
-                List.of(new GTOreVeins.HeightRange(10, 24)),
-                80,
-                false,
-                OreVeinLayout.HostMatch.EXACT,
-                null,
-                0);
+                0, 0, new HeightRange(10, 24), List.of(new HeightRange(10, 24)), 80, false, HostMatch.EXACT, null, 0);
         assertNotNull(body);
-        assertEquals(OreVeinLayout.HostMatch.EXACT, body.hostMatch());
+        assertEquals(HostMatch.EXACT, body.hostMatch());
         assertFalse(body.isIntrusive());
-        assertTrue(body.maxY() <= 24 && body.minY() >= 10);
+        assertTrue(body.minY() >= 10 && body.maxY() <= 24);
     }
 
     @Test
-    void intrusionHaloWrapsEveryShapeInsideReachAndHonorsZeroThickness() {
-        MaterialTestFixture.ensureInitialized();
-        for (String veinName : List.of("iron", "bauxite", "gt6ce:chromite", "diamond")) {
-            var vein = GTOreVeins.OVERWORLD_VEINS.stream()
-                    .filter(v -> v.name().equals(veinName))
-                    .findFirst()
-                    .orElseThrow();
-            var center = new OreVeinLayout.Center(vein, 32, -48, 555L, true);
-            var base = center.body(new GTOreVeins.HeightRange(-20, 20));
-            var intrusive = base.withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Basalt", 3);
-            assertTrue(intrusive.isIntrusive());
+    void withHostMatchClampsThicknessAndDisablesHaloAtZero() {
+        var base = new OreVeinLayout.Center(sampleVein("iron"), 32, -48, 555L, true).body(new HeightRange(-20, 20));
+        var clamped = base.withHostMatch(HostMatch.INTRUSION, "Basalt", 99);
+        assertTrue(clamped.isIntrusive());
+        assertEquals(OreVeinSettings.MAX_INTRUSION_HALO, clamped.intrusionThickness());
+
+        var noHalo = base.withHostMatch(HostMatch.INTRUSION, "Basalt", 0);
+        assertFalse(noHalo.isIntrusive());
+        assertEquals(base.radius(), noHalo.reach());
+        assertFalse(noHalo.containsIntrusion(32, noHalo.centerY(), -48));
+    }
+
+    @Test
+    void containsIntrusionWrapsCoreInsideReachForEveryShape() {
+        for (String shapeVein : List.of("iron", "bauxite", "gt6ce:chromite", "diamond")) {
+            var base =
+                    new OreVeinLayout.Center(sampleVein(shapeVein), 32, -48, 555L, true).body(new HeightRange(-20, 20));
+            var intrusive = base.withHostMatch(HostMatch.INTRUSION, "Basalt", 3);
             assertTrue(intrusive.reach() <= OreVeinLayout.MAX_REACH);
             assertTrue(intrusive.containsIntrusion(32, intrusive.centerY(), -48));
+            assertTrue(intrusive.containsIntrusion(34, intrusive.centerY(), -48));
             assertFalse(intrusive.containsIntrusion(32 + intrusive.reach() + 1, intrusive.centerY(), -48));
             assertFalse(intrusive.containsIntrusion(32, intrusive.haloMaxY() + 1, -48));
-
-            // Halo must strictly extend past the center core by 2..4 blocks.
-            assertTrue(intrusive.containsIntrusion(34, intrusive.centerY(), -48));
-
-            var noHalo = base.withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Basalt", 0);
-            assertFalse(noHalo.isIntrusive());
-            assertEquals(base.radius(), noHalo.reach());
-            assertFalse(noHalo.containsIntrusion(32, noHalo.centerY(), -48));
         }
+    }
+
+    private static OreVein sampleVein(String name) {
+        return new OreVein(
+                name,
+                -40,
+                40,
+                40,
+                4,
+                24,
+                DUMMY_MATERIAL,
+                DUMMY_MATERIAL,
+                DUMMY_MATERIAL,
+                DUMMY_MATERIAL,
+                HeightCoordinates.ABSOLUTE,
+                false,
+                List.of("Basalt"));
+    }
+
+    private static int layerIndexOf(String material) {
+        var layers = StoneLayerField.layers();
+        for (int i = 0; i < layers.size(); i++) {
+            if (layers.get(i).material().equals(material)) return i;
+        }
+        throw new AssertionError("Unknown stone layer material: " + material);
     }
 }

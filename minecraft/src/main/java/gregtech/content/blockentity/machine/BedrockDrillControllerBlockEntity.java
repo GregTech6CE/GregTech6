@@ -173,9 +173,13 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
 
     /** Host rock attached to the ore block produced by one drilling cycle. */
     static OreHostStone hostStoneFor(boolean nether, int stoneType) {
+        return hostStoneFor(nether, stoneType, StoneType.values().length, i -> OreHostStone.of(StoneType.values()[i]));
+    }
+
+    static OreHostStone hostStoneFor(
+            boolean nether, int stoneType, int gtStoneCount, java.util.function.IntFunction<OreHostStone> gtStoneHost) {
         if (nether) return OreHostStone.NETHERRACK;
-        StoneType[] types = StoneType.values();
-        if (stoneType >= 0 && stoneType < types.length) return OreHostStone.of(types[stoneType]);
+        if (stoneType >= 0 && stoneType < gtStoneCount) return gtStoneHost.apply(stoneType);
         return stoneType % 2 == 0 ? OreHostStone.DEEPSLATE : OreHostStone.STONE;
     }
 

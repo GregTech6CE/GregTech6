@@ -9,6 +9,8 @@ import gregtech.platform.Mc;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -77,6 +79,20 @@ public final class VanillaCompositionLoader {
     }
 
     static List<String> validateRow(String itemPath, JsonObject row) {
+        return validateRow(
+                itemPath,
+                row,
+                name -> GTMaterialRegistry.get(name).isValid(),
+                PrefixRegistry::byName,
+                VanillaCompositionLoader::inheritedVanillaEntry);
+    }
+
+    static List<String> validateRow(
+            String itemPath,
+            JsonObject row,
+            Predicate<String> materialExists,
+            Function<String, MaterialPrefix> prefixLookup,
+            Function<String, Optional<VanillaUnificationDefinitions.Entry>> inheritedEntry) {
         var errors = new ArrayList<String>();
         if (!row.has("components") || !row.get("components").isJsonObject()) {
             errors.add(itemPath + ": missing components object");
@@ -85,26 +101,40 @@ public final class VanillaCompositionLoader {
         var components = row.getAsJsonObject("components");
         if (components.size() == 0) errors.add(itemPath + ": components must not be empty");
         for (var part : components.entrySet()) {
-            if (!GTMaterialRegistry.get(part.getKey()).isValid())
-                errors.add(itemPath + ": unknown material " + part.getKey());
+            if (!materialExists.test(part.getKey())) errors.add(itemPath + ": unknown material " + part.getKey());
             try {
                 if (part.getValue().getAsLong() <= 0) errors.add(itemPath + ": component amount must be positive");
             } catch (RuntimeException failure) {
                 errors.add(itemPath + ": component amount is not an integer");
             }
         }
-        prefix(itemPath, row, errors);
+        prefix(itemPath, row, errors, prefixLookup, inheritedEntry);
         return errors;
     }
 
     private static MaterialPrefix prefix(String itemPath, JsonObject row, List<String> errors) {
+        return prefix(itemPath, row, errors, PrefixRegistry::byName, VanillaCompositionLoader::inheritedVanillaEntry);
+    }
+
+    private static Optional<VanillaUnificationDefinitions.Entry> inheritedVanillaEntry(String itemPath) {
+        return VanillaUnificationDefinitions.entries().stream()
+                .filter(candidate -> candidate.itemPath().equals(itemPath))
+                .findFirst();
+    }
+
+    private static MaterialPrefix prefix(
+            String itemPath,
+            JsonObject row,
+            List<String> errors,
+            Function<String, MaterialPrefix> prefixLookup,
+            Function<String, Optional<VanillaUnificationDefinitions.Entry>> inheritedEntry) {
         if (row.has("prefix") && row.has("inherit")) {
             errors.add(itemPath + ": prefix and inherit are mutually exclusive");
             return null;
         }
         if (row.has("prefix")) {
             String name = row.get("prefix").getAsString();
-            MaterialPrefix prefix = PrefixRegistry.byName(name);
+            MaterialPrefix prefix = prefixLookup.apply(name);
             if (prefix == null) errors.add(itemPath + ": unknown prefix " + name);
             return prefix;
         }
@@ -114,14 +144,12 @@ public final class VanillaCompositionLoader {
                     + row.get("inherit").getAsString());
             return null;
         }
-        var inherited = VanillaUnificationDefinitions.entries().stream()
-                .filter(candidate -> candidate.itemPath().equals(itemPath))
-                .findFirst();
+        var inherited = inheritedEntry.apply(itemPath);
         if (inherited.isEmpty()) {
             errors.add(itemPath + ": no vanilla-unification declaration to inherit");
             return null;
         }
-        return inherited.map(VanillaUnificationDefinitions.Entry::prefix).orElse(null);
+        return inherited.get().prefix();
     }
 
     private static JsonObject loadTable() {

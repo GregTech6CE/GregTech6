@@ -17,8 +17,8 @@ public record SurfaceIndicatorSettings(
     public SurfaceIndicatorSettings {
         stratumChanceDivisor = Math.max(0, stratumChanceDivisor);
         stratumMaxOreTraceDepth = Math.max(0, stratumMaxOreTraceDepth);
-        veinMinMarkers = Math.max(0, veinMinMarkers);
-        veinMaxMarkers = Math.max(veinMinMarkers, veinMaxMarkers);
+        veinMaxMarkers = Math.max(0, veinMaxMarkers);
+        veinMinMarkers = Math.min(Math.max(0, veinMinMarkers), veinMaxMarkers);
         veinMaxHeightAbove = Math.max(0, veinMaxHeightAbove);
         veinMaxDepthBelow = Math.max(0, veinMaxDepthBelow);
         bedrockAttemptsScalePercent = Math.max(0, bedrockAttemptsScalePercent);

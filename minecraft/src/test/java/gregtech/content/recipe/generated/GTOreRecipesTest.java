@@ -92,6 +92,9 @@ class GTOreRecipesTest {
         assertEquals(
                 find(rows, "Sifting", vanilla("soul_sand", 1)).outputs(),
                 find(rows, "Sifting", vanilla("soul_soil", 1)).outputs());
+        assertEquals(
+                find(rows, "Centrifuge", vanilla("soul_sand", 1)).outputs(),
+                find(rows, "Centrifuge", vanilla("soul_soil", 1)).outputs());
     }
 
     @Test

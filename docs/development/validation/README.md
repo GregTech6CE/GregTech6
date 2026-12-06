@@ -32,4 +32,4 @@
 
 ## CI
 
-`verify` 运行 `:api:check :core:check :buildtools:check :minecraft:spotlessCheck`；`build` 对两个节点运行 `assemble`、`compileTestJava` 与 `spotlessCheck`。GameTest 不在 CI 或 `check` 内，需要本地用两个节点的 `runGameTestServer` 单独运行。
+`verify` 运行 `:api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck`；`build` 运行 `:api:jar`，并对 1.20.1 Forge 与 1.21.1 NeoForge 两个节点分别运行 `:api-platform:<node>:test`、`:minecraft:<node>:test`、`assemble`、`compileTestJava` 与 `spotlessCheck`。GameTest 不在 CI 或 `check` 内，需要本地用两个节点的 `runGameTestServer` 单独运行。

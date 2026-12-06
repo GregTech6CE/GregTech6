@@ -11,6 +11,7 @@ JUnit 5 测试覆盖不依赖 Minecraft 运行时的规则与静态数据：公�
 | `:core` | `core/src/test` | 配方表、材料事实、流体与配方引擎等平台无关逻辑 |
 | `:minecraft` | `minecraft/src/test`（`*Test.java`） | 含 MC / Jade 等平台类型的纯规则与 Mockito 单元测试（双节点 `1.20.1-forge` / `1.21.1-neoforge`） |
 | `:buildtools` | `tools/buildtools/src/test` | 1.21.1 配方与标签转换（构建输入，不随模组发布） |
+| `:worldgen-tools` | `tools/worldgen/src/test` | 世界生成离线采样、存档扫描与对比工具（不随模组发布） |
 
 core 测试不得引入 Minecraft、Forge、NeoForge 类型。API 测试优先使用打包后的 API JAR，不借用 main 或 core 输出。
 

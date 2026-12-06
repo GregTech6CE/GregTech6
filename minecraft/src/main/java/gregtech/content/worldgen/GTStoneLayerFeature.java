@@ -121,7 +121,7 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
                 int z = minZ + dz;
                 int topY = Math.min(maxY, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, dx, dz) + 1);
                 if (topY < minY) continue;
-                int surfaceAirY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, dx, dz);
+                int surfaceAirY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, dx, dz) + 1;
                 long columnSeed = WorldgenRandom.at(seed, x, z);
                 surface.gap();
 

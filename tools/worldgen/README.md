@@ -34,7 +34,7 @@
 | `heights.csv`、`skipped.csv` | 区块最高非空区段，以及未保存、不完整或不可读的区块与区段。 |
 | `sample.properties` | 种子、维度、区域和完整标记，数据写完后生成。有缺失的区域可查看热力图，比较工具只接受完整样本。 |
 
-对两个版本生成的存档分别运行 `scanSave`，选择同一种子、维度、起点和边长，把结果目录分别命名为 `reports/old`、`reports/new`。下面排除边缘 2 个区块的统计起点，输出两个版本的矿量、岩石体积和最近矿点距离分位数。
+对两个版本生成的存档分别运行 `scanSave`，选择同一种子、维度、起点和边长，把结果目录分别命名为 `reports/old`、`reports/new`。下面排除边缘 2 个区块的统计起点，输出两个版本的矿量、岩石体积、最近矿点距离分位数，以及（任一样本存在 `surface-markers.csv` 时的）地表指示物对比表 `markers.csv`。
 
 ```powershell
 .\gradlew.bat :worldgen-tools:compareWorldgen '--args=reports/comparison 2 reports/old reports/new --mineral=Chromite'
@@ -51,4 +51,4 @@
 
 `sampleWorldgen` 的参数为种子、输出、中心方块 X/Z、边长和切片 Y，输出水平及两个垂直剖面。旧版对照读取 `9b64bc17d` 的原始岩层顺序和矿物标记，默认假设岩石延续到世界顶。已有覆盖整个切片的存档扫描时可在 `--legacy` 后加 `--heights=reports/chromite/heights.csv`，按实际最高非空区段截断。
 
-`surveyWorldgen` 的参数为 `<种子> <输出目录> <起点区块 X> <起点区块 Z> <边长 1～64> [地表 Y，默认 143，范围 -63～319]`，使用相同的矿源、岩层和选点规则，在指定区块区域和地表高度的连续岩体中计算矿量与距离。洞穴、海洋和玩家改造留给存档扫描统计。`checkWorldgenDistribution` 可接受多个种子或扫描样本，检查普通矿的第 99 百分位距离，阈值单位为方块。
+`surveyWorldgen` 的参数为 `<种子> <输出目录> <起点区块 X> <起点区块 Z> <边长 1～64> [地表 Y，默认 143，范围 -63～319]`，使用相同的矿源、岩层和选点规则，在指定区块区域和地表高度的连续岩体中计算矿量与距离，并额外输出 `surface-markers.csv`（各路地表石子与指示物计数）和 `vein-hosts.csv`（各大矿脉宿主匹配分布与跳过统计）。洞穴、海洋和玩家改造留给存档扫描统计。`checkWorldgenDistribution` 可接受多个种子或扫描样本，检查普通矿的第 99 百分位距离，阈值单位为方块。

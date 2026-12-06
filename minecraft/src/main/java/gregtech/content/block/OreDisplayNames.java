@@ -10,19 +10,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Shared ore display-name resolution for {@link OreBlock}, {@link MaterialBlockItem}, and Jade.
+ * Shared ore display-name resolution for {@link MaterialBlockItem} and Jade.
  *
  * <p>Plain {@link OreHostStone#STONE} shows no host prefix. Non-{@code STONE} normal ores prefer
- * existing {@code oredict.ore<Host><Material>} / {@code OriginalMaterialNameRules} names and fall
- * back to {@code block.gt6ce.ore_hosted}; non-{@code STONE} small ores always compose via
+ * existing {@code oredict.ore<Host><Material>} / {@code OriginalMaterialNameRules} names (keeping
+ * original GT6 English rock-family prefixes such as {@code Granite}/{@code Schist}/{@code Prismarine},
+ * while distinguishing {@code Red Sand} because both sand hosts are visible in the catalog) and fall
+ * back to {@code block.gt6ce.ore_hosted}; non-{@code STONE} small ores compose via
  * {@code block.gt6ce.ore_hosted}.</p>
  */
 public final class OreDisplayNames {
     private OreDisplayNames() {}
-
-    public static MutableComponent blockName(OreBlock ore) {
-        return oreName(ore.material(), ore.isSmall(), OreHostStone.STONE);
-    }
 
     public static MutableComponent blockName(OreBlock ore, @Nullable BlockState state) {
         return oreName(ore.material(), ore.isSmall(), OreBlock.stoneOf(state));

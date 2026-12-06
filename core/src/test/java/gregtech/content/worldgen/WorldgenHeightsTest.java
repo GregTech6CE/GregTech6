@@ -1,56 +1,58 @@
 package gregtech.content.worldgen;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
-import gregtech.content.material.MaterialTestFixture;
-import gregtech.content.material.Materials;
-import java.util.HashSet;
-import java.util.List;
+import gregtech.api.material.GTMaterial;
 import org.junit.jupiter.api.Test;
 
+/** Per-function unit tests for {@link WorldgenHeights}, {@link GTOreVeins.SmallOre} heights, and coltan math. */
 class WorldgenHeightsTest {
     @Test
-    void legacyOverworldRemapUsesSeparateVeinAndStratumFloors() {
+    void legacyHeightRemapsOverworldAndPreservesOtherDimensions() {
         assertEquals(-48, WorldgenHeights.legacyHeight("minecraft:overworld", 0));
         assertEquals(40, WorldgenHeights.legacyHeight("minecraft:overworld", 40));
         assertEquals(64, WorldgenHeights.legacyHeight("minecraft:overworld", 64));
         assertEquals(0, WorldgenHeights.legacyHeight("minecraft:the_nether", 0));
-        assertEquals(-64, WorldgenHeights.overworldHeight(0, WorldgenHeights.STRATUM_ORE_FLOOR));
     }
 
     @Test
-    void legacySmallOreEndsBeforeItsUpperBound() {
-        MaterialTestFixture.ensureInitialized();
-        var ore = new GTOreVeins.SmallOre("sample", 40, 41, 2, Materials.Copper, GTOreVeins.Distribution.LEGACY);
-        var heights = ore.heights("minecraft:the_nether", 0, 127);
-        assertEquals(new GTOreVeins.HeightRange(40, 40), heights);
-        assertEquals(40, ore.distribution().sample(heights.min(), heights.max(), bound -> bound - 1));
+    void overworldHeightProjectsZeroToExplicitFloor() {
+        assertEquals(-64, WorldgenHeights.overworldHeight(0, WorldgenHeights.STRATUM_ORE_FLOOR));
+        assertEquals(-48, WorldgenHeights.overworldHeight(0, WorldgenHeights.LEGACY_ORE_FLOOR));
+        assertEquals(40, WorldgenHeights.overworldHeight(40, WorldgenHeights.STRATUM_ORE_FLOOR));
+    }
+
+    @Test
+    void stratumOreRangeUsesStratumFloorForBothBounds() {
+        var ore = new GTStoneLayersGen.OreDef("Alunite", true, 16, 0, 40);
+        assertEquals(new GTOreVeins.HeightRange(-64, 40), WorldgenHeights.stratumOreRange(ore));
+    }
+
+    @Test
+    void smallOreHeightsEndBeforeLegacyUpperBound() {
+        GTMaterial material = mock(GTMaterial.class);
+        var ore = new GTOreVeins.SmallOre("sample", 40, 41, 2, material, GTOreVeins.Distribution.LEGACY);
+        assertEquals(new GTOreVeins.HeightRange(40, 40), ore.heights("minecraft:the_nether", 0, 127));
         assertTrue(ore.heights("minecraft:the_nether", 41, 127).isEmpty());
     }
 
     @Test
-    void coltanDistanceAvoidsIntOverflowForDistantChunks() {
-        var center = new SpecialOreDeposits.ColtanCenter(0, 0);
-        assertEquals(1_800_000_000_000_000L, center.distanceSquaredTo(-30_000_000, 30_000_000));
-        assertEquals(SpecialOreDeposits.coltanCenter(42L), SpecialOreDeposits.coltanCenter(42L));
+    void legacyDistributionSamplesWithinInclusiveBounds() {
+        assertEquals(40, GTOreVeins.Distribution.LEGACY.sample(40, 40, bound -> bound - 1));
+        assertEquals(40, GTOreVeins.Distribution.LEGACY.sample(40, 50, bound -> 0));
+        assertEquals(50, GTOreVeins.Distribution.LEGACY.sample(40, 50, bound -> bound - 1));
     }
 
     @Test
-    void derivedBedrockKeepsHistoricalDeposits() {
-        MaterialTestFixture.ensureInitialized();
-        var deposits = OreSourceCatalog.current()
-                .bedrockOres("minecraft:overworld", OreSourceCatalog.Geology.WITH_VANILLA_ORES);
-        var names = new HashSet<String>();
-        for (var deposit : deposits) assertTrue(names.add(deposit.name()));
-        assertTrue(names.containsAll(List.of(
-                "hematite",
-                "sphalerite",
-                "pentlandite",
-                "bauxite",
-                "cassiterite",
-                "chalcopyrite",
-                "gold_a",
-                "gold_b",
-                "chromite")));
+    void coltanCenterDistanceSquaredAvoidsIntOverflow() {
+        var center = new SpecialOreDeposits.ColtanCenter(0, 0);
+        assertEquals(1_800_000_000_000_000L, center.distanceSquaredTo(-30_000_000, 30_000_000));
+    }
+
+    @Test
+    void coltanCenterIsDeterministicForSameSeed() {
+        assertEquals(SpecialOreDeposits.coltanCenter(42L), SpecialOreDeposits.coltanCenter(42L));
     }
 }

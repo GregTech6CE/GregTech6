@@ -82,8 +82,8 @@ dependencies {
     }
 }
 
-// Mirror Forge's test compileClasspath so unit tests can reference compileOnly APIs (Jade, EMI, JEI)
-// without pulling optional mods into the production jar or runtime classpath.
+// Mirror Forge's test compileClasspath so unit tests can compile against compileOnly APIs (Jade, JEI, EMI)
+// without pulling optional mods into the production jar; default testRuntimeClasspath includes only runtimeOnly mods.
 configurations.named('testCompileOnly').configure {
     extendsFrom configurations.named('compileOnly').get()
 }

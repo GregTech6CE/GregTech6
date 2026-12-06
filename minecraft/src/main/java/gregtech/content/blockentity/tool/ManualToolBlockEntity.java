@@ -211,6 +211,12 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         return SiftAction.RESUME;
     }
 
+    @Nullable
+    static java.util.UUID nextSiftingPlayerAfterCollect(
+            net.minecraft.core.Direction side, boolean sneaking, boolean hasWork, java.util.UUID playerId) {
+        return side == net.minecraft.core.Direction.UP && !sneaking && hasWork ? playerId : null;
+    }
+
     static SiftStep stepSift(int currentProgress, boolean instabuild, int hasteAmplifier, int fatigueAmplifier) {
         int next = currentProgress + gregtech.engine.tool.ManualWorkRules.siftIncrement(hasteAmplifier);
         int threshold = gregtech.engine.tool.ManualWorkRules.siftThreshold(fatigueAmplifier);
@@ -241,9 +247,8 @@ public class ManualToolBlockEntity extends GTBlockEntity {
             switch (siftAction(occupiedOutputs, player.isShiftKeyDown(), held.isEmpty(), occupiedWork, side, siftable)) {
                 case COLLECT_OUTPUTS -> {
                     collectOutputs(player);
-                    if (side == net.minecraft.core.Direction.UP && !player.isShiftKeyDown() && !work.isEmpty()) {
-                        siftingPlayer = player.getUUID();
-                    }
+                    siftingPlayer = nextSiftingPlayerAfterCollect(
+                            side, player.isShiftKeyDown(), !work.isEmpty(), player.getUUID());
                 }
                 case RETRIEVE_WORK -> give(player, retrieve());
                 case LOAD_AND_START -> {
@@ -358,6 +363,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         Recipe recipe = recipe(input);
         progress = 0;
         if (recipe == null) {
+            if (kind == Kind.SIFTING) siftingPlayer = null;
             markUpdated();
             return;
         }

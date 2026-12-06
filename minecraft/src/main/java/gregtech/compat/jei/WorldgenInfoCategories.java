@@ -39,8 +39,7 @@ public final class WorldgenInfoCategories extends WorldgenInfoData {
         private final IDrawable background, icon, slot;
 
         public VeinCategory(IGuiHelper gui) {
-            // The dungeon mine has up to four rows of slots followed by four lines of text.
-            this.background = gui.createBlankDrawable(176, 4 + 4 * 18 + 4 * 10);
+            this.background = gui.createBlankDrawable(176, maximumVeinHeight());
             this.slot = gui.getSlotDrawable();
             this.icon = gui.createDrawableItemStack(RecipeViewerIcons.item("ore_iridium"));
         }

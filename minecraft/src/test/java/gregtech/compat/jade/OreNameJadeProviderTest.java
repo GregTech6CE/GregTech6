@@ -3,27 +3,25 @@ package gregtech.compat.jade;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreHostStone;
-import gregtech.content.material.MaterialCatalogSupport;
-import gregtech.content.material.Materials;
-import gregtech.content.material.generated.OreMaterials;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
-import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.util.FormattedCharSequence;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -33,13 +31,9 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
+/** Per-function unit tests for {@link OreNameJadeProvider} and {@link PyriteOreJadeProvider}. */
 @ExtendWith(MockitoExtension.class)
 class OreNameJadeProviderTest {
-    @BeforeAll
-    static void initMaterials() {
-        MaterialCatalogSupport.ensureInitialized();
-    }
-
     @Mock
     private ITooltip tooltip;
 
@@ -49,54 +43,46 @@ class OreNameJadeProviderTest {
     @Mock
     private IPluginConfig config;
 
-    private Language originalLanguage;
-
-    @BeforeEach
-    void loadChinese() throws IOException {
-        originalLanguage = Language.getInstance();
-        var entries = new HashMap<String, String>();
-        try (InputStream in = OreNameJadeProviderTest.class.getResourceAsStream("/assets/gt6ce/lang/zh_cn.json")) {
-            assertNotNull(in);
-            Language.loadFromJson(in, entries::put);
-        }
-        entries.put("language.code", "zh_cn");
-        entries.putAll(Map.of("block.minecraft.stone", "石头"));
-        Language.inject(new Language() {
-            @Override
-            public String getOrDefault(String id, String fallback) {
-                return entries.getOrDefault(id, fallback);
-            }
-
-            @Override
-            public boolean has(String id) {
-                return entries.containsKey(id);
-            }
-
-            @Override
-            public boolean isDefaultRightToLeft() {
-                return false;
-            }
-
-            @Override
-            public FormattedCharSequence getVisualOrder(FormattedText text) {
-                return FormattedCharSequence.EMPTY;
-            }
-        });
-    }
-
-    @AfterEach
-    void restoreLanguage() {
-        Language.inject(originalLanguage);
+    @Test
+    void defaultPriorityRunsOreNameBeforePyriteDisguise() {
+        assertTrue(OreNameJadeProvider.INSTANCE.getDefaultPriority()
+                < PyriteOreJadeProvider.INSTANCE.getDefaultPriority());
     }
 
     @Test
-    void oreNameProviderRunsBeforePyriteAndReplacesTitleWithHostPrefix() {
-        assertTrue(OreNameJadeProvider.INSTANCE.getDefaultPriority()
-                < PyriteOreJadeProvider.INSTANCE.getDefaultPriority());
+    void titleForReturnsOreNameWhenPyriteDisguiseDoesNotApply() {
+        @SuppressWarnings("unchecked")
+        Supplier<Component> oreName = mock(Supplier.class);
+        Component expected = Component.literal("玄武岩铬铁矿石");
+        when(oreName.get()).thenReturn(expected);
 
-        Component chromite = OreNameJadeProvider.titleFor(OreMaterials.Chromite, false, OreHostStone.BASALT, true);
-        assertNotNull(chromite);
-        OreNameJadeProvider.appendTitle(tooltip, chromite);
+        assertSame(expected, OreNameJadeProvider.titleFor(false, true, oreName));
+        verify(oreName).get();
+    }
+
+    @Test
+    void titleForYieldsOnPyriteWhenDisguiseEnabled() {
+        @SuppressWarnings("unchecked")
+        Supplier<Component> oreName = mock(Supplier.class);
+
+        assertNull(OreNameJadeProvider.titleFor(true, true, oreName));
+        verifyNoInteractions(oreName);
+    }
+
+    @Test
+    void titleForKeepsOreNameOnPyriteWhenDisguiseDisabled() {
+        @SuppressWarnings("unchecked")
+        Supplier<Component> oreName = mock(Supplier.class);
+        Component expected = Component.literal("玄武岩黄铁矿石");
+        when(oreName.get()).thenReturn(expected);
+
+        assertSame(expected, OreNameJadeProvider.titleFor(true, false, oreName));
+        verify(oreName).get();
+    }
+
+    @Test
+    void oreNameAppendTitleReplacesCoreObjectNameInWhite() {
+        OreNameJadeProvider.appendTitle(tooltip, Component.literal("玄武岩铬铁矿石"));
 
         verify(tooltip).remove(OreNameJadeProvider.TITLE_KEY);
         var captor = ArgumentCaptor.forClass(Component.class);
@@ -105,40 +91,43 @@ class OreNameJadeProviderTest {
         assertEquals(
                 ChatFormatting.WHITE.getColor(),
                 captor.getValue().getStyle().getColor().getValue());
-
-        Component smallRedstone = OreNameJadeProvider.titleFor(Materials.Redstone, true, OreHostStone.BASALT, true);
-        assertNotNull(smallRedstone);
-        assertEquals("玄武岩贫瘠红石矿石", smallRedstone.getString());
     }
 
     @Test
-    void pyriteYieldsToDisguiseProviderAndKeepsHostPrefixOnNonStoneHosts() {
-        Component oreProviderResult =
-                OreNameJadeProvider.titleFor(OreMaterials.Pyrite, false, OreHostStone.BASALT, true);
-        assertNull(oreProviderResult);
-        OreNameJadeProvider.appendTitle(tooltip, oreProviderResult);
-        verifyNoInteractions(tooltip);
+    void pyriteDisguiseNameDelegatesToGoldOreNameWithHostAndSize() {
+        GTMaterial pyrite = mock(GTMaterial.class);
+        @SuppressWarnings("unchecked")
+        BiFunction<Boolean, OreHostStone, Component> goldName = mock(BiFunction.class);
+        Component expected = Component.literal("玄武岩原生金矿石");
+        when(goldName.apply(false, OreHostStone.BASALT)).thenReturn(expected);
 
-        Component stoneDisguise =
-                PyriteOreJadeProvider.disguiseName(OreMaterials.Pyrite, false, OreHostStone.STONE, true);
-        assertNotNull(stoneDisguise);
-        assertEquals("金矿石", stoneDisguise.getString());
+        assertSame(
+                expected,
+                PyriteOreJadeProvider.disguiseName(pyrite, pyrite, false, OreHostStone.BASALT, true, goldName));
+        verify(goldName).apply(false, OreHostStone.BASALT);
+    }
 
-        Component basaltDisguise =
-                PyriteOreJadeProvider.disguiseName(OreMaterials.Pyrite, false, OreHostStone.BASALT, true);
-        assertNotNull(basaltDisguise);
-        assertEquals("玄武岩金矿石", basaltDisguise.getString());
-        PyriteOreJadeProvider.appendTitle(tooltip, basaltDisguise);
+    @Test
+    void pyriteDisguiseNameIgnoresNonPyriteAndExternalOwners() {
+        GTMaterial pyrite = mock(GTMaterial.class);
+        GTMaterial iron = mock(GTMaterial.class);
+        @SuppressWarnings("unchecked")
+        BiFunction<Boolean, OreHostStone, Component> goldName = mock(BiFunction.class);
+
+        assertNull(PyriteOreJadeProvider.disguiseName(iron, pyrite, false, OreHostStone.BASALT, true, goldName));
+        assertNull(PyriteOreJadeProvider.disguiseName(pyrite, pyrite, true, OreHostStone.SAND, false, goldName));
+        verifyNoInteractions(goldName);
+    }
+
+    @Test
+    void pyriteAppendTitleReplacesCoreObjectName() {
+        PyriteOreJadeProvider.appendTitle(tooltip, Component.literal("玄武岩原生金矿石"));
         verify(tooltip).remove(OreNameJadeProvider.TITLE_KEY);
-
-        Component basaltSmallDisguise =
-                PyriteOreJadeProvider.disguiseName(OreMaterials.Pyrite, true, OreHostStone.BASALT, true);
-        assertNotNull(basaltSmallDisguise);
-        assertEquals("玄武岩贫瘠金矿石", basaltSmallDisguise.getString());
+        verify(tooltip).add(eq(0), any(), eq(OreNameJadeProvider.TITLE_KEY));
     }
 
     @Test
-    void nullBlockStateLeavesTooltipUntouched() {
+    void appendTooltipLeavesTooltipUntouchedForNullBlockState() {
         OreNameJadeProvider.INSTANCE.appendTooltip(tooltip, accessor, config);
         PyriteOreJadeProvider.INSTANCE.appendTooltip(tooltip, accessor, config);
         verifyNoInteractions(tooltip);

@@ -5,6 +5,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.MaterialFactKeys;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
+import java.util.function.Predicate;
 
 /** One ownership decision shared by the audited input producer and the general thermal producer. */
 final class ThermalRecoveryOwnership {
@@ -18,13 +19,24 @@ final class ThermalRecoveryOwnership {
     }
 
     static boolean reviewedSpecialOwner(MaterialPrefix prefix, GTMaterial material) {
+        return reviewedSpecialOwner(
+                prefix,
+                material,
+                GTMaterialRegistry::isCoreMaterial,
+                resolved -> MaterialFactKeys.value(resolved, MaterialFactKeys.SOURCE_GENERATED_FLUID)
+                        .map(rules -> rules.rules().stream().anyMatch(rule -> rule.wholeDustMetal()))
+                        .orElse(false));
+    }
+
+    static boolean reviewedSpecialOwner(
+            MaterialPrefix prefix,
+            GTMaterial material,
+            Predicate<GTMaterial> isCoreMaterial,
+            Predicate<GTMaterial> wholeDustMetal) {
         if (material == null || !material.isValid()) return false;
         material = material.resolve();
-        if (!GTMaterialRegistry.isCoreMaterial(material)) return false;
-        boolean metal = MaterialFactKeys.value(material, MaterialFactKeys.SOURCE_GENERATED_FLUID)
-                .map(rules -> rules.rules().stream().anyMatch(rule -> rule.wholeDustMetal()))
-                .orElse(false);
-        return metal
+        if (!isCoreMaterial.test(material)) return false;
+        return wholeDustMetal.test(material)
                 && (prefix == MaterialPrefix.dustSmall
                         || prefix == MaterialPrefix.dustTiny
                         || prefix == MaterialPrefix.dustDiv72);

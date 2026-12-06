@@ -85,15 +85,8 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
         }
         buffer.writeVarInt(packet.summary().specialDeposits().size());
         packet.summary().specialDeposits().forEach((kind, heights) -> {
-            buffer.writeVarInt(switch (kind) {
-                case COLTAN_FIELD -> 7;
-                case COLTAN_BEDROCK -> 8;
-                case DUNGEON_BEDROCK -> 10;
-                case BLACK_SAND -> 11;
-                case NETHER_QUARTZ -> 12;
-                case NETHER_CRYSTALS -> 13;
-                default -> throw new IllegalArgumentException("invalid special ore deposit");
-            });
+            if (!kind.specialDeposit()) throw new IllegalArgumentException("invalid special ore deposit");
+            buffer.writeUtf(kind.name());
             buffer.writeVarInt(heights.min());
             buffer.writeVarInt(heights.max());
         });
@@ -135,19 +128,15 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
         int siteCount = readCount(buffer);
         var special = new EnumMap<Kind, HeightRange>(Kind.class);
         for (int i = 0; i < siteCount; i++) {
-            int id = buffer.readVarInt();
+            String kindName = buffer.readUtf();
             var heights = new HeightRange(buffer.readVarInt(), buffer.readVarInt());
-            if (id == 9) continue; // Older servers sent the retired deep-ocean deposit here.
-            Kind kind = switch (id) {
-                case 7 -> Kind.COLTAN_FIELD;
-                case 8 -> Kind.COLTAN_BEDROCK;
-                case 10 -> Kind.DUNGEON_BEDROCK;
-                case 11 -> Kind.BLACK_SAND;
-                case 12 -> Kind.NETHER_QUARTZ;
-                case 13 -> Kind.NETHER_CRYSTALS;
-                default -> throw new IllegalArgumentException("unknown special ore deposit " + id);
-            };
-            if (heights.isEmpty() || special.putIfAbsent(kind, heights) != null)
+            Kind kind;
+            try {
+                kind = Kind.valueOf(kindName);
+            } catch (IllegalArgumentException unknown) {
+                continue;
+            }
+            if (!kind.specialDeposit() || heights.isEmpty() || special.putIfAbsent(kind, heights) != null)
                 throw new IllegalArgumentException("invalid special ore deposit");
         }
         return new PacketSyncOreGeneration(

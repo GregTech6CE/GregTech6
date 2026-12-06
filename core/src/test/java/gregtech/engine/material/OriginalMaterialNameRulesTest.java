@@ -2,18 +2,35 @@ package gregtech.engine.material;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.material.MaterialTestFixture;
-import gregtech.content.material.Materials;
-import gregtech.content.material.generated.OreMaterials;
-import org.junit.jupiter.api.BeforeAll;
+import gregtech.api.material.MaterialProperty;
 import org.junit.jupiter.api.Test;
 
+/** Per-function unit tests for {@link OriginalMaterialNameRules#name}. */
 class OriginalMaterialNameRulesTest {
-    @BeforeAll
-    static void initMaterials() {
-        MaterialTestFixture.ensureInitialized();
+    private static GTMaterial regularMaterial(String name, String display) {
+        GTMaterial material = mock(GTMaterial.class);
+        when(material.resolve()).thenReturn(material);
+        when(material.getId()).thenReturn(1001);
+        when(material.getName()).thenReturn(name);
+        when(material.getDisplayNameFallback()).thenReturn(display);
+        return material;
+    }
+
+    private static GTMaterial nativeMetal(String name, String display) {
+        GTMaterial material = mock(GTMaterial.class);
+        when(material.resolve()).thenReturn(material);
+        when(material.getId()).thenReturn(790);
+        when(material.getName()).thenReturn(name);
+        when(material.getDisplayNameFallback()).thenReturn(display);
+        when(material.getMeltingPoint()).thenReturn(1337);
+        when(material.getTargetCrushingMaterial()).thenReturn(material);
+        when(material.has(MaterialProperty.SMITHABLE)).thenReturn(true);
+        return material;
     }
 
     private static String english(String prefix, GTMaterial material) {
@@ -21,21 +38,35 @@ class OriginalMaterialNameRulesTest {
     }
 
     @Test
-    void redSandIsDistinctFromSand() {
-        String sand = english("oreSand", Materials.Iron);
-        String redSand = english("oreRedSand", Materials.Iron);
+    void nameDistinguishesRedSandFromSand() {
+        GTMaterial iron = regularMaterial("Iron", "Iron");
+        String sand = english("oreSand", iron);
+        String redSand = english("oreRedSand", iron);
         assertEquals("Sand Iron Ore", sand);
         assertEquals("Red Sand Iron Ore", redSand);
         assertNotEquals(sand, redSand);
-        assertEquals("Red Sand Native Gold Ore", english("oreRedSand", Materials.Gold));
     }
 
     @Test
-    void portNativeHostPrefixesFormatRegularAndNativeMetals() {
-        assertEquals("Deepslate Native Gold Ore", english("oreDeepslate", Materials.Gold));
-        assertEquals("Deepslate Iron Ore", english("oreDeepslate", Materials.Iron));
-        assertEquals("Tuff Alunite Ore", english("oreTuff", OreMaterials.Alunite));
-        assertEquals("Gypsum Native Gold Ore", english("oreGypsum", Materials.Gold));
-        assertEquals("Salt Iron Ore", english("oreSalt", Materials.Iron));
+    void nameInsertsNativeForEligibleSmithableMetals() {
+        GTMaterial gold = nativeMetal("Gold", "Gold");
+        assertEquals("Red Sand Native Gold Ore", english("oreRedSand", gold));
+        assertEquals("Deepslate Native Gold Ore", english("oreDeepslate", gold));
+        assertEquals("Gypsum Native Gold Ore", english("oreGypsum", gold));
+    }
+
+    @Test
+    void nameFormatsPortNativeHostPrefixesForRegularMaterials() {
+        GTMaterial iron = regularMaterial("Iron", "Iron");
+        GTMaterial alunite = regularMaterial("Alunite", "Alunite");
+        assertEquals("Deepslate Iron Ore", english("oreDeepslate", iron));
+        assertEquals("Tuff Alunite Ore", english("oreTuff", alunite));
+        assertEquals("Salt Iron Ore", english("oreSalt", iron));
+    }
+
+    @Test
+    void nameReturnsNullForUnknownPrefix() {
+        GTMaterial iron = mock(GTMaterial.class);
+        assertNull(OriginalMaterialNameRules.name("oreNonexistentHost", iron, m -> "Iron", false));
     }
 }
