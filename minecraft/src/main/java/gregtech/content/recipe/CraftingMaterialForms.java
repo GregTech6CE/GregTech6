@@ -1,19 +1,20 @@
 package gregtech.content.recipe;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialTagAliases;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
@@ -21,6 +22,13 @@ import net.minecraft.world.item.crafting.*;
 /** Adapts shared material-form identities to the original hand conversions. */
 public final class CraftingMaterialForms {
     private CraftingMaterialForms() {}
+
+    private record IngredientPool(
+            long revision,
+            Map<ItemMaterialForm, List<Item>> aliases,
+            Map<ItemMaterialForm, Ingredient> byForm) {}
+
+    private static volatile IngredientPool ingredientPool;
 
     /** Single-input conversions whose output depends on which slot the input occupies. */
     public static boolean positionSensitive(ItemStack stack) {
@@ -39,41 +47,61 @@ public final class CraftingMaterialForms {
     }
 
     static Ingredient ingredient(ItemStack input, Map<ItemMaterialForm, List<Item>> aliases) {
-        var expected = ItemMaterialForms.form(input);
+        var expected = ItemMaterialForms.plainForm(input);
         if (expected == null) return Ingredient.of(input);
-        var choices = new JsonArray();
+        var items = aliases.get(expected);
+        if (items == null) return buildIngredient(expected, List.of(input.getItem()));
+        return poolFor(aliases).computeIfAbsent(expected, form -> buildIngredient(form, items));
+    }
+
+    private static Map<ItemMaterialForm, Ingredient> poolFor(Map<ItemMaterialForm, List<Item>> aliases) {
+        long revision = ItemMaterialRegistry.compositionRevision();
+        var current = ingredientPool;
+        if (current != null && current.revision() == revision && current.aliases() == aliases) {
+            return current.byForm();
+        }
+        synchronized (CraftingMaterialForms.class) {
+            current = ingredientPool;
+            if (current == null || current.revision() != revision || current.aliases() != aliases) {
+                current = new IngredientPool(revision, aliases, new ConcurrentHashMap<>());
+                ingredientPool = current;
+            }
+            return current.byForm();
+        }
+    }
+
+    private static Ingredient buildIngredient(ItemMaterialForm expected, List<Item> aliasItems) {
+        var values = new ArrayList<Ingredient.Value>(aliasItems.size() + 6);
         var seen = new HashSet<ResourceLocation>();
-        for (var item : aliases.getOrDefault(expected, List.of(input.getItem()))) {
+        for (var item : aliasItems) {
             // Runtime rebinding bypasses the JSON recipe rewrite. Do not reintroduce the
             // hidden GT copies through explicit alternatives after tags were unified.
             var canonical = MaterialUnification.canonical(new ItemStack(item));
-            var id = BuiltInRegistries.ITEM.getKey(canonical.getItem());
+            var canonicalItem = canonical.getItem();
+            var id = BuiltInRegistries.ITEM.getKey(canonicalItem);
             if (!seen.add(id)) continue;
-            var value = new JsonObject(); value.addProperty("item", id.toString()); choices.add(value);
+            values.add(new Ingredient.ItemValue(new ItemStack(canonicalItem)));
         }
         String material = MaterialEquivalence.materialName(GTMaterialRegistry.get(expected.material()));
-        addTag(choices, "gt6ce:" + MaterialPrefix.camelToSnake(expected.prefix()) + "/" + material);
+        addTag(values, "gt6ce:" + MaterialPrefix.camelToSnake(expected.prefix()) + "/" + material);
         var nativePrefix = PrefixRegistry.byName(expected.prefix());
         if (nativePrefix != null && !nativePrefix.getName().equals(expected.prefix()))
-            addTag(choices, "gt6ce:" + MaterialPrefix.camelToSnake(nativePrefix.getName()) + "/" + material);
+            addTag(values, "gt6ce:" + MaterialPrefix.camelToSnake(nativePrefix.getName()) + "/" + material);
         String common = MaterialEquivalence.commonGroup(expected.prefix());
         if (common != null) {
-            addTag(choices, "forge:" + common + "/" + material);
-            addTag(choices, "c:" + common + "/" + material);
+            addTag(values, "forge:" + common + "/" + material);
+            addTag(values, "c:" + common + "/" + material);
             String alternate = MaterialTagAliases.alternate(material);
             if (alternate != null) {
-                addTag(choices, "forge:" + common + "/" + alternate);
-                addTag(choices, "c:" + common + "/" + alternate);
+                addTag(values, "forge:" + common + "/" + alternate);
+                addTag(values, "c:" + common + "/" + alternate);
             }
         }
-//? if >=1.21.1 {
-        /*return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, choices).getOrThrow();
-*///?} else {
-        return Ingredient.fromJson(choices);
-//?}
+        return Ingredient.fromValues(values.stream());
     }
-    private static void addTag(JsonArray choices, String tag) {
-        var value = new JsonObject(); value.addProperty("tag", tag); choices.add(value);
+
+    private static void addTag(List<Ingredient.Value> values, String tag) {
+        values.add(new Ingredient.TagValue(ItemTags.create(ResourceLocation.parse(tag))));
     }
     /** Form of the ingredient's first candidate without expanding its tags into item stacks. */
     private static ItemMaterialForm ingredientForm(Ingredient ingredient) {

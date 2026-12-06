@@ -41,12 +41,10 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
         this(base, allowMirror, false);
     }
 
-//? if <1.21.1 {
     /** Wraps a recipe with its own slot list whose GT tool ingredients are already expanded. */
     public static ToolShapedRecipe withExpandedTools(ShapedRecipe base, boolean allowMirror) {
         return new ToolShapedRecipe(base, allowMirror, false, true, "", false);
     }
-//?}
 
 
     public ToolShapedRecipe(ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers) {
@@ -64,7 +62,7 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
     }
 
     /** {@code expandTools} stays off for a base that already carries expanded GT tool ingredients. */
-    private ToolShapedRecipe(ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers, boolean autocraftable,
+    protected ToolShapedRecipe(ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers, boolean autocraftable,
             String constructionColor, boolean expandTools) {
         super(base);
         if (expandTools) getIngredients().replaceAll(CraftingTools::expand);

@@ -20,7 +20,12 @@ public final class PoweredToolAssemblyRecipe extends ToolShapedRecipe {
 
     public PoweredToolAssemblyRecipe(
             ShapedRecipe base, ElectricToolAssembly spec, GTMaterial material, ItemStack battery) {
-        super(base, false);
+        this(base, spec, material, battery, true);
+    }
+
+    public PoweredToolAssemblyRecipe(
+            ShapedRecipe base, ElectricToolAssembly spec, GTMaterial material, ItemStack battery, boolean expandTools) {
+        super(base, false, false, true, "", expandTools);
         this.spec = spec;
         this.material = material;
         this.battery = BuiltInRegistries.ITEM.getKey(battery.getItem());

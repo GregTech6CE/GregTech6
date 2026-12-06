@@ -56,19 +56,47 @@ public final class GeneratedCraftingSink {
             String[] pattern,
             Map<Character, Ingredient> key,
             boolean allowMirror) {
+        shaped(id, group, category, output, pattern, key, allowMirror, false);
+    }
+
+    public void shaped(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key,
+            boolean allowMirror,
+            boolean requireEmptyFluidContainers) {
         if (recipes != null) {
-            var usedKey = new LinkedHashMap<Character, Ingredient>();
-            for (String row : pattern) {
-                for (int i = 0; i < row.length(); i++) {
-                    char symbol = row.charAt(i);
-                    if (symbol != ' ') usedKey.put(symbol, key.get(symbol));
-                }
-            }
-            var base = new ShapedRecipe(group, category, ShapedRecipePattern.of(usedKey, List.of(pattern)), output);
-            recipes.add(new RecipeHolder<>(id, new ToolShapedRecipe(base, allowMirror)));
+            var base = new ShapedRecipe(group, category, shapedPattern(pattern, key), output);
+            recipes.add(new RecipeHolder<>(id, new ToolShapedRecipe(base, allowMirror, requireEmptyFluidContainers)));
             return;
         }
         OriginalCraftingJson.shaped(data, id, group, category, output, pattern, key, allowMirror);
+    }
+
+    public void creosoteAxle(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key) {
+        if (recipes == null) throw new UnsupportedOperationException("Creosote axle requires runtime batch sink");
+        var base = new ShapedRecipe(group, category, shapedPattern(pattern, key), output);
+        recipes.add(new RecipeHolder<>(id, new CreosoteAxleRecipe(base)));
+    }
+
+    private static ShapedRecipePattern shapedPattern(String[] pattern, Map<Character, Ingredient> key) {
+        var usedKey = new LinkedHashMap<Character, Ingredient>();
+        for (String row : pattern) {
+            for (int i = 0; i < row.length(); i++) {
+                char symbol = row.charAt(i);
+                if (symbol != ' ') usedKey.put(symbol, key.get(symbol));
+            }
+        }
+        return ShapedRecipePattern.of(usedKey, List.of(pattern));
     }
 
     public void shapeless(
@@ -96,7 +124,7 @@ public final class GeneratedCraftingSink {
         if (recipes != null) {
             recipes.add(new RecipeHolder<>(
                     id,
-                    new ToolShapelessRecipe(
+                    ToolShapelessRecipe.withExpandedTools(
                             new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
                             autocraftable,
                             selector,
@@ -107,6 +135,26 @@ public final class GeneratedCraftingSink {
             return;
         }
         OriginalCraftingJson.shapeless(data, id, group, category, output, ingredients, autocraftable);
+    }
+
+    public void toolShapelessWithTools(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            List<Ingredient> ingredients,
+            boolean requireEmptyFluidContainers) {
+        if (recipes == null) throw new UnsupportedOperationException("Tool shapeless requires runtime batch sink");
+        recipes.add(new RecipeHolder<>(
+                id,
+                new ToolShapelessRecipe(
+                        new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
+                        true,
+                        FormConversionSelector.NONE,
+                        "",
+                        "",
+                        requireEmptyFluidContainers,
+                        FormConversionPlacement.FIXED)));
     }
 
     public void orderedFormConversion(
@@ -121,7 +169,7 @@ public final class GeneratedCraftingSink {
         if (recipes != null) {
             recipes.add(new RecipeHolder<>(
                     id,
-                    new ToolShapelessRecipe(
+                    ToolShapelessRecipe.withExpandedTools(
                             new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
                             false,
                             selector,
@@ -175,6 +223,39 @@ public final class GeneratedCraftingSink {
             String[] pattern,
             Map<Character, Ingredient> key,
             boolean allowMirror) {
+        shaped(id, group, category, output, pattern, key, allowMirror, false);
+    }
+
+    public void shaped(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key,
+            boolean allowMirror,
+            boolean requireEmptyFluidContainers) {
+        ShapedRecipe base = shapedBase(id, group, category, output, pattern, key);
+        recipes.add(new ToolShapedRecipe(base, allowMirror, requireEmptyFluidContainers));
+    }
+
+    public void creosoteAxle(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key) {
+        recipes.add(new CreosoteAxleRecipe(shapedBase(id, group, category, output, pattern, key)));
+    }
+
+    private static ShapedRecipe shapedBase(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key) {
         int width = pattern[0].length();
         int height = pattern.length;
         NonNullList<Ingredient> grid = NonNullList.withSize(width * height, Ingredient.EMPTY);
@@ -185,8 +266,7 @@ public final class GeneratedCraftingSink {
                 grid.set(x + y * width, key.get(symbol));
             }
         }
-        ShapedRecipe base = new ShapedRecipe(id, group, category, width, height, grid, output);
-        recipes.add(new ToolShapedRecipe(base, allowMirror));
+        return new ShapedRecipe(id, group, category, width, height, grid, output);
     }
 
     public void shapeless(
@@ -206,13 +286,30 @@ public final class GeneratedCraftingSink {
             List<Ingredient> ingredients,
             boolean autocraftable,
             FormConversionSelector selector) {
-        recipes.add(new ToolShapelessRecipe(
+        recipes.add(ToolShapelessRecipe.withExpandedTools(
                 new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)),
                 autocraftable,
                 selector,
                 "",
                 "",
                 false,
+                FormConversionPlacement.FIXED));
+    }
+
+    public void toolShapelessWithTools(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            List<Ingredient> ingredients,
+            boolean requireEmptyFluidContainers) {
+        recipes.add(new ToolShapelessRecipe(
+                new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)),
+                true,
+                FormConversionSelector.NONE,
+                "",
+                "",
+                requireEmptyFluidContainers,
                 FormConversionPlacement.FIXED));
     }
 
@@ -225,7 +322,7 @@ public final class GeneratedCraftingSink {
             FormConversionSelector selector,
             String inputPrefix,
             String materialName) {
-        recipes.add(new ToolShapelessRecipe(
+        recipes.add(ToolShapelessRecipe.withExpandedTools(
                 new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)),
                 false,
                 selector,

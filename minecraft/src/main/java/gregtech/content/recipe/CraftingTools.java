@@ -1,28 +1,62 @@
 package gregtech.content.recipe;
 
-import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.tool.CraftingToolDefinitions;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import java.util.*;
 
 /** GT6 crafting-only identities. World/tool-click dispatch remains with real hand tools. */
 public final class CraftingTools {
+    private static final Map<String, Ingredient> FORGE_TOOL_TAG_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Item, Ingredient> SINGLE_TOOL_ITEM_CACHE = new ConcurrentHashMap<>();
+    private static volatile long cacheRevision = -1;
+
     private CraftingTools() {}
+
+    /** Clears cached expanded tool ingredients before a reload or recipe publication cycle. */
+    public static void clearCache() {
+        FORGE_TOOL_TAG_CACHE.clear();
+        SINGLE_TOOL_ITEM_CACHE.clear();
+        cacheRevision = ItemMaterialRegistry.compositionRevision();
+    }
+
+    private static void syncCacheRevision() {
+        long revision = ItemMaterialRegistry.compositionRevision();
+        if (revision != cacheRevision) {
+            synchronized (CraftingTools.class) {
+                if (revision != cacheRevision) {
+                    FORGE_TOOL_TAG_CACHE.clear();
+                    SINGLE_TOOL_ITEM_CACHE.clear();
+                    cacheRevision = revision;
+                }
+            }
+        }
+    }
+
     private static String id(ItemStack stack) {
         var id = Mc.itemId(stack.getItem());
-        return id != null && id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) ? id.getPath() : "";
+        return id != null && id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE) ? id.getPath() : "";
     }
+
     public static boolean matches(ItemStack stack, gregtech.engine.tool.GTToolType kind) {
-        return CraftingToolDefinitions.matches(id(stack),kind.id())
-            || gregtech.engine.tool.GTToolHelper.matchesTool(stack,kind);
+        return CraftingToolDefinitions.matches(id(stack), kind.id())
+                || gregtech.engine.tool.GTToolHelper.matchesTool(stack, kind);
     }
-    public static boolean infinite(ItemStack stack) { return CraftingToolDefinitions.infinite(id(stack)); }
+
+    public static boolean infinite(ItemStack stack) {
+        return CraftingToolDefinitions.infinite(id(stack));
+    }
+
     private static boolean hasToolItem(com.google.gson.JsonElement json) {
         if (json.isJsonArray()) {
             for (var child : json.getAsJsonArray()) if (hasToolItem(child)) return true;
@@ -32,6 +66,7 @@ public final class CraftingTools {
         }
         return false;
     }
+
     /** The kind of a {@code forge:tools/<kind>} tag ingredient, or null for any other ingredient. */
     private static String forgeToolKind(com.google.gson.JsonElement json) {
         if (!json.isJsonObject()) return null;
@@ -40,40 +75,121 @@ public final class CraftingTools {
         String tag = object.get("tag").getAsString();
         return tag.startsWith("forge:tools/") ? tag.substring("forge:tools/".length()) : null;
     }
-    private static boolean isGtItem(net.minecraft.world.item.Item item) {
-        var key = BuiltInRegistries.ITEM.getKey(item);
-        return key != null && key.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE);
+
+    private static String forgeToolKind(ResourceLocation tagId) {
+        return "forge".equals(tagId.getNamespace()) && tagId.getPath().startsWith("tools/")
+                ? tagId.getPath().substring("tools/".length())
+                : null;
     }
+
+    private static boolean isGtToolItem(Item item) {
+        var key = BuiltInRegistries.ITEM.getKey(item);
+        return key != null
+                && key.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
+                && key.getPath().startsWith("tool_");
+    }
+
+    private static boolean isGtItem(Item item) {
+        var key = BuiltInRegistries.ITEM.getKey(item);
+        return key != null && key.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE);
+    }
+
     public static Ingredient expand(Ingredient ingredient) {
+        if (ingredient == null || ingredient.isEmpty()) return ingredient;
 //? if >=1.21.1 {
         /*if (ingredient.getCustomIngredient() != null) return ingredient;
-        var json = Ingredient.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,ingredient).getOrThrow();
+        var values = ingredient.getValues();
+        if (values.length == 0) return ingredient;
+        if (values.length == 1 && values[0] instanceof Ingredient.TagValue tagValue) {
+            String toolTag = forgeToolKind(tagValue.tag().location());
+            return toolTag != null ? expandForgeToolTag(ingredient, toolTag) : ingredient;
+        }
+        boolean hasToolItem = false;
+        for (var value : values) {
+            if (value instanceof Ingredient.ItemValue itemValue && isGtToolItem(itemValue.item().getItem())) {
+                hasToolItem = true;
+                break;
+            }
+        }
+        if (!hasToolItem) return ingredient;
+        return expandToolItemIngredient(ingredient, values.length == 1);
 *///?} else {
         if (ingredient.getClass() != Ingredient.class) return ingredient;
-        var json = ingredient.toJson();
-//?}
-        // GT6 recipes consume GT tools through their own wear rules. Other mods' tools carrying the
-        // same forge identity would be matched and then consumed by vanilla, so expand tool tags to
-        // GT items only; machine interaction keeps the full forge tag.
-        String toolTag = forgeToolKind(json);
-        if (toolTag != null) {
-            var stacks = new ArrayList<ItemStack>();
-            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(
-                    ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "tools/" + toolTag)))) {
-                var item = holder.value();
-                if (isGtItem(item)) stacks.add(new ItemStack(item));
+        if (ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor) {
+            var values = accessor.gt6ce$values();
+            if (values.length == 0) return ingredient;
+            if (values.length == 1
+                    && values[0] instanceof Ingredient.TagValue tagValue
+                    && tagValue instanceof gregtech.mixin.IngredientTagValueAccessor tagAccessor) {
+                String toolTag = forgeToolKind(tagAccessor.gt6ce$tag().location());
+                return toolTag != null ? expandForgeToolTag(ingredient, toolTag) : ingredient;
             }
-            return stacks.isEmpty() ? ingredient : Ingredient.of(stacks.stream());
+            boolean hasToolItem = false;
+            for (var value : values) {
+                if (value instanceof Ingredient.ItemValue itemValue) {
+                    for (var stack : itemValue.getItems()) {
+                        if (isGtToolItem(stack.getItem())) {
+                            hasToolItem = true;
+                            break;
+                        }
+                    }
+                    if (hasToolItem) break;
+                }
+            }
+            if (!hasToolItem) return ingredient;
+            return expandToolItemIngredient(ingredient, values.length == 1);
         }
-        // Tag ingredients already contain crafting-only tools; do not enumerate large material tags.
+        var json = ingredient.toJson();
+        String toolTag = forgeToolKind(json);
+        if (toolTag != null) return expandForgeToolTag(ingredient, toolTag);
         if (!hasToolItem(json)) return ingredient;
+        return expandToolItemIngredient(ingredient, !json.isJsonArray());
+//?}
+    }
+
+    /**
+     * GT6 recipes consume GT tools through their own wear rules. Other mods' tools carrying the
+     * same forge identity would be matched and then consumed by vanilla, so expand tool tags to
+     * GT items only; machine interaction keeps the full forge tag.
+     */
+    private static Ingredient expandForgeToolTag(Ingredient ingredient, String toolTag) {
+        syncCacheRevision();
+        var cached = FORGE_TOOL_TAG_CACHE.get(toolTag);
+        if (cached != null) return cached;
+        var stacks = new ArrayList<ItemStack>();
+        for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(
+                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "tools/" + toolTag)))) {
+            var item = holder.value();
+            if (isGtItem(item)) stacks.add(new ItemStack(item));
+        }
+        if (stacks.isEmpty()) return ingredient;
+        var expanded = Ingredient.of(stacks.stream());
+        FORGE_TOOL_TAG_CACHE.putIfAbsent(toolTag, expanded);
+        return FORGE_TOOL_TAG_CACHE.getOrDefault(toolTag, expanded);
+    }
+
+    private static Ingredient expandToolItemIngredient(Ingredient ingredient, boolean singleValue) {
+        syncCacheRevision();
+        var items = ingredient.getItems();
+        if (singleValue && items.length == 1 && items[0].getItem() instanceof GTToolItem tool) {
+            var cached = SINGLE_TOOL_ITEM_CACHE.get(tool);
+            if (cached != null) return cached;
+            var expanded = buildExpandedTools(items, Set.of(tool.toolType().id()));
+            SINGLE_TOOL_ITEM_CACHE.putIfAbsent(tool, expanded);
+            return SINGLE_TOOL_ITEM_CACHE.getOrDefault(tool, expanded);
+        }
         var kinds = new HashSet<String>();
-        for (var stack : ingredient.getItems())
+        for (var stack : items) {
             if (stack.getItem() instanceof GTToolItem tool) kinds.add(tool.toolType().id());
+        }
         if (kinds.isEmpty()) return ingredient;
-        var stacks = new ArrayList<ItemStack>(Arrays.asList(ingredient.getItems()));
+        return buildExpandedTools(items, kinds);
+    }
+
+    private static Ingredient buildExpandedTools(ItemStack[] baseItems, Set<String> kinds) {
+        var stacks = new ArrayList<ItemStack>(Arrays.asList(baseItems));
         for (var kind : kinds) {
-            var tag = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge","tools/"+kind));
+            var tag = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "tools/" + kind));
             for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
                 var item = holder.value();
                 if (isGtItem(item) && stacks.stream().noneMatch(s -> s.is(item))) stacks.add(new ItemStack(item));
@@ -81,15 +197,28 @@ public final class CraftingTools {
         }
         for (var tool : CraftingToolDefinitions.ALL) {
             if (tool.kinds().stream().noneMatch(kinds::contains)) continue;
-            for (String name : List.of(tool.tip(),tool.token())) {
-                var item = Mc.item(ResourceLocation.fromNamespaceAndPath("gt6ce",name));
+            for (String name : List.of(tool.tip(), tool.token())) {
+                var item = Mc.item(ResourceLocation.fromNamespaceAndPath("gt6ce", name));
                 if (item == null || item == Items.AIR) throw new IllegalStateException("Missing crafting tool " + name);
                 if (stacks.stream().noneMatch(s -> s.is(item))) stacks.add(new ItemStack(item));
             }
         }
         // Network ingredients are already expanded. Keep re-expansion idempotent for every tool family.
-        for (var holder:gregtech.content.registry.GTToolItems.all().values())if (holder.get() instanceof gregtech.content.item.PocketToolItem pocket&&kinds.contains(pocket.activeType().id())&&stacks.stream().noneMatch(s->s.is(pocket)))stacks.add(new ItemStack(pocket));
-        for (var spec:gregtech.content.tool.ElectricToolCatalog.ALL){var item=gregtech.content.registry.GTElectricItems.get(spec.id());var sample=new ItemStack(item);var active=item.interactionType(sample);if (active!=null&&kinds.contains(active.id())&&stacks.stream().noneMatch(s->s.is(item)))stacks.add(sample);}
+        for (var holder : gregtech.content.registry.GTToolItems.all().values()) {
+            if (holder.get() instanceof gregtech.content.item.PocketToolItem pocket
+                    && kinds.contains(pocket.activeType().id())
+                    && stacks.stream().noneMatch(s -> s.is(pocket))) {
+                stacks.add(new ItemStack(pocket));
+            }
+        }
+        for (var spec : gregtech.content.tool.ElectricToolCatalog.ALL) {
+            var item = gregtech.content.registry.GTElectricItems.get(spec.id());
+            var sample = new ItemStack(item);
+            var active = item.interactionType(sample);
+            if (active != null && kinds.contains(active.id()) && stacks.stream().noneMatch(s -> s.is(item))) {
+                stacks.add(sample);
+            }
+        }
         return Ingredient.of(stacks.stream());
     }
 }

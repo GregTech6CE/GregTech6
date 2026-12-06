@@ -16,8 +16,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 Loader_Tools, concrete material/battery rows, like OreProcessing_Tool.
@@ -125,57 +128,111 @@ public enum ElectricToolAssembly {
         return ingredients;
     }
 
-    private Ingredient ingredient(char symbol,GTMaterial material) {
+    private record FormKey(MaterialPrefix prefix, GTMaterial material) {}
+    private static final Map<FormKey, Ingredient> FORM_CACHE = new ConcurrentHashMap<>();
+    private static final Map<GTToolType, Ingredient> TOOL_CACHE = new EnumMap<>(GTToolType.class);
+    private static final Map<ElectricToolAssembly, Ingredient> ACTUATOR_CACHE = new EnumMap<>(ElectricToolAssembly.class);
+    private static volatile long formCacheRevision = -1;
+
+    private static void syncFormCache() {
+        long revision = ItemMaterialRegistry.compositionRevision();
+        if (revision != formCacheRevision) {
+            synchronized (ElectricToolAssembly.class) {
+                if (revision != formCacheRevision) {
+                    FORM_CACHE.clear();
+                    formCacheRevision = revision;
+                }
+            }
+        }
+    }
+
+    private static Ingredient cachedTool(GTToolType type) {
+        synchronized (TOOL_CACHE) {
+            return TOOL_CACHE.computeIfAbsent(type, t -> Ingredient.of(GTToolHelper.displayTool(t)));
+        }
+    }
+
+    private Ingredient cachedActuator() {
+        synchronized (ACTUATOR_CACHE) {
+            return ACTUATOR_CACHE.computeIfAbsent(
+                    this,
+                    spec -> Ingredient.of(Objects.requireNonNull(GTTechnological.get("compact_electric_"
+                            + (spec.id.equals("electric_trimmer") ? "piston_" : "motor_")
+                            + spec.definition().tierName()))));
+        }
+    }
+
+    private Ingredient ingredient(char symbol, GTMaterial material) {
         return switch (symbol) {
-            case 'd' -> Ingredient.of(GTToolHelper.displayTool(GTToolType.SCREWDRIVER));
-            case 'h' -> Ingredient.of(GTToolHelper.displayTool(GTToolType.HARD_HAMMER));
-            case 'f' -> Ingredient.of(GTToolHelper.displayTool(GTToolType.FILE));
-            case 'A' -> form(head,material);
-            case 'S' -> form(MaterialPrefix.stick,material);
-            case 'T' -> form(MaterialPrefix.screw,material);
-            case 'X' -> form(MaterialPrefix.plateCurved,GTMaterialRegistry.get(definition().chassisMaterial()));
-            case 'Y' -> form(id.equals("electric_buzzsaw")?MaterialPrefix.plate:MaterialPrefix.ring,GTMaterialRegistry.get(definition().chassisMaterial()));
-            case 'Z' -> form(id.equals("electric_trimmer")?MaterialPrefix.stickLong:MaterialPrefix.plate,GTMaterialRegistry.get(definition().chassisMaterial()));
-            case 'W' -> Ingredient.of(Objects.requireNonNull(GTTechnological.get("compact_electric_"+(id.equals("electric_trimmer")?"piston_":"motor_")+definition().tierName())));
+            case 'd' -> cachedTool(GTToolType.SCREWDRIVER);
+            case 'h' -> cachedTool(GTToolType.HARD_HAMMER);
+            case 'f' -> cachedTool(GTToolType.FILE);
+            case 'A' -> form(head, material);
+            case 'S' -> form(MaterialPrefix.stick, material);
+            case 'T' -> form(MaterialPrefix.screw, material);
+            case 'X' -> form(MaterialPrefix.plateCurved, GTMaterialRegistry.get(definition().chassisMaterial()));
+            case 'Y' -> form(
+                    id.equals("electric_buzzsaw") ? MaterialPrefix.plate : MaterialPrefix.ring,
+                    GTMaterialRegistry.get(definition().chassisMaterial()));
+            case 'Z' -> form(
+                    id.equals("electric_trimmer") ? MaterialPrefix.stickLong : MaterialPrefix.plate,
+                    GTMaterialRegistry.get(definition().chassisMaterial()));
+            case 'W' -> cachedActuator();
             default -> Ingredient.EMPTY;
         };
     }
-    private static Ingredient form(MaterialPrefix prefix,GTMaterial material) {
-        var stack=GTItems.getStack(prefix,material,1);
+
+    private static Ingredient form(MaterialPrefix prefix, GTMaterial material) {
+        syncFormCache();
+        var key = new FormKey(prefix, material.resolve());
+        var cached = FORM_CACHE.get(key);
+        if (cached != null) return cached;
+        var stack = GTItems.getStack(prefix, material, 1);
         if (stack.isEmpty()) return Ingredient.EMPTY;
-        // Include the concrete item and common Forge material forms (rods/screws/rings/plates).
-        String common=MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix,material));
+        // Include the concrete item and common Forge/NeoForge material forms (rods/screws/rings/plates).
+        String common = MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix, material));
 //? if >=1.21.1 {
-        /*return common==null ? Ingredient.of(stack) : Ingredient.fromValues(java.util.stream.Stream.concat(java.util.Arrays.stream(Ingredient.of(stack).getValues()),java.util.Arrays.stream(Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c",common))).getValues())));
+        /*var built = common == null
+                ? Ingredient.of(stack)
+                : Ingredient.fromValues(Stream.of(
+                        new Ingredient.ItemValue(stack),
+                        new Ingredient.TagValue(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", common)))));
 *///?} else {
-        return common==null ? Ingredient.of(stack) : Ingredient.merge(List.of(Ingredient.of(stack),
-                Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge",common)))));
+        var built = common == null
+                ? Ingredient.of(stack)
+                : Ingredient.fromValues(Stream.of(
+                        new Ingredient.ItemValue(stack),
+                        new Ingredient.TagValue(
+                                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", common)))));
 //?}
+        FORM_CACHE.putIfAbsent(key, built);
+        return FORM_CACHE.getOrDefault(key, built);
     }
+
     public static List<ToolShapedRecipe> build() {
-//? if >=1.21.1 {
-        /*List<ToolShapedRecipe> result = new ArrayList<>();
-        for (var material : GTMaterialRegistry.allMaterials()) for (var spec : values()) {
-            for (var entry : GTChemicalBatteries.all()) if (entry.get().spec().tier() == spec.definition().tier()) {
-                var chemical = spec.recipe(material, new ItemStack(entry.get().asItem()), "/" + entry.getId().getPath());
-                if (chemical != null) result.add(chemical);
-            }
-        }
+        List<ToolShapedRecipe> result = new ArrayList<>();
+        buildAll((id, recipe) -> result.add(recipe));
         return result;
-*///?} else {
+    }
+
+    /** Builds every valid material/battery assembly reusing the expanded non-battery template per material. */
+    public static int buildAll(BiConsumer<ResourceLocation, ToolShapedRecipe> consumer) {
         Map<Integer, List<AssemblyBattery>> batteriesByTier = new HashMap<>();
         for (var entry : GTChemicalBatteries.all()) {
             var block = entry.get();
-            var stack = new ItemStack(block);
+            var stack = new ItemStack(block.asItem());
             var battery = chemicalBattery(stack);
             if (battery == null || battery.spec().tier() != block.spec().tier()) continue;
-            batteriesByTier.computeIfAbsent(block.spec().tier(), tier -> new ArrayList<>())
-                    .add(new AssemblyBattery(stack, "/" + entry.getId().getPath(),
-                            battery.getEnergyCapacity(stack, GregTechTags.Energy.EU)));
+            long capacity = battery.getEnergyCapacity(stack, GregTechTags.Energy.EU);
+            if (capacity <= 0) continue;
+            batteriesByTier
+                    .computeIfAbsent(block.spec().tier(), tier -> new ArrayList<>())
+                    .add(new AssemblyBattery(stack, Ingredient.of(stack), "/" + entry.getId().getPath(), capacity));
         }
-        List<ToolShapedRecipe> result = new ArrayList<>();
+        int added = 0;
         var assemblies = values();
         for (var material : GTMaterialRegistry.allMaterials()) {
+            String materialSlug = material.getName().toLowerCase(Locale.ROOT);
             for (var assembly : assemblies) {
                 var batteries = batteriesByTier.get(assembly.definition().tier());
                 if (batteries == null) continue;
@@ -183,23 +240,48 @@ public enum ElectricToolAssembly {
                 if (template == null) continue;
                 template.replaceAll(gregtech.content.recipe.CraftingTools::expand);
                 for (var battery : batteries) {
-                    // Each recipe owns its slot list. The non-battery ingredients keep their lazy tag values.
+                    // Each recipe owns its slot list. Shared non-battery ingredients retain their lazy tag values.
                     var slots = template.toArray(Ingredient[]::new);
                     for (int i = 0; i < slots.length; i++) {
                         if (assembly.rows[i / 3].charAt(i % 3) == 'V') {
-                            slots[i] = Ingredient.of(battery.stack().copy());
+                            slots[i] = battery.ingredient();
                         }
                     }
-                    result.add(assembly.forgeRecipe(material, battery.suffix(),
-                            NonNullList.of(Ingredient.EMPTY, slots), battery.capacity(), true));
+                    var id = ResourceLocation.fromNamespaceAndPath(
+                            GregTechIdentity.REGISTRY_NAMESPACE,
+                            "electric_tools/" + assembly.id + "/" + materialSlug + battery.suffix());
+                    var recipe = assembly.buildFromExpandedSlots(
+                            material, id, battery, NonNullList.of(Ingredient.EMPTY, slots));
+                    consumer.accept(id, recipe);
+                    added++;
                 }
             }
         }
-        return result;
+        return added;
+    }
+
+    private ToolShapedRecipe buildFromExpandedSlots(
+            GTMaterial material, ResourceLocation key, AssemblyBattery battery, NonNullList<Ingredient> ingredients) {
+//? if >=1.21.1 {
+        /*var result = item().assembled(material, battery.capacity());
+        var base = new ShapedRecipe(
+                "gt6ce.electric_tools",
+                CraftingBookCategory.EQUIPMENT,
+                new ShapedRecipePattern(3, 3, ingredients, Optional.empty()),
+                result);
+        return new gregtech.content.recipe.PoweredToolAssemblyRecipe(base, this, material, battery.stack(), false);
+*///?} else {
+        var base = new ShapedRecipe(
+                key,
+                "gt6ce.electric_tools",
+                CraftingBookCategory.EQUIPMENT,
+                3,
+                3,
+                ingredients,
+                item().assembled(material, battery.capacity()));
+        return ToolShapedRecipe.withExpandedTools(base, false);
 //?}
     }
 
-//? if <1.21.1 {
-    private record AssemblyBattery(ItemStack stack, String suffix, long capacity) {}
-//?}
+    private record AssemblyBattery(ItemStack stack, Ingredient ingredient, String suffix, long capacity) {}
 }
