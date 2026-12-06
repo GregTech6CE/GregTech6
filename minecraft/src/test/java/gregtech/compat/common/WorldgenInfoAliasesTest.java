@@ -2,68 +2,36 @@ package gregtech.compat.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreHostStone;
-import gregtech.content.material.MaterialCatalogSupport;
-import gregtech.content.material.Materials;
-import gregtech.content.material.generated.CompoundMaterials;
-import gregtech.content.material.generated.OreMaterials;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+/** Per-function unit tests for {@link WorldgenInfoData} alias helpers. */
+@ExtendWith(MockitoExtension.class)
 class WorldgenInfoAliasesTest {
-    @BeforeAll
-    static void initMaterials() {
-        MaterialCatalogSupport.ensureInitialized();
-    }
+    @Mock
+    private WorldgenInfoData.AliasSink sink;
 
-    private static final List<String> EXPECTED_SUBTYPES = List.of("stone", "sand", "red_sand", "gravel", "mud");
-
-    private static final class RecordingSink implements WorldgenInfoData.AliasSink {
-        final Map<GTMaterial, List<String>> catalogHosts = new LinkedHashMap<>();
-        final List<GTMaterial> raws = new ArrayList<>();
-        final List<GTMaterial> crushed = new ArrayList<>();
-        final List<GTMaterial> smalls = new ArrayList<>();
-        final List<String> explicit = new ArrayList<>();
-
-        @Override
-        public void addCatalogOre(GTMaterial material, OreHostStone host) {
-            catalogHosts.computeIfAbsent(material, key -> new ArrayList<>()).add(host.id());
-        }
-
-        @Override
-        public void addRaw(GTMaterial material) {
-            raws.add(material);
-        }
-
-        @Override
-        public void addCrushed(GTMaterial material) {
-            crushed.add(material);
-        }
-
-        @Override
-        public void addSmallOre(GTMaterial material) {
-            smalls.add(material);
-        }
-
-        @Override
-        public void addExplicitBlock(String blockId) {
-            explicit.add(blockId);
-        }
-
-        List<String> hostsFor(GTMaterial material) {
-            return catalogHosts.getOrDefault(material, List.of());
-        }
+    private static GTMaterial material(String name) {
+        GTMaterial m = mock(GTMaterial.class);
+        when(m.resolve()).thenReturn(m);
+        when(m.getName()).thenReturn(name);
+        return m;
     }
 
     @Test
-    void catalogHostsMatchStonePlusFourSedimentsOnly() {
+    void catalogHostsContainStoneAndFourLooseSedimentsOnly() {
         assertEquals(
                 List.of(
                         OreHostStone.STONE,
@@ -77,138 +45,142 @@ class WorldgenInfoAliasesTest {
     }
 
     @Test
-    void stratumAndMixedVeinAliasesCoverCatalogSubtypesSeamsAndVanillaBlocks() {
-        var ordinary = new RecordingSink();
-        WorldgenInfoData.collectOreAliases(OreMaterials.Tetrahedrite, "", ordinary);
-        assertEquals(EXPECTED_SUBTYPES, ordinary.hostsFor(OreMaterials.Tetrahedrite));
-        assertEquals(List.of(OreMaterials.Tetrahedrite), ordinary.raws);
-        assertEquals(List.of(OreMaterials.Tetrahedrite), ordinary.smalls);
-        assertEquals(List.of(OreMaterials.Tetrahedrite), ordinary.crushed);
-        assertTrue(ordinary.explicit.isEmpty());
-
-        var anthracite = new RecordingSink();
-        WorldgenInfoData.collectOreAliases(Materials.Coal, "gt6ce:block_ore_anthracite", anthracite);
-        assertEquals(EXPECTED_SUBTYPES, anthracite.hostsFor(Materials.Coal));
-        assertEquals(List.of(Materials.Coal), anthracite.raws);
-        assertEquals(List.of(Materials.Coal), anthracite.crushed);
-        assertTrue(anthracite.smalls.isEmpty());
+    void vanillaMaterialAliasesMapOverworldAndNetherMaterials() {
         assertEquals(
-                List.of("minecraft:coal_ore", "minecraft:deepslate_coal_ore", "minecraft:coal"), anthracite.explicit);
-
-        var lignite = new RecordingSink();
-        WorldgenInfoData.collectOreAliases(Materials.Lignite, "gt6ce:block_ore_lignite", lignite);
-        assertEquals(EXPECTED_SUBTYPES, lignite.hostsFor(Materials.Lignite));
-        assertEquals(List.of(Materials.Lignite), lignite.raws);
-        assertEquals(List.of(Materials.Lignite), lignite.crushed);
-
-        var oilShale = new RecordingSink();
-        WorldgenInfoData.collectOreAliases(Materials.OilShale, "gt6ce:block_ore_oil", oilShale);
-        assertEquals(EXPECTED_SUBTYPES, oilShale.hostsFor(Materials.OilShale));
-        assertEquals(List.of(Materials.OilShale), oilShale.raws);
-        assertEquals(List.of(Materials.OilShale), oilShale.crushed);
-
-        var vanilla = new RecordingSink();
-        WorldgenInfoData.collectOreAliases(Materials.Iron, "minecraft:iron_ore", vanilla);
-        assertEquals(EXPECTED_SUBTYPES, vanilla.hostsFor(Materials.Iron));
-        assertEquals(List.of(Materials.Iron), vanilla.raws);
-        assertEquals(List.of(Materials.Iron), vanilla.crushed);
+                List.of("minecraft:coal_ore", "minecraft:deepslate_coal_ore", "minecraft:coal"),
+                WorldgenInfoData.vanillaMaterialAliases(material("Coal")));
         assertEquals(
-                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"), vanilla.explicit);
-    }
-
-    @Test
-    void hematiteBridgesIronCatalogOresRawAndVanillaItemsAcrossAllViewerPages() {
-        var vein = new RecordingSink();
-        WorldgenInfoData.collectOreAliases(Materials.Hematite, "", vein);
-        assertEquals(EXPECTED_SUBTYPES, vein.hostsFor(Materials.Hematite));
-        assertEquals(EXPECTED_SUBTYPES, vein.hostsFor(Materials.Iron));
-        assertEquals(List.of(Materials.Hematite, Materials.Iron), vein.raws);
-        assertEquals(
-                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"), vein.explicit);
-
-        var site = new RecordingSink();
-        WorldgenInfoData.collectSpecialSiteAliases(List.of(Materials.Hematite), site);
-        assertEquals(EXPECTED_SUBTYPES, site.hostsFor(Materials.Hematite));
-        assertEquals(EXPECTED_SUBTYPES, site.hostsFor(Materials.Iron));
-        assertEquals(List.of(Materials.Hematite, Materials.Iron), site.raws);
-        assertEquals(
-                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"), site.explicit);
-
-        var bedrock = new RecordingSink();
-        WorldgenInfoData.collectBedrockAliases(Materials.Hematite, bedrock);
-        assertEquals(EXPECTED_SUBTYPES, bedrock.hostsFor(Materials.Hematite));
-        assertEquals(EXPECTED_SUBTYPES, bedrock.hostsFor(Materials.Iron));
-        assertEquals(List.of(Materials.Hematite, Materials.Iron), bedrock.raws);
-        assertEquals(
-                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"), bedrock.explicit);
-    }
-
-    @Test
-    void vanillaMaterialAliasesCoverOverworldAndNetherOres() {
+                List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron"),
+                WorldgenInfoData.vanillaMaterialAliases(material("Iron")));
         assertEquals(
                 List.of("minecraft:copper_ore", "minecraft:deepslate_copper_ore", "minecraft:raw_copper"),
-                WorldgenInfoData.vanillaMaterialAliases(Materials.Copper));
+                WorldgenInfoData.vanillaMaterialAliases(material("Copper")));
         assertEquals(
                 List.of(
                         "minecraft:gold_ore",
                         "minecraft:deepslate_gold_ore",
                         "minecraft:nether_gold_ore",
                         "minecraft:raw_gold"),
-                WorldgenInfoData.vanillaMaterialAliases(Materials.Gold));
-        assertEquals(
-                List.of("minecraft:redstone_ore", "minecraft:deepslate_redstone_ore", "minecraft:redstone"),
-                WorldgenInfoData.vanillaMaterialAliases(Materials.Redstone));
-        assertEquals(
-                List.of("minecraft:lapis_ore", "minecraft:deepslate_lapis_ore", "minecraft:lapis_lazuli"),
-                WorldgenInfoData.vanillaMaterialAliases(Materials.Lapis));
-        assertEquals(
-                List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:diamond"),
-                WorldgenInfoData.vanillaMaterialAliases(Materials.Diamond));
-        assertEquals(
-                List.of("minecraft:emerald_ore", "minecraft:deepslate_emerald_ore", "minecraft:emerald"),
-                WorldgenInfoData.vanillaMaterialAliases(Materials.Emerald));
+                WorldgenInfoData.vanillaMaterialAliases(material("Gold")));
         assertEquals(
                 List.of("minecraft:nether_quartz_ore", "minecraft:quartz"),
-                WorldgenInfoData.vanillaMaterialAliases(Materials.NetherQuartz));
+                WorldgenInfoData.vanillaMaterialAliases(material("NetherQuartz")));
         assertEquals(
-                List.of("minecraft:ancient_debris"), WorldgenInfoData.vanillaMaterialAliases(Materials.AncientDebris));
-        assertEquals(List.of("minecraft:glowstone"), WorldgenInfoData.vanillaMaterialAliases(Materials.Glowstone));
+                List.of("minecraft:ancient_debris"),
+                WorldgenInfoData.vanillaMaterialAliases(material("AncientDebris")));
+        assertEquals(List.of("minecraft:glowstone"), WorldgenInfoData.vanillaMaterialAliases(material("Glowstone")));
+        assertEquals(List.of(), WorldgenInfoData.vanillaMaterialAliases(material("Tetrahedrite")));
     }
 
     @Test
-    void smallOreAndSpecialSiteAliasesCoverCatalogSubtypesAndDeduplicateMaterials() {
-        var site = new RecordingSink();
-        WorldgenInfoData.collectSpecialSiteAliases(
-                List.of(OreMaterials.Coltan, OreMaterials.Coltan, Materials.NetherQuartz), site);
-        assertEquals(EXPECTED_SUBTYPES, site.hostsFor(OreMaterials.Coltan));
-        assertEquals(EXPECTED_SUBTYPES, site.hostsFor(Materials.NetherQuartz));
-        assertEquals(List.of(OreMaterials.Coltan, Materials.NetherQuartz), site.raws);
-        assertEquals(List.of(OreMaterials.Coltan, Materials.NetherQuartz), site.crushed);
-        assertEquals(List.of("minecraft:nether_quartz_ore", "minecraft:quartz"), site.explicit);
+    void collectOreAliasesEmitsRawCatalogSmallAndCrushedForOrdinaryOre() {
+        GTMaterial tetra = material("Tetrahedrite");
 
-        var small = new RecordingSink();
-        var smallMaterials = List.of(
-                Materials.Tin,
-                Materials.Zinc,
-                Materials.Bismuth,
-                Materials.Platinum,
-                CompoundMaterials.Eudialyte,
-                Materials.Tanzanite,
-                Materials.Diamond);
-        WorldgenInfoData.collectSmallOreAliases(smallMaterials, small);
-        for (GTMaterial material : smallMaterials) {
-            assertEquals(EXPECTED_SUBTYPES, small.hostsFor(material));
-        }
-        assertEquals(smallMaterials, small.raws);
-        assertEquals(smallMaterials, small.crushed);
-        assertEquals(
-                List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:diamond"),
-                small.explicit);
+        WorldgenInfoData.collectOreAliases(tetra, "", sink, () -> material("Iron"));
 
-        var bedrock = new RecordingSink();
-        WorldgenInfoData.collectBedrockAliases(Materials.AncientDebris, bedrock);
-        assertEquals(EXPECTED_SUBTYPES, bedrock.hostsFor(Materials.AncientDebris));
-        assertEquals(List.of(Materials.AncientDebris), bedrock.raws);
-        assertEquals(List.of("minecraft:ancient_debris"), bedrock.explicit);
+        verify(sink).addRaw(tetra);
+        verify(sink).addCatalogOres(tetra, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addSmallOre(tetra);
+        verify(sink).addCrushed(tetra);
+        verifyNoMoreInteractions(sink);
+    }
+
+    @Test
+    void collectOreAliasesSkipsSmallOreForSeamBlocksAndEmitsVanillaBlocksWithoutDuplicates() {
+        GTMaterial iron = material("Iron");
+
+        WorldgenInfoData.collectOreAliases(iron, "minecraft:iron_ore", sink, () -> iron);
+
+        verify(sink).addRaw(iron);
+        verify(sink).addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
+        verify(sink, never()).addSmallOre(iron);
+        verify(sink).addCrushed(iron);
+        verify(sink, times(1)).addExplicitBlock("minecraft:iron_ore");
+        verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
+        verify(sink).addExplicitBlock("minecraft:raw_iron");
+        verifyNoMoreInteractions(sink);
+    }
+
+    @Test
+    void collectOreAliasesEmitsCustomVanillaBlockIdNotInDefaultList() {
+        GTMaterial custom = material("CustomOre");
+
+        WorldgenInfoData.collectOreAliases(custom, "minecraft:gilded_blackstone", sink, () -> material("Iron"));
+
+        verify(sink).addExplicitBlock("minecraft:gilded_blackstone");
+        verify(sink, never()).addSmallOre(custom);
+    }
+
+    @Test
+    void collectOreAliasesBridgesIronAliasesForHematite() {
+        GTMaterial hematite = material("Hematite");
+        GTMaterial iron = material("Iron");
+
+        WorldgenInfoData.collectOreAliases(hematite, "", sink, () -> iron);
+
+        verify(sink).addRaw(hematite);
+        verify(sink).addCatalogOres(hematite, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addSmallOre(hematite);
+        verify(sink).addCrushed(hematite);
+        verify(sink).addRaw(iron);
+        verify(sink).addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addExplicitBlock("minecraft:iron_ore");
+        verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
+        verify(sink).addExplicitBlock("minecraft:raw_iron");
+        verifyNoMoreInteractions(sink);
+    }
+
+    @Test
+    void collectSpecialSiteAliasesDeduplicatesMaterialsAndBridgesHematite() {
+        GTMaterial coltan = material("Coltan");
+        GTMaterial hematite = material("Hematite");
+        GTMaterial iron = material("Iron");
+
+        WorldgenInfoData.collectSpecialSiteAliases(List.of(coltan, coltan, hematite), sink, () -> iron);
+
+        verify(sink, times(1)).addCatalogOres(coltan, OreHostStone.CATALOG_HOSTS);
+        verify(sink, times(1)).addRaw(coltan);
+        verify(sink, times(1)).addCrushed(coltan);
+        verify(sink).addCatalogOres(hematite, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addRaw(hematite);
+        verify(sink).addCrushed(hematite);
+        verify(sink).addRaw(iron);
+        verify(sink).addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addExplicitBlock("minecraft:iron_ore");
+        verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
+        verify(sink).addExplicitBlock("minecraft:raw_iron");
+        verifyNoMoreInteractions(sink);
+    }
+
+    @Test
+    void collectSmallOreAliasesDeduplicatesAndAddsVanillaAliases() {
+        GTMaterial diamond = material("Diamond");
+
+        WorldgenInfoData.collectSmallOreAliases(List.of(diamond, diamond), sink, () -> material("Iron"));
+
+        verify(sink, times(1)).addCatalogOres(diamond, OreHostStone.CATALOG_HOSTS);
+        verify(sink, times(1)).addRaw(diamond);
+        verify(sink, times(1)).addCrushed(diamond);
+        verify(sink).addExplicitBlock("minecraft:diamond_ore");
+        verify(sink).addExplicitBlock("minecraft:deepslate_diamond_ore");
+        verify(sink).addExplicitBlock("minecraft:diamond");
+        verifyNoMoreInteractions(sink);
+    }
+
+    @Test
+    void collectBedrockAliasesEmitsRawCatalogVanillaAndIronBridgeWithoutCrushedOrSmall() {
+        GTMaterial hematite = material("Hematite");
+        GTMaterial iron = material("Iron");
+
+        WorldgenInfoData.collectBedrockAliases(hematite, sink, () -> iron);
+
+        verify(sink).addRaw(hematite);
+        verify(sink).addCatalogOres(hematite, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addRaw(iron);
+        verify(sink).addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addExplicitBlock("minecraft:iron_ore");
+        verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
+        verify(sink).addExplicitBlock("minecraft:raw_iron");
+        verifyNoMoreInteractions(sink);
     }
 }

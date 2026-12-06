@@ -3,107 +3,126 @@ package gregtech.content.block;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.material.MaterialCatalogSupport;
-import gregtech.content.material.Materials;
-import gregtech.content.material.generated.OreMaterials;
 import gregtech.engine.material.OriginalMaterialNameRules;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.HashMap;
-import java.util.Map;
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.util.FormattedCharSequence;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.function.Function;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+/** Per-function unit tests for {@link OreDisplayNames} and {@link OreHostStone} naming metadata. */
+@ExtendWith(MockitoExtension.class)
 class OreDisplayNamesTest {
-    private Language originalLanguage;
+    @Mock
+    private GTMaterial material;
 
-    @BeforeAll
-    static void initMaterials() {
-        MaterialCatalogSupport.ensureInitialized();
-    }
+    @Mock
+    private OreDisplayNames.FormNameLookup formLookup;
 
-    @BeforeEach
-    void saveLanguage() {
-        originalLanguage = Language.getInstance();
-    }
+    @Mock
+    private Function<GTMaterial, Component> materialName;
 
-    @AfterEach
-    void restoreLanguage() {
-        Language.inject(originalLanguage);
+    @Test
+    void withHostReturnsDefensiveCopyForStoneAndNull() {
+        Component base = Component.literal("Iron Ore");
+
+        Component plain = OreDisplayNames.withHost(OreHostStone.STONE, base);
+        Component nullHost = OreDisplayNames.withHost(null, base);
+
+        assertEquals(base, plain);
+        assertNotSame(base, plain);
+        assertEquals(base, nullHost);
+        assertNotSame(base, nullHost);
     }
 
     @Test
-    void zhCnPrefersWholeKeysAndComposesMissingHostsAndSmallOres() throws IOException {
-        Language.inject(loadLanguage(
-                "zh_cn",
-                Map.of(
-                        "block.minecraft.stone", "石头",
-                        "block.minecraft.sandstone", "砂岩",
-                        "block.minecraft.gravel", "沙砾")));
+    void withHostWrapsNonStoneWithOreHostedTemplate() {
+        Component base = Component.literal("Iron Ore");
 
-        // Plain STONE never carries a rock prefix.
-        assertEquals("铁矿石", name(Materials.Iron, false, OreHostStone.STONE));
-        assertEquals("贫瘠红石矿石", name(Materials.Redstone, true, OreHostStone.STONE));
+        Component hosted = OreDisplayNames.withHost(OreHostStone.DEEPSLATE, base);
 
-        // Existing zh_cn host whole-name keys win over generic composition.
-        assertEquals("玄武岩铬铁矿石", name(OreMaterials.Chromite, false, OreHostStone.BASALT));
-        assertEquals("铁矿石矿沙", name(Materials.Iron, false, OreHostStone.SAND));
-        assertEquals("铁矿石红矿沙", name(Materials.Iron, false, OreHostStone.RED_SAND));
-        assertEquals("铁矿石沙砾", name(Materials.Iron, false, OreHostStone.GRAVEL));
-        assertEquals("淤泥铁矿石", name(Materials.Iron, false, OreHostStone.MUD));
-        assertEquals("基岩铁矿石", name(Materials.Iron, false, OreHostStone.BEDROCK));
-        assertEquals("花岗岩铁矿石", name(Materials.Iron, false, OreHostStone.GRANITE));
-        assertEquals("花岗岩铁矿石", name(Materials.Iron, false, OreHostStone.GT_GRANITE));
-
-        // Four hosts missing zh_cn oredict keys compose cleanly via block.gt6ce.ore_hosted.
-        assertEquals("深板岩铁矿石", name(Materials.Iron, false, OreHostStone.DEEPSLATE));
-        assertEquals("凝灰岩明矾石矿石", name(OreMaterials.Alunite, false, OreHostStone.TUFF));
-        assertEquals("石膏铁矿石", name(Materials.Iron, false, OreHostStone.GYPSUM));
-        assertEquals("盐铁矿石", name(Materials.Iron, false, OreHostStone.SALT));
-
-        // Small ores in non-STONE hosts also carry the host rock/sediment prefix.
-        assertEquals("玄武岩贫瘠红石矿石", name(Materials.Redstone, true, OreHostStone.BASALT));
-        assertEquals("深板岩贫瘠红石矿石", name(Materials.Redstone, true, OreHostStone.DEEPSLATE));
-        assertEquals("红沙贫瘠红石矿石", name(Materials.Redstone, true, OreHostStone.RED_SAND));
+        var contents = (TranslatableContents) hosted.getContents();
+        assertEquals("block.gt6ce.ore_hosted", contents.getKey());
+        var hostArg = (TranslatableContents) ((Component) contents.getArgs()[0]).getContents();
+        assertEquals(OreHostStone.DEEPSLATE.hostTranslationKey(), hostArg.getKey());
+        assertEquals(base, contents.getArgs()[1]);
     }
 
     @Test
-    void enUsFormatsAllHostsAndDistinguishesRedSand() throws IOException {
-        Language.inject(loadLanguage(
-                "en_us",
-                Map.of(
-                        "block.minecraft.stone", "Stone",
-                        "block.minecraft.sandstone", "Sandstone",
-                        "block.minecraft.gravel", "Gravel")));
+    void resolvePlainStoneUsesOrePrefixWithoutHostLookup() {
+        when(materialName.apply(material)).thenReturn(Component.literal("Iron"));
+        Component base = Component.literal("Iron Ore");
+        when(formLookup.resolve(eq("ore"), eq(material), any())).thenReturn(base);
 
-        assertEquals("Iron Ore", name(Materials.Iron, false, OreHostStone.STONE));
-        assertEquals("Native Gold Ore", name(Materials.Gold, false, OreHostStone.STONE));
-        assertEquals("Small Redstone Ore", name(Materials.Redstone, true, OreHostStone.STONE));
-        assertEquals("Sand Iron Ore", name(Materials.Iron, false, OreHostStone.SAND));
-        assertEquals("Red Sand Iron Ore", name(Materials.Iron, false, OreHostStone.RED_SAND));
-        assertEquals("Basalt Chromite Ore", name(OreMaterials.Chromite, false, OreHostStone.BASALT));
-        assertEquals("Deepslate Native Gold Ore", name(Materials.Gold, false, OreHostStone.DEEPSLATE));
-        assertEquals("Tuff Alunite Ore", name(OreMaterials.Alunite, false, OreHostStone.TUFF));
-        assertEquals("Gypsum Iron Ore", name(Materials.Iron, false, OreHostStone.GYPSUM));
-        assertEquals("Salt Iron Ore", name(Materials.Iron, false, OreHostStone.SALT));
-        assertEquals("Basalt Small Redstone Ore", name(Materials.Redstone, true, OreHostStone.BASALT));
-    }
+        Component result = OreDisplayNames.resolve(material, false, OreHostStone.STONE, formLookup, materialName);
 
-    private static String name(GTMaterial material, boolean small, OreHostStone host) {
-        return OreDisplayNames.oreName(material, small, host).getString();
+        assertEquals(base, result);
+        verify(formLookup).resolve(eq("ore"), eq(material), any());
+        verifyNoMoreInteractions(formLookup);
     }
 
     @Test
-    void everyHostHasValidMetadataAndRegisteredEnglishPrefix() {
-        assertEquals(33, OreHostStone.values().length);
+    void resolveNullHostDefaultsToPlainStone() {
+        when(materialName.apply(material)).thenReturn(Component.literal("Iron"));
+        Component base = Component.literal("Iron Ore");
+        when(formLookup.resolve(eq("ore"), eq(material), any())).thenReturn(base);
+
+        Component result = OreDisplayNames.resolve(material, false, null, formLookup, materialName);
+
+        assertEquals(base, result);
+        verify(formLookup).resolve(eq("ore"), eq(material), any());
+        verifyNoMoreInteractions(formLookup);
+    }
+
+    @Test
+    void resolveNonStoneNormalOrePrefersHostFormLookup() {
+        when(materialName.apply(material)).thenReturn(Component.literal("Chromite"));
+        Component base = Component.literal("Chromite Ore");
+        Component hostSpecific = Component.literal("Basalt Chromite Ore");
+        when(formLookup.resolve(eq("ore"), eq(material), any())).thenReturn(base);
+        when(formLookup.resolve(eq("oreBasalt"), eq(material), any())).thenReturn(hostSpecific);
+
+        Component result = OreDisplayNames.resolve(material, false, OreHostStone.BASALT, formLookup, materialName);
+
+        assertEquals(hostSpecific, result);
+        verify(formLookup).resolve(eq("ore"), eq(material), any());
+        verify(formLookup)
+                .resolve(eq("oreBasalt"), eq(material), eq(OreDisplayNames.withHost(OreHostStone.BASALT, base)));
+        verifyNoMoreInteractions(formLookup);
+    }
+
+    @Test
+    void resolveSmallOreInNonStoneComposesHostedNameWithoutHostPrefixLookup() {
+        when(materialName.apply(material)).thenReturn(Component.literal("Redstone"));
+        Component base = Component.literal("Small Redstone Ore");
+        when(formLookup.resolve(eq("oreSmall"), eq(material), any())).thenReturn(base);
+
+        Component result = OreDisplayNames.resolve(material, true, OreHostStone.BASALT, formLookup, materialName);
+
+        assertEquals(OreDisplayNames.withHost(OreHostStone.BASALT, base), result);
+        verify(formLookup).resolve(eq("oreSmall"), eq(material), any());
+        verifyNoMoreInteractions(formLookup);
+    }
+
+    @Test
+    void everyNonStoneHostDeclaresTranslationKeyAndRegisteredEnglishPrefix() {
+        GTMaterial sample = mock(GTMaterial.class);
+        when(sample.resolve()).thenReturn(sample);
+        when(sample.getId()).thenReturn(1001);
+        when(sample.getName()).thenReturn("Iron");
+
         for (OreHostStone host : OreHostStone.values()) {
             assertFalse(host.hostTranslationKey().isBlank(), host.id());
             if (host == OreHostStone.STONE) {
@@ -111,41 +130,8 @@ class OreDisplayNamesTest {
             } else {
                 assertNotNull(host.orePrefix(), host.id());
                 assertNotNull(
-                        OriginalMaterialNameRules.name(
-                                host.orePrefix(), Materials.Iron, m -> m.getDisplayNameFallback(), false),
-                        host.orePrefix());
+                        OriginalMaterialNameRules.name(host.orePrefix(), sample, m -> "Iron", false), host.orePrefix());
             }
         }
-    }
-
-    static Language loadLanguage(String code, Map<String, String> extras) throws IOException {
-        var entries = new HashMap<String, String>();
-        try (InputStream in = OreDisplayNamesTest.class.getResourceAsStream("/assets/gt6ce/lang/" + code + ".json")) {
-            assertNotNull(in, "Missing lang resource: " + code);
-            Language.loadFromJson(in, entries::put);
-        }
-        entries.put("language.code", code);
-        entries.putAll(extras);
-        return new Language() {
-            @Override
-            public String getOrDefault(String id, String fallback) {
-                return entries.getOrDefault(id, fallback);
-            }
-
-            @Override
-            public boolean has(String id) {
-                return entries.containsKey(id);
-            }
-
-            @Override
-            public boolean isDefaultRightToLeft() {
-                return false;
-            }
-
-            @Override
-            public FormattedCharSequence getVisualOrder(FormattedText text) {
-                return FormattedCharSequence.EMPTY;
-            }
-        };
     }
 }

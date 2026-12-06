@@ -80,7 +80,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 2. **大矿脉覆写边界（`GTOreVeinFeature#placeOre`）**：
    - 当目标位置不是 `OreBlock` 时，调用 `GTOreBlockResolver#resolve(host, material, small)`（拒绝一切含方块实体或非宿主方块）。
    - 当目标位置已是 `OreBlock` 时：**严禁覆写异种材料矿石或基岩矿（`OreBlock#isBedrockOre`）**；仅当同材料且已有方块为贫瘠矿（`ore.isSmall()`）而当前采样为标准矿（`!small`）时，允许就地保留原宿主并升级为标准矿。
-   - **侵入围岩覆写边界（`GTOreBlockResolver#isNaturalIntrusionTarget`）**：保底矿脉回退到侵入围岩包壳（`Body#containsIntrusion`）时，**仅允许替换普通自然岩石**（`GTStoneBlock` 的 `STONE` 变体与原版基础岩石），严禁覆盖空气、流体、基岩、方块实体、松散沉积物或任何已有矿石方块；若浅层侵入替换了地表石子正下方的普通基岩层岩石，同步更新上方 `Appearance.MATERIAL` 石子的岩石材料。
+   - **侵入围岩覆写边界（`GTOreBlockResolver#isNaturalIntrusionTarget`）**：保底矿脉回退到侵入围岩包壳（`Body#containsIntrusion`）时，**仅允许替换普通自然岩石**（`GTStoneBlock` 的 `STONE` 变体与原版基础岩石），严禁覆盖空气、流体、基岩、方块实体、松散沉积物或任何已有矿石方块；若浅层侵入（无论落成侵入围岩还是侵入矿石）替换了地表石子正下方的普通自然岩石，同步更新上方 `Appearance.MATERIAL` 石子的岩石材料。
    - 散矿（`GTSmallOreFeature`）与钶钽散矿（`GTColtanFeature`）经 `GTOreBlockResolver#placeOre` 写入，同样跳过任何已有 `OreBlock` 与方块实体。
 3. **基岩底板占位与流体泉双阶段避让**：
    - `GTBedrockOreFeature#floorContents` 扫描当前区块最底层 `floor = level.getMinBuildHeight()` 上 `x/z ∈ [3..12]`（10×10 范围，覆盖流体泉全部泉眼落点及基岩矿核心 `5..10`），区分 `BedrockOccupancy.NONE`、`ORE`、`SPRING`。
@@ -224,7 +224,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 仅对主世界且 `geology != Geology.DISABLED` 的自然基岩矿计算净值 `depthBalance`：
 
-- 遍历该材料在主世界处于激活状态的普通矿源（**排除 `BOUNDARY_GEM`、`BEDROCK` 以及全部 `specialDeposit()`：`COLTAN_FIELD`、`COLTAN_BEDROCK`、`DUNGEON_BEDROCK`**，且经当前维度地形与禁用块过滤）：
+- 遍历该材料在主世界处于激活状态的普通矿源（**排除 `BOUNDARY_GEM`、`BEDROCK` 以及全部 `specialDeposit()`：`COLTAN_FIELD`、`COLTAN_BEDROCK`、`DUNGEON_BEDROCK`、`BLACK_SAND`、`NETHER_QUARTZ`、`NETHER_CRYSTALS`**，且经当前维度地形与禁用块过滤）：
   - `Kind.SEAM` 视为 `minY = HEIGHT_ANCHOR_Y`（`40`），即 `+1`；
   - 其余矿源按实际可用高度下限 `heights.min()`：`minY < 0` 令 `depthBalance--`，`minY >= 40` 令 `depthBalance++`，`0 <= minY < 40` 计 `0`。
 - 净值映射：
@@ -254,7 +254,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | 生成源 | 实现类 | 配置门控 | 放置与内容规则 |
 | --- | --- | --- | --- |
 | **1. 岩层石子与岩层指示石** | `GTStoneLayerFeature`、`SurfaceRockColumn`、`GTRockPlacement#placeStratum` | 指示石随 `worldgen.geology`（即使 `surface_rocks=false` 仍放）；普通岩层石子需同时开启 `geology` 与 `worldgen.surface_rocks`；由 `SurfaceIndicatorSettings` 调参 | 沿列向上维护 `SurfaceRockColumn`，切入不同岩层时清零 `lastOre`（阻止深层伴生矿跨层泄漏）；在坚固表面上方的可替换格（`allowCaveRocks=true` 默认含洞底与崖壁，关闭后仅限 `OCEAN_FLOOR` 露天面）掷 `1/stratumChanceDivisor`（默认 `1/128`）；当 `lastOre` 存在且 `y - lastOreY <= stratumMaxOreTraceDepth`（默认 `16` 格）时 50% 放置 `Appearance.INDICATOR`（粉碎目标材料），否则放置 `lastRock` 的 `Appearance.MATERIAL` |
-| **2. 大矿脉指示石** | `GTOreVeinFeature`、`VeinIndicatorPlanner`、`GTRockPlacement#placeVeinMarker` | 随 `worldgen.geology`（不受 `surface_rocks=false` 影响）；由 `SurfaceIndicatorSettings` 调参 | 由 `VeinIndicatorPlanner`（实现 `SurfaceIndicatorPlanner`）为整条矿脉在有效水平足迹内确定性规划 `veinMinMarkers..veinMaxMarkers`（默认 `1..3`）个落点，按 GT6 `{TOP, TOP, BOTTOM, BETWEEN, SPREAD}` 池抽角色，裁剪至本区块后在纵向窗口 `[veinMinY - maxDepthBelow, min(OCEAN_FLOOR - 1, veinMaxY + maxHeightAbove)]`（默认下方 `10` 格、上方 `25` 格）内搜寻自然地面，支持湖/海底含水 `Appearance.INDICATOR` |
+| **2. 大矿脉指示石** | `GTOreVeinFeature`、`VeinIndicatorPlanner`、`GTRockPlacement#placeVeinMarker` | 随 `worldgen.geology`（不受 `surface_rocks=false` 影响）；由 `SurfaceIndicatorSettings` 调参 | 由 `VeinIndicatorPlanner`（实现 `SurfaceIndicatorPlanner`）为整条矿脉在有效水平足迹内确定性规划 `veinMinMarkers..veinMaxMarkers`（默认 `1..3`）个落点，按 GT6 `{TOP, TOP, BOTTOM, BETWEEN, SPREAD}` 池抽角色，裁剪至本区块后在纵向窗口 `[veinMinY - maxDepthBelow, min(surfaceY, veinMaxY + maxHeightAbove)]`（其中 `surfaceY = ChunkAccess#getHeight(OCEAN_FLOOR)` 即最高固体地表/海底方块 Y，等价于 `firstAvailable - 1`；默认下方 `10` 格、上方 `25` 格）内搜寻自然地面，支持湖/海底含水 `Appearance.INDICATOR` |
 | **3. 基岩矿三环指示物** | `GTBedrockOreFeature`、`BedrockIndicatorPlanner`、`BedrockIndicatorPlacement` | 随 `worldgen.bedrock_ores` 及自然基岩矿配置；由 `SurfaceIndicatorSettings` 调参 | 由 `BedrockIndicatorPlanner`（实现 `SurfaceIndicatorPlanner`）在 3×3 区块内分三环抛撒（默认 100% 缩放对应 8×8 4 次、16×16 8 次、32×32 16 次，共 28 次）：主世界沿 `WORLD_SURFACE` 遇流体即弃，有指示花时按 `bedrockFlowerChancePercent`（默认 `75%`）优先放花，否则或花无法存活时回退为 `oreRaw` 粗矿石子（`Appearance.MATERIAL` + `rawOre=true`）；下界在 `terrainTop - 2` 下方寻顶棚下含两格空气的坚固平台放 `oreRaw` 石子 |
 | **4. 普通地表石子与下界散落物** | `GTRocksFeature`（主世界）、`GTNetherScatterFeature`（下界）、`TerrainWorldgenRules#litter` | `worldgen.surface_rocks`（主世界另受 `worldgen.surface.rocks.Amount`/`Probability` 调控） | 主世界温带群系（`ROCK_BIOMES`）每区块选 2 格各掷 `1/3`，1/2 普通石子、11/24 燧石（`Appearance.FLINT`）、1/24 磁铁矿石子；下界跳过半数区块，每区块 16 次向下 40 格射线，按 1/24 基底表放置石英/萤石宝石或石子、远古残骸粗矿、燧石、玄武岩、黑石、黑曜石 |
 
@@ -281,7 +281,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
   - **10 种原版与特殊宿主**：`STONE`、`GRANITE`、`DIORITE`、`ANDESITE`、`DEEPSLATE`、`TUFF`、`SANDSTONE`、`NETHERRACK`、`END_STONE`、`BEDROCK`；
   - **4 种松散沉积矿砂宿主（`isSediment() == true`）**：`SAND`、`RED_SAND`、`GRAVEL`、`MUD`（对应 GT6 `DUST_ORE`）；
   - **19 种 GT6 原生岩石**：`GRANITE_BLACK`、`GRANITE_RED`、`BASALT`、`MARBLE`、`LIMESTONE`、`GT_GRANITE`、`GT_DIORITE`、`GT_ANDESITE`、`KOMATIITE`、`GREENSCHIST`、`BLUESCHIST`、`KIMBERLITE`、`QUARTZITE`、`PRISMARINE_LIGHT`、`PRISMARINE_DARK`、`SLATE`、`SHALE`、`GYPSUM`、`SALT`。
-- 物品形态的宿主通过 `OreBlock#withStone` 写入 `BlockStateTag`/数据组件（1.20.1 完好矿石另保留旧 `BlockEntityTag` 兼容），`OreBlock#stoneOfStack` 优先读状态组件并回退旧标签。
+- 物品形态的宿主通过 `OreBlock#withStone` 仅写入 `BlockStateTag`（1.20.1）/ `DataComponents.BLOCK_STATE`（1.21.1），不再写入 `BlockEntityTag`（确保无方块实体的矿石物品正常参与材料回收）；`OreBlock#stoneOfStack` 优先读状态组件并保留旧存档 `BlockEntityTag` 的只读兼容。
 
 ### 宿主解析分层与快路径边界（`GTOreBlockResolver`）
 
@@ -305,19 +305,10 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`strata`/`bedrock`/`coltan`/`blackSand`/`netherDeposits`），结合 `terrainHeights`、服务器配置（含 `worldgen.deposits`）与地牢结构集状态，生成包含 `dimensions`、`boundaryGemDivisor`、`bedrock`、`bedrockDensity`、`disabledStratumBlocks` 与 `specialDeposits` 的不可变快照。
 2. **触发时机与网络通道**：
    - 在 `OnDatapackSyncEvent`（玩家登录与 `/reload`）下发给目标玩家或全体在线玩家；
-   - Forge 1.20.1 注册独立可选通道 `GTPackets.ORE_GENERATION`（`gt6ce:ore_generation`，协议 `"1"`，`acceptMissingOr`）；NeoForge 1.21.1 在 `MachinePayloads` 注册 `.optional()` 的 `playToClient` payload `gt6ce:ore_generation`（版本 `"1"`）；
+   - Forge 1.20.1 注册独立可选通道 `GTPackets.ORE_GENERATION`（`gt6ce:ore_generation`，协议 `"2"`，`acceptMissingOr`）；NeoForge 1.21.1 在 `MachinePayloads` 注册 `.optional()` 的 `playToClient` payload `gt6ce:ore_generation`（版本 `"2"`）；
    - 解码端对所有集合计数执行 `0..4096` 上限校验。
-3. **特殊矿点保留线协议 ID**：
-
-| 线协议 ID | 枚举 / 含义 | 解码策略 |
-| --- | --- | --- |
-| `7` | `OreSourceCatalog.Kind.COLTAN_FIELD` | 有效，记录主世界钶钽矿区高度带 |
-| `8` | `OreSourceCatalog.Kind.COLTAN_BEDROCK` | 有效，记录钶钽基岩核心底板高度 |
-| `9` | 已退役深海海晶石柱（#452 已移除） | 解码端静默忽略（兼容旧服务端下发） |
-| `10` | `OreSourceCatalog.Kind.DUNGEON_BEDROCK` | 有效，记录地牢基岩矿房底板高度 |
-| `11` | `OreSourceCatalog.Kind.BLACK_SAND` | 有效，记录主世界河床黑砂高度带 |
-| `12` | `OreSourceCatalog.Kind.NETHER_QUARTZ` | 有效，记录下界石英矿层高度带 |
-| `13` | `OreSourceCatalog.Kind.NETHER_CRYSTALS` | 有效，记录下界洞顶晶簇矿高度带 |
+3. **特殊矿点序列化规则**：
+   - `specialDeposits` 按 `OreSourceCatalog.Kind#name()` 字符串名与高度范围序列化（校验 `Kind#specialDeposit()`），不依赖枚举 `ordinal()` 或手写数字编号表；解码端遇到未知或已退役名称时静默跳过，避免新增或移除特殊矿点破坏协议解析。
 
 4. **联机版本要求与查看器默认目录回退**：
    - **联机环境要求客户端与服务端 GT6CE 版本一致**（主同步通道协议强校验）。
@@ -347,7 +338,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | --- | --- | --- |
 | `worldgen.geology` | `true` | 开启主世界岩层、岩层/接触矿、交界小宝石、大矿脉、散矿与钶钽矿区（不含自然基岩矿，但钶钽矿区及其基岩核要求本项开启）。 |
 | `worldgen.bedrock_ores` | `true` | 基岩矿总开关：控制自然基岩矿及其指示物，同时控制钶钽基岩核心与地牢基岩矿房。 |
-| `worldgen.deposits` | `true` | 开启黏土坑、泥炭、磁铁矿黑砂与下界红黏土/水晶/石英层等露天与沉积矿床。 |
+| `worldgen.deposits` | `true` | 开启黏土坑、泥炭、磁铁矿黑沙与下界红黏土/水晶/石英层等露天与沉积矿床。 |
 | `worldgen.fluid_springs` | `true` | 开启主世界底层流体泉及其地表指示草方块。 |
 | `worldgen.fluid_springs_probability` | `100`（`1..1,000,000`） | 流体泉基础概率分母，按 `FluidSprings.ALL` 各自权重缩放（原油 `400`、天然气/岩浆 `200`、地热水 `100`）。 |
 | `worldgen.indicators.stratum.ChanceDivisor` | `128`（`0..1,000,000`） | 岩层地表石子与岩层伴生矿指示石的列触发分母（`1/N`，设为 `0` 关闭）。 |

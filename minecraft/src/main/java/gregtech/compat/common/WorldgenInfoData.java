@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -582,45 +583,28 @@ public class WorldgenInfoData {
     }
 
     static List<String> vanillaMaterialAliases(GTMaterial material) {
-        GTMaterial resolved = material.resolve();
-        if (resolved == Materials.Coal) {
-            return List.of("minecraft:coal_ore", "minecraft:deepslate_coal_ore", "minecraft:coal");
-        }
-        if (resolved == Materials.Iron) {
-            return List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron");
-        }
-        if (resolved == Materials.Copper) {
-            return List.of("minecraft:copper_ore", "minecraft:deepslate_copper_ore", "minecraft:raw_copper");
-        }
-        if (resolved == Materials.Gold) {
-            return List.of(
-                    "minecraft:gold_ore",
-                    "minecraft:deepslate_gold_ore",
-                    "minecraft:nether_gold_ore",
-                    "minecraft:raw_gold");
-        }
-        if (resolved == Materials.Redstone) {
-            return List.of("minecraft:redstone_ore", "minecraft:deepslate_redstone_ore", "minecraft:redstone");
-        }
-        if (resolved == Materials.Lapis) {
-            return List.of("minecraft:lapis_ore", "minecraft:deepslate_lapis_ore", "minecraft:lapis_lazuli");
-        }
-        if (resolved == Materials.Diamond) {
-            return List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:diamond");
-        }
-        if (resolved == Materials.Emerald) {
-            return List.of("minecraft:emerald_ore", "minecraft:deepslate_emerald_ore", "minecraft:emerald");
-        }
-        if (resolved == Materials.NetherQuartz) {
-            return List.of("minecraft:nether_quartz_ore", "minecraft:quartz");
-        }
-        if (resolved == Materials.AncientDebris) {
-            return List.of("minecraft:ancient_debris");
-        }
-        if (resolved == Materials.Glowstone) {
-            return List.of("minecraft:glowstone");
-        }
-        return List.of();
+        String name = material.resolve().getName();
+        if (name == null) return List.of();
+        return switch (name) {
+            case "Coal" -> List.of("minecraft:coal_ore", "minecraft:deepslate_coal_ore", "minecraft:coal");
+            case "Iron" -> List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron");
+            case "Copper" -> List.of("minecraft:copper_ore", "minecraft:deepslate_copper_ore", "minecraft:raw_copper");
+            case "Gold" ->
+                List.of(
+                        "minecraft:gold_ore",
+                        "minecraft:deepslate_gold_ore",
+                        "minecraft:nether_gold_ore",
+                        "minecraft:raw_gold");
+            case "Redstone" ->
+                List.of("minecraft:redstone_ore", "minecraft:deepslate_redstone_ore", "minecraft:redstone");
+            case "Lapis" -> List.of("minecraft:lapis_ore", "minecraft:deepslate_lapis_ore", "minecraft:lapis_lazuli");
+            case "Diamond" -> List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:diamond");
+            case "Emerald" -> List.of("minecraft:emerald_ore", "minecraft:deepslate_emerald_ore", "minecraft:emerald");
+            case "NetherQuartz" -> List.of("minecraft:nether_quartz_ore", "minecraft:quartz");
+            case "AncientDebris" -> List.of("minecraft:ancient_debris");
+            case "Glowstone" -> List.of("minecraft:glowstone");
+            default -> List.of();
+        };
     }
 
     private static void addVanillaAliases(GTMaterial material, AliasSink sink) {
@@ -629,15 +613,21 @@ public class WorldgenInfoData {
         }
     }
 
-    private static void bridgeIronAliases(GTMaterial material, AliasSink sink) {
-        if (material == Materials.Hematite) {
-            sink.addRaw(Materials.Iron);
-            sink.addCatalogOres(Materials.Iron, OreHostStone.CATALOG_HOSTS);
-            addVanillaAliases(Materials.Iron, sink);
+    private static void bridgeIronAliases(GTMaterial material, AliasSink sink, Supplier<GTMaterial> ironBridge) {
+        if ("Hematite".equals(material.getName())) {
+            GTMaterial iron = ironBridge.get().resolve();
+            sink.addRaw(iron);
+            sink.addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
+            addVanillaAliases(iron, sink);
         }
     }
 
     static void collectOreAliases(GTMaterial material, String blockId, AliasSink sink) {
+        collectOreAliases(material, blockId, sink, () -> Materials.Iron);
+    }
+
+    static void collectOreAliases(
+            GTMaterial material, String blockId, AliasSink sink, Supplier<GTMaterial> ironBridge) {
         GTMaterial resolved = material.resolve();
         sink.addRaw(resolved);
         sink.addCatalogOres(resolved, OreHostStone.CATALOG_HOSTS);
@@ -652,18 +642,29 @@ public class WorldgenInfoData {
         for (String id : vanilla) {
             sink.addExplicitBlock(id);
         }
-        bridgeIronAliases(resolved, sink);
+        bridgeIronAliases(resolved, sink, ironBridge);
     }
 
     static void collectSpecialSiteAliases(Iterable<GTMaterial> materials, AliasSink sink) {
-        collectGroupAliases(materials, sink);
+        collectGroupAliases(materials, sink, () -> Materials.Iron);
+    }
+
+    static void collectSpecialSiteAliases(
+            Iterable<GTMaterial> materials, AliasSink sink, Supplier<GTMaterial> ironBridge) {
+        collectGroupAliases(materials, sink, ironBridge);
     }
 
     static void collectSmallOreAliases(Iterable<GTMaterial> materials, AliasSink sink) {
-        collectGroupAliases(materials, sink);
+        collectGroupAliases(materials, sink, () -> Materials.Iron);
     }
 
-    private static void collectGroupAliases(Iterable<GTMaterial> materials, AliasSink sink) {
+    static void collectSmallOreAliases(
+            Iterable<GTMaterial> materials, AliasSink sink, Supplier<GTMaterial> ironBridge) {
+        collectGroupAliases(materials, sink, ironBridge);
+    }
+
+    private static void collectGroupAliases(
+            Iterable<GTMaterial> materials, AliasSink sink, Supplier<GTMaterial> ironBridge) {
         var seen = new LinkedHashSet<GTMaterial>();
         for (GTMaterial material : materials) {
             GTMaterial resolved = material.resolve();
@@ -672,17 +673,21 @@ public class WorldgenInfoData {
                 sink.addRaw(resolved);
                 sink.addCrushed(resolved);
                 addVanillaAliases(resolved, sink);
-                bridgeIronAliases(resolved, sink);
+                bridgeIronAliases(resolved, sink, ironBridge);
             }
         }
     }
 
     static void collectBedrockAliases(GTMaterial material, AliasSink sink) {
+        collectBedrockAliases(material, sink, () -> Materials.Iron);
+    }
+
+    static void collectBedrockAliases(GTMaterial material, AliasSink sink, Supplier<GTMaterial> ironBridge) {
         GTMaterial resolved = material.resolve();
         sink.addRaw(resolved);
         sink.addCatalogOres(resolved, OreHostStone.CATALOG_HOSTS);
         addVanillaAliases(resolved, sink);
-        bridgeIronAliases(resolved, sink);
+        bridgeIronAliases(resolved, sink, ironBridge);
     }
 
     private static void addOreAliases(List<ItemStack> aliases, OreIdentity ore) {
@@ -745,6 +750,21 @@ public class WorldgenInfoData {
             }
         });
         return out;
+    }
+
+    /** JEI registers its canvas once, before a server can send different geology settings. */
+    protected static int maximumVeinHeight() {
+        // The dungeon mine has up to four rows of slots followed by four lines of text.
+        int height = 4 + 4 * 18 + 4 * 10;
+        var catalog = OreSourceCatalog.current();
+        for (String dimension : catalog.veinDimensions()) {
+            for (var vein : catalog.veins(dimension)) {
+                int slots = 4 + vein.hostRocks().size();
+                int rows = Math.max(1, (slots + 7) / 8);
+                height = Math.max(height, 4 + rows * 18 + 8 * 10);
+            }
+        }
+        return height;
     }
 
     /** JEI registers its canvas once, before a server can send different geology settings. */

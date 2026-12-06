@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreDisplayNames;
 import gregtech.content.block.OreHostStone;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -30,20 +31,36 @@ public enum OreNameJadeProvider implements IBlockComponentProvider {
 
     @Nullable
     public static Component displayName(@Nullable BlockState state) {
-        if (state == null || !(state.getBlock() instanceof OreBlock ore) || PyriteOreJadeProvider.displayName(state) != null)
-            return null;
+        return displayName(state, true);
+    }
+
+    @Nullable
+    public static Component displayName(@Nullable BlockState state, boolean pyriteDisguiseEnabled) {
+        if (state == null || !(state.getBlock() instanceof OreBlock ore)) return null;
+        if (pyriteDisguiseEnabled && PyriteOreJadeProvider.displayName(state) != null) return null;
         return OreDisplayNames.blockName(ore, state);
     }
 
     @Nullable
-    static Component titleFor(GTMaterial material, boolean small, OreHostStone host, boolean gtOwned) {
-        if (PyriteOreJadeProvider.disguiseName(material, small, host, gtOwned) != null) return null;
-        return OreDisplayNames.oreName(material, small, host);
+    static Component titleFor(
+            GTMaterial material, boolean small, OreHostStone host, boolean gtOwned, boolean pyriteDisguiseEnabled) {
+        return titleFor(
+                PyriteOreJadeProvider.disguiseName(material, small, host, gtOwned) != null,
+                pyriteDisguiseEnabled,
+                () -> OreDisplayNames.oreName(material, small, host));
+    }
+
+    @Nullable
+    static Component titleFor(
+            boolean pyriteDisguiseApplies, boolean pyriteDisguiseEnabled, Supplier<Component> oreName) {
+        if (pyriteDisguiseEnabled && pyriteDisguiseApplies) return null;
+        return oreName.get();
     }
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-        appendTitle(tooltip, displayName(accessor.getBlockState()));
+        boolean pyriteDisguise = config.get(PyriteOreJadeProvider.INSTANCE.getUid());
+        appendTitle(tooltip, displayName(accessor.getBlockState(), pyriteDisguise));
     }
 
     static void appendTitle(ITooltip tooltip, @Nullable Component name) {

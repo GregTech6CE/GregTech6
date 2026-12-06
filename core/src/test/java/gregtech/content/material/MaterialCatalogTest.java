@@ -389,6 +389,55 @@ class MaterialCatalogTest {
         assertTrue(!GTMaterialRegistry.get(8457).isValid());
     }
 
+    @Test
+    void overworldDerivedBedrockOresKeepHistoricalDeposits() {
+        MaterialTestFixture.ensureInitialized();
+        var deposits = OreSourceCatalog.current()
+                .bedrockOres(OreVeinDeclaration.OVERWORLD, OreSourceCatalog.Geology.WITH_VANILLA_ORES);
+        var names = new java.util.HashSet<String>();
+        for (var deposit : deposits) assertTrue(names.add(deposit.name()));
+        assertTrue(names.containsAll(java.util.List.of(
+                "hematite",
+                "sphalerite",
+                "pentlandite",
+                "bauxite",
+                "cassiterite",
+                "chalcopyrite",
+                "gold_a",
+                "gold_b",
+                "chromite")));
+    }
+
+    @Test
+    void sourceBlockHarvestPropertiesKeepAuditedToolsAndLevels() {
+        MaterialTestFixture.ensureInitialized();
+        var crucible = gregtech.content.data.SourceBlockProperties.block("smelting_crucible_ad")
+                .orElseThrow();
+        assertEquals("pickaxe", crucible.tool());
+        assertEquals(GTMaterialRegistry.get("Ad").getToolQuality(), crucible.level());
+        assertTrue(!crucible.handHarvestable());
+
+        var mold = gregtech.content.data.SourceBlockProperties.block("mold_ad").orElseThrow();
+        assertEquals("pickaxe", mold.tool());
+        assertTrue(mold.handHarvestable());
+
+        var mixer =
+                gregtech.content.data.SourceBlockProperties.basic("mixer", 1).orElseThrow();
+        assertEquals("wrench", mixer.tool());
+        assertEquals(GTMaterialRegistry.get("Bronze").getToolQuality(), mixer.level());
+        assertTrue(!mixer.handHarvestable());
+
+        var hopper = gregtech.content.data.SourceBlockProperties.block("hopper_titanium")
+                .orElseThrow();
+        assertEquals("wrench", hopper.tool());
+        assertEquals(0, hopper.level());
+
+        var mortar = gregtech.content.data.SourceBlockProperties.block("mortar_block")
+                .orElseThrow();
+        assertEquals(0, mortar.level());
+        assertTrue(mortar.handHarvestable());
+    }
+
     private static long processCount(
             java.util.List<gregtech.engine.material.MaterialDefinition.Declaration> declarations,
             gregtech.api.addon.material.MaterialProcessKey<?> key) {

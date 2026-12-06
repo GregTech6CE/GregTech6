@@ -19,6 +19,33 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class GTRockPlacement {
     private GTRockPlacement() {}
 
+    enum GroundKind {
+        FARMLAND,
+        FLUID,
+        IGNORE,
+        REPLACEABLE,
+        NON_STURDY,
+        STURDY_NATURAL,
+        STURDY_OTHER
+    }
+
+    enum SpaceKind {
+        OUTSIDE_BUILD_HEIGHT,
+        SAME_MARKER,
+        OTHER_MARKER,
+        WATER,
+        REPLACEABLE,
+        BLOCKED
+    }
+
+    interface MarkerColumn {
+        GroundKind groundAt(int y);
+
+        SpaceKind spaceAbove(int y);
+
+        boolean place(int y, boolean waterlogged);
+    }
+
     /** Put a vein marker on natural ground within the vein's vertical proximity window, including lake/sea floors. */
     static boolean placeVeinMarker(
             WorldGenLevel level,
@@ -30,49 +57,112 @@ public final class GTRockPlacement {
             int veinMaxY,
             SurfaceIndicatorSettings indicators) {
         String name = material.resolve().getName();
-        int surfaceY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15) - 1;
+        var groundPos = new BlockPos.MutableBlockPos();
+        return placeVeinMarker(
+                level, chunk, x, z, veinMinY, veinMaxY, indicators, chunkColumn(level, chunk, x, z, name, groundPos));
+    }
+
+    static boolean placeVeinMarker(
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            int x,
+            int z,
+            int veinMinY,
+            int veinMaxY,
+            SurfaceIndicatorSettings indicators,
+            MarkerColumn column) {
+        // ChunkAccess#getHeight already returns heightmap.getFirstAvailable - 1 (the top solid block Y itself).
+        int surfaceY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15);
         int maxY = Math.min(surfaceY, veinMaxY + indicators.veinMaxHeightAbove());
         int minY = Math.max(level.getMinBuildHeight(), veinMinY - indicators.veinMaxDepthBelow());
         if (maxY < minY) return false;
-        var groundPos = new BlockPos.MutableBlockPos();
         for (int y = maxY; y >= minY; y--) {
-            groundPos.set(x, y, z);
-            BlockState ground = chunk.getBlockState(groundPos);
-            if (ground.is(Blocks.FARMLAND)) return false;
-            if (!ground.getFluidState().isEmpty()) {
-                if (y >= surfaceY) return false;
-                continue;
+            GroundKind ground = column.groundAt(y);
+            switch (ground) {
+                case FARMLAND -> {
+                    return false;
+                }
+                case FLUID, NON_STURDY -> {
+                    if (y >= surfaceY) return false;
+                    continue;
+                }
+                case IGNORE, REPLACEABLE -> {
+                    continue;
+                }
+                case STURDY_NATURAL, STURDY_OTHER -> {}
             }
-            if (ground.is(BlockTags.LOGS) || ground.is(BlockTags.LEAVES) || ground.getBlock() instanceof RockBlock)
-                continue;
-            if (!ground.isFaceSturdy(level, groundPos, Direction.UP)) {
-                if (GTRocksFeature.replaceable(ground)) continue;
-                if (y >= surfaceY) return false;
-                continue;
+            SpaceKind space = column.spaceAbove(y);
+            switch (space) {
+                case OUTSIDE_BUILD_HEIGHT -> {
+                    continue;
+                }
+                case SAME_MARKER -> {
+                    return true;
+                }
+                case OTHER_MARKER -> {
+                    return false;
+                }
+                case BLOCKED -> {
+                    if (y >= surfaceY) return false;
+                    continue;
+                }
+                case WATER, REPLACEABLE -> {}
             }
-            BlockPos pos = groundPos.above();
-            if (level.isOutsideBuildHeight(pos.getY())) continue;
-            BlockState space = chunk.getBlockState(pos);
-            if (space.getBlock() instanceof RockBlock) {
-                return level.getBlockEntity(pos) instanceof RockBlockEntity rock
-                        && rock.getMaterial().equals(name);
-            }
-            boolean water = space.liquid() && GTWaterloggable.isWaterForLogging(space.getFluidState());
-            if (!water && !GTRocksFeature.replaceable(space)) {
-                if (y >= surfaceY) return false;
-                continue;
-            }
-            if (!GTRocksFeature.rockGround(ground)
-                    && GTOreBlockResolver.oreHost(ground) == null
-                    && !(ground.getBlock() instanceof OreBlock)
-                    && !ground.is(Blocks.CLAY)) {
+            if (ground != GroundKind.STURDY_NATURAL) {
                 if (y >= surfaceY) return false;
                 continue;
             }
             return indicators.allowsVeinMarkerAt(y, veinMinY, veinMaxY)
-                    && place(level, pos, name, null, false, water, RockBlock.Appearance.INDICATOR);
+                    && column.place(y + 1, space == SpaceKind.WATER);
         }
         return false;
+    }
+
+    private static MarkerColumn chunkColumn(
+            WorldGenLevel level, ChunkAccess chunk, int x, int z, String name, BlockPos.MutableBlockPos groundPos) {
+        return new MarkerColumn() {
+            @Override
+            public GroundKind groundAt(int y) {
+                groundPos.set(x, y, z);
+                BlockState ground = chunk.getBlockState(groundPos);
+                if (ground.is(Blocks.FARMLAND)) return GroundKind.FARMLAND;
+                if (!ground.getFluidState().isEmpty()) return GroundKind.FLUID;
+                if (ground.is(BlockTags.LOGS) || ground.is(BlockTags.LEAVES) || ground.getBlock() instanceof RockBlock)
+                    return GroundKind.IGNORE;
+                if (!ground.isFaceSturdy(level, groundPos, Direction.UP)) {
+                    return GTRocksFeature.replaceable(ground) ? GroundKind.REPLACEABLE : GroundKind.NON_STURDY;
+                }
+                return GTRocksFeature.rockGround(ground)
+                                || GTOreBlockResolver.oreHost(ground) != null
+                                || ground.getBlock() instanceof OreBlock
+                                || ground.is(Blocks.CLAY)
+                        ? GroundKind.STURDY_NATURAL
+                        : GroundKind.STURDY_OTHER;
+            }
+
+            @Override
+            public SpaceKind spaceAbove(int y) {
+                BlockPos pos = groundPos.set(x, y, z).above();
+                if (level.isOutsideBuildHeight(pos.getY())) return SpaceKind.OUTSIDE_BUILD_HEIGHT;
+                BlockState space = chunk.getBlockState(pos);
+                if (space.getBlock() instanceof RockBlock) {
+                    return level.getBlockEntity(pos) instanceof RockBlockEntity rock
+                                    && rock.getMaterial().equals(name)
+                            ? SpaceKind.SAME_MARKER
+                            : SpaceKind.OTHER_MARKER;
+                }
+                if (space.liquid() && GTWaterloggable.isWaterForLogging(space.getFluidState())) {
+                    return SpaceKind.WATER;
+                }
+                return GTRocksFeature.replaceable(space) ? SpaceKind.REPLACEABLE : SpaceKind.BLOCKED;
+            }
+
+            @Override
+            public boolean place(int y, boolean waterlogged) {
+                return GTRockPlacement.place(
+                        level, new BlockPos(x, y, z), name, null, false, waterlogged, RockBlock.Appearance.INDICATOR);
+            }
+        };
     }
 
     /**

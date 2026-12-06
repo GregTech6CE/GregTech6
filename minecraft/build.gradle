@@ -73,12 +73,18 @@ tasks.named('test', Test).configure {
     jvmArgs '-Xshare:off'
     // Explicit -javaagent avoids JDK 21 dynamic-agent warnings without breaking JDK 17
     // (which rejects -XX:+EnableDynamicAgentLoading as an unrecognized VM option).
+    def byteBuddyAgent = configurations.testRuntimeClasspath.elements.map { locations ->
+        locations.collect { it.asFile }.find {
+            it.name.startsWith('byte-buddy-agent-') && it.name.endsWith('.jar')
+        }
+    }
     jvmArgumentProviders.add(new CommandLineArgumentProvider() {
+        @org.gradle.api.tasks.Internal
+        final org.gradle.api.provider.Provider<File> agentJar = byteBuddyAgent
+
         @Override
         Iterable<String> asArguments() {
-            def agent = configurations.testRuntimeClasspath.files.find {
-                it.name.startsWith('byte-buddy-agent-') && it.name.endsWith('.jar')
-            }
+            def agent = agentJar.orNull
             return agent != null ? ["-javaagent:${agent.absolutePath}".toString()] : []
         }
     })

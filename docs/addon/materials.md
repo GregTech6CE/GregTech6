@@ -12,7 +12,7 @@
 - `prefixes()`：新增物品前缀；名称与内置前缀冲突会失败。
 - `smeltingTargets()` / `smeltingTargetRemovals()`：增加或移除坩埚熔炼目标。
 - `crucibleReactions()` / `crucibleRemovals()`：增加或移除显式坩埚合金行。
-- `oreVeins()` / `smallOres()`：提交矿脉和小矿；同名冲突会失败。
+- `oreVeins()` / `smallOres()`：提交矿脉和小矿；同名冲突会失败。支持 [API 1.11 绝对高度声明](../ADDON_API.zh-CN.md#附属矿物生成api-111)（`HeightCoordinates`）与 [API 1.12 宿主岩石偏好](../ADDON_API.zh-CN.md#宿主岩石偏好api-112)（`OreVeinDeclaration#hostRocks`）。
 - `materialInfo(MaterialInfoTool.Registrar)`：新代码的统一 typed registrar；在材料定义冻结前注册工具、成分、形态、tag、metadata、分组和加工规则。
 - `link()`：在宿主内置材料链接完成后处理跨材料关系。
 
@@ -22,7 +22,7 @@
 
 材料结果通过 L5 的 `GregTechMaterials.catalog()` 读取；定义期规则与实际平台绑定的区别见[材料目录](l5-query-and-diagnostics.md#材料目录)。旧文档中的 `GregTechMaterialContributor` 已不在当前公共 API 源码中，使用 `AddonMaterialContributor`。
 
-世界生成声明的 `dimension` 接受资源位置，但宿主的矿脉或小矿生成特性必须在目标维度已有注册；内置 biome modifier 只覆盖标准维度。自定义维度不能只写一条声明就假定会生成。
+世界生成声明的 `dimension` 接受资源位置，但宿主的矿脉或小矿生成特性必须在目标维度已有注册；内置 biome modifier 只覆盖标准维度。自定义维度不能只写一条声明就假定会生成。现代负 Y 坐标区间与大矿脉宿主岩石偏好（`OreVeinDeclaration#withHostRocks`）的契约与兼容规则见 [API 1.11 附属矿物生成](../ADDON_API.zh-CN.md#附属矿物生成api-111)与 [API 1.12 宿主岩石偏好](../ADDON_API.zh-CN.md#宿主岩石偏好api-112)。
 
 ## 类型化 metadata、tag 与替代组
 

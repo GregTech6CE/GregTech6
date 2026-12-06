@@ -72,7 +72,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 if (center == null) continue;
                 var range = center.vein().heights(dimension);
                 var body = center.body(range.intersect(terrain));
-                if (body != null && touches(body, chunkPos)) placed |= placeBody(level, chunk, body, indicators);
+                if (body != null && touches(body, chunkPos)) placed |= placeBody(level, chunk, body, indicators, true);
             }
         }
         return placed;
@@ -99,7 +99,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 var region = VeinTerrain.region(level, plan, bounds, settings, x, z);
                 for (var center : region.centers()) {
                     var body = region.body(level, generator, center);
-                    if (body != null && touches(body, pos)) placed |= placeBody(level, chunk, body, indicators);
+                    if (body != null && touches(body, pos)) placed |= placeBody(level, chunk, body, indicators, false);
                 }
             }
         }
@@ -116,7 +116,11 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean placeBody(
-            WorldGenLevel level, ChunkAccess chunk, OreVeinLayout.Body body, SurfaceIndicatorSettings indicators) {
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            OreVeinLayout.Body body,
+            SurfaceIndicatorSettings indicators,
+            boolean requireLocalOre) {
         var center = body.center();
         ChunkPos pos = chunk.getPos();
         IntrusionStone intrusion =
@@ -160,6 +164,9 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                             if (placeOre(level, chunk, cursor, host, material, sample.small(), intrusion)) {
                                 placedOre = true;
                                 placedAny = true;
+                                if (GTOreBlockResolver.isNaturalIntrusionTarget(host)) {
+                                    syncOverlyingPebble(level, chunk, above.set(x, y + 1, z), body.intrusionHost());
+                                }
                                 continue;
                             }
                         }
@@ -174,7 +181,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if (placedOre) {
+        if (!requireLocalOre || placedOre) {
             placedAny |= new VeinIndicatorPlanner(body, indicators)
                             .placeInChunk(
                                     pos.x,

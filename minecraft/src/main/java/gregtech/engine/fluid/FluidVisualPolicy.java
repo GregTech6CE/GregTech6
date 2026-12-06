@@ -6,6 +6,7 @@ import gregtech.content.data.RegisteredFluids;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.mod.GregTechIdentity;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 
@@ -18,6 +19,13 @@ public final class FluidVisualPolicy {
     private FluidVisualPolicy() {}
 
     public static Visual select(RegisteredFluids.FluidEntry entry, Predicate<ResourceLocation> exists) {
+        return select(entry, exists, FluidVisualPolicy::material);
+    }
+
+    static Visual select(
+            RegisteredFluids.FluidEntry entry,
+            Predicate<ResourceLocation> exists,
+            Function<RegisteredFluids.FluidEntry, GTMaterial> materialResolver) {
         if (entry.textureMode() == RegisteredFluids.FluidTextureMode.VANILLA_LAVA)
             return new Visual(ResourceLocation.withDefaultNamespace("block/lava_still"), 0xFFFFFFFF);
         String name = entry.registryName();
@@ -35,13 +43,13 @@ public final class FluidVisualPolicy {
                         : name.startsWith("dye.chemical.")
                                 ? "dyes.chemical"
                                 : name.startsWith("cfoam.") ? "cfoam" : null;
+        var material = materialResolver.apply(entry);
         if (shared != null) {
             var texture = RegisteredFluids.fluidTexture(shared);
-            if (exists.test(texture)) return new Visual(texture, rawTint(entry));
+            if (exists.test(texture)) return new Visual(texture, rawTint(entry, material));
         }
         var kind = FluidTexturePolicy.kind(entry);
         var template = kind.standard();
-        var material = material(entry);
         // Molten metal icons exist per material texture set; the other phases share one template.
         if (material.isValid() && kind == FluidTexturePolicy.Kind.MOLTEN) {
             MaterialTextureSet set = MaterialIconDefinitions.resolveTextureSet(material);
@@ -55,7 +63,7 @@ public final class FluidVisualPolicy {
                         GregTechIdentity.REGISTRY_NAMESPACE, MaterialIconDefinitions.blockIconPath(owner, "molten"));
             }
         }
-        return new Visual(FluidTexturePolicy.select(template, kind, exists), rawTint(entry));
+        return new Visual(FluidTexturePolicy.select(template, kind, exists), rawTint(entry, material));
     }
 
     private static int explicitTint(RegisteredFluids.FluidEntry entry) {
@@ -74,7 +82,10 @@ public final class FluidVisualPolicy {
     }
 
     public static int rawTint(RegisteredFluids.FluidEntry entry) {
-        var material = material(entry);
+        return rawTint(entry, material(entry));
+    }
+
+    static int rawTint(RegisteredFluids.FluidEntry entry, GTMaterial material) {
         if (entry.tintArgb() != 0) return entry.tintArgb() | 0xFF000000;
         if (FluidTexturePolicy.kind(entry) == FluidTexturePolicy.Kind.MOLTEN && material.isValid())
             return moltenTint(material);

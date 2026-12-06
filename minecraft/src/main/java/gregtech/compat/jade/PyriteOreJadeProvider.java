@@ -4,8 +4,10 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreDisplayNames;
 import gregtech.content.block.OreHostStone;
+import gregtech.content.material.Materials;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import java.util.function.BiFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -39,9 +41,25 @@ public enum PyriteOreJadeProvider implements IBlockComponentProvider {
 
     @Nullable
     static Component disguiseName(GTMaterial material, boolean small, OreHostStone host, boolean gtOwned) {
-        if (!gtOwned || material != OreMaterials.Pyrite) return null;
-        Component base = Component.translatable(small ? "jade.gt6ce.pyrite.small_ore" : "jade.gt6ce.pyrite.ore");
-        return OreDisplayNames.withHost(host, base);
+        return disguiseName(
+                material,
+                OreMaterials.Pyrite,
+                small,
+                host,
+                gtOwned,
+                (isSmall, stone) -> OreDisplayNames.oreName(Materials.Gold, isSmall, stone));
+    }
+
+    @Nullable
+    static Component disguiseName(
+            GTMaterial material,
+            GTMaterial pyriteMaterial,
+            boolean small,
+            OreHostStone host,
+            boolean gtOwned,
+            BiFunction<Boolean, OreHostStone, Component> goldName) {
+        if (!gtOwned || material != pyriteMaterial) return null;
+        return goldName.apply(small, host);
     }
 
     @Override

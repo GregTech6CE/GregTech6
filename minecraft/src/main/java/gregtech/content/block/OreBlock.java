@@ -3,6 +3,7 @@ package gregtech.content.block;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.StackData;
@@ -11,6 +12,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -42,8 +44,9 @@ import org.jetbrains.annotations.Nullable;
  * entity: that was ~497 entities per chunk and 1.8M in a 3.6k-chunk session (~0.3–0.5 GB), so the
  * port creates none.
  *
- * <p>Drops and pick-block carry the host rock on the item ({@code BlockStateTag}, plus the legacy
- * {@code BlockEntityTag}) and {@link #getStateForPlacement} puts it back on placement.
+ * <p>Drops and pick-block carry the host rock on the item ({@code BlockStateTag} / {@code BLOCK_STATE};
+ * {@link #stoneOfStack} still reads legacy {@code BlockEntityTag}) and {@link #getStateForPlacement}
+ * puts it back on placement.
  *
  * <p><b>No block entity, on purpose — this class deliberately does not implement
  * {@code net.minecraft.world.level.block.EntityBlock}</b>, which is what {@code Block#hasBlockEntity()}
@@ -126,7 +129,7 @@ public class OreBlock extends Block implements MaterialBlockLike {
 
     @Override
     public MutableComponent getName() {
-        return OreDisplayNames.blockName(this);
+        return Component.translatable(getDescriptionId(), MaterialPresentation.name(material));
     }
 
     /** True for the {@code oreSmall} prefix variant. */
