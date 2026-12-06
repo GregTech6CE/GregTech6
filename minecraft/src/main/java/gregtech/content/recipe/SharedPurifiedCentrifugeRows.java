@@ -156,7 +156,7 @@ public final class SharedPurifiedCentrifugeRows {
         &&FluidCatalog.isGeneratedMoltenDefinition(field,entry)
         &&entry.registryName().equals("molten."+lower)&&source.name.equals(entry.materialKey())
         &&entry.textureMode()==FluidCatalog.FluidTextureMode.GENERIC_MOLTEN&&!entry.gas()
-        &&entry.flags()==FluidCatalog.FluidFlags.LIQUID&&entry.temperature()==expectedTemperature
+        &&FluidCatalog.isPlainLiquid(entry.flags())&&entry.temperature()==expectedTemperature
         &&entry.luminosity()==10;
     if (!knownPortArtifact)return false; // Explicit/aliased/foreign candidate is an override, not NONE.
    }

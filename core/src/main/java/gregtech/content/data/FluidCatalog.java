@@ -272,6 +272,15 @@ public class FluidCatalog {
         return target == null ? field : target;
     }
 
+    /**
+     * LIQUID with only the optional source SIMPLE category. Gas, plasma, magic and other category
+     * flags change the generated-fluid fingerprint; a new display category must be reviewed here.
+     */
+    public static boolean isPlainLiquid(long flags) {
+        long allowed = FluidFlags.LIQUID | FluidFlags.SIMPLE;
+        return (flags & FluidFlags.LIQUID) != 0 && (flags & ~allowed) == 0;
+    }
+
     /** New content path. Legacy aliases remain accepted by the private import helper. */
     public static FluidEntry registerDefinition(String key, FluidEntry entry) {
         java.util.Objects.requireNonNull(entry, "Fluid definition");

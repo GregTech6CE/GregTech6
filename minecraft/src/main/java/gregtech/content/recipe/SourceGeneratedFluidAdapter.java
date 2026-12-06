@@ -55,14 +55,14 @@ public final class SourceGeneratedFluidAdapter {
                     || !entry.tintTexture()
                     || entry.viscosity() != 0
                     || entry.luminosity() != 10
-                    || entry.flags() != FluidCatalog.FluidFlags.LIQUID) return false;
+                    || !FluidCatalog.isPlainLiquid(entry.flags())) return false;
         } else if (!FluidCatalog.isGeneratedGasLiquidDefinition(rule.field(), entry)
                 || entry.textureMode() != FluidCatalog.FluidTextureMode.DEDICATED
                 || entry.tintArgb() != 0
                 || !entry.tintTexture()
                 || entry.viscosity() != 0
                 || entry.luminosity() != 0
-                || entry.flags() != FluidCatalog.FluidFlags.LIQUID) return false;
+                || !FluidCatalog.isPlainLiquid(entry.flags())) return false;
         return true;
     }
 }

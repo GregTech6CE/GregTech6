@@ -6,10 +6,15 @@ import gregtech.api.addon.material.MaterialFormKind;
 import gregtech.api.addon.material.MaterialFormsView;
 import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.addon.material.SpecialProcessValue;
+import gregtech.api.material.GTValues;
+import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.material.MaterialFactKeys;
 import gregtech.content.material.SpecialProcessMethods;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.catalog.SourceWashingMaterialFacts;
 import gregtech.content.registry.GTBlocks;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialViews;
@@ -228,6 +233,75 @@ public final class SpecialProcessRecipeTests {
                 }
             }
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void mercuryBathsUseTheSourceSimpleLiquid(GameTestHelper helper) {
+        var mercuryEntry = FluidCatalog.get("GenLiquid_Mercury");
+        helper.assertTrue(
+                mercuryEntry != null && SourceGeneratedFluidAdapter.mercury(mercuryEntry),
+                "GenLiquid_Mercury must pass the simple-liquid fingerprint");
+        var mercury = GTFluids.stack("GenLiquid_Mercury", 1);
+        helper.assertTrue(mercury != null && !mercury.isEmpty(), "mercury must be registered");
+        var snapshot = new SharedOreWashingRows.Snapshot();
+        var seen = new java.util.HashSet<Integer>();
+        int tagged = 0;
+        int ores = 0;
+        int recipes = 0;
+        List<SharedOreWashingRows.Definition> copperRows = List.of();
+        for (var material : GTMaterialRegistry.allMaterials()) {
+            var m = material.resolve();
+            if (!seen.add(m.getId())) continue;
+            var rule = MaterialFactKeys.value(m, MaterialFactKeys.SOURCE_WASHING).orElse(null);
+            boolean selfTagged =
+                    rule != null && rule.tags().contains(SourceWashingMaterialFacts.Tag.MERCURY);
+            if (selfTagged) tagged++;
+            var rows = SharedOreWashingRows.definitions(List.of(m), snapshot).stream()
+                    .filter(row -> row.map() == MachineRecipeMaps.Bath)
+                    .filter(row -> row.fluidInputs().length == 1 && !row.fluidInputs()[0].isEmpty())
+                    .filter(row -> row.fluidInputs()[0].getFluid() == mercury.getFluid())
+                    .toList();
+            recipes += rows.size();
+            if (!rows.isEmpty()) {
+                ores++;
+                helper.assertTrue(rows.size() == 2, m.getName() + " mercury bath rows: " + rows.size());
+            }
+            if (m.getName().equals("Copper")) copperRows = rows;
+            if (!selfTagged) continue;
+            helper.assertTrue(
+                    rows.stream().anyMatch(row -> row.fluidInputs()[0].getAmount() == 144 && row.duration() == 144),
+                    m.getName() + " whole mercury bath amount/duration");
+            helper.assertTrue(
+                    rows.stream().anyMatch(row -> row.fluidInputs()[0].getAmount() == 16 && row.duration() == 16),
+                    m.getName() + " tiny mercury bath amount/duration");
+        }
+        helper.assertTrue(tagged > 0, "mercury source tags exist");
+        helper.assertTrue(ores == 43, "mercury bath ores: " + ores);
+        helper.assertTrue(recipes == 86, "mercury bath rows: " + recipes);
+        long registered = SharedOreWashingRows.owned().stream()
+                .filter(row -> row.fluidInputs.length == 1)
+                .filter(row -> row.fluidInputs[0] != null && row.fluidInputs[0].getFluid() == mercury.getFluid())
+                .count();
+        helper.assertTrue(registered == 86, "registered mercury bath rows: " + registered);
+        helper.assertTrue(copperRows.size() == 2, "Copper mercury bath rows: " + copperRows.size());
+        var goldTiny = GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, GTMaterialRegistry.get("Gold"), 1);
+        for (var row : copperRows) {
+            int[] counts = row.outputs().length == 6 ? new int[] {2, 2, 2, 2, 1} : new int[] {1};
+            for (int i = 1; i < row.outputs().length; i++)
+                helper.assertTrue(
+                        row.outputs()[i].is(goldTiny.getItem()) && row.outputs()[i].getCount() == counts[i - 1],
+                        "Copper mercury byproduct: " + row.outputs()[i]);
+        }
+        var environment = new SharedPurifiedCentrifugeRows.Snapshot()
+                .environment(GTMaterialRegistry.get("Mercury"), SourcePurifiedCentrifugePlan.AMBIENT_K);
+        helper.assertTrue(
+                environment.kind() == SourcePurifiedCentrifugePlan.EnvironmentKind.FLUID
+                        && "GenLiquid_Mercury".equals(environment.binding().bindingKey()),
+                "mercury centrifuge phase: " + environment);
+        var liquid = OreFluidBindingAdapter.liquid(GTMaterialRegistry.get("Mercury"), GTValues.U, false);
+        helper.assertTrue(
+                !liquid.isEmpty() && liquid.getAmount() == 144, "mercury adapter amount: " + liquid.getAmount());
         helper.succeed();
     }
 
