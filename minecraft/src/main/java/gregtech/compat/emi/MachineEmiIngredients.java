@@ -12,6 +12,8 @@ import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,8 +31,10 @@ final class MachineEmiIngredients {
         this.candidates = candidates;
     }
     private final Map<Item, EmiIngredient> plain = new IdentityHashMap<>();
+    private final Map<Item, EmiStack> plainStacks = new IdentityHashMap<>();
     private final Map<Item, Map<List<ItemStack>, List<EmiStack>>> unitAliases = new IdentityHashMap<>();
     private final Map<List<ItemStack>, List<EmiStack>> unitPhysicalAliases = new IdentityHashMap<>();
+    private final Map<Item, List<EmiStack>> unitItemAliases = new IdentityHashMap<>();
     private final Map<Item, List<EmiStack>> crucibleOutputAliases = new IdentityHashMap<>();
     private final Map<Item, List<EmiStack>> crucibleInputAliases = new IdentityHashMap<>();
     private Map<ItemMaterialForm, List<Item>> formAliases;
@@ -78,7 +82,9 @@ final class MachineEmiIngredients {
         var unit = recipe.materialInputDisplay(index);
         if (unit != null) {
             var stack = recipe.itemInputs[index];
-            var icon = EmiStack.of(stack.copyWithCount(1));
+            var icon = !StackData.hasAnyData(stack) && !stack.isDamaged()
+                    ? plainStack(stack.getItem())
+                    : EmiStack.of(stack.copyWithCount(1));
             var aliases = unitAliases(stack, icon, unit);
             return new MaterialUnitEmiIngredient(icon, aliases, unit,
                     unit.tag() == null ? null : unitTags.computeIfAbsent(unit.tag(), EmiIngredient::of));
@@ -140,27 +146,77 @@ final class MachineEmiIngredients {
 
     private List<EmiStack> unitAliases(ItemStack stack, EmiStack icon, Recipe.MaterialInputDisplay unit) {
         var alternatives = unit.alternatives();
-        if (StackData.hasAnyData(stack)) return buildUnitAliases(icon, physicalUnitAliases(alternatives));
+        if (StackData.hasAnyData(stack) || stack.isDamaged()) {
+            return buildUnitAliases(icon, physicalUnitAliases(alternatives));
+        }
         return unitAliases
                 .computeIfAbsent(stack.getItem(), ignored -> new IdentityHashMap<>())
                 .computeIfAbsent(alternatives, ignored -> buildUnitAliases(icon, physicalUnitAliases(alternatives)));
     }
 
     private List<EmiStack> physicalUnitAliases(List<ItemStack> alternatives) {
-        return unitPhysicalAliases.computeIfAbsent(alternatives, list -> {
-            var physical = MaterialUnitAliases.physicalAlternatives(list, formAliases());
+        if (alternatives == null || alternatives.isEmpty()) return List.of();
+        return unitPhysicalAliases.computeIfAbsent(alternatives, this::buildPhysicalUnitAliases);
+    }
+
+    private List<EmiStack> buildPhysicalUnitAliases(List<ItemStack> alternatives) {
+        if (alternatives.size() == 1) {
+            var only = alternatives.get(0);
+            if (only == null || only.isEmpty()) return List.of();
+            if (!StackData.hasAnyData(only) && !only.isDamaged()) {
+                return plainUnitItemAliases(only.getItem());
+            }
+        }
+        var result = new ArrayList<EmiStack>(alternatives.size());
+        var seenIdentity = Collections.newSetFromMap(new IdentityHashMap<EmiStack, Boolean>());
+        HashSet<EmiStack> seenCustom = null;
+        for (var alt : alternatives) {
+            if (alt == null || alt.isEmpty()) continue;
+            if (!StackData.hasAnyData(alt) && !alt.isDamaged()) {
+                for (var candidate : plainUnitItemAliases(alt.getItem())) {
+                    if (seenIdentity.add(candidate)) result.add(candidate);
+                }
+                continue;
+            }
+            var physical = MaterialUnitAliases.physicalAlternatives(List.of(alt), formAliases());
+            for (var stack : physical) {
+                if (!StackData.hasAnyData(stack) && !stack.isDamaged()) {
+                    var emiStack = plainStack(stack.getItem());
+                    if (seenIdentity.add(emiStack)) result.add(emiStack);
+                } else {
+                    var emiStack = EmiStack.of(stack);
+                    if (seenCustom == null) seenCustom = new HashSet<>();
+                    if (seenCustom.add(emiStack)) result.add(emiStack);
+                }
+            }
+        }
+        return result.isEmpty() ? List.of() : List.copyOf(result);
+    }
+
+    private List<EmiStack> plainUnitItemAliases(Item item) {
+        return unitItemAliases.computeIfAbsent(item, key -> {
+            var physical = MaterialUnitAliases.plainItemAlternatives(key, formAliases());
             if (physical.isEmpty()) return List.of();
             var result = new ArrayList<EmiStack>(physical.size());
-            for (var stack : physical) result.add(EmiStack.of(stack));
+            for (var stack : physical) {
+                result.add(
+                        !StackData.hasAnyData(stack) && !stack.isDamaged()
+                                ? plainStack(stack.getItem())
+                                : EmiStack.of(stack));
+            }
             return List.copyOf(result);
         });
+    }
+
+    private EmiStack plainStack(Item item) {
+        return plainStacks.computeIfAbsent(item, key -> EmiStack.of(new ItemStack(key)));
     }
 
     private static List<EmiStack> buildUnitAliases(EmiStack icon, List<EmiStack> physical) {
         var all = new ArrayList<EmiStack>(physical.size() + 1);
         all.add(icon);
         for (var stack : physical) {
-            if (!stack.equals(icon)) all.add(stack);
+            if (stack != icon && !stack.equals(icon)) all.add(stack);
         }
         return List.copyOf(all);
     }

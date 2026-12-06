@@ -44,12 +44,17 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
     private final IDrawable icon;
     private final IGuiHelper helper;
     private final java.util.Map<java.util.List<ItemStack>, java.util.List<ItemStack>> unitAliases = new java.util.IdentityHashMap<>();
+    private java.util.Map<gregtech.engine.material.ItemMaterialForm, java.util.List<net.minecraft.world.item.Item>> formAliases;
     private long materialRevision = -1;
     private java.util.List<ItemStack> unitAliases(Recipe.MaterialInputDisplay unit) {
         long revision = gregtech.engine.material.ItemMaterialRegistry.compositionRevision();
-        if (revision != materialRevision) { unitAliases.clear(); materialRevision = revision; }
+        if (revision != materialRevision) {
+            unitAliases.clear();
+            formAliases = gregtech.engine.material.ItemMaterialForms.aliases();
+            materialRevision = revision;
+        }
         return unitAliases.computeIfAbsent(unit.alternatives(),
-                ignored -> gregtech.compat.common.MaterialUnitAliases.physicalAlternatives(unit));
+                alternatives -> gregtech.compat.common.MaterialUnitAliases.physicalAlternatives(alternatives, formAliases));
     }
     public RecipeMapCategory(IGuiHelper helper,RecipeMap map,ItemStack icon) {
         this.map=map;
