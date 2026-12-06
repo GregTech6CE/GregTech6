@@ -1,0 +1,64 @@
+package gregtech.compat.jade;
+
+import gregtech.api.material.GTMaterial;
+import gregtech.content.block.OreBlock;
+import gregtech.content.block.OreDisplayNames;
+import gregtech.content.block.OreHostStone;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.config.IPluginConfig;
+//? if >=1.21.1 {
+/*import static snownee.jade.api.JadeIds.CORE_OBJECT_NAME;
+*///?} else {
+import static snownee.jade.api.Identifiers.CORE_OBJECT_NAME;
+//?}
+
+/**
+ * Replaces Jade's default ore title with the host-aware ore name from {@link OreBlock#STONE}.
+ * Runs before {@link PyriteOreJadeProvider} and yields when pyrite disguise applies.
+ */
+public enum OreNameJadeProvider implements IBlockComponentProvider {
+    INSTANCE;
+
+    static final ResourceLocation TITLE_KEY = CORE_OBJECT_NAME;
+
+    @Nullable
+    public static Component displayName(@Nullable BlockState state) {
+        if (state == null || !(state.getBlock() instanceof OreBlock ore) || PyriteOreJadeProvider.displayName(state) != null)
+            return null;
+        return OreDisplayNames.blockName(ore, state);
+    }
+
+    @Nullable
+    static Component titleFor(GTMaterial material, boolean small, OreHostStone host, boolean gtOwned) {
+        if (PyriteOreJadeProvider.disguiseName(material, small, host, gtOwned) != null) return null;
+        return OreDisplayNames.oreName(material, small, host);
+    }
+
+    @Override
+    public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+        appendTitle(tooltip, displayName(accessor.getBlockState()));
+    }
+
+    static void appendTitle(ITooltip tooltip, @Nullable Component name) {
+        if (name == null) return;
+        tooltip.remove(CORE_OBJECT_NAME);
+        tooltip.add(0, name.copy().withStyle(ChatFormatting.WHITE), CORE_OBJECT_NAME);
+    }
+
+    @Override
+    public int getDefaultPriority() {
+        return 900;
+    }
+
+    @Override
+    public ResourceLocation getUid() {
+        return ResourceLocation.fromNamespaceAndPath("gt6ce", "ore_name");
+    }
+}

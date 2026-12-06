@@ -56,7 +56,7 @@ public final class SharedOilSandRows {
     record Outcome(Action action, List<Recipe> rows, boolean unknownCompatibility, String reason) {
         Outcome { rows = List.copyOf(rows); }
     }
-    record HostSelection(Domain domain, String host, boolean broken) {}
+    record HostSelection(Domain domain, String host) {}
     private static Outcome none(Action action, String reason) { return new Outcome(action, List.of(), false, reason); }
 
     static void begin() {
@@ -206,8 +206,6 @@ public final class SharedOilSandRows {
                     return actual.domain() == Domain.SOURCE_PROFILE && actual.host().equals(host.id());
                 }, snapshot);
                 if (row == null) return none(Action.DEFERRED_NO_ROW, "native-normalization");
-                if (hasBrokenSourcePair(host.id())) row.withViewerInputAlternatives(0,
-                        List.of(representative, OreBlock.withStone(candidate.input(), block.brokenStateFor(host))));
                 rows.add(row);
             }
             return new Outcome(Action.SUPPORTED, rows, true, "verified-host-domains");
@@ -240,12 +238,14 @@ public final class SharedOilSandRows {
         return row == null ? null : row.withSameItemInputPredicate(0, predicate);
     }
     static HostSelection classifyHost(ItemStack stack) {
-        var data = SourceOreCrushingAdapter.hostData(stack);
-        Decision decision = hostDecision(data.host());
-        if (decision == Decision.NO) return new HostSelection(Domain.SOURCE_NO, data.host(), data.broken());
-        if (decision == Decision.UNKNOWN || !data.knownMode() || data.broken() && !hasBrokenSourcePair(data.host()))
-            return new HostSelection(Domain.UNKNOWN_HOST, data.host(), data.broken());
-        return new HostSelection(Domain.SOURCE_PROFILE, data.host(), data.broken());
+        return classifyHostId(SourceOreCrushingAdapter.hostId(stack));
+    }
+
+    static HostSelection classifyHostId(String host) {
+        Decision decision = hostDecision(host);
+        if (decision == Decision.NO) return new HostSelection(Domain.SOURCE_NO, host);
+        if (decision == Decision.UNKNOWN) return new HostSelection(Domain.UNKNOWN_HOST, host);
+        return new HostSelection(Domain.SOURCE_PROFILE, host);
     }
     private static Recipe compatibility(Candidate candidate, Recipe legacy) {
         OreBlock block = (OreBlock)((BlockItem)candidate.input().getItem()).getBlock();

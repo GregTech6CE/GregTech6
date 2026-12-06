@@ -1,6 +1,9 @@
 package gregtech.compat.jade;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreBlock;
+import gregtech.content.block.OreDisplayNames;
+import gregtech.content.block.OreHostStone;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import net.minecraft.ChatFormatting;
@@ -24,18 +27,29 @@ public enum PyriteOreJadeProvider implements IBlockComponentProvider {
     INSTANCE;
 
     @Nullable
-    public static Component displayName(BlockState state) {
-        if (!(state.getBlock() instanceof OreBlock ore) || ore.material() != OreMaterials.Pyrite
-                || !BuiltInRegistries.BLOCK.getKey(ore).getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return null;
-        if (ore.prefix() == BlockMaterialPrefix.oreSmall)
-            return Component.translatable("jade.gt6ce.pyrite.small_ore");
-        return ore.prefix() == BlockMaterialPrefix.ore
-                ? Component.translatable("jade.gt6ce.pyrite.ore") : null;
+    public static Component displayName(@Nullable BlockState state) {
+        if (state == null || !(state.getBlock() instanceof OreBlock ore)) return null;
+        if (ore.prefix() != BlockMaterialPrefix.ore && ore.prefix() != BlockMaterialPrefix.oreSmall) return null;
+        boolean gtOwned = BuiltInRegistries.BLOCK
+                .getKey(ore)
+                .getNamespace()
+                .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE);
+        return disguiseName(ore.material(), ore.isSmall(), OreBlock.stoneOf(state), gtOwned);
+    }
+
+    @Nullable
+    static Component disguiseName(GTMaterial material, boolean small, OreHostStone host, boolean gtOwned) {
+        if (!gtOwned || material != OreMaterials.Pyrite) return null;
+        Component base = Component.translatable(small ? "jade.gt6ce.pyrite.small_ore" : "jade.gt6ce.pyrite.ore");
+        return OreDisplayNames.withHost(host, base);
     }
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-        Component name = displayName(accessor.getBlockState());
+        appendTitle(tooltip, displayName(accessor.getBlockState()));
+    }
+
+    static void appendTitle(ITooltip tooltip, @Nullable Component name) {
         if (name == null) return;
         tooltip.remove(CORE_OBJECT_NAME);
         tooltip.add(0, name.copy().withStyle(ChatFormatting.WHITE), CORE_OBJECT_NAME);

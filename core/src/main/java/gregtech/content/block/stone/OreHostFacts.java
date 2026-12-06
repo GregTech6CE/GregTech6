@@ -7,9 +7,8 @@ import static gregtech.content.material.MaterialFactKeys.Identity;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
-/** Source ore-host prefixes, gangue composition and broken-ore pairing. */
+/** Source ore-host prefixes and gangue composition. */
 public final class OreHostFacts {
     private OreHostFacts() {}
 
@@ -27,27 +26,6 @@ public final class OreHostFacts {
     }
 
     private static final Map<String, HostProfile> HOSTS = createHosts();
-    private static final Set<String> BROKEN_SOURCE_PAIRS = Set.of(
-            "oreVanillastone",
-            "oreNetherrack",
-            "oreEndstone",
-            "oreBlackgranite",
-            "oreRedgranite",
-            "oreBasalt",
-            "oreMarble",
-            "oreLimestone",
-            "oreVanillagranite",
-            "oreDiorite",
-            "oreAndesite",
-            "oreKomatiite",
-            "oreGreenschist",
-            "oreBlueschist",
-            "oreKimberlite",
-            "oreQuartzite",
-            "oreLightprismarine",
-            "oreDarkprismarine",
-            "oreSlate",
-            "oreShale");
 
     public static HostProfile hostProfile(String nativeHostId) {
         return nativeHostId == null ? null : HOSTS.get(nativeHostId);
@@ -61,11 +39,6 @@ public final class OreHostFacts {
                 || "gravel".equals(nativeHostId)
                 || "mud".equals(nativeHostId)) return Decision.NO;
         return Decision.UNKNOWN;
-    }
-
-    public static boolean hasBrokenSourcePair(String nativeHostId) {
-        HostProfile profile = hostProfile(nativeHostId);
-        return profile != null && BROKEN_SOURCE_PAIRS.contains(profile.sourcePrefix());
     }
 
     private static Map<String, HostProfile> createHosts() {

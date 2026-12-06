@@ -273,7 +273,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
         for (var item : UsbRecipeDisplayBinding.sticks())
             registration.registerSubtypeInterpreter(item, (stack, context) -> UsbRecipeDisplayBinding.subtype(stack));
 
-        // Ore stacks share one block item; the host rock and broken flag live in the stack data.
+        // Ore stacks share one block item; the host rock lives in the stack data.
         for (var item : Mc.items())
             if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)
                 registration.registerSubtypeInterpreter(item, (stack, context) -> OreBlock.viewerSubtype(stack));

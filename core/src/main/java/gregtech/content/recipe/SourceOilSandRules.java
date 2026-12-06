@@ -57,7 +57,7 @@ public final class SourceOilSandRules {
             return true;
         }
     }
-    /** Source prefix facts only; neither an item matcher nor proof of a broken native mode. */
+    /** Source prefix facts only; not an item matcher. */
     public record HostProfile(String sourcePrefix, long prefixWeight, List<Byproduct> byproducts) {
         public HostProfile {
             byproducts = List.copyOf(byproducts);
@@ -102,11 +102,6 @@ public final class SourceOilSandRules {
     public static Decision hostDecision(String nativeHostId) {
         if (hostProfile(nativeHostId) != null) return Decision.YES;
         return "bedrock".equals(nativeHostId) ? Decision.NO : Decision.UNKNOWN;
-    }
-    /** False means unproved mode, not source NO. Sediment, Deepslate and Gneiss broken modes are
-     * not inferred merely from their ordinary prefix definitions. */
-    public static boolean hasBrokenSourcePair(String nativeHostId) {
-        return OreHostFacts.hasBrokenSourcePair(nativeHostId);
     }
 
     public static Result plan(Request request, Resolver resolver) {

@@ -1,20 +1,20 @@
 package gregtech.content.block;
-import gregtech.engine.material.MaterialPresentation;
-import gregtech.engine.mod.GregTechIdentity;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.StackData;
-//? if >=1.21.1 {
-//?} else {
-import gregtech.content.blockentity.OreBlockEntity;
-//?}
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -24,21 +24,13 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
-import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Ore blocks (plain and small variants) that are always breakable and droppable
@@ -67,20 +59,14 @@ import java.util.List;
  * </ul>
  *
  * <p>Worlds generated with the older block-entity format are still handled: the {@code gt6ce:ore} block-entity type stays
- * registered, so the chunk loader creates the entity from its saved tag, sets its level
- * ({@code LevelChunk}) and calls {@link OreBlockEntity#onLoad()}, which folds the stone into this
+ * registered on 1.20.1, so the chunk loader creates the entity from its saved tag, sets its level
+ * ({@code LevelChunk}) and calls {@code OreBlockEntity#onLoad()}, which folds the stone into this
  * block's {@link #STONE} property before the entity is dropped — {@code LevelChunk#setBlockEntity}
  * refuses to store it because the ore state no longer accepts a block entity.
- */
-
-/** Original material ore/broken-host behavior over 1.21 block-state item components.
- * Legacy item host tags are read; migration of legacy ore block entities in old worlds is pending.
  */
 public class OreBlock extends Block implements MaterialBlockLike {
     /** The host rock of this ore — {@link OreHostStone#STONE} unless worldgen placed it elsewhere. */
     public static final EnumProperty<OreHostStone> STONE = OreHostStone.property();
-    /** GT6's broken-host ore (the bedrock drill product) without another block per material. */
-    public static final BooleanProperty BROKEN = BooleanProperty.create("broken");
 
     private final BlockMaterialPrefix prefix;
     private final GTMaterial material;
@@ -89,7 +75,7 @@ public class OreBlock extends Block implements MaterialBlockLike {
         super(properties);
         this.prefix = prefix;
         this.material = material;
-        registerDefaultState(defaultBlockState().setValue(STONE, OreHostStone.STONE).setValue(BROKEN, false));
+        registerDefaultState(defaultBlockState().setValue(STONE, OreHostStone.STONE));
     }
 
     /** Ore presentation follows the host state, not the shared registered ore block. */
@@ -105,25 +91,12 @@ public class OreBlock extends Block implements MaterialBlockLike {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(STONE, BROKEN);
+        builder.add(STONE);
     }
 
     /** The state of this ore with the given host rock — what the worldgen placement path writes. */
     public BlockState stateFor(OreHostStone stone) {
         return defaultBlockState().setValue(STONE, stone == null ? OreHostStone.STONE : stone);
-    }
-
-    /** Mineable ore with a rubble/cobblestone host, equivalent to GT6 {@code oreBroken}. */
-    public BlockState brokenStateFor(OreHostStone stone) {
-        return stateFor(stone).setValue(BROKEN, true);
-    }
-
-    public static boolean isBroken(@Nullable BlockState state) {
-        return state != null && state.hasProperty(BROKEN) && state.getValue(BROKEN);
-    }
-
-    public static boolean isBrokenStack(ItemStack stack) {
-        return "true".equals(gregtech.engine.stack.BlockStateData.getProperty(stack, BROKEN.getName()));
     }
 
     /** The host rock of a state; any state that is not an ore block reads as {@link OreHostStone#STONE}. */
@@ -153,7 +126,7 @@ public class OreBlock extends Block implements MaterialBlockLike {
 
     @Override
     public MutableComponent getName() {
-        return Component.translatable(getDescriptionId(), MaterialPresentation.name(material));
+        return OreDisplayNames.blockName(this);
     }
 
     /** True for the {@code oreSmall} prefix variant. */
@@ -173,59 +146,37 @@ public class OreBlock extends Block implements MaterialBlockLike {
                           int fortuneLevel, int silkTouchLevel) {
         boolean silkTouch = silkTouchLevel > 0;
 //?}
-        if (silkTouch || isBroken(state) || stoneOf(state).isBedrock()) return 0;
-        if (isSmall()) return 1 + random.nextInt(3);
-        return stoneOf(state) == OreHostStone.END_STONE ? 2 + random.nextInt(4) : random.nextInt(2);
+        return OreDropPolicy.expDrop(isSmall(), stoneOf(state), silkTouch, random::nextInt);
     }
 
     /**
-     * Copies the host rock onto an item stack. Two tags on purpose:
-     * <ul>
-     *   <li>{@code BlockStateTag} — the vanilla format ({@code BlockItem#updateBlockStateFromTag}) and
-     *       what {@link #stoneOfStack} reads when the stack is placed again;</li>
-     *   <li>{@code BlockEntityTag} — the legacy format, kept on intact ore items silk-touched by
-     *       older builds. New broken ore carries only {@code BlockStateTag}, since it has no block
-     *       entity and must remain eligible for material recovery.</li>
-     * </ul>
+     * Copies the host rock onto an item stack via {@code BlockStateTag} / {@code BLOCK_STATE}.
+     * Writes no {@code BlockEntityTag} because ore blocks carry no block entity and must stay
+     * eligible for material recovery; {@link #stoneOfStack} still reads legacy {@code BlockEntityTag}.
      */
     public static ItemStack withStone(ItemStack stack, @Nullable BlockState state) {
         OreHostStone stone = stoneOf(state);
-        boolean broken = isBroken(state);
-        if (stone == OreHostStone.STONE && !broken) return stack;
+        if (stone == OreHostStone.STONE) return stack;
         gregtech.engine.stack.BlockStateData.with(stack, STONE.getName(), stone.id());
-        if (broken) gregtech.engine.stack.BlockStateData.with(stack, BROKEN.getName(), "true");
-//? if >=1.21.1 {
-        /*// Modern host state is an item component, with no fictitious stored block entity.
-*///?} else {
-        if (!broken) {
-            // Only intact ore predates the block-state migration. New broken ore has no legacy
-            // entity, so do not mark it as a filled container in material recovery.
-            StackData.update(stack, tag -> {
-                CompoundTag entityTag = new CompoundTag();
-                entityTag.putString(OreBlockEntity.TAG_STONE, stone.id());
-                tag.put("BlockEntityTag", entityTag);
-            });
-        }
-//?}
         return stack;
     }
 
-    /** GT6 bedrock drill output: a material ore block in its broken host-rock form. */
-    public static ItemStack brokenStack(@Nullable GTMaterial material, OreHostStone stone) {
+    /** Normal ore block item carrying the given host rock, or {@link ItemStack#EMPTY} if unregistered. */
+    public static ItemStack stackFor(@Nullable GTMaterial material, OreHostStone stone) {
         if (material == null) return ItemStack.EMPTY;
         var registered = gregtech.content.registry.GTBlocks.getObject(
                 BlockMaterialPrefix.ore, material.resolve());
         if (registered == null || !registered.isPresent() || !(registered.get() instanceof OreBlock ore))
             return ItemStack.EMPTY;
-        return withStone(new ItemStack(ore), ore.brokenStateFor(stone));
+        return withStone(new ItemStack(ore), ore.stateFor(stone));
     }
 
     /**
-     * Recipe-viewer identity of an ore item: the host rock plus the broken flag, matching what
-     * {@link #withStone} writes. Keeps sediment-host stacks from sharing uses with plain stone ores.
+     * Recipe-viewer identity of an ore item: the host rock id written by {@link #withStone}.
+     * Keeps sediment-host stacks from sharing uses with plain stone ores.
      */
     public static String viewerSubtype(ItemStack stack) {
-        return stoneOfStack(stack).id() + (isBrokenStack(stack) ? "/broken" : "");
+        return stoneOfStack(stack).id();
     }
 
     /** The host rock an ore item carries: {@code BlockStateTag} first, then the legacy {@code BlockEntityTag}. */
@@ -246,16 +197,15 @@ public class OreBlock extends Block implements MaterialBlockLike {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        ItemStack stack = context.getItemInHand();
-        return stateFor(stoneOfStack(stack)).setValue(BROKEN, isBrokenStack(stack));
+        return stateFor(stoneOfStack(context.getItemInHand()));
     }
 
-    /** Loose sediment and broken rubble fall without changing the ore's material or host state. */
+    /** Loose sediment ores fall without changing the ore's material or host state. */
     public static boolean falls(BlockState state) {
-        return state.getBlock() instanceof OreBlock && (isBroken(state) || stoneOf(state).isSediment());
+        return state.getBlock() instanceof OreBlock && stoneOf(state).isSediment();
     }
 
-    /** Use vanilla scheduled falling ticks; solid intact rock hosts remain anchored. */
+    /** Use vanilla scheduled falling ticks; solid rock hosts remain anchored. */
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
@@ -279,28 +229,33 @@ public class OreBlock extends Block implements MaterialBlockLike {
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        // Bedrock-embedded ores are indestructible and never drop (GT6 bedrock deposits).
-        if (isBedrockOre(state)) return Collections.emptyList();
-        // GT6 broken ore is already detached from its intact host and drops as the same 2U block.
-        if (isBroken(state)) return Collections.singletonList(withStone(new ItemStack(this), state));
-        if (isSmall()) {
-            OreHarvest harvest=OreHarvest.from(builder);
-            int fortune=harvest.fortune();
-            boolean silk=harvest.silkTouch();
-            var origin=builder.getOptionalParameter(LootContextParams.ORIGIN);
-            BlockPos pos=origin==null?BlockPos.ZERO:BlockPos.containing(origin);
-            // GT6 Drops_SmallOre's secondary drop is the host rock's dust, but its argument is not
-            // always the rock itself (gravel and sandstone drop stone/sand dust); mud has none.
-            String dust=stoneOf(state).smallOreDustMaterial();
-            return SmallOreDrops.drops(material,pos,fortune,silk,
-                    dust==null?null:GTMaterialRegistry.get(dust));
-        }
+        OreHostStone host = stoneOf(state);
+        if (host.isBedrock()) return Collections.emptyList();
         OreHarvest harvest = OreHarvest.from(builder);
-        if (harvest.silkTouch()) return Collections.singletonList(withStone(new ItemStack(this), state));
-        int fortune = harvest.fortune();
-        var raw = gregtech.content.registry.GTItems.getStack(gregtech.content.data.MaterialPrefix.oreRaw,
-                material, 1 + builder.getLevel().random.nextInt(Math.max(0, fortune) + 1));
-        return raw.isEmpty() ? Collections.emptyList() : Collections.singletonList(raw);
+        return switch (OreDropPolicy.dropKind(isSmall(), host, harvest.silkTouch())) {
+            case NONE -> Collections.emptyList();
+            case SMALL_ORE -> {
+                var origin = builder.getOptionalParameter(LootContextParams.ORIGIN);
+                BlockPos pos = origin == null ? BlockPos.ZERO : BlockPos.containing(origin);
+                // GT6 Drops_SmallOre's secondary drop is the host rock's dust, but its argument is not
+                // always the rock itself (gravel and sandstone drop stone/sand dust); mud has none.
+                String dust = host.smallOreDustMaterial();
+                yield SmallOreDrops.drops(
+                        material,
+                        pos,
+                        harvest.fortune(),
+                        harvest.silkTouch(),
+                        dust == null ? null : GTMaterialRegistry.get(dust));
+            }
+            case SELF_BLOCK -> Collections.singletonList(withStone(new ItemStack(this), state));
+            case RAW_ORE -> {
+                var raw = gregtech.content.registry.GTItems.getStack(
+                        gregtech.content.data.MaterialPrefix.oreRaw,
+                        material,
+                        OreDropPolicy.rawOreCount(harvest.fortune(), builder.getLevel().random::nextInt));
+                yield raw.isEmpty() ? Collections.emptyList() : Collections.singletonList(raw);
+            }
+        };
     }
 
     @Override
@@ -308,9 +263,7 @@ public class OreBlock extends Block implements MaterialBlockLike {
                                         net.minecraft.world.level.Explosion explosion) {
         if (isBedrockOre(state)) return 3600000.0F;
         var source = gregtech.content.data.OreHostPhysics.params(state);
-        if (source.isPresent()) return source.get().resistance();
-        float resistance = super.getExplosionResistance(state, level, pos, explosion);
-        return isBroken(state) ? resistance * 0.5F : resistance;
+        return source.isPresent() ? source.get().resistance() : super.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override
@@ -325,8 +278,6 @@ public class OreBlock extends Block implements MaterialBlockLike {
     @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         if (isBedrockOre(state)) return 0.0F;
-        float progress = super.getDestroyProgress(state, player, level, pos);
-        return gregtech.content.data.OreHostPhysics.params(state).isPresent() ? progress
-                : isBroken(state) ? progress * 2.0F : progress;
+        return super.getDestroyProgress(state, player, level, pos);
     }
 }

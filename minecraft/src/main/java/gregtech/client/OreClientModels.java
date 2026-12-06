@@ -65,7 +65,7 @@ public final class OreClientModels {
             OreBakedModel model = sharedModels.computeIfAbsent(
                     overlays, pair -> new OreBakedModel(template, pair.normal(), pair.sediment()));
             for (BlockState state : ore.getStateDefinition().getPossibleStates()) {
-                models.putState(blockId, state, model.stoneModel(OreBlock.stoneOf(state), OreBlock.isBroken(state)));
+                models.putState(blockId, state, model.stoneModel(OreBlock.stoneOf(state)));
                 states++;
             }
             models.put(blockId, "inventory", model);

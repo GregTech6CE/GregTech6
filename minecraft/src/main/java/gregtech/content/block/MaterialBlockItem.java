@@ -30,8 +30,8 @@ public class MaterialBlockItem extends GTBlockItem {
 
     @Override
     public Component getName(ItemStack stack) {
-        if (getBlock() instanceof OreBlock ore && OreBlock.isBrokenStack(stack)) {
-            return Component.translatable("block.gt6ce.ore_broken", MaterialPresentation.name(ore.material()));
+        if (getBlock() instanceof OreBlock ore) {
+            return OreDisplayNames.itemName(ore, stack);
         }
         if (material != null && getBlock() instanceof MaterialBlockLike form) {
             return MaterialPresentation.formName(

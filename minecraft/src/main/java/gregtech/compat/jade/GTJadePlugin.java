@@ -79,6 +79,7 @@ public class GTJadePlugin implements IWailaPlugin {
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerFluidStorageClient(FluidUnitsJadeProvider.INSTANCE);
         registration.registerItemStorageClient(DrawerQuadJadeProvider.INSTANCE);
+        registration.registerBlockComponent(OreNameJadeProvider.INSTANCE, gregtech.content.block.OreBlock.class);
         registration.registerBlockComponent(PyriteOreJadeProvider.INSTANCE, gregtech.content.block.OreBlock.class);
         registration.registerBlockComponent(
                 BatteryBoxJadeProvider.INSTANCE, gregtech.content.block.energy.EnergyNodeBlock.class);

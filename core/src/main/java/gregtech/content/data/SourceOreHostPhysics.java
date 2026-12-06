@@ -32,8 +32,7 @@ public final class SourceOreHostPhysics {
 
     public enum Mode {
         NORMAL,
-        SMALL,
-        BROKEN
+        SMALL
     }
 
     public record Params(float hardness, float resistance, int harvest, String tool) {
@@ -63,196 +62,168 @@ public final class SourceOreHostPhysics {
             case "stone_granite_black" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(3.0F, 6.0F, 0, 3, "PICKAXE");
-                    case BROKEN -> new Tuple(1.5F, 3.0F, -1, 2, "PICKAXE");
                     case SMALL -> new Tuple(3.0F, 6.0F, -1, 3, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_granite_red" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(3.0F, 6.0F, 0, 3, "PICKAXE");
-                    case BROKEN -> new Tuple(1.5F, 3.0F, -1, 2, "PICKAXE");
                     case SMALL -> new Tuple(3.0F, 6.0F, -1, 3, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_basalt" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(2.0F, 3.0F, 0, 2, "PICKAXE");
-                    case BROKEN -> new Tuple(1.0F, 1.5F, -1, 1, "PICKAXE");
                     case SMALL -> new Tuple(2.0F, 3.0F, -1, 2, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_marble" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_limestone" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_granite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(1.0F, 1.5F, 0, 1, "PICKAXE");
-                    case BROKEN -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(1.0F, 1.5F, -1, 1, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_diorite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_andesite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_komatiite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(2.0F, 3.0F, 0, 2, "PICKAXE");
-                    case BROKEN -> new Tuple(1.0F, 1.5F, -1, 1, "PICKAXE");
                     case SMALL -> new Tuple(2.0F, 3.0F, -1, 2, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_greenschist" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_blueschist" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_kimberlite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(2.0F, 3.0F, 0, 2, "PICKAXE");
-                    case BROKEN -> new Tuple(1.0F, 1.5F, -1, 1, "PICKAXE");
                     case SMALL -> new Tuple(2.0F, 3.0F, -1, 2, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_quartzite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_prismarine_light" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_prismarine_dark" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 1, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 1, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_slate" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 1, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 1, "PICKAXE");
                 };
             // Loader_Rocks
             case "stone_shale" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.25F, 0.37F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
                 };
             // Loader_Ores direct
             case "stone" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(1F, 1F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.5F, 0.5F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(1F, 1F, -1, 0, "PICKAXE");
                 };
             // Loader_Ores direct
             case "netherrack" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.5F, 0.5F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.2F, 0.2F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.5F, 0.5F, -1, 0, "PICKAXE");
                 };
             // Loader_Ores direct
             case "end_stone" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(1F, 2F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.5F, 1F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(1F, 2F, -1, 0, "PICKAXE");
                 };
             // Loader_Ores direct
             case "sandstone" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.60F, 0.80F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.30F, 0.40F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(0.60F, 0.80F, -1, 0, "PICKAXE");
                 };
-            // Loader_Ores direct; no distinct broken source block
+            // Loader_Ores direct
             case "sand" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.4F, 0.6F, 0, 0, "SHOVEL");
                     case SMALL -> new Tuple(0.4F, 0.6F, -1, 0, "SHOVEL");
-                    default -> null;
                 };
-            // Loader_Ores direct; no distinct broken source block
+            // Loader_Ores direct
             case "red_sand" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.4F, 0.6F, 0, 0, "SHOVEL");
                     case SMALL -> new Tuple(0.4F, 0.6F, -1, 0, "SHOVEL");
-                    default -> null;
                 };
-            // Loader_Ores direct; no distinct broken source block
+            // Loader_Ores direct
             case "gravel" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.6F, 0.8F, 0, 0, "SHOVEL");
                     case SMALL -> new Tuple(0.6F, 0.8F, -1, 0, "SHOVEL");
-                    default -> null;
                 };
-            // Loader_Ores direct (oreMud/oreSmallMud); no distinct broken source block
+            // Loader_Ores direct (oreMud/oreSmallMud)
             case "mud" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(0.3F, 0.5F, 0, 0, "SHOVEL");
                     case SMALL -> new Tuple(0.3F, 0.5F, -1, 0, "SHOVEL");
-                    default -> null;
                 };
             // Loader_Ores -w206–208 native blocks; original EtFu209–211 default rockset
             case "granite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(1F, 1F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.5F, 0.5F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(1F, 1F, -1, 0, "PICKAXE");
                 };
             // Loader_Ores -w206–208 native blocks; original EtFu209–211 default rockset
             case "diorite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(1F, 1F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.5F, 0.5F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(1F, 1F, -1, 0, "PICKAXE");
                 };
             // Loader_Ores -w206–208 native blocks; original EtFu209–211 default rockset
             case "andesite" ->
                 switch (mode) {
                     case NORMAL -> new Tuple(1F, 1F, 0, 0, "PICKAXE");
-                    case BROKEN -> new Tuple(0.5F, 0.5F, -1, 0, "PICKAXE");
                     case SMALL -> new Tuple(1F, 1F, -1, 0, "PICKAXE");
                 };
             default -> null;

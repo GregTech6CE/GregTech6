@@ -19,7 +19,7 @@ item_pipe_medium	100	emi.group.gt6ce.item_pipe_medium	^gt6ce:item_pipe_medium_[a
 item_pipe_restrictive_huge	100	emi.group.gt6ce.item_pipe_restrictive_huge	^gt6ce:item_pipe_restrictive_huge_[a-z0-9_]+$	
 item_pipe_restrictive_large	100	emi.group.gt6ce.item_pipe_restrictive_large	^gt6ce:item_pipe_restrictive_large_[a-z0-9_]+$	
 item_pipe_restrictive_medium	100	emi.group.gt6ce.item_pipe_restrictive_medium	^gt6ce:item_pipe_restrictive_medium_[a-z0-9_]+$	
-ores	110	itemGroup.gt6ce.ore	^item:gt6ce:(?:ore_|ore_small_|ore_broken_)[a-z0-9_]+$	
+ores	110	itemGroup.gt6ce.ore	^item:gt6ce:(?:ore_|ore_small_)[a-z0-9_]+$	
 pipe_huge	100	emi.group.gt6ce.pipe_huge	^gt6ce:pipe_huge_[a-z0-9_]+$	
 pipe_large	100	emi.group.gt6ce.pipe_large	^gt6ce:pipe_large_[a-z0-9_]+$	
 pipe_medium	100	emi.group.gt6ce.pipe_medium	^gt6ce:pipe_medium_[a-z0-9_]+$	

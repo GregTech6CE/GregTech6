@@ -42,37 +42,13 @@ import static gregtech.content.material.MaterialFactKeys.Identity;
 final class SourceOreCrushingAdapter {
     private SourceOreCrushingAdapter() {}
     enum NativeKind { HOST_ORE, FIXED_STONE, DENSE, RAW_ITEM, RAW_BLOCK }
-
-    /** Vanilla ore blocks are GT6 ore-prefix blocks with a fixed host, not a host selector.
-     *  The material name matches the registry name OPL passes for the same block. */
-    private static final Map<Item, String> VANILLA_ORES = Map.ofEntries(
-            Map.entry(Items.COAL_ORE, "Coal"), Map.entry(Items.DEEPSLATE_COAL_ORE, "Coal"),
-            Map.entry(Items.IRON_ORE, "Iron"), Map.entry(Items.DEEPSLATE_IRON_ORE, "Iron"),
-            Map.entry(Items.COPPER_ORE, "Copper"), Map.entry(Items.DEEPSLATE_COPPER_ORE, "Copper"),
-            Map.entry(Items.GOLD_ORE, "Gold"), Map.entry(Items.DEEPSLATE_GOLD_ORE, "Gold"),
-            Map.entry(Items.REDSTONE_ORE, "Redstone"), Map.entry(Items.DEEPSLATE_REDSTONE_ORE, "Redstone"),
-            Map.entry(Items.EMERALD_ORE, "Emerald"), Map.entry(Items.DEEPSLATE_EMERALD_ORE, "Emerald"),
-            Map.entry(Items.LAPIS_ORE, "Lapis"), Map.entry(Items.DEEPSLATE_LAPIS_ORE, "Lapis"),
-            Map.entry(Items.DIAMOND_ORE, "Diamond"), Map.entry(Items.DEEPSLATE_DIAMOND_ORE, "Diamond"),
-            Map.entry(Items.NETHER_GOLD_ORE, "Gold"), Map.entry(Items.NETHER_QUARTZ_ORE, "NetherQuartz"),
-            Map.entry(Items.ANCIENT_DEBRIS, "AncientDebris"));
-
-    /** Gangue host of a vanilla ore item; "none" keeps a source without a host prefix from
-     *  gaining a byproduct. */
-    private static final Map<Item, String> VANILLA_ORE_HOSTS = Map.ofEntries(
-            Map.entry(Items.DEEPSLATE_COAL_ORE, "deepslate"), Map.entry(Items.DEEPSLATE_IRON_ORE, "deepslate"),
-            Map.entry(Items.DEEPSLATE_COPPER_ORE, "deepslate"), Map.entry(Items.DEEPSLATE_GOLD_ORE, "deepslate"),
-            Map.entry(Items.DEEPSLATE_REDSTONE_ORE, "deepslate"), Map.entry(Items.DEEPSLATE_EMERALD_ORE, "deepslate"),
-            Map.entry(Items.DEEPSLATE_LAPIS_ORE, "deepslate"), Map.entry(Items.DEEPSLATE_DIAMOND_ORE, "deepslate"),
-            Map.entry(Items.NETHER_GOLD_ORE, "netherrack"), Map.entry(Items.NETHER_QUARTZ_ORE, "netherrack"),
-            Map.entry(Items.ANCIENT_DEBRIS, "none"));
     enum Domain { SOURCE_PROFILE, SOURCE_NO, UNKNOWN_HOST }
     enum Action { SUPPORTED, SOURCE_NO_ROW, DEFERRED_NO_ROW, LEGACY_UNSUPPORTED }
     record Candidate(GTMaterial material, ItemStack input, NativeKind kind) {
         Candidate { input = input.copy(); }
         @Override public ItemStack input() { return input.copy(); }
     }
-    record HostSelection(Domain domain, String host, boolean broken) {}
+    record HostSelection(Domain domain, String host) {}
     record Outcome(Action action, List<Recipe> rows, boolean unknownCompatibility, String reason) {
         Outcome { rows = List.copyOf(rows); }
     }
@@ -127,11 +103,10 @@ final class SourceOreCrushingAdapter {
                 };
                 Recipe row = make(machine, representative, result, matches, s);
                 if (row == null) return none(Action.DEFERRED_NO_ROW, "native-normalization");
-                if (OreHostFacts.hasBrokenSourcePair(hosts.get(0).id())) {
-                    var alternatives = new ArrayList<ItemStack>();
+                if (hosts.size() > 1) {
+                    var alternatives = new ArrayList<ItemStack>(hosts.size());
                     for (OreHostStone host : hosts) {
                         alternatives.add(OreBlock.withStone(candidate.input(), block.stateFor(host)));
-                        alternatives.add(OreBlock.withStone(candidate.input(), block.brokenStateFor(host)));
                     }
                     row.withViewerInputAlternatives(0, alternatives);
                 }
@@ -221,36 +196,33 @@ final class SourceOreCrushingAdapter {
 
     /** Strict evidence reader, intentionally not OreHostStone.byId's unknown-to-STONE convenience. */
     static HostSelection classifyHost(ItemStack stack) {
-        HostData data = hostData(stack);
-        Decision host = OreHostFacts.hostDecision(data.host());
-        if (host == Decision.NO) return new HostSelection(Domain.SOURCE_NO, data.host(), data.broken());
-        if (!data.knownMode() || host == Decision.UNKNOWN
-                || data.broken() && !OreHostFacts.hasBrokenSourcePair(data.host()))
-            return new HostSelection(Domain.UNKNOWN_HOST, data.host(), data.broken());
-        return new HostSelection(Domain.SOURCE_PROFILE, data.host(), data.broken());
+        return classifyHostId(hostId(stack));
     }
-    record HostData(String host, boolean broken, boolean knownMode) {}
-    static HostData hostData(ItemStack stack) {
-        String host = null, mode = null; boolean knownMode = true;
+
+    static HostSelection classifyHostId(String host) {
+        Decision decision = OreHostFacts.hostDecision(host);
+        if (decision == Decision.NO) return new HostSelection(Domain.SOURCE_NO, host);
+        if (decision == Decision.UNKNOWN) return new HostSelection(Domain.UNKNOWN_HOST, host);
+        return new HostSelection(Domain.SOURCE_PROFILE, host);
+    }
+
+    static String hostId(ItemStack stack) {
 //? if >=1.21.1 {
         /*var properties = stack.getOrDefault(net.minecraft.core.component.DataComponents.BLOCK_STATE,
                 net.minecraft.world.item.component.BlockItemStateProperties.EMPTY).properties();
-        if (properties.containsKey("stone")) host = properties.get("stone");
-        if (properties.containsKey("broken")) mode = properties.get("broken");
-        CompoundTag tag = StackData.read(stack);
-        if (host == null && tag != null) host = legacyHost(tag);
+        return hostId(properties, StackData.read(stack));
 *///?} else {
-        CompoundTag tag = StackData.read(stack);
-        if (tag != null) {
-            host = legacyHost(tag);
-            if (tag.contains("BlockStateTag") && !tag.contains("BlockStateTag", Tag.TAG_COMPOUND)) knownMode = false;
-            CompoundTag state = tag.getCompound("BlockStateTag");
-            if (state.contains("broken")) mode = state.contains("broken", Tag.TAG_STRING) ? state.getString("broken") : "?";
-        }
+        return hostId(null, StackData.read(stack));
 //?}
-        if (mode != null && !mode.equals("true") && !mode.equals("false")) knownMode = false;
-        return new HostData(host == null ? "stone" : host, "true".equals(mode), knownMode);
     }
+
+    /** Pure host-id extraction; ignores stale {@code broken} keys and returns {@code ""} on malformed tags. */
+    static String hostId(Map<String, String> properties, CompoundTag tag) {
+        String host = properties == null ? null : properties.get("stone");
+        if (host == null && tag != null) host = legacyHost(tag);
+        return host == null ? "stone" : host;
+    }
+
     private static String legacyHost(CompoundTag tag) {
         for (String key : List.of("BlockStateTag", "BlockEntityTag")) {
             if (!tag.contains(key)) continue;
@@ -263,6 +235,30 @@ final class SourceOreCrushingAdapter {
 
     /** One rebuild's holder/override snapshot; runtime conversion quantities remain source inputs. */
     static class Snapshot extends SourceOreMacerationAdapter.Snapshot {
+        /** Vanilla ore blocks are GT6 ore-prefix blocks with a fixed host, not a host selector.
+         *  The material name matches the registry name OPL passes for the same block. */
+        private static final Map<Item, String> VANILLA_ORES = Map.ofEntries(
+                Map.entry(Items.COAL_ORE, "Coal"), Map.entry(Items.DEEPSLATE_COAL_ORE, "Coal"),
+                Map.entry(Items.IRON_ORE, "Iron"), Map.entry(Items.DEEPSLATE_IRON_ORE, "Iron"),
+                Map.entry(Items.COPPER_ORE, "Copper"), Map.entry(Items.DEEPSLATE_COPPER_ORE, "Copper"),
+                Map.entry(Items.GOLD_ORE, "Gold"), Map.entry(Items.DEEPSLATE_GOLD_ORE, "Gold"),
+                Map.entry(Items.REDSTONE_ORE, "Redstone"), Map.entry(Items.DEEPSLATE_REDSTONE_ORE, "Redstone"),
+                Map.entry(Items.EMERALD_ORE, "Emerald"), Map.entry(Items.DEEPSLATE_EMERALD_ORE, "Emerald"),
+                Map.entry(Items.LAPIS_ORE, "Lapis"), Map.entry(Items.DEEPSLATE_LAPIS_ORE, "Lapis"),
+                Map.entry(Items.DIAMOND_ORE, "Diamond"), Map.entry(Items.DEEPSLATE_DIAMOND_ORE, "Diamond"),
+                Map.entry(Items.NETHER_GOLD_ORE, "Gold"), Map.entry(Items.NETHER_QUARTZ_ORE, "NetherQuartz"),
+                Map.entry(Items.ANCIENT_DEBRIS, "AncientDebris"));
+
+        /** Gangue host of a vanilla ore item; "none" keeps a source without a host prefix from
+         *  gaining a byproduct. */
+        private static final Map<Item, String> VANILLA_ORE_HOSTS = Map.ofEntries(
+                Map.entry(Items.DEEPSLATE_COAL_ORE, "deepslate"), Map.entry(Items.DEEPSLATE_IRON_ORE, "deepslate"),
+                Map.entry(Items.DEEPSLATE_COPPER_ORE, "deepslate"), Map.entry(Items.DEEPSLATE_GOLD_ORE, "deepslate"),
+                Map.entry(Items.DEEPSLATE_REDSTONE_ORE, "deepslate"), Map.entry(Items.DEEPSLATE_EMERALD_ORE, "deepslate"),
+                Map.entry(Items.DEEPSLATE_LAPIS_ORE, "deepslate"), Map.entry(Items.DEEPSLATE_DIAMOND_ORE, "deepslate"),
+                Map.entry(Items.NETHER_GOLD_ORE, "netherrack"), Map.entry(Items.NETHER_QUARTZ_ORE, "netherrack"),
+                Map.entry(Items.ANCIENT_DEBRIS, "none"));
+
         private record FormKey(Form form, GTMaterial material) {}
         private final Map<FormKey, NativeForm> forms = new HashMap<>();
         @Override boolean identity(GTMaterial material) {

@@ -140,8 +140,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             WorldGenLevel level, ChunkAccess chunk, BlockPos pos, BlockState host, GTMaterial material, boolean small) {
         GTOreBlockResolver.OrePlacement placement;
         if (host.getBlock() instanceof OreBlock ore) {
-            if (ore.material().resolve() != material || OreBlock.isBedrockOre(host) || OreBlock.isBroken(host))
-                return false;
+            if (ore.material().resolve() != material || OreBlock.isBedrockOre(host)) return false;
             if (small || !ore.isSmall()) return true;
             placement = GTOreBlockResolver.resolve(OreBlock.stoneOf(host), material, false);
         } else {
