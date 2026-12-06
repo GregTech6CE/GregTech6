@@ -44,7 +44,7 @@ public final class SpecialOreDeposits {
     }
 
     public static long coltanFieldSeed(long worldSeed, int minX, int minZ) {
-        return COLTAN_FIELD_DOMAIN.at(worldSeed, minX, minZ);
+        return WorldgenRandom.at(COLTAN_FIELD_DOMAIN.seed(worldSeed), minX, minZ);
     }
 
     public static long coltanCoreSeed(long fieldSeed) {

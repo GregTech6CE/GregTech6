@@ -207,7 +207,7 @@ public final class OreVeinLayout {
             List<OreVein> weighted,
             int totalWeight,
             int bonusCellChance) {
-        long regionSeed = REGION_DOMAIN.at(worldSeed, regionX, regionZ);
+        long regionSeed = WorldgenRandom.at(REGION_DOMAIN.seed(worldSeed), regionX, regionZ);
         var guaranteed = new OreVein[side * side];
         int[] order = cellOrder(regionSeed, side);
         int[] edges = {0, side / 2, side};
@@ -235,7 +235,7 @@ public final class OreVeinLayout {
         for (int cell = 0; cell < guaranteed.length; cell++) {
             int x = regionX * side + cell / side;
             int z = regionZ * side + cell % side;
-            long seed = CELL_DOMAIN.at(worldSeed, x, z);
+            long seed = WorldgenRandom.at(CELL_DOMAIN.seed(worldSeed), x, z);
             OreVein vein = guaranteed[cell];
             if (vein != null) {
                 centers.add(center(vein, x, z, seed, true));
@@ -272,7 +272,7 @@ public final class OreVeinLayout {
     /** Weighted draw for a single cell in dimensions without regional placement. */
     public static Center weightedCenter(long worldSeed, int x, int z, List<OreVein> veins, int totalWeight) {
         if (totalWeight <= 0) return null;
-        long seed = CELL_DOMAIN.at(worldSeed, x, z);
+        long seed = WorldgenRandom.at(CELL_DOMAIN.seed(worldSeed), x, z);
         OreVein vein = selectVein(veins, WorldgenRandom.of(seed).nextInt(totalWeight));
         return vein == null ? null : center(vein, x, z, seed, false);
     }
@@ -592,7 +592,7 @@ public final class OreVeinLayout {
                 case CLUSTER -> Math.min(primary + sq((v + 0.19) / 0.76), secondary + sq((v - 0.24) / 0.68));
             };
             if (distance > 1) return null;
-            var rng = WorldgenRandom.of(seed, y);
+            var rng = WorldgenRandom.of(WorldgenRandom.atY(seed, y));
             int chance = body.center().vein().density() == 1 ? fill : fill - (int) (25 * distance);
             if (rng.nextInt(100) >= chance) return null;
             Role role;

@@ -15,7 +15,6 @@ class WorldgenRandomTest {
         assertEquals(fold, WorldgenRandom.domain("strata.fold"));
         assertNotEquals(fold, stretch);
         assertNotEquals(fold.seed(base), stretch.seed(base));
-        assertNotEquals(fold.at(base, 3, -5), stretch.at(base, 3, -5));
         assertNotEquals(fold.rng(base).nextLong(), stretch.rng(base).nextLong());
         assertNotEquals(WorldgenRandom.at(base, 1, 0), WorldgenRandom.at(base, 0, 31));
         assertNotEquals(WorldgenRandom.at(base, 5, 10, -3), WorldgenRandom.at(base, 5, 11, -3));
@@ -24,9 +23,6 @@ class WorldgenRandomTest {
         // High-bit world seed differences must not be dropped (unlike 32-bit Objects.hash).
         assertNotEquals(WorldgenRandom.at(1L << 48, 0, 0), WorldgenRandom.at(2L << 48, 0, 0));
         assertNotEquals(WorldgenRandom.named(1L << 48, "iron"), WorldgenRandom.named(2L << 48, "iron"));
-        assertNotEquals(
-                WorldgenRandom.ofNamed(base, "iron", 1, 2).nextLong(),
-                WorldgenRandom.ofNamed(base, "copper", 1, 2).nextLong());
     }
 
     @Test
