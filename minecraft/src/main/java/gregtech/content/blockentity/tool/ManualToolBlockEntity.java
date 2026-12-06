@@ -187,31 +187,79 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         return out;
     }
 
+    enum SiftAction {
+        NONE,
+        COLLECT_OUTPUTS,
+        RETRIEVE_WORK,
+        LOAD_AND_START,
+        RESUME
+    }
+
+    record SiftStep(int progress, boolean complete) {}
+
+    static SiftAction siftAction(
+            boolean hasOutputs,
+            boolean sneaking,
+            boolean heldEmpty,
+            boolean hasWork,
+            net.minecraft.core.Direction side,
+            boolean siftable) {
+        if (hasOutputs) return SiftAction.COLLECT_OUTPUTS;
+        if (sneaking && heldEmpty && hasWork) return SiftAction.RETRIEVE_WORK;
+        if (side != net.minecraft.core.Direction.UP) return SiftAction.NONE;
+        if (!hasWork) return siftable ? SiftAction.LOAD_AND_START : SiftAction.NONE;
+        return SiftAction.RESUME;
+    }
+
+    static SiftStep stepSift(int currentProgress, boolean instabuild, int hasteAmplifier, int fatigueAmplifier) {
+        int next = currentProgress + gregtech.engine.tool.ManualWorkRules.siftIncrement(hasteAmplifier);
+        int threshold = gregtech.engine.tool.ManualWorkRules.siftThreshold(fatigueAmplifier);
+        return new SiftStep(next, instabuild || next >= threshold);
+    }
+
+    private boolean hasOutputs() {
+        for (ItemStack stack : outputs) if (!stack.isEmpty()) return true;
+        return false;
+    }
+
+    private void collectOutputs(Player player) {
+        for (int i = 0; i < outputs.size(); i++) {
+            give(player, outputs.get(i));
+            outputs.set(i, ItemStack.EMPTY);
+        }
+        markUpdated();
+    }
+
     public void interact(Player player, net.minecraft.world.InteractionHand hand, net.minecraft.core.Direction side) {
         if (level == null || level.isClientSide) return;
         ItemStack held = player.getItemInHand(hand);
-        if (player.isShiftKeyDown() && held.isEmpty() && !work.isEmpty()) {
-            give(player, retrieve());
+        if (kind == Kind.SIFTING) {
+            boolean occupiedOutputs = hasOutputs();
+            boolean occupiedWork = !work.isEmpty();
+            boolean siftable =
+                    !occupiedOutputs && !occupiedWork && side == net.minecraft.core.Direction.UP && recipe(held) != null;
+            switch (siftAction(occupiedOutputs, player.isShiftKeyDown(), held.isEmpty(), occupiedWork, side, siftable)) {
+                case COLLECT_OUTPUTS -> {
+                    collectOutputs(player);
+                    if (side == net.minecraft.core.Direction.UP && !player.isShiftKeyDown() && !work.isEmpty()) {
+                        siftingPlayer = player.getUUID();
+                    }
+                }
+                case RETRIEVE_WORK -> give(player, retrieve());
+                case LOAD_AND_START -> {
+                    work = held.copy();
+                    if (!player.getAbilities().instabuild) held.setCount(0);
+                    progress = 0;
+                    siftingPlayer = player.getUUID();
+                    markUpdated();
+                }
+                case RESUME -> siftingPlayer = player.getUUID();
+                case NONE -> {}
+            }
             return;
         }
-        if (kind == Kind.SIFTING) {
-            if (side != net.minecraft.core.Direction.UP) {
-                for (int i = 0; i < outputs.size(); i++) {
-                    give(player, outputs.get(i));
-                    outputs.set(i, ItemStack.EMPTY);
-                }
-                markUpdated();
-                return;
-            }
-            if (work.isEmpty()) {
-                if (recipe(held) == null) return;
-                work = held.copy();
-                if (!player.getAbilities().instabuild) held.setCount(0);
-                progress = 0;
-                markUpdated();
-                return;
-            }
-            siftingPlayer = player.getUUID();
+        if (player.isShiftKeyDown() && held.isEmpty() && !work.isEmpty()) {
+            give(player, retrieve());
             return;
         }
         if (kind == Kind.GRINDSTONE) {
@@ -270,13 +318,22 @@ public class ManualToolBlockEntity extends GTBlockEntity {
             tool.siftingPlayer = null;
             return;
         }
-        if (tool.work.isEmpty() || tool.outputs.stream().anyMatch(stack -> !stack.isEmpty())) return;
+        if (tool.work.isEmpty() || tool.hasOutputs()) return;
         var haste = player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SPEED);
         var fatigue = player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN);
-        tool.progress += gregtech.engine.tool.ManualWorkRules.siftIncrement(haste == null ? -1 : haste.getAmplifier());
-        int threshold = gregtech.engine.tool.ManualWorkRules.siftThreshold(fatigue == null ? -1 : fatigue.getAmplifier());
-        if (player.getAbilities().instabuild || tool.progress >= threshold) tool.craft(player, tool.work, true);
-        else tool.markUpdated();
+        SiftStep step = stepSift(
+                tool.progress,
+                player.getAbilities().instabuild,
+                haste == null ? -1 : haste.getAmplifier(),
+                fatigue == null ? -1 : fatigue.getAmplifier());
+        tool.progress = step.progress();
+        player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        if (step.complete()) {
+            tool.craft(player, tool.work, true);
+        } else {
+            level.playSound(null, pos, SoundEvents.SAND_HIT, SoundSource.BLOCKS, 0.5F, 1.0F);
+            tool.markUpdated();
+        }
     }
 
     private static int abrasiveUses(ItemStack stack) {
