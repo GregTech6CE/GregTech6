@@ -2,7 +2,9 @@ package gregtech.compat.common;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.compat.common.MaterialAtlas.MachineRow;
+import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.stack.StackData;
@@ -10,6 +12,7 @@ import java.util.*;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 /** Qualitative conversions for the chart. Every displayed route keeps its original recipe for inspection. */
 final class OreRoute {
@@ -46,23 +49,12 @@ final class OreRoute {
         final Map<Input, Integer> inputs = new LinkedHashMap<>();
         final Map<Product, Output> outputs = new LinkedHashMap<>();
         MachineRow recipe;
+        ItemStack reagent = ItemStack.EMPTY;
 
         List<Output> orderedOutputs() {
             return outputs.values().stream()
                     .sorted(Comparator.comparing(o -> o.role))
                     .toList();
-        }
-
-        ItemStack reagent() {
-            var r = recipe.recipe();
-            for (var fluid : r.fluidInputs) {
-                if (fluid != null && !fluid.isEmpty()) return MaterialAtlas.fluid(fluid);
-            }
-            for (int i = 1; i < r.itemInputs.length; i++) {
-                var stack = r.itemInputs[i];
-                if (!stack.isEmpty()) return stack.copyWithCount(1);
-            }
-            return ItemStack.EMPTY;
         }
     }
 
@@ -88,11 +80,10 @@ final class OreRoute {
             var form = forms.get(stack.getItem());
             var item = form == null ? stack.getItem() : form.display;
             var product = new Product(item, StackData.dataKey(stack));
-            products.computeIfAbsent(
-                    product, ignored -> item == stack.getItem() ? stack.copyWithCount(1) : new ItemStack(item));
+            products.computeIfAbsent(product, ignored -> icon(stack, item));
         }
         for (var fluid : r.fluidOutputs) {
-            if (fluid == null || fluid.isEmpty()) continue;
+            if (fluid == null || fluid.isEmpty() || fluid.getFluid() == Fluids.WATER) continue;
             var product = new Product(fluid.getFluid(), FluidCompat.metadataKey(fluid));
             products.computeIfAbsent(product, ignored -> MaterialAtlas.fluid(fluid));
         }
@@ -117,7 +108,10 @@ final class OreRoute {
                 || Arrays.stream(r.itemInputs).skip(1).anyMatch(s -> !s.isEmpty());
         Set<Product> signature = hasReagent ? Set.copyOf(products.keySet()) : Set.of();
         var branch = route.branches.computeIfAbsent(signature, ignored -> new Branch());
-        branch.recipe = preferWhole(branch.recipe, row, forms);
+        if (preferWhole(branch.recipe, row, forms) == row) {
+            branch.recipe = row;
+            branch.reagent = reagent(row, forms);
+        }
         var input = new Input(feed.prefix, row.map());
         branch.inputs.merge(input, 1, Integer::sum);
         products.forEach((product, stack) -> {
@@ -137,10 +131,44 @@ final class OreRoute {
         return product.equals(primary) || mainMaterial ? Role.MAIN : Role.BYPRODUCT;
     }
 
+    private static ItemStack icon(ItemStack stack, Item wholeItem) {
+        return wholeItem == stack.getItem() ? stack.copyWithCount(1) : new ItemStack(wholeItem);
+    }
+
+    private static ItemStack reagent(MachineRow row, Map<Item, Form> forms) {
+        var recipe = row.recipe();
+        for (int i = 1; i < recipe.itemInputs.length; i++) {
+            var stack = recipe.itemInputs[i];
+            if (stack.isEmpty()) continue;
+            var form = forms.get(stack.getItem());
+            return icon(stack, form == null ? stack.getItem() : form.display);
+        }
+        for (var fluid : recipe.fluidInputs) {
+            if (fluid == null || fluid.isEmpty() || fluid.getFluid() == Fluids.WATER) continue;
+            var entry = GTFluids.entryForFluid(fluid.getFluid());
+            if (entry != FluidCatalog.DistW && entry != FluidCatalog.MnWtr && entry != FluidCatalog.Steam)
+                return MaterialAtlas.fluid(fluid);
+        }
+        return ItemStack.EMPTY;
+    }
+
     private static MachineRow preferWhole(MachineRow old, MachineRow candidate, Map<Item, Form> forms) {
-        if (old == null) return candidate;
-        String previous = forms.get(old.recipe().itemInputs[0].getItem()).prefix;
-        String next = forms.get(candidate.recipe().itemInputs[0].getItem()).prefix;
-        return !previous.equals(whole(previous)) && next.equals(whole(next)) ? candidate : old;
+        return old == null || preference(candidate, forms) < preference(old, forms) ? candidate : old;
+    }
+
+    /** Prefer a whole feed, then whole reagent piles, then the ordinary-water example of the same conversion. */
+    private static int preference(MachineRow row, Map<Item, Form> forms) {
+        var recipe = row.recipe();
+        int rank = 0;
+        for (int i = 0; i < recipe.itemInputs.length; i++) {
+            var form = forms.get(recipe.itemInputs[i].getItem());
+            if (form != null && !form.prefix.equals(whole(form.prefix))) rank |= i == 0 ? 4 : 2;
+        }
+        for (var fluid : recipe.fluidInputs) {
+            if (fluid == null || fluid.isEmpty()) continue;
+            var entry = GTFluids.entryForFluid(fluid.getFluid());
+            if (entry == FluidCatalog.MnWtr || entry == FluidCatalog.DistW) rank |= 1;
+        }
+        return rank;
     }
 }
