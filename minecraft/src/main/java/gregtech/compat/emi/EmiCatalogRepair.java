@@ -26,7 +26,6 @@ final class EmiCatalogRepair {
     private EmiCatalogRepair() {}
 
     static void apply(EmiRegistry registry) {
-        var presentDisplayItems = new HashSet<Item>();
         var presentNativeFluids = new HashSet<Fluid>();
         var assembledElectricTools = new HashSet<Item>();
         var bareElectricTools = new HashSet<Item>();
@@ -37,7 +36,6 @@ final class EmiCatalogRepair {
             var itemStack = stack.getItemStack();
             if (!itemStack.isEmpty()) {
                 var item = itemStack.getItem();
-                if (item instanceof FluidDisplayItemLike) presentDisplayItems.add(item);
                 if (item instanceof ElectricToolItem) {
                     if (StackData.hasCustomData(itemStack)) assembledElectricTools.add(item);
                     else bareElectricTools.add(item);
@@ -48,7 +46,7 @@ final class EmiCatalogRepair {
             return false;
         });
 
-        // Wrap GT and addon fluid display items in place and collect fluids represented by gt6ce displays.
+        // Wrap GT and addon fluid display items via O(1) tail append and collect fluids represented by gt6ce displays.
         var genericDisplay = GTFluidItems.generic();
         var lavaDisplayId =
                 ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "fluid_item_lava");
@@ -75,60 +73,33 @@ final class EmiCatalogRepair {
 //?}
                     EmiStack.of(rawStack),
                     true);
-            if (presentDisplayItems.contains(item)) {
-                boolean[] inserted = {false};
-                registry.addEmiStackAfter(wrapped, candidate -> {
-                    if (inserted[0]
-                            || candidate instanceof FluidDisplayEmiStack
-                            || candidate instanceof NativeFluidEmiStack) return false;
-                    var stack = candidate.getItemStack();
-                    if (stack.isEmpty() || stack.getItem() != item) return false;
-                    inserted[0] = true;
-                    return true;
-                });
-                if (!inserted[0]) registry.addEmiStack(wrapped);
-            } else {
-                registry.addEmiStack(wrapped);
-            }
+            registry.addEmiStack(wrapped);
         }
 
-        registry.removeEmiStacks(stack -> !(stack instanceof FluidDisplayEmiStack)
-                && !(stack instanceof NativeFluidEmiStack)
-                && stack.getItemStack().getItem() instanceof FluidDisplayItemLike);
-        registry.removeEmiStacks(stack -> !(stack instanceof FluidDisplayEmiStack)
-                && !(stack instanceof NativeFluidEmiStack)
-                && stack.getKey() instanceof Fluid fluid
-                && stack.getItemStack().isEmpty()
-                && representedGtFluids.contains(fluid)
-                && GregTechIdentity.REGISTRY_NAMESPACE.equals(stack.getId().getNamespace()));
-
-        // Wrap vanilla and third-party fluids already indexed in EMI's sidebar in place.
+        // Wrap vanilla and third-party fluids already indexed in EMI's sidebar via O(1) tail append.
         var replacedNativeFluids = new HashSet<Fluid>();
         for (var fluid : BuiltInRegistries.FLUID) {
             if (fluid == Fluids.EMPTY
                     || representedGtFluids.contains(fluid)
                     || !presentNativeFluids.contains(fluid)) continue;
-            var wrapped = new NativeFluidEmiStack(EmiStack.of(fluid));
-            boolean[] inserted = {false};
-            registry.addEmiStackAfter(wrapped, candidate -> {
-                if (inserted[0]
-                        || candidate instanceof NativeFluidEmiStack
-                        || candidate instanceof FluidDisplayEmiStack) return false;
-                if (candidate.getKey() == fluid && candidate.getItemStack().isEmpty() && isPlainFluid(candidate)) {
-                    inserted[0] = true;
-                    return true;
-                }
-                return false;
-            });
-            if (inserted[0]) replacedNativeFluids.add(fluid);
+            registry.addEmiStack(new NativeFluidEmiStack(EmiStack.of(fluid)));
+            replacedNativeFluids.add(fluid);
         }
 
-        registry.removeEmiStacks(stack -> !(stack instanceof NativeFluidEmiStack)
-                && !(stack instanceof FluidDisplayEmiStack)
-                && stack.getKey() instanceof Fluid fluid
-                && stack.getItemStack().isEmpty()
-                && isPlainFluid(stack)
-                && replacedNativeFluids.contains(fluid));
+        // Remove raw fluid displays, gt6ce-represented duplicate native fluids, and replaced plain native fluids in one pass.
+        registry.removeEmiStacks(stack -> {
+            if (stack instanceof FluidDisplayEmiStack || stack instanceof NativeFluidEmiStack) return false;
+            var itemStack = stack.getItemStack();
+            if (!itemStack.isEmpty()) {
+                return itemStack.getItem() instanceof FluidDisplayItemLike;
+            }
+            if (!(stack.getKey() instanceof Fluid fluid)) return false;
+            if (representedGtFluids.contains(fluid)
+                    && GregTechIdentity.REGISTRY_NAMESPACE.equals(stack.getId().getNamespace())) {
+                return true;
+            }
+            return isPlainFluid(stack) && replacedNativeFluids.contains(fluid);
+        });
 
         // In REGISTERED mode (only bare electric tools exist), insert a charged Adamantium stack in place.
         for (var item : Mc.items()) {

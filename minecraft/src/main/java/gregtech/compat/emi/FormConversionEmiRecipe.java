@@ -6,9 +6,12 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import gregtech.content.recipe.FormConversionDisplay;
 import gregtech.content.recipe.ToolShapelessRecipe;
-import net.minecraft.resources.ResourceLocation;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.Ingredient;
 
 /** Preserve source selector positions in both the grid picture and EMI's standard crafting transfer. */
 final class FormConversionEmiRecipe extends EmiCraftingRecipe {
@@ -21,6 +24,7 @@ final class FormConversionEmiRecipe extends EmiCraftingRecipe {
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level == null) return;
         var replaced = new HashSet<ResourceLocation>();
+        var ingredientCache = new IdentityHashMap<Ingredient, EmiIngredient>();
         for (var entry : registry.getRecipeManager().getRecipes()) {
 //? if >=1.21.1 {
             /*var recipe = entry.value();
@@ -30,10 +34,16 @@ final class FormConversionEmiRecipe extends EmiCraftingRecipe {
             var id = entry.getId();
 //?}
             if (!(recipe instanceof ToolShapelessRecipe conversion)) continue;
-            var layout = FormConversionDisplay.layout(conversion);
-            if (layout.isEmpty()) continue;
+            if (!FormConversionDisplay.hasLayout(conversion)) continue;
+            var source = conversion.getIngredients().get(0);
+            var emiSource = source == Ingredient.EMPTY || source.isEmpty()
+                    ? EmiStack.EMPTY
+                    : ingredientCache.computeIfAbsent(source, EmiIngredient::of);
+            var grid = new EmiIngredient[9];
+            Arrays.fill(grid, EmiStack.EMPTY);
+            grid[conversion.formSelector().offset()] = emiSource;
             replaced.add(id);
-            registry.addRecipe(new FormConversionEmiRecipe(layout.get().stream().map(EmiIngredient::of).toList(),
+            registry.addRecipe(new FormConversionEmiRecipe(List.of(grid),
                     EmiStack.of(conversion.getResultItem(level.registryAccess())), id));
         }
         // Some EMI versions apply removals after registration; never remove our replacements.
