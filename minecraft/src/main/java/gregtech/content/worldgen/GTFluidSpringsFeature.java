@@ -32,8 +32,8 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
     /** GT6 plants six indicator patches. */
     public static final int INDICATOR_PATCHES = 6;
 
-    private static final long SPRING_DOMAIN = WorldgenRandom.domain("fluid_spring");
-    private static final long GRASS_DOMAIN = WorldgenRandom.domain("fluid_spring.grass");
+    private static final WorldgenRandom.Domain SPRING_DOMAIN = WorldgenRandom.domain("fluid_spring");
+    private static final WorldgenRandom.Domain GRASS_DOMAIN = WorldgenRandom.domain("fluid_spring.grass");
 
     public GTFluidSpringsFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -43,10 +43,8 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         if (!GregTechConfig.Worldgen.FLUID_SPRINGS.enabled()) return false;
         WorldGenLevel level = context.level();
-        long seed = WorldgenRandom.at(
-                level.getSeed() ^ SPRING_DOMAIN,
-                context.origin().getX() >> 4,
-                context.origin().getZ() >> 4);
+        long seed = SPRING_DOMAIN.at(
+                level.getSeed(), context.origin().getX() >> 4, context.origin().getZ() >> 4);
         SplittableRandom random = WorldgenRandom.of(seed);
         if (level.getLevel().dimension() != Level.OVERWORLD) return false;
         Spring spring = ALL.get(random.nextInt(ALL.size()));
@@ -58,7 +56,7 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
         if (GTBedrockOreFeature.reservesSpringSite(level, context.chunkGenerator(), new ChunkPos(context.origin())))
             return false;
         if (!carve(level, minX, minZ, spring, random)) return false;
-        indicators(level, minX, minZ, spring, WorldgenRandom.of(seed ^ GRASS_DOMAIN));
+        indicators(level, minX, minZ, spring, GRASS_DOMAIN.rng(seed));
         return true;
     }
 

@@ -9,9 +9,9 @@ import java.util.SplittableRandom;
 
 /** Mineral tables and placement ranges for the special deposits inherited from GT6. */
 public final class SpecialOreDeposits {
-    private static final long COLTAN_CENTER_DOMAIN = WorldgenRandom.domain("coltan.center");
-    private static final long COLTAN_FIELD_DOMAIN = WorldgenRandom.domain("coltan.field");
-    private static final long COLTAN_CORE_DOMAIN = WorldgenRandom.domain("coltan.core");
+    private static final WorldgenRandom.Domain COLTAN_CENTER_DOMAIN = WorldgenRandom.domain("coltan.center");
+    private static final WorldgenRandom.Domain COLTAN_FIELD_DOMAIN = WorldgenRandom.domain("coltan.field");
+    private static final WorldgenRandom.Domain COLTAN_CORE_DOMAIN = WorldgenRandom.domain("coltan.core");
 
     private SpecialOreDeposits() {}
 
@@ -39,16 +39,16 @@ public final class SpecialOreDeposits {
             OreMaterials.Coltan);
 
     public static ColtanCenter coltanCenter(long worldSeed) {
-        var rng = WorldgenRandom.of(worldSeed ^ COLTAN_CENTER_DOMAIN);
+        var rng = COLTAN_CENTER_DOMAIN.rng(worldSeed);
         return new ColtanCenter((int) (rng.nextGaussian() * 1500), (int) (rng.nextGaussian() * 1500));
     }
 
     public static long coltanFieldSeed(long worldSeed, int minX, int minZ) {
-        return WorldgenRandom.at(worldSeed ^ COLTAN_FIELD_DOMAIN, minX, minZ);
+        return COLTAN_FIELD_DOMAIN.at(worldSeed, minX, minZ);
     }
 
     public static long coltanCoreSeed(long fieldSeed) {
-        return fieldSeed ^ COLTAN_CORE_DOMAIN;
+        return COLTAN_CORE_DOMAIN.seed(fieldSeed);
     }
 
     /** Full blocks occupy the inner circle in addition to the field-wide poor ore. */

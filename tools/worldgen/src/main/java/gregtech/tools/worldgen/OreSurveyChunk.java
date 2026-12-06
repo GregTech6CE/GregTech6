@@ -44,6 +44,7 @@ final class OreSurveyChunk implements StratumOreSampler.OreSink, BedrockDepositL
     private final long bedrockSeed;
     private final SpecialOreDeposits.ColtanCenter coltan;
     private final StoneLayerField.Contacts contacts = new StoneLayerField.Contacts();
+    private final SurfaceRockColumn surfaceColumn = new SurfaceRockColumn();
     private final GTMaterial[] seamMaterials;
     private final String[] surfaceMaterials;
     private final SurfaceIndicatorSettings indicators;
@@ -128,35 +129,36 @@ final class OreSurveyChunk implements StratumOreSampler.OreSink, BedrockDepositL
             WorldgenSurvey.LayerVolumes volumes,
             MarkerTotals markers) {
         for (int dx = 0; dx < 16; dx++) {
+            int x = minX + dx;
             for (int dz = 0; dz < 16; dz++) {
-                int x = minX + dx;
                 int z = minZ + dz;
+                long columnSeed = WorldgenRandom.at(seed, x, z);
                 cursor = index(x, BOTTOM + 1, z);
-                var column = new SurfaceRockColumn();
-                column.gap();
+                surfaceColumn.gap();
                 for (int y = BOTTOM + 1; y <= top; y++, cursor++) {
                     int layer = field.layerIndex(x, y, z);
                     currentLayer = layer;
                     field.contacts(x, y, z, contacts);
-                    volumes.record(layer, y, contacts.nearest());
-                    long positionSeed = WorldgenRandom.at(seed, x, y, z);
+                    int nearest = contacts.nearest();
+                    volumes.record(layer, y, nearest);
+                    long positionSeed = WorldgenRandom.atY(columnSeed, y);
                     var ore = StratumOreSampler.sample(layer, y, contacts, positionSeed, this);
                     if (ore != null) {
-                        column.replaced(surfaceMaterials[layer]);
-                        column.ore(ore.material().getName(), ore.indicators(), y);
+                        surfaceColumn.replaced(surfaceMaterials[layer]);
+                        surfaceColumn.ore(ore.material().getName(), ore.indicators(), y);
                         continue;
                     }
-                    column.replaced(surfaceMaterials[layer]);
+                    surfaceColumn.replaced(surfaceMaterials[layer]);
                     GTMaterial seam = seamMaterials[layer];
                     if (seam != null) {
                         put(cursor, seam, SEAM);
-                    } else if (contacts.nearest() == 1) {
+                    } else if (nearest == 1) {
                         var gem = BoundaryGemOres.choose(positionSeed, BoundaryGemOres.CHANCE_DIVISOR);
                         if (gem != null) put(cursor, gem, POOR);
                     }
                 }
-                var pebble = column.trySample(
-                        top + 1, WorldgenRandom.at(seed, x, top + 1, z), indicators, OreSurveyChunk::crushingMaterial);
+                var pebble = surfaceColumn.trySample(
+                        top + 1, WorldgenRandom.atY(columnSeed, top + 1), indicators, OreSurveyChunk::crushingMaterial);
                 if (pebble != null) {
                     if (pebble.indicator()) markers.stratumIndicators++;
                     else markers.stratumRocks++;

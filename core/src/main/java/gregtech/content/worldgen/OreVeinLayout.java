@@ -18,12 +18,12 @@ public final class OreVeinLayout {
     public static final int BONUS_CELL_CHANCE = OreVeinSettings.DEFAULTS.bonusCellChance();
     private static final int CENTER_MARGIN = 7;
     private static final int INTRUSION_NOISE_SCALE = 4;
-    private static final long ADDON_RESERVE_DOMAIN = WorldgenRandom.domain("vein.addon_reserve");
-    private static final long REGION_DOMAIN = WorldgenRandom.domain("vein.region");
-    private static final long CELL_DOMAIN = WorldgenRandom.domain("vein.cell");
-    private static final long CENTER_DOMAIN = WorldgenRandom.domain("vein.center");
-    private static final long BODY_DOMAIN = WorldgenRandom.domain("vein.body");
-    private static final long INTRUSION_DOMAIN = WorldgenRandom.domain("vein.intrusion");
+    private static final WorldgenRandom.Domain ADDON_RESERVE_DOMAIN = WorldgenRandom.domain("vein.addon_reserve");
+    private static final WorldgenRandom.Domain REGION_DOMAIN = WorldgenRandom.domain("vein.region");
+    private static final WorldgenRandom.Domain CELL_DOMAIN = WorldgenRandom.domain("vein.cell");
+    private static final WorldgenRandom.Domain CENTER_DOMAIN = WorldgenRandom.domain("vein.center");
+    private static final WorldgenRandom.Domain BODY_DOMAIN = WorldgenRandom.domain("vein.body");
+    private static final WorldgenRandom.Domain INTRUSION_DOMAIN = WorldgenRandom.domain("vein.intrusion");
 
     private OreVeinLayout() {}
 
@@ -62,7 +62,7 @@ public final class OreVeinLayout {
                         "beryllium",
                         "beryllium2",
                         "naquadah" -> LAYERED;
-                default -> ALL[WorldgenRandom.of(WorldgenRandom.domain(name)).nextInt(ALL.length)];
+                default -> ALL[WorldgenRandom.domain(name).rng(0L).nextInt(ALL.length)];
             };
         }
     }
@@ -116,11 +116,15 @@ public final class OreVeinLayout {
         private final List<OreVein> additions;
         private final List<OreVein> weighted;
         private final int totalWeight;
-        private final long domain;
+        private final WorldgenRandom.Domain domain;
         private final int cells;
 
         private RegionalPlan(
-                List<OreVein> primary, List<OreVein> additions, List<OreVein> weighted, int totalWeight, long domain) {
+                List<OreVein> primary,
+                List<OreVein> additions,
+                List<OreVein> weighted,
+                int totalWeight,
+                WorldgenRandom.Domain domain) {
             this.primary = List.copyOf(primary);
             this.additions = List.copyOf(additions);
             this.weighted = List.copyOf(weighted);
@@ -144,7 +148,7 @@ public final class OreVeinLayout {
 
         public List<Center> centers(long worldSeed, int regionX, int regionZ, OreVeinSettings settings) {
             return regionalCenters(
-                    worldSeed ^ domain,
+                    domain == null ? worldSeed : domain.seed(worldSeed),
                     regionX,
                     regionZ,
                     cells,
@@ -158,11 +162,11 @@ public final class OreVeinLayout {
 
     static List<RegionalPlan> regionalPlans(String dimension, List<OreVein> veins, List<OreVein> addons) {
         if (OreVeinDeclaration.END.equals(dimension)) {
-            return addons.isEmpty() ? List.of() : List.of(new RegionalPlan(addons, List.of(), List.of(), 0, 0));
+            return addons.isEmpty() ? List.of() : List.of(new RegionalPlan(addons, List.of(), List.of(), 0, null));
         }
         int totalWeight = GTOreVeins.selectionWeight(dimension, veins);
         if (!OreVeinDeclaration.OVERWORLD.equals(dimension) || addons.isEmpty()) {
-            return List.of(new RegionalPlan(veins, List.of(), veins, totalWeight, 0));
+            return List.of(new RegionalPlan(veins, List.of(), veins, totalWeight, null));
         }
 
         var builtins = veins.subList(0, veins.size() - addons.size());
@@ -171,7 +175,7 @@ public final class OreVeinLayout {
                 builtins.stream().mapToInt(vein -> vein.subregional() ? 4 : 1).sum();
         // Leave an empty slot for the ordinary weighted draw even when addons fill most of the grid.
         int fit = Math.min(addons.size(), Math.max(0, side * side - reserved - 1));
-        var primary = new RegionalPlan(builtins, addons.subList(0, fit), veins, totalWeight, 0);
+        var primary = new RegionalPlan(builtins, addons.subList(0, fit), veins, totalWeight, null);
         if (fit == addons.size()) return List.of(primary);
         var overflow =
                 new RegionalPlan(addons.subList(fit, addons.size()), List.of(), List.of(), 0, ADDON_RESERVE_DOMAIN);
@@ -203,7 +207,7 @@ public final class OreVeinLayout {
             List<OreVein> weighted,
             int totalWeight,
             int bonusCellChance) {
-        long regionSeed = WorldgenRandom.at(worldSeed ^ REGION_DOMAIN, regionX, regionZ);
+        long regionSeed = REGION_DOMAIN.at(worldSeed, regionX, regionZ);
         var guaranteed = new OreVein[side * side];
         int[] order = cellOrder(regionSeed, side);
         int[] edges = {0, side / 2, side};
@@ -231,7 +235,7 @@ public final class OreVeinLayout {
         for (int cell = 0; cell < guaranteed.length; cell++) {
             int x = regionX * side + cell / side;
             int z = regionZ * side + cell % side;
-            long seed = WorldgenRandom.at(worldSeed ^ CELL_DOMAIN, x, z);
+            long seed = CELL_DOMAIN.at(worldSeed, x, z);
             OreVein vein = guaranteed[cell];
             if (vein != null) {
                 centers.add(center(vein, x, z, seed, true));
@@ -268,14 +272,14 @@ public final class OreVeinLayout {
     /** Weighted draw for a single cell in dimensions without regional placement. */
     public static Center weightedCenter(long worldSeed, int x, int z, List<OreVein> veins, int totalWeight) {
         if (totalWeight <= 0) return null;
-        long seed = WorldgenRandom.at(worldSeed ^ CELL_DOMAIN, x, z);
+        long seed = CELL_DOMAIN.at(worldSeed, x, z);
         OreVein vein = selectVein(veins, WorldgenRandom.of(seed).nextInt(totalWeight));
         return vein == null ? null : center(vein, x, z, seed, false);
     }
 
     private static Center center(OreVein vein, int cellX, int cellZ, long seed, boolean guaranteed) {
         int width = CELL_SIZE - CENTER_MARGIN * 2;
-        var rng = WorldgenRandom.of(seed ^ CENTER_DOMAIN);
+        var rng = CENTER_DOMAIN.rng(seed);
         int x = cellX * CELL_SIZE + CENTER_MARGIN + rng.nextInt(width);
         int z = cellZ * CELL_SIZE + CENTER_MARGIN + rng.nextInt(width);
         return new Center(vein, x, z, seed, guaranteed);
@@ -336,7 +340,7 @@ public final class OreVeinLayout {
                 case CLUSTER -> 11;
             };
             int halfHeight = Math.min(maxHalfHeight, (high - low) / 2);
-            var rng = WorldgenRandom.of(seed ^ BODY_DOMAIN);
+            var rng = BODY_DOMAIN.rng(seed);
             int y = low + halfHeight + rng.nextInt(high - low - 2 * halfHeight + 1);
             double yaw = Math.toRadians(rng.nextInt(360));
             return new Body(this, shape, radius(), y, halfHeight, Math.cos(yaw), Math.sin(yaw));
@@ -468,21 +472,25 @@ public final class OreVeinLayout {
         }
 
         private double localIntrusionThickness(int x, int y, int z) {
-            long noiseSeed = center.seed() ^ INTRUSION_DOMAIN;
+            long noiseSeed = INTRUSION_DOMAIN.seed(center.seed());
             int gx = Math.floorDiv(x, INTRUSION_NOISE_SCALE);
             int gy = Math.floorDiv(y, INTRUSION_NOISE_SCALE);
             int gz = Math.floorDiv(z, INTRUSION_NOISE_SCALE);
             double fx = smooth(Math.floorMod(x, INTRUSION_NOISE_SCALE) / (double) INTRUSION_NOISE_SCALE);
             double fy = smooth(Math.floorMod(y, INTRUSION_NOISE_SCALE) / (double) INTRUSION_NOISE_SCALE);
             double fz = smooth(Math.floorMod(z, INTRUSION_NOISE_SCALE) / (double) INTRUSION_NOISE_SCALE);
-            double c000 = WorldgenRandom.of(noiseSeed, gx, gy, gz).nextDouble();
-            double c100 = WorldgenRandom.of(noiseSeed, gx + 1, gy, gz).nextDouble();
-            double c010 = WorldgenRandom.of(noiseSeed, gx, gy + 1, gz).nextDouble();
-            double c110 = WorldgenRandom.of(noiseSeed, gx + 1, gy + 1, gz).nextDouble();
-            double c001 = WorldgenRandom.of(noiseSeed, gx, gy, gz + 1).nextDouble();
-            double c101 = WorldgenRandom.of(noiseSeed, gx + 1, gy, gz + 1).nextDouble();
-            double c011 = WorldgenRandom.of(noiseSeed, gx, gy + 1, gz + 1).nextDouble();
-            double c111 = WorldgenRandom.of(noiseSeed, gx + 1, gy + 1, gz + 1).nextDouble();
+            long s00 = WorldgenRandom.at(noiseSeed, gx, gz);
+            long s10 = WorldgenRandom.at(noiseSeed, gx + 1, gz);
+            long s01 = WorldgenRandom.at(noiseSeed, gx, gz + 1);
+            long s11 = WorldgenRandom.at(noiseSeed, gx + 1, gz + 1);
+            double c000 = WorldgenRandom.of(WorldgenRandom.atY(s00, gy)).nextDouble();
+            double c100 = WorldgenRandom.of(WorldgenRandom.atY(s10, gy)).nextDouble();
+            double c010 = WorldgenRandom.of(WorldgenRandom.atY(s00, gy + 1)).nextDouble();
+            double c110 = WorldgenRandom.of(WorldgenRandom.atY(s10, gy + 1)).nextDouble();
+            double c001 = WorldgenRandom.of(WorldgenRandom.atY(s01, gy)).nextDouble();
+            double c101 = WorldgenRandom.of(WorldgenRandom.atY(s11, gy)).nextDouble();
+            double c011 = WorldgenRandom.of(WorldgenRandom.atY(s01, gy + 1)).nextDouble();
+            double c111 = WorldgenRandom.of(WorldgenRandom.atY(s11, gy + 1)).nextDouble();
             double near = lerp(lerp(c000, c100, fx), lerp(c010, c110, fx), fy);
             double far = lerp(lerp(c001, c101, fx), lerp(c011, c111, fx), fy);
             double jitter = 2.0 * lerp(near, far, fz) - 1.0;
@@ -584,7 +592,7 @@ public final class OreVeinLayout {
                 case CLUSTER -> Math.min(primary + sq((v + 0.19) / 0.76), secondary + sq((v - 0.24) / 0.68));
             };
             if (distance > 1) return null;
-            var rng = WorldgenRandom.of(WorldgenRandom.step(seed, y));
+            var rng = WorldgenRandom.of(seed, y);
             int chance = body.center().vein().density() == 1 ? fill : fill - (int) (25 * distance);
             if (rng.nextInt(100) >= chance) return null;
             Role role;

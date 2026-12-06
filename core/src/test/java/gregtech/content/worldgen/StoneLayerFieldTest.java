@@ -34,4 +34,27 @@ class StoneLayerFieldTest {
             assertEquals(column.provinceAt(y), provinces[i], () -> "province mismatch at y=" + y);
         }
     }
+
+    @Test
+    void batchedSamplesMatchPointwiseAcrossRegionBoundariesAndBoundaryCheckMatchesContacts() {
+        var field = new StoneLayerField(73L);
+        var fresh = new StoneLayerField(73L);
+        // Straddle 40/112/192 noise cells and the 384-block Voronoi cell boundary.
+        int minX = 376;
+        int minZ = 376;
+        var samples = field.sample(minX, minZ, 16, 16, -64, 64);
+        var contacts = new StoneLayerField.Contacts();
+        for (int x = minX; x < minX + 16; x++) {
+            for (int z = minZ; z < minZ + 16; z++) {
+                var point = fresh.column(x, z);
+                for (int y = -64; y <= 64; y++) {
+                    assertEquals(point.layerIndex(y), samples.layerIndex(x, y, z));
+                    samples.contacts(x, y, z, contacts);
+                    boolean boundary = contacts.atBoundary();
+                    assertEquals(contacts.nearest() == 1, boundary);
+                    assertEquals(contacts.nearest() == 1, contacts.atBoundary());
+                }
+            }
+        }
+    }
 }
