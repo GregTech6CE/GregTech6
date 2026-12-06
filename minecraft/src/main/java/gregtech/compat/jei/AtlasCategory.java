@@ -48,7 +48,10 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
     @Override public IDrawable getBackground() { return background; }
     @Override public IDrawable getIcon() { return icon; }
     @Override public void setRecipe(IRecipeLayoutBuilder builder, MaterialAtlas.Page page, IFocusGroup focuses) {
-        var stacks = page.lookup().stream().filter(stack -> MaterialAtlas.toolMaterial(stack) == null).toList();
+        var stacks = page.lookup().stream()
+                .filter(stack -> !(stack.getItem() instanceof net.minecraft.world.item.BlockItem block
+                        && block.getBlock() instanceof gregtech.content.block.OreBlock))
+                .filter(stack -> MaterialAtlas.toolMaterial(stack) == null).toList();
         var inputs = builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStacks(stacks);
         var outputs = builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(stacks);
         if (kind == MaterialAtlas.Kind.ORE) outputs.addItemStacks(page.byproducts());

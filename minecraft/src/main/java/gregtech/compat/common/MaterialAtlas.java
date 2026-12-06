@@ -177,6 +177,9 @@ public final class MaterialAtlas {
         }
 
         public ItemStack icon() { return icon; }
+        private boolean listed(Kind kind) {
+            return !icon.isEmpty() && (kind == Kind.MATERIAL || !routes.isEmpty() || !byproducts.isEmpty());
+        }
         public Entry component(GTMaterial part) { return catalog.get(part.resolve()); }
         public Preview preview(ItemStack stack) {
             var fluid = displayedFluid(stack);
@@ -189,10 +192,14 @@ public final class MaterialAtlas {
                 .map(key -> GTMaterialRegistry.get(key.name())).orElse(null);
     }
 
-    public Page toolPage(ItemStack stack) {
-        var head = toolMaterial(stack);
-        var entry = head == null ? null : entries.get(head.resolve());
-        return entry == null || entry.icon.isEmpty() ? null : new Page(Kind.MATERIAL, entry);
+    public Page variantPage(Kind kind, ItemStack stack) {
+        GTMaterial material;
+        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem block && block.getBlock() instanceof OreBlock ore)
+            material = ore.material();
+        else if (kind == Kind.MATERIAL) material = toolMaterial(stack);
+        else return null;
+        var entry = material == null ? null : entries.get(material.resolve());
+        return entry != null && entry.listed(kind) ? new Page(kind, entry) : null;
     }
 
     private final Map<GTMaterial, Entry> entries = new LinkedHashMap<>();
@@ -413,8 +420,7 @@ public final class MaterialAtlas {
 
     public List<Page> pages(Kind kind) {
         return entries.values().stream()
-                .filter(e -> !e.icon.isEmpty())
-                .filter(e -> kind == Kind.MATERIAL || !e.routes.isEmpty() || !e.byproducts.isEmpty())
+                .filter(e -> e.listed(kind))
                 .map(e -> new Page(kind, e)).toList();
     }
 }

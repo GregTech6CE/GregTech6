@@ -7,10 +7,15 @@ import dev.emi.emi.api.stack.*;
 import dev.emi.emi.api.widget.*;
 import gregtech.compat.common.AtlasPanel;
 import gregtech.compat.common.MaterialAtlas;
+import gregtech.content.block.OreBlock;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 
 public final class AtlasEmiRecipe implements EmiRecipe {
     private static final Comparison TOOL_HEAD =
@@ -20,11 +25,21 @@ public final class AtlasEmiRecipe implements EmiRecipe {
     private final List<EmiStack> lookups;
     private final List<EmiStack> outputs;
 
-    private AtlasEmiRecipe(MaterialAtlas.Page page, EmiRecipeCategory category) {
+    private AtlasEmiRecipe(
+            MaterialAtlas.Page page, EmiRecipeCategory category, Map<OreBlock, List<EmiStack>> oreHosts) {
         this.page = page;
         this.category = category;
         var stacks = new java.util.ArrayList<EmiStack>();
         for (var stack : page.lookup()) {
+            if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof OreBlock ore) {
+                // EMI compares the query's host too. Only atlas lookups include all of the block's real states.
+                stacks.addAll(oreHosts.computeIfAbsent(
+                        ore,
+                        o -> o.getStateDefinition().getPossibleStates().stream()
+                                .map(state -> EmiStack.of(OreBlock.withStone(new ItemStack(o), state)))
+                                .toList()));
+                continue;
+            }
             var item = EmiStack.of(stack);
             if (MaterialAtlas.toolMaterial(stack) != null) item.comparison(TOOL_HEAD);
             stacks.add(item);
@@ -48,6 +63,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
     }
 
     static void register(EmiRegistry registry, MaterialAtlas atlas) {
+        var oreHosts = new IdentityHashMap<OreBlock, List<EmiStack>>();
         for (var kind : MaterialAtlas.Kind.values()) {
             var category =
                     new EmiRecipeCategory(
@@ -58,7 +74,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                         }
                     };
             registry.addCategory(category);
-            for (var page : atlas.pages(kind)) registry.addRecipe(new AtlasEmiRecipe(page, category));
+            for (var page : atlas.pages(kind)) registry.addRecipe(new AtlasEmiRecipe(page, category, oreHosts));
         }
     }
 

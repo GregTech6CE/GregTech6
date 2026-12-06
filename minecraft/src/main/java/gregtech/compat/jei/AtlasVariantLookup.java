@@ -7,15 +7,16 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 
-/** Resolve tool heads for the atlas without changing how other JEI categories compare tools. */
-record AtlasToolLookup(Supplier<MaterialAtlas> atlas) implements ISimpleRecipeManagerPlugin<MaterialAtlas.Page> {
+/** Ore hosts and tool heads can share an atlas page while ordinary recipes keep their own JEI subtypes. */
+record AtlasVariantLookup(MaterialAtlas.Kind kind, Supplier<MaterialAtlas> atlas)
+        implements ISimpleRecipeManagerPlugin<MaterialAtlas.Page> {
     private MaterialAtlas.Page page(ITypedIngredient<?> ingredient) {
         var current = atlas.get();
         return current == null
                 ? null
                 : ingredient
                         .getIngredient(VanillaTypes.ITEM_STACK)
-                        .map(current::toolPage)
+                        .map(stack -> current.variantPage(kind, stack))
                         .orElse(null);
     }
 

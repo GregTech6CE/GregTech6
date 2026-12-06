@@ -179,8 +179,10 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerAdvanced(mezz.jei.api.registration.IAdvancedRegistration registration) {
-        registration.addTypedRecipeManagerPlugin(
-                AtlasCategory.type(MaterialAtlas.Kind.MATERIAL), new AtlasToolLookup(() -> atlas));
+        for (var kind : MaterialAtlas.Kind.values()) {
+            registration.addTypedRecipeManagerPlugin(
+                    AtlasCategory.type(kind), new AtlasVariantLookup(kind, () -> atlas));
+        }
     }
 
     private final java.util.Set<MaterialAtlas.Page> knownOrePages = new java.util.LinkedHashSet<>();
