@@ -2,7 +2,7 @@
 
 ## 验证方式
 
-GameTest 在真实 Minecraft 世界中验证运行时行为：配方加载、`RecipeManager` 查找、合成网格匹配与产出、`RecipeMap` 注册与删除、机器 tick 与状态、多方块成形、管道/线缆网络与能力交互等。它补足 JUnit 无法覆盖的游戏对象、注册表与资源加载。
+GameTest 在真实 Minecraft 世界中验证运行时行为：配方加载、`RecipeManager` 查找、合成网格匹配与产出、`RecipeMap` 注册与删除、机器 tick 与状态、多方块成形、管道/线缆网络与能力交互等。它补足 JUnit 无法覆盖的游戏对象、注册表与资源加载；不依赖真实 Minecraft 服务器或注册表的纯规则与可 Mock 逻辑应优先写成 [junit](junit.md) 的 `*Test.java` 单元测试，不要为纯逻辑启动 GameTest 服务器。
 
 GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTestServer` 运行。修改配方加载、匹配、产出与重载，方块实体、机器 tick、输入消耗、输出阻塞与能量状态，多方块成形与结构追踪，管道/线缆调度，或基础方块交互时执行。
 
@@ -10,9 +10,9 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 ### 位置
 
-- 共享测试：`minecraft/src/test`，由 Stonecutter 生成到两个节点的 `test` source set。
-- 版本专属测试：`minecraft/versions/<node>/src/test`，仅用于加载器 API 差异；目录当前为空或尚未创建。
-- 测试类：`gregtech.gametest` 下按场景拆分，现有配方、引擎契约、多方块、物品管道及线缆/流体调度等回归。
+- 共享测试：`minecraft/src/test`，由 Stonecutter 生成到两个节点的 `test` source set。其中 `*Tests.java`（含 `@GameTestHolder`）由 `runGameTestServer` 执行，`*Test.java`（不含 `gregtech.gametest` 包与 GameTest 注解）由 `:minecraft:<node>:test` 的 JUnit 5 + Mockito 运行。
+- 版本专属测试：`minecraft/versions/<node>/src/test`，仅用于加载器 API 差异（例如 `1.21.1-neoforge` 的组件与旧数据迁移回归）。
+- GameTest 测试类：`gregtech.gametest`（及少量业务包）下按场景拆分，覆盖配方、引擎契约、多方块、物品管道及线缆/流体调度等运行时回归。
 - 案例表：`minecraft/src/test/resources/gregtech/gametest/crafting-issue-cases.tsv`。
 - 结构模板：`minecraft/src/test/templates/test_empty.nbt`。
 
@@ -128,6 +128,7 @@ GameTest 只保留一份 canonical 模板 `minecraft/src/test/templates/test_emp
 - 不新增 per-issue JavaExec 任务；不为每个 issue 建类、namespace 或 NBT。
 - 平台脚本只保留 `gameTestServer` 所需的最小接线，不改现有 mods 注入。
 - 生产 `jar`/`distributionJar` 不得包含测试类、NBT 或 TSV。
+- GameTest 类（`*Tests.java`）与 `META-INF/services/*` 测试 SPI 夹具不得引入 `org.junit.*` 或 `org.mockito.*`；JUnit 单元测试（`*Test.java`）不得携带 `@GameTestHolder`、`@EventBusSubscriber` 或 `@Mod`。
 - 共享测试放 `minecraft/src/test`；只有 loader API 差异才放版本节点。
 
 ## 注意事项

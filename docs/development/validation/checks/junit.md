@@ -9,6 +9,7 @@ JUnit 5 测试覆盖不依赖 Minecraft 运行时的规则与静态数据：公�
 | `:api` | `api/common/src/test` | 公共契约、能源、机器、材料、多方块、附属声明 |
 | `:api-platform` | `api/minecraft/src/test` | 含游戏类型的 API 契约与平台适配 |
 | `:core` | `core/src/test` | 配方表、材料事实、流体与配方引擎等平台无关逻辑 |
+| `:minecraft` | `minecraft/src/test`（`*Test.java`） | 含 MC / Jade 等平台类型的纯规则与 Mockito 单元测试（双节点 `1.20.1-forge` / `1.21.1-neoforge`） |
 | `:buildtools` | `tools/buildtools/src/test` | 1.21.1 配方与标签转换（构建输入，不随模组发布） |
 
 core 测试不得引入 Minecraft、Forge、NeoForge 类型。API 测试优先使用打包后的 API JAR，不借用 main 或 core 输出。
@@ -33,7 +34,8 @@ issue  source  kind  target  expected
 ## 注意事项
 
 - 按修改范围运行对应模块，不要只跑一个空测试任务来证明覆盖。
-- `:minecraft:<node>:test` 存在，但 GameTest 没有接入该任务；运行时行为必须使用 [gametest](gametest.md) 的 `runGameTestServer`。
+- `:minecraft:<node>:test` 运行 `minecraft/src/test` 下的 JUnit 5 + Mockito 单元测试（仅包含 `*Test.class`，排除 `gregtech/gametest/**`）；单元测试类不得标注 `@GameTestHolder`、`@EventBusSubscriber`、`@Mod` 或登记到 `META-INF/services/*`，并应避免触发需 `Bootstrap` 的静态注册表（如 `BlockState`、`ItemStack`、`Block`、`Item`），优先通过 `:core` 规则、值对象与接口 Seam + Mockito 验证。
+- 需要真实 Minecraft 服务器、世界、能力或注册表的运行时行为仍归 [gametest](gametest.md)（`*Tests.java`，通过 `runGameTestServer` 运行），且 GameTest 类与测试 SPI 夹具不得引入 `org.junit.*` 或 `org.mockito.*`。
 - core JUnit 随 `:core:check` 生命周期执行。
 - 配方根目录由 `core/build.gradle` 的 `gt6ce.recipeRoot` 系统属性提供；从 IDE 直接运行时回退到 `core/src/main/resources/data/gt6ce/recipes`。
 - 材料、机器、虚拟资源目录与动态贴图资源完整性测试（`MaterialIconIntegrityTest`、`MachineModelIntegrityTest`、`VirtualResourcesIntegrityTest`、`TexturePaletteAndBucketVisualTest`）由 `core/build.gradle` 的 `gt6ce.coreAssets`、`gt6ce.minecraftAssets`、`gt6ce.forgeAssets`、`gt6ce.neoforgeAssets` 系统属性提供各模块资产目录。
@@ -48,10 +50,13 @@ issue  source  kind  target  expected
 ./gradlew :worldgen-tools:test
 ./gradlew :api-platform:1.20.1-forge:test
 ./gradlew :api-platform:1.21.1-neoforge:test
+./gradlew :minecraft:1.20.1-forge:test
+./gradlew :minecraft:1.21.1-neoforge:test
 
 # 单个类或包
 ./gradlew :core:test --tests "gregtech.engine.recipe.*"
 ./gradlew :api:test --tests "gregtech.api.material.GTMaterialTest"
+./gradlew :minecraft:1.20.1-forge:test --tests "gregtech.content.block.*"
 ```
 
 JUnit XML 在 `<module>/build/test-results/test/TEST-*.xml`，HTML 报告在 `<module>/build/reports/tests/test/`。

@@ -82,6 +82,12 @@ dependencies {
     }
 }
 
+// Mirror Forge's test compileClasspath so unit tests can reference compileOnly APIs (Jade, EMI, JEI)
+// without pulling optional mods into the production jar or runtime classpath.
+configurations.named('testCompileOnly').configure {
+    extendsFrom configurations.named('compileOnly').get()
+}
+
 neoForge {
     version = '21.1.243'
     addModdingDependenciesTo sourceSets.test
