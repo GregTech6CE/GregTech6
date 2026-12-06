@@ -1,5 +1,6 @@
 package gregtech.content.material;
 
+import gregtech.content.block.OreBlock;
 import gregtech.content.block.inventory.LootChestBlock;
 import gregtech.content.block.inventory.MetalChestBlock;
 import gregtech.content.block.machine.MoldBlock;
@@ -54,6 +55,9 @@ final class ItemMaterialContentFacts implements ItemMaterialRuntimeFacts.StoredC
     private static boolean hasStoredBlockEntityData(ItemStack stack, net.minecraft.nbt.CompoundTag tag) {
         if (tag.isEmpty()) return false;
         if (stack.getItem() instanceof BlockItem item
+                && item.getBlock() instanceof OreBlock
+                && isLegacyOreHostTag(tag)) return false;
+        if (stack.getItem() instanceof BlockItem item
                 && item.getBlock() instanceof MoldBlock
                 && Set.of("id", ClayMoldCatalog.SHAPE_KEY).containsAll(tag.getAllKeys())
                 && "gt6ce:mold".equals(tag.getString("id"))) return false;
@@ -66,5 +70,11 @@ final class ItemMaterialContentFacts implements ItemMaterialRuntimeFacts.StoredC
             return true;
         if (!Set.of("id", "GTLootGenerated", "GTDungeonLootSeed").containsAll(tag.getAllKeys())) return true;
         return item.getBlock() instanceof LootChestBlock && !tag.getBoolean("GTLootGenerated");
+    }
+
+    /** Legacy 1.20.1 ore stacks may still carry {@code BlockEntityTag: {stone:...}} without stored contents. */
+    static boolean isLegacyOreHostTag(net.minecraft.nbt.CompoundTag tag) {
+        return Set.of("id", "stone").containsAll(tag.getAllKeys())
+                && (!tag.contains("id") || "gt6ce:ore".equals(tag.getString("id")));
     }
 }

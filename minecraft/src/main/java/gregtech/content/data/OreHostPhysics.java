@@ -35,11 +35,9 @@ public final class OreHostPhysics {
         var canonical = GTBlocks.getObject(prefix, material);
         if (canonical == null || !canonical.isPresent() || canonical.get() != block) return Optional.empty();
 
-        boolean small = prefix == BlockMaterialPrefix.oreSmall, broken = OreBlock.isBroken(state);
-        if (small && broken) return Optional.empty(); // no source equivalent proven for this synthetic combination
-        var mode = small
+        var mode = prefix == BlockMaterialPrefix.oreSmall
                 ? SourceOreHostPhysics.Mode.SMALL
-                : broken ? SourceOreHostPhysics.Mode.BROKEN : SourceOreHostPhysics.Mode.NORMAL;
+                : SourceOreHostPhysics.Mode.NORMAL;
         return SourceOreHostPhysics.lookup(OreBlock.stoneOf(state).id(), mode, material.getToolQuality());
     }
 
@@ -53,8 +51,7 @@ public final class OreHostPhysics {
                 && java.util.Arrays.stream(gregtech.content.block.OreHostStone.values())
                         .noneMatch(h -> h.id().equals(raw)))
             return Optional.empty(); // serialized unknown host must not become source STONE through byId fallback
-        return params(
-                block.stateFor(OreBlock.stoneOfStack(stack)).setValue(OreBlock.BROKEN, OreBlock.isBrokenStack(stack)));
+        return params(block.stateFor(OreBlock.stoneOfStack(stack)));
     }
 
     private static String rawHost(ItemStack stack) {

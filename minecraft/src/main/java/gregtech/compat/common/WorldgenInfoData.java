@@ -197,15 +197,8 @@ public class WorldgenInfoData {
         @Override
         public List<ItemStack> aliases() {
             var aliases = new ArrayList<>(hosts);
-            var materials = new LinkedHashSet<GTMaterial>();
-            for (var ore : previews) {
-                if (materials.add(ore.material())) {
-                    aliases.addAll(oreAliases(ore.material(), false));
-                    aliases.addAll(oreAliases(ore.material(), true));
-                }
-                if (OreBlock.stoneOfStack(ore.stack()) == OreHostStone.BEDROCK)
-                    aliases.add(OreBlock.brokenStack(ore.material(), OreHostStone.STONE));
-            }
+            collectSpecialSiteAliases(
+                    previews.stream().map(OrePreview::material).toList(), itemAliasSink(aliases));
             return aliases;
         }
     }
@@ -425,16 +418,105 @@ public class WorldgenInfoData {
         return background == null ? stack : OreBlock.withStone(stack, ore.stateFor(background));
     }
 
-    private static void addOreAliases(List<ItemStack> aliases, OreIdentity ore) {
-        if (ore.blockId().startsWith("minecraft:")) {
-            aliases.addAll(explicitAliases(ore.blockId()));
+    /** Catalog-visible {@link OreBlock} host variants ({@code STONE} plus the four loose sediments). */
+    static List<ItemStack> catalogOreAliases(GTMaterial material) {
+        return catalogOreAliases(material, OreHostStone.CATALOG_HOSTS);
+    }
+
+    private static List<ItemStack> catalogOreAliases(GTMaterial material, List<OreHostStone> hosts) {
+        ItemStack stack = oreStack(material);
+        if (!(stack.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof OreBlock ore)) {
+            return List.of();
+        }
+        var aliases = new ArrayList<ItemStack>(hosts.size());
+        for (OreHostStone host : hosts) {
+            aliases.add(OreBlock.withStone(stack.copy(), ore.stateFor(host)));
+        }
+        return aliases;
+    }
+
+    /** Pure alias collection seam shared by stratum, mixed-vein, special-site, and bedrock pages. */
+    interface AliasSink {
+        void addCatalogOre(GTMaterial material, OreHostStone host);
+
+        default void addCatalogOres(GTMaterial material, List<OreHostStone> hosts) {
+            for (OreHostStone host : hosts) addCatalogOre(material, host);
+        }
+
+        void addRaw(GTMaterial material);
+
+        void addCrushed(GTMaterial material);
+
+        void addSmallOre(GTMaterial material);
+
+        void addExplicitBlock(String blockId);
+    }
+
+    private static AliasSink itemAliasSink(List<ItemStack> aliases) {
+        return new AliasSink() {
+            @Override
+            public void addCatalogOre(GTMaterial material, OreHostStone host) {
+                aliases.addAll(catalogOreAliases(material, List.of(host)));
+            }
+
+            @Override
+            public void addCatalogOres(GTMaterial material, List<OreHostStone> hosts) {
+                aliases.addAll(catalogOreAliases(material, hosts));
+            }
+
+            @Override
+            public void addRaw(GTMaterial material) {
+                aliases.addAll(oreAliases(material, false));
+            }
+
+            @Override
+            public void addCrushed(GTMaterial material) {
+                aliases.addAll(oreAliases(material, true));
+            }
+
+            @Override
+            public void addSmallOre(GTMaterial material) {
+                aliases.add(smallOreStack(material));
+            }
+
+            @Override
+            public void addExplicitBlock(String blockId) {
+                aliases.addAll(explicitAliases(blockId));
+            }
+        };
+    }
+
+    static void collectOreAliases(GTMaterial material, String blockId, AliasSink sink) {
+        if (blockId.startsWith("minecraft:")) {
+            sink.addExplicitBlock(blockId);
         } else {
-            aliases.addAll(oreAliases(ore.material(), false));
-            if (ore.blockId().isEmpty()) {
-                aliases.add(smallOreStack(ore.material()));
-                aliases.addAll(oreAliases(ore.material(), true));
+            sink.addRaw(material);
+            if (blockId.isEmpty()) {
+                sink.addCatalogOres(material, OreHostStone.CATALOG_HOSTS);
+                sink.addSmallOre(material);
+                sink.addCrushed(material);
             }
         }
+    }
+
+    static void collectSpecialSiteAliases(Iterable<GTMaterial> materials, AliasSink sink) {
+        var seen = new LinkedHashSet<GTMaterial>();
+        for (GTMaterial material : materials) {
+            if (seen.add(material)) {
+                sink.addCatalogOres(material, OreHostStone.CATALOG_HOSTS);
+                sink.addRaw(material);
+                sink.addCrushed(material);
+            }
+        }
+    }
+
+    static void collectBedrockAliases(GTMaterial material, AliasSink sink) {
+        sink.addRaw(material);
+        sink.addCatalogOres(material, OreHostStone.CATALOG_HOSTS);
+    }
+
+    private static void addOreAliases(List<ItemStack> aliases, OreIdentity ore) {
+        collectOreAliases(ore.material(), ore.blockId(), itemAliasSink(aliases));
     }
 
     private static List<ItemStack> explicitAliases(String blockId) {
@@ -629,10 +711,8 @@ public class WorldgenInfoData {
     }
 
     public static List<ItemStack> bedrockAliases(BedrockInfo info) {
-        var aliases = new ArrayList<>(oreAliases(info.material(), false));
-        var stone = OreVeinDeclaration.NETHER.equals(info.dimension()) ? OreHostStone.NETHERRACK : OreHostStone.STONE;
-        ItemStack broken = OreBlock.brokenStack(info.material(), stone);
-        if (!broken.isEmpty()) aliases.add(broken);
+        var aliases = new ArrayList<ItemStack>();
+        collectBedrockAliases(info.material(), itemAliasSink(aliases));
         return aliases;
     }
 

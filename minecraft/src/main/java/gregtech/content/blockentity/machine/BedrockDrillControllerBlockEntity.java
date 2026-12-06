@@ -149,17 +149,15 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
             var material = deposit.get(selector);
             var byproducts = material.getByProducts();
             if (!byproducts.isEmpty() && level.random.nextInt(32) == 0) material = byproducts.get(level.random.nextInt(byproducts.size()));
-            // GT6 outputs oreBroken/ores_broken, not oreRaw: it can be placed and processed as a 2U ore.
-            OreHostStone hostStone = level.dimension() == Level.NETHER ? OreHostStone.NETHERRACK
-                    : stoneType < StoneType.values().length ? OreHostStone.of(StoneType.values()[stoneType])
-                    : stoneType % 2 == 0 ? OreHostStone.DEEPSLATE : OreHostStone.STONE;
-            ItemStack brokenOre = OreBlock.brokenStack(material, hostStone);
-            if (!brokenOre.isEmpty()) return brokenOre;
+            // Outputs a normal host-tagged OreBlock (placeable 2U ore) aligned with the active drill host rock.
+            OreHostStone hostStone = hostStoneFor(level.dimension() == Level.NETHER, stoneType);
+            ItemStack ore = OreBlock.stackFor(material, hostStone);
+            if (!ore.isEmpty()) return ore;
             // Some mod byproducts have no registered GT ore block; keep the selected material.
             ItemStack rawOre = GTItems.getStack(MaterialPrefix.oreRaw, material);
             if (!rawOre.isEmpty()) return rawOre;
-            brokenOre = OreBlock.brokenStack(deposit.get(selector), hostStone);
-            return brokenOre.isEmpty() ? GTItems.getStack(MaterialPrefix.oreRaw, deposit.get(selector)) : brokenOre;
+            ore = OreBlock.stackFor(deposit.get(selector), hostStone);
+            return ore.isEmpty() ? GTItems.getStack(MaterialPrefix.oreRaw, deposit.get(selector)) : ore;
         }
         if (level.random.nextInt(1000) == 0) {
             var dust = GTItems.getStack(MaterialPrefix.dust, gregtech.engine.material.GTMaterialRegistry.get("Bedrock"));
@@ -171,6 +169,14 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
             if (block != null) return new ItemStack(block);
         }
         return new ItemStack(stoneType % 2 == 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.COBBLESTONE);
+    }
+
+    /** Host rock attached to the ore block produced by one drilling cycle. */
+    static OreHostStone hostStoneFor(boolean nether, int stoneType) {
+        if (nether) return OreHostStone.NETHERRACK;
+        StoneType[] types = StoneType.values();
+        if (stoneType >= 0 && stoneType < types.length) return OreHostStone.of(types[stoneType]);
+        return stoneType % 2 == 0 ? OreHostStone.DEEPSLATE : OreHostStone.STONE;
     }
 
     /** Fresh weighted candidates for one cycle; null means a floor chunk is unavailable. */

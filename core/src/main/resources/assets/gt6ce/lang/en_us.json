@@ -2332,7 +2332,7 @@
   "block.gt6ce.nozzle_tantalum_hafnium_carbide": "Tantalum Hafnium Carbide Nozzle",
   "block.gt6ce.nozzle_tungsten": "Tungsten Nozzle",
   "block.gt6ce.ore": "%s Ore",
-  "block.gt6ce.ore_broken": "Broken %s Ore",
+  "block.gt6ce.ore_hosted": "%1$s %2$s",
   "block.gt6ce.ore_small": "Small %s Ore",
   "block.gt6ce.oven_invar": "Oven (Invar)",
   "block.gt6ce.oven_steel": "Oven (Steel)",

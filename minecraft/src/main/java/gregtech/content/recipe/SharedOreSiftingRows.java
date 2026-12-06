@@ -127,8 +127,6 @@ public final class SharedOreSiftingRows {
 
  /** GT6 Loader_OreProcessing — every DUST_ORE host ore stack gets a Sifter row. The host is a
   * block state in the port, so each sediment host gets one row over the same ore block. */
- private static final List<OreHostStone> DUST_ORE_HOSTS=List.of(
-     OreHostStone.SAND,OreHostStone.RED_SAND,OreHostStone.GRAVEL,OreHostStone.MUD);
  private static final long[] DUST_ORE_CHANCES={10000,10000,1500,1000,500};
  private static final int DUST_ORE_TICKS=256;
 
@@ -151,12 +149,10 @@ public final class SharedOreSiftingRows {
    ItemStack tertiary=sedimentTiny(byproducts,2,secondary);
    ItemStack[] outputs={purified,purified.isEmpty()?ItemStack.EMPTY:purified.copy(),
        scaled(primary,multiplier),scaled(secondary,multiplier),scaled(tertiary,multiplier)};
-   for (OreHostStone host:DUST_ORE_HOSTS){
+   for (OreHostStone host:OreHostStone.SEDIMENTS){
     ItemStack input=OreBlock.withStone(oreStack.copy(),ore.stateFor(host));
-    out.add(new Definition(OPTIMIZE,input,outputs,DUST_ORE_CHANCES,DUST_ORE_TICKS,POWER,false,stack->{
-     var data=SourceOreCrushingAdapter.hostData(stack);
-     return !data.broken()&&data.host().equals(host.id());
-    }));
+    out.add(new Definition(OPTIMIZE,input,outputs,DUST_ORE_CHANCES,DUST_ORE_TICKS,POWER,false,
+        stack->host.id().equals(SourceOreCrushingAdapter.hostId(stack))));
    }
   }
  }

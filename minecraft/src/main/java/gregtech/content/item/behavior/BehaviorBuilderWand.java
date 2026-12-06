@@ -91,8 +91,8 @@ public final class BehaviorBuilderWand {
      * <p>GT6 scans {@code player.inventory.mainInventory} from the end backwards, which in 1.7.10
      * means the main grid first and the hotbar last; 1.20.1 puts the hotbar at 0-8 and the main grid at
      * 9-35, so the same order is {@code 35 → 0}. A stack qualifies when its block is the clicked block
-     * ({@code ST.block(tStack) == aBlock}). Ore host/broken identity is encoded in item state
-     * rather than separate source blocks, so compare those identity properties explicitly. Placement
+     * ({@code ST.block(tStack) == aBlock}). Ore host identity is encoded in item state
+     * rather than separate source blocks, so compare that identity property explicitly. Placement
      * orientation remains the item's responsibility; do not compare arbitrary placement states.</p>
      */
     private static int findSourceBlock(Player player, BlockState clicked) {
@@ -102,10 +102,8 @@ public final class BehaviorBuilderWand {
             if (!(candidate.getItem() instanceof BlockItem blockItem)) continue;
             if (blockItem.getBlock() != clicked.getBlock()) continue;
             if (clicked.getBlock() instanceof gregtech.content.block.OreBlock
-                    && (gregtech.content.block.OreBlock.stoneOfStack(candidate)
-                                    != gregtech.content.block.OreBlock.stoneOf(clicked)
-                            || gregtech.content.block.OreBlock.isBrokenStack(candidate)
-                                    != gregtech.content.block.OreBlock.isBroken(clicked))) continue;
+                    && gregtech.content.block.OreBlock.stoneOfStack(candidate)
+                            != gregtech.content.block.OreBlock.stoneOf(clicked)) continue;
             return slot;
         }
         return -1;

@@ -48,8 +48,7 @@ public final class CatalogVisibility {
                 && item instanceof BlockItem block
                 && block.getBlock() instanceof gregtech.content.block.OreBlock) {
             var host = gregtech.content.block.OreBlock.stoneOfStack(stack);
-            if (gregtech.content.block.OreBlock.isBrokenStack(stack)
-                    || host != gregtech.content.block.OreHostStone.STONE && !host.isSediment()) return false;
+            if (host != gregtech.content.block.OreHostStone.STONE && !host.isSediment()) return false;
         }
         if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return true;
         // A used roll without its gt.remaining counter is the empty roll the original consumes on its

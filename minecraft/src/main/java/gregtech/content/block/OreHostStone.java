@@ -2,8 +2,10 @@ package gregtech.content.block;
 
 import gregtech.content.block.stone.StoneType;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.util.StringRepresentable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The background ("host") rock an ore block generated in - the port of GT6's one-ore-block-per-stone
@@ -20,45 +22,51 @@ import net.minecraft.util.StringRepresentable;
  */
 public enum OreHostStone implements StringRepresentable {
     // --- vanilla hosts (the ids OreBlockEntity used) ---
-    STONE("stone", "Stone"),
-    GRANITE("granite", "Granite"),
-    DIORITE("diorite", "Diorite"),
-    ANDESITE("andesite", "Andesite"),
-    DEEPSLATE("deepslate", "Deepslate"),
-    TUFF("tuff", "Tuff"),
+    STONE("stone", "Stone", null, "block.minecraft.stone"),
+    GRANITE("granite", "Granite", "oreVanillagranite", "material.gt6ce.granite"),
+    DIORITE("diorite", "Diorite", "oreDiorite", "material.gt6ce.diorite"),
+    ANDESITE("andesite", "Andesite", "oreAndesite", "material.gt6ce.andesite"),
+    DEEPSLATE("deepslate", "Deepslate", "oreDeepslate", "material.gt6ce.deepslate"),
+    TUFF("tuff", "Tuff", "oreTuff", "material.gt6ce.tuff"),
     /** GT6 {@code ore.normal.sandstone}: sandstone-hosted ores carry no gangue output. */
-    SANDSTONE("sandstone", "Sand"),
-    NETHERRACK("netherrack", "Netherrack"),
-    END_STONE("end_stone", "Endstone"),
+    SANDSTONE("sandstone", "Sand", "oreSandstone", "block.minecraft.sandstone"),
+    NETHERRACK("netherrack", "Netherrack", "oreNetherrack", "material.gt6ce.netherrack"),
+    END_STONE("end_stone", "Endstone", "oreEndstone", "material.gt6ce.endstone"),
     /** Bedrock-background ores are unbreakable and drop nothing (GT6 bedrock deposits). */
-    BEDROCK("bedrock", null),
+    BEDROCK("bedrock", null, "oreBedrock", "material.gt6ce.bedrock"),
     // --- loose sediments: GT6's DUST_ORE hosts, carried by normal and small ores ---
-    SAND("sand", "Sand"),
-    RED_SAND("red_sand", "RedSand"),
+    SAND("sand", "Sand", "oreSand", "material.gt6ce.sand"),
+    RED_SAND("red_sand", "RedSand", "oreRedSand", "material.gt6ce.redsand"),
     /** GT6 {@code oreSmallGravel} drops plain stone dust, not a gravel material. */
-    GRAVEL("gravel", "Stone"),
+    GRAVEL("gravel", "Stone", "oreGravel", "block.minecraft.gravel"),
     /** GT6 {@code oreMud}/{@code oreSmallMud}: the mud ore has no secondary drop. */
-    MUD("mud", null),
+    MUD("mud", null, "oreMud", "material.gt6ce.mud"),
     // --- GT6's own rocks (StoneType.registryId(), e.g. stone_basalt) ---
-    GRANITE_BLACK("stone_granite_black", "GraniteBlack"),
-    GRANITE_RED("stone_granite_red", "GraniteRed"),
-    BASALT("stone_basalt", "Basalt"),
-    MARBLE("stone_marble", "Marble"),
-    LIMESTONE("stone_limestone", "Limestone"),
-    GT_GRANITE("stone_granite", "Granite"),
-    GT_DIORITE("stone_diorite", "Diorite"),
-    GT_ANDESITE("stone_andesite", "Andesite"),
-    KOMATIITE("stone_komatiite", "Komatiite"),
-    GREENSCHIST("stone_greenschist", "Greenschist"),
-    BLUESCHIST("stone_blueschist", "Blueschist"),
-    KIMBERLITE("stone_kimberlite", "Kimberlite"),
-    QUARTZITE("stone_quartzite", "Quartzite"),
-    PRISMARINE_LIGHT("stone_prismarine_light", "Prismarine"),
-    PRISMARINE_DARK("stone_prismarine_dark", "PrismarineDark"),
-    SLATE("stone_slate", "Slate"),
-    SHALE("stone_shale", "Shale"),
-    GYPSUM("stone_gypsum", "Gypsum"),
-    SALT("stone_salt", "Salt");
+    GRANITE_BLACK("stone_granite_black", "GraniteBlack", "oreBlackgranite", "material.gt6ce.graniteblack"),
+    GRANITE_RED("stone_granite_red", "GraniteRed", "oreRedgranite", "material.gt6ce.granitered"),
+    BASALT("stone_basalt", "Basalt", "oreBasalt", "material.gt6ce.basalt"),
+    MARBLE("stone_marble", "Marble", "oreMarble", "material.gt6ce.marble"),
+    LIMESTONE("stone_limestone", "Limestone", "oreLimestone", "material.gt6ce.limestone"),
+    GT_GRANITE("stone_granite", "Granite", "oreVanillagranite", "material.gt6ce.granite"),
+    GT_DIORITE("stone_diorite", "Diorite", "oreDiorite", "material.gt6ce.diorite"),
+    GT_ANDESITE("stone_andesite", "Andesite", "oreAndesite", "material.gt6ce.andesite"),
+    KOMATIITE("stone_komatiite", "Komatiite", "oreKomatiite", "material.gt6ce.komatiite"),
+    GREENSCHIST("stone_greenschist", "Greenschist", "oreGreenschist", "material.gt6ce.greenschist"),
+    BLUESCHIST("stone_blueschist", "Blueschist", "oreBlueschist", "material.gt6ce.blueschist"),
+    KIMBERLITE("stone_kimberlite", "Kimberlite", "oreKimberlite", "material.gt6ce.kimberlite"),
+    QUARTZITE("stone_quartzite", "Quartzite", "oreQuartzite", "material.gt6ce.quartzite"),
+    PRISMARINE_LIGHT("stone_prismarine_light", "Prismarine", "oreLightprismarine", "material.gt6ce.prismarine"),
+    PRISMARINE_DARK("stone_prismarine_dark", "PrismarineDark", "oreDarkprismarine", "material.gt6ce.prismarinedark"),
+    SLATE("stone_slate", "Slate", "oreSlate", "material.gt6ce.slate"),
+    SHALE("stone_shale", "Shale", "oreShale", "material.gt6ce.shale"),
+    GYPSUM("stone_gypsum", "Gypsum", "oreGypsum", "material.gt6ce.gypsum"),
+    SALT("stone_salt", "Salt", "oreSalt", "material.gt6ce.salt");
+
+    /** Four loose sediment hosts ({@code DUST_ORE}): self-drop ores with dedicated sifting rows. */
+    public static final List<OreHostStone> SEDIMENTS = List.of(SAND, RED_SAND, GRAVEL, MUD);
+
+    /** Hosts listed in the creative tab and EMI/JEI sidebar when hidden ore hosts stay off. */
+    public static final List<OreHostStone> CATALOG_HOSTS = List.of(STONE, SAND, RED_SAND, GRAVEL, MUD);
 
     /** {@code id -> value}, for parsing an id (an old block entity's tag, a block state property value). */
     private static final Map<String, OreHostStone> BY_ID = new LinkedHashMap<>();
@@ -70,11 +78,15 @@ public enum OreHostStone implements StringRepresentable {
     }
 
     private final String id;
-    private final String smallOreDust;
+    private final @Nullable String smallOreDust;
+    private final @Nullable String orePrefix;
+    private final String hostTranslationKey;
 
-    OreHostStone(String id, String smallOreDust) {
+    OreHostStone(String id, @Nullable String smallOreDust, @Nullable String orePrefix, String hostTranslationKey) {
         this.id = id;
         this.smallOreDust = smallOreDust;
+        this.orePrefix = orePrefix;
+        this.hostTranslationKey = hostTranslationKey;
     }
 
     /** The canonical host-stone id, identical to what {@code OreBlockEntity.TAG_STONE} used to hold. */
@@ -87,8 +99,47 @@ public enum OreHostStone implements StringRepresentable {
      * when the host has none. GT6's {@code Drops_SmallOre} argument is not always the rock itself
      * ({@code oreSmallGravel} uses stone, {@code oreSmallSandstone} uses sand, mud has none).
      */
-    public String smallOreDustMaterial() {
+    public @Nullable String smallOreDustMaterial() {
         return smallOreDust;
+    }
+
+    /** Host-specific ore naming prefix ({@code oreBasalt}, {@code oreRedSand}, …), or {@code null} for plain stone. */
+    public @Nullable String orePrefix() {
+        return orePrefix;
+    }
+
+    /** Translation key for the host rock/sediment display name used when composing prefixed ore names. */
+    public String hostTranslationKey() {
+        return hostTranslationKey;
+    }
+
+    /**
+     * Matching GT6 {@link StoneType} for GT rock hosts, or {@code null} for vanilla/sediment/bedrock hosts.
+     * Resolved lazily so initializing {@link OreHostStone} never forces material catalog bootstrap.
+     */
+    public @Nullable StoneType stoneType() {
+        return switch (this) {
+            case GRANITE_BLACK -> StoneType.GRANITE_BLACK;
+            case GRANITE_RED -> StoneType.GRANITE_RED;
+            case BASALT -> StoneType.BASALT;
+            case MARBLE -> StoneType.MARBLE;
+            case LIMESTONE -> StoneType.LIMESTONE;
+            case GT_GRANITE -> StoneType.GRANITE;
+            case GT_DIORITE -> StoneType.DIORITE;
+            case GT_ANDESITE -> StoneType.ANDESITE;
+            case KOMATIITE -> StoneType.KOMATIITE;
+            case GREENSCHIST -> StoneType.GREENSCHIST;
+            case BLUESCHIST -> StoneType.BLUESCHIST;
+            case KIMBERLITE -> StoneType.KIMBERLITE;
+            case QUARTZITE -> StoneType.QUARTZITE;
+            case PRISMARINE_LIGHT -> StoneType.PRISMARINE_LIGHT;
+            case PRISMARINE_DARK -> StoneType.PRISMARINE_DARK;
+            case SLATE -> StoneType.SLATE;
+            case SHALE -> StoneType.SHALE;
+            case GYPSUM -> StoneType.GYPSUM;
+            case SALT -> StoneType.SALT;
+            default -> null;
+        };
     }
 
     /** Bedrock-backed ores (GT6 bedrock deposits): unbreakable, no drops. */
@@ -107,7 +158,8 @@ public enum OreHostStone implements StringRepresentable {
     }
 
     /** The host of a GT6 {@link StoneType}, by its registry id ({@code stone_basalt} → {@link #BASALT}). */
-    public static OreHostStone of(StoneType type) {
+    public static OreHostStone of(@Nullable StoneType type) {
+        if (type == null) return STONE;
         OreHostStone stone = BY_ID.get(type.registryId());
         return stone == null ? STONE : stone;
     }
