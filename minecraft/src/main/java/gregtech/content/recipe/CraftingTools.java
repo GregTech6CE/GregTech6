@@ -4,6 +4,7 @@ import gregtech.content.item.GTToolItem;
 import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -171,7 +172,11 @@ public final class CraftingTools {
     private static Ingredient expandToolItemIngredient(Ingredient ingredient, boolean singleValue) {
         syncCacheRevision();
         var items = ingredient.getItems();
-        if (singleValue && items.length == 1 && items[0].getItem() instanceof GTToolItem tool) {
+        if (singleValue
+                && items.length == 1
+                && items[0].getItem() instanceof GTToolItem tool
+                && !StackData.hasAnyData(items[0])
+                && !items[0].isDamaged()) {
             var cached = SINGLE_TOOL_ITEM_CACHE.get(tool);
             if (cached != null) return cached;
             var expanded = buildExpandedTools(items, Set.of(tool.toolType().id()));

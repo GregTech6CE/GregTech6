@@ -246,13 +246,17 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
                 buffer.writeBoolean(recipe.autocraftable);
                 buffer.writeUtf(recipe.constructionColor);
             },
-            buffer -> new ToolShapedRecipe(
-                    ShapedRecipe.Serializer.STREAM_CODEC.decode(buffer),
-                    buffer.readBoolean(),
-                    buffer.readBoolean(),
-                    buffer.readBoolean(),
-                    buffer.readUtf(),
-                    false));
+            buffer -> {
+                var recipe = new ToolShapedRecipe(
+                        ShapedRecipe.Serializer.STREAM_CODEC.decode(buffer),
+                        buffer.readBoolean(),
+                        buffer.readBoolean(),
+                        buffer.readBoolean(),
+                        buffer.readUtf(),
+                        false);
+                recipe.getIngredients().replaceAll(DecodedIngredientPool::intern);
+                return recipe;
+            });
 
     public static final RecipeSerializer<ToolShapedRecipe> SERIALIZER = new RecipeSerializer<>() {
         @Override
@@ -279,8 +283,15 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
 
         @Override
         public ToolShapedRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            return new ToolShapedRecipe(vanilla.fromNetwork(id, buffer), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
-                    buffer.readUtf(), false); // The packet already contains the authoritative resolved ingredients.
+            var recipe = new ToolShapedRecipe(
+                    vanilla.fromNetwork(id, buffer),
+                    buffer.readBoolean(),
+                    buffer.readBoolean(),
+                    buffer.readBoolean(),
+                    buffer.readUtf(),
+                    false); // The packet already contains the authoritative resolved ingredients.
+            recipe.getIngredients().replaceAll(DecodedIngredientPool::intern);
+            return recipe;
         }
 
         @Override

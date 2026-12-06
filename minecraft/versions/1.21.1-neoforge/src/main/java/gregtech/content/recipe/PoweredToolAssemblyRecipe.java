@@ -33,8 +33,7 @@ public final class PoweredToolAssemblyRecipe extends ToolShapedRecipe {
 
     private static PoweredToolAssemblyRecipe create(String tool, String material, ResourceLocation battery) {
         var spec = ElectricToolAssembly.byId(tool);
-        var recipe =
-                spec.recipe(GTMaterialRegistry.get(material), new ItemStack(BuiltInRegistries.ITEM.get(battery)), "");
+        var recipe = spec.decodedRecipe(GTMaterialRegistry.get(material), BuiltInRegistries.ITEM.get(battery));
         if (!(recipe instanceof PoweredToolAssemblyRecipe powered))
             throw new IllegalArgumentException("Invalid electric assembly " + tool + "/" + material + "/" + battery);
         return powered;

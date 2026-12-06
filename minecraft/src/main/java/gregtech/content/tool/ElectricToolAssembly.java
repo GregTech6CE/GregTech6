@@ -3,6 +3,8 @@ import gregtech.engine.mod.GregTechIdentity;
 
 import gregtech.api.material.*;
 import gregtech.engine.material.*;
+import gregtech.engine.stack.RegistryContext;
+import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.*;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -10,9 +12,12 @@ import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.registry.*;
+import java.lang.ref.WeakReference;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import java.util.*;
@@ -73,16 +78,21 @@ public enum ElectricToolAssembly {
     public ToolShapedRecipe recipe(GTMaterial material,ItemStack battery,String suffix) {
         var energy = matchingBattery(battery);
         if (energy == null) return null;
-        var ingredients = prepareIngredients(material, battery);
+        var ingredients = prepareExpandedIngredients(material, battery);
         if (ingredients == null) return null;
         long capacity = energy.getEnergyCapacity(battery, GregTechTags.Energy.EU);
 //? if >=1.21.1 {
         /*var result=item().assembled(material,capacity);
         return new gregtech.content.recipe.PoweredToolAssemblyRecipe(new ShapedRecipe("gt6ce.electric_tools",
-                CraftingBookCategory.EQUIPMENT,new ShapedRecipePattern(3,3,ingredients,Optional.empty()),result),this,material,battery);
+                CraftingBookCategory.EQUIPMENT,new ShapedRecipePattern(3,3,ingredients,Optional.empty()),result),this,material,battery,false);
 *///?} else {
-        return forgeRecipe(material, suffix, ingredients, capacity, false);
+        return forgeRecipe(material, suffix, ingredients, capacity, true);
 //?}
+    }
+
+    /** Rebuilds one decoded concrete assembly recipe reusing expanded non-battery and battery ingredients. */
+    public ToolShapedRecipe decodedRecipe(GTMaterial material, Item batteryItem) {
+        return recipe(material, new ItemStack(batteryItem), "");
     }
 
 //? if <1.21.1 {
@@ -116,12 +126,17 @@ public enum ElectricToolAssembly {
     }
 
     private @Nullable NonNullList<Ingredient> prepareIngredients(GTMaterial material, @Nullable ItemStack battery) {
+        return prepareIngredients(material, battery, cache());
+    }
+
+    private @Nullable NonNullList<Ingredient> prepareIngredients(
+            GTMaterial material, @Nullable ItemStack battery, CacheState state) {
         if (!validMaterial(material) || GTItems.getStack(head, material, 1).isEmpty()) return null;
         var ingredients = NonNullList.withSize(9, Ingredient.EMPTY);
         for (int i = 0; i < 9; i++) {
             char symbol = rows[i / 3].charAt(i % 3);
             if (symbol == 'V' && battery == null) continue;
-            var ingredient = symbol == 'V' ? Ingredient.of(battery) : ingredient(symbol, material);
+            var ingredient = symbol == 'V' ? Ingredient.of(battery) : ingredient(symbol, material, state);
             if (ingredient.isEmpty()) return null; // Never turn a missing component into an empty slot.
             ingredients.set(i, ingredient);
         }
@@ -129,27 +144,98 @@ public enum ElectricToolAssembly {
     }
 
     private record FormKey(MaterialPrefix prefix, GTMaterial material) {}
-    private static final Map<FormKey, Ingredient> FORM_CACHE = new ConcurrentHashMap<>();
-    private static final Map<GTToolType, Ingredient> TOOL_CACHE = new EnumMap<>(GTToolType.class);
-    private static final Map<ElectricToolAssembly, Ingredient> ACTUATOR_CACHE = new EnumMap<>(ElectricToolAssembly.class);
-    private static volatile long formCacheRevision = -1;
 
-    private static void syncFormCache() {
-        long revision = ItemMaterialRegistry.compositionRevision();
-        if (revision != formCacheRevision) {
-            synchronized (ElectricToolAssembly.class) {
-                if (revision != formCacheRevision) {
-                    FORM_CACHE.clear();
-                    formCacheRevision = revision;
-                }
-            }
+    private record TemplateKey(ElectricToolAssembly assembly, GTMaterial material) {}
+
+    private record CacheState(
+            long revision,
+            @Nullable WeakReference<HolderLookup.Provider> lookupRef,
+            boolean hasLookup,
+            Map<FormKey, Ingredient> forms,
+            Map<GTToolType, Ingredient> expandedTools,
+            Map<TemplateKey, Ingredient[]> templates,
+            Map<Item, Ingredient> batteries) {
+        boolean matches(long currentRevision, @Nullable HolderLookup.Provider currentLookup) {
+            if (revision != currentRevision) return false;
+            if (!hasLookup) return currentLookup == null;
+            return currentLookup != null && lookupRef != null && lookupRef.get() == currentLookup;
         }
     }
 
-    private static Ingredient cachedTool(GTToolType type) {
-        synchronized (TOOL_CACHE) {
-            return TOOL_CACHE.computeIfAbsent(type, t -> Ingredient.of(GTToolHelper.displayTool(t)));
+    private static volatile CacheState cacheState;
+    private static final Map<ElectricToolAssembly, Ingredient> ACTUATOR_CACHE = new EnumMap<>(ElectricToolAssembly.class);
+
+    private static CacheState cache() {
+        long revision = ItemMaterialRegistry.compositionRevision();
+        var lookup = RegistryContext.currentActive();
+        var current = cacheState;
+        if (current != null && current.matches(revision, lookup)) return current;
+        synchronized (ElectricToolAssembly.class) {
+            current = cacheState;
+            if (current == null || !current.matches(revision, lookup)) {
+                current = new CacheState(
+                        revision,
+                        lookup == null ? null : new WeakReference<>(lookup),
+                        lookup != null,
+                        new ConcurrentHashMap<>(),
+                        new ConcurrentHashMap<>(),
+                        new ConcurrentHashMap<>(),
+                        new ConcurrentHashMap<>());
+                cacheState = current;
+            }
+            return current;
         }
+    }
+
+    private @Nullable Ingredient[] expandedNonBatteryTemplate(GTMaterial material) {
+        var state = cache();
+        var templates = state.templates();
+        var key = new TemplateKey(this, material.resolve());
+        var cached = templates.get(key);
+        if (cached != null) return cached;
+        var template = prepareIngredients(material, null, state);
+        if (template == null) return null;
+        var slots = template.toArray(Ingredient[]::new);
+        var raced = templates.putIfAbsent(key, slots);
+        return raced != null ? raced : slots;
+    }
+
+    private static Ingredient cachedBatteryIngredient(ItemStack battery) {
+        if (!StackData.hasAnyData(battery) && !battery.isDamaged()) {
+            return cachedBatteryIngredient(battery.getItem());
+        }
+        return Ingredient.of(battery);
+    }
+
+    private static Ingredient cachedBatteryIngredient(Item batteryItem) {
+        var batteries = cache().batteries();
+        var cached = batteries.get(batteryItem);
+        if (cached != null) return cached;
+        var built = Ingredient.of(new ItemStack(batteryItem));
+        var raced = batteries.putIfAbsent(batteryItem, built);
+        return raced != null ? raced : built;
+    }
+
+    private @Nullable NonNullList<Ingredient> prepareExpandedIngredients(GTMaterial material, ItemStack battery) {
+        var template = expandedNonBatteryTemplate(material);
+        if (template == null) return null;
+        var batteryIngredient = cachedBatteryIngredient(battery);
+        var slots = template.clone();
+        for (int i = 0; i < slots.length; i++) {
+            if (rows[i / 3].charAt(i % 3) == 'V') {
+                slots[i] = batteryIngredient;
+            }
+        }
+        return NonNullList.of(Ingredient.EMPTY, slots);
+    }
+
+    private static Ingredient cachedExpandedTool(GTToolType type, CacheState state) {
+        var tools = state.expandedTools();
+        var cached = tools.get(type);
+        if (cached != null) return cached;
+        var built = gregtech.content.recipe.CraftingTools.expand(Ingredient.of(GTToolHelper.displayTool(type)));
+        var raced = tools.putIfAbsent(type, built);
+        return raced != null ? raced : built;
     }
 
     private Ingredient cachedActuator() {
@@ -162,30 +248,32 @@ public enum ElectricToolAssembly {
         }
     }
 
-    private Ingredient ingredient(char symbol, GTMaterial material) {
+    private Ingredient ingredient(char symbol, GTMaterial material, CacheState state) {
         return switch (symbol) {
-            case 'd' -> cachedTool(GTToolType.SCREWDRIVER);
-            case 'h' -> cachedTool(GTToolType.HARD_HAMMER);
-            case 'f' -> cachedTool(GTToolType.FILE);
-            case 'A' -> form(head, material);
-            case 'S' -> form(MaterialPrefix.stick, material);
-            case 'T' -> form(MaterialPrefix.screw, material);
-            case 'X' -> form(MaterialPrefix.plateCurved, GTMaterialRegistry.get(definition().chassisMaterial()));
+            case 'd' -> cachedExpandedTool(GTToolType.SCREWDRIVER, state);
+            case 'h' -> cachedExpandedTool(GTToolType.HARD_HAMMER, state);
+            case 'f' -> cachedExpandedTool(GTToolType.FILE, state);
+            case 'A' -> form(head, material, state);
+            case 'S' -> form(MaterialPrefix.stick, material, state);
+            case 'T' -> form(MaterialPrefix.screw, material, state);
+            case 'X' -> form(MaterialPrefix.plateCurved, GTMaterialRegistry.get(definition().chassisMaterial()), state);
             case 'Y' -> form(
                     id.equals("electric_buzzsaw") ? MaterialPrefix.plate : MaterialPrefix.ring,
-                    GTMaterialRegistry.get(definition().chassisMaterial()));
+                    GTMaterialRegistry.get(definition().chassisMaterial()),
+                    state);
             case 'Z' -> form(
                     id.equals("electric_trimmer") ? MaterialPrefix.stickLong : MaterialPrefix.plate,
-                    GTMaterialRegistry.get(definition().chassisMaterial()));
+                    GTMaterialRegistry.get(definition().chassisMaterial()),
+                    state);
             case 'W' -> cachedActuator();
             default -> Ingredient.EMPTY;
         };
     }
 
-    private static Ingredient form(MaterialPrefix prefix, GTMaterial material) {
-        syncFormCache();
+    private static Ingredient form(MaterialPrefix prefix, GTMaterial material, CacheState state) {
+        var forms = state.forms();
         var key = new FormKey(prefix, material.resolve());
-        var cached = FORM_CACHE.get(key);
+        var cached = forms.get(key);
         if (cached != null) return cached;
         var stack = GTItems.getStack(prefix, material, 1);
         if (stack.isEmpty()) return Ingredient.EMPTY;
@@ -205,8 +293,8 @@ public enum ElectricToolAssembly {
                         new Ingredient.TagValue(
                                 ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", common)))));
 //?}
-        FORM_CACHE.putIfAbsent(key, built);
-        return FORM_CACHE.getOrDefault(key, built);
+        var raced = forms.putIfAbsent(key, built);
+        return raced != null ? raced : built;
     }
 
     public static List<ToolShapedRecipe> build() {
@@ -227,7 +315,8 @@ public enum ElectricToolAssembly {
             if (capacity <= 0) continue;
             batteriesByTier
                     .computeIfAbsent(block.spec().tier(), tier -> new ArrayList<>())
-                    .add(new AssemblyBattery(stack, Ingredient.of(stack), "/" + entry.getId().getPath(), capacity));
+                    .add(new AssemblyBattery(
+                            stack, cachedBatteryIngredient(block.asItem()), "/" + entry.getId().getPath(), capacity));
         }
         int added = 0;
         var assemblies = values();
@@ -236,12 +325,11 @@ public enum ElectricToolAssembly {
             for (var assembly : assemblies) {
                 var batteries = batteriesByTier.get(assembly.definition().tier());
                 if (batteries == null) continue;
-                var template = assembly.prepareIngredients(material, null);
+                var template = assembly.expandedNonBatteryTemplate(material);
                 if (template == null) continue;
-                template.replaceAll(gregtech.content.recipe.CraftingTools::expand);
                 for (var battery : batteries) {
                     // Each recipe owns its slot list. Shared non-battery ingredients retain their lazy tag values.
-                    var slots = template.toArray(Ingredient[]::new);
+                    var slots = template.clone();
                     for (int i = 0; i < slots.length; i++) {
                         if (assembly.rows[i / 3].charAt(i % 3) == 'V') {
                             slots[i] = battery.ingredient();

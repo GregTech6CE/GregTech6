@@ -185,14 +185,18 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
                 buffer.writeBoolean(recipe.requireEmptyFluidContainers);
                 buffer.writeEnum(recipe.formPlacement);
             },
-            buffer -> ToolShapelessRecipe.withExpandedTools(
-                    ShapelessRecipe.Serializer.STREAM_CODEC.decode(buffer),
-                    buffer.readBoolean(),
-                    new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()),
-                    buffer.readUtf(),
-                    buffer.readUtf(),
-                    buffer.readBoolean(),
-                    buffer.readEnum(FormConversionPlacement.class)));
+            buffer -> {
+                var recipe = ToolShapelessRecipe.withExpandedTools(
+                        ShapelessRecipe.Serializer.STREAM_CODEC.decode(buffer),
+                        buffer.readBoolean(),
+                        new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()),
+                        buffer.readUtf(),
+                        buffer.readUtf(),
+                        buffer.readBoolean(),
+                        buffer.readEnum(FormConversionPlacement.class));
+                recipe.getIngredients().replaceAll(DecodedIngredientPool::intern);
+                return recipe;
+            });
 
     public static final RecipeSerializer<ToolShapelessRecipe> SERIALIZER = new RecipeSerializer<>() {
         @Override
@@ -223,8 +227,16 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
 
         @Override
         public ToolShapelessRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            return ToolShapelessRecipe.withExpandedTools(vanilla.fromNetwork(id, buffer), buffer.readBoolean(),
-                    new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()), buffer.readUtf(), buffer.readUtf(), buffer.readBoolean(), buffer.readEnum(FormConversionPlacement.class));
+            var recipe = ToolShapelessRecipe.withExpandedTools(
+                    vanilla.fromNetwork(id, buffer),
+                    buffer.readBoolean(),
+                    new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()),
+                    buffer.readUtf(),
+                    buffer.readUtf(),
+                    buffer.readBoolean(),
+                    buffer.readEnum(FormConversionPlacement.class));
+            recipe.getIngredients().replaceAll(DecodedIngredientPool::intern);
+            return recipe;
         }
 
         @Override

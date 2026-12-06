@@ -4,6 +4,7 @@ import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
+import gregtech.content.recipe.DecodedIngredientPool;
 import gregtech.content.recipe.FormConversionDisplay;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import java.util.Arrays;
@@ -38,7 +39,7 @@ final class FormConversionEmiRecipe extends EmiCraftingRecipe {
             var source = conversion.getIngredients().get(0);
             var emiSource = source == Ingredient.EMPTY || source.isEmpty()
                     ? EmiStack.EMPTY
-                    : ingredientCache.computeIfAbsent(source, EmiIngredient::of);
+                    : ingredientCache.computeIfAbsent(DecodedIngredientPool.intern(source), EmiIngredient::of);
             var grid = new EmiIngredient[9];
             Arrays.fill(grid, EmiStack.EMPTY);
             grid[conversion.formSelector().offset()] = emiSource;
