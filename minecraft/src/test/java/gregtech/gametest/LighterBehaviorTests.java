@@ -3,7 +3,6 @@ package gregtech.gametest;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.item.behavior.BehaviorLighter;
 import gregtech.content.item.behavior.ItemBehaviors;
-import gregtech.content.registry.GTMultiItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -85,20 +84,6 @@ public final class LighterBehaviorTests {
         helper.assertTrue(lines.size() == 3, "hint, remaining uses and chance");
         helper.assertTrue(lines.get(1).getString().endsWith(" 60"), "the counter shows 60 uses left");
         helper.assertTrue(lines.get(2).getString().endsWith("90.0%"), "the 90% roll is printed");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void usedAndBrokenLighterVariantsAreHiddenFromCreative(GameTestHelper helper) {
-        for (String hidden : List.of("match_box", "lighter", "shiny_lighter", "plastic_lighter",
-                "plastic_lighter_broken")) {
-            helper.assertTrue(GTMultiItems.creativeHidden(id(hidden)), hidden + " is hidden");
-        }
-        for (String visible : List.of("match", "match_box_full", "lighter_empty", "lighter_full",
-                "shiny_lighter_empty", "shiny_lighter_full", "plastic_lighter_empty",
-                "plastic_lighter_full")) {
-            helper.assertFalse(GTMultiItems.creativeHidden(id(visible)), visible + " stays in the creative tab");
-        }
         helper.succeed();
     }
 

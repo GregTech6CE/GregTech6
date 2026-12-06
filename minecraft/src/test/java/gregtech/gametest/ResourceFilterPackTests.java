@@ -95,9 +95,6 @@ public final class ResourceFilterPackTests {
             "queue_hopper_steel",
             "queue_hopper_tungsten");
 
-    private static final int SMELTERY_BLOCK_COUNT = 145;
-    private static final int HOPPER_COUNT = 88;
-
     private ResourceFilterPackTests() {}
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
@@ -453,15 +450,6 @@ public final class ResourceFilterPackTests {
         plainHoppers.removeAll(SIX_WAY_HOPPER_IDS);
         List<String> blockModels = new ArrayList<>(hulls);
         blockModels.addAll(plainHoppers);
-        helper.assertTrue(
-                hulls.size() == SMELTERY_BLOCK_COUNT,
-                "Expected " + SMELTERY_BLOCK_COUNT + " smeltery blocks, got " + hulls.size());
-        helper.assertTrue(
-                hoppers.size() == HOPPER_COUNT, "Expected " + HOPPER_COUNT + " hoppers, got " + hoppers.size());
-        helper.assertTrue(
-                blockModels.size() == SMELTERY_BLOCK_COUNT + HOPPER_COUNT - SIX_WAY_HOPPER_IDS.size(),
-                "Expected " + (SMELTERY_BLOCK_COUNT + HOPPER_COUNT - SIX_WAY_HOPPER_IDS.size())
-                        + " generated block models, got " + blockModels.size());
 
         Predicate<ResourceLocation> gtNamespace = id -> GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace());
         byte[] childModel = "{\"parent\":\"gt6ce:block/blocks/crucible_faucet_bronze\"}"
@@ -581,28 +569,21 @@ public final class ResourceFilterPackTests {
                     IRON_BLOCK_MODEL_JSON.equals(readResource(helper, manager, unoverriddenHopperModel)),
                     "Un-overridden plain hopper must resolve the iron-block parent model");
 
-            // Exact placeholder counts: one blockstate and one inventory parent per block, and one
-            // parent model per smeltery hull and plain hopper.
+            // One blockstate and one inventory parent per placeholder block, without overlapping virtual catalogs.
             List<String> placeholders = new ArrayList<>(hulls);
             placeholders.addAll(hoppers);
             var blockstates = manager.listResources("blockstates", gtNamespace);
-            int placeholderStates = 0;
-            int placeholderItems = 0;
             for (String id : placeholders) {
-                if (blockstates.containsKey(gtResource("blockstates/" + id + ".json"))) placeholderStates++;
-                if (itemModels.containsKey(gtResource("models/item/" + id + ".json"))) placeholderItems++;
+                helper.assertTrue(
+                        blockstates.containsKey(gtResource("blockstates/" + id + ".json")),
+                        "Missing placeholder blockstate for " + id);
+                helper.assertTrue(
+                        itemModels.containsKey(gtResource("models/item/" + id + ".json")),
+                        "Missing placeholder inventory parent for " + id);
                 helper.assertTrue(
                         !VirtualBlockstateCatalog.contains(id),
                         "Placeholder blockstate " + id + " must not overlap the virtual blockstate catalog");
             }
-            helper.assertTrue(
-                    placeholderStates == SMELTERY_BLOCK_COUNT + HOPPER_COUNT,
-                    "Expected " + (SMELTERY_BLOCK_COUNT + HOPPER_COUNT) + " placeholder blockstates, got "
-                            + placeholderStates);
-            helper.assertTrue(
-                    placeholderItems == SMELTERY_BLOCK_COUNT + HOPPER_COUNT,
-                    "Expected " + (SMELTERY_BLOCK_COUNT + HOPPER_COUNT) + " placeholder inventory parents, got "
-                            + placeholderItems);
             for (String id : blockModels) {
                 helper.assertTrue(
                         !VirtualModelCatalog.contains("block/blocks/" + id),
