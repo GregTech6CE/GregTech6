@@ -14,7 +14,7 @@
 | `api.addon.machine` | 机器、行为、部件、布局及参数声明 | `AddonMachine.withStructure` 显式绑定；`MultiblockMachine`、`BehaviorMachine`、`LayoutPart`、`AddonMachineContributor` |
 | `api.addon.recipe` | 配方表、坩埚反应、模具、保留输入与概率声明，以及 `gt6ce:machine` 数据包文档 | `RecipeMachine`、`CrucibleReactionDeclaration`、`RecipeOutputChances`、`MachineRecipeDocument`、`MachineRecipeDocuments`、`MachineRecipeDocumentType` |
 | `api.addon.pipe` | 附属物品/流体管道的定义 | `ItemPipeDeclaration`、`FluidPipeDeclaration` |
-| `api.addon.worldgen` | 矿脉与小矿生成声明及命名规则 | `OreVeinDeclaration`、`SmallOreDeclaration` |
+| `api.addon.worldgen` | 矿脉与小矿生成声明、高度坐标系与命名规则 | `OreVeinDeclaration`、`SmallOreDeclaration`、`HeightCoordinates` |
 | `api.material` | 材料公共模型、成分、性质、原子属性和数量常量 | `GTMaterial`、`MaterialComponent`、`GTValues`；不可引入物品栈 |
 | `api.energy` | 能源类型、输入输出与转移契约 | `EnergyType`、`EnergyInput`、`EnergyOutput`、`GTVoltageTiers` |
 | `api.machine` | 机器面、方向掩码、输入输出、能源范围和热处理契约 | `MachineFace`、`MachineFaceMasks`、`MachineIo`、`EnergyRange`、`HeatHandler` |

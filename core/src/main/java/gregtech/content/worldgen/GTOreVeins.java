@@ -522,10 +522,9 @@ public final class GTOreVeins {
     }
 
     /**
-     * All GT6 small ores flagged {@code GEN_OVERWORLD} (Loader_Worldgen).
-     * Mod-compat entries (Thaumcraft/AE2/IHL/HEX/... gated ores when the other mod is absent) are
-     * omitted; added the GT6 {@code ore.small.eudialyte} entry, which was skipped before because
-     * the port had no Eudialyte material yet ( added it).
+     * All GT6 small ores flagged {@code GEN_OVERWORLD} ({@code Loader_Worldgen}), including
+     * {@code ore.small.eudialyte}. Mod-compat entries gated on absent third-party mods
+     * (Thaumcraft/AE2/IHL/HEX/...) are omitted.
      */
     public static final List<SmallOre> OVERWORLD_SMALL_ORES = List.of(
             //           name            minY maxY amt  material
