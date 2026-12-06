@@ -322,8 +322,8 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
         }
 
         // Fluid container: fill/drain from tank
-        if (fuelTank != null && FluidContainerInteraction.use(player, hand, fuelTank)) {
-            setChanged();
+        if (fuelTank != null && FluidContainerInteraction.canInteract(player, hand)) {
+            if (FluidContainerInteraction.use(player, hand, fuelTank)) setChanged();
             return InteractionResult.CONSUME;
         }
 

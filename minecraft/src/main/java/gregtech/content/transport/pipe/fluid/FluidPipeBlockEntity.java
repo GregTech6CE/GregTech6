@@ -750,12 +750,11 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
     /** Container transactions use the clicked face, including its connection, filter and backflow rules. */
     net.minecraft.world.InteractionResult handleUse(Player player, net.minecraft.world.InteractionHand hand,
                                                            Direction side) {
-        if (level == null) return net.minecraft.world.InteractionResult.PASS;
-        if (level.isClientSide) return FluidContainerInteraction.clientResult(player, hand);
-        IFluidHandler face = externalPipeHandler(side);
-        if (!FluidContainerInteraction.use(player, hand, face))
+        if (level == null || !FluidContainerInteraction.canInteract(player, hand))
             return net.minecraft.world.InteractionResult.PASS;
-        setChanged();
+        if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+        IFluidHandler face = externalPipeHandler(side);
+        if (FluidContainerInteraction.use(player, hand, face)) setChanged();
         return net.minecraft.world.InteractionResult.CONSUME;
     }
     @Override

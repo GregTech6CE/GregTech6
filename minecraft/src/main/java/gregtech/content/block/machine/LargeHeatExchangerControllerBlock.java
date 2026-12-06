@@ -35,8 +35,7 @@ public class LargeHeatExchangerControllerBlock extends GTDirectionalBlock
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         if (level.getBlockEntity(pos) instanceof LargeHeatExchangerControllerBlockEntity machine) {
             if (level.isClientSide) return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
-            if (gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, machine))
-                return net.minecraft.world.InteractionResult.CONSUME;
+            return gregtech.engine.fluid.FluidContainerInteraction.interact(player, hand, machine);
         }
         return net.minecraft.world.InteractionResult.PASS;
     }

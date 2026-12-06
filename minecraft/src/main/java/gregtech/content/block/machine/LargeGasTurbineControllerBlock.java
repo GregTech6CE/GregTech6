@@ -64,8 +64,7 @@ public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
                 machine.toggleStopped();
                 return net.minecraft.world.InteractionResult.CONSUME;
             }
-            if (gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, machine))
-                return net.minecraft.world.InteractionResult.CONSUME;
+            return gregtech.engine.fluid.FluidContainerInteraction.interact(player, hand, machine);
         }
         return net.minecraft.world.InteractionResult.PASS;
     }

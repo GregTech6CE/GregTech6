@@ -626,7 +626,7 @@ public final class FluidToolAccessTests {
         var player = MultiblockBehaviorApiTests.menuPlayer(helper);
         try {
             player.initInventoryMenu();
-            // 1. Failed tap interaction with non-drink measuring pot must NOT place the pot block.
+            // 1. Failed tap interaction with non-drink measuring pot must consume the click and NOT place the pot block.
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.getInventory().selected = 0;
             player.getInventory().setItem(0, containerWithFluid(new ItemStack(measuringPot), Fluids.WATER, 400));
@@ -634,8 +634,11 @@ public final class FluidToolAccessTests {
             var emptyTapRes = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tapHit);
             helper.assertTrue(
-                    !emptyTapRes.consumesAction() && level.getBlockState(tapPos.north()).isAir(),
-                    "Failed non-drink measuring pot tap interaction unexpectedly placed a block");
+                    emptyTapRes.consumesAction()
+                            && containedFluid(player.getMainHandItem()).getAmount() == 400
+                            && drum.getFluidInTank(0).isEmpty()
+                            && level.getBlockState(tapPos.north()).isAir(),
+                    "Failed non-drink measuring pot tap interaction unexpectedly mutated state or placed a block");
 
             // 2. Survival partial measuring pot clicking water tap tops up to 1000 mB.
             helper.assertTrue(
@@ -649,11 +652,11 @@ public final class FluidToolAccessTests {
                             && drum.getFluidInTank(0).getAmount() == 1400,
                     "Survival partial measuring pot did not top up via tap");
 
-            // Full measuring pot cannot empty into tap and fallback fill fails cleanly.
+            // Full measuring pot cannot empty into tap and fallback fill is refused cleanly without placing.
             var fullTapRes = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tapHit);
             helper.assertTrue(
-                    !fullTapRes.consumesAction()
+                    fullTapRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).getAmount() == 1000
                             && drum.getFluidInTank(0).getAmount() == 1400
                             && level.getBlockState(tapPos.north()).isAir(),
@@ -1682,6 +1685,98 @@ public final class FluidToolAccessTests {
         helper.assertTrue(potFluid.fill(nitroFuel, IFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject NitroFuel");
         helper.assertTrue(potFluid.fill(rainbowSap, IFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject MAGIC Rainbow Sap");
         helper.assertTrue(potFluid.fill(mercury, IFluidHandler.FluidAction.EXECUTE) == 144, "Wooden pot must accept simple Mercury");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void refusedFluidInteractionsDoNotPlacePortableTanks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var barrelPos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var funnelPos = barrelPos.west();
+        var tapPos = barrelPos.east();
+        var barrelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel"));
+        var funnelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_funnel"));
+        var tapBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
+        var adamantiumDrumItem =
+                BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_adamantium"));
+        var rainbowSap = GTFluids.stack("Sap_Rainbow", 1000);
+        helper.assertTrue(rainbowSap != null && !rainbowSap.isEmpty(), "Rainbow Sap must be registered");
+
+        level.setBlockAndUpdate(barrelPos, barrelBlock.defaultBlockState());
+        level.setBlockAndUpdate(
+                funnelPos, funnelBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.EAST));
+        level.setBlockAndUpdate(
+                tapPos, tapBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.WEST));
+        var barrel = (TankBlockEntity) level.getBlockEntity(barrelPos);
+        helper.assertTrue(barrel != null, "Barrel fixture failed to initialize");
+
+        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
+        try {
+            player.initInventoryMenu();
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.getInventory().selected = 0;
+
+            var filledDrum = containerWithFluid(new ItemStack(adamantiumDrumItem), rainbowSap.getFluid(), 1000);
+
+            // 1. Refused pour into funnel must consume the click and never place the handheld drum.
+            player.getInventory().setItem(0, filledDrum.copy());
+            var funnelHit = new net.minecraft.world.phys.BlockHitResult(
+                    funnelPos.getCenter(), Direction.UP, funnelPos, false);
+            var funnelRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, funnelHit);
+            helper.assertTrue(
+                    funnelRes.consumesAction()
+                            && barrel.getFluidInTank(0).isEmpty()
+                            && level.isEmptyBlock(funnelPos.above())
+                            && player.getMainHandItem().is(adamantiumDrumItem)
+                            && containedFluid(player.getMainHandItem()).getAmount() == 1000,
+                    "Refused fluid funnel click must consume without placing the portable tank");
+
+            // 2. Refused click on tap with filled drum must also consume and never place the handheld drum.
+            var tapHit = new net.minecraft.world.phys.BlockHitResult(
+                    tapPos.getCenter(), Direction.UP, tapPos, false);
+            var tapRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tapHit);
+            helper.assertTrue(
+                    tapRes.consumesAction()
+                            && level.isEmptyBlock(tapPos.above())
+                            && player.getMainHandItem().is(adamantiumDrumItem),
+                    "Refused tap click must consume without placing the portable tank");
+
+            // 3. Refused direct click on TankBlock (when TANKS_REQUIRE_FLUID_TOOLS=false) must not place the drum.
+            var barrelHit = new net.minecraft.world.phys.BlockHitResult(
+                    barrelPos.getCenter(), Direction.UP, barrelPos, false);
+            var barrelRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, barrelHit);
+            helper.assertTrue(
+                    barrelRes.consumesAction()
+                            && barrel.getFluidInTank(0).isEmpty()
+                            && level.isEmptyBlock(barrelPos.above())
+                            && player.getMainHandItem().is(adamantiumDrumItem),
+                    "Refused direct tank click must consume without placing the portable tank");
+
+            // 4. Non-fluid-container block item (e.g. a fluid funnel) still attaches to TankBlock without sneaking.
+            player.getInventory().setItem(0, new ItemStack(funnelBlock.asItem()));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, barrelHit);
+            helper.assertTrue(
+                    level.getBlockState(barrelPos.above()).is(funnelBlock),
+                    "Attaching a fluid funnel to a tank without sneaking must still work");
+
+            // 5. Sneaking with a portable tank still places it normally against a tap.
+            player.setShiftKeyDown(true);
+            player.getInventory().setItem(0, new ItemStack(adamantiumDrumItem));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tapHit);
+            helper.assertTrue(
+                    level.getBlockState(tapPos.above()).getBlock() instanceof gregtech.content.block.machine.TankBlock,
+                    "Sneaking with a portable tank against a tap must still place the tank");
+        } finally {
+            player.setShiftKeyDown(false);
+            gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
+            player.discard();
+        }
         helper.succeed();
     }
 

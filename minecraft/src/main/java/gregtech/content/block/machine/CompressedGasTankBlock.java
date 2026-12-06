@@ -34,7 +34,7 @@ public class CompressedGasTankBlock extends GTBlock implements EntityBlock {
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return FluidContainerInteraction.clientResult(player, hand);
         if (!(level.getBlockEntity(pos) instanceof CompressedGasTankBlockEntity tank)) return InteractionResult.PASS;
-        return FluidContainerInteraction.use(player, hand, tank) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        return FluidContainerInteraction.interact(player, hand, tank);
     }
 
     public CompressedGasTankBlock(AddonMachines.AcceptedCompressedGas accepted, Properties properties) {

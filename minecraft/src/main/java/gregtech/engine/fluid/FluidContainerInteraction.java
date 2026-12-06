@@ -35,6 +35,18 @@ public final class FluidContainerInteraction {
         return canInteract(player, hand) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
+    /**
+     * Server-side block interaction matching {@link #clientResult(Player, InteractionHand)}:
+     * claims any held fluid container with {@link InteractionResult#CONSUME} even when the
+     * target refuses the transfer, preventing portable tanks from placing as blocks and
+     * vanilla buckets from spilling into the world.
+     */
+    public static InteractionResult interact(Player player, InteractionHand hand, IFluidHandler tank) {
+        if (!canInteract(player, hand)) return InteractionResult.PASS;
+        use(player, hand, tank);
+        return InteractionResult.CONSUME;
+    }
+
     public static boolean use(Player player, InteractionHand hand, IFluidHandler tank) {
         var held = player.getItemInHand(hand);
         if (held.isEmpty()) return false;

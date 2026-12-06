@@ -35,26 +35,23 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand,
                 hit)) return InteractionResult.sidedSuccess(level.isClientSide);
+        if (level.isClientSide) {
+            // Original GT6 FluidFunnel/Tap/Nozzle/CapNozzle unconditionally consume non-sneaking clicks.
+            return InteractionResult.SUCCESS;
+        }
         var facing = state.getValue(FACING);
         var targetPos = pos.relative(facing);
-        if (!level.hasChunkAt(targetPos)) return InteractionResult.PASS;
-        var target = level.getBlockEntity(targetPos);
-        if (target == null) return InteractionResult.PASS;
         var handler = attachedHandler(level, targetPos, facing.getOpposite());
-        if (handler == null) return InteractionResult.PASS;
-        var held = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            // A display item only fills through filling shapes, regardless of game mode.
-            if (held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike)
-                return spec.fillsTarget() ? InteractionResult.SUCCESS : InteractionResult.PASS;
-            if (held.isEmpty() && spec.shape().equals("tap")) return InteractionResult.SUCCESS;
-            return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
+        if (handler != null) {
+            var held = player.getItemInHand(hand);
+            var tankAccess = access(handler);
+            if (held.isEmpty() && spec.shape().equals("tap")) {
+                pourBelow(level, pos, tankAccess);
+            } else {
+                gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, tankAccess);
+            }
         }
-        var tankAccess = access(handler);
-        if (held.isEmpty() && spec.shape().equals("tap"))
-            return pourBelow(level, pos, tankAccess) ? InteractionResult.CONSUME : InteractionResult.PASS;
-        return gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, tankAccess)
-                ? InteractionResult.CONSUME : InteractionResult.PASS;
+        return InteractionResult.CONSUME;
     }
 
 //? if >=1.21.1 {

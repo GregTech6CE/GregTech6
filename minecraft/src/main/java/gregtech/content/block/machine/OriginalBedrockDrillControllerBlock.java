@@ -48,8 +48,10 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock implement
 *///?} else {
         var tank = drill.getCapability(ForgeCapabilities.FLUID_HANDLER, hit.getDirection()).resolve().orElse(null);
 //?}
-        if (tank != null && gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, tank))
+        if (tank != null && gregtech.engine.fluid.FluidContainerInteraction.canInteract(player, hand)) {
+            gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, tank);
             return InteractionResult.CONSUME;
+        }
         if (player.getItemInHand(hand).isEmpty()) {
 //? if >=1.21.1 {
             /*var inventory = drill.itemCapability(Direction.UP);

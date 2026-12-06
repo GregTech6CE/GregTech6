@@ -53,6 +53,8 @@ public final class PortableContainerBlock extends GTBlock implements EntityBlock
                 return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
             }
             if (vessel.interact(player, hand, hit.getDirection())) return InteractionResult.CONSUME;
+            if (gregtech.engine.fluid.FluidContainerInteraction.canInteract(player, hand))
+                return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }

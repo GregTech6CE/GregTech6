@@ -60,8 +60,7 @@ public final class OriginalLargeBoilerControllerBlock extends GTHorizontalDirect
         if (tool != InteractionResult.PASS) return tool;
         if (boiler.isStructureOk()) {
             if (level.isClientSide) return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
-            if (gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, boiler.directFluidHandler()))
-                return InteractionResult.CONSUME;
+            return gregtech.engine.fluid.FluidContainerInteraction.interact(player, hand, boiler.directFluidHandler());
         }
         return InteractionResult.PASS;
     }

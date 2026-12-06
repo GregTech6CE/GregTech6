@@ -63,8 +63,7 @@ public class TankControllerBlock extends GTDirectionalBlock
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         if (level.getBlockEntity(pos) instanceof MultiblockTankControllerBlockEntity tank && tank.isStructureOk()) {
             if (level.isClientSide) return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
-            if (gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, tank.fluidHandler()))
-                return net.minecraft.world.InteractionResult.CONSUME;
+            return gregtech.engine.fluid.FluidContainerInteraction.interact(player, hand, tank.fluidHandler());
         }
         return net.minecraft.world.InteractionResult.PASS;
     }

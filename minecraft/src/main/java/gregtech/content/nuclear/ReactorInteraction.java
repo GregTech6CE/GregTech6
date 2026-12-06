@@ -31,7 +31,8 @@ public final class ReactorInteraction {
         if (GTToolHelper.matchesTool(held, GTToolType.SOFT_HAMMER)) {
             core.setStopped(!core.stopped);
             GTToolHelper.damageForUse(held, 1, player);
-        } else if (gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, core.handFluids)) {
+        } else if (gregtech.engine.fluid.FluidContainerInteraction.canInteract(player, hand)) {
+            gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, core.handFluids);
             return InteractionResult.CONSUME;
         } else if (GTToolHelper.matchesTool(held, GTToolType.PINCERS)
                 && hit.getDirection() == net.minecraft.core.Direction.UP) {

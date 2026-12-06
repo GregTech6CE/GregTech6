@@ -94,9 +94,7 @@ final class PortableFluidItemUse {
         var handler = fluidHandler(context);
         if (handler == null) return InteractionResult.PASS;
         if (level.isClientSide) return FluidContainerInteraction.clientResult(player, context.getHand());
-        return FluidContainerInteraction.use(player, context.getHand(), handler)
-                ? InteractionResult.CONSUME
-                : InteractionResult.PASS;
+        return FluidContainerInteraction.interact(player, context.getHand(), handler);
     }
 
     static boolean blocksAccidentalPlacement(UseOnContext context) {

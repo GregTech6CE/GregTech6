@@ -57,8 +57,7 @@ public abstract class AxialGeneratorBlock extends GTDirectionalBlock implements 
             }
             if (machine instanceof IFluidHandler fluids) {
                 if (level.isClientSide) return gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
-                if (gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, fluids))
-                    return InteractionResult.CONSUME;
+                return gregtech.engine.fluid.FluidContainerInteraction.interact(player, hand, fluids);
             }
         }
         return InteractionResult.PASS;
