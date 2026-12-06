@@ -48,12 +48,6 @@ public final class StoneLayerField {
     private final long stretchSeed;
     private final long shiftSeed;
     private final long regionSeed;
-    private final NoiseCell[] foldCache = new NoiseCell[4];
-    private final NoiseCell[] stretchCache = new NoiseCell[4];
-    private final NoiseCell[] shiftCache = new NoiseCell[4];
-    private final RegionGrid[] regionCache = new RegionGrid[4];
-
-    private record NoiseCell(int gx, int gz, double c00, double c10, double c01, double c11) {}
 
     public StoneLayerField(long seed) {
         this.foldSeed = WorldgenRandom.named(seed, "strata.fold");
@@ -96,9 +90,9 @@ public final class StoneLayerField {
     }
 
     public Column column(int x, int z) {
-        double fold = noise(foldSeed, x, z, 112, foldCache);
-        double stretch = noise(stretchSeed, x, z, 192, stretchCache);
-        double shift = fold * 18.0 + noise(shiftSeed, x, z, 40, shiftCache) * 5.0;
+        double fold = noise(foldSeed, x, z, 112);
+        double stretch = noise(stretchSeed, x, z, 192);
+        double shift = fold * 18.0 + noise(shiftSeed, x, z, 40) * 5.0;
         return new Column(x + fold * REGION_WARP, z + stretch * REGION_WARP, shift, 1.0 + stretch * 0.12);
     }
 
@@ -193,11 +187,9 @@ public final class StoneLayerField {
             row = paddedDepth * height;
             layers = new int[(width + CORE_DEPTH * 2) * row];
             var scores = new RegionScores();
-            var bandCache = new BandCache(minY, minY + height - 1);
             for (int dx = 0; dx < width + CORE_DEPTH * 2; dx++) {
                 for (int dz = 0; dz < paddedDepth; dz++) {
-                    field.column(minX + dx, minZ + dz)
-                            .fill(minY, layers, null, dx * row + dz * height, height, scores, bandCache);
+                    field.column(minX + dx, minZ + dz).fill(minY, layers, null, dx * row + dz * height, height, scores);
                 }
             }
             for (Face face : FACES) steps[face.ordinal()] = face.x * row + face.y + face.z * height;
@@ -214,35 +206,28 @@ public final class StoneLayerField {
         }
 
         private boolean isBoundary(int at) {
-            int[] layers = this.layers;
-            int[] rocks = ROCKS;
-            int rock = rocks[layers[at]];
+            int rock = ROCKS[layers[at]];
             for (int step : steps) {
-                if (rocks[layers[at + step]] != rock) return true;
+                if (ROCKS[layers[at + step]] != rock) return true;
             }
             return false;
         }
 
         private void measureContacts(int at, Contacts result) {
-            int[] layers = this.layers;
-            int[] rocks = ROCKS;
-            int rock = rocks[layers[at]];
-            int nearest = CORE_DEPTH + 1;
+            int rock = ROCKS[layers[at]];
+            result.nearest = CORE_DEPTH + 1;
             for (int face = 0; face < steps.length; face++) {
                 int step = steps[face];
                 result.distances[face] = 0;
-                int pos = at;
                 for (int d = 1; d <= CORE_DEPTH; d++) {
-                    pos += step;
-                    int other = layers[pos];
-                    if (rock == rocks[other]) continue;
+                    int other = layers[at + step * d];
+                    if (rock == ROCKS[other]) continue;
                     result.opposing[face] = other;
                     result.distances[face] = d;
-                    if (d < nearest) nearest = d;
+                    result.nearest = Math.min(result.nearest, d);
                     break;
                 }
             }
-            result.nearest = nearest;
         }
 
         private int index(int x, int y, int z) {
@@ -265,70 +250,60 @@ public final class StoneLayerField {
 
         /** The ordinary or deep layer at Y. Both game generation and offline tools use this selection. */
         public int layerIndex(int y) {
-            RegionGrid grid = regionGrid(x, z);
-            int site = closestSite(grid, y, null);
+            long region = regionAt(y, null);
+            Province province = provinceOf(region);
             double height = warpedHeight(y);
-            int layer = layerInBand(grid.sites[site], grid.provinces[site], bandAt(height), y);
-            return withFuelSeam(height, layer, grid.fuelHorizons[site]);
+            int layer = layerInBand(region, province, bandAt(height), y);
+            return withFuelSeam(height, layer, fuelHorizon(region, province));
         }
 
         /** The geological province at Y. */
         public Province provinceAt(int y) {
-            RegionGrid grid = regionGrid(x, z);
-            return grid.provinces[closestSite(grid, y, null)];
+            return provinceOf(regionAt(y, null));
         }
 
         /** Fill the requested range, reusing the selection while the column stays inside one layer. */
         public void fill(int firstY, int[] samples, int length) {
-            fill(firstY, samples, null, 0, length, new RegionScores(), null);
+            fill(firstY, samples, null, 0, length, new RegionScores());
         }
 
         /** Fill both layer indices and geological provinces over the requested Y range in a single pass. */
         public void fill(int firstY, int[] samples, Province[] provinces, int length) {
-            fill(firstY, samples, provinces, 0, length, new RegionScores(), null);
+            fill(firstY, samples, provinces, 0, length, new RegionScores());
         }
 
         private void fill(
-                int firstY,
-                int[] samples,
-                Province[] provinces,
-                int offset,
-                int length,
-                RegionScores scores,
-                BandCache bandCache) {
+                int firstY, int[] samples, Province[] provinces, int offset, int length, RegionScores scores) {
             if (length <= 0) return;
-            RegionGrid grid = regionGrid(x, z);
-            int site = closestSite(grid, firstY, scores);
-            int lastSite = scores.closest(firstY + length - 1);
+            long region = regionAt(firstY, scores);
+            long lastRegion = scores.closest(firstY + length - 1);
             int from = 0;
             while (from < length) {
-                int to = site == lastSite ? length : firstDifferentRegion(firstY, from, length - 1, site, scores);
-                Province province = grid.provinces[site];
+                int to = region == lastRegion ? length : firstDifferentRegion(firstY, from, length - 1, region, scores);
+                Province province = provinceOf(region);
                 if (provinces != null) Arrays.fill(provinces, offset + from, offset + to, province);
-                fillRegion(grid, site, firstY + from, samples, offset + from, to - from, bandCache);
+                fillRegion(region, province, firstY + from, samples, offset + from, to - from);
                 from = to;
-                if (from < length) site = scores.closest(firstY + from);
+                if (from < length) region = scores.closest(firstY + from);
             }
         }
 
-        private void fillRegion(
-                RegionGrid grid, int site, int firstY, int[] samples, int offset, int length, BandCache bandCache) {
-            long region = grid.sites[site];
-            Province province = grid.provinces[site];
+        private void fillRegion(long region, Province province, int firstY, int[] samples, int offset, int length) {
             int end = firstY + length;
             int y = firstY;
             while (y < end) {
                 int band = bandAt(warpedHeight(y));
                 int next = Math.min(end, firstYInBand(band + 1));
                 if (y < SHALLOW_LAYER_MIN_Y) next = Math.min(next, SHALLOW_LAYER_MIN_Y);
-                int layer = bandCache != null
-                        ? bandCache.layer(grid, site, band, y)
-                        : layerInBand(region, province, band, y);
-                Arrays.fill(samples, offset + (y - firstY), offset + (next - firstY), layer);
+                Arrays.fill(
+                        samples,
+                        offset + (y - firstY),
+                        offset + (next - firstY),
+                        layerInBand(region, province, band, y));
                 y = next;
             }
             if (province == Province.SEDIMENTARY) {
-                int horizon = grid.fuelHorizons[site];
+                int horizon = fuelHorizon(region, province);
                 fillSeam(samples, offset, firstY, end, horizon, ANTHRACITE);
                 fillSeam(samples, offset, firstY, end, horizon + LIGNITE_SEAM_OFFSET, LIGNITE);
             }
@@ -357,106 +332,33 @@ public final class StoneLayerField {
             return warpedHeight(y) >= height ? y : y + 1;
         }
 
-        private int closestSite(RegionGrid grid, int y, RegionScores scores) {
+        private long regionAt(int y, RegionScores scores) {
+            int cellX = (int) Math.floor(x / REGION_SIZE);
+            int cellZ = (int) Math.floor(z / REGION_SIZE);
             int depth = regionDepth(y);
             double nearest = Double.POSITIVE_INFINITY;
-            int chosen = 0;
-            double[] siteX = grid.siteX;
-            double[] siteZ = grid.siteZ;
-            double[] dips = grid.dips;
-            if (scores != null) scores.grid = grid;
+            long chosen = 0;
+            int index = 0;
             // With sites in the middle half of each cell, an omitted site starts at least
             // 7/16 * REGION_SIZE^2 farther in squared distance. The capped dip cannot close that gap.
-            for (int index = 0; index < 9; index++) {
-                double dx = siteX[index] - x;
-                double dz = siteZ[index] - z;
-                double distance = dx * dx + dz * dz;
-                if (scores != null) scores.distances[index] = distance;
-                double score = distance + depth * dips[index];
-                if (score < nearest) {
-                    nearest = score;
-                    chosen = index;
-                }
-            }
-            return chosen;
-        }
-    }
-
-    private RegionGrid regionGrid(double x, double z) {
-        int cellX = (int) Math.floor(x / REGION_SIZE);
-        int cellZ = (int) Math.floor(z / REGION_SIZE);
-        int slot = ((cellX & 1) << 1) | (cellZ & 1);
-        RegionGrid grid = regionCache[slot];
-        if (grid != null && grid.cellX == cellX && grid.cellZ == cellZ) return grid;
-        grid = new RegionGrid(regionSeed, cellX, cellZ);
-        regionCache[slot] = grid;
-        return grid;
-    }
-
-    private static final class RegionGrid {
-        final int cellX;
-        final int cellZ;
-        final long[] sites = new long[9];
-        final double[] siteX = new double[9];
-        final double[] siteZ = new double[9];
-        final double[] dips = new double[9];
-        final Province[] provinces = new Province[9];
-        final int[] fuelHorizons = new int[9];
-
-        RegionGrid(long regionSeed, int cellX, int cellZ) {
-            this.cellX = cellX;
-            this.cellZ = cellZ;
-            int index = 0;
             for (int cx = cellX - 1; cx <= cellX + 1; cx++) {
                 for (int cz = cellZ - 1; cz <= cellZ + 1; cz++) {
                     long site = WorldgenRandom.at(regionSeed, cx, cz);
                     var rng = WorldgenRandom.of(site);
-                    sites[index] = site;
-                    siteX[index] = cx * (double) REGION_SIZE + REGION_SIZE * (0.25 + rng.nextDouble() * 0.5);
-                    siteZ[index] = cz * (double) REGION_SIZE + REGION_SIZE * (0.25 + rng.nextDouble() * 0.5);
-                    dips[index] = rng.nextDouble(-REGION_DIP, REGION_DIP);
-                    Province province = provinceOf(site);
-                    provinces[index] = province;
-                    fuelHorizons[index] = fuelHorizon(site, province);
+                    double dx = cx * (double) REGION_SIZE + REGION_SIZE * (0.25 + rng.nextDouble() * 0.5) - x;
+                    double dz = cz * (double) REGION_SIZE + REGION_SIZE * (0.25 + rng.nextDouble() * 0.5) - z;
+                    double distance = dx * dx + dz * dz;
+                    double dip = rng.nextDouble(-REGION_DIP, REGION_DIP);
+                    if (scores != null) scores.set(index, site, distance, dip);
                     index++;
+                    double score = distance + depth * dip;
+                    if (score < nearest) {
+                        nearest = score;
+                        chosen = site;
+                    }
                 }
             }
-        }
-    }
-
-    private static final class BandCache {
-        private final int minBand;
-        private final int span;
-        private RegionGrid grid;
-        private final int[] layers;
-
-        BandCache(int minY, int maxY) {
-            double minWarped = Math.min(minY * 0.88, minY * 1.12) - 24.0;
-            double maxWarped = Math.max(maxY * 0.88, maxY * 1.12) + 24.0;
-            this.minBand = bandAt(minWarped) - 1;
-            int maxBand = bandAt(maxWarped) + 1;
-            this.span = Math.max(1, maxBand - this.minBand + 1);
-            this.layers = new int[9 * this.span];
-        }
-
-        int layer(RegionGrid grid, int site, int band, int y) {
-            int index;
-            int slot = band - minBand;
-            if (slot >= 0 && slot < span) {
-                if (this.grid != grid) {
-                    this.grid = grid;
-                    Arrays.fill(layers, -1);
-                }
-                int cell = site * span + slot;
-                index = layers[cell];
-                if (index < 0) {
-                    index = rawLayerInBand(grid.sites[site], grid.provinces[site], band);
-                    layers[cell] = index;
-                }
-            } else {
-                index = rawLayerInBand(grid.sites[site], grid.provinces[site], band);
-            }
-            return y < SHALLOW_LAYER_MIN_Y && NO_DEEP[index] ? DEEPSLATE : index;
+            return chosen;
         }
     }
 
@@ -465,31 +367,37 @@ public final class StoneLayerField {
                 - REGION_DATUM_Y;
     }
 
-    private static int firstDifferentRegion(int firstY, int from, int end, int site, RegionScores scores) {
+    private static int firstDifferentRegion(int firstY, int from, int end, long region, RegionScores scores) {
         // Each site's score is affine in depth, so once another site wins, this one cannot win again.
         int low = from + 1;
         while (low < end) {
             int middle = low + (end - low) / 2;
-            if (scores.closest(firstY + middle) == site) low = middle + 1;
+            if (scores.closest(firstY + middle) == region) low = middle + 1;
             else end = middle;
         }
         return low;
     }
 
     private static final class RegionScores {
-        private RegionGrid grid;
+        private final long[] sites = new long[9];
         private final double[] distances = new double[9];
+        private final double[] dips = new double[9];
 
-        int closest(int y) {
+        void set(int index, long site, double distance, double dip) {
+            sites[index] = site;
+            distances[index] = distance;
+            dips[index] = dip;
+        }
+
+        long closest(int y) {
             int depth = regionDepth(y);
             double nearest = Double.POSITIVE_INFINITY;
-            int chosen = 0;
-            double[] dips = grid.dips;
-            for (int index = 0; index < distances.length; index++) {
+            long chosen = 0;
+            for (int index = 0; index < sites.length; index++) {
                 double score = distances[index] + depth * dips[index];
                 if (score < nearest) {
                     nearest = score;
-                    chosen = index;
+                    chosen = sites[index];
                 }
             }
             return chosen;
@@ -516,36 +424,26 @@ public final class StoneLayerField {
         return height >= ligniteHorizon && height < ligniteHorizon + FUEL_SEAM_THICKNESS ? LIGNITE : ordinary;
     }
 
-    private static int rawLayerInBand(long region, Province province, int band) {
+    private static int layerInBand(long region, Province province, int band, int y) {
         Palette palette = Palettes.BY_PROVINCE[province.ordinal()];
         int[] choices = band * BAND_THICKNESS < DEEP_TRANSITION_Y ? palette.deep() : palette.shallow();
-        return choices[WorldgenRandom.of(region, band).nextInt(choices.length)];
-    }
-
-    private static int layerInBand(long region, Province province, int band, int y) {
-        int index = rawLayerInBand(region, province, band);
+        int index = choices[WorldgenRandom.of(WorldgenRandom.step(region, band)).nextInt(choices.length)];
         return y < SHALLOW_LAYER_MIN_Y && NO_DEEP[index] ? DEEPSLATE : index;
     }
 
-    private static double noise(long seed, int x, int z, int scale, NoiseCell[] cache) {
+    private static double noise(long seed, int x, int z, int scale) {
         int gx = Math.floorDiv(x, scale);
         int gz = Math.floorDiv(z, scale);
-        int slot = ((gx & 1) << 1) | (gz & 1);
-        NoiseCell cell = cache[slot];
-        if (cell == null || cell.gx != gx || cell.gz != gz) {
-            cell = new NoiseCell(
-                    gx,
-                    gz,
-                    WorldgenRandom.of(seed, gx, gz).nextDouble(),
-                    WorldgenRandom.of(seed, gx + 1, gz).nextDouble(),
-                    WorldgenRandom.of(seed, gx, gz + 1).nextDouble(),
-                    WorldgenRandom.of(seed, gx + 1, gz + 1).nextDouble());
-            cache[slot] = cell;
-        }
-        double fx = smooth((x - gx * scale) / (double) scale);
-        double fz = smooth((z - gz * scale) / (double) scale);
-        double near = lerp(cell.c00, cell.c10, fx);
-        double far = lerp(cell.c01, cell.c11, fx);
+        double fx = smooth(Math.floorMod(x, scale) / (double) scale);
+        double fz = smooth(Math.floorMod(z, scale) / (double) scale);
+        double near = lerp(
+                WorldgenRandom.of(seed, gx, gz).nextDouble(),
+                WorldgenRandom.of(seed, gx + 1, gz).nextDouble(),
+                fx);
+        double far = lerp(
+                WorldgenRandom.of(seed, gx, gz + 1).nextDouble(),
+                WorldgenRandom.of(seed, gx + 1, gz + 1).nextDouble(),
+                fx);
         return 2.0 * lerp(near, far, fz) - 1.0;
     }
 

@@ -43,8 +43,10 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         if (!GregTechConfig.Worldgen.FLUID_SPRINGS.enabled()) return false;
         WorldGenLevel level = context.level();
-        long seed = SPRING_DOMAIN.at(
-                level.getSeed(), context.origin().getX() >> 4, context.origin().getZ() >> 4);
+        long seed = WorldgenRandom.at(
+                SPRING_DOMAIN.seed(level.getSeed()),
+                context.origin().getX() >> 4,
+                context.origin().getZ() >> 4);
         SplittableRandom random = WorldgenRandom.of(seed);
         if (level.getLevel().dimension() != Level.OVERWORLD) return false;
         Spring spring = ALL.get(random.nextInt(ALL.size()));

@@ -25,11 +25,11 @@ public final class BedrockDepositLayout {
     }
 
     public static long dimensionSeed(long worldSeed, String dimension) {
-        return DIMENSION_DOMAIN.named(worldSeed, dimension);
+        return WorldgenRandom.named(DIMENSION_DOMAIN.seed(worldSeed), dimension);
     }
 
     public static long depositSeed(long dimensionSeed, int chunkX, int chunkZ, String name) {
-        return DEPOSIT_DOMAIN.at(dimensionSeed, name, chunkX, chunkZ);
+        return WorldgenRandom.at(WorldgenRandom.named(DEPOSIT_DOMAIN.seed(dimensionSeed), name), chunkX, chunkZ);
     }
 
     public static long indicatorSeed(long depositSeed) {
@@ -39,7 +39,8 @@ public final class BedrockDepositLayout {
     public static boolean hits(
             long dimensionSeed, int chunkX, int chunkZ, String name, int divisor, int densityPercent) {
         if (divisor <= 0 || densityPercent <= 0) return false;
-        return WorldgenRandom.ofNamed(dimensionSeed, name, chunkX, chunkZ).nextLong((long) divisor * 100L)
+        return WorldgenRandom.of(WorldgenRandom.named(dimensionSeed, name), chunkX, chunkZ)
+                        .nextLong((long) divisor * 100L)
                 < densityPercent;
     }
 
