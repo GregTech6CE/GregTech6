@@ -35,9 +35,9 @@ public class GTSmallOreFeature extends Feature<NoneFeatureConfiguration> {
 
         boolean placedAny = false;
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        MineralWorldgenRules.OrePlacer placer =
+        OrePlacementSink sink =
                 (x, y, z, material, small) -> GTOreBlockResolver.placeOre(level, cursor.set(x, y, z), material, small);
-        for (SmallOre ore : ores) placedAny |= ore.scatter(level.getSeed(), dimension, minX, minZ, terrain, placer);
+        for (SmallOre ore : ores) placedAny |= ore.scatter(level.getSeed(), dimension, minX, minZ, terrain, sink);
         return placedAny;
     }
 }

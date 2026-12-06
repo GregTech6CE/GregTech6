@@ -1,17 +1,17 @@
 package gregtech.content.worldgen;
 
-import static gregtech.content.worldgen.FluidSpringRules.SPRINGS;
+import static gregtech.content.worldgen.FluidSprings.ALL;
 
 import gregtech.GregTechConfig;
 import gregtech.content.block.GTGrassBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.registry.GTFluidSprings;
-import gregtech.content.worldgen.FluidSpringRules.Spring;
+import gregtech.content.worldgen.FluidSprings.Spring;
 import gregtech.platform.Mc;
+import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
@@ -32,6 +32,9 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
     /** GT6 plants six indicator patches. */
     public static final int INDICATOR_PATCHES = 6;
 
+    private static final long SPRING_DOMAIN = WorldgenRandom.domain("fluid_spring");
+    private static final long GRASS_DOMAIN = WorldgenRandom.domain("fluid_spring.grass");
+
     public GTFluidSpringsFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -40,13 +43,13 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         if (!GregTechConfig.Worldgen.FLUID_SPRINGS.enabled()) return false;
         WorldGenLevel level = context.level();
-        long seed = WorldgenHash.at(
-                level.getSeed() ^ 0x535052494E47L,
+        long seed = WorldgenRandom.at(
+                level.getSeed() ^ SPRING_DOMAIN,
                 context.origin().getX() >> 4,
                 context.origin().getZ() >> 4);
-        RandomSource random = RandomSource.create(seed);
+        SplittableRandom random = WorldgenRandom.of(seed);
         if (level.getLevel().dimension() != Level.OVERWORLD) return false;
-        Spring spring = SPRINGS.get(random.nextInt(SPRINGS.size()));
+        Spring spring = ALL.get(random.nextInt(ALL.size()));
         // GT6: `aRandom.nextInt(mProbability) != 0` → return.
         if (random.nextInt(Math.max(1, GregTechConfig.Number.SPRING_PROBABILITY.value() * (spring.probability() / 100)))
                 != 0) return false;
@@ -55,7 +58,7 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
         if (GTBedrockOreFeature.reservesSpringSite(level, context.chunkGenerator(), new ChunkPos(context.origin())))
             return false;
         if (!carve(level, minX, minZ, spring, random)) return false;
-        indicators(level, minX, minZ, spring, RandomSource.create(seed ^ 0x4752415353L));
+        indicators(level, minX, minZ, spring, WorldgenRandom.of(seed ^ GRASS_DOMAIN));
         return true;
     }
 
@@ -64,14 +67,14 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
      * where the space is free, the spring's block at layer {@code i} for {@code i &gt; 0}, and a
      * spring tile entity every 1/16 columns that sit on bedrock.
      */
-    private static boolean carve(WorldGenLevel level, int minX, int minZ, Spring spring, RandomSource random) {
+    private static boolean carve(WorldGenLevel level, int minX, int minZ, Spring spring, SplittableRandom random) {
         int base = level.getMinBuildHeight();
         // WorldgenFluidSpring shares the chunk with bedrock ores only when no deposit has claimed it.
         if (!GTBedrockOreFeature.canPlaceSpringField(level, minX, minZ)) return false;
         BlockState fill = blockState(spring.blockId());
         if (fill == null) return false;
         Block filler = level.getLevel().dimension() == Level.NETHER ? Blocks.NETHERRACK : Blocks.DEEPSLATE;
-        return FluidSpringRules.carve(minX, minZ, random::nextInt, new FluidSpringRules.CraterSink() {
+        return FluidSprings.carveCrater(minX, minZ, random::nextInt, new FluidSprings.CraterSink() {
 
             public void filler(int x, int y, int z) {
                 BlockPos p = new BlockPos(x, base + y, z);
@@ -127,7 +130,7 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** GT6's surface indicator: up to six patches of GT6 grass above the field. */
-    private static boolean indicators(WorldGenLevel level, int minX, int minZ, Spring spring, RandomSource random) {
+    private static boolean indicators(WorldGenLevel level, int minX, int minZ, Spring spring, SplittableRandom random) {
         Block indicator = indicatorBlock(spring.indicatorType());
         if (indicator == null) return false;
         boolean placed = false;

@@ -45,7 +45,9 @@ public final class AddonOreVeins {
                         materials.resolve(submission.addonId, vein.name(), vein.bottom()),
                         materials.resolve(submission.addonId, vein.name(), vein.between()),
                         materials.resolve(submission.addonId, vein.name(), vein.spread()),
-                        vein.coordinates());
+                        vein.coordinates(),
+                        false,
+                        vein.hostRocks());
                 veinBuckets
                         .computeIfAbsent(vein.dimension(), key -> new ArrayList<>())
                         .add(resolved);

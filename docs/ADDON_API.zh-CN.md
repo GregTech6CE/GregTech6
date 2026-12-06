@@ -39,9 +39,9 @@
 
 | 产物坐标 | 内容与输出 |
 | --- | --- |
-| `gregtech:gt6ce-api:1.11.0` | Java 17 公共协议、模型、声明和宿主服务接口；`api/common/build/libs/` |
-| `gregtech:gt6ce-addon-sdk-1.20.1-forge:1.11.0` | Java 17、Mojang 名称的 Forge 游戏侧 API；对应节点 `build/addon-sdk/` |
-| `gregtech:gt6ce-addon-sdk-1.21.1-neoforge:1.11.0` | Java 21 的 NeoForge 游戏侧 API；对应节点 `build/addon-sdk/` |
+| `gregtech:gt6ce-api:1.12.0` | Java 17 公共协议、模型、声明和宿主服务接口；`api/common/build/libs/` |
+| `gregtech:gt6ce-addon-sdk-1.20.1-forge:1.12.0` | Java 17、Mojang 名称的 Forge 游戏侧 API；对应节点 `build/addon-sdk/` |
+| `gregtech:gt6ce-addon-sdk-1.21.1-neoforge:1.12.0` | Java 21 的 NeoForge 游戏侧 API；对应节点 `build/addon-sdk/` |
 
 这些是构建配置中的坐标，不表示已发布到公共 Maven 仓库。版本规则见下节[API 版本](#api-版本)。
 
@@ -55,7 +55,7 @@
 
 ## API 版本
 
-当前分支使用 API `1.11.0`，版本独立于模组版本，以 [api/common/build.gradle](../api/common/build.gradle) 为准。该版的 `GregTechAddons.apiVersion()` 返回 `1011`。旧材料句柄、材料注册和模具浇铸接口的升级方式见[旧入口迁移](addon/compatibility.md#旧入口迁移)。
+当前分支使用 API `1.12.0`，版本独立于模组版本，以 [api/common/build.gradle](../api/common/build.gradle) 为准。该版的 `GregTechAddons.apiVersion()` 返回 `1012`。旧材料句柄、材料注册和模具浇铸接口的升级方式见[旧入口迁移](addon/compatibility.md#旧入口迁移)。
 
 API 1.9 新增 `SpecialProcessMethod`、`SpecialProcessValue` 与 `SpecialProcessesView`。附属通过 `MaterialInfoTool.Registrar.registerSpecialProcess(...)` 声明 typed target／reagent 规则，再通过 `MaterialCatalogView.specialProcesses()` 当前发布快照读取；target 和 reagent 必须绑定同一个 `MaterialProcessKey`。
 
@@ -77,6 +77,14 @@ API 1.11 为矿脉和小矿增加绝对高度声明。使用新构造器的附�
 new SmallOreDeclaration("deep_iron", SmallOreDeclaration.OVERWORLD,
         -56, -12, 4, "Iron", HeightCoordinates.ABSOLUTE)
 ```
+
+### 宿主岩石偏好（API 1.12）
+
+API 1.12（`GregTechAddons.apiVersion() >= 1012`）在 `OreVeinDeclaration` 末尾新增 `List<String> hostRocks` 组件，并提供 `.withHostRocks(...)` 便捷方法；原有 11 参、12 参构造器继续默认 `List.of()`（不限制宿主岩石），保持对既有附属的源码与二进制兼容。
+
+- `hostRocks` 接受非空岩石材料名列表（如 `"Basalt"`、`"GraniteBlack"`、`"Limestone"`、`"Deepslate"`），按首次出现顺序去重。
+- 在启用地质岩层与 `worldgen.veins.HostMatchingEnabled` 的维度中，规划器优先匹配精确宿主岩层（`EXACT`），其次匹配同地质省岩层（`PROVINCE`）；保底矿脉在全区均无匹配时以首项 `hostRocks.get(0)` 生成不规则侵入围岩包壳（仅替换普通自然岩石），非保底额外矿脉在无自然匹配时跳过。
+- 宿主岩石列表也会同步展示在 JEI / EMI 大矿脉图鉴页的宿主槽位与文字提示中。
 
 内置数据包为主世界、末地挂载矿脉，为主世界、下界、末地挂载散矿。给其他维度添加声明时，用目标加载器的 biome modifier 挂载对应的 `gt6ce:gt_ore_veins` 或 `gt6ce:gt_small_ores` placed feature。
 

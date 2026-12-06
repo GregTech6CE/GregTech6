@@ -13,12 +13,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Ordered ore rolls for layers and their contacts. The caller checks block placement. */
-public final class StratumOreRules {
+/** Ordered companion and contact ore sampler shared by generation, prospecting and offline surveys. */
+public final class StratumOreSampler {
     private static final Face[] FACES = Face.values();
-    private static final long CONTACT_SALT = 0xA8C4E25713BC690DL;
-    private static final long LAYER_SALT = 0xD77CABC48B9063F1L;
-    private static final long ORE_STEP = 0x9E3779B97F4A7C15L;
+    private static final long CONTACT_DOMAIN = WorldgenRandom.domain("stratum.contact");
+    private static final long LAYER_DOMAIN = WorldgenRandom.domain("stratum.layer");
 
     public record Ore(GTMaterial material, boolean indicators, int chanceDiv, int minY, int maxY, String blockId) {
         private boolean contains(int y) {
@@ -27,7 +26,7 @@ public final class StratumOreRules {
     }
 
     @FunctionalInterface
-    public interface Placer {
+    public interface OreSink {
         boolean place(Ore ore, boolean small);
     }
 
@@ -42,24 +41,24 @@ public final class StratumOreRules {
         }
     }
 
-    static final class Catalog {
+    static final class Table {
         private final List<List<Ore>> layers = StoneLayerField.layers().stream()
                 .map(layer -> resolve(layer.ores()))
                 .toList();
         private final ContactTable contacts = resolveContacts();
     }
 
-    private StratumOreRules() {}
+    private StratumOreSampler() {}
 
     public static List<Ore> layerOres(int rock) {
         return OreSourceCatalog.current().strata.layers.get(rock);
     }
 
     public static boolean canProvide(int layer, GTMaterial material) {
-        var catalog = OreSourceCatalog.current().strata;
-        if (catalog.layers.get(layer).stream().anyMatch(ore -> ore.material() == material)) return true;
-        var pairs = catalog.contacts.pairs();
-        int count = catalog.layers.size();
+        var table = OreSourceCatalog.current().strata;
+        if (table.layers.get(layer).stream().anyMatch(ore -> ore.material() == material)) return true;
+        var pairs = table.contacts.pairs();
+        int count = table.layers.size();
         for (int other = 0; other < count; other++) {
             var above = pairs[other * count + layer];
             var below = pairs[layer * count + other];
@@ -72,26 +71,26 @@ public final class StratumOreRules {
         return contact != null && contact.vertical().stream().anyMatch(ore -> ore.material() == material);
     }
 
-    public static Ore place(int rock, int y, Contacts contacts, long positionSeed, Placer placer) {
-        var catalog = OreSourceCatalog.current().strata;
-        if (catalog.contacts.occursAt(rock, y) && contacts.nearest() <= CONTACT_DEPTH) {
-            Ore contact = placeContact(catalog, rock, y, contacts, positionSeed ^ CONTACT_SALT, placer);
+    public static Ore sample(int rock, int y, Contacts contacts, long positionSeed, OreSink sink) {
+        var table = OreSourceCatalog.current().strata;
+        if (table.contacts.occursAt(rock, y) && contacts.nearest() <= CONTACT_DEPTH) {
+            Ore contact = sampleContact(table, rock, y, contacts, positionSeed ^ CONTACT_DOMAIN, sink);
             if (contact != null) return contact;
         }
-        return placeOres(catalog.layers.get(rock), y, contacts, 0, positionSeed ^ LAYER_SALT, placer);
+        return sampleOres(table.layers.get(rock), y, contacts, 0, positionSeed ^ LAYER_DOMAIN, sink);
     }
 
-    private static Ore placeContact(Catalog catalog, int rock, int y, Contacts contacts, long seed, Placer placer) {
+    private static Ore sampleContact(Table table, int rock, int y, Contacts contacts, long seed, OreSink sink) {
         int closest = CONTACT_DEPTH + 1;
         List<Ore> selected = List.of();
-        int count = catalog.layers.size();
+        int count = table.layers.size();
         for (Face face : FACES) {
             int distance = contacts.distance(face);
             if (distance == 0 || distance >= closest) continue;
             int other = contacts.opposingLayer(face);
             int first = face == Face.ABOVE ? other : rock;
             int second = face == Face.ABOVE ? rock : other;
-            ContactOres entry = catalog.contacts.pairs()[first * count + second];
+            ContactOres entry = table.contacts.pairs()[first * count + second];
             if (entry == null) continue;
             var candidates = face.vertical() ? entry.vertical() : entry.lateral();
             if (!occursAt(candidates, y)) continue;
@@ -99,7 +98,7 @@ public final class StratumOreRules {
             closest = distance;
             if (closest == 1) break;
         }
-        return placeOres(selected, y, contacts, closest, seed, placer);
+        return sampleOres(selected, y, contacts, closest, seed, sink);
     }
 
     private static boolean occursAt(List<Ore> ores, int y) {
@@ -107,17 +106,17 @@ public final class StratumOreRules {
         return false;
     }
 
-    private static Ore placeOres(
-            List<Ore> ores, int y, Contacts contacts, int contactDistance, long seed, Placer placer) {
-        for (int index = 0; index < ores.size(); index++) {
-            Ore ore = ores.get(index);
-            if (!ore.contains(y) || WorldgenHash.roll(WorldgenHash.mix(seed + index * ORE_STEP), ore.chanceDiv()) != 0)
-                continue;
+    private static Ore sampleOres(
+            List<Ore> ores, int y, Contacts contacts, int contactDistance, long seed, OreSink sink) {
+        if (ores.isEmpty()) return null;
+        var rng = WorldgenRandom.of(seed);
+        for (Ore ore : ores) {
+            if (!ore.contains(y) || rng.nextInt(ore.chanceDiv()) != 0) continue;
             boolean poor = ore.blockId().isEmpty()
                     && (contactDistance == 0
                             ? contacts.nearest() <= CORE_DEPTH
                             : contactDistance > 1 || y == ore.minY() || y == ore.maxY());
-            if (placer.place(ore, poor)) return ore;
+            if (sink.place(ore, poor)) return ore;
         }
         return null;
     }
@@ -131,8 +130,8 @@ public final class StratumOreRules {
             if (ores.isEmpty()) continue;
             for (Ore ore : ores) {
                 var range = new HeightRange(ore.minY(), ore.maxY());
-                heights.merge(def.materialA(), range, StratumOreRules::enclosing);
-                heights.merge(def.materialB(), range, StratumOreRules::enclosing);
+                heights.merge(def.materialA(), range, StratumOreSampler::enclosing);
+                heights.merge(def.materialB(), range, StratumOreSampler::enclosing);
             }
             var forward = new Contact(def.materialA(), def.materialB());
             vertical.computeIfAbsent(forward, ignored -> new ArrayList<>()).addAll(ores);
@@ -172,8 +171,8 @@ public final class StratumOreRules {
                     material,
                     def.indicators(),
                     Math.max(1, def.chanceDiv()),
-                    MineralWorldgenRules.stratumOreMinY(def),
-                    MineralWorldgenRules.stratumOreMaxY(def),
+                    WorldgenHeights.stratumOreMinY(def),
+                    WorldgenHeights.stratumOreMaxY(def),
                     def.blockId()));
         }
         return List.copyOf(ores);

@@ -10,8 +10,12 @@ import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.OreVeinLayout;
 import gregtech.content.worldgen.OreVeinLayout.Body;
+import gregtech.content.worldgen.OreVeinLayout.Center;
+import gregtech.content.worldgen.OreVeinLayout.HostMatch;
+import gregtech.content.worldgen.OreVeinSettings;
 import gregtech.content.worldgen.StoneLayerField;
-import gregtech.content.worldgen.StratumOreRules;
+import gregtech.content.worldgen.StoneLayerField.Province;
+import gregtech.content.worldgen.StratumOreSampler;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /** Mineral and layer statistics for a synthetic Overworld rock volume. */
@@ -110,8 +115,10 @@ public final class WorldgenSurvey {
         var chunk = new OreSurveyChunk(seed, area.top(), seams);
         var smallOres = catalog.smallOres(DIMENSION);
         var bedrock = catalog.bedrockOres(DIMENSION, GEOLOGY, new HeightRange(BOTTOM, area.top()), source -> true);
+        var markers = new OreSurveyChunk.MarkerTotals();
+        var veinHosts = new TreeMap<String, long[]>();
         long start = System.nanoTime();
-        var bodies = veinBodies(catalog, seed, area);
+        var bodies = veinBodies(catalog, field, seed, area, veinHosts);
         for (int tileX = 0; tileX < area.side(); tileX += TILE_CHUNKS) {
             for (int tileZ = 0; tileZ < area.side(); tileZ += TILE_CHUNKS) {
                 int width = Math.min(area.side() - tileX, TILE_CHUNKS);
@@ -127,7 +134,14 @@ public final class WorldgenSurvey {
                     for (int dz = tileZ; dz < tileZ + depth; dz++) {
                         int index = area.chunkIndex(dx, dz);
                         chunk.generate(
-                                area.x() + dx, area.z() + dz, rocks, volumes, bodies.get(index), smallOres, bedrock);
+                                area.x() + dx,
+                                area.z() + dz,
+                                rocks,
+                                volumes,
+                                bodies.get(index),
+                                smallOres,
+                                bedrock,
+                                markers);
                         for (int block = 0; block < chunk.minerals.length; block++) {
                             var material = chunk.minerals[block];
                             if (material != null) minerals.get(material).add(index, chunk.forms[block]);
@@ -140,6 +154,8 @@ public final class WorldgenSurvey {
         writeMinerals(directory, catalog, ores, minerals, area);
         writeLayers(directory, volumes, seams);
         writeLayerHosts(directory, volumes);
+        writeSurfaceMarkers(directory, markers, area);
+        writeVeinHosts(directory, veinHosts);
         Files.writeString(
                 directory.resolve("survey.properties"),
                 String.format(
@@ -205,7 +221,7 @@ public final class WorldgenSurvey {
             return count;
         }
 
-        long eligible(int layer, List<StratumOreRules.Ore> ores) {
+        long eligible(int layer, List<StratumOreSampler.Ore> ores) {
             long count = 0;
             var heights = hosts[layer];
             for (int offset = 0; offset < heights.length; offset++) {
@@ -226,7 +242,7 @@ public final class WorldgenSurvey {
             out.write(
                     "layer_index,rock,material,min_y,max_y,chance_div,layer_volume,eligible_host_blocks,interior_host_blocks\n");
             for (int layer = 0; layer < volumes.totals.length; layer++) {
-                for (var ore : StratumOreRules.layerOres(layer)) {
+                for (var ore : StratumOreSampler.layerOres(layer)) {
                     if (!ore.blockId().isEmpty()) continue;
                     out.write(String.format(
                             Locale.ROOT,
@@ -245,12 +261,18 @@ public final class WorldgenSurvey {
         }
     }
 
-    private static List<List<Body>> veinBodies(OreSourceCatalog catalog, long seed, Area area) {
+    private static List<List<Body>> veinBodies(
+            OreSourceCatalog catalog, StoneLayerField field, long seed, Area area, Map<String, long[]> veinHosts) {
         var chunks = new ArrayList<List<Body>>(area.size());
         for (int i = 0; i < area.size(); i++) chunks.add(new ArrayList<>());
-        int reach = OreVeinLayout.MAX_RADIUS;
+        var settings = OreVeinSettings.DEFAULTS;
+        int reach = OreVeinLayout.MAX_REACH;
         var terrain = new HeightRange(BOTTOM + 1, area.top());
         var rock = List.of(terrain);
+        int bottom = terrain.min();
+        int height = terrain.max() - bottom + 1;
+        int[] layers = new int[height];
+        Province[] provinces = new Province[height];
         for (var plan : catalog.regionalPlans(DIMENSION)) {
             int region = plan.cells() * OreVeinLayout.CELL_SIZE;
             int minX = (int) Math.floorDiv(16L * area.x() - reach, region);
@@ -259,18 +281,33 @@ public final class WorldgenSurvey {
             int maxZ = (int) Math.floorDiv(16L * (area.z() + area.side()) - 1 + reach, region);
             for (int rx = minX; rx <= maxX; rx++) {
                 for (int rz = minZ; rz <= maxZ; rz++) {
-                    for (var center : plan.centers(seed, rx, rz)) {
+                    for (var center : plan.centers(seed, rx, rz, settings)) {
                         var band = center.vein().heights(DIMENSION).intersect(terrain);
-                        var body = center.guaranteed()
-                                ? center.fit(center.x(), center.z(), band, rock, false)
-                                : center.body(band);
+                        var body = fitSyntheticVein(
+                                field, center, band, rock, bottom, terrain.max(), layers, provinces, settings, false);
                         if (body == null && center.guaranteed()) {
                             var reserve = GTOreVeins.reserveHeights(
                                     DIMENSION, center.vein().name(), terrain);
                             if (reserve.isPresent())
-                                body = center.fit(center.x(), center.z(), reserve.get(), rock, true);
+                                body = fitSyntheticVein(
+                                        field,
+                                        center,
+                                        reserve.get(),
+                                        rock,
+                                        bottom,
+                                        terrain.max(),
+                                        layers,
+                                        provinces,
+                                        settings,
+                                        true);
                         }
-                        if (body != null) addBody(chunks, area, body);
+                        long[] stats = veinHosts.computeIfAbsent(center.vein().name(), ignored -> new long[5]);
+                        if (body == null) {
+                            if (!center.guaranteed()) stats[4]++;
+                        } else {
+                            stats[body.hostMatch().ordinal()]++;
+                            addBody(chunks, area, body);
+                        }
                     }
                 }
             }
@@ -278,14 +315,94 @@ public final class WorldgenSurvey {
         return chunks;
     }
 
+    private static Body fitSyntheticVein(
+            StoneLayerField field,
+            Center center,
+            HeightRange range,
+            List<HeightRange> rock,
+            int bottom,
+            int surfaceY,
+            int[] layers,
+            Province[] provinces,
+            OreVeinSettings settings,
+            boolean reserve) {
+        if (range.isEmpty()) return null;
+        var hostRocks = center.vein().hostRocks();
+        if (!settings.hostMatchingEnabled() || hostRocks.isEmpty()) {
+            return center.guaranteed()
+                    ? center.fit(
+                            center.x(), center.z(), range, rock, surfaceY, reserve, HostMatch.UNRESTRICTED, null, 0)
+                    : center.body(range);
+        }
+        field.column(center.x(), center.z()).fill(bottom, layers, provinces, layers.length);
+        var exactBands =
+                OreVeinLayout.subBands(rock, bottom, i -> StoneLayerField.layerMatchesHostRocks(layers[i], hostRocks));
+        Body exact = center.fit(center.x(), center.z(), range, exactBands, surfaceY, reserve, HostMatch.EXACT, null, 0);
+        if (exact != null) return exact;
+        Set<Province> targetProvinces = StoneLayerField.provincesForHostRocks(hostRocks);
+        if (!targetProvinces.isEmpty()) {
+            var provBands = OreVeinLayout.subBands(rock, bottom, i -> targetProvinces.contains(provinces[i]));
+            Body prov = center.fit(
+                    center.x(), center.z(), range, provBands, surfaceY, reserve, HostMatch.PROVINCE, null, 0);
+            if (prov != null) return prov;
+        }
+        if (!center.guaranteed()) return null;
+        return center.fit(
+                center.x(),
+                center.z(),
+                range,
+                rock,
+                surfaceY,
+                reserve,
+                HostMatch.INTRUSION,
+                hostRocks.get(0),
+                settings.intrusionHaloThickness());
+    }
+
     private static void addBody(List<List<Body>> chunks, Area area, Body body) {
         var center = body.center();
-        int minX = Math.max(0, ((center.x() - body.radius()) >> 4) - area.x());
-        int maxX = Math.min(area.side() - 1, ((center.x() + body.radius()) >> 4) - area.x());
-        int minZ = Math.max(0, ((center.z() - body.radius()) >> 4) - area.z());
-        int maxZ = Math.min(area.side() - 1, ((center.z() + body.radius()) >> 4) - area.z());
+        int reach = body.reach();
+        int minX = Math.max(0, ((center.x() - reach) >> 4) - area.x());
+        int maxX = Math.min(area.side() - 1, ((center.x() + reach) >> 4) - area.x());
+        int minZ = Math.max(0, ((center.z() - reach) >> 4) - area.z());
+        int maxZ = Math.min(area.side() - 1, ((center.z() + reach) >> 4) - area.z());
         for (int x = minX; x <= maxX; x++)
             for (int z = minZ; z <= maxZ; z++) chunks.get(area.chunkIndex(x, z)).add(body);
+    }
+
+    private static void writeSurfaceMarkers(Path directory, OreSurveyChunk.MarkerTotals markers, Area area)
+            throws IOException {
+        double chunks = area.size();
+        try (var out = Files.newBufferedWriter(directory.resolve("surface-markers.csv"))) {
+            out.write("source,total_markers,markers_per_chunk\n");
+            out.write(String.format(
+                    Locale.ROOT, "stratum_rock,%d,%.4f%n", markers.stratumRocks, markers.stratumRocks / chunks));
+            out.write(String.format(
+                    Locale.ROOT,
+                    "stratum_indicator,%d,%.4f%n",
+                    markers.stratumIndicators,
+                    markers.stratumIndicators / chunks));
+            out.write(String.format(
+                    Locale.ROOT, "vein_indicator,%d,%.4f%n", markers.veinIndicators, markers.veinIndicators / chunks));
+            out.write(String.format(
+                    Locale.ROOT, "bedrock_flower,%d,%.4f%n", markers.bedrockFlowers, markers.bedrockFlowers / chunks));
+            out.write(String.format(
+                    Locale.ROOT,
+                    "bedrock_raw_pebble,%d,%.4f%n",
+                    markers.bedrockRawPebbles,
+                    markers.bedrockRawPebbles / chunks));
+        }
+    }
+
+    private static void writeVeinHosts(Path directory, Map<String, long[]> veinHosts) throws IOException {
+        try (var out = Files.newBufferedWriter(directory.resolve("vein-hosts.csv"))) {
+            out.write("vein,unrestricted,exact,province,intrusion,skipped_bonus\n");
+            for (var entry : veinHosts.entrySet()) {
+                long[] s = entry.getValue();
+                out.write(String.format(
+                        Locale.ROOT, "%s,%d,%d,%d,%d,%d%n", entry.getKey(), s[0], s[1], s[2], s[3], s[4]));
+            }
+        }
     }
 
     private static void writeMinerals(
@@ -341,7 +458,7 @@ public final class WorldgenSurvey {
             values[0] += count;
             total += count;
             if (seams[index] != null) continue;
-            var ores = StratumOreRules.layerOres(index).stream()
+            var ores = StratumOreSampler.layerOres(index).stream()
                     .filter(ore ->
                             !disabledVanillaOre(ore.blockId()) && !ore.blockId().startsWith("minecraft:infested_"))
                     .toList();

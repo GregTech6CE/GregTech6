@@ -8,7 +8,6 @@ import gregtech.content.material.generated.CompoundMaterials;
 import gregtech.content.material.generated.OreMaterials;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import java.util.function.IntUnaryOperator;
 
 /**
@@ -28,7 +27,7 @@ public final class GTOreVeins {
 
     private GTOreVeins() {}
 
-    /** A large vein with either legacy GT6 or modern Y coordinates. */
+    /** A large vein with either legacy GT6 or modern Y coordinates and optional preferred host rocks. */
     public record OreVein(
             String name,
             int minY,
@@ -41,7 +40,12 @@ public final class GTOreVeins {
             GTMaterial between,
             GTMaterial spread,
             HeightCoordinates coordinates,
-            boolean subregional) {
+            boolean subregional,
+            List<String> hostRocks) {
+        public OreVein {
+            hostRocks = hostRocks == null || hostRocks.isEmpty() ? List.of() : List.copyOf(hostRocks);
+        }
+
         public OreVein(
                 String name,
                 int minY,
@@ -68,14 +72,59 @@ public final class GTOreVeins {
                 GTMaterial between,
                 GTMaterial spread,
                 HeightCoordinates coordinates) {
-            this(name, minY, maxY, weight, density, size, top, bottom, between, spread, coordinates, false);
+            this(name, minY, maxY, weight, density, size, top, bottom, between, spread, coordinates, false, List.of());
+        }
+
+        public OreVein(
+                String name,
+                int minY,
+                int maxY,
+                int weight,
+                int density,
+                int size,
+                GTMaterial top,
+                GTMaterial bottom,
+                GTMaterial between,
+                GTMaterial spread,
+                HeightCoordinates coordinates,
+                boolean subregional) {
+            this(
+                    name,
+                    minY,
+                    maxY,
+                    weight,
+                    density,
+                    size,
+                    top,
+                    bottom,
+                    between,
+                    spread,
+                    coordinates,
+                    subregional,
+                    List.of());
+        }
+
+        public OreVein withHostRocks(String... rocks) {
+            return new OreVein(
+                    name,
+                    minY,
+                    maxY,
+                    weight,
+                    density,
+                    size,
+                    top,
+                    bottom,
+                    between,
+                    spread,
+                    coordinates,
+                    subregional,
+                    List.of(rocks));
         }
 
         public HeightRange heights(String dimension) {
             if (coordinates == HeightCoordinates.ABSOLUTE) return new HeightRange(minY, maxY);
             return new HeightRange(
-                    MineralWorldgenRules.legacyHeight(dimension, minY),
-                    MineralWorldgenRules.legacyHeight(dimension, maxY));
+                    WorldgenHeights.legacyHeight(dimension, minY), WorldgenHeights.legacyHeight(dimension, maxY));
         }
     }
 
@@ -85,34 +134,34 @@ public final class GTOreVeins {
             this(name, minY, maxY, amount, material, Distribution.UNIFORM);
         }
 
+        public static int attempts(int amount, IntUnaryOperator random) {
+            return Math.max(1, amount / 2 + random.applyAsInt(1 + amount) / 2);
+        }
+
         public HeightRange heights(String dimension, int terrainMinY, int terrainMaxY) {
-            int min = distribution == Distribution.LEGACY ? MineralWorldgenRules.legacyHeight(dimension, minY) : minY;
+            int min = distribution == Distribution.LEGACY ? WorldgenHeights.legacyHeight(dimension, minY) : minY;
             // The original small-ore declaration sampled [min,max) after converting both bounds.
             int max = distribution == Distribution.LEGACY
-                    ? Math.max(min, MineralWorldgenRules.legacyHeight(dimension, maxY) - 1)
+                    ? Math.max(min, WorldgenHeights.legacyHeight(dimension, maxY) - 1)
                     : maxY;
             return new HeightRange(Math.max(min, terrainMinY), Math.min(max, terrainMaxY));
         }
+
         /** One chunk of this declaration, consumed by the feature and the offline terrain sampler. */
         public boolean scatter(
-                long worldSeed,
-                String dimension,
-                int minX,
-                int minZ,
-                HeightRange terrain,
-                MineralWorldgenRules.OrePlacer placer) {
+                long worldSeed, String dimension, int minX, int minZ, HeightRange terrain, OrePlacementSink sink) {
             var range = heights(dimension, Integer.MIN_VALUE, Integer.MAX_VALUE);
             if (range.intersect(terrain).isEmpty()) return false;
-            var random = new Random(
-                    WorldgenHash.at(WorldgenHash.named(WorldgenHash.named(worldSeed, dimension), name), minX, minZ));
-            IntUnaryOperator roll = random::nextInt;
-            int attempts = MineralWorldgenRules.scatterAttempts(amount, roll);
+            var rng = WorldgenRandom.of(
+                    WorldgenRandom.named(WorldgenRandom.named(worldSeed, dimension), name), minX, minZ);
+            IntUnaryOperator roll = rng::nextInt;
+            int count = attempts(amount, roll);
             boolean placed = false;
-            for (int i = 0; i < attempts; i++) {
-                int x = minX + random.nextInt(16);
+            for (int i = 0; i < count; i++) {
+                int x = minX + rng.nextInt(16);
                 int y = distribution.sample(range.min(), range.max(), roll);
-                int z = minZ + random.nextInt(16);
-                if (y >= terrain.min() && y <= terrain.max()) placed |= placer.place(x, y, z, material, true);
+                int z = minZ + rng.nextInt(16);
+                if (y >= terrain.min() && y <= terrain.max()) placed |= sink.place(x, y, z, material, true);
             }
             return placed;
         }
@@ -151,304 +200,331 @@ public final class GTOreVeins {
             //          name             minY maxY weight den size  top                          bottom
             //      between                      spread
             new OreVein(
-                    "apatite",
-                    40,
-                    60,
-                    60,
-                    3,
-                    16,
-                    Materials.Apatite,
-                    Materials.Apatite,
-                    Materials.BluePhosphorus,
-                    Materials.Phosphate),
+                            "apatite",
+                            40,
+                            60,
+                            60,
+                            3,
+                            16,
+                            Materials.Apatite,
+                            Materials.Apatite,
+                            Materials.BluePhosphorus,
+                            Materials.Phosphate)
+                    .withHostRocks("Granite", "Limestone"),
             new OreVein(
-                    "lapis",
-                    20,
-                    50,
-                    40,
-                    5,
-                    16,
-                    Materials.Lazurite,
-                    Materials.Sodalite,
-                    Materials.Lapis,
-                    Materials.Azurite),
+                            "lapis",
+                            20,
+                            50,
+                            40,
+                            5,
+                            16,
+                            Materials.Lazurite,
+                            Materials.Sodalite,
+                            Materials.Lapis,
+                            Materials.Azurite)
+                    .withHostRocks("Marble", "Limestone"),
             new OreVein(
-                    "bauxite",
-                    50,
-                    90,
-                    80,
-                    4,
-                    24,
-                    OreMaterials.Bauxite,
-                    OreMaterials.Bauxite,
-                    OreMaterials.Bauxite,
-                    OreMaterials.Ilmenite),
+                            "bauxite",
+                            50,
+                            90,
+                            80,
+                            4,
+                            24,
+                            OreMaterials.Bauxite,
+                            OreMaterials.Bauxite,
+                            OreMaterials.Bauxite,
+                            OreMaterials.Ilmenite)
+                    .withHostRocks("Limestone", "Shale"),
             new OreVein(
-                    "iodinesalt",
-                    50,
-                    60,
-                    30,
-                    3,
-                    24,
-                    Materials.IodineSalt,
-                    Materials.Salt,
-                    OreMaterials.Borax,
-                    OreMaterials.Zeolite),
+                            "iodinesalt",
+                            50,
+                            60,
+                            30,
+                            3,
+                            24,
+                            Materials.IodineSalt,
+                            Materials.Salt,
+                            OreMaterials.Borax,
+                            OreMaterials.Zeolite)
+                    .withHostRocks("Limestone", "Shale"),
             new OreVein(
-                    "rocksalt",
-                    50,
-                    60,
-                    30,
-                    3,
-                    24,
-                    Materials.Sylvite,
-                    OreMaterials.Coltan,
-                    OreMaterials.Lepidolite,
-                    OreMaterials.Spodumene),
+                            "rocksalt",
+                            50,
+                            60,
+                            30,
+                            3,
+                            24,
+                            Materials.Sylvite,
+                            OreMaterials.Coltan,
+                            OreMaterials.Lepidolite,
+                            OreMaterials.Spodumene)
+                    .withHostRocks("Limestone", "Shale"),
             new OreVein(
-                    "asbestos",
-                    10,
-                    40,
-                    30,
-                    3,
-                    16,
-                    OreMaterials.Chromite,
-                    Materials.Talc,
-                    Materials.Gypsum,
-                    Materials.Asbestos),
+                            "asbestos",
+                            10,
+                            40,
+                            30,
+                            3,
+                            16,
+                            OreMaterials.Chromite,
+                            Materials.Talc,
+                            Materials.Gypsum,
+                            Materials.Asbestos)
+                    .withHostRocks("Greenschist", "Basalt", "Komatiite"),
             new OreVein(
-                    "sapphire",
-                    10,
-                    40,
-                    30,
-                    3,
-                    16,
-                    Materials.BlueSapphire,
-                    Materials.OrangeSapphire,
-                    Materials.YellowSapphire,
-                    Materials.Ruby),
+                            "sapphire",
+                            10,
+                            40,
+                            30,
+                            3,
+                            16,
+                            Materials.BlueSapphire,
+                            Materials.OrangeSapphire,
+                            Materials.YellowSapphire,
+                            Materials.Ruby)
+                    .withHostRocks("Diorite", "Marble"),
             new OreVein(
-                    "sapphire2",
-                    10,
-                    40,
-                    30,
-                    3,
-                    16,
-                    Materials.GreenSapphire,
-                    Materials.Ruby,
-                    Materials.BlueSapphire,
-                    Materials.PurpleSapphire),
+                            "sapphire2",
+                            10,
+                            40,
+                            30,
+                            3,
+                            16,
+                            Materials.GreenSapphire,
+                            Materials.Ruby,
+                            Materials.BlueSapphire,
+                            Materials.PurpleSapphire)
+                    .withHostRocks("Diorite", "Marble"),
             new OreVein(
-                    "garnet",
-                    10,
-                    40,
-                    60,
-                    3,
-                    16,
-                    Materials.Almandine,
-                    Materials.Pyrope,
-                    Materials.Andradite,
-                    Materials.Uvarovite),
+                            "garnet",
+                            10,
+                            40,
+                            60,
+                            3,
+                            16,
+                            Materials.Almandine,
+                            Materials.Pyrope,
+                            Materials.Andradite,
+                            Materials.Uvarovite)
+                    .withHostRocks("Slate", "Greenschist", "Basalt"),
             new OreVein(
-                    "pitchblende",
-                    10,
-                    40,
-                    40,
-                    3,
-                    16,
-                    OreMaterials.Pitchblende,
-                    OreMaterials.Pitchblende,
-                    OreMaterials.Uraninite,
-                    OreMaterials.Uraninite),
+                            "pitchblende",
+                            10,
+                            40,
+                            40,
+                            3,
+                            16,
+                            OreMaterials.Pitchblende,
+                            OreMaterials.Pitchblende,
+                            OreMaterials.Uraninite,
+                            OreMaterials.Uraninite)
+                    .withHostRocks("GraniteRed", "GraniteBlack"),
             new OreVein(
-                    "monazite",
-                    20,
-                    40,
-                    30,
-                    3,
-                    16,
-                    OreMaterials.Bastnasite,
-                    OreMaterials.Bastnasite,
-                    Materials.Monazite,
-                    Materials.Neodymium),
+                            "monazite",
+                            20,
+                            40,
+                            30,
+                            3,
+                            16,
+                            OreMaterials.Bastnasite,
+                            OreMaterials.Bastnasite,
+                            Materials.Monazite,
+                            Materials.Neodymium)
+                    .withHostRocks("Basalt", "GraniteRed"),
             new OreVein(
-                    "diamond",
-                    5,
-                    20,
-                    40,
-                    2,
-                    16,
-                    Materials.Graphite,
-                    Materials.Graphite,
-                    Materials.Diamond,
-                    Materials.Graphite),
+                            "diamond",
+                            5,
+                            20,
+                            40,
+                            2,
+                            16,
+                            Materials.Graphite,
+                            Materials.Graphite,
+                            Materials.Diamond,
+                            Materials.Graphite)
+                    .withHostRocks("Kimberlite", "GraniteBlack"),
             new OreVein(
-                    "galena",
-                    30,
-                    60,
-                    40,
-                    5,
-                    16,
-                    OreMaterials.Galena,
-                    OreMaterials.Galena,
-                    Materials.Silver,
-                    Materials.Lead),
+                            "galena",
+                            30,
+                            60,
+                            40,
+                            5,
+                            16,
+                            OreMaterials.Galena,
+                            OreMaterials.Galena,
+                            Materials.Silver,
+                            Materials.Lead)
+                    .withHostRocks("Limestone", "Marble"),
             new OreVein(
-                    "quartz",
-                    40,
-                    80,
-                    60,
-                    3,
-                    16,
-                    Materials.MilkyQuartz,
-                    OreMaterials.Barite,
-                    Materials.CertusQuartz,
-                    Materials.CertusQuartz),
+                            "quartz",
+                            40,
+                            80,
+                            60,
+                            3,
+                            16,
+                            Materials.MilkyQuartz,
+                            OreMaterials.Barite,
+                            Materials.CertusQuartz,
+                            Materials.CertusQuartz)
+                    .withHostRocks("Quartzite", "Granite"),
             new OreVein(
-                    "peridot",
-                    10,
-                    40,
-                    60,
-                    3,
-                    16,
-                    OreMaterials.Kyanite,
-                    Materials.MagnesiumCarbonate,
-                    Materials.Peridot,
-                    OreMaterials.Glauconite),
+                            "peridot",
+                            10,
+                            40,
+                            60,
+                            3,
+                            16,
+                            OreMaterials.Kyanite,
+                            Materials.MagnesiumCarbonate,
+                            Materials.Peridot,
+                            OreMaterials.Glauconite)
+                    .withHostRocks("Basalt", "Komatiite", "Slate"),
             new OreVein(
-                    "gold",
-                    20,
-                    30,
-                    5,
-                    3,
-                    16,
-                    Materials.Pyrite,
-                    OreMaterials.Chalcopyrite,
-                    OreMaterials.Arsenopyrite,
-                    Materials.Gold),
+                            "gold",
+                            20,
+                            30,
+                            5,
+                            3,
+                            16,
+                            Materials.Pyrite,
+                            OreMaterials.Chalcopyrite,
+                            OreMaterials.Arsenopyrite,
+                            Materials.Gold)
+                    .withHostRocks("Andesite", "Slate", "Quartzite"),
             new OreVein(
-                    "platinum",
-                    40,
-                    50,
-                    5,
-                    3,
-                    16,
-                    OreMaterials.Cooperite,
-                    Materials.Palladium,
-                    OreMaterials.Sperrylite,
-                    Materials.Iridium),
+                            "platinum",
+                            40,
+                            50,
+                            5,
+                            3,
+                            16,
+                            OreMaterials.Cooperite,
+                            Materials.Palladium,
+                            OreMaterials.Sperrylite,
+                            Materials.Iridium)
+                    .withHostRocks("GraniteBlack", "Komatiite"),
             new OreVein(
-                    "molybdenum",
-                    20,
-                    50,
-                    5,
-                    3,
-                    16,
-                    OreMaterials.Wulfenite,
-                    OreMaterials.Molybdenite,
-                    Materials.Molybdenum,
-                    OreMaterials.Powellite),
+                            "molybdenum",
+                            20,
+                            50,
+                            5,
+                            3,
+                            16,
+                            OreMaterials.Wulfenite,
+                            OreMaterials.Molybdenite,
+                            Materials.Molybdenum,
+                            OreMaterials.Powellite)
+                    .withHostRocks("Limestone", "Granite"),
             new OreVein(
-                    "cassiterite",
-                    40,
-                    90,
-                    170,
-                    5,
-                    24,
-                    OreMaterials.Stannite,
-                    OreMaterials.Kesterite,
-                    OreMaterials.Huebnerite,
-                    OreMaterials.Cassiterite),
+                            "cassiterite",
+                            40,
+                            90,
+                            170,
+                            5,
+                            24,
+                            OreMaterials.Stannite,
+                            OreMaterials.Kesterite,
+                            OreMaterials.Huebnerite,
+                            OreMaterials.Cassiterite)
+                    .withHostRocks("Marble", "Granite"),
             new OreVein(
-                    "tungstate",
-                    20,
-                    50,
-                    10,
-                    3,
-                    16,
-                    OreMaterials.Scheelite,
-                    OreMaterials.Russellite,
-                    OreMaterials.Tungstate,
-                    OreMaterials.Pinalite),
+                            "tungstate",
+                            20,
+                            50,
+                            10,
+                            3,
+                            16,
+                            OreMaterials.Scheelite,
+                            OreMaterials.Russellite,
+                            OreMaterials.Tungstate,
+                            OreMaterials.Pinalite)
+                    .withHostRocks("GraniteRed", "Limestone"),
             new OreVein(
-                    "manganese",
-                    20,
-                    30,
-                    20,
-                    3,
-                    16,
-                    Materials.Grossular,
-                    Materials.Spessartine,
-                    Materials.Pyrolusite,
-                    OreMaterials.Coltan),
+                            "manganese",
+                            20,
+                            30,
+                            20,
+                            3,
+                            16,
+                            Materials.Grossular,
+                            Materials.Spessartine,
+                            Materials.Pyrolusite,
+                            OreMaterials.Coltan)
+                    .withHostRocks("Basalt", "Limestone"),
             new OreVein(
-                    "beryllium",
-                    5,
-                    30,
-                    15,
-                    3,
-                    16,
-                    Materials.Aquamarine,
-                    Materials.Maxixe,
-                    Materials.Emerald,
-                    Materials.Thorium),
+                            "beryllium",
+                            5,
+                            30,
+                            15,
+                            3,
+                            16,
+                            Materials.Aquamarine,
+                            Materials.Maxixe,
+                            Materials.Emerald,
+                            Materials.Thorium)
+                    .withHostRocks("GraniteBlack", "GraniteRed"),
             new OreVein(
-                    "beryllium2",
-                    5,
-                    30,
-                    15,
-                    3,
-                    16,
-                    Materials.Bixbite,
-                    Materials.Goshenite,
-                    Materials.Heliodor,
-                    Materials.Morganite),
+                            "beryllium2",
+                            5,
+                            30,
+                            15,
+                            3,
+                            16,
+                            Materials.Bixbite,
+                            Materials.Goshenite,
+                            Materials.Heliodor,
+                            Materials.Morganite)
+                    .withHostRocks("GraniteBlack", "GraniteRed"),
             new OreVein(
-                    "titanium",
-                    10,
-                    40,
-                    40,
-                    3,
-                    16,
-                    Materials.Rutile,
-                    Materials.Rutile,
-                    Materials.Zircon,
-                    OreMaterials.Ilmenite,
-                    HeightCoordinates.LEGACY,
-                    true),
+                            "titanium",
+                            10,
+                            40,
+                            40,
+                            3,
+                            16,
+                            Materials.Rutile,
+                            Materials.Rutile,
+                            Materials.Zircon,
+                            OreMaterials.Ilmenite,
+                            HeightCoordinates.LEGACY,
+                            true)
+                    .withHostRocks("Basalt", "Marble"),
             new OreVein(
-                    "nickel",
-                    10,
-                    40,
-                    40,
-                    3,
-                    16,
-                    OreMaterials.Garnierite,
-                    Materials.Nickel,
-                    OreMaterials.Cobaltite,
-                    OreMaterials.Pentlandite),
+                            "nickel",
+                            10,
+                            40,
+                            40,
+                            3,
+                            16,
+                            OreMaterials.Garnierite,
+                            Materials.Nickel,
+                            OreMaterials.Cobaltite,
+                            OreMaterials.Pentlandite)
+                    .withHostRocks("Diorite", "Komatiite", "Basalt"),
             new OreVein(
-                    "redstone",
-                    10,
-                    40,
-                    60,
-                    3,
-                    24,
-                    Materials.Redstone,
-                    Materials.Redstone,
-                    Materials.Ruby,
-                    OreMaterials.Cinnabar),
+                            "redstone",
+                            10,
+                            40,
+                            60,
+                            3,
+                            24,
+                            Materials.Redstone,
+                            Materials.Redstone,
+                            Materials.Ruby,
+                            OreMaterials.Cinnabar)
+                    .withHostRocks("Komatiite", "Basalt"),
             new OreVein(
-                    "tetrahedrite",
-                    70,
-                    120,
-                    150,
-                    4,
-                    24,
-                    OreMaterials.Tetrahedrite,
-                    OreMaterials.Tetrahedrite,
-                    Materials.Copper,
-                    OreMaterials.Stibnite),
+                            "tetrahedrite",
+                            70,
+                            120,
+                            150,
+                            4,
+                            24,
+                            OreMaterials.Tetrahedrite,
+                            OreMaterials.Tetrahedrite,
+                            Materials.Copper,
+                            OreMaterials.Stibnite)
+                    .withHostRocks("Blueschist", "Andesite"),
             new OreVein(
                     "iron",
                     10,
@@ -472,29 +548,31 @@ public final class GTOreVeins {
                     Materials.Pyrite,
                     Materials.Copper),
             new OreVein(
-                    "tantalum",
-                    8,
-                    28,
-                    8,
-                    3,
-                    16,
-                    OreMaterials.Tantalite,
-                    OreMaterials.Columbite,
-                    OreMaterials.Coltan,
-                    OreMaterials.Tantalite),
+                            "tantalum",
+                            8,
+                            28,
+                            8,
+                            3,
+                            16,
+                            OreMaterials.Tantalite,
+                            OreMaterials.Columbite,
+                            OreMaterials.Coltan,
+                            OreMaterials.Tantalite)
+                    .withHostRocks("GraniteRed", "GraniteBlack"),
             new OreVein(
-                    "gt6ce:chromite",
-                    -38,
-                    18,
-                    0,
-                    3,
-                    16,
-                    OreMaterials.Chromite,
-                    OreMaterials.Chromite,
-                    OreMaterials.Chromite,
-                    Materials.Uvarovite,
-                    HeightCoordinates.ABSOLUTE,
-                    true));
+                            "gt6ce:chromite",
+                            -38,
+                            18,
+                            0,
+                            3,
+                            16,
+                            OreMaterials.Chromite,
+                            OreMaterials.Chromite,
+                            OreMaterials.Chromite,
+                            Materials.Uvarovite,
+                            HeightCoordinates.ABSOLUTE,
+                            true)
+                    .withHostRocks("Basalt", "Greenschist", "Komatiite"));
 
     /** A lower shelf for the built-in shallow bands when a region has no ground in the original band. */
     public static Optional<HeightRange> reserveHeights(String dimension, String name, HeightRange terrain) {
@@ -503,7 +581,7 @@ public final class GTOreVeins {
         return OVERWORLD_VEINS.stream()
                 .filter(vein -> vein.name().equals(name))
                 .map(vein -> vein.heights(dimension))
-                .filter(heights -> heights.min() >= MineralWorldgenRules.HEIGHT_ANCHOR_Y)
+                .filter(heights -> heights.min() >= WorldgenHeights.HEIGHT_ANCHOR_Y)
                 .map(heights -> new HeightRange(COASTAL_RESERVE_MIN_Y, heights.min() - 1).intersect(beneathSurface))
                 .filter(heights -> !heights.isEmpty())
                 .findFirst();

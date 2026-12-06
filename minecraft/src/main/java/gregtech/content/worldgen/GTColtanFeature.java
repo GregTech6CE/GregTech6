@@ -3,7 +3,6 @@ package gregtech.content.worldgen;
 import gregtech.GregTechConfig;
 import gregtech.content.material.generated.OreMaterials;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -21,13 +20,13 @@ public final class GTColtanFeature extends Feature<NoneFeatureConfiguration> {
         if (!GregTechConfig.Worldgen.GEOLOGY.enabled() || level.getLevel().dimension() != Level.OVERWORLD) return false;
         int minX = context.origin().getX() & ~15;
         int minZ = context.origin().getZ() & ~15;
-        var center = MineralWorldgenRules.coltanCentre(level.getSeed());
-        long seed = MineralWorldgenRules.coltanFieldSeed(level.getSeed(), minX, minZ);
+        var center = SpecialOreDeposits.coltanCenter(level.getSeed());
+        long seed = SpecialOreDeposits.coltanFieldSeed(level.getSeed(), minX, minZ);
         boolean placed = (center.x() & ~15) == minX
                 && (center.z() & ~15) == minZ
                 && GTBedrockOreFeature.placeVein(
                         level,
-                        RandomSource.create(MineralWorldgenRules.coltanCoreSeed(seed)),
+                        WorldgenRandom.of(SpecialOreDeposits.coltanCoreSeed(seed))::nextInt,
                         minX,
                         minZ,
                         OreMaterials.Coltan);

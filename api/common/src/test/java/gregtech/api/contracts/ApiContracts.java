@@ -501,6 +501,12 @@ public final class ApiContracts {
         var single = new OreVeinDeclaration("single", vein.dimension(), -38, -38, 1, 1, 1,
                 "Iron", "Iron", "Iron", "Iron", HeightCoordinates.ABSOLUTE);
         check(single.minY() == -38 && single.maxY() == -38, "Absolute veins accept a single negative Y");
+        check(vein.hostRocks().isEmpty() && single.hostRocks().isEmpty(), "Legacy and 12-arg veins default to unrestricted hosts");
+        var hosted = single.withHostRocks("Basalt", "Komatiite", "Basalt");
+        check(hosted.hostRocks().equals(List.of("Basalt", "Komatiite")), "Host rocks preserve first-entry order and deduplicate");
+        reject(() -> single.withHostRocks("bad host!"));
+        reject(() -> new OreVeinDeclaration("bad_hosts", vein.dimension(), -38, -38, 1, 1, 1,
+                "Iron", "Iron", "Iron", "Iron", HeightCoordinates.ABSOLUTE, List.of("")));
         var small = new SmallOreDeclaration("single", ore.dimension(), -38, -38, 1, "Iron", HeightCoordinates.ABSOLUTE);
         check(small.minY() == -38 && small.maxY() == -38, "Absolute small ores accept a single negative Y");
         reject(() -> new SmallOreDeclaration("inverted", ore.dimension(), -37, -38, 1, "Iron", HeightCoordinates.ABSOLUTE));

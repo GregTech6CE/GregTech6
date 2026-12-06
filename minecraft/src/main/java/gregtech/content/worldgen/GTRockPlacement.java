@@ -19,35 +19,58 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class GTRockPlacement {
     private GTRockPlacement() {}
 
-    /** Put a vein marker on natural ground, including on a lake or sea floor. */
-    static boolean placeVeinMarker(WorldGenLevel level, ChunkAccess chunk, int x, int z, GTMaterial material) {
+    /** Put a vein marker on natural ground within the vein's vertical proximity window, including lake/sea floors. */
+    static boolean placeVeinMarker(
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            int x,
+            int z,
+            GTMaterial material,
+            int veinMinY,
+            int veinMaxY,
+            SurfaceIndicatorSettings indicators) {
         String name = material.resolve().getName();
-        int yTop = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15);
+        int surfaceY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15) - 1;
+        int maxY = Math.min(surfaceY, veinMaxY + indicators.veinMaxHeightAbove());
+        int minY = Math.max(level.getMinBuildHeight(), veinMinY - indicators.veinMaxDepthBelow());
+        if (maxY < minY) return false;
         var groundPos = new BlockPos.MutableBlockPos();
-        for (int y = yTop; y >= level.getMinBuildHeight(); y--) {
+        for (int y = maxY; y >= minY; y--) {
             groundPos.set(x, y, z);
             BlockState ground = chunk.getBlockState(groundPos);
-            if (!ground.getFluidState().isEmpty() || ground.is(Blocks.FARMLAND)) return false;
+            if (ground.is(Blocks.FARMLAND)) return false;
+            if (!ground.getFluidState().isEmpty()) {
+                if (y >= surfaceY) return false;
+                continue;
+            }
             if (ground.is(BlockTags.LOGS) || ground.is(BlockTags.LEAVES) || ground.getBlock() instanceof RockBlock)
                 continue;
             if (!ground.isFaceSturdy(level, groundPos, Direction.UP)) {
                 if (GTRocksFeature.replaceable(ground)) continue;
-                return false;
+                if (y >= surfaceY) return false;
+                continue;
             }
-            if (!GTRocksFeature.rockGround(ground)
-                    && GTOreBlockResolver.oreHost(ground) == null
-                    && !(ground.getBlock() instanceof OreBlock)
-                    && !ground.is(Blocks.CLAY)) return false;
             BlockPos pos = groundPos.above();
-            if (level.isOutsideBuildHeight(pos.getY())) return false;
+            if (level.isOutsideBuildHeight(pos.getY())) continue;
             BlockState space = chunk.getBlockState(pos);
             if (space.getBlock() instanceof RockBlock) {
                 return level.getBlockEntity(pos) instanceof RockBlockEntity rock
                         && rock.getMaterial().equals(name);
             }
             boolean water = space.liquid() && GTWaterloggable.isWaterForLogging(space.getFluidState());
-            if (!water && !GTRocksFeature.replaceable(space)) return false;
-            return place(level, pos, name, null, false, water, RockBlock.Appearance.INDICATOR);
+            if (!water && !GTRocksFeature.replaceable(space)) {
+                if (y >= surfaceY) return false;
+                continue;
+            }
+            if (!GTRocksFeature.rockGround(ground)
+                    && GTOreBlockResolver.oreHost(ground) == null
+                    && !(ground.getBlock() instanceof OreBlock)
+                    && !ground.is(Blocks.CLAY)) {
+                if (y >= surfaceY) return false;
+                continue;
+            }
+            return indicators.allowsVeinMarkerAt(y, veinMinY, veinMaxY)
+                    && place(level, pos, name, null, false, water, RockBlock.Appearance.INDICATOR);
         }
         return false;
     }
@@ -68,7 +91,7 @@ public final class GTRockPlacement {
                 "minecraft:flint".equals(itemId) ? RockBlock.Appearance.FLINT : RockBlock.Appearance.MATERIAL);
     }
 
-    static boolean placeStratum(WorldGenLevel level, BlockPos pos, SurfaceRockRules.Pebble pebble) {
+    static boolean placeStratum(WorldGenLevel level, BlockPos pos, SurfaceRockColumn.Pebble pebble) {
         return place(
                 level,
                 pos,

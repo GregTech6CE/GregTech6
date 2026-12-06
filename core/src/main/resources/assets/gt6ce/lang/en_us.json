@@ -6264,6 +6264,7 @@
   "gt6ce.jei.info.triangular": "Triangular distribution",
   "gt6ce.jei.info.uniform": "Uniform distribution",
   "gt6ce.jei.info.small_ore_attempts": "%s attempts per chunk",
+  "gt6ce.jei.info.vein_host_rocks": "Host rocks: %s",
   "gt6ce.jei.info.vein_shape": "Shape: %s",
   "gt6ce.jei.shape.cluster": "Cluster",
   "gt6ce.jei.shape.dike": "Dike",

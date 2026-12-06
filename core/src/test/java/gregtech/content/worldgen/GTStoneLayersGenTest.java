@@ -27,10 +27,9 @@ class GTStoneLayersGenTest {
             assertTrue(GTStoneLayersGen.LAYERS.stream()
                     .filter(layer -> host.equals(layer.stoneType()))
                     .flatMap(layer -> layer.ores().stream())
-                    .anyMatch(ore ->
-                            ore.material().equals("Chromite") && MineralWorldgenRules.stratumOreMinY(ore) == -16));
+                    .anyMatch(ore -> ore.material().equals("Chromite") && WorldgenHeights.stratumOreMinY(ore) == -16));
         }
-        assertEquals(10, MineralWorldgenRules.stratumOreMinY(new GTStoneLayersGen.OreDef("Chromite", true, 8, 32, 64)));
+        assertEquals(10, WorldgenHeights.stratumOreMinY(new GTStoneLayersGen.OreDef("Chromite", true, 8, 32, 64)));
     }
 
     @Test
@@ -46,8 +45,8 @@ class GTStoneLayersGenTest {
         assertNotNull(primary);
         assertNotNull(secondary);
         assertTrue(secondary.chanceDiv() > primary.chanceDiv());
-        assertEquals(-47, MineralWorldgenRules.stratumOreMinY(secondary));
-        assertEquals(-3, MineralWorldgenRules.stratumOreMaxY(secondary));
+        assertEquals(-47, WorldgenHeights.stratumOreMinY(secondary));
+        assertEquals(-3, WorldgenHeights.stratumOreMaxY(secondary));
     }
 
     /** GT6's GraniteRed layer: Tantalite U64 30-40, Columbite U64 30-40, Coltan U16 20-50. */

@@ -2,6 +2,8 @@ package gregtech;
 
 import gregtech.content.worldgen.BoundaryGemOres;
 import gregtech.content.worldgen.GTBedrockOres;
+import gregtech.content.worldgen.OreVeinSettings;
+import gregtech.content.worldgen.SurfaceIndicatorSettings;
 import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
 import java.util.EnumMap;
 import java.util.List;
@@ -164,6 +166,9 @@ public final class GregTechConfig {
         ALWAYS_DRINK("general.drinks_always_drinkable", false),
         DISABLE_VANILLA_ORES("general.DisableVanillaOres", true),
         DISABLE_VANILLA_DECORATIVE_STONE("worldgen.DisableVanillaDecorativeStone", true),
+        STRATUM_ALLOW_CAVE_ROCKS(
+                "worldgen.indicators.stratum.AllowCaveRocks", SurfaceIndicatorSettings.DEFAULTS.allowCaveRocks()),
+        VEIN_HOST_MATCHING("worldgen.veins.HostMatchingEnabled", OreVeinSettings.DEFAULTS.hostMatchingEnabled()),
         TOOL_MERGING("recipes.allow_tool_merging", false),
         GENERATE_NETHER_GOLD_ORE("worldgen.GenerateNetherGoldOre", true),
         GENERATE_ANCIENT_DEBRIS("worldgen.GenerateAncientDebris", true),
@@ -232,7 +237,48 @@ public final class GregTechConfig {
         DUNGEON_MAX_SIZE("worldgen.dungeon.MaxSize", DungeonLayoutRules.MAX_SIZE, 3, 16),
         DUNGEON_MIN_Y("worldgen.dungeon.MinY", DungeonLayoutRules.MIN_Y, -59, 280),
         DUNGEON_MAX_Y("worldgen.dungeon.MaxY", DungeonLayoutRules.MAX_Y, -59, 280),
-        DUNGEON_ROOM_CHANCE("worldgen.dungeon.RoomChance", DungeonLayoutRules.ROOM_CHANCE, 1, 1000);
+        DUNGEON_ROOM_CHANCE("worldgen.dungeon.RoomChance", DungeonLayoutRules.ROOM_CHANCE, 1, 1000),
+        STRATUM_INDICATOR_CHANCE(
+                "worldgen.indicators.stratum.ChanceDivisor",
+                SurfaceIndicatorSettings.DEFAULTS.stratumChanceDivisor(),
+                0,
+                1000000),
+        STRATUM_ORE_TRACE_DEPTH(
+                "worldgen.indicators.stratum.MaxOreTraceDepth",
+                SurfaceIndicatorSettings.DEFAULTS.stratumMaxOreTraceDepth(),
+                0,
+                128),
+        VEIN_MIN_MARKERS(
+                "worldgen.indicators.vein.MinMarkers", SurfaceIndicatorSettings.DEFAULTS.veinMinMarkers(), 0, 16),
+        VEIN_MAX_MARKERS(
+                "worldgen.indicators.vein.MaxMarkers", SurfaceIndicatorSettings.DEFAULTS.veinMaxMarkers(), 0, 32),
+        VEIN_MARKER_MAX_HEIGHT_ABOVE(
+                "worldgen.indicators.vein.MaxHeightAbove",
+                SurfaceIndicatorSettings.DEFAULTS.veinMaxHeightAbove(),
+                0,
+                384),
+        VEIN_MARKER_MAX_DEPTH_BELOW(
+                "worldgen.indicators.vein.MaxDepthBelow",
+                SurfaceIndicatorSettings.DEFAULTS.veinMaxDepthBelow(),
+                0,
+                384),
+        BEDROCK_INDICATOR_SCALE(
+                "worldgen.indicators.bedrock.AttemptsScalePercent",
+                SurfaceIndicatorSettings.DEFAULTS.bedrockAttemptsScalePercent(),
+                0,
+                200),
+        BEDROCK_FLOWER_CHANCE(
+                "worldgen.indicators.bedrock.FlowerChancePercent",
+                SurfaceIndicatorSettings.DEFAULTS.bedrockFlowerChancePercent(),
+                0,
+                100),
+        VEIN_INTRUSION_HALO_THICKNESS(
+                "worldgen.veins.IntrusionHaloThickness",
+                OreVeinSettings.DEFAULTS.intrusionHaloThickness(),
+                0,
+                OreVeinSettings.MAX_INTRUSION_HALO),
+        VEIN_BONUS_CELL_CHANCE(
+                "worldgen.veins.BonusCellChance", OreVeinSettings.DEFAULTS.bonusCellChance(), 0, 1000);
 
         private final String key;
         private final int initial, min, max;
@@ -260,6 +306,8 @@ public final class GregTechConfig {
                 case RANDOMIZE_VANILLA_FLINT_AND_STEEL -> "Use original GT6's 30 percent success chance for vanilla flint and steel on blocks. Failed attempts cost one durability. Creative players are exempt. Disable to restore vanilla ignition behavior.";
                 case DISABLE_VANILLA_ORES -> "Disable vanilla ore generation. Nether gold ore and ancient debris have independent settings.";
                 case DISABLE_VANILLA_DECORATIVE_STONE -> "Disable vanilla granite, diorite and andesite ore features in newly generated chunks.";
+                case STRATUM_ALLOW_CAVE_ROCKS -> "Allow stratum pebbles and indicators to generate on exposed cave floors and overhangs, as in original GT6. Disable to restrict stratum rocks to open surface ground.";
+                case VEIN_HOST_MATCHING -> "Prefer natural host rock layers and matching geological provinces when placing large ore veins; guaranteed veins fall back to a thin intrusive wall-rock envelope and bonus veins skip mismatched hosts.";
                 case TOOL_MERGING -> "Allow two identical GT tools with matching head and handle materials to be crafted together to repair durability, with the vanilla 5 percent bonus.";
                 case GENERATE_NETHER_GOLD_ORE -> "Generate vanilla Nether gold ore, independently of DisableVanillaOres.";
                 case GENERATE_ANCIENT_DEBRIS -> "Generate vanilla ancient debris, independently of DisableVanillaOres.";
@@ -278,6 +326,14 @@ public final class GregTechConfig {
         for (Number number : Number.values()) {
             var value = COMMON.worldRestart().comment(number.key.substring(number.key.lastIndexOf('.') + 1),
                     number == Number.BEDROCK_DENSITY ? "Percent of the usual per-mineral bedrock ore chance. Set to 0 to disable random deposits."
+                    : number == Number.STRATUM_INDICATOR_CHANCE ? "1/N chance per eligible column surface for stratum rocks and indicators. Set to 0 to disable."
+                    : number == Number.STRATUM_ORE_TRACE_DEPTH ? "Maximum vertical blocks a stratum companion ore may project upward to a surface indicator."
+                    : number == Number.VEIN_MIN_MARKERS || number == Number.VEIN_MAX_MARKERS ? "Minimum/maximum deterministic surface markers planned per large ore vein (0 disables)."
+                    : number == Number.VEIN_MARKER_MAX_HEIGHT_ABOVE || number == Number.VEIN_MARKER_MAX_DEPTH_BELOW ? "Vertical proximity window around a large ore vein where its surface indicators may appear."
+                    : number == Number.BEDROCK_INDICATOR_SCALE ? "Percent scale applied to bedrock three-ring indicator attempts (0 disables)."
+                    : number == Number.BEDROCK_FLOWER_CHANCE ? "Percent chance that a bedrock indicator with a registered flower tries placing the flower before raw ore pebbles."
+                    : number == Number.VEIN_INTRUSION_HALO_THICKNESS ? "Target block thickness of the irregular wall-rock intrusion envelope around fallback guaranteed veins (0 disables the halo)."
+                    : number == Number.VEIN_BONUS_CELL_CHANCE ? "1/N chance for an empty regional vein cell to roll an extra weighted vein (0 disables bonus veins)."
                     : number.name().contains("PROBABILITY") ? "One attempt in N. Spring/log/tree values scale the original relative probabilities."
                     : number == Number.DUNGEON_MIN_Y || number == Number.DUNGEON_MAX_Y ? "GT6 Y coordinate; remapped to modern world depth."
                     : "Restart required; affects newly generated chunks.")
@@ -327,6 +383,26 @@ public final class GregTechConfig {
     public static List<? extends String> disabledBedrockDepths() { return DISABLED_BEDROCK_DEPTHS.get(); }
 
     public static List<? extends String> bedrockChanceOverrides() { return BEDROCK_CHANCE_OVERRIDES.get(); }
+
+    public static SurfaceIndicatorSettings surfaceIndicators() {
+        return new SurfaceIndicatorSettings(
+                Number.STRATUM_INDICATOR_CHANCE.value(),
+                Number.STRATUM_ORE_TRACE_DEPTH.value(),
+                Rule.STRATUM_ALLOW_CAVE_ROCKS.enabled(),
+                Number.VEIN_MIN_MARKERS.value(),
+                Number.VEIN_MAX_MARKERS.value(),
+                Number.VEIN_MARKER_MAX_HEIGHT_ABOVE.value(),
+                Number.VEIN_MARKER_MAX_DEPTH_BELOW.value(),
+                Number.BEDROCK_INDICATOR_SCALE.value(),
+                Number.BEDROCK_FLOWER_CHANCE.value());
+    }
+
+    public static OreVeinSettings oreVeins() {
+        return new OreVeinSettings(
+                Rule.VEIN_HOST_MATCHING.enabled(),
+                Number.VEIN_INTRUSION_HALO_THICKNESS.value(),
+                Number.VEIN_BONUS_CELL_CHANCE.value());
+    }
 
     public static boolean recipeEnabled(String id) { return !DISABLED_RECIPES.get().contains(id); }
 

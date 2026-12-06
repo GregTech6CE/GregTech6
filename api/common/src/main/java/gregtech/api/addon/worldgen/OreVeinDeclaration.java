@@ -2,6 +2,9 @@
 
 package gregtech.api.addon.worldgen;
 
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -11,6 +14,9 @@ import java.util.Objects;
  * modern coordinates directly, including negative Y.
  * {@code dimension} accepts any resource location. The host's large-vein feature must be registered
  * for that dimension; the built-in biome modifiers cover the overworld and the end.
+ * {@code hostRocks} lists preferred host stone material names (for example {@code "Basalt"} or
+ * {@code "GraniteBlack"}); an empty list leaves the vein unrestricted. When a guaranteed vein falls
+ * back to an intrusive host envelope, the first entry is used as the wall-rock material.
  */
 public record OreVeinDeclaration(
         String name,
@@ -24,7 +30,8 @@ public record OreVeinDeclaration(
         String bottom,
         String between,
         String spread,
-        HeightCoordinates coordinates
+        HeightCoordinates coordinates,
+        List<String> hostRocks
 ) {
     public static final String OVERWORLD = "minecraft:overworld";
     public static final String NETHER = "minecraft:the_nether";
@@ -34,7 +41,14 @@ public record OreVeinDeclaration(
             String name, String dimension, int minY, int maxY, int weight, int density, int size,
             String top, String bottom, String between, String spread) {
         this(name, dimension, minY, maxY, weight, density, size, top, bottom, between, spread,
-                HeightCoordinates.LEGACY);
+                HeightCoordinates.LEGACY, List.of());
+    }
+
+    public OreVeinDeclaration(
+            String name, String dimension, int minY, int maxY, int weight, int density, int size,
+            String top, String bottom, String between, String spread, HeightCoordinates coordinates) {
+        this(name, dimension, minY, maxY, weight, density, size, top, bottom, between, spread,
+                coordinates, List.of());
     }
 
     public OreVeinDeclaration {
@@ -47,5 +61,25 @@ public record OreVeinDeclaration(
         bottom = WorldgenNames.material(name, bottom);
         between = WorldgenNames.material(name, between);
         spread = WorldgenNames.material(name, spread);
+        Objects.requireNonNull(hostRocks, "hostRocks");
+        if (hostRocks.isEmpty()) {
+            hostRocks = List.of();
+        } else {
+            var normalized = new LinkedHashSet<String>(hostRocks.size());
+            for (String rock : hostRocks) normalized.add(WorldgenNames.material(name, rock));
+            hostRocks = List.copyOf(normalized);
+        }
+    }
+
+    /** Returns a copy of this declaration restricted to the supplied preferred host rock materials. */
+    public OreVeinDeclaration withHostRocks(List<String> hostRocks) {
+        return new OreVeinDeclaration(
+                name, dimension, minY, maxY, weight, density, size, top, bottom, between, spread,
+                coordinates, hostRocks);
+    }
+
+    /** Returns a copy of this declaration restricted to the supplied preferred host rock materials. */
+    public OreVeinDeclaration withHostRocks(String... hostRocks) {
+        return withHostRocks(Arrays.asList(Objects.requireNonNull(hostRocks, "hostRocks")));
     }
 }
