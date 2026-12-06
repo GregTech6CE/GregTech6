@@ -112,6 +112,7 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
         boolean surfaceRocks = GregTechConfig.Worldgen.SURFACE_ROCKS.enabled();
         var indicators = GregTechConfig.surfaceIndicators();
         int gemProbability = GregTechConfig.Number.BOUNDARY_GEM_PROBABILITY.value();
+        var surface = new SurfaceRockColumn();
         boolean changed = false;
 
         for (int dx = 0; dx < 16; dx++) {
@@ -121,7 +122,7 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
                 int topY = Math.min(maxY, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, dx, dz) + 1);
                 if (topY < minY) continue;
                 int surfaceAirY = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, dx, dz);
-                var surface = new SurfaceRockColumn();
+                long columnSeed = WorldgenRandom.at(seed, x, z);
                 surface.gap();
 
                 for (int y = minY; y <= topY; y++) {
@@ -133,7 +134,7 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
                     Layer layer = Catalog.LAYERS.get(rock);
 
                     if (kind == Host.NATURAL) {
-                        long positionSeed = WorldgenRandom.at(seed, x, y, z);
+                        long positionSeed = WorldgenRandom.atY(columnSeed, y);
                         BlockState background = layer.stone() == null ? host : layer.stone();
                         samples.contacts(x, y, z, contacts);
                         orePlacement.background = background;
@@ -171,7 +172,7 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
                                 && (indicators.allowCaveRocks() || y >= surfaceAirY)
                                 && surface.canPlaceRocks()
                                 && chunk.getBlockState(support).isFaceSturdy(level, support, Direction.UP)) {
-                            long positionSeed = WorldgenRandom.at(seed, x, y, z);
+                            long positionSeed = WorldgenRandom.atY(columnSeed, y);
                             var pebble = surface.trySample(
                                     y, positionSeed, indicators, GTStoneLayerFeature::crushingMaterial);
                             if (pebble != null && pebble.shouldPlace(surfaceRocks))
@@ -232,8 +233,9 @@ public final class GTStoneLayerFeature extends Feature<NoneFeatureConfiguration>
             long positionSeed,
             int probability,
             StoneLayerField.Contacts contacts) {
+        if (probability <= 0 || !contacts.atBoundary()) return false;
         GTMaterial gem = BoundaryGemOres.choose(positionSeed, probability);
-        if (gem == null || contacts.nearest() != 1) return false;
+        if (gem == null) return false;
         OreHostStone stone = GTOreBlockResolver.stoneOf(host);
         return stone != null && GTOreBlockResolver.placeOre(level, pos, stone, gem, true);
     }

@@ -30,10 +30,10 @@
 
 `gregtech.content.worldgen.WorldgenRandom` 基于标准 JDK `java.util.SplittableRandom` 统一承担关键地质与矿源掷点（零手写哈希与零十六进制魔数盐）：
 
-- `domain(String tag)` / `named(long seed, String name)`：通过可读领域标签（如 `"strata.fold"`、`"vein.region"`、`"bedrock.indicators"`）经 `SplittableRandom` 派生稳定 64 位子种子，完整保留世界种子高位信息；
-- `at(long seed, int x, int z)` / `at(long seed, int x, int y, int z)`：对 `(x, z)` 做无冲突 64 位打包后经 `SplittableRandom` 求值，纯坐标函数、无调用顺序依赖；
+- `domain(String tag)` / `WorldgenRandom.Domain` / `named(long seed, String name)`：通过可读领域标签（如 `"strata.fold"`、`"vein.region"`、`"bedrock.indicators"`）经 `SplittableRandom` 派生不透明的 `Domain` 值对象（带 `seed`、`named`、`at`、`rng` O(1) 派生方法，缓存标签指纹，零手写位运算/异或混合），完整保留世界种子高位信息；
+- `at(long seed, int x, int z)` / `at(long seed, int x, int y, int z)` / `atY(long columnSeed, int y)`：对 `(x, z)` 做无冲突 64 位打包后经 `SplittableRandom` 求值，纯坐标函数、无调用顺序依赖；竖向循环内可按列提升 `columnSeed = at(seed, x, z)` 后用 `atY(columnSeed, y)` 零开销派生各层位点种子（与 `at(seed, x, y, z)` 位级一致）；
 - `step(long seed, int index)`：按层带、Y 坐标或索引派生独立子种子；
-- `of(...)`：返回无取模偏差的 `SplittableRandom`（直接提供 `nextInt(bound)`、`nextLong(bound)`、`nextDouble()`、`nextBoolean()`）。
+- `of(...)` / `ofNamed(...)`：返回无取模偏差的 `SplittableRandom`（直接提供 `nextInt(bound)`、`nextLong(bound)`、`nextDouble()`、`nextBoolean()`）。
 
 **约束**：岩层省界、层序、接触矿、交界小宝石、大矿脉排布/侵入包壳/指示石/体素、散矿种子、钶钽区域种子、基岩矿命中与指示物种子、流体泉区块种子均必须通过 `WorldgenRandom` 派生，严禁用依赖调用顺序的 `context.random()` 或原始十六进制魔数替代关键结构掷点。
 
@@ -43,7 +43,7 @@
 
 | 领域 | `:core` 共享类型与入口方法 | 游戏 Feature 消费方 | 找矿勘探消费方 | `:worldgen-tools` 消费方 |
 | --- | --- | --- | --- | --- |
-| 无状态种子与随机 | `WorldgenRandom#domain`、`named`、`at`、`step`、`of`；`SpecialOreDeposits#coltanCenter`、`coltanFieldSeed`、`coltanCoreSeed`；`BedrockDepositLayout#dimensionSeed`、`depositSeed`、`indicatorSeed`、`hits` | `GTStoneLayerFeature`、`GTOreVeinFeature`、`GTColtanFeature`、`GTBedrockOreFeature`、`GTFluidSpringsFeature` | `WorldgenProspecting` | `OreSurveyChunk`、`OreWorldgenReport` |
+| 无状态种子与随机 | `WorldgenRandom#domain`、`Domain`、`named`、`at`、`atY`、`step`、`of`、`ofNamed`；`SpecialOreDeposits#coltanCenter`、`coltanFieldSeed`、`coltanCoreSeed`；`BedrockDepositLayout#dimensionSeed`、`depositSeed`、`indicatorSeed`、`hits` | `GTStoneLayerFeature`、`GTOreVeinFeature`、`GTColtanFeature`、`GTBedrockOreFeature`、`GTFluidSpringsFeature` | `WorldgenProspecting` | `OreSurveyChunk`、`OreWorldgenReport` |
 | 矿源总目录 | `OreSourceCatalog#current`、`veins`、`regionalPlans`、`smallOres`、`bedrockOres`、`sources`、`materialsWithSources` | `GTOreVeinFeature`、`GTSmallOreFeature`、`GTBedrockOreDimensions` | `WorldgenLocate`、`WorldgenProspecting` | `WorldgenSurvey`、`OreWorldgenReport` |
 | 岩层场与接触矿 | `StoneLayerField#layers`、`maxScanY`、`layerMatchesHostRocks`、`provincesForHostRocks`、`column`、`sample`、`Column#layerIndex`、`Column#provinceAt`、`Column#fill`；`StratumOreSampler#sample`、`layerOres`、`canProvide`；`BoundaryGemOres#choose` | `GTStoneLayerFeature`、`VeinTerrain` | `WorldgenLocate`、`WorldgenProspecting` | `WorldgenSampler`、`WorldgenSurvey`、`OreSurveyChunk` |
 | 岩层地表石子与指示规划 | `SurfaceRockColumn`（`replaced`、`ore`、`trySample`、`Pebble`）；`SurfaceIndicatorPlanner`（`BedrockIndicatorPlanner`、`VeinIndicatorPlanner`）；`SurfaceIndicatorSettings` | `GTStoneLayerFeature`、`GTOreVeinFeature`、`BedrockIndicatorPlacement`、`GTRockPlacement` | — | `OreSurveyChunk`、`WorldgenSurvey` |

@@ -9,8 +9,7 @@ import java.util.function.UnaryOperator;
  */
 public final class SurfaceRockColumn {
     public static final String INITIAL_ROCK = "Deepslate";
-    private static final long CHANCE_DOMAIN = WorldgenRandom.domain("surface_rock.chance");
-    private static final long PEBBLE_DOMAIN = WorldgenRandom.domain("surface_rock.pebble");
+    private static final WorldgenRandom.Domain PEBBLE_DOMAIN = WorldgenRandom.domain("surface_rock.pebble");
 
     public record Pebble(String material, boolean indicator) {
         public boolean shouldPlace(boolean surfaceRocks) {
@@ -81,9 +80,10 @@ public final class SurfaceRockColumn {
             int y, long positionSeed, SurfaceIndicatorSettings settings, UnaryOperator<String> targetCrushing) {
         int divisor = settings.stratumChanceDivisor();
         if (!canPlaceRocks || divisor <= 0) return null;
-        if (WorldgenRandom.of(positionSeed ^ CHANCE_DOMAIN).nextInt(divisor) != 0) return null;
+        var rng = PEBBLE_DOMAIN.rng(positionSeed);
+        if (rng.nextInt(divisor) != 0) return null;
         boolean oreInRange = lastOre != null && y >= lastOreY && (y - lastOreY) <= settings.stratumMaxOreTraceDepth();
-        if (oreInRange && WorldgenRandom.of(positionSeed ^ PEBBLE_DOMAIN).nextBoolean()) {
+        if (oreInRange && rng.nextBoolean()) {
             return new Pebble(targetCrushing.apply(lastOre), true);
         }
         return new Pebble(lastRock, false);

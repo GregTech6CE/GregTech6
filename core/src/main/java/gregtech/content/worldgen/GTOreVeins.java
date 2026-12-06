@@ -152,8 +152,7 @@ public final class GTOreVeins {
                 long worldSeed, String dimension, int minX, int minZ, HeightRange terrain, OrePlacementSink sink) {
             var range = heights(dimension, Integer.MIN_VALUE, Integer.MAX_VALUE);
             if (range.intersect(terrain).isEmpty()) return false;
-            var rng = WorldgenRandom.of(
-                    WorldgenRandom.named(WorldgenRandom.named(worldSeed, dimension), name), minX, minZ);
+            var rng = WorldgenRandom.ofNamed(WorldgenRandom.named(worldSeed, dimension), name, minX, minZ);
             IntUnaryOperator roll = rng::nextInt;
             int count = attempts(amount, roll);
             boolean placed = false;

@@ -9,7 +9,7 @@ import java.util.List;
  * {@code {TOP, TOP, BOTTOM, BETWEEN, SPREAD}} role pool and clips placement strictly per chunk.
  */
 public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinIndicatorPlanner.VeinMarker> {
-    private static final long MARKERS_DOMAIN = WorldgenRandom.domain("vein.markers");
+    private static final WorldgenRandom.Domain MARKERS_DOMAIN = WorldgenRandom.domain("vein.markers");
     private static final OreVeinLayout.Role[] ROLE_POOL = {
         OreVeinLayout.Role.TOP,
         OreVeinLayout.Role.TOP,
@@ -37,7 +37,7 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
         int min = settings.veinMinMarkers();
         int max = settings.veinMaxMarkers();
         if (max <= 0) return List.of();
-        var rng = WorldgenRandom.of(body.center().seed() ^ MARKERS_DOMAIN);
+        var rng = MARKERS_DOMAIN.rng(body.center().seed());
         int count = min + rng.nextInt(max - min + 1);
         if (count <= 0) return List.of();
         int radius = body.radius();

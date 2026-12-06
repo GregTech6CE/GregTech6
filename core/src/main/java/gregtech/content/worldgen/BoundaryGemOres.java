@@ -8,7 +8,7 @@ import java.util.List;
 /** Retained gemstone materials for the GT6 random layer-boundary small-ore roll. */
 public final class BoundaryGemOres {
     public static final int CHANCE_DIVISOR = 100;
-    private static final long DOMAIN = WorldgenRandom.domain("boundary_gem");
+    private static final WorldgenRandom.Domain DOMAIN = WorldgenRandom.domain("boundary_gem");
     public static final List<GTMaterial> MATERIALS = List.of(
             Materials.Amber,
             Materials.Amethyst,
@@ -39,7 +39,7 @@ public final class BoundaryGemOres {
 
     public static GTMaterial choose(long positionSeed, int divisor) {
         if (divisor <= 0) return null;
-        var rng = WorldgenRandom.of(positionSeed ^ DOMAIN);
+        var rng = DOMAIN.rng(positionSeed);
         if (rng.nextInt(divisor) != 0) return null;
         return MATERIALS.get(rng.nextInt(MATERIALS.size()));
     }

@@ -331,7 +331,7 @@ final class WorldgenProspecting {
         long seed = WorldgenRandom.at(level.getSeed(), x, y, z);
         var ore = stratumOre(layer, y, contacts, seed, true, summary);
         if (ore != null) return ore.material() == target.material();
-        if (contacts.nearest() != 1) return true;
+        if (!contacts.atBoundary()) return true;
         var gem = BoundaryGemOres.choose(seed, summary.boundaryGemDivisor());
         return gem == null || gem == target.material();
     }
@@ -503,6 +503,7 @@ final class WorldgenProspecting {
             var contacts = new StoneLayerField.Contacts();
             NoiseColumn terrain = null;
             BlockPos best = null;
+            long columnSeed = target.kind() == WorldgenLocate.Kind.ORE ? WorldgenRandom.at(level.getSeed(), x, z) : 0L;
             for (int i = 0; i < column.length; i++) {
                 int rock = column[i], y = heights.min() + i;
                 if (!layers[rock] || best != null && Math.abs(y - originY) >= Math.abs(best.getY() - originY)) continue;
@@ -511,14 +512,14 @@ final class WorldgenProspecting {
                     if (samples == null) samples = field.sample(x, z, 1, 1, heights.min(), heights.max());
                     samples.contacts(x, y, z, contacts);
                     boolean host = stone == null || GTOreBlockResolver.stoneOf(stone) != null;
-                    long seed = WorldgenRandom.at(level.getSeed(), x, y, z);
+                    long seed = WorldgenRandom.atY(columnSeed, y);
                     var ore = stratumOre(rock, y, contacts, seed, host, summary);
                     if (ore != null) {
                         if (ore.material() != target.material()) continue;
                     } else if ((stone == null || !target.test(stone))
                             && !(gems
                                     && host
-                                    && contacts.nearest() == 1
+                                    && contacts.atBoundary()
                                     && BoundaryGemOres.choose(seed, summary.boundaryGemDivisor()) == target.material()))
                         continue;
                 }

@@ -12,12 +12,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SplittableRandom;
 
 /** Ordered companion and contact ore sampler shared by generation, prospecting and offline surveys. */
 public final class StratumOreSampler {
     private static final Face[] FACES = Face.values();
-    private static final long CONTACT_DOMAIN = WorldgenRandom.domain("stratum.contact");
-    private static final long LAYER_DOMAIN = WorldgenRandom.domain("stratum.layer");
+    private static final Ore[] NO_ORES = new Ore[0];
+    private static final WorldgenRandom.Domain CONTACT_DOMAIN = WorldgenRandom.domain("stratum.contact");
+    private static final WorldgenRandom.Domain LAYER_DOMAIN = WorldgenRandom.domain("stratum.layer");
 
     public record Ore(GTMaterial material, boolean indicators, int chanceDiv, int minY, int maxY, String blockId) {
         private boolean contains(int y) {
@@ -32,12 +34,11 @@ public final class StratumOreSampler {
 
     private record Contact(String first, String second) {}
 
-    private record ContactOres(List<Ore> vertical, List<Ore> lateral) {}
+    private record ContactOres(Ore[] vertical, Ore[] lateral) {}
 
-    private record ContactTable(ContactOres[] pairs, HeightRange[] heights) {
+    private record ContactTable(ContactOres[] pairs, int[] minY, int[] maxY) {
         boolean occursAt(int rock, int y) {
-            HeightRange range = heights[rock];
-            return range != null && y >= range.min() && y <= range.max();
+            return y >= minY[rock] && y <= maxY[rock];
         }
     }
 
@@ -45,7 +46,30 @@ public final class StratumOreSampler {
         private final List<List<Ore>> layers = StoneLayerField.layers().stream()
                 .map(layer -> resolve(layer.ores()))
                 .toList();
+        private final Ore[][] layerOres = new Ore[layers.size()][];
+        private final int[] layerMinY = new int[layers.size()];
+        private final int[] layerMaxY = new int[layers.size()];
         private final ContactTable contacts = resolveContacts();
+
+        Table() {
+            for (int i = 0; i < layers.size(); i++) {
+                var ores = layers.get(i);
+                layerOres[i] = ores.toArray(Ore[]::new);
+                if (ores.isEmpty()) {
+                    layerMinY[i] = 1;
+                    layerMaxY[i] = 0;
+                } else {
+                    int min = Integer.MAX_VALUE;
+                    int max = Integer.MIN_VALUE;
+                    for (Ore ore : ores) {
+                        min = Math.min(min, ore.minY());
+                        max = Math.max(max, ore.maxY());
+                    }
+                    layerMinY[i] = min;
+                    layerMaxY[i] = max;
+                }
+            }
+        }
     }
 
     private StratumOreSampler() {}
@@ -68,22 +92,25 @@ public final class StratumOreSampler {
     }
 
     private static boolean containsMaterial(ContactOres contact, GTMaterial material) {
-        return contact != null && contact.vertical().stream().anyMatch(ore -> ore.material() == material);
+        if (contact == null) return false;
+        for (Ore ore : contact.vertical()) if (ore.material() == material) return true;
+        return false;
     }
 
     public static Ore sample(int rock, int y, Contacts contacts, long positionSeed, OreSink sink) {
         var table = OreSourceCatalog.current().strata;
         if (table.contacts.occursAt(rock, y) && contacts.nearest() <= CONTACT_DEPTH) {
-            Ore contact = sampleContact(table, rock, y, contacts, positionSeed ^ CONTACT_DOMAIN, sink);
+            Ore contact = sampleContact(table, rock, y, contacts, CONTACT_DOMAIN.seed(positionSeed), sink);
             if (contact != null) return contact;
         }
-        return sampleOres(table.layers.get(rock), y, contacts, 0, positionSeed ^ LAYER_DOMAIN, sink);
+        if (y < table.layerMinY[rock] || y > table.layerMaxY[rock]) return null;
+        return sampleOres(table.layerOres[rock], y, contacts, 0, LAYER_DOMAIN.seed(positionSeed), sink);
     }
 
     private static Ore sampleContact(Table table, int rock, int y, Contacts contacts, long seed, OreSink sink) {
         int closest = CONTACT_DEPTH + 1;
-        List<Ore> selected = List.of();
-        int count = table.layers.size();
+        Ore[] selected = NO_ORES;
+        int count = table.layerOres.length;
         for (Face face : FACES) {
             int distance = contacts.distance(face);
             if (distance == 0 || distance >= closest) continue;
@@ -92,26 +119,26 @@ public final class StratumOreSampler {
             int second = face == Face.ABOVE ? rock : other;
             ContactOres entry = table.contacts.pairs()[first * count + second];
             if (entry == null) continue;
-            var candidates = face.vertical() ? entry.vertical() : entry.lateral();
+            Ore[] candidates = face.vertical() ? entry.vertical() : entry.lateral();
             if (!occursAt(candidates, y)) continue;
             selected = candidates;
             closest = distance;
             if (closest == 1) break;
         }
-        return sampleOres(selected, y, contacts, closest, seed, sink);
+        return selected.length == 0 ? null : sampleOres(selected, y, contacts, closest, seed, sink);
     }
 
-    private static boolean occursAt(List<Ore> ores, int y) {
+    private static boolean occursAt(Ore[] ores, int y) {
         for (Ore ore : ores) if (ore.contains(y)) return true;
         return false;
     }
 
-    private static Ore sampleOres(
-            List<Ore> ores, int y, Contacts contacts, int contactDistance, long seed, OreSink sink) {
-        if (ores.isEmpty()) return null;
-        var rng = WorldgenRandom.of(seed);
+    private static Ore sampleOres(Ore[] ores, int y, Contacts contacts, int contactDistance, long seed, OreSink sink) {
+        SplittableRandom rng = null;
         for (Ore ore : ores) {
-            if (!ore.contains(y) || rng.nextInt(ore.chanceDiv()) != 0) continue;
+            if (!ore.contains(y)) continue;
+            if (rng == null) rng = WorldgenRandom.of(seed);
+            if (rng.nextInt(ore.chanceDiv()) != 0) continue;
             boolean poor = ore.blockId().isEmpty()
                     && (contactDistance == 0
                             ? contacts.nearest() <= CORE_DEPTH
@@ -150,12 +177,26 @@ public final class StratumOreSampler {
                         layers.get(first).material(), layers.get(second).material());
                 var upDown = vertical.getOrDefault(key, List.of());
                 var side = lateral.getOrDefault(key, List.of());
-                if (!upDown.isEmpty() || !side.isEmpty()) table[first * count + second] = new ContactOres(upDown, side);
+                if (!upDown.isEmpty() || !side.isEmpty()) {
+                    table[first * count + second] = new ContactOres(
+                            upDown.isEmpty() ? NO_ORES : upDown.toArray(Ore[]::new),
+                            side.isEmpty() ? NO_ORES : side.toArray(Ore[]::new));
+                }
             }
         }
-        return new ContactTable(
-                table,
-                layers.stream().map(layer -> heights.get(layer.material())).toArray(HeightRange[]::new));
+        int[] minY = new int[count];
+        int[] maxY = new int[count];
+        for (int i = 0; i < count; i++) {
+            HeightRange range = heights.get(layers.get(i).material());
+            if (range == null) {
+                minY[i] = 1;
+                maxY[i] = 0;
+            } else {
+                minY[i] = range.min();
+                maxY[i] = range.max();
+            }
+        }
+        return new ContactTable(table, minY, maxY);
     }
 
     private static HeightRange enclosing(HeightRange a, HeightRange b) {

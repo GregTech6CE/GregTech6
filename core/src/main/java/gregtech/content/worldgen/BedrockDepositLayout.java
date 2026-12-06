@@ -4,9 +4,9 @@ import java.util.function.IntUnaryOperator;
 
 /** Seed selection and muffin-vein carving for GT6 basal bedrock deposits. */
 public final class BedrockDepositLayout {
-    private static final long DIMENSION_DOMAIN = WorldgenRandom.domain("bedrock.dimension");
-    private static final long DEPOSIT_DOMAIN = WorldgenRandom.domain("bedrock.deposit");
-    private static final long INDICATOR_DOMAIN = WorldgenRandom.domain("bedrock.indicators");
+    private static final WorldgenRandom.Domain DIMENSION_DOMAIN = WorldgenRandom.domain("bedrock.dimension");
+    private static final WorldgenRandom.Domain DEPOSIT_DOMAIN = WorldgenRandom.domain("bedrock.deposit");
+    private static final WorldgenRandom.Domain INDICATOR_DOMAIN = WorldgenRandom.domain("bedrock.indicators");
     private static final int[] MUFFIN_INNER = {5, 4, 2, 1, 0, 2, 5};
     private static final int[] MUFFIN_OUTER = {11, 12, 14, 15, 16, 14, 11};
 
@@ -25,22 +25,21 @@ public final class BedrockDepositLayout {
     }
 
     public static long dimensionSeed(long worldSeed, String dimension) {
-        return WorldgenRandom.named(worldSeed ^ DIMENSION_DOMAIN, dimension);
+        return DIMENSION_DOMAIN.named(worldSeed, dimension);
     }
 
     public static long depositSeed(long dimensionSeed, int chunkX, int chunkZ, String name) {
-        return WorldgenRandom.at(WorldgenRandom.named(dimensionSeed ^ DEPOSIT_DOMAIN, name), chunkX, chunkZ);
+        return DEPOSIT_DOMAIN.at(dimensionSeed, name, chunkX, chunkZ);
     }
 
     public static long indicatorSeed(long depositSeed) {
-        return depositSeed ^ INDICATOR_DOMAIN;
+        return INDICATOR_DOMAIN.seed(depositSeed);
     }
 
     public static boolean hits(
             long dimensionSeed, int chunkX, int chunkZ, String name, int divisor, int densityPercent) {
         if (divisor <= 0 || densityPercent <= 0) return false;
-        return WorldgenRandom.of(WorldgenRandom.named(dimensionSeed, name), chunkX, chunkZ)
-                        .nextLong((long) divisor * 100L)
+        return WorldgenRandom.ofNamed(dimensionSeed, name, chunkX, chunkZ).nextLong((long) divisor * 100L)
                 < densityPercent;
     }
 
