@@ -35,7 +35,8 @@ public final class AddonItems {
 
     /** Built-in and addon material products, with their canonical material and a detached stack. */
     public static void visitMaterialProducts(java.util.function.BiConsumer<MaterialKey, ItemStack> visitor) {
-        AddonPlatform.services().visitMaterialProducts(java.util.Objects.requireNonNull(visitor));
+        java.util.Objects.requireNonNull(visitor);
+        AddonPlatform.services().visitMaterialProducts(visitor);
     }
 
     /** Programmed circuit {@code n} ({@code integrated_circuit_n}), count 1. Outside 0..24 fails. */
