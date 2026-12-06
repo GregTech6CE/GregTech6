@@ -9,18 +9,25 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.CraftingMaterialForms;
 import gregtech.content.recipe.CraftingTools;
 import gregtech.content.recipe.CreosoteAxleRecipe;
+import gregtech.content.recipe.DecodedIngredientPool;
 import gregtech.content.recipe.ToolShapelessRecipe;
+import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTToolItems;
+import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.content.tool.ElectricToolWear;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialDisplayBinding;
+import gregtech.engine.material.MaterialIngredientCandidates;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -147,6 +154,24 @@ public final class ViewerAndRecipePublishRegressionTests {
         var expandedWrench2 = CraftingTools.expand(wrenchItem);
         helper.assertTrue(expandedWrench1 == expandedWrench2, "expanded GT tool item must reuse cached Ingredient");
 
+        // Expanding a data-bearing display tool must never poison the bare tool item cache.
+        CraftingTools.clearCache();
+        var displayHammer = Ingredient.of(GTToolHelper.displayTool(GTToolType.HARD_HAMMER));
+        var expandedDisplayHammer = CraftingTools.expand(displayHammer);
+        var bareHammer = Ingredient.of(new ItemStack(GTToolItems.get(GTToolType.HARD_HAMMER)));
+        var expandedBareHammer1 = CraftingTools.expand(bareHammer);
+        var expandedBareHammer2 = CraftingTools.expand(bareHammer);
+        helper.assertTrue(
+                expandedDisplayHammer != expandedBareHammer1,
+                "display tool expansion must not pollute bare tool cache");
+        helper.assertTrue(
+                expandedBareHammer1 == expandedBareHammer2, "bare tool expansions still share cached Ingredient");
+        for (var stack : expandedBareHammer1.getItems()) {
+            helper.assertTrue(
+                    !StackData.hasAnyData(stack),
+                    "bare tool expansion must never contain data-bearing/enchanted stacks");
+        }
+
         var manager = helper.getLevel().getRecipeManager();
         var ironConversions = new ArrayList<Ingredient>();
         for (var entry : manager.getRecipes()) {
@@ -187,6 +212,148 @@ public final class ViewerAndRecipePublishRegressionTests {
 *///?} else {
         helper.assertTrue(creosoteAxle.get() instanceof CreosoteAxleRecipe, "creosote axle keeps specialized recipe class");
 //?}
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void materialUnitAliasesMatchPerStackExpansionAcrossSubsets(GameTestHelper helper) {
+        var formAliases = ItemMaterialForms.aliases();
+        var ironIngot = new ItemStack(Items.IRON_INGOT);
+        var ironPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Iron, 1);
+        var ironStick = GTItems.getStack(MaterialPrefix.stick, Materials.Iron, 1);
+        var ironRing = GTItems.getStack(MaterialPrefix.ring, Materials.Iron, 1);
+        helper.assertTrue(
+                !ironPlate.isEmpty() && !ironStick.isEmpty() && !ironRing.isEmpty(),
+                "iron material forms exist");
+
+        var subsetA = List.of(ironIngot, ironPlate, ironStick);
+        var subsetB = List.of(ironPlate, ironRing, ironIngot);
+        for (var subset : List.of(subsetA, subsetB)) {
+            var pooled = MaterialUnitAliases.physicalAlternatives(subset, formAliases);
+            var expected = new ArrayList<ItemStack>();
+            var seen = Collections.newSetFromMap(new IdentityHashMap<net.minecraft.world.item.Item, Boolean>());
+            for (var stack : subset) {
+                for (var expanded : MaterialUnitAliases.plainItemAlternatives(stack.getItem(), formAliases)) {
+                    if (seen.add(expanded.getItem())) expected.add(expanded);
+                }
+            }
+            helper.assertTrue(
+                    pooled.size() == expected.size(),
+                    "subset alias count must match per-stack expansion (" + pooled.size() + " vs " + expected.size()
+                            + ")");
+            for (int i = 0; i < expected.size(); i++) {
+                helper.assertTrue(
+                        ItemStack.matches(pooled.get(i), expected.get(i)),
+                        "subset alias at index " + i + " must match per-stack expansion");
+            }
+        }
+        var pooledA = MaterialUnitAliases.physicalAlternatives(subsetA, formAliases);
+        helper.assertTrue(
+                pooledA.stream().noneMatch(stack -> stack.is(ironRing.getItem())),
+                "subsetA must not leak excluded ring form from subsetB");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void decodedIngredientPoolInternsOnlyPlainUnitItemIngredients(GameTestHelper helper) {
+        var plainA = Ingredient.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.GOLD_INGOT));
+        var plainB = Ingredient.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.GOLD_INGOT));
+        helper.assertTrue(plainA != plainB, "distinct Ingredient instances before interning");
+        var internedA = DecodedIngredientPool.intern(plainA);
+        var internedB = DecodedIngredientPool.intern(plainB);
+        helper.assertTrue(internedA == internedB, "plain item-only ingredients with identical items must share ref");
+
+        var singleA = Ingredient.of(new ItemStack(Items.COPPER_INGOT));
+        var singleB = Ingredient.of(new ItemStack(Items.COPPER_INGOT));
+        helper.assertTrue(
+                DecodedIngredientPool.intern(singleA) == DecodedIngredientPool.intern(singleB),
+                "single plain item ingredients must share ref");
+
+        var taggedStackA = new ItemStack(Items.IRON_INGOT);
+        StackData.putInt(taggedStackA, "gt.test", 1);
+        var taggedStackB = new ItemStack(Items.IRON_INGOT);
+        StackData.putInt(taggedStackB, "gt.test", 1);
+        var customA = Ingredient.of(taggedStackA);
+        var customB = Ingredient.of(taggedStackB);
+        helper.assertTrue(
+                DecodedIngredientPool.intern(customA) == customA && DecodedIngredientPool.intern(customB) == customB,
+                "custom-data ingredients must not be pooled");
+        helper.assertTrue(
+                DecodedIngredientPool.intern(customA) != DecodedIngredientPool.intern(customB),
+                "custom-data ingredients must stay distinct");
+
+        var countTwoA = Ingredient.of(new ItemStack(Items.IRON_INGOT, 2));
+        var countTwoB = Ingredient.of(new ItemStack(Items.IRON_INGOT, 2));
+        helper.assertTrue(
+                DecodedIngredientPool.intern(countTwoA) == countTwoA
+                        && DecodedIngredientPool.intern(countTwoB) == countTwoB
+                        && DecodedIngredientPool.intern(countTwoA) != DecodedIngredientPool.intern(countTwoB),
+                "count>1 ingredients must not be pooled");
+
+        var tagIngredient = Ingredient.of(ItemTags.PLANKS);
+        helper.assertTrue(
+                DecodedIngredientPool.intern(tagIngredient) == tagIngredient,
+                "tag ingredients must pass through unchanged");
+
+        var lvBatteries = GTChemicalBatteries.all().stream()
+                .map(entry -> entry.get().asItem())
+                .filter(item -> ElectricToolAssembly.DRILL.acceptsBattery(new ItemStack(item)))
+                .limit(2)
+                .toList();
+        helper.assertTrue(lvBatteries.size() == 2, "expected at least two LV batteries for electric drill");
+        var drillA = ElectricToolAssembly.DRILL.decodedRecipe(Materials.Steel, lvBatteries.get(0));
+        var drillB = ElectricToolAssembly.DRILL.decodedRecipe(Materials.Steel, lvBatteries.get(1));
+        helper.assertTrue(drillA != null && drillB != null, "decoded electric tool recipes built");
+        helper.assertTrue(
+                drillA.getIngredients().get(0) == drillB.getIngredients().get(0),
+                "decoded electric tool recipes share expanded non-battery slot references");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void materialIngredientCandidatesFastPathsUniqueAndDeduplicates(GameTestHelper helper) {
+        ItemStack[] smallUnique = {
+            new ItemStack(Items.IRON_INGOT), new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.COPPER_INGOT)
+        };
+        helper.assertTrue(
+                MaterialIngredientCandidates.unique(smallUnique) == smallUnique,
+                "small array without duplicate items must return original array reference");
+
+        ItemStack[] largeUnique = {
+            new ItemStack(Items.IRON_INGOT),
+            new ItemStack(Items.GOLD_INGOT),
+            new ItemStack(Items.COPPER_INGOT),
+            new ItemStack(Items.DIAMOND),
+            new ItemStack(Items.EMERALD),
+            new ItemStack(Items.COAL),
+            new ItemStack(Items.CHARCOAL),
+            new ItemStack(Items.REDSTONE),
+            new ItemStack(Items.LAPIS_LAZULI),
+            new ItemStack(Items.QUARTZ),
+            new ItemStack(Items.AMETHYST_SHARD),
+            new ItemStack(Items.NETHERITE_INGOT),
+            new ItemStack(Items.IRON_NUGGET),
+            new ItemStack(Items.GOLD_NUGGET),
+            new ItemStack(Items.RAW_IRON),
+            new ItemStack(Items.RAW_GOLD),
+            new ItemStack(Items.RAW_COPPER),
+            new ItemStack(Items.CLAY_BALL),
+            new ItemStack(Items.BRICK),
+            new ItemStack(Items.FLINT)
+        };
+        helper.assertTrue(
+                MaterialIngredientCandidates.unique(largeUnique) == largeUnique,
+                "large array (>16) without duplicate items must return original array reference");
+
+        ItemStack[] duplicated = {
+            new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.GOLD_INGOT)
+        };
+        var deduped = MaterialIngredientCandidates.unique(duplicated);
+        helper.assertTrue(deduped != duplicated, "duplicated material candidates must return deduplicated array");
+        helper.assertTrue(deduped.length == 2, "duplicated iron ingot collapses to 2 candidates");
+        helper.assertTrue(
+                deduped[0].is(Items.IRON_INGOT) && deduped[1].is(Items.GOLD_INGOT),
+                "deduplicated array preserves first-seen order");
         helper.succeed();
     }
 }
