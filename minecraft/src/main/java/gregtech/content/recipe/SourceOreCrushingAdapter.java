@@ -304,11 +304,9 @@ final class SourceOreCrushingAdapter {
                         && composition(input, null, material, 18 * U, true) ? NativeKind.RAW_BLOCK : null;
             if (!SpecialOreBlocks.contains(block)) return null;
             // These are GT-owned typed blocks in the special-ore registry; the block class carries
-            // the dense/vanilla prefix, and the item cannot be an external substitute.
+            // the dense prefix, and the item cannot be an external substitute.
             if (block instanceof DenseOreBlock dense && dense.material().resolve() == material)
                 return NativeKind.DENSE;
-            if (block instanceof VanillaOreBlock ordinary && ordinary.material().resolve() == material)
-                return NativeKind.FIXED_STONE;
             return null;
         }
         private static boolean composition(ItemStack input, MaterialPrefix prefix, GTMaterial material, long amount, boolean optional) {

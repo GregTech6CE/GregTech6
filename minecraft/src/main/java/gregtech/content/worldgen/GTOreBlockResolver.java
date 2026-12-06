@@ -4,7 +4,6 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
-import gregtech.content.block.VanillaOreBlock;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.registry.GTBlocks;
@@ -66,7 +65,6 @@ public final class GTOreBlockResolver {
     public static GTMaterial oreMaterialOf(Block block) {
         if (block instanceof OreBlock ore) return ore.material();
         if (block instanceof DenseOreBlock ore) return ore.material();
-        if (block instanceof VanillaOreBlock ore) return ore.material();
         return null;
     }
 

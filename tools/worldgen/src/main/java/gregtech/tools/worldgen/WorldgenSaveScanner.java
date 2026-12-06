@@ -85,8 +85,6 @@ public final class WorldgenSaveScanner {
             }
             SpecialOreDefinitions.rocks()
                     .forEach((icon, spec) -> ores.put("gt6ce:block_" + icon, new Ore(spec.material(), false)));
-            for (var spec : SpecialOreDefinitions.vanilla())
-                ores.put("gt6ce:block_" + spec.icon(), new Ore(spec.material(), false));
             for (String icon : SpecialOreDefinitions.ORDERED_ICONS) {
                 if (!icon.startsWith("crystal_ore_")) continue;
                 String slug = icon.substring("crystal_ore_".length());

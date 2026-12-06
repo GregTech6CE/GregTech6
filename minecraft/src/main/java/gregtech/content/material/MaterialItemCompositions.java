@@ -6,7 +6,6 @@ import gregtech.content.block.BlockMaterialWeights;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
-import gregtech.content.block.VanillaOreBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
@@ -85,7 +84,6 @@ public final class MaterialItemCompositions {
             Block block = holder.get();
             if (block instanceof gregtech.content.block.OreBlock
                     || block instanceof gregtech.content.block.DenseOreBlock
-                    || block instanceof gregtech.content.block.VanillaOreBlock
                     || block instanceof gregtech.content.block.BlackSandBlock) continue;
             List<MaterialComponent> weights;
             if (block instanceof MaterialBlockLike material) {
@@ -135,9 +133,6 @@ public final class MaterialItemCompositions {
         gregtech.api.material.GTMaterial material;
         if (block instanceof DenseOreBlock ore) {
             prefix = MaterialPrefix.oreDense;
-            material = ore.material();
-        } else if (block instanceof VanillaOreBlock ore) {
-            prefix = MaterialPrefix.oreVanillastone;
             material = ore.material();
         } else if (block instanceof OreBlock ore && !ore.isSmall()) {
             prefix = MaterialPrefix.oreVanillastone;

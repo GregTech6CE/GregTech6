@@ -326,15 +326,6 @@ public final class MaterialTagPack extends AbstractPackResources {
                     }
                     addMaterial(blocksByMaterial,denseOre.material(),id.toString());
                 }
-                if (block instanceof gregtech.content.block.VanillaOreBlock ore
-                        && ore.material().isValid()) {
-                    String name=MaterialEquivalence.materialName(ore.material());
-                    for (String kind:List.of("items","blocks")) {
-                        add(tags,"gt6ce",kind,"ore_vanillastone/"+name,id.toString());
-                        add(tags,"forge",kind,"ores/"+name,id.toString());
-                    }
-                    addMaterial(blocksByMaterial,ore.material(),id.toString());
-                }
             }
         }
         // Another mod's own material tags are the 1.20.1 replacement for GT6's OreDictionary
