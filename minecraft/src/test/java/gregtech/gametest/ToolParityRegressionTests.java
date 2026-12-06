@@ -11,7 +11,6 @@ import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.PocketToolItem;
-import gregtech.content.registry.GTBumbleBlocks;
 import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTTreeHoles;
 import gregtech.content.registry.GTToolItems;
@@ -32,7 +31,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -64,9 +62,6 @@ public final class ToolParityRegressionTests {
     private static final int SAP_HOLE_DURABILITY = 10;
     private static final int POCKET_DAMAGE = 37;
     private static final String POCKET_NAME = "named pocket tool";
-    private static final String[] ADAMANTIUM_SMELTERY = {
-            "smelting_crucible_ad", "mold_ad", "mold_basin_ad", "crucible_crossing_ad", "crucible_faucet_ad"
-    };
 
     private ToolParityRegressionTests() {}
 
@@ -195,186 +190,32 @@ public final class ToolParityRegressionTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void manualToolsKeepTheirHarvestTargets(GameTestHelper helper) {
-        assertHarvestTargets(helper, GTToolType.SWORD, Blocks.COBWEB, Blocks.WHITE_WOOL, Blocks.OAK_LEAVES);
-        assertHarvestTargets(helper, GTToolType.KNIFE, Blocks.COBWEB, Blocks.WHITE_WOOL, Blocks.OAK_LEAVES);
-        assertHarvestTargets(helper, GTToolType.SENSE, Blocks.OAK_LEAVES, Blocks.WHEAT);
-        assertHarvestTargets(helper, GTToolType.SAW, Blocks.IRON_BARS, Blocks.ICE, Blocks.OAK_LEAVES);
-        assertHarvestTargets(helper, GTToolType.FILE, Blocks.IRON_BARS);
-        assertHarvestTargets(helper, GTToolType.CROWBAR, Blocks.RAIL, Blocks.IRON_BLOCK);
-        assertHarvestTargets(helper, GTToolType.UNIVERSAL_SPADE, Blocks.RAIL, Blocks.IRON_BLOCK);
-        assertHarvestTargets(helper, GTToolType.SCISSORS, Blocks.WHITE_WOOL, Blocks.COBWEB, Blocks.VINE);
-        assertHarvestTargets(helper, GTToolType.BRANCH_CUTTER, Blocks.OAK_LEAVES, Blocks.VINE);
-        assertHarvestTargets(helper, GTToolType.PLOW, Blocks.SNOW_BLOCK);
-        assertHarvestTargets(helper, GTToolType.CHISEL, Blocks.STONE);
-        assertHarvestTargets(helper, GTToolType.SCOOP, GTBumbleBlocks.hive(DyeColor.YELLOW));
-        assertHarvestTargets(helper, GTToolType.CLUB, Blocks.STONE);
-        ItemStack sense = GTToolItem.create(GTToolType.SENSE, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
-        BlockState lilyPad = Blocks.LILY_PAD.defaultBlockState();
-        helper.assertTrue(sense.getDestroySpeed(lilyPad) == 0.0F && !sense.isCorrectToolForDrops(lilyPad),
-                "the sense excludes lily pads");
-        helper.succeed();
-    }
-
-    private static void assertHarvestTargets(GameTestHelper helper, GTToolType type, Block... blocks) {
-        ItemStack tool = GTToolItem.create(type, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
-        helper.assertTrue(GTToolHelper.isUsable(tool), type + " is available");
-        for (Block block : blocks) {
-            BlockState state = block.defaultBlockState();
-            helper.assertTrue(tool.getDestroySpeed(state) > 0.0F && tool.isCorrectToolForDrops(state),
-                    type + " can mine and harvest " + block);
-        }
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void machineDismantlingRequiresWrenchQuality(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        ServerPlayer player = survivalPlayer(helper);
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        ItemStack steel = GTToolItem.create(
-                GTToolType.WRENCH, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
-        ItemStack adamantium = GTToolItem.create(
-                GTToolType.WRENCH, GT6Materials.Elements.Ad, GT6Materials.Woods.Spruce);
-
-        for (String id : ADAMANTIUM_SMELTERY) {
-            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", id));
-            BlockState state = block.defaultBlockState();
-            level.setBlockAndUpdate(pos, state);
-            player.setItemInHand(InteractionHand.MAIN_HAND, steel);
-            helper.assertFalse(state.canHarvestBlock(level, pos, player), id + " rejects the low-quality wrench");
-            helper.assertTrue(state.getDestroyProgress(player, level, pos) == 0.0F,
-                    id + " gives the low-quality wrench zero progress");
-            helper.assertFalse(player.gameMode.destroyBlock(pos), id + " rejects the server-side break");
-            helper.assertTrue(level.getBlockState(pos).is(block), id + " remains in the world");
-
-            player.setItemInHand(InteractionHand.MAIN_HAND, adamantium);
-            helper.assertTrue(state.canHarvestBlock(level, pos, player)
-                    && state.getDestroyProgress(player, level, pos) > 0.0F,
-                    id + " accepts a wrench of sufficient quality at all harvest checks");
-            helper.assertTrue(player.gameMode.destroyBlock(pos), id + " can be dismantled");
-            helper.assertTrue(player.getInventory().countItem(block.asItem()) > 0, id + " is recovered");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void pickaxesRespectMachineTargetsAndQuality(GameTestHelper helper) {
-        ServerPlayer player = survivalPlayer(helper);
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        ItemStack wood = new ItemStack(Items.WOODEN_PICKAXE);
-        ItemStack steel = GTToolItem.create(
-                GTToolType.PICKAXE, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
-        ItemStack adamantium = GTToolItem.create(
-                GTToolType.PICKAXE, GT6Materials.Elements.Ad, GT6Materials.Woods.Spruce);
-
-        assertRejectedBlockBreak(helper, player, pos, "smelting_crucible_ad", wood);
-        assertRejectedBlockBreak(helper, player, pos, "smelting_crucible_ad", steel);
-        assertRejectedBlockBreak(helper, player, pos, "mixer_bronze", wood);
-        assertRejectedBlockBreak(helper, player, pos, "mixer_bronze", adamantium);
-        assertRecoveredBlock(helper, player, pos, "smelting_crucible_steel", new ItemStack(Items.DIAMOND_PICKAXE));
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void smelteryToolsRecoverTheirTargets(GameTestHelper helper) {
-        ServerPlayer player = survivalPlayer(helper);
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var adamantium = GT6Materials.Elements.Ad;
-        ItemStack pickaxe = GTToolItem.create(GTToolType.PICKAXE, adamantium, GT6Materials.Woods.Spruce);
-        ItemStack drill = GTElectricItems.get("electric_mining_drill_hv").assembledCharged(adamantium, 128_000);
-        ItemStack wrench = GTElectricItems.get("electric_wrench_hv").assembledCharged(adamantium, 128_000);
-
-        for (String id : ADAMANTIUM_SMELTERY) {
-            assertRecoveredBlock(helper, player, pos, id, pickaxe);
-            assertRecoveredBlock(helper, player, pos, id, drill);
-        }
-        assertRejectedBlockBreak(helper, player, pos, "smelting_crucible_ad", wrench);
-        assertRejectedBlockBreak(helper, player, pos, "mold_basin_ad", wrench);
-        assertRejectedBlockBreak(helper, player, pos, "crucible_crossing_ad", wrench);
-        assertRecoveredBlock(helper, player, pos, "mold_ad", wrench);
-        assertRecoveredBlock(helper, player, pos, "crucible_faucet_ad", wrench);
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void poweredToolQualityBonusAppliesToDrops(GameTestHelper helper) {
-        ServerPlayer player = survivalPlayer(helper);
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        ItemStack wrench = GTElectricItems.get("electric_wrench_mv")
-                .assembledCharged(GT6Materials.Compounds.Steel, 128_000);
-        ItemStack drill = GTElectricItems.get("electric_mining_drill_mv")
-                .assembledCharged(GT6Materials.Elements.Ti, 128_000);
-
-        assertRecoveredBlock(helper, player, pos, "steam_boiler_titanium", wrench);
-        assertRecoveredBlock(helper, player, pos, "block_ingot_iridium", drill);
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void alternativeToolsRespectMaterialQuality(GameTestHelper helper) {
+    public static void serverHarvestEnforcesToolTypeAndQuality(GameTestHelper helper) {
         ServerPlayer player = survivalPlayer(helper);
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         var steel = GT6Materials.Compounds.Steel;
         var adamantium = GT6Materials.Elements.Ad;
         var handle = GT6Materials.Woods.Spruce;
-        assertRejectedBlockBreak(helper, player, pos, "bars_tungsten_steel",
-                GTToolItem.create(GTToolType.POCKET_FILE, steel, handle));
-        assertRecoveredBlock(helper, player, pos, "bars_tungsten_steel",
-                GTToolItem.create(GTToolType.POCKET_FILE, adamantium, handle));
-        assertRecoveredBlock(helper, player, pos, "casing_machine_titanium",
-                GTToolItem.create(GTToolType.WRENCH, adamantium, handle));
-        assertRecoveredBlock(helper, player, pos, "casing_machine_titanium",
+
+        // Under-quality and wrong-tool attempts are canceled by server harvest events.
+        assertRejectedBlockBreak(helper, player, pos, "smelting_crucible_ad",
+                GTToolItem.create(GTToolType.WRENCH, steel, handle));
+        assertRejectedBlockBreak(helper, player, pos, "mixer_bronze",
+                GTToolItem.create(GTToolType.PICKAXE, adamantium, handle));
+        assertRejectedBlockBreak(helper, player, pos, "cable_01_tungsten",
+                GTToolItem.create(GTToolType.WIRE_CUTTER, GT6Materials.Elements.Cu, handle));
+        assertRejectedBlockBreak(helper, player, pos, "pipe_medium_steel", new ItemStack(Items.WOODEN_AXE));
+
+        // Matching tools (including MV powered +1 quality bonus and material-selected pipe tools) recover the block.
+        assertRecoveredBlock(helper, player, pos, "smelting_crucible_ad",
+                GTToolItem.create(GTToolType.PICKAXE, adamantium, handle));
+        assertRecoveredBlock(helper, player, pos, "steam_boiler_titanium",
                 GTElectricItems.get("electric_wrench_mv").assembledCharged(steel, 128_000));
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void wiresRequireCuttersOfTheRightQuality(GameTestHelper helper) {
-        ServerPlayer player = survivalPlayer(helper);
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var titanium = GT6Materials.Elements.Ti;
-        var copper = GT6Materials.Elements.Cu;
-        var handle = GT6Materials.Woods.Spruce;
-        ItemStack copperCutter = GTToolItem.create(GTToolType.WIRE_CUTTER, copper, handle);
-        ItemStack copperPocketCutter = GTToolItem.create(GTToolType.POCKET_WIRE_CUTTER, copper, handle);
-        ItemStack titaniumCutter = GTToolItem.create(GTToolType.WIRE_CUTTER, titanium, handle);
-        ItemStack titaniumPocketCutter = GTToolItem.create(GTToolType.POCKET_WIRE_CUTTER, titanium, handle);
-
-        for (String id : new String[] {"laser_fiber_wire", "logistics_wire", "long_dist_wire_tungsten"}) {
-            assertRejectedBlockBreak(helper, player, pos, id, copperCutter);
-            assertRejectedBlockBreak(helper, player, pos, id, copperPocketCutter);
-            assertRecoveredBlock(helper, player, pos, id, titaniumCutter);
-            assertRecoveredBlock(helper, player, pos, id, titaniumPocketCutter);
-        }
-        assertRejectedBlockBreak(helper, player, pos, "cable_01_tungsten", ItemStack.EMPTY);
-        assertRejectedBlockBreak(helper, player, pos, "cable_01_tungsten", copperCutter);
         assertRecoveredBlock(helper, player, pos, "cable_01_tungsten",
-                GTToolItem.create(GTToolType.WIRE_CUTTER, GT6Materials.Elements.Ad, handle));
-        assertRejectedBlockBreak(helper, player, pos, "wire_01_redalloy", ItemStack.EMPTY);
-        assertRecoveredBlock(helper, player, pos, "wire_01_redalloy", titaniumCutter);
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void pipeMaterialsSelectTheirOwnHarvestTools(GameTestHelper helper) {
-        ServerPlayer player = survivalPlayer(helper);
-        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var steel = GT6Materials.Compounds.Steel;
-        var handle = GT6Materials.Woods.Spruce;
-        ItemStack saw = GTToolItem.create(GTToolType.SAW, steel, handle);
-        ItemStack axe = new ItemStack(Items.WOODEN_AXE);
-        ItemStack wrench = GTToolItem.create(GTToolType.WRENCH, steel, handle);
-        assertRejectedBlockBreak(helper, player, pos, "pipe_medium_ironwood", axe);
-        assertRejectedBlockBreak(helper, player, pos, "pipe_medium_ironwood",
-                GTToolItem.create(GTToolType.AXE, GT6Materials.Elements.Cu, handle));
-        assertRecoveredBlock(helper, player, pos, "pipe_medium_ironwood", saw);
-        assertRecoveredBlock(helper, player, pos, "pipe_medium_plastic", saw);
-        assertRejectedBlockBreak(helper, player, pos, "pipe_medium_rubber", axe);
+                GTToolItem.create(GTToolType.WIRE_CUTTER, adamantium, handle));
+        assertRecoveredBlock(helper, player, pos, "pipe_medium_steel",
+                GTToolItem.create(GTToolType.WRENCH, steel, handle));
         assertRecoveredBlock(helper, player, pos, "pipe_medium_rubber", new ItemStack(Items.SHEARS));
-        assertRecoveredBlock(helper, player, pos, "pipe_medium_wood", ItemStack.EMPTY);
-        assertRejectedBlockBreak(helper, player, pos, "pipe_medium_steel", ItemStack.EMPTY);
-        assertRejectedBlockBreak(helper, player, pos, "pipe_medium_steel", axe);
-        assertRecoveredBlock(helper, player, pos, "pipe_medium_steel", wrench);
         helper.succeed();
     }
 

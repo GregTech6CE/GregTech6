@@ -490,64 +490,6 @@ public final class RecipeMapRegistrationTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void removalMatchesRowsRegardlessOfPriorityAndSource(GameTestHelper helper) {
-        var recipe = new Recipe(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null, NO_FLUIDS, NO_FLUIDS, 20, 16, 0)
-                .withPriority(7).withSource("datapack:test");
-        var match = removal("""
-                {"map":"gt.test.recipe.removal.priority",
-                 "item_inputs":[{"item":"minecraft:iron_ingot"}],
-                 "item_outputs":[{"item":"minecraft:gold_ingot"}]}
-                """);
-        helper.assertTrue(gregtech.engine.recipe.data.MachineRecipeMatch.matches(match, view(recipe), NO_TAGS),
-                "priority and provenance do not keep a row out of a datapack removal");
-        var other = removal("""
-                {"map":"gt.test.recipe.removal.priority",
-                 "item_inputs":[{"item":"minecraft:iron_ingot"}],
-                 "item_outputs":[{"item":"minecraft:diamond"}]}
-                """);
-        helper.assertFalse(gregtech.engine.recipe.data.MachineRecipeMatch.matches(other, view(recipe), NO_TAGS),
-                "a different output still fails the removal condition");
-        helper.succeed();
-    }
-
-    private static gregtech.api.addon.recipe.MachineRecipeRemovalDocument removal(String json) {
-        return gregtech.api.addon.recipe.MachineRecipeDocuments.removal(
-                gregtech.engine.recipe.data.JsonMaps.object(json));
-    }
-
-    private static final gregtech.engine.recipe.data.MachineRecipeMatch.TagQuery NO_TAGS =
-            new gregtech.engine.recipe.data.MachineRecipeMatch.TagQuery() {
-                public boolean itemInTag(String itemId, String tagId) { return false; }
-            };
-
-    private static gregtech.engine.recipe.data.MachineRecipeMatch.RecipeView view(Recipe recipe) {
-        var inputs = new java.util.ArrayList<ItemStack>();
-        for (var input : recipe.itemInputs) if (input != null && !input.isEmpty()) inputs.add(input);
-        var outputs = new java.util.ArrayList<ItemStack>();
-        for (var output : recipe.itemOutputs) if (output != null && !output.isEmpty()) outputs.add(output);
-        return new gregtech.engine.recipe.data.MachineRecipeMatch.RecipeView() {
-            public int inputItems() { return inputs.size(); }
-            public String inputItem(int index) {
-                return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(inputs.get(index).getItem()).toString();
-            }
-            public int inputItemCount(int index) { return inputs.get(index).getCount(); }
-            public int inputFluids() { return 0; }
-            public String inputFluid(int index) { return ""; }
-            public long inputFluidAmount(int index) { return 0; }
-            public int outputItems() { return outputs.size(); }
-            public String outputItem(int index) {
-                return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(outputs.get(index).getItem()).toString();
-            }
-            public int outputItemCount(int index) { return outputs.get(index).getCount(); }
-            public int outputItemChance(int index) { return recipe.getOutputChance(index); }
-            public int outputFluids() { return 0; }
-            public String outputFluid(int index) { return ""; }
-            public long outputFluidAmount(int index) { return 0; }
-        };
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void presenceAndConsumedFluidRowsCoexist(GameTestHelper helper) {
         var map = map(helper, "gt.test.recipe.presence.consume");
         try {

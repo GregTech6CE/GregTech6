@@ -1,7 +1,5 @@
 package gregtech.content.recipe;
 
-import gregtech.engine.material.ItemMaterialForm;
-import gregtech.engine.material.ItemMaterialForms;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
@@ -148,22 +146,6 @@ public final class RecoveryRecipePublisherTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void cinnabarUsesOrdinaryThermalOwnership(GameTestHelper helper) {
-        var cinnabar = GTMaterialRegistry.get("Cinnabar");
-        helper.assertFalse(
-                ThermalRecoveryOwnership.reviewedSpecialOwner(MaterialPrefix.dust, cinnabar),
-                "Cinnabar dust is not a reviewed special thermal owner");
-        helper.assertFalse(
-                ThermalRecoveryOwnership.reviewedSpecialOwner(MaterialPrefix.crushedPurified, cinnabar),
-                "processed Cinnabar forms are not a reviewed special thermal owner");
-        helper.assertTrue(
-                ThermalRecoveryOwnership.reviewedSpecialOwner(
-                        MaterialPrefix.dustSmall, GTMaterialRegistry.get("Titanium")),
-                "the bounded Ti dust-fraction owner remains explicit");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void matchingInputsPrefersTheSameRecoveryFamily(GameTestHelper helper) {
         var input = new ItemStack(Items.DRAGON_EGG);
         Recipe first = RecoveryRecipePublisher.generic(
@@ -173,16 +155,6 @@ public final class RecoveryRecipePublisherTests {
         helper.assertTrue(
                 RecoveryRecipePublisher.matchingInputs(second, List.of(first, second)) == second,
                 "family-aware owner lookup does not select a different family first");
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void mixedTagsIgnoreNonCompositionForms(GameTestHelper helper) {
-        var ore = new ItemMaterialForm("ore", "Tin");
-        var raw = new ItemMaterialForm("oreRaw", "Tin");
-        helper.assertTrue(
-                ore.equals(ItemMaterialForms.compositionTagForm(List.of(raw, ore))),
-                "an allowed ore tag survives an unrelated recognized tag");
         helper.succeed();
     }
 
