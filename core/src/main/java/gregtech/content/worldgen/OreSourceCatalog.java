@@ -3,6 +3,7 @@ package gregtech.content.worldgen;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.content.block.BlackSandDefinitions;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.worldgen.GTBedrockOres.BedrockOre;
 import gregtech.content.worldgen.GTBedrockOres.Depth;
@@ -33,11 +34,21 @@ public final class OreSourceCatalog {
         BEDROCK,
         COLTAN_FIELD,
         COLTAN_BEDROCK,
-        DUNGEON_BEDROCK;
+        DUNGEON_BEDROCK,
+        BLACK_SAND,
+        NETHER_QUARTZ,
+        NETHER_CRYSTALS;
 
         public boolean specialDeposit() {
             return switch (this) {
-                case COLTAN_FIELD, COLTAN_BEDROCK, DUNGEON_BEDROCK -> true;
+                case COLTAN_FIELD, COLTAN_BEDROCK, DUNGEON_BEDROCK, BLACK_SAND, NETHER_QUARTZ, NETHER_CRYSTALS -> true;
+                default -> false;
+            };
+        }
+
+        boolean standaloneBlock() {
+            return switch (this) {
+                case SEAM, BLACK_SAND, NETHER_QUARTZ, NETHER_CRYSTALS -> true;
                 default -> false;
             };
         }
@@ -69,6 +80,23 @@ public final class OreSourceCatalog {
     private static final String OVERWORLD = OreVeinDeclaration.OVERWORLD;
     private static final String NETHER = OreVeinDeclaration.NETHER;
     private static final String END = OreVeinDeclaration.END;
+
+    public static final int DEFAULT_OVERWORLD_SEA_LEVEL = 63;
+    public static final HeightRange NETHER_QUARTZ_HEIGHTS = new HeightRange(
+            NetherDepositRules.QUARTZ_BASE_Y, NetherDepositRules.QUARTZ_BASE_Y + NetherDepositRules.QUARTZ_OPTIONS - 1);
+
+    public static HeightRange blackSandHeights(int seaLevel) {
+        return new HeightRange(seaLevel - 12, seaLevel + 1);
+    }
+
+    public static HeightRange netherCrystalHeights(HeightRange terrain) {
+        return new HeightRange(NetherDepositRules.WATER_LEVEL + 1, terrain.max() - 1).intersect(terrain);
+    }
+
+    public static GTMaterial netherCrystalMaterial(String blockId) {
+        String suffix = blockId.substring("crystal_ore_".length());
+        return GTMaterialRegistry.get(Character.toUpperCase(suffix.charAt(0)) + suffix.substring(1));
+    }
 
     private static volatile OreSourceCatalog linked;
 
@@ -304,6 +332,28 @@ public final class OreSourceCatalog {
             source(OreMaterials.Coltan, new Source(OVERWORLD, Kind.COLTAN_BEDROCK, "coltan_centre", floor, ""));
             var dungeon = new Source(OVERWORLD, Kind.DUNGEON_BEDROCK, "dungeon_mine", floor, "");
             SpecialOreDeposits.DUNGEON_ROLLS.forEach(material -> source(material, dungeon));
+            var blackSand = blackSandHeights(DEFAULT_OVERWORLD_SEA_LEVEL);
+            for (String id : BlackSandDefinitions.IDS) {
+                source(
+                        GTMaterialRegistry.get(
+                                BlackSandDefinitions.SPECS.get(id).material()),
+                        new Source(OVERWORLD, Kind.BLACK_SAND, "black_sand", blackSand, id));
+            }
+            var netherTerrain = defaultTerrain(NETHER);
+            source(
+                    GTMaterialRegistry.get("NetherQuartz"),
+                    new Source(
+                            NETHER,
+                            Kind.NETHER_QUARTZ,
+                            "nether_quartz",
+                            NETHER_QUARTZ_HEIGHTS.intersect(netherTerrain),
+                            "block_ore_netherquartz"));
+            var crystalHeights = netherCrystalHeights(netherTerrain);
+            for (String id : NetherDepositRules.CRYSTALS) {
+                source(
+                        netherCrystalMaterial(id),
+                        new Source(NETHER, Kind.NETHER_CRYSTALS, "nether_crystals", crystalHeights, id));
+            }
         }
 
         void bedrock(String dimension, String name, GTMaterial material, int chance, String flower) {
@@ -316,7 +366,7 @@ public final class OreSourceCatalog {
 
         private void source(GTMaterial material, Source source) {
             GTMaterial resolved = validMaterial(material, source.name());
-            if (source.kind() != Kind.SEAM) oreForms.add(resolved);
+            if (!source.kind().standaloneBlock()) oreForms.add(resolved);
             sources.computeIfAbsent(resolved, key -> new LinkedHashSet<>()).add(source);
         }
 
