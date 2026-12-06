@@ -136,31 +136,38 @@ minecraft {
 // Native resources are supplied by the Stonecutter resource artifacts above.
 
 repositories {
-    // Put repositories for dependencies here
-    // ForgeGradle automatically adds the Forge maven and Maven Central for you
-    maven { name = 'EMI'; url = 'https://repo.sleeping.town/' }
-    maven {
-        name = "BlameJared"
-        url = "https://maven.blamejared.com"
-    }
-    maven {
-        name = "Modrinth"
-        url = "https://api.modrinth.com/maven"
-    }
-    maven {
-        name = "Latvian"
-        url = "https://maven.latvian.dev/releases"
-    }
-    maven {
-        name = "Architectury"
-        url = "https://maven.architectury.dev/"
-    }
+    maven { name = 'BMCLAPI'; url = 'https://bmclapi2.bangbang93.com/maven' }
 
-    // If you have mod jar dependencies in ./libs, you can declare them as a repository like so.
-    // See https://docs.gradle.org/current/userguide/declaring_repositories.html#sub:flat_dir_resolver
-    // flatDir {
-    //     dir 'libs'
-    // }
+    exclusiveContent {
+        forRepository {
+            maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' }
+        }
+        filter { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }
+    }
+    exclusiveContent {
+        forRepository {
+            maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
+        }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository {
+            maven { name = 'EMI'; url = 'https://repo.sleeping.town/' }
+        }
+        filter { includeGroup 'dev.emi' }
+    }
+    exclusiveContent {
+        forRepository {
+            maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases' }
+        }
+        filter { includeGroup 'dev.latvian.mods' }
+    }
+    exclusiveContent {
+        forRepository {
+            maven { name = 'Architectury'; url = 'https://maven.architectury.dev/' }
+        }
+        filter { includeGroup 'dev.architectury' }
+    }
 }
 
 dependencies {
@@ -184,9 +191,18 @@ dependencies {
     if (project.findProperty('emiOnlySmoke') != 'true') {
         runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
     }
-    compileOnly fg.deobf('dev.emi:emi-forge:1.1.24+1.20.1:api')
-    if (project.findProperty('emiSmoke') == 'true') {
-        runtimeOnly fg.deobf('dev.emi:emi-forge:1.1.24+1.20.1')
+
+    if (rootProject.findProperty('emi_modrinth_maven') != 'true') {
+        compileOnly fg.deobf("dev.emi:emi-forge:1.1.24+1.20.1:api")
+        if (rootProject.findProperty('emiSmoke') == 'true') {
+            runtimeOnly fg.deobf("dev.emi:emi-forge:1.1.24+1.20.1")
+        }
+    }
+    else {
+        compileOnly fg.deobf("maven.modrinth:emi:1.1.24+1.20.1+forge")
+        if (rootProject.findProperty('emiSmoke') == 'true') {
+            runtimeOnly fg.deobf("maven.modrinth:emi:1.1.24+1.20.1+forge")
+        }
     }
 
     compileOnly fg.deobf("maven.modrinth:jade:${jade_version}")
