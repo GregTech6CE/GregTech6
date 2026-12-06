@@ -89,7 +89,6 @@ public final class BlockHarvestPolicy {
    return Math.max(0,shelf.variant().material().getToolQuality());
   if (block instanceof gregtech.content.block.misc.BarsBlock bars) return bars.harvestLevel();
   if (block instanceof gregtech.content.block.RockOreBlock ore) return ore.oreSpec().harvestLevel();
-  if (block instanceof gregtech.content.block.VanillaOreBlock ore) return ore.oreSpec().harvestLevel();
   if (block instanceof gregtech.content.block.misc.ConcreteBlock concrete) return concrete.reinforced()?3:1;
   if (block instanceof gregtech.content.block.stone.GTStoneBlock stone) return stone.stoneType().harvestLevel();
   if (block instanceof gregtech.content.block.stone.GTStoneSlabBlock slab) return slab.stoneType().harvestLevel();

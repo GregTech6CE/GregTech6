@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-/** Actual original crystal/rock/vanilla ore blocks from GTIconSetBlocks; no decorative substitutes. */
+/** Actual original crystal and rock ore blocks from GTIconSetBlocks; no decorative substitutes. */
 public final class GTSpecialOreBlocks {
     private static final List<RegisteredBlock<Block>> ALL = new ArrayList<>();
 
@@ -59,15 +59,6 @@ public final class GTSpecialOreBlocks {
                             .sound(SoundType.STONE),
                     icon,
                     rock);
-        var vanilla = VanillaOreBlock.spec(icon);
-        if (vanilla != null)
-            return new VanillaOreBlock(
-                    BlockBehaviour.Properties.of()
-                            .strength(1.5F * vanilla.hardnessMultiplier(), 6.0F)
-                            .requiresCorrectToolForDrops()
-                            .sound(SoundType.STONE),
-                    icon,
-                    vanilla);
         String slug = icon.substring("crystal_ore_".length());
         return new CrystalOreBlock(
                 BlockBehaviour.Properties.of()

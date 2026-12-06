@@ -6,7 +6,6 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
-import gregtech.content.block.VanillaOreBlock;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.MaterialWorkability;
@@ -157,9 +156,7 @@ final class SourceFurnaceNativeAdapter {
                         && ore.material().resolve() == material.resolve()
                         && GTBlocks.getStack(BlockMaterialPrefix.ore, material).getItem() == item;
             boolean matches =
-                    block instanceof DenseOreBlock ore && ore.material().resolve() == material.resolve()
-                            || block instanceof VanillaOreBlock vanilla
-                                    && vanilla.material().resolve() == material.resolve();
+                    block instanceof DenseOreBlock ore && ore.material().resolve() == material.resolve();
             if (!matches) return false;
             return SpecialOreBlocks.contains(block);
         }

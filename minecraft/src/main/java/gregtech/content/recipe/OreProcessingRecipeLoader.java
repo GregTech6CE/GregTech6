@@ -60,7 +60,6 @@ public class OreProcessingRecipeLoader implements InitializationStep {
         processOreToCrushed();
         processOreBlocks();
         processDenseIconOres();
-        processVanillaIconOres();
         processVanillaOres();
         processMaceration();
         SharedOreWashingRows.initialize();
@@ -224,26 +223,6 @@ public class OreProcessingRecipeLoader implements InitializationStep {
             int multiplier = Math.max(1, Math.min(64,
                     material.getOreMultiplier() * material.getOreProcessingMultiplier() * 2));
             registerOreEntryRecipes(material, new ItemStack(block), multiplier);
-        }
-    }
-
-    /** GT6 BlockVanillaOresA is OP.oreVanillastone: one standard ore yield, not oreDense. */
-    private void processVanillaIconOres() {
-//? if >=1.21.1 {
-        /*for (var entry
-                : gregtech.content.registry.GTSpecialOreBlocks.all()) {
-            if (!entry.isBound() || !(entry.get() instanceof gregtech.content.block.VanillaOreBlock ore))
-*///?} else {
-        for (RegisteredBlock<net.minecraft.world.level.block.Block> entry
-                : gregtech.content.registry.GTIconSetBlocks.all()) {
-            if (!entry.isPresent() || !(entry.get() instanceof gregtech.content.block.VanillaOreBlock ore))
-//?}
-                continue;
-            GTMaterial material = ore.material().resolve();
-            if (!material.isValid()) continue;
-            int multiplier = Math.max(1, Math.min(64,
-                    material.getOreMultiplier() * material.getOreProcessingMultiplier()));
-            registerOreEntryRecipes(material, new ItemStack(entry.get()), multiplier);
         }
     }
 

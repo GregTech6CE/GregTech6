@@ -187,31 +187,15 @@ block/iconsets/beam_rubber	minecraft:block/cube_column		end=gt6ce:block/iconsets
 block/iconsets/beam_rubber_horizontal	minecraft:block/cube_column_horizontal		end=gt6ce:block/iconsets/beam_top_rubber;side=gt6ce:block/iconsets/beam_side_rubber
 block/iconsets/beam_willow	minecraft:block/cube_column		end=gt6ce:block/iconsets/beam_top_willow;side=gt6ce:block/iconsets/beam_side_willow
 block/iconsets/beam_willow_horizontal	minecraft:block/cube_column_horizontal		end=gt6ce:block/iconsets/beam_top_willow;side=gt6ce:block/iconsets/beam_side_willow
-block/iconsets/block_ore_amber	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_amber
-block/iconsets/block_ore_amethyst	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_amethyst
 block/iconsets/block_ore_anthracite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_anthracite
-block/iconsets/block_ore_apatite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_apatite
-block/iconsets/block_ore_bastnasite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_bastnasite
 block/iconsets/block_ore_bauxite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_bauxite
-block/iconsets/block_ore_borax	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_borax
-block/iconsets/block_ore_cassiterite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_cassiterite
-block/iconsets/block_ore_galena	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_galena
-block/iconsets/block_ore_graphite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_graphite
 block/iconsets/block_ore_gypsum	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_gypsum
 block/iconsets/block_ore_lignite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_lignite
 block/iconsets/block_ore_milkyquartz	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_milkyquartz
 block/iconsets/block_ore_netherquartz	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_netherquartz
 block/iconsets/block_ore_oil	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_oil
-block/iconsets/block_ore_pentlandite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_pentlandite
-block/iconsets/block_ore_pitchblende	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_pitchblende
 block/iconsets/block_ore_rocksalt	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_rocksalt
-block/iconsets/block_ore_ruby	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_ruby
-block/iconsets/block_ore_rutile	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_rutile
 block/iconsets/block_ore_salt	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_salt
-block/iconsets/block_ore_scheelite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_scheelite
-block/iconsets/block_ore_sheldonite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_sheldonite
-block/iconsets/block_ore_sulfur	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_sulfur
-block/iconsets/block_ore_tetrahedrite	minecraft:block/cube_all		all=gt6ce:block/iconsets/ore_tetrahedrite
 block/iconsets/clay_blue	minecraft:block/cube_all		all=gt6ce:block/iconsets/clay_blue
 block/iconsets/clay_brown	minecraft:block/cube_all		all=gt6ce:block/iconsets/clay_brown
 block/iconsets/clay_red	minecraft:block/cube_all		all=gt6ce:block/iconsets/clay_red
@@ -1076,31 +1060,15 @@ item/blizzful_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item
 item/blizzful_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee
 item/blizzful_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/blizzful_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/block_ore_amber	gt6ce:block/iconsets/block_ore_amber		
-item/block_ore_amethyst	gt6ce:block/iconsets/block_ore_amethyst		
 item/block_ore_anthracite	gt6ce:block/iconsets/block_ore_anthracite		
-item/block_ore_apatite	gt6ce:block/iconsets/block_ore_apatite		
-item/block_ore_bastnasite	gt6ce:block/iconsets/block_ore_bastnasite		
 item/block_ore_bauxite	gt6ce:block/iconsets/block_ore_bauxite		
-item/block_ore_borax	gt6ce:block/iconsets/block_ore_borax		
-item/block_ore_cassiterite	gt6ce:block/iconsets/block_ore_cassiterite		
-item/block_ore_galena	gt6ce:block/iconsets/block_ore_galena		
-item/block_ore_graphite	gt6ce:block/iconsets/block_ore_graphite		
 item/block_ore_gypsum	gt6ce:block/iconsets/block_ore_gypsum		
 item/block_ore_lignite	gt6ce:block/iconsets/block_ore_lignite		
 item/block_ore_milkyquartz	gt6ce:block/iconsets/block_ore_milkyquartz		
 item/block_ore_netherquartz	gt6ce:block/iconsets/block_ore_netherquartz		
 item/block_ore_oil	gt6ce:block/iconsets/block_ore_oil		
-item/block_ore_pentlandite	gt6ce:block/iconsets/block_ore_pentlandite		
-item/block_ore_pitchblende	gt6ce:block/iconsets/block_ore_pitchblende		
 item/block_ore_rocksalt	gt6ce:block/iconsets/block_ore_rocksalt		
-item/block_ore_ruby	gt6ce:block/iconsets/block_ore_ruby		
-item/block_ore_rutile	gt6ce:block/iconsets/block_ore_rutile		
 item/block_ore_salt	gt6ce:block/iconsets/block_ore_salt		
-item/block_ore_scheelite	gt6ce:block/iconsets/block_ore_scheelite		
-item/block_ore_sheldonite	gt6ce:block/iconsets/block_ore_sheldonite		
-item/block_ore_sulfur	gt6ce:block/iconsets/block_ore_sulfur		
-item/block_ore_tetrahedrite	gt6ce:block/iconsets/block_ore_tetrahedrite		
 item/blue_clay	minecraft:item/generated		layer0=gt6ce:item/food/blue_clay
 item/blue_pill	minecraft:item/generated		layer0=gt6ce:item/food/blue_pill
 item/blueberry	minecraft:item/generated		layer0=gt6ce:item/food/blueberry

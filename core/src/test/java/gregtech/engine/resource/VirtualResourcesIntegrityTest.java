@@ -48,16 +48,16 @@ final class VirtualResourcesIntegrityTest {
     private static final int MAX_STATIC_JSON = 450;
     private static final int EXPECTED_STATIC_MODELS = 320;
     private static final int EXPECTED_STATIC_BLOCKSTATES = 100;
-    private static final int EXPECTED_VIRTUAL_MODELS = 6547;
-    private static final int EXPECTED_MODEL_TSV_ROWS = 4311;
-    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 2180;
-    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1245;
+    private static final int EXPECTED_VIRTUAL_MODELS = 6515;
+    private static final int EXPECTED_MODEL_TSV_ROWS = 4279;
+    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 2164;
+    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1229;
     private static final int EXPECTED_BLOCKSTATE_KINDS = 6;
     private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;
-    private static final int EXPECTED_STACK_GROUPS = 464;
+    private static final int EXPECTED_STACK_GROUPS = 463;
     private static final int EXPECTED_REGEX_GROUPS = 45;
     private static final int EXPECTED_TAG_GROUPS = 111;
-    private static final int EXPECTED_ITEM_GROUPS = 308;
+    private static final int EXPECTED_ITEM_GROUPS = 307;
     private static final int EXPECTED_SMELTERY_CRUCIBLES = 29;
     private static final int EXPECTED_SMELTERY_COMPONENTS = 145;
     private static final int EXPECTED_HOPPER_ENTRIES = 88;
@@ -656,6 +656,28 @@ final class VirtualResourcesIntegrityTest {
                     strippedLogs.contents().contains("item:gt6ce:stripped_log_" + species.id()),
                     "functional_stripped_logs must include stripped_log_" + species.id());
         }
+
+        StackGroupCatalog.Entry rockOres = StackGroupCatalog.entry("functional_rock_ores");
+        assertNotNull(rockOres);
+        assertEquals(
+                gregtech.content.block.SpecialOreDefinitions.rocks().size(),
+                rockOres.contents().size(),
+                "functional_rock_ores must list every RockOreBlock");
+        assertEquals(
+                "item:gt6ce:block_ore_anthracite",
+                rockOres.contents().get(0),
+                "functional_rock_ores must start with anthracite");
+        for (String icon : gregtech.content.block.SpecialOreDefinitions.rocks().keySet()) {
+            assertTrue(
+                    rockOres.contents().contains("item:gt6ce:block_" + icon),
+                    "functional_rock_ores must include block_" + icon);
+        }
+        assertNull(StackGroupCatalog.entry("functional_special_ores"), "functional_special_ores must be removed");
+        assertTrue(
+                gregtech.content.plant.IconPlantCatalog.BLOCK_ICONS.stream()
+                        .filter(id -> id.startsWith("ore_"))
+                        .allMatch(gregtech.content.block.SpecialOreDefinitions.rocks()::containsKey),
+                "IconPlantCatalog must not retain removed legacy VanillaOreBlock icons");
 
         Map<String, byte[]> built = StackGroupCatalog.buildAllResources();
         assertEquals(EXPECTED_STACK_GROUPS, built.size());

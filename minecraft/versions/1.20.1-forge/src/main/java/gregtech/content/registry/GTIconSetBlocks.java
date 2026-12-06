@@ -221,10 +221,6 @@ public final class GTIconSetBlocks {
         if (rockOre != null) {
             return new gregtech.content.block.RockOreBlock(propertiesFor(iconName), iconName, rockOre);
         }
-        gregtech.content.block.VanillaOreBlock.Spec vanillaOre = gregtech.content.block.VanillaOreBlock.spec(iconName);
-        if (vanillaOre != null) {
-            return new gregtech.content.block.VanillaOreBlock(propertiesFor(iconName), iconName, vanillaOre);
-        }
         if (iconName.startsWith("crystal_ore_")) {
             String slug = iconName.substring("crystal_ore_".length());
             String materialName = Character.toUpperCase(slug.charAt(0)) + slug.substring(1);
@@ -347,12 +343,6 @@ public final class GTIconSetBlocks {
         gregtech.content.block.RockOreBlock.Spec rockOre = gregtech.content.block.RockOreBlock.spec(n);
         if (rockOre != null) {
             return p.strength(1.5F * rockOre.hardnessMultiplier(), 6.0F)
-                    .requiresCorrectToolForDrops()
-                    .sound(SoundType.STONE);
-        }
-        gregtech.content.block.VanillaOreBlock.Spec vanillaOre = gregtech.content.block.VanillaOreBlock.spec(n);
-        if (vanillaOre != null) {
-            return p.strength(1.5F * vanillaOre.hardnessMultiplier(), 6.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.STONE);
         }
