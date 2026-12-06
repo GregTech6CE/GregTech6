@@ -18,10 +18,16 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 public final class FluidContainerInteraction {
     private FluidContainerInteraction() {}
 
+    /** Whether {@code stack} acts as a fluid container or creative fluid display carrier. */
+    public static boolean isFluidContainer(ItemStack stack) {
+        return !stack.isEmpty()
+                && (stack.getItem() instanceof FluidDisplayItemLike
+                        || FluidUtil.getFluidHandler(stack.copyWithCount(1)).isPresent());
+    }
+
     /** Client-safe container check; does not rely on unsynced client tank contents. */
     public static boolean canInteract(Player player, InteractionHand hand) {
-        var held = player.getItemInHand(hand);
-        return !held.isEmpty() && FluidUtil.getFluidHandler(held.copyWithCount(1)).isPresent();
+        return isFluidContainer(player.getItemInHand(hand));
     }
 
     /** Client-side prediction result for block interactions backed by {@link #use}. */

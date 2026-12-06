@@ -90,7 +90,7 @@ class MaterialCatalogTest {
         // Four additional source lens roles belong to absent optional Hexorium materials.
         assertEquals(53, processCount(declarations, MaterialFactKeys.SOURCE_LENS_ROLE));
         assertEquals(1, processCount(declarations, MaterialFactKeys.SOURCE_CINNABAR_FOLLOWON));
-        assertEquals(3, processCount(declarations, MaterialFactKeys.SOURCE_GENERATED_FLUID));
+        assertEquals(2, processCount(declarations, MaterialFactKeys.SOURCE_GENERATED_FLUID));
         assertEquals(672, processCount(declarations, MaterialFactKeys.SOURCE_RECYCLING));
         assertEquals(15, processCount(declarations, MaterialFactKeys.SOURCE_MOLTEN_FLUID));
         assertEquals(672, processCount(declarations, MaterialFactKeys.SOURCE_ORE_CRUSHING));
@@ -178,7 +178,7 @@ class MaterialCatalogTest {
                 .stream()
                 .findFirst()
                 .orElseThrow();
-        assertTrue(titaniumFluid.wholeDustMetal());
+        assertEquals("GenMolten_Titanium", titaniumFluid.field());
         assertEquals(4.54F, titaniumFluid.materialDensity());
         assertTrue(processes
                 .findSingle(new MaterialKey("Carbon14"), MaterialFactKeys.SOURCE_MOLTEN_FLUID)
@@ -361,14 +361,114 @@ class MaterialCatalogTest {
                 gregtech.content.data.FluidCatalog.get("Lava_Pahoehoe").textureMode());
         assertNotNull(gregtech.content.data.FluidCatalog.get("MatterNeutral"));
         assertNotNull(gregtech.content.data.FluidCatalog.get("MatterCharged"));
-        // Loader_Fluids creates mercury as one ordinary simple liquid. GT6's metal factory does
-        // not set MOLTEN, so the generated molten ID is a port compatibility entry, not a second phase.
-        var mercuryLiquid = gregtech.content.data.FluidCatalog.get("GenLiquid_Mercury");
+        // Loader_Fluids creates mercury as a built-in ordinary simple liquid. GT6's metal factory
+        // does not set MOLTEN, so the generated molten ID is retired and GenLiquid_Mercury aliases it.
+        var mercuryLiquid = gregtech.content.data.FluidCatalog.get("Mercury");
         assertNotNull(mercuryLiquid);
+        assertSame(gregtech.content.data.FluidCatalog.Mercury, mercuryLiquid);
+        assertSame(mercuryLiquid, gregtech.content.data.FluidCatalog.get("GenLiquid_Mercury"));
+        assertEquals("Mercury", gregtech.content.data.FluidCatalog.canonicalField("GenLiquid_Mercury"));
+        assertTrue(gregtech.content.data.FluidCatalog.isBuiltInDefinition(mercuryLiquid));
         assertEquals("mercury", mercuryLiquid.registryName());
+        assertEquals("Mercury", mercuryLiquid.materialKey());
         assertTrue(mercuryLiquid.hasFlag(gregtech.content.data.FluidCatalog.FluidFlags.LIQUID));
         assertTrue(mercuryLiquid.hasFlag(gregtech.content.data.FluidCatalog.FluidFlags.SIMPLE));
         assertNull(gregtech.content.data.FluidCatalog.get("GenMolten_Mercury"));
+        // SIMPLE is explicit opt-in matching GT6 FL/Loader_Fluids rather than a default on all entries.
+        for (String field : java.util.List.of(
+                "Oxygen",
+                "Steam",
+                "DistW",
+                "Lubricant",
+                "Glue",
+                "Mercury",
+                "Sluice",
+                "Lava",
+                "Dragon_Breath",
+                "GenMolten_Chocolate",
+                "GenMolten_Wax")) {
+            var entry = gregtech.content.data.FluidCatalog.get(field);
+            assertNotNull(entry, field);
+            assertTrue(
+                    entry.hasFlag(gregtech.content.data.FluidCatalog.FluidFlags.SIMPLE),
+                    field + " should carry SIMPLE");
+        }
+        for (String field : java.util.List.of(
+                "Error",
+                "MatterNeutral",
+                "MatterCharged",
+                "NitroFuel",
+                "Mcguffium",
+                "Nitrogen",
+                "Hydrogen",
+                "Helium",
+                "Ethylene",
+                "Hot_Helium",
+                "CFoam",
+                "CFoam_Dyed_White",
+                "Hot_Molten_Sodium",
+                "Blaze",
+                "FieryBlood",
+                "FieryTears",
+                "Ender",
+                "Redstone",
+                "Plastic",
+                "GenMolten_Iron")) {
+            var entry = gregtech.content.data.FluidCatalog.get(field);
+            assertNotNull(entry, field);
+            assertFalse(
+                    entry.hasFlag(gregtech.content.data.FluidCatalog.FluidFlags.SIMPLE),
+                    field + " must not carry SIMPLE");
+        }
+        for (String field :
+                java.util.List.of("Sap_Rainbow", "Blaze", "FieryBlood", "FieryTears", "Ender", "Dragon_Breath")) {
+            var entry = gregtech.content.data.FluidCatalog.get(field);
+            assertNotNull(entry, field);
+            assertTrue(
+                    entry.hasFlag(gregtech.content.data.FluidCatalog.FluidFlags.MAGIC), field + " should carry MAGIC");
+        }
+        var tanksById = gregtech.content.transport.fluid.FluidTransportDefinitions.tanks().stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        gregtech.engine.machine.TankSpec::id, java.util.function.Function.identity()));
+        for (String id : java.util.List.of(
+                "wood_barrel",
+                "wood_barrel_bismuth",
+                "wood_barrel_bronze",
+                "wood_barrel_brass",
+                "wood_barrel_treated",
+                "plastic_canister",
+                "drum_bronze",
+                "drum_invar",
+                "drum_steel",
+                "drum_stainless_steel",
+                "drum_titanium")) {
+            var spec = tanksById.get(id);
+            assertNotNull(spec, id);
+            assertFalse(
+                    spec.protections().contains(gregtech.engine.fluid.FluidHazard.MAGIC),
+                    id + " must not be magic-proof");
+        }
+        for (String id : java.util.List.of(
+                "wood_barrel_livingwood",
+                "wood_barrel_dreamwood",
+                "wood_barrel_ironwood",
+                "wood_barrel_greatwood",
+                "wood_barrel_silverwood",
+                "drum_efrine",
+                "drum_thaumium",
+                "drum_manasteel",
+                "drum_netherite",
+                "drum_tungsten_steel",
+                "drum_tungsten",
+                "drum_tantalum_hafnium_carbide",
+                "drum_gaia_spirit",
+                "drum_adamantium")) {
+            var spec = tanksById.get(id);
+            assertNotNull(spec, id);
+            assertTrue(
+                    spec.protections().contains(gregtech.engine.fluid.FluidHazard.MAGIC),
+                    id + " should be magic-proof");
+        }
         // MT.Hg.liquid(U, T) is one material unit; the drink rows are 250 mB portions.
         assertEquals(144, gregtech.content.food.GTBottles.amountOf("mercury_bottle"));
         assertEquals(250, gregtech.content.food.GTBottles.amountOf("soda"));

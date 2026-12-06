@@ -1,6 +1,7 @@
 package gregtech.engine.fluid;
 
 import gregtech.content.block.machine.TankBlock;
+import gregtech.engine.machine.TankSpec;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -16,7 +17,9 @@ import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 /** Handheld tanks keep the same contents and material restrictions as their placed form. */
 public final class PortableTankHandler implements IFluidHandlerItem {
     private final ItemStack container;
+    private final TankSpec spec;
     private final FluidTankGT tank;
+    private final boolean sealed;
 
     public static boolean accepts(Item item) {
         return item instanceof BlockItem block && block.getBlock() instanceof TankBlock;
@@ -24,9 +27,10 @@ public final class PortableTankHandler implements IFluidHandlerItem {
 
     public PortableTankHandler(ItemStack stack) {
         container = stack;
-        var spec = ((TankBlock) ((BlockItem) stack.getItem()).getBlock()).spec();
+        spec = ((TankBlock) ((BlockItem) stack.getItem()).getBlock()).spec();
         tank = new FluidTankGT(spec.capacity()).setMaxTemperature(spec.maxTemperature());
         var data = data();
+        sealed = data.getBoolean("gt.soft_hammer");
         if (data.contains("gt.tank")) {
             tank.readFromNBT(data.getCompound("gt.tank"), gregtech.engine.stack.RegistryContext.current());
         }
@@ -49,18 +53,29 @@ public final class PortableTankHandler implements IFluidHandlerItem {
                 container, data, gregtech.content.registry.GTBlockEntities.TANK.get());
     }
 
+    private boolean acceptsFluid(FluidStack fluid) {
+        if (fluid == null || fluid.isEmpty()) return false;
+        long temp = FluidHazards.temperature(fluid.getFluid(), fluid.getFluid().getFluidType().getTemperature(fluid));
+        return FluidHazards.acceptsTankFluid(spec, fluid.getFluid(), temp);
+    }
+
     @Override public ItemStack getContainer() { return container; }
     @Override public int getTanks() { return 1; }
     @Override public FluidStack getFluidInTank(int slot) { return tank.getFluidInTank(slot); }
     @Override public int getTankCapacity(int slot) { return tank.getTankCapacity(slot); }
-    @Override public boolean isFluidValid(int slot, FluidStack fluid) { return tank.isFluidValid(slot, fluid); }
+    @Override public boolean isFluidValid(int slot, FluidStack fluid) {
+        if (sealed) return false;
+        if (fluid.isEmpty()) return tank.isFluidValid(slot, fluid);
+        return acceptsFluid(fluid) && tank.isFluidValid(slot, fluid);
+    }
     @Override public int fill(FluidStack fluid, FluidAction action) {
-        return container.getCount() == 1 ? tank.fill(fluid, action) : 0;
+        if (container.getCount() != 1 || sealed || !acceptsFluid(fluid)) return 0;
+        return tank.fill(fluid, action);
     }
     @Override public FluidStack drain(FluidStack fluid, FluidAction action) {
-        return container.getCount() == 1 ? tank.drain(fluid, action) : FluidStack.EMPTY;
+        return container.getCount() == 1 && !sealed ? tank.drain(fluid, action) : FluidStack.EMPTY;
     }
     @Override public FluidStack drain(int amount, FluidAction action) {
-        return container.getCount() == 1 ? tank.drain(amount, action) : FluidStack.EMPTY;
+        return container.getCount() == 1 && !sealed ? tank.drain(amount, action) : FluidStack.EMPTY;
     }
 }

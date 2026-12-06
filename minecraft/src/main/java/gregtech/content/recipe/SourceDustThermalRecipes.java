@@ -1,12 +1,20 @@
 package gregtech.content.recipe;
 
+import gregtech.api.addon.material.MaterialProcessKeys;
+import gregtech.api.addon.material.MaterialProperties;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.MaterialProperty;
+import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;
+import gregtech.content.material.MaterialFactKeys;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.addon.AddonMaterials;
+import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.PublishedMaterialFacts;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
@@ -35,7 +43,7 @@ public final class SourceDustThermalRecipes {
  private static boolean emitWholeDustMetal(GTMaterial material){
   if (material==null||!material.isValid())return false;
   material=material.resolve();String field="GenMolten_"+material.getName();
-  if (!SourceGeneratedFluidAdapter.wholeDustMetal(material,RegisteredFluids.get(field)))return false;
+  if (!isReviewedWholeDustMetal(material,RegisteredFluids.get(field)))return false;
   var input=GTItems.getStack(MaterialPrefix.dust,material,1);
   // Both native registrars install an explicit self/dust/U composition for every material item.
   // Exact equivalent compositions are harmless; changed/mixed/unrecoverable bindings still defer.
@@ -57,6 +65,28 @@ public final class SourceDustThermalRecipes {
   admit(MachineRecipeMaps.Smelter,fraction,fractionFluid,fractionTicks,RecoveryInputProof.capture(fraction,material,form.prefix,form.amount));
   }
   return true;
+ }
+ private static boolean isReviewedWholeDustMetal(GTMaterial material,FluidCatalog.FluidEntry entry){
+  if (material==null||!material.isValid()||entry==null)return false;
+  material=material.resolve();
+  if (!GTMaterialRegistry.isCoreMaterial(material)||AddonMaterials.owns(material))return false;
+  var rule=MaterialFactKeys.value(material,MaterialFactKeys.SOURCE_GENERATED_FLUID)
+      .flatMap(rules->rules.rules().stream().findFirst())
+      .orElse(null);
+  if (rule==null
+      ||!FluidCatalog.canonicalField(rule.field()).equals(rule.field())
+      ||!FluidCatalog.isGeneratedMoltenDefinition(rule.field(),entry)
+      ||!entry.registryName().equals(rule.registryPath())
+      ||!material.getName().equals(entry.materialKey())
+      ||entry.temperature()!=rule.temperature()
+      ||entry.gas())return false;
+  var target=PublishedMaterialFacts.targetMaterial(material,MaterialProcessKeys.SMELTING);
+  return target!=null&&target.resolve()==material
+      &&PublishedMaterialFacts.target(material,MaterialProcessKeys.SMELTING).amount()==U
+      &&PublishedMaterialFacts.scalar(material,MaterialProperties.MELTING_POINT)==rule.temperature()
+      &&PublishedMaterialFacts.scalar(material,MaterialProperties.DENSITY)==rule.materialDensity()
+      &&material.has(MaterialProperty.MELTING)
+      &&!material.has(MaterialProperty.ANTIMATTER);
  }
  private static boolean unchangedInput(ItemStack stack,MaterialPrefix prefix,GTMaterial material,long amount){
   if (stack.isEmpty())return true; // Missing forms were not registered by this producer either.

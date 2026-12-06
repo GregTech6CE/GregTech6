@@ -163,18 +163,13 @@ public final class ReviewedOreMaterialFacts {
 
     private static MaterialFactKeys.GeneratedFluidRule generatedFluid(int id, String name) {
         return switch (id) {
-            case 800 ->
-                name.equals("Mercury")
-                        ? new MaterialFactKeys.GeneratedFluidRule("GenLiquid_Mercury", "mercury", 300, 0F, false)
-                        : null;
             case 220 ->
                 name.equals("Titanium")
-                        ? new MaterialFactKeys.GeneratedFluidRule(
-                                "GenMolten_Titanium", "molten.titanium", 1941, 4.54F, true)
+                        ? new MaterialFactKeys.GeneratedFluidRule("GenMolten_Titanium", "molten.titanium", 1941, 4.54F)
                         : null;
             case 260 ->
                 name.equals("Iron")
-                        ? new MaterialFactKeys.GeneratedFluidRule("GenMolten_Iron", "molten.iron", 1811, 7.874F, true)
+                        ? new MaterialFactKeys.GeneratedFluidRule("GenMolten_Iron", "molten.iron", 1811, 7.874F)
                         : null;
             default -> null;
         };

@@ -132,8 +132,7 @@ public final class MaterialFactKeys {
         }
     }
 
-    public record GeneratedFluidRule(
-            String field, String registryPath, int temperature, float materialDensity, boolean wholeDustMetal) {
+    public record GeneratedFluidRule(String field, String registryPath, int temperature, float materialDensity) {
         public GeneratedFluidRule {
             if (field == null || field.isBlank() || registryPath == null || registryPath.isBlank())
                 throw new IllegalArgumentException("Invalid generated fluid binding");

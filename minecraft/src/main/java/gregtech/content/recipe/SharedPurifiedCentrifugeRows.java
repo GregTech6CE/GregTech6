@@ -151,13 +151,9 @@ public final class SharedPurifiedCentrifugeRows {
         &&!relatedFields.contains(FluidCatalog.canonicalField(field))&&!relatedNames.contains(entry.registryName()))continue;
     // A port factory artifact is not a source phase binding. This is material-independent:
     // it is allowed only when this material already has an explicit proven source NONE declaration.
-    int expectedTemperature=source.melting<=0?1000:source.melting<300?Math.min(300,source.boiling-1):source.melting;
     boolean knownPortArtifact=field.equals("GenMolten_"+source.name)
         &&FluidCatalog.isGeneratedMoltenDefinition(field,entry)
-        &&entry.registryName().equals("molten."+lower)&&source.name.equals(entry.materialKey())
-        &&entry.textureMode()==FluidCatalog.FluidTextureMode.GENERIC_MOLTEN&&!entry.gas()
-        &&entry.flags()==FluidCatalog.FluidFlags.LIQUID&&entry.temperature()==expectedTemperature
-        &&entry.luminosity()==10;
+        &&entry.registryName().equals("molten."+lower)&&source.name.equals(entry.materialKey());
     if (!knownPortArtifact)return false; // Explicit/aliased/foreign candidate is an override, not NONE.
    }
    return true;
@@ -176,11 +172,16 @@ public final class SharedPurifiedCentrifugeRows {
  private static boolean sourceBindingOwned(PhaseBinding binding){
   var entry=FluidCatalog.get(binding.field);
   if (entry==null||!FluidCatalog.canonicalField(binding.field).equals(binding.field))return false;
-  if (binding.id==800)return SourceGeneratedFluidAdapter.mercury(entry);
   if (binding.id==21||binding.id==90)return FluidCatalog.isGeneratedGasLiquidDefinition(binding.field,entry)
       &&binding.name.equals(entry.materialKey())&&entry.gas()
       &&entry.registryName().equals(binding.nativeId.substring("gt6ce:".length()));
-  var builtin=switch (binding.id){case 9791->FluidCatalog.Honey;case 9793->FluidCatalog.Honeydew;case 9802->FluidCatalog.Ice;default->null;};
+  var builtin=switch (binding.id){
+   case 800->FluidCatalog.Mercury;
+   case 9791->FluidCatalog.Honey;
+   case 9793->FluidCatalog.Honeydew;
+   case 9802->FluidCatalog.Ice;
+   default->null;
+  };
   return entry==builtin&&FluidCatalog.isBuiltInDefinition(entry);
  }
  // Explicit source material-phase data, not a whitelist or exception in the recipe algorithm.

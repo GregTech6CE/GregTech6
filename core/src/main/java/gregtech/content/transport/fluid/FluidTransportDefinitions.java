@@ -176,15 +176,36 @@ public final class FluidTransportDefinitions {
                 0),
     };
 
-    private record WoodDef(String id, GTMaterial material, long capacity) {}
+    private record WoodDef(String id, GTMaterial material, long capacity, Set<FluidHazard> protections) {}
 
     private static final WoodDef[] WOODS = {
-        new WoodDef("wood_barrel_treated", gregtech.content.material.generated.WoodMaterials.WoodTreated, 16000),
-        new WoodDef("wood_barrel_livingwood", gregtech.content.material.generated.WoodMaterials.Livingwood, 16000),
-        new WoodDef("wood_barrel_dreamwood", gregtech.content.material.generated.WoodMaterials.Dreamwood, 64000),
-        new WoodDef("wood_barrel_ironwood", gregtech.content.material.generated.CompoundMaterials.Ironwood, 32000),
-        new WoodDef("wood_barrel_greatwood", gregtech.content.material.generated.WoodMaterials.Greatwood, 16000),
-        new WoodDef("wood_barrel_silverwood", gregtech.content.material.generated.WoodMaterials.Silverwood, 64000),
+        new WoodDef(
+                "wood_barrel_treated", gregtech.content.material.generated.WoodMaterials.WoodTreated, 16000, Set.of()),
+        new WoodDef(
+                "wood_barrel_livingwood",
+                gregtech.content.material.generated.WoodMaterials.Livingwood,
+                16000,
+                Set.of(MAGIC)),
+        new WoodDef(
+                "wood_barrel_dreamwood",
+                gregtech.content.material.generated.WoodMaterials.Dreamwood,
+                64000,
+                Set.of(MAGIC)),
+        new WoodDef(
+                "wood_barrel_ironwood",
+                gregtech.content.material.generated.CompoundMaterials.Ironwood,
+                32000,
+                Set.of(MAGIC)),
+        new WoodDef(
+                "wood_barrel_greatwood",
+                gregtech.content.material.generated.WoodMaterials.Greatwood,
+                16000,
+                Set.of(MAGIC)),
+        new WoodDef(
+                "wood_barrel_silverwood",
+                gregtech.content.material.generated.WoodMaterials.Silverwood,
+                64000,
+                Set.of(MAGIC)),
     };
 
     private record DrumDef(String id, GTMaterial material, long capacity, Set<FluidHazard> protections) {}
@@ -195,7 +216,7 @@ public final class FluidTransportDefinitions {
                 "drum_efrine",
                 gregtech.content.material.generated.CompoundMaterials.Efrine,
                 64000,
-                Set.of(GAS, ACID, PLASMA)),
+                Set.of(GAS, ACID, PLASMA, MAGIC)),
         new DrumDef("drum_invar", gregtech.content.material.generated.CompoundMaterials.Invar, 64000, Set.of(GAS)),
         new DrumDef("drum_steel", gregtech.content.material.generated.CompoundMaterials.Steel, 64000, Set.of(GAS)),
         new DrumDef(
@@ -207,12 +228,12 @@ public final class FluidTransportDefinitions {
                 "drum_thaumium",
                 gregtech.content.material.generated.CompoundMaterials.Thaumium,
                 64000,
-                Set.of(GAS, ACID)),
+                Set.of(GAS, ACID, MAGIC)),
         new DrumDef(
                 "drum_manasteel",
                 gregtech.content.material.generated.CompoundMaterials.Manasteel,
                 64000,
-                Set.of(GAS, ACID)),
+                Set.of(GAS, ACID, MAGIC)),
         new DrumDef(
                 "drum_titanium",
                 gregtech.content.material.generated.ElementMaterials.Titanium,
@@ -222,32 +243,32 @@ public final class FluidTransportDefinitions {
                 "drum_netherite",
                 gregtech.content.material.generated.CompoundMaterials.Netherite,
                 128000,
-                Set.of(GAS, ACID, PLASMA)),
+                Set.of(GAS, ACID, PLASMA, MAGIC)),
         new DrumDef(
                 "drum_tungsten_steel",
                 gregtech.content.material.generated.CompoundMaterials.Tungstensteel,
                 256000,
-                Set.of(GAS, ACID, PLASMA)),
+                Set.of(GAS, ACID, PLASMA, MAGIC)),
         new DrumDef(
                 "drum_tungsten",
                 gregtech.content.material.generated.ElementMaterials.Tungsten,
                 256000,
-                Set.of(GAS, ACID, PLASMA)),
+                Set.of(GAS, ACID, PLASMA, MAGIC)),
         new DrumDef(
                 "drum_tantalum_hafnium_carbide",
                 gregtech.content.material.generated.CompoundMaterials.TantalumHafniumCarbide,
                 512000,
-                Set.of(GAS, ACID, PLASMA)),
+                Set.of(GAS, ACID, PLASMA, MAGIC)),
         new DrumDef(
                 "drum_gaia_spirit",
                 gregtech.content.material.generated.CompoundMaterials.GaiaSpirit,
                 1024000,
-                Set.of(GAS, ACID, PLASMA)),
+                Set.of(GAS, ACID, PLASMA, MAGIC)),
         new DrumDef(
                 "drum_adamantium",
                 gregtech.content.material.generated.ElementMaterials.Adamantium,
                 4096000,
-                Set.of(GAS, ACID, PLASMA)),
+                Set.of(GAS, ACID, PLASMA, MAGIC)),
     };
 
     /** Built-in suffixes, in registration order. Addon rows are not included. */
@@ -287,7 +308,7 @@ public final class FluidTransportDefinitions {
                     wood.material,
                     TankSpec.TankType.WOOD_BARREL,
                     wood.capacity,
-                    Set.of(),
+                    wood.protections,
                     true,
                     FLUID_CONTAINER_HARDNESS,
                     3F));

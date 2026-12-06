@@ -153,7 +153,7 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity imp
             return true;
         }
         var protections = valveSpec.protections();
-        if (!protections.contains(FluidHazard.MAGIC) && entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.MAGIC)) {
+        if (!protections.contains(FluidHazard.MAGIC) && FluidHazards.isMagic(fluid.getFluid())) {
             // GT6 replaces these cells with Thaumcraft Flux Goo/Gas. No Flux block exists in this port;
             // clearing those same cells preserves the vessel loss until that integration is available.
             damageShell(Blocks.AIR.defaultBlockState());
@@ -166,7 +166,7 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity imp
         if ((!protections.contains(FluidHazard.PLASMA) && FluidHazards.isPlasma(fluid.getFluid()))
                 || (!protections.contains(FluidHazard.GAS) && FluidHazards.isGas(fluid.getFluid()))
                 || (entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.POWER_CONDUCTING))
-                || (valveSpec.simpleOnly() && !isSimple(fluid, entry))) {
+                || (valveSpec.simpleOnly() && !FluidHazards.isSimple(fluid.getFluid()))) {
             tank.setEmpty();
             fizz();
             return true;
@@ -176,14 +176,6 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity imp
 
     private static int temperature(FluidStack fluid, @Nullable RegisteredFluids.FluidEntry entry) {
         return entry == null ? fluid.getFluid().getFluidType().getTemperature(fluid) : entry.temperature();
-    }
-
-    private static boolean isSimple(FluidStack fluid, @Nullable RegisteredFluids.FluidEntry entry) {
-        // Vanilla water and lava are explicitly in GT6 FluidsGT.SIMPLE; an unknown add-on fluid is not.
-        var type = fluid.getFluid();
-        return type == Fluids.WATER || type == Fluids.FLOWING_WATER
-                || type == Fluids.LAVA || type == Fluids.FLOWING_LAVA
-                || entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.SIMPLE);
     }
 
     private void fizz() {

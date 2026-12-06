@@ -35,8 +35,7 @@ public final class PilePlacementHandler {
         if (level.getBlockEntity(hit.getBlockPos()) instanceof PileBlockEntity pile && pile.canAccept(held))
             return InteractionResult.PASS;
 
-        // Manual vessel contents need not have a recipe. Never turn a hand-storage
-        // attempt (including a full vessel) into loose-pile placement instead.
+        // Keep recipe inputs feeding an open vessel while sneaking instead of turning into a loose pile.
         if (level.getBlockEntity(hit.getBlockPos())
                         instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity tool
                 && tool.handlesHandInput(held)) return InteractionResult.PASS;

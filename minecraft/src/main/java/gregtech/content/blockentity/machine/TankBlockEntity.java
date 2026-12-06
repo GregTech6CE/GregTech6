@@ -14,7 +14,6 @@ import gregtech.content.block.machine.TankBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.content.registry.GTFluids;
 import gregtech.engine.stack.NbtCompat;
 
 import net.minecraft.core.BlockPos;
@@ -32,7 +31,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.capabilities.Capabilities;
 
@@ -139,7 +137,9 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
 
             // GT6 TileEntityBase08Barrel — the hazard checks sit between the meltdown check
             // and the barrel's own modes, and they eat the contents before anything else runs.
-            if (FluidHazards.hasUnprotectedPhysicalHazard(fluid.getFluid(), spec.protections())) {
+            if (FluidHazards.hasUnprotectedHazard(fluid.getFluid(), spec.protections())
+                    || FluidHazards.isPowerConducting(fluid.getFluid())
+                    || (spec.simpleOnly() && !FluidHazards.isSimple(fluid.getFluid()))) {
                 corrode(fluid);
                 return;
             }
@@ -157,21 +157,21 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
     // ── Fluid hazards (GT6 TileEntityBase08Barrel) ───────────────────────────
 
     /**
-     * GT6 {@code TileEntityBase08Barrel}: a barrel holding a fluid its proof flags do not
-     * cover loses the whole content at once (not the pipe's few units a tick) and fizzes, and acid
-     * also dissolves the barrel itself with {@code setToAir()}, without the pipe's chance roll.
-     * This method only covers the current gas/acid/plasma path; it does not implement the
-     * original barrel's magic, simple-fluid and power-conducting checks.
+     * GT6 {@code TileEntityBase08Barrel}: a barrel holding an incompatible fluid loses the whole
+     * content at once and fizzes; unprotected acid or magic also destroys the barrel itself
+     * (GT6 replaces magic spills with Thaumcraft Flux when present, falling back to clearing).
      *
      * <p>The port's temperature meltdown above uses a separate lava/heat helper.
-     * Original barrel meltdown chooses lava or fire from its contents; that distinction
-     * is not implemented by the helper. Acid instead leaves air here.
      */
     private void corrode(FluidStack fluid) {
         tank.setEmpty();
         if (level == null) return;
         level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.0F);
-        if (FluidHazards.isAcid(fluid.getFluid())) {
+        boolean destructiveMagic = !spec.protections().contains(gregtech.engine.fluid.FluidHazard.MAGIC)
+                && FluidHazards.isMagic(fluid.getFluid());
+        boolean destructiveAcid = !spec.protections().contains(gregtech.engine.fluid.FluidHazard.ACID)
+                && FluidHazards.isAcid(fluid.getFluid());
+        if (destructiveMagic || destructiveAcid) {
             level.removeBlock(worldPosition, false);
         }
         setChanged();
@@ -277,17 +277,8 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
 
     @Override
     public boolean isFluidValid(int t, @NotNull FluidStack stack) {
-        if (!stack.isEmpty() && fluidTemperature(stack) >= spec.maxTemperature()) return false;
-        if (spec.simpleOnly()) {
-            // Simple-only: water, lava, milk, and basic fluids
-            Fluid f = stack.getFluid();
-            if (f != Fluids.WATER && f != Fluids.LAVA && f != Fluids.FLOWING_WATER && f != Fluids.FLOWING_LAVA) {
-                // In GT6 this checks fluid sets. For now allow basic vanilla fluids.
-            }
-        }
-        // Current block-capability gate. GT6's portable-item fill checked protection here,
-        // whereas its placed barrel accepted into the tank and handled hazards on tick.
-        if (FluidHazards.hasUnprotectedPhysicalHazard(stack.getFluid(), spec.protections())) {
+        if (stack.isEmpty()) return tank.isFluidValid(stack);
+        if (!FluidHazards.acceptsTankFluid(spec, stack.getFluid(), fluidTemperature(stack))) {
             return false;
         }
         return tank.isFluidValid(stack);
@@ -295,8 +286,7 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
 
     /** GT6 {@code FL.temperature}: use its registered temperature before Forge's fluid fallback. */
     private static long fluidTemperature(FluidStack stack) {
-        var entry = GTFluids.entryForFluid(stack.getFluid());
-        return entry == null ? stack.getFluid().getFluidType().getTemperature(stack) : entry.temperature();
+        return FluidHazards.temperature(stack.getFluid(), stack.getFluid().getFluidType().getTemperature(stack));
     }
 
     @Override

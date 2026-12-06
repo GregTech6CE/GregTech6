@@ -1,10 +1,7 @@
 package gregtech.content.item;
 
+import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.api.material.MaterialProperty;
-import gregtech.content.data.RegisteredFluids;
-import gregtech.content.registry.GTFluids;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -74,23 +71,15 @@ public final class PortableFluidContainerItem extends GTBlockItem implements gre
 
     public boolean accepts(FluidStack fluid) {
         if (fluid.isEmpty()) return false;
-        var type = fluid.getFluid().getFluidType();
-        // entryForFluid, not the FluidType key, keeps the GT6 metadata for the registered fluid.
-        var entry = GTFluids.entryForFluid(fluid.getFluid());
-        boolean gas = type.isLighterThanAir();
-        boolean acid = false, magic = false, plasma = false;
-        if (entry != null) {
-            if (entry.hasFlag(RegisteredFluids.FluidFlags.POWER_CONDUCTING)) return false;
-            gas |= entry.gas();
-            magic = entry.hasFlag(RegisteredFluids.FluidFlags.MAGIC);
-            plasma = entry.hasFlag(RegisteredFluids.FluidFlags.PLASMA);
-            if (entry.materialKey() != null) {
-                var material = GTMaterialRegistry.get(entry.materialKey()).resolve();
-                acid = material.has(MaterialProperty.ACID);
-                magic |= material.has(MaterialProperty.MAGICAL);
-            }
-        }
-        return spec.accepts(type.getTemperature(fluid), gas, acid, magic, plasma);
+        var target = fluid.getFluid();
+        if (FluidHazards.isPowerConducting(target)) return false;
+        long temperature = FluidHazards.temperature(target, target.getFluidType().getTemperature(fluid));
+        return spec.accepts(
+                (int) Math.min(Integer.MAX_VALUE, temperature),
+                FluidHazards.isGas(target),
+                FluidHazards.isAcid(target),
+                FluidHazards.isMagic(target),
+                FluidHazards.isPlasma(target));
     }
 
     /** Only GT6 cup, jug and thermos implement the food-vessel interfaces. */

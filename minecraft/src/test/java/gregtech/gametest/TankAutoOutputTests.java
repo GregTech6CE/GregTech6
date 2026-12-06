@@ -39,7 +39,7 @@ public final class TankAutoOutputTests {
 
     @GameTest(template = "test_empty", batch = "tank_auto_output")
     public static void twoAutoOutputDrumsTransferGasWithoutReturningIt(GameTestHelper helper) {
-        assertPairTransfer(helper, "Steam", new BlockPos(1, 1, 2), Direction.UP, 125);
+        assertPairTransfer(helper, "Hydrogen", new BlockPos(1, 1, 2), Direction.UP, 125);
         // Neutral-density air follows the downward tie-break, including when the receiver is empty.
         assertPairTransfer(helper, "Air", new BlockPos(3, 2, 2), Direction.DOWN, 0);
         helper.succeed();
@@ -76,9 +76,9 @@ public final class TankAutoOutputTests {
         var upper = placeDrum(helper, new BlockPos(2, 3, 2));
         var lower = placeDrum(helper, new BlockPos(2, 1, 2));
         int capacity = upper.getTankCapacity(0);
-        fill(helper, source, "Steam", 500);
-        fill(helper, upper, "Steam", capacity - 100);
-        fill(helper, lower, "Steam", capacity - 200);
+        fill(helper, source, "Hydrogen", 500);
+        fill(helper, upper, "Hydrogen", capacity - 100);
+        fill(helper, lower, "Hydrogen", capacity - 200);
         source.toggleAutoOutput();
         lower.toggleAutoOutput();
 
@@ -97,8 +97,8 @@ public final class TankAutoOutputTests {
     public static void automaticGasTransferRespectsReceivingCoverAndSeal(GameTestHelper helper) {
         var source = placeDrum(helper, new BlockPos(2, 1, 2));
         var receiver = placeDrum(helper, new BlockPos(2, 2, 2));
-        fill(helper, source, "Steam", 500);
-        fill(helper, receiver, "Steam", 125);
+        fill(helper, source, "Hydrogen", 500);
+        fill(helper, receiver, "Hydrogen", 125);
         source.toggleAutoOutput();
         receiver.toggleAutoOutput();
 

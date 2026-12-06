@@ -80,7 +80,7 @@ public final class MaterialFluidUnitFacts {
         new Binding("HydrogenFluoride", 9829, "gas", "GenGas_HydrogenFluoride", "hydrogenfluoride", SOURCE_UNIT, 1000),
         new Binding("Hydrogen", 10, "gas", "Hydrogen", "hydrogen", SOURCE_UNIT, 1000),
         new Binding("Ice", 9802, "liquid", "Ice", "ice", SOURCE_UNIT, 1000),
-        new Binding("Mercury", 800, "liquid", "GenLiquid_Mercury", "mercury", SOURCE_UNIT, 144),
+        new Binding("Mercury", 800, "liquid", "Mercury", "mercury", SOURCE_UNIT, 144),
         new Binding("NitrogenDioxide", 9831, "gas", "GenGas_NitrogenDioxide", "nitrogendioxide", SOURCE_UNIT, 1000),
         new Binding("NitrogenMonoxide", 9837, "gas", "GenGas_NitrogenMonoxide", "nitrogenmonoxide", SOURCE_UNIT, 1000),
         new Binding("PinkVitriol", 8407, "liquid", "GenLiquid_PinkVitriol", "pinkvitriol", SOURCE_UNIT, 1000),

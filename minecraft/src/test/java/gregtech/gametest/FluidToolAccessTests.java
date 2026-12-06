@@ -1512,6 +1512,179 @@ public final class FluidToolAccessTests {
         return player;
     }
 
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void woodenVesselsEnforceExplicitSimpleAndMagicFluidFlags(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var barrelPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var potPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        var barrelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_treated"));
+        var potBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "bathing_pot_wood"));
+        level.setBlockAndUpdate(barrelPos, barrelBlock.defaultBlockState());
+        level.setBlockAndUpdate(potPos, potBlock.defaultBlockState());
+        var barrel = (TankBlockEntity) level.getBlockEntity(barrelPos);
+        var pot = (gregtech.content.blockentity.tool.ProcessingToolBlockEntity) level.getBlockEntity(potPos);
+        var potFluid = fluidCapability(level, potPos, Direction.UP);
+        helper.assertTrue(barrel != null && pot != null && potFluid != null, "Wooden vessel fixtures failed to initialize");
+
+        var mercury = GTFluids.stack("Mercury", 144);
+        var water = new FluidStack(Fluids.WATER, 250);
+        var cfoam = GTFluids.stack("CFoam", 250);
+        var nitroFuel = GTFluids.stack("NitroFuel", 250);
+        var neutralMatter = GTFluids.stack("MatterNeutral", 250);
+        var rainbowSap = GTFluids.stack("Sap_Rainbow", 250);
+        helper.assertTrue(
+                !mercury.isEmpty() && !cfoam.isEmpty() && !nitroFuel.isEmpty()
+                        && !neutralMatter.isEmpty() && !rainbowSap.isEmpty(),
+                "Test fluids must be registered");
+
+        // Wooden barrel enforces SIMPLE and MAGIC: accepts Water/Mercury, rejects non-SIMPLE and MAGIC fluids.
+        helper.assertTrue(barrel.isFluidValid(0, water), "Wooden barrel must accept water");
+        helper.assertTrue(barrel.isFluidValid(0, mercury), "Wooden barrel must accept simple mercury");
+        helper.assertFalse(barrel.isFluidValid(0, cfoam), "Wooden barrel must reject non-SIMPLE CFoam");
+        helper.assertFalse(barrel.isFluidValid(0, nitroFuel), "Wooden barrel must reject non-SIMPLE NitroFuel");
+        helper.assertFalse(barrel.isFluidValid(0, neutralMatter), "Wooden barrel must reject non-SIMPLE MatterNeutral");
+        helper.assertFalse(barrel.isFluidValid(0, rainbowSap), "Ordinary wooden barrel must reject MAGIC Rainbow Sap");
+        helper.assertTrue(
+                barrel.fill(rainbowSap, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && barrel.fill(cfoam, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && barrel.fill(mercury, IFluidHandler.FluidAction.EXECUTE) == 144,
+                "Wooden barrel fill must enforce simpleOnly and MAGIC");
+
+        // Magic-proof wooden barrel accepts SIMPLE+MAGIC Rainbow Sap while still rejecting non-SIMPLE CFoam.
+        var livingBarrelPos = helper.absolutePos(new BlockPos(2, 1, 1));
+        var livingBarrelBlock =
+                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_livingwood"));
+        level.setBlockAndUpdate(livingBarrelPos, livingBarrelBlock.defaultBlockState());
+        var livingBarrel = (TankBlockEntity) level.getBlockEntity(livingBarrelPos);
+        helper.assertTrue(livingBarrel != null, "Livingwood barrel fixture failed");
+        helper.assertTrue(
+                livingBarrel.isFluidValid(0, rainbowSap)
+                        && livingBarrel.fill(rainbowSap, IFluidHandler.FluidAction.EXECUTE) == 250,
+                "Livingwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
+        helper.assertFalse(livingBarrel.isFluidValid(0, cfoam), "Livingwood barrel must still reject non-SIMPLE CFoam");
+
+        // Handheld PortableTankHandler enforces the same tank restrictions as its placed form.
+        var cheapWoodItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel"));
+        var bronzeDrumItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
+        var adamantiumDrumItem =
+                BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_adamantium"));
+        var steam = GTFluids.stack("Steam", 250);
+        helper.assertTrue(steam != null && !steam.isEmpty(), "Steam must be registered");
+        var cheapWoodHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(cheapWoodItem));
+        var bronzeDrumHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(bronzeDrumItem));
+        var adamantiumHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(adamantiumDrumItem));
+        helper.assertTrue(
+                cheapWoodHandler.fill(rainbowSap, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && cheapWoodHandler.fill(cfoam, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && cheapWoodHandler.fill(water, IFluidHandler.FluidAction.EXECUTE) == 250,
+                "Handheld wooden barrel must reject MAGIC and non-SIMPLE fluids");
+        helper.assertTrue(
+                bronzeDrumHandler.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && adamantiumHandler.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0,
+                "Handheld barrels/drums must reject POWER_CONDUCTING fluids such as Steam");
+        helper.assertTrue(
+                adamantiumHandler.fill(rainbowSap, IFluidHandler.FluidAction.EXECUTE) == 250,
+                "Handheld adamantium drum must accept MAGIC Rainbow Sap");
+
+        // Placed barrels/drums also reject POWER_CONDUCTING Steam.
+        var bronzePos = helper.absolutePos(new BlockPos(3, 1, 3));
+        var bronzeBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
+        level.setBlockAndUpdate(bronzePos, bronzeBlock.defaultBlockState());
+        var bronzeDrum = (TankBlockEntity) level.getBlockEntity(bronzePos);
+        helper.assertTrue(
+                bronzeDrum != null
+                        && !bronzeDrum.isFluidValid(0, steam)
+                        && bronzeDrum.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0,
+                "Placed drum must reject POWER_CONDUCTING Steam");
+
+        // Right-clicking an ordinary wooden barrel (or its funnel) with Rainbow Sap display or filled adamantium drum must not fill it.
+        var cheapBarrelPos = helper.absolutePos(new BlockPos(1, 1, 3));
+        var cheapBarrelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel"));
+        level.setBlockAndUpdate(cheapBarrelPos, cheapBarrelBlock.defaultBlockState());
+        var cheapBarrel = (TankBlockEntity) level.getBlockEntity(cheapBarrelPos);
+        helper.assertTrue(cheapBarrel != null, "Cheap wooden barrel fixture failed");
+        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        try {
+            player.initInventoryMenu();
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.getInventory().selected = 0;
+
+            var rainbowDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(rainbowSap, level.registryAccess());
+            player.getInventory().setItem(0, rainbowDisplay);
+            var cheapHit = new net.minecraft.world.phys.BlockHitResult(
+                    cheapBarrelPos.getCenter(), Direction.UP, cheapBarrelPos, false);
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, cheapHit);
+            helper.assertTrue(
+                    cheapBarrel.getFluidInTank(0).isEmpty(),
+                    "Creative fluid display must not fill ordinary wooden barrel with MAGIC Rainbow Sap");
+
+            var filledAdamantium = containerWithFluid(new ItemStack(adamantiumDrumItem), rainbowSap.getFluid(), 1000);
+            gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
+            player.getInventory().setItem(0, filledAdamantium.copy());
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, cheapHit);
+            helper.assertTrue(
+                    cheapBarrel.getFluidInTank(0).isEmpty(),
+                    "Filled adamantium drum must not pour MAGIC Rainbow Sap into ordinary wooden barrel");
+
+            // Right-clicking wooden bathing pot with fluid containers (rejected fluid or empty) must never stuff the container into input slots.
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var potHit = new net.minecraft.world.phys.BlockHitResult(
+                    potPos.getCenter(), Direction.UP, potPos, false);
+            player.getInventory().setItem(0, filledAdamantium.copy());
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, potHit);
+            helper.assertTrue(
+                    pot.inventory().getStackInSlot(0).isEmpty()
+                            && player.getMainHandItem().is(adamantiumDrumItem)
+                            && containedFluid(player.getMainHandItem()).getAmount() == 1000,
+                    "Wooden bathing pot must not absorb filled adamantium drum when fluid is rejected");
+
+            player.getInventory().setItem(0, new ItemStack(adamantiumDrumItem));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, potHit);
+            helper.assertTrue(
+                    pot.inventory().getStackInSlot(0).isEmpty()
+                            && player.getMainHandItem().is(adamantiumDrumItem),
+                    "Wooden bathing pot must not absorb empty drum into item slots");
+
+            player.getInventory().setItem(0, rainbowDisplay.copy());
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, potHit);
+            helper.assertTrue(
+                    pot.inventory().getStackInSlot(0).isEmpty(),
+                    "Wooden bathing pot must not absorb fluid display item into item slots");
+
+            // Manual item insertion aligns with automation (isRecipeInput): non-recipe items are rejected, recipe inputs are accepted.
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BEDROCK));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, potHit);
+            helper.assertTrue(
+                    pot.inventory().getStackInSlot(0).isEmpty()
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.BEDROCK),
+                    "Wooden bathing pot must reject non-recipe items on manual right-click");
+
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.SUGAR_CANE));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, potHit);
+            helper.assertTrue(
+                    pot.inventory().getStackInSlot(0).is(net.minecraft.world.item.Items.SUGAR_CANE)
+                            && player.getMainHandItem().isEmpty(),
+                    "Wooden bathing pot must still accept valid Bath recipe inputs on manual right-click");
+        } finally {
+            gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
+            player.discard();
+        }
+
+        // Wooden bathing pot accepts simple non-magic liquids (Water/Mercury) and rejects non-SIMPLE or MAGIC fluids.
+        helper.assertTrue(potFluid.fill(cfoam, IFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject CFoam");
+        helper.assertTrue(potFluid.fill(nitroFuel, IFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject NitroFuel");
+        helper.assertTrue(potFluid.fill(rainbowSap, IFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject MAGIC Rainbow Sap");
+        helper.assertTrue(potFluid.fill(mercury, IFluidHandler.FluidAction.EXECUTE) == 144, "Wooden pot must accept simple Mercury");
+        helper.succeed();
+    }
+
     private static IFluidHandler fluidCapability(net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {
 //? if >=1.21.1 {
 /*        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, side);

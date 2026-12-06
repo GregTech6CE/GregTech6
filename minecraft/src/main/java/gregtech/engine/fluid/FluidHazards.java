@@ -24,6 +24,17 @@ import net.minecraft.world.level.material.Fluid;
 public final class FluidHazards {
     public static final int PIPE_MAGIC_DESTROY_CHANCE = 100;
 
+    /** GT6 {@code FL.simple}: vanilla water/lava plus fluids explicitly carrying {@link RegisteredFluids.FluidFlags#SIMPLE}. */
+    public static boolean isSimple(Fluid fluid) {
+        if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return false;
+        if (fluid == net.minecraft.world.level.material.Fluids.WATER
+                || fluid == net.minecraft.world.level.material.Fluids.FLOWING_WATER
+                || fluid == net.minecraft.world.level.material.Fluids.LAVA
+                || fluid == net.minecraft.world.level.material.Fluids.FLOWING_LAVA) return true;
+        var entry = GTFluids.entryForFluid(fluid);
+        return entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.SIMPLE);
+    }
+
     /** GT6 FL.magic: explicit fluid flags plus magical material-derived fluids (FL). */
     public static boolean isMagic(Fluid fluid) {
         if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return false;
@@ -99,6 +110,18 @@ public final class FluidHazards {
                 && fluid.getFluidType().isLighterThanAir();
     }
 
+    /** GT6 {@code FL.powerconducting}: fluids carrying {@link RegisteredFluids.FluidFlags#POWER_CONDUCTING}. */
+    public static boolean isPowerConducting(Fluid fluid) {
+        RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(fluid);
+        return entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.POWER_CONDUCTING);
+    }
+
+    /** GT6 {@code FL.temperature}: registered GT6 temperature, falling back to the loader FluidType value. */
+    public static long temperature(Fluid fluid, long fallbackTemperature) {
+        RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(fluid);
+        return entry == null ? fallbackTemperature : entry.temperature();
+    }
+
     /** Whether any of the fluid's independent physical hazards exceeds the vessel's protection. */
     public static boolean hasUnprotectedPhysicalHazard(Fluid fluid, Set<FluidHazard> protections) {
         RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(fluid);
@@ -108,6 +131,20 @@ public final class FluidHazards {
         return !protections.contains(PLASMA) && entry.hasFlag(RegisteredFluids.FluidFlags.PLASMA)
                 || !protections.contains(ACID) && isAcid(entry)
                 || !protections.contains(GAS) && entry.gas();
+    }
+
+    /** Whether any physical or magical hazard of {@code fluid} exceeds the vessel's protection set. */
+    public static boolean hasUnprotectedHazard(Fluid fluid, Set<FluidHazard> protections) {
+        return hasUnprotectedPhysicalHazard(fluid, protections) || (!protections.contains(MAGIC) && isMagic(fluid));
+    }
+
+    /** Shared GT6 barrel/tank acceptance policy for both placed tanks and portable tank items. */
+    public static boolean acceptsTankFluid(gregtech.engine.machine.TankSpec spec, Fluid fluid, long fluidTemperature) {
+        if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return false;
+        if (fluidTemperature >= spec.maxTemperature()) return false;
+        if (isPowerConducting(fluid)) return false;
+        if (spec.simpleOnly() && !isSimple(fluid)) return false;
+        return !hasUnprotectedHazard(fluid, spec.protections());
     }
 
     /** GT6 checks magic first, independently of gas, plasma and acid leakage. */

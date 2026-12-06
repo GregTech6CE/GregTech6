@@ -58,7 +58,9 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return slot >= 0 && slot < recipes.itemInputSlots && !stack.isEmpty();
+                return slot >= 0 && slot < recipes.itemInputSlots && !stack.isEmpty()
+                        && !FluidContainerInteraction.isFluidContainer(stack)
+                        && isRecipeInput(stack);
             }
 
             @Override
@@ -125,12 +127,16 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         long temperature = entry == null ? fluid.getFluidType().getTemperature() : entry.temperature();
         int density = fluid.getFluidType().getDensity();
         long limit = inputs.length == 0 ? Long.MAX_VALUE : inputs[0].maxTemperature();
-        boolean simple = fluid == net.minecraft.world.level.material.Fluids.WATER
-        || fluid == net.minecraft.world.level.material.Fluids.FLOWING_WATER
-        || entry != null && entry.hasFlag(gregtech.content.data.RegisteredFluids.FluidFlags.SIMPLE);
-        return gregtech.content.tool.OpenVesselRules.accepts(wooden, bowl, temperature, limit, density, simple,
-                gregtech.engine.fluid.FluidHazards.isGas(fluid), gregtech.engine.fluid.FluidHazards.isAcid(fluid),
-                entry != null && entry.hasFlag(gregtech.content.data.RegisteredFluids.FluidFlags.MAGIC));
+        return gregtech.content.tool.OpenVesselRules.accepts(
+                wooden,
+                bowl,
+                temperature,
+                limit,
+                density,
+                gregtech.engine.fluid.FluidHazards.isSimple(fluid),
+                gregtech.engine.fluid.FluidHazards.isGas(fluid),
+                gregtech.engine.fluid.FluidHazards.isAcid(fluid),
+                gregtech.engine.fluid.FluidHazards.isMagic(fluid));
     }
 
     /** Original GT6: collect rainfall every 600 ticks, doubled during thunderstorms. */
@@ -168,9 +174,9 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         return recipes.containsInput(stack);
     }
 
-    /** Manual storage accepts arbitrary items, even when every input slot is already full. */
+    /** Manual storage aligns with automation: recipe inputs only, excluding fluid containers. */
     public boolean handlesHandInput(ItemStack stack) {
-        return !juicer && !stack.isEmpty();
+        return !juicer && !stack.isEmpty() && !FluidContainerInteraction.isFluidContainer(stack) && isRecipeInput(stack);
     }
 
     /** GT6 faucets pour into bathing pots and mixing bowls, never into a juicer. */
@@ -301,12 +307,15 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
             if (!juiceHeld(player, hand)) FluidContainerInteraction.use(player, hand, manualFluids);
             return;
         }
-        if (FluidContainerInteraction.use(player, hand, manualFluids)) return;
+        if (FluidContainerInteraction.isFluidContainer(held)) {
+            FluidContainerInteraction.use(player, hand, manualFluids);
+            return;
+        }
         if (side == Direction.UP && !player.isShiftKeyDown() && process(player)) return;
         if (collectOutputs(player)) return;
         if (!held.isEmpty()) {
             ItemStack remaining = held.copy();
-            for (int i = 0; i < recipes.itemInputSlots; i++) remaining = items.insertItem(i, remaining, false);
+            for (int i = 0; i < recipes.itemInputSlots; i++) remaining = itemHandler.insertItem(i, remaining, false);
             if (!player.getAbilities().instabuild) player.setItemInHand(hand, remaining);
         } else {
             for (int i = 0; i < recipes.itemInputSlots; i++) {

@@ -51,8 +51,7 @@ public final class ComponentCoverEvents {
         if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
                 && host.coverOwner() instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity tool
                 && tool.handlesHandInput(held) && !recoverStoredCover) {
-            // Manual storage accepts items without recipes too. In particular, sneaking
-            // with a BlockItem must use the vessel instead of placing an adjacent block.
+            // Recipe input BlockItems must still feed the vessel while sneaking instead of placing adjacent blocks.
 //? if >=1.21.1 {
             /*if (event.getUseBlock() == net.neoforged.neoforge.common.util.TriState.FALSE) return;
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);

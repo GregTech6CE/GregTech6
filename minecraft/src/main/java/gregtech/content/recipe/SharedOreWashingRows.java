@@ -166,7 +166,7 @@ public final class SharedOreWashingRows {
    if (tag==SourceWashingMaterialFacts.Tag.MERCURY){
     for (Size size:Size.values()){
      var outputs=bathOutputs(m,product,size,s);if (outputs==null)continue;
-     var mercury=s.fluid("GenLiquid_Mercury",size.mercuryMb());if (!s.fluidReady(m,"mercury/"+size,mercury))continue;
+     var mercury=s.fluid("Mercury",size.mercuryMb());if (!s.fluidReady(m,"mercury/"+size,mercury))continue;
      out.add(new Definition(MachineRecipeMaps.Bath,BATH_OPTIMIZE,new ItemStack[]{size==Size.WHOLE?whole.stack():tiny.stack()},outputs,
          new long[0],new FluidStack[]{mercury},new FluidStack[0],size.ticks(),BATH_POWER));
     }
@@ -319,15 +319,13 @@ public final class SharedOreWashingRows {
   var entry=definitions.get(field);if (entry==null)return FluidStack.EMPTY;
   var builtin=switch (field){case "MnWtr"->FluidCatalog.MnWtr;
    case "DistW"->FluidCatalog.DistW;case "Sluice"->FluidCatalog.Sluice;
-   case "Steam"->FluidCatalog.Steam;default->null;};
-  if (field.equals("GenLiquid_Mercury")){
-   if (!SourceGeneratedFluidAdapter.mercury(entry))return FluidStack.EMPTY;
-  }else if (entry!=builtin||!FluidCatalog.isBuiltInDefinition(entry))return FluidStack.EMPTY;
+   case "Steam"->FluidCatalog.Steam;case "Mercury"->FluidCatalog.Mercury;default->null;};
+  if (entry!=builtin||!FluidCatalog.isBuiltInDefinition(entry))return FluidStack.EMPTY;
   // Reviewed original material identities determine unit conversion; names alone do not establish it.
-  var binding=switch (field){case "GenLiquid_Mercury"->MaterialFluidUnitFacts.binding(
+  var binding=switch (field){case "Mercury"->MaterialFluidUnitFacts.binding(
       GTMaterialRegistry.get("Mercury"),"liquid");
 default->null;};
-  boolean materialLiquid=field.equals("GenLiquid_Mercury");
+  boolean materialLiquid=field.equals("Mercury");
   if (materialLiquid&&(binding==null||!binding.fluidField().equals(field)
       ||!binding.registryName().equals(entry.registryName())))return FluidStack.EMPTY;
   var stack=lookup.apply(field,amount);if (stack==null||stack.isEmpty()||stack.getAmount()!=amount)return FluidStack.EMPTY;

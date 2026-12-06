@@ -24,7 +24,7 @@ final class ThermalRecoveryOwnership {
                 material,
                 GTMaterialRegistry::isCoreMaterial,
                 resolved -> MaterialFactKeys.value(resolved, MaterialFactKeys.SOURCE_GENERATED_FLUID)
-                        .map(rules -> rules.rules().stream().anyMatch(rule -> rule.wholeDustMetal()))
+                        .map(rules -> !rules.rules().isEmpty())
                         .orElse(false));
     }
 

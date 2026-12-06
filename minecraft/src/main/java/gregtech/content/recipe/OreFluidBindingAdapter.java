@@ -36,12 +36,11 @@ public final class OreFluidBindingAdapter {
    case "GenMolten_WaxBee" -> "molten_waxbee";
    case "GenMolten_WaxParaffin" -> "molten_waxparaffin";
    case "GenMolten_WaxPlant" -> "molten_waxplant";
-   case "GenLiquid_Mercury" -> "mercury";
+   case "Mercury" -> "mercury";
    default -> throw new IllegalStateException("No reviewed native identity: "+b.fluidField());
   };
   var entry=gregtech.content.data.RegisteredFluids.get(b.fluidField());
-  if (entry==null||!(gregtech.content.data.RegisteredFluids.isBuiltInDefinition(entry)
-       || (b.fluidField().equals("GenLiquid_Mercury") && SourceGeneratedFluidAdapter.mercury(entry)))||!entry.registryName().equals(b.registryName()))
+  if (entry==null||!gregtech.content.data.RegisteredFluids.isBuiltInDefinition(entry)||!entry.registryName().equals(b.registryName()))
    throw new IllegalStateException("Reviewed source catalog identity mismatch: "+b);
   if (!key.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)||!key.getPath().equals(nativePath))
    throw new IllegalStateException("Reviewed source fluid binding identity mismatch: "+b+" -> "+key);
