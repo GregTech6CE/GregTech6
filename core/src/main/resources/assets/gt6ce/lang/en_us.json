@@ -4271,6 +4271,7 @@
   "config.jade.plugin_gt6ce.extender": "Universal extender controls",
   "config.jade.plugin_gt6ce.mold": "GT Mold",
   "config.jade.plugin_gt6ce.multiblock": "GT Multiblock Controller",
+  "config.jade.plugin_gt6ce.ore_name": "GT Ore Name",
   "config.jade.plugin_gt6ce.portal": "GT Mini Portal",
   "config.jade.plugin_gt6ce.pyrite_ore_name": "GT Pyrite Ore Name",
   "config.jade.plugin_gt6ce.reactor": "Nuclear reactor",

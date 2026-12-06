@@ -143,4 +143,21 @@ class OreNameJadeProviderTest {
         PyriteOreJadeProvider.INSTANCE.appendTooltip(tooltip, accessor, config);
         verifyNoInteractions(tooltip);
     }
+
+    @Test
+    void jadeConfigTranslationsExistInBothLocales() throws IOException {
+        String key = "config.jade.plugin_"
+                + OreNameJadeProvider.INSTANCE.getUid().getNamespace()
+                + "."
+                + OreNameJadeProvider.INSTANCE.getUid().getPath();
+        assertEquals("config.jade.plugin_gt6ce.ore_name", key);
+        for (String resource : new String[] {"/assets/gt6ce/lang/en_us.json", "/assets/gt6ce/lang/zh_cn.json"}) {
+            var entries = new HashMap<String, String>();
+            try (InputStream in = OreNameJadeProviderTest.class.getResourceAsStream(resource)) {
+                assertNotNull(in, resource);
+                Language.loadFromJson(in, entries::put);
+            }
+            assertTrue(entries.containsKey(key), "Missing Jade config translation " + key + " in " + resource);
+        }
+    }
 }
