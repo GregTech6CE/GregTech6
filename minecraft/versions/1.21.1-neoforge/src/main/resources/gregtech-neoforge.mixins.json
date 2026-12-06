@@ -70,6 +70,7 @@
     "ItemPaintColorMixin",
     "JadeOreHarvestToolMixin",
     "OreTerrainParticleMixin",
+    "RecipeBookSearchMixin",
     "ReliableEmiNamespaceMixin",
     "SpectatorBlockOutlineMixin",
     "SpectatorCrosshairMixin",

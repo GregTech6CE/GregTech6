@@ -195,20 +195,18 @@ public final class GTToolHelper {
 
     /** Gem tip / tool head: sole material used for combat and mining stats. */
     public static GTMaterial getHead(ItemStack stack) {
-        CompoundTag stats = stats(stack);
-        if (stats == null) {
+        if (!StackData.contains(stack, ROOT, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             return GTMaterialRegistry.get("NULL");
         }
-        return GTMaterialRegistry.get(stats.getString(KEY_HEAD));
+        return GTMaterialRegistry.get(StackData.getString(stack, ROOT, KEY_HEAD, ""));
     }
 
     /** Stick / handle material from assembly (wood rod for gem pick). */
     public static GTMaterial getHandle(ItemStack stack) {
-        CompoundTag stats = stats(stack);
-        if (stats == null) {
+        if (!StackData.contains(stack, ROOT, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             return GTMaterialRegistry.get("NULL");
         }
-        return GTMaterialRegistry.get(stats.getString(KEY_HANDLE));
+        return GTMaterialRegistry.get(StackData.getString(stack, ROOT, KEY_HANDLE, ""));
     }
 
     public static GTMaterial getStatMaterial(ItemStack stack) {
@@ -229,11 +227,12 @@ public final class GTToolHelper {
             return 1;
         }
         GTToolType type = ((GTToolItem) stack.getItem()).toolType();
-        GTMaterial material = getStatMaterial(stack);
-        CompoundTag stats = stats(stack);
+        String headName = StackData.getString(stack, ROOT, KEY_HEAD, "");
+        GTMaterial material = GTMaterialRegistry.get(headName);
         // Only absent means legacy. Present invalid/future versions retain ordinary behavior.
-        if (stats != null && !stats.contains(SOURCE_TOOL_STATS_VERSION) && defaultManualItem(stack)
-                && stats.getString(KEY_HEAD).equals(material.getName())
+        if (!StackData.contains(stack, ROOT, SOURCE_TOOL_STATS_VERSION)
+                && defaultManualItem(stack)
+                && headName.equals(material.getName())
                 && gregtech.content.material.SourceMaterialToolStats.matchesCorrectedSource(material)) {
 //? if >=1.21.1 {
             /*Integer storedMaximum = stack.get(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
@@ -686,14 +685,6 @@ public final class GTToolHelper {
     }
 
     private static boolean hasStats(ItemStack stack) {
-        CompoundTag tag = stats(stack);
-        return tag != null && tag.contains(KEY_HEAD) && tag.contains(KEY_HANDLE);
-    }
-
-    @Nullable
-    private static CompoundTag stats(ItemStack stack) {
-        CompoundTag root = StackData.read(stack);
-        return root != null && root.contains(ROOT, net.minecraft.nbt.Tag.TAG_COMPOUND)
-                ? root.getCompound(ROOT) : null;
+        return StackData.contains(stack, ROOT, KEY_HEAD) && StackData.contains(stack, ROOT, KEY_HANDLE);
     }
 }

@@ -283,7 +283,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 
     @Override public net.minecraft.network.chat.Component getName(ItemStack stack) {
 
-        return StackData.readOrEmpty(stack).contains("GT.ToolStats")
+        return StackData.contains(stack, "GT.ToolStats")
 
                 ? net.minecraft.network.chat.Component.translatable("item.gt6ce.electric_tool.named",
                     MaterialPresentation.name(headMaterial(stack)),super.getName(stack)) : super.getName(stack);
@@ -363,20 +363,20 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 
     @Override
     public long getEnergyCapacity(ItemStack stack, GregTechTags.Tag energyType) {
-        if (energyType!=GregTechTags.Energy.EU) return 0;
+        if (energyType != GregTechTags.Energy.EU) return 0;
 
-        long configured=StackData.readOrEmpty(stack).getLong("gt.capacity");
+        long configured = StackData.getLong(stack, "gt.capacity", 0L);
 
-        return configured>0?configured:capacity;
+        return configured > 0 ? configured : capacity;
     }
 
     @Override
     public long getEnergyStored(ItemStack stack, GregTechTags.Tag energyType) {
-        if (energyType != GregTechTags.Energy.EU) return 0;
+        if (energyType != GregTechTags.Energy.EU || !StackData.hasCustomData(stack)) return 0;
 
-        CompoundTag tag = StackData.read(stack);
+        long charge = StackData.getLong(stack, "gt.charge", 0L);
 
-        return tag != null ? Math.max(0,Math.min(tag.getLong("gt.charge"),getEnergyCapacity(stack,energyType))) : 0;
+        return Math.max(0, Math.min(charge, getEnergyCapacity(stack, energyType)));
     }
 
     @Override public boolean canEnergyInjection(ItemStack stack, GregTechTags.Tag type, long size) {

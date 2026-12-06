@@ -3,6 +3,7 @@ package gregtech.engine.stack;
 import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
@@ -121,9 +122,55 @@ public final class StackData {
         write(stack, tag);
     }
 
+    /** Internal read-only view; never expose the mutable backing tag to callers. */
+    @SuppressWarnings("deprecation")
+    private static @Nullable CompoundTag view(ItemStack stack) {
+//? if >=1.21.1 {
+/*        var data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? null : data.getUnsafe();
+*///?} else {
+        return stack.getTag();
+//?}
+    }
+
+    private static @Nullable CompoundTag viewCompound(ItemStack stack, String section) {
+        var root = view(stack);
+        return root != null && root.contains(section, Tag.TAG_COMPOUND) ? root.getCompound(section) : null;
+    }
+
+    public static boolean contains(ItemStack stack, String key) {
+        var tag = view(stack);
+        return tag != null && tag.contains(key);
+    }
+
+    public static boolean contains(ItemStack stack, String key, int tagType) {
+        var tag = view(stack);
+        return tag != null && tag.contains(key, tagType);
+    }
+
+    public static boolean contains(ItemStack stack, String section, String key) {
+        var sub = viewCompound(stack, section);
+        return sub != null && sub.contains(key);
+    }
+
     public static int getInt(ItemStack stack, String key, int def) {
-        var tag = read(stack);
+        var tag = view(stack);
         return tag != null && tag.contains(key) ? tag.getInt(key) : def;
+    }
+
+    public static int getInt(ItemStack stack, String section, String key, int def) {
+        var sub = viewCompound(stack, section);
+        return sub != null && sub.contains(key) ? sub.getInt(key) : def;
+    }
+
+    public static long getLong(ItemStack stack, String key, long def) {
+        var tag = view(stack);
+        return tag != null && tag.contains(key) ? tag.getLong(key) : def;
+    }
+
+    public static long getLong(ItemStack stack, String section, String key, long def) {
+        var sub = viewCompound(stack, section);
+        return sub != null && sub.contains(key) ? sub.getLong(key) : def;
     }
 
     public static void putInt(ItemStack stack, String key, int value) {
@@ -131,8 +178,13 @@ public final class StackData {
     }
 
     public static String getString(ItemStack stack, String key, String def) {
-        var tag = read(stack);
+        var tag = view(stack);
         return tag != null && tag.contains(key) ? tag.getString(key) : def;
+    }
+
+    public static String getString(ItemStack stack, String section, String key, String def) {
+        var sub = viewCompound(stack, section);
+        return sub != null && sub.contains(key) ? sub.getString(key) : def;
     }
 
     public static void putString(ItemStack stack, String key, String value) {
@@ -140,7 +192,7 @@ public final class StackData {
     }
 
     public static boolean getBoolean(ItemStack stack, String key, boolean def) {
-        var tag = read(stack);
+        var tag = view(stack);
         return tag != null && tag.contains(key) ? tag.getBoolean(key) : def;
     }
 

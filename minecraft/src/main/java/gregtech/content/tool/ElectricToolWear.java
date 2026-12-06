@@ -16,9 +16,7 @@ public final class ElectricToolWear {
     }
 
     public static long damage(ItemStack stack) {
-        var tag = StackData.read(stack);
-        var stats = tag == null ? null : tag.getCompound("GT.ToolStats");
-        return stats == null ? 0 : Math.max(0, stats.getLong("k"));
+        return Math.max(0, StackData.getLong(stack, "GT.ToolStats", "k", 0L));
     }
 
     public static boolean broken(ElectricToolItem tool, ItemStack stack) {
