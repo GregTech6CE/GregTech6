@@ -26,7 +26,13 @@ public final class RuntimeRecipeLifecycle {
             TrackRecipeInjector.apply(recipes, access);
             WoodCraftingRuntimeInjector.apply(recipes, access);
             BedrockFlowerCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
-            replaceGenerated(manager, recipes);
+            var unique = new LinkedHashMap<ResourceLocation, Recipe<?>>(recipes.size());
+            for (var recipe : recipes) unique.putIfAbsent(recipe.getId(), recipe);
+            var deduped = new ArrayList<Recipe<?>>(unique.values());
+            int duplicates = FormConversionCraftingRecipeInjector.dedupGenerated(
+                    deduped, access, entry -> ((Recipe<?>) entry).getId(), entry -> (Recipe<?>) entry);
+            RecipePublication.logDuplicates(duplicates);
+            manager.replaceRecipes(deduped);
         });
     }
 

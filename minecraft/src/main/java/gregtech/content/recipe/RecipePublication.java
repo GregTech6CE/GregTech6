@@ -49,8 +49,9 @@ public final class RecipePublication {
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
         working.replaceRecipes(manager.getRecipes());
         if (!alreadyPublished) {
+            CraftingTools.clearCache();
             for (var contribution : CONTRIBUTIONS) contribution.apply(working, access);
-            dedup(working, access);
+            if (CONTRIBUTIONS.size() > 1) dedup(working, access);
         }
         MachineRecipeOverlay.apply(working, access);
         MachineRecipeOverlay.publishFurnace(working, access);
@@ -77,7 +78,10 @@ public final class RecipePublication {
 
     /** Drops source rows that a generated row already covers; input rows keep the first identity. */
     private static void dedup(RecipeManager manager, RegistryAccess access) {
-        int duplicates = CraftingRecipeCompat.dedupRecipes(manager, access);
+        logDuplicates(CraftingRecipeCompat.dedupRecipes(manager, access));
+    }
+
+    static void logDuplicates(int duplicates) {
         if (duplicates > 0) {
             com.mojang.logging.LogUtils.getLogger()
                     .info("[gregtech] Removed {} duplicate source crafting rows", duplicates);

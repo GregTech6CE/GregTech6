@@ -22,7 +22,16 @@ public final class OvenRecipeLifecycle {
         RecipePublication.register((manager, access) -> {
             List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
             contributeAll(recipes, access);
-            replaceGenerated(manager, recipes);
+            var unique = new LinkedHashMap<ResourceLocation, RecipeHolder<?>>(recipes.size());
+            for (var holder : recipes) unique.putIfAbsent(holder.id(), holder);
+            var deduped = new ArrayList<RecipeHolder<?>>(unique.values());
+            int duplicates = FormConversionCraftingRecipeInjector.dedupGenerated(
+                    deduped,
+                    access,
+                    entry -> ((RecipeHolder<?>) entry).id(),
+                    entry -> ((RecipeHolder<?>) entry).value());
+            RecipePublication.logDuplicates(duplicates);
+            manager.replaceRecipes(deduped);
         });
     }
 
