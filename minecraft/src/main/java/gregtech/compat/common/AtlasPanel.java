@@ -78,7 +78,7 @@ public final class AtlasPanel {
                         .stripTrailingZeros()
                         .toPlainString();
                 captions.add(new Caption(
-                        Component.literal(amount + " 脳 ").append(MaterialAtlas.name(part.material())),
+                        Component.literal(amount + " \u00d7 ").append(MaterialAtlas.name(part.material())),
                         25,
                         height + 5,
                         RIGHT - 26));
@@ -205,40 +205,36 @@ public final class AtlasPanel {
             cells.add(new Cell(left, height + 2, 14, machine.workstation(), machine, CellKind.MACHINE, List.of()));
             left += 15;
         }
-        int fork = left + 2, firstCenter = height + 9;
+        int fork = left + 1, firstCenter = height + 9;
         boolean split = route.branches.size() > 1;
+        if (split) lines.add(new Line(left - 1, firstCenter, fork + 1, firstCenter + 1));
         for (var branch : route.branches.values()) {
             int center = height + 9;
-            int x = fork + 3;
+            int x = split ? fork + 3 : left;
             if (split) {
                 lines.add(new Line(fork, firstCenter, fork + 1, center + 1));
                 lines.add(new Line(fork, center, x, center + 1));
-                var reagent = branch.reagent();
-                if (!reagent.isEmpty()) cells.add(new Cell(x, height + 2, 14, reagent, branch.recipe));
-                x += 16;
             }
-            cells.add(
-                    new Cell(x, height + 4, 11, branch.recipe.workstation(), branch.recipe, CellKind.ARROW, List.of()));
-            x += 13;
+            if (!branch.reagent.isEmpty()) {
+                cells.add(new Cell(x, height + 2, 14, branch.reagent, branch.recipe));
+                x += 15;
+            }
+            cells.add(new Cell(x, height + 4, 10, ItemStack.EMPTY, branch.recipe, CellKind.ARROW, List.of()));
+            x += 11;
             var outputs = branch.orderedOutputs();
-            int width = RIGHT - x;
-            int size = Math.max(12, Math.min(18, width / outputs.size()));
-            int columns = Math.max(1, width / size);
-            int lastBottom = height + 18;
+            int columns = Math.max(1, (RIGHT - x) / 18);
             for (int i = 0; i < outputs.size(); i++) {
                 var output = outputs.get(i);
-                int y = height + (18 - size) / 2 + i / columns * (size + 1);
                 cells.add(new Cell(
-                        x + i % columns * size,
-                        y,
-                        size,
+                        x + i % columns * 18,
+                        height + i / columns * 18,
+                        18,
                         output.icon,
                         output.recipe,
                         CellKind.ITEM,
                         sourceNotes(branch, output, feeds)));
-                lastBottom = Math.max(lastBottom, y + size);
             }
-            height = lastBottom + 2;
+            height += (outputs.size() + columns - 1) / columns * 18 + 2;
         }
     }
 
@@ -400,13 +396,10 @@ public final class AtlasPanel {
 
     private static void drawCell(GuiGraphics g, Cell cell, boolean selected) {
         if (cell.kind == CellKind.ARROW) {
-            int tip = cell.x + cell.size - 2, mid = cell.y + cell.size / 2;
-            g.fill(cell.x, mid, tip + 1, mid + 1, INK);
-            for (int i = 1; i <= 3; i++) {
-                g.fill(tip - i, mid - i, tip - i + 1, mid - i + 1, INK);
-                g.fill(tip - i, mid + i, tip - i + 1, mid + i + 1, INK);
-            }
-        } else if (cell.kind == CellKind.MACHINE || cell.size != 18) {
+            g.drawString(Minecraft.getInstance().font, "\u2192", cell.x, cell.y, RULE, false);
+            return;
+        }
+        if (cell.kind == CellKind.MACHINE || cell.size != 18) {
             g.pose().pushPose();
             g.pose().translate(cell.x, cell.y, 0);
             float scale = cell.size / (cell.kind == CellKind.MACHINE ? 16f : 18f);
@@ -448,7 +441,7 @@ public final class AtlasPanel {
 
     public AtlasRecipeCard card(double x, double y) {
         var cell = hit(x, y);
-        if (cell == null || cell.kind == CellKind.MACHINE) return null;
+        if (cell == null || cell.kind != CellKind.ITEM) return null;
         var preview = cell.preview != null ? cell.preview : page.entry().preview(cell.stack);
         if (preview == null) return null;
         if (card == null || card.preview() != preview || cardCell != cell) {
