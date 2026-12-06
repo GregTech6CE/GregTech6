@@ -89,6 +89,9 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
                 case COLTAN_FIELD -> 7;
                 case COLTAN_BEDROCK -> 8;
                 case DUNGEON_BEDROCK -> 10;
+                case BLACK_SAND -> 11;
+                case NETHER_QUARTZ -> 12;
+                case NETHER_CRYSTALS -> 13;
                 default -> throw new IllegalArgumentException("invalid special ore deposit");
             });
             buffer.writeVarInt(heights.min());
@@ -139,6 +142,9 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
                 case 7 -> Kind.COLTAN_FIELD;
                 case 8 -> Kind.COLTAN_BEDROCK;
                 case 10 -> Kind.DUNGEON_BEDROCK;
+                case 11 -> Kind.BLACK_SAND;
+                case 12 -> Kind.NETHER_QUARTZ;
+                case 13 -> Kind.NETHER_CRYSTALS;
                 default -> throw new IllegalArgumentException("unknown special ore deposit " + id);
             };
             if (heights.isEmpty() || special.putIfAbsent(kind, heights) != null)

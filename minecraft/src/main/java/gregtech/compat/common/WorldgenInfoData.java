@@ -2,21 +2,25 @@ package gregtech.compat.common;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
+import gregtech.content.block.BlackSandDefinitions;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.RockOreBlock;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.worldgen.BedrockDepositLayout;
 import gregtech.content.worldgen.BoundaryGemOres;
+import gregtech.content.worldgen.GTBlackSandFeature;
 import gregtech.content.worldgen.GTOreBlockResolver;
 import gregtech.content.worldgen.GTOreVeins;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.GTStoneLayersGen;
+import gregtech.content.worldgen.NetherDepositRules;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.OreSourceCatalog.Kind;
@@ -141,9 +145,9 @@ public class WorldgenInfoData {
 
     public record SmallOreInfo(OreGenerationSummary summary, List<OrePreview> ores, List<Component> captions) {
         public List<ItemStack> aliases() {
-            return ores.stream()
-                    .flatMap(ore -> oreAliases(ore.material(), true).stream())
-                    .toList();
+            var aliases = new ArrayList<ItemStack>();
+            collectSmallOreAliases(ores.stream().map(OrePreview::material).toList(), itemAliasSink(aliases));
+            return aliases;
         }
     }
 
@@ -200,7 +204,10 @@ public class WorldgenInfoData {
             implements VeinInfo {
         @Override
         public List<ItemStack> aliases() {
-            var aliases = new ArrayList<>(hosts);
+            var aliases = new ArrayList<ItemStack>();
+            for (ItemStack host : hosts) {
+                if (host.is(Items.BEDROCK)) aliases.add(host);
+            }
             collectSpecialSiteAliases(
                     previews.stream().map(OrePreview::material).toList(), itemAliasSink(aliases));
             return aliases;
@@ -227,12 +234,67 @@ public class WorldgenInfoData {
             rows.add(specialSite(
                     summary,
                     Kind.DUNGEON_BEDROCK,
+                    OreVeinDeclaration.OVERWORLD,
                     List.of(new ItemStack(Items.BEDROCK)),
                     ores,
                     List.of(
                             Component.translatable("gt6ce.jei.info.bedrock_height", floor.min()),
                             Component.translatable("gt6ce.jei.info.dungeon_raw_ore_height", rawY, rawY + 2))));
         }
+        var blackSand = active.get(Kind.BLACK_SAND);
+        if (blackSand != null) {
+            var ores = new ArrayList<OrePreview>();
+            for (String id : BlackSandDefinitions.IDS) {
+                GTMaterial material = GTMaterialRegistry.get(
+                                BlackSandDefinitions.SPECS.get(id).material())
+                        .resolve();
+                ores.add(new OrePreview(gregtechItemStack(id), List.of(), material));
+            }
+            rows.add(specialSite(
+                    summary,
+                    Kind.BLACK_SAND,
+                    OreVeinDeclaration.OVERWORLD,
+                    List.of(new ItemStack(Items.SAND), new ItemStack(Items.GRAVEL)),
+                    ores,
+                    List.of(
+                            Component.translatable("gt6ce.jei.info.height", blackSand.min(), blackSand.max()),
+                            Component.translatable("gt6ce.jei.info.black_sand_river", GTBlackSandFeature.DIVIDER))));
+        }
+        var netherQuartz = active.get(Kind.NETHER_QUARTZ);
+        if (netherQuartz != null) {
+            rows.add(specialSite(
+                    summary,
+                    Kind.NETHER_QUARTZ,
+                    OreVeinDeclaration.NETHER,
+                    List.of(new ItemStack(Items.NETHERRACK)),
+                    List.of(new OrePreview(
+                            gregtechItemStack("block_ore_netherquartz"), List.of(), Materials.NetherQuartz)),
+                    List.of(
+                            Component.translatable("gt6ce.jei.info.height", netherQuartz.min(), netherQuartz.max()),
+                            Component.translatable("gt6ce.jei.info.nether_quartz_seams"))));
+        }
+        var netherCrystals = active.get(Kind.NETHER_CRYSTALS);
+        if (netherCrystals != null) {
+            var ores = new ArrayList<OrePreview>();
+            for (String id : NetherDepositRules.CRYSTALS) {
+                GTMaterial material = OreSourceCatalog.netherCrystalMaterial(id).resolve();
+                ores.add(new OrePreview(gregtechItemStack(id), List.of(), material));
+            }
+            rows.add(specialSite(
+                    summary,
+                    Kind.NETHER_CRYSTALS,
+                    OreVeinDeclaration.NETHER,
+                    List.of(new ItemStack(Items.NETHERRACK)),
+                    ores,
+                    List.of(
+                            Component.translatable("gt6ce.jei.info.height", netherCrystals.min(), netherCrystals.max()),
+                            Component.translatable("gt6ce.jei.info.nether_crystal_ceiling"))));
+        }
+    }
+
+    private static ItemStack gregtechItemStack(String id) {
+        Item item = Mc.item(Mc.gregtechId(id));
+        return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
     private static VeinInfo coltanSite(OreGenerationSummary summary, HeightRange field, HeightRange centre) {
@@ -256,7 +318,13 @@ public class WorldgenInfoData {
             ores.add(new OrePreview(bedrockOreStack(material), List.of(), material));
             captions.add(Component.translatable("gt6ce.jei.info.coltan_centre", centre.min()));
         }
-        return specialSite(summary, field == null ? Kind.COLTAN_BEDROCK : Kind.COLTAN_FIELD, List.of(), ores, captions);
+        return specialSite(
+                summary,
+                field == null ? Kind.COLTAN_BEDROCK : Kind.COLTAN_FIELD,
+                OreVeinDeclaration.OVERWORLD,
+                List.of(),
+                ores,
+                captions);
     }
 
     private static Component siteMaterialRoll(List<GTMaterial> rolls, GTMaterial material) {
@@ -267,12 +335,13 @@ public class WorldgenInfoData {
     private static VeinInfo specialSite(
             OreGenerationSummary summary,
             Kind kind,
+            String dimension,
             List<ItemStack> hosts,
             List<OrePreview> ores,
             List<Component> details) {
         List<Component> captions = new ArrayList<>();
         captions.add(sourceName(kind));
-        captions.add(Component.translatable("gt6ce.jei.info.dimension", OreVeinDeclaration.OVERWORLD));
+        captions.add(Component.translatable("gt6ce.jei.info.dimension", dimension));
         captions.addAll(details);
         return new SpecialSite(
                 summary,
@@ -506,57 +575,118 @@ public class WorldgenInfoData {
 
             @Override
             public void addExplicitBlock(String blockId) {
-                aliases.addAll(explicitAliases(blockId));
+                Item item = Mc.item(ResourceLocation.parse(blockId));
+                if (item != null && item != Items.AIR) aliases.add(new ItemStack(item));
             }
         };
     }
 
-    static void collectOreAliases(GTMaterial material, String blockId, AliasSink sink) {
-        if (blockId.startsWith("minecraft:")) {
-            sink.addExplicitBlock(blockId);
-        } else {
-            sink.addRaw(material);
-            if (blockId.isEmpty()) {
-                sink.addCatalogOres(material, OreHostStone.CATALOG_HOSTS);
-                sink.addSmallOre(material);
-                sink.addCrushed(material);
-            }
+    static List<String> vanillaMaterialAliases(GTMaterial material) {
+        GTMaterial resolved = material.resolve();
+        if (resolved == Materials.Coal) {
+            return List.of("minecraft:coal_ore", "minecraft:deepslate_coal_ore", "minecraft:coal");
+        }
+        if (resolved == Materials.Iron) {
+            return List.of("minecraft:iron_ore", "minecraft:deepslate_iron_ore", "minecraft:raw_iron");
+        }
+        if (resolved == Materials.Copper) {
+            return List.of("minecraft:copper_ore", "minecraft:deepslate_copper_ore", "minecraft:raw_copper");
+        }
+        if (resolved == Materials.Gold) {
+            return List.of(
+                    "minecraft:gold_ore",
+                    "minecraft:deepslate_gold_ore",
+                    "minecraft:nether_gold_ore",
+                    "minecraft:raw_gold");
+        }
+        if (resolved == Materials.Redstone) {
+            return List.of("minecraft:redstone_ore", "minecraft:deepslate_redstone_ore", "minecraft:redstone");
+        }
+        if (resolved == Materials.Lapis) {
+            return List.of("minecraft:lapis_ore", "minecraft:deepslate_lapis_ore", "minecraft:lapis_lazuli");
+        }
+        if (resolved == Materials.Diamond) {
+            return List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:diamond");
+        }
+        if (resolved == Materials.Emerald) {
+            return List.of("minecraft:emerald_ore", "minecraft:deepslate_emerald_ore", "minecraft:emerald");
+        }
+        if (resolved == Materials.NetherQuartz) {
+            return List.of("minecraft:nether_quartz_ore", "minecraft:quartz");
+        }
+        if (resolved == Materials.AncientDebris) {
+            return List.of("minecraft:ancient_debris");
+        }
+        if (resolved == Materials.Glowstone) {
+            return List.of("minecraft:glowstone");
+        }
+        return List.of();
+    }
+
+    private static void addVanillaAliases(GTMaterial material, AliasSink sink) {
+        for (String id : vanillaMaterialAliases(material)) {
+            sink.addExplicitBlock(id);
         }
     }
 
+    private static void bridgeIronAliases(GTMaterial material, AliasSink sink) {
+        if (material == Materials.Hematite) {
+            sink.addRaw(Materials.Iron);
+            sink.addCatalogOres(Materials.Iron, OreHostStone.CATALOG_HOSTS);
+            addVanillaAliases(Materials.Iron, sink);
+        }
+    }
+
+    static void collectOreAliases(GTMaterial material, String blockId, AliasSink sink) {
+        GTMaterial resolved = material.resolve();
+        sink.addRaw(resolved);
+        sink.addCatalogOres(resolved, OreHostStone.CATALOG_HOSTS);
+        if (blockId.isEmpty()) {
+            sink.addSmallOre(resolved);
+        }
+        sink.addCrushed(resolved);
+        var vanilla = vanillaMaterialAliases(resolved);
+        if (blockId.startsWith("minecraft:") && !vanilla.contains(blockId)) {
+            sink.addExplicitBlock(blockId);
+        }
+        for (String id : vanilla) {
+            sink.addExplicitBlock(id);
+        }
+        bridgeIronAliases(resolved, sink);
+    }
+
     static void collectSpecialSiteAliases(Iterable<GTMaterial> materials, AliasSink sink) {
+        collectGroupAliases(materials, sink);
+    }
+
+    static void collectSmallOreAliases(Iterable<GTMaterial> materials, AliasSink sink) {
+        collectGroupAliases(materials, sink);
+    }
+
+    private static void collectGroupAliases(Iterable<GTMaterial> materials, AliasSink sink) {
         var seen = new LinkedHashSet<GTMaterial>();
         for (GTMaterial material : materials) {
-            if (seen.add(material)) {
-                sink.addCatalogOres(material, OreHostStone.CATALOG_HOSTS);
-                sink.addRaw(material);
-                sink.addCrushed(material);
+            GTMaterial resolved = material.resolve();
+            if (seen.add(resolved)) {
+                sink.addCatalogOres(resolved, OreHostStone.CATALOG_HOSTS);
+                sink.addRaw(resolved);
+                sink.addCrushed(resolved);
+                addVanillaAliases(resolved, sink);
+                bridgeIronAliases(resolved, sink);
             }
         }
     }
 
     static void collectBedrockAliases(GTMaterial material, AliasSink sink) {
-        sink.addRaw(material);
-        sink.addCatalogOres(material, OreHostStone.CATALOG_HOSTS);
+        GTMaterial resolved = material.resolve();
+        sink.addRaw(resolved);
+        sink.addCatalogOres(resolved, OreHostStone.CATALOG_HOSTS);
+        addVanillaAliases(resolved, sink);
+        bridgeIronAliases(resolved, sink);
     }
 
     private static void addOreAliases(List<ItemStack> aliases, OreIdentity ore) {
         collectOreAliases(ore.material(), ore.blockId(), itemAliasSink(aliases));
-    }
-
-    private static List<ItemStack> explicitAliases(String blockId) {
-        Item item = switch (blockId) {
-            case "minecraft:iron_ore" -> Items.RAW_IRON;
-            case "minecraft:gold_ore" -> Items.RAW_GOLD;
-            case "minecraft:copper_ore" -> Items.RAW_COPPER;
-            case "minecraft:diamond_ore" -> Items.DIAMOND;
-            case "minecraft:emerald_ore" -> Items.EMERALD;
-            case "minecraft:lapis_ore" -> Items.LAPIS_LAZULI;
-            case "minecraft:redstone_ore" -> Items.REDSTONE;
-            case "minecraft:coal_ore" -> Items.COAL;
-            default -> Items.AIR;
-        };
-        return item == Items.AIR ? List.of() : List.of(new ItemStack(item));
     }
 
     public static List<ItemStack> layerAliases(LayerInfo layer) {

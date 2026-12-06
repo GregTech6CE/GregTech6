@@ -52,9 +52,22 @@ public record OreGenerationSummary(
         }
     }
 
-    private record Features(boolean veins, boolean smallOres, boolean strata, boolean bedrock, boolean coltan) {
+    private record Features(
+            boolean veins,
+            boolean smallOres,
+            boolean strata,
+            boolean bedrock,
+            boolean coltan,
+            boolean blackSand,
+            boolean netherDeposits) {
         private static Features read(ChunkGenerator generator) {
-            boolean veins = false, smallOres = false, strata = false, bedrock = false, coltan = false;
+            boolean veins = false,
+                    smallOres = false,
+                    strata = false,
+                    bedrock = false,
+                    coltan = false,
+                    blackSand = false,
+                    netherDeposits = false;
             for (var biome : generator.getBiomeSource().possibleBiomes()) {
                 for (var step : generator.getBiomeGenerationSettings(biome).features()) {
                     for (var holder : step) {
@@ -64,10 +77,12 @@ public record OreGenerationSummary(
                         strata |= feature instanceof GTStoneLayerFeature;
                         bedrock |= feature instanceof GTBedrockOreFeature;
                         coltan |= feature instanceof GTColtanFeature;
+                        blackSand |= feature instanceof GTBlackSandFeature;
+                        netherDeposits |= feature instanceof GTNetherDepositFeature;
                     }
                 }
             }
-            return new Features(veins, smallOres, strata, bedrock, coltan);
+            return new Features(veins, smallOres, strata, bedrock, coltan, blackSand, netherDeposits);
         }
 
         private Dimension ordinary(HeightRange heights, boolean geology) {
@@ -102,11 +117,12 @@ public record OreGenerationSummary(
     public static OreGenerationSummary capture(MinecraftServer server) {
         int divisor = GregTechConfig.Number.BOUNDARY_GEM_PROBABILITY.value();
         boolean geology = GregTechConfig.Worldgen.GEOLOGY.enabled();
+        boolean deposits = GregTechConfig.Worldgen.DEPOSITS.enabled();
         boolean dungeonMines = GregTechConfig.Worldgen.DUNGEONS.enabled() && GTDungeonGenerator.miningBedrockEnabled();
         var dimensions = new LinkedHashMap<String, Dimension>();
         var bedrock = new LinkedHashMap<String, BedrockTable>();
         int density = 0;
-        Map<Kind, HeightRange> special = Map.of();
+        var special = new EnumMap<Kind, HeightRange>(Kind.class);
         for (var level : server.getAllLevels()) {
             String name = level.dimension().location().toString();
             boolean overworld = level.dimension() == Level.OVERWORLD;
@@ -130,12 +146,16 @@ public record OreGenerationSummary(
                         && level.getChunkSource().getGeneratorState().possibleStructureSets().stream()
                                 .flatMap(set -> set.value().structures().stream())
                                 .anyMatch(entry -> entry.structure().value() instanceof GTDungeonStructure);
-                special = specialDeposits(
+                special.putAll(overworldSpecialDeposits(
                         heights,
                         new HeightRange(floor, level.getMaxBuildHeight() - 1),
+                        level.getSeaLevel(),
                         geology && features.coltan(),
                         GregTechConfig.Worldgen.BEDROCK_ORES.enabled(),
-                        dungeon);
+                        dungeon,
+                        deposits && features.blackSand()));
+            } else if (level.dimension() == Level.NETHER && deposits && features.netherDeposits()) {
+                special.putAll(netherSpecialDeposits(heights));
             }
         }
         return new OreGenerationSummary(
@@ -155,8 +175,14 @@ public record OreGenerationSummary(
                 && !disabledStratumBlocks.contains(source.blockId());
     }
 
-    private static Map<Kind, HeightRange> specialDeposits(
-            HeightRange terrain, HeightRange build, boolean coltan, boolean coltanBedrock, boolean dungeonMines) {
+    private static Map<Kind, HeightRange> overworldSpecialDeposits(
+            HeightRange terrain,
+            HeightRange build,
+            int seaLevel,
+            boolean coltan,
+            boolean coltanBedrock,
+            boolean dungeonMines,
+            boolean blackSand) {
         var out = new EnumMap<Kind, HeightRange>(Kind.class);
         boolean hasBedrockFloor = terrain.min() == build.min();
         var floor = new HeightRange(build.min(), build.min());
@@ -166,6 +192,19 @@ public record OreGenerationSummary(
             if (hasBedrockFloor && coltanBedrock) out.put(Kind.COLTAN_BEDROCK, floor);
         }
         if (hasBedrockFloor && dungeonMines) out.put(Kind.DUNGEON_BEDROCK, floor);
+        if (blackSand) {
+            var sand = OreSourceCatalog.blackSandHeights(seaLevel).intersect(terrain);
+            if (!sand.isEmpty()) out.put(Kind.BLACK_SAND, sand);
+        }
+        return out;
+    }
+
+    private static Map<Kind, HeightRange> netherSpecialDeposits(HeightRange terrain) {
+        var out = new EnumMap<Kind, HeightRange>(Kind.class);
+        var quartz = OreSourceCatalog.NETHER_QUARTZ_HEIGHTS.intersect(terrain);
+        if (!quartz.isEmpty()) out.put(Kind.NETHER_QUARTZ, quartz);
+        var crystals = OreSourceCatalog.netherCrystalHeights(terrain);
+        if (!crystals.isEmpty()) out.put(Kind.NETHER_CRYSTALS, crystals);
         return out;
     }
 
@@ -183,12 +222,18 @@ public record OreGenerationSummary(
         if (installed != null) return installed;
         var overworldHeights = OreSourceCatalog.defaultTerrain(OreVeinDeclaration.OVERWORLD);
         boolean geology = GregTechConfig.Worldgen.GEOLOGY.enabled();
-        var special = specialDeposits(
+        boolean deposits = GregTechConfig.Worldgen.DEPOSITS.enabled();
+        var special = overworldSpecialDeposits(
                 overworldHeights,
                 overworldHeights,
+                OreSourceCatalog.DEFAULT_OVERWORLD_SEA_LEVEL,
                 geology,
                 GregTechConfig.Worldgen.BEDROCK_ORES.enabled(),
-                GregTechConfig.Worldgen.DUNGEONS.enabled() && GTDungeonGenerator.miningBedrockEnabled());
+                GregTechConfig.Worldgen.DUNGEONS.enabled() && GTDungeonGenerator.miningBedrockEnabled(),
+                deposits);
+        if (deposits) {
+            special.putAll(netherSpecialDeposits(OreSourceCatalog.defaultTerrain(OreVeinDeclaration.NETHER)));
+        }
         var catalog = OreSourceCatalog.current();
         var names = new LinkedHashSet<>(catalog.veinDimensions());
         names.addAll(catalog.smallOreDimensions());

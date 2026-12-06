@@ -302,7 +302,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 服务端快照与线协议（`OreGenerationSummary` / `PacketSyncOreGeneration`）
 
-1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`strata`/`bedrock`/`coltan`），结合 `terrainHeights`、服务器配置与地牢结构集状态，生成包含 `dimensions`、`boundaryGemDivisor`、`bedrock`、`bedrockDensity`、`disabledStratumBlocks` 与 `specialDeposits` 的不可变快照。
+1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`strata`/`bedrock`/`coltan`/`blackSand`/`netherDeposits`），结合 `terrainHeights`、服务器配置（含 `worldgen.deposits`）与地牢结构集状态，生成包含 `dimensions`、`boundaryGemDivisor`、`bedrock`、`bedrockDensity`、`disabledStratumBlocks` 与 `specialDeposits` 的不可变快照。
 2. **触发时机与网络通道**：
    - 在 `OnDatapackSyncEvent`（玩家登录与 `/reload`）下发给目标玩家或全体在线玩家；
    - Forge 1.20.1 注册独立可选通道 `GTPackets.ORE_GENERATION`（`gt6ce:ore_generation`，协议 `"1"`，`acceptMissingOr`）；NeoForge 1.21.1 在 `MachinePayloads` 注册 `.optional()` 的 `playToClient` payload `gt6ce:ore_generation`（版本 `"1"`）；
@@ -315,6 +315,9 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | `8` | `OreSourceCatalog.Kind.COLTAN_BEDROCK` | 有效，记录钶钽基岩核心底板高度 |
 | `9` | 已退役深海海晶石柱（#452 已移除） | 解码端静默忽略（兼容旧服务端下发） |
 | `10` | `OreSourceCatalog.Kind.DUNGEON_BEDROCK` | 有效，记录地牢基岩矿房底板高度 |
+| `11` | `OreSourceCatalog.Kind.BLACK_SAND` | 有效，记录主世界河床黑砂高度带 |
+| `12` | `OreSourceCatalog.Kind.NETHER_QUARTZ` | 有效，记录下界石英矿层高度带 |
+| `13` | `OreSourceCatalog.Kind.NETHER_CRYSTALS` | 有效，记录下界洞顶晶簇矿高度带 |
 
 4. **联机版本要求与查看器默认目录回退**：
    - **联机环境要求客户端与服务端 GT6CE 版本一致**（主同步通道协议强校验）。
