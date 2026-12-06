@@ -23,10 +23,7 @@ public final class GTOreRecipes {
 
     /** {@code easyU235Extraction} gates only the two refined U238 centrifuge rows. */
     public static void register(boolean easyU235Extraction) {
-        List<ChemRecipe> rows = new ArrayList<>();
-        sluiceRows(rows);
-        sourceRows(rows);
-        publish("ore recipes", rows);
+        publish("ore recipes", definitions());
         if (easyU235Extraction) {
             List<ChemRecipe> easy = new ArrayList<>();
             easyUraniumRows(easy);
@@ -47,6 +44,13 @@ public final class GTOreRecipes {
                 "each four-water loop keeps its water, mineral-water and distilled-water arms; spectral dew is retired");
         ChemRecipeResolver.exclude(SOURCE + "optional",
                 "other mods' sands and fossils are absent; the rows are not approximated");
+    }
+
+    static List<ChemRecipe> definitions() {
+        List<ChemRecipe> rows = new ArrayList<>();
+        sluiceRows(rows);
+        sourceRows(rows);
+        return List.copyOf(rows);
     }
 
     /** Sluice water loops and the drying/centrifuge rows that turn the sluice fluid back into sand. */
@@ -85,8 +89,10 @@ public final class GTOreRecipes {
         row(SOURCE, "Centrifuge", 64, 16, 28).item(form("dust", "SoulSand", 1)).out(form("dust", "Sand", 1), 8000).out(form("dustTiny", "Niter", 1), 1000).out(form("dustTiny", "Coal", 1), 1000).out(form("dustTiny", "Bone", 1), 1000).out(nativeFluid("Oil_Soulsand", 5)).add(rows);
         row(SOURCE, "Centrifuge", true, 64, 144, 29).item(blockDust("Netherrack", 1)).out(form("dust", "Stone", 9), 8000).out(form("dustTiny", "S", 18), 1000).out(form("dustTiny", "Redstone", 9), 500).out(form("dustTiny", "Coal", 9), 500).out(form("dustTiny", "Au", 9), 100).add(rows);
         row(SOURCE, "Centrifuge", 64, 16, 30).item(form("dust", "Netherrack", 1)).out(form("dust", "Stone", 1), 8000).out(form("dustTiny", "S", 2), 1000).out(form("dustTiny", "Redstone", 1), 500).out(form("dustTiny", "Coal", 1), 500).out(form("dustTiny", "Au", 1), 100).add(rows);
-        row(SOURCE, "Sifting", 16, 144, 39).item(tech("bop_grass_smoldering", 1)).out(vanilla("dirt", 1), 8000).out(dust("Ash", thousandths(250)), 2000).add(rows);
-        row(SOURCE, "Sifting", 16, 144, 40).item(vanilla("dirt", 1)).out(dust("Sand", thousandths(1000)), 4500).out(dust("Stone", thousandths(1000)), 3000).out(dust("ClayBrown", thousandths(1000)), 250).out(tech("clay_ball_brown", 1), 100).add(rows);
+        row(SOURCE, "Sifting", 16, 144, 39).item(tech("bop_grass_smoldering", 1)).out(vanilla("coarse_dirt", 1), 8000).out(dust("Ash", thousandths(250)), 2000).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "224").item(vanilla("grass_block", 1)).out(vanilla("coarse_dirt", 1), 8000).out(vanilla("wheat_seeds", 1), 2000).out(vanilla("melon_seeds", 1), 1000).out(vanilla("pumpkin_seeds", 1), 1000).out(vanilla("beetroot_seeds", 1), 1000).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "242").item(vanilla("dirt", 1)).out(vanilla("coarse_dirt", 1), 8000).out(vanilla("wheat_seeds", 1), 500).out(vanilla("melon_seeds", 1), 250).out(vanilla("pumpkin_seeds", 1), 250).out(vanilla("beetroot_seeds", 1), 250).add(rows);
+        row(SOURCE, "Sifting", 16, 144, 40).item(vanilla("coarse_dirt", 1)).out(dust("Sand", thousandths(1000)), 4500).out(dust("Stone", thousandths(1000)), 3000).out(dust("ClayBrown", thousandths(1000)), 250).out(tech("clay_ball_brown", 1), 100).add(rows);
         row(SOURCE, "Sifting", 16, 144, 41).item(tech("salt_dirt_1", 1)).out(dust("Sand", thousandths(1000)), 4500).out(dust("Stone", thousandths(1000)), 3000).out(dust("ClayBrown", thousandths(1000)), 250).out(tech("clay_ball_brown", 1), 100).out(form("dust", "NaCl", 1), 4500).add(rows);
         row(SOURCE, "Sifting", 16, 144, 42).item(tech("salt_dirt_2", 1)).out(dust("Sand", thousandths(1000)), 4500).out(dust("Stone", thousandths(1000)), 3000).out(dust("ClayBrown", thousandths(1000)), 250).out(tech("clay_ball_brown", 1), 100).out(form("dust", "NaCl", 1), 9000).add(rows);
         row(SOURCE, "Sifting", 16, 144, 43).item(tech("salt_dirt_3", 1)).out(dust("Sand", thousandths(1000)), 4500).out(dust("Stone", thousandths(1000)), 3000).out(dust("ClayBrown", thousandths(1000)), 250).out(tech("clay_ball_brown", 1), 100).out(form("dust", "NaCl", 2), 9000).add(rows);
@@ -94,13 +100,17 @@ public final class GTOreRecipes {
         row(SOURCE, "Sifting", 16, 144, 45).item(tech("bop_coarse_sandy", 1)).out(dust("Sand", thousandths(2000)), 9000).out(dust("Stone", thousandths(1000)), 3000).out(dust("Bentonite", thousandths(1000)), 250).out(tech("clay_ball_yellow", 1), 100).add(rows);
         row(SOURCE, "Sifting", 16, 144, 46).item(tech("bop_dirt_dried", 1)).out(dust("Sand", thousandths(1000)), 9000).out(dust("Stone", thousandths(1000)), 2500).out(dust("Bentonite", thousandths(1000)), 250).out(tech("clay_ball_yellow", 1), 100).add(rows);
         row(SOURCE, "Sifting", 16, 144, 47).item(tech("bop_dirt_hard", 1)).out(dust("Sand", thousandths(1000)), 9000).out(dust("Stone", thousandths(1000)), 2500).out(dust("Bentonite", thousandths(1000)), 250).out(tech("clay_ball_yellow", 1), 100).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "264").item(vanilla("gravel", 1)).out(dust("Sand", thousandths(1000)), 9000).out(dust("Deepslate", thousandths(1000)), 5000).out(form("rockGt", "Stone", 1), 2500).out(dust("Clay", thousandths(1000)), 500).out(vanilla("clay_ball", 1), 200).out(vanilla("flint", 1), 5000).out(dust("MilkyQuartz", thousandths(250)), 500).out(gem("MilkyQuartz", thousandths(1000)), 100).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "267").item(tech("mud", 1)).out(vanilla("dirt", 1), 9000).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "267/vanilla").item(vanilla("mud", 1)).out(vanilla("dirt", 1), 9000).add(rows);
         row(SOURCE, "Sifting", 16, 144, 48).item(tech("bop_mud", 1)).out(vanilla("dirt", 1), 9000).out(tech("macu_bait_worm", 2), 2000).add(rows);
         row(SOURCE, "Sifting", 16, 144, 49).item(tech("ere_mud", 1)).out(vanilla("dirt", 1), 9000).out(tech("macu_bait_worm", 2), 2000).add(rows);
         row(SOURCE, "Sifting", 16, 144, 50).item(tech("btl_mud", 1)).out(vanilla("dirt", 1), 9000).out(tech("macu_bait_worm", 2), 2000).add(rows);
-        row(SOURCE, "Sifting", 16, 144, 51).item(vanilla("dirt", 1)).out(vanilla("dirt", 1), 8000).out(dust("Ash", thousandths(250)), 1000).out(tech("macu_bait_ant", 2), 500).out(tech("macu_bait_maggot", 1), 500).out(tech("macu_bait_worm", 1), 500).add(rows);
-        row(SOURCE, "Sifting", 16, 144, 52).item(vanilla("mycelium", 1)).out(vanilla("dirt", 1), 8000).out(vanilla("brown_mushroom", 1), 1000).out(vanilla("red_mushroom", 1), 1000).add(rows);
+        row(SOURCE, "Sifting", 16, 144, 51).item(vanilla("podzol", 1)).out(vanilla("coarse_dirt", 1), 8000).out(dust("Ash", thousandths(250)), 1000).add(rows);
+        row(SOURCE, "Sifting", 16, 144, 52).item(vanilla("mycelium", 1)).out(vanilla("coarse_dirt", 1), 8000).out(vanilla("brown_mushroom", 1), 1000).out(vanilla("red_mushroom", 1), 1000).add(rows);
         row(SOURCE, "Sifting", 16, 144, 53).item(dust("SoulSand", thousandths(1000))).out(dust("Netherrack", thousandths(1000)), 1000).out(form("rockGt", "Netherrack", 1), 500).out(dust("ClayRed", thousandths(1000)), 50).out(tech("clay_ball_red", 1), 50).out(dust("Niter", thousandths(250)), 25).out(dust("NetherQuartz", thousandths(250)), 250).out(form("gem", "NetherQuartz", 1), 500).out(vanilla("bone", 1), 50).out(vanilla("nether_wart", 1), 25).add(rows);
         row(SOURCE, "Sifting", 16, 144, 54).item(vanilla("soul_sand", 1)).out(dust("Netherrack", thousandths(9000)), 1000).out(form("rockGt", "Netherrack", 9), 500).out(dust("ClayRed", thousandths(9000)), 50).out(tech("clay_ball_red", 9), 50).out(dust("Niter", thousandths(2250)), 25).out(dust("NetherQuartz", thousandths(2250)), 250).out(form("gem", "NetherQuartz", 9), 500).out(vanilla("bone", 9), 50).out(vanilla("nether_wart", 9), 25).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "275").item(vanilla("soul_soil", 1)).out(dust("Netherrack", thousandths(9000)), 1000).out(form("rockGt", "Netherrack", 9), 500).out(dust("ClayRed", thousandths(9000)), 50).out(tech("clay_ball_red", 9), 50).out(dust("Niter", thousandths(2250)), 25).out(dust("NetherQuartz", thousandths(2250)), 250).out(form("gem", "NetherQuartz", 9), 500).out(vanilla("bone", 9), 50).out(vanilla("nether_wart", 9), 25).add(rows);
         row(SOURCE, "Sifting", 16, 144, 55).item(tech("aether_sand", 1)).out(dust("Sand", thousandths(9000)), 9000).out(tech("macu_bait_ant", 1), 2000).add(rows);
         row(SOURCE, "Sifting", 16, 144, 56).item(tech("bop_quicksand", 1)).out(dust("Sand", thousandths(9000)), 9000).out(tech("macu_bait_ant", 1), 2000).add(rows);
         row(SOURCE, "Sifting", 16, 144, 57).item(tech("bop_sand_hard", 1)).out(dust("Sand", thousandths(9000)), 10000).add(rows);
@@ -131,8 +141,14 @@ public final class GTOreRecipes {
         row(SOURCE, "Centrifuge", 1024, 2304, 84).item(form("crushedCentrifuged", "Am", 1)).out(form("dust", "Am", 1), 10000).out(form("dustTiny", "Am_241", 8), 2700).add(rows);
         row(SOURCE, "Centrifuge", 1536, 256, 85).item(form("crushedCentrifugedTiny", "Fl", 1)).out(form("dustTiny", "Fl", 1), 10000).out(form("dustTiny", "Fl_298", 8), 300).add(rows);
         row(SOURCE, "Centrifuge", 1536, 2304, 86).item(form("crushedCentrifuged", "Fl", 1)).out(form("dust", "Fl", 1), 10000).out(form("dustTiny", "Fl_298", 8), 2700).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "312").item(tech("sand_magnetite", 1)).out(form("dust", "Deepslate", 3), 7500).out(form("dust", "RedSand", 3), 5000).out(form("nugget", "Mn", 6), 2500).out(form("nugget", "Sn", 12), 2500).out(form("nugget", "Zn", 3), 2500).add(rows);
+        row(SOURCE, "MagneticSeparator", true, 16, 144, "313").item(tech("sand_magnetite", 1)).out(form("dust", "Deepslate", 3), 7500).out(form("dust", "RedSand", 6), 5000).out(form("dustTiny", "Mn", 12), 2500).out(form("dustTiny", "Sn", 6), 2500).out(form("dustTiny", "Zn", 6), 2500).add(rows);
         row(SOURCE, "Centrifuge", true, 16, 288, 87).item(tech("sand_magnetite", 1)).out(form("dust", "Deepslate", 6), 7500).out(form("dust", "RedSand", 3), 5000).out(form("dustTiny", "V2O5", 12), 2500).out(form("dustTiny", "Sn", 6), 2500).out(form("dustTiny", "Zn", 3), 2500).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "315").item(tech("sand_basalt_magnetite", 1)).out(form("dust", "Basalt", 3), 7500).out(form("dust", "RedSand", 3), 5000).out(form("nugget", "Au", 6), 2500).out(form("nugget", "Cu", 12), 2500).out(form("nugget", "Ni", 3), 2500).add(rows);
+        row(SOURCE, "MagneticSeparator", true, 16, 144, "316").item(tech("sand_basalt_magnetite", 1)).out(form("dust", "Basalt", 3), 7500).out(form("dust", "RedSand", 6), 5000).out(form("dustTiny", "Au", 12), 2500).out(form("dustTiny", "Cu", 6), 2500).out(form("dustTiny", "Ni", 6), 2500).add(rows);
         row(SOURCE, "Centrifuge", true, 16, 288, 88).item(tech("sand_basalt_magnetite", 1)).out(form("dust", "Basalt", 6), 7500).out(form("dust", "RedSand", 3), 5000).out(form("dustTiny", "V2O5", 12), 2500).out(form("dustTiny", "Cu", 6), 2500).out(form("dustTiny", "Ni", 3), 2500).add(rows);
+        row(SOURCE, "Sifting", true, 16, 144, "318").item(tech("sand_granite_magnetite", 1)).out(form("dust", "GraniteBlack", 3), 7500).out(form("dust", "RedSand", 3), 5000).out(form("nugget", "Ag", 6), 2500).out(form("nugget", "Pb", 12), 2500).out(form("nugget", "Co", 3), 2500).add(rows);
+        row(SOURCE, "MagneticSeparator", true, 16, 144, "319").item(tech("sand_granite_magnetite", 1)).out(form("dust", "GraniteBlack", 3), 7500).out(form("dust", "RedSand", 6), 5000).out(form("dustTiny", "Ag", 12), 2500).out(form("dustTiny", "Pb", 6), 2500).out(form("dustTiny", "Co", 6), 2500).add(rows);
         row(SOURCE, "Centrifuge", true, 16, 288, 89).item(tech("sand_granite_magnetite", 1)).out(form("dust", "GraniteBlack", 6), 7500).out(form("dust", "RedSand", 3), 5000).out(form("dustTiny", "V2O5", 12), 2500).out(form("dustTiny", "Pb", 6), 2500).out(form("dustTiny", "Co", 3), 2500).add(rows);
         row(SOURCE, "Centrifuge", true, 64, 144, 90).item(dust("DarkAsh", units(1297296000))).out(dust("Ash", units(648648000))).out(optional("darkash_second")).add(rows);
     }

@@ -26,7 +26,7 @@ public final class OriginalFunctionalTooltipData {
             false,
             true);
     private static final Manual SIFTING =
-            new Manual("gt.recipe.sifter", "gt.lang.recipes.sifter.usage", null, "gt.lang.face.top", false, false);
+            new Manual("gt.recipe.sifter", "gt.lang.recipes.sifter.usage", null, "gt.lang.face.any", false, false);
     private static final Manual MIXING =
             new Manual("gt.recipe.mixer", "gt.lang.recipes.mixingbowl.usage", null, "gt.lang.face.top", true, false);
     private static final Manual BATH =
