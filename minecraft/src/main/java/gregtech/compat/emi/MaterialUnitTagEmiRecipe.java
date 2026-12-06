@@ -4,6 +4,7 @@ import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiIngredientRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
+import dev.emi.emi.api.recipe.EmiResolutionRecipe;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import java.util.*;
@@ -88,7 +89,7 @@ final class MaterialUnitTagEmiRecipe extends EmiIngredientRecipe {
 
     @Override
     protected EmiRecipe getRecipeContext(EmiStack stack, int index) {
-        return null;
+        return new EmiResolutionRecipe(ingredient, stack);
     }
 
     @Override

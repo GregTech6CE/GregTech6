@@ -1,12 +1,19 @@
 package gregtech.compat.emi;
 
+import gregtech.compat.common.MaterialUnitAliases;
+import gregtech.content.recipe.CrucibleDisplayItems;
+import gregtech.engine.material.ItemMaterialForm;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialDisplayBinding;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.stack.StackData;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -22,7 +29,11 @@ final class MachineEmiIngredients {
         this.candidates = candidates;
     }
     private final Map<Item, EmiIngredient> plain = new IdentityHashMap<>();
-    private final Map<Item, java.util.List<EmiStack>> unitAliases = new IdentityHashMap<>();
+    private final Map<Item, Map<List<ItemStack>, List<EmiStack>>> unitAliases = new IdentityHashMap<>();
+    private final Map<List<ItemStack>, List<EmiStack>> unitPhysicalAliases = new IdentityHashMap<>();
+    private final Map<Item, List<EmiStack>> crucibleOutputAliases = new IdentityHashMap<>();
+    private final Map<Item, List<EmiStack>> crucibleInputAliases = new IdentityHashMap<>();
+    private Map<ItemMaterialForm, List<Item>> formAliases;
     private record FluidKey(net.minecraft.world.level.material.Fluid fluid, Object data, int amount) {}
     private record FluidTagKey(net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> tag, int amount) {}
     // Container aliases are one bucket even when the native fluid amount is larger; keep that ratio.
@@ -63,17 +74,13 @@ final class MachineEmiIngredients {
             return java.util.List.copyOf(choices);
         });
     }
-    EmiIngredient ingredient(gregtech.engine.recipe.Recipe recipe, int index) {
+    EmiIngredient ingredient(Recipe recipe, int index) {
         var unit = recipe.materialInputDisplay(index);
         if (unit != null) {
             var stack = recipe.itemInputs[index];
-            var aliases = unitAliases.computeIfAbsent(stack.getItem(), ignored -> {
-                var all = new ArrayList<EmiStack>();
-                all.add(EmiStack.of(stack.copyWithCount(1)));
-                for (var alias : MaterialDisplayBinding.alternatives(stack)) all.add(EmiStack.of(alias.copyWithCount(1)));
-                return java.util.List.copyOf(all);
-            });
-            return new MaterialUnitEmiIngredient(EmiStack.of(stack.copyWithCount(1)), aliases, unit,
+            var icon = EmiStack.of(stack.copyWithCount(1));
+            var aliases = unitAliases(stack, icon, unit);
+            return new MaterialUnitEmiIngredient(icon, aliases, unit,
                     unit.tag() == null ? null : unitTags.computeIfAbsent(unit.tag(), EmiIngredient::of));
         }
         if (recipe.itemTag(index) != null)
@@ -92,9 +99,75 @@ final class MachineEmiIngredients {
         return new MachineEmiIngredient(candidates.of(expanded), recipe.itemInputs[index].getCount());
     }
     EmiIngredient ingredient(ItemStack stack) {
-        if (gregtech.engine.stack.StackData.hasAnyData(stack)) return create(stack);
+        if (StackData.hasAnyData(stack)) return create(stack);
         return plain.computeIfAbsent(stack.getItem(), item -> create(new ItemStack(item)))
                 .copy().setAmount(stack.getCount());
+    }
+
+    EmiIngredient crucibleInput(ItemStack stack) {
+        if (StackData.hasAnyData(stack)) {
+            var search = new ArrayList<EmiStack>();
+            search.add(EmiStack.of(stack.copyWithCount(1)));
+            for (var alias : CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
+            return new MachineEmiIngredient(search, stack.getCount());
+        }
+        var search = crucibleInputAliases.computeIfAbsent(stack.getItem(), item -> {
+            var aliases = crucibleAliases(new ItemStack(item));
+            var all = new ArrayList<EmiStack>(aliases.size() + 1);
+            all.add(EmiStack.of(new ItemStack(item)));
+            all.addAll(aliases);
+            return List.copyOf(all);
+        });
+        return new MachineEmiIngredient(search, stack.getCount());
+    }
+
+    List<EmiStack> crucibleAliases(ItemStack stack) {
+        if (StackData.hasAnyData(stack)) {
+            var aliases = CrucibleDisplayItems.aliases(stack);
+            if (aliases.isEmpty()) return List.of();
+            var result = new ArrayList<EmiStack>(aliases.size());
+            for (var alias : aliases) result.add(EmiStack.of(alias));
+            return List.copyOf(result);
+        }
+        return crucibleOutputAliases.computeIfAbsent(stack.getItem(), item -> {
+            var aliases = CrucibleDisplayItems.aliases(new ItemStack(item));
+            if (aliases.isEmpty()) return List.of();
+            var result = new ArrayList<EmiStack>(aliases.size());
+            for (var alias : aliases) result.add(EmiStack.of(alias));
+            return List.copyOf(result);
+        });
+    }
+
+    private List<EmiStack> unitAliases(ItemStack stack, EmiStack icon, Recipe.MaterialInputDisplay unit) {
+        var alternatives = unit.alternatives();
+        if (StackData.hasAnyData(stack)) return buildUnitAliases(icon, physicalUnitAliases(alternatives));
+        return unitAliases
+                .computeIfAbsent(stack.getItem(), ignored -> new IdentityHashMap<>())
+                .computeIfAbsent(alternatives, ignored -> buildUnitAliases(icon, physicalUnitAliases(alternatives)));
+    }
+
+    private List<EmiStack> physicalUnitAliases(List<ItemStack> alternatives) {
+        return unitPhysicalAliases.computeIfAbsent(alternatives, list -> {
+            var physical = MaterialUnitAliases.physicalAlternatives(list, formAliases());
+            if (physical.isEmpty()) return List.of();
+            var result = new ArrayList<EmiStack>(physical.size());
+            for (var stack : physical) result.add(EmiStack.of(stack));
+            return List.copyOf(result);
+        });
+    }
+
+    private static List<EmiStack> buildUnitAliases(EmiStack icon, List<EmiStack> physical) {
+        var all = new ArrayList<EmiStack>(physical.size() + 1);
+        all.add(icon);
+        for (var stack : physical) {
+            if (!stack.equals(icon)) all.add(stack);
+        }
+        return List.copyOf(all);
+    }
+
+    private Map<ItemMaterialForm, List<Item>> formAliases() {
+        if (formAliases == null) formAliases = ItemMaterialForms.aliases();
+        return formAliases;
     }
     private static EmiIngredient create(ItemStack stack) {
         var aliases = MaterialDisplayBinding.alternatives(stack);

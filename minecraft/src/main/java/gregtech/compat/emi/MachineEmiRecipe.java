@@ -33,13 +33,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
         for (int i = 0; i < recipe.itemInputs.length; i++) {
             var stack = recipe.itemInputs[i];
             if (stack == null || stack.isEmpty()) continue;
-            EmiIngredient ingredient;
-            if (crucible) {
-                var search = new ArrayList<EmiStack>();
-                search.add(EmiStack.of(stack.copyWithCount(1)));
-                for (var alias : CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
-                ingredient = new MachineEmiIngredient(search, stack.getCount());
-            } else ingredient = ingredients.ingredient(recipe, i);
+            var ingredient = crucible ? ingredients.crucibleInput(stack) : ingredients.ingredient(recipe, i);
             (recipe.isCatalystInput(i) ? catalysts : inputs).add(ingredient);
         }
         for (int i = 0; i < recipe.fluidInputs.length; i++) {
@@ -52,8 +46,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
             var stack = recipe.itemOutputs[i];
             if (stack != null && !stack.isEmpty()) {
                 outputs.add(EmiStack.of(stack).setChance(recipe.getOutputChance(i) / 10000f));
-                if (crucible)
-                    for (var alias : CrucibleDisplayItems.aliases(stack)) outputs.add(EmiStack.of(alias));
+                if (crucible) outputs.addAll(ingredients.crucibleAliases(stack));
             }
         }
         for (var fluid : recipe.fluidOutputs) if (fluid != null && !fluid.isEmpty()) outputs.add(fluid(fluid));
