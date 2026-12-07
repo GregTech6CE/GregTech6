@@ -263,7 +263,10 @@ public final class SpecialMaterials {
                 .processing("Bending", "Porcelain", 0L)
                 .processing("Forging", "Porcelain", 0L)
                 .processing("Smashing", "Porcelain", 0L)
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(4005, "Positron")
                 .displayName("Positron")

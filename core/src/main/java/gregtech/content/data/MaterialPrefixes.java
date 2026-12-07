@@ -81,6 +81,7 @@ public class MaterialPrefixes {
         private MapColor mapColor = MapColor.METAL;
         private SoundType sound = SoundType.METAL;
         private boolean falling;
+        private boolean simplifiable;
         private long materialWeight = GTValues.U * 9;
 
         BlockBuilder(String name) {
@@ -122,6 +123,11 @@ public class MaterialPrefixes {
             return this;
         }
 
+        BlockBuilder simplifiable() {
+            this.simplifiable = true;
+            return this;
+        }
+
         BlockMaterialPrefix build() {
             return BlockMaterialPrefix.define(
                     name,
@@ -135,7 +141,8 @@ public class MaterialPrefixes {
                     mapColor,
                     sound,
                     falling,
-                    materialWeight);
+                    materialWeight,
+                    simplifiable);
         }
     }
 
@@ -616,28 +623,32 @@ public class MaterialPrefixes {
                 .display("Machine Casings", "", " Machine Casing")
                 .condition(hasSmithableParts)
                 .materialWeight(GTValues.U * 8)
-                .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL));
+                .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL)
+                .simplifiable());
         BlockMaterialPrefix.casingMachine = casingMachine.getBlockDelegate();
 
         casingMachineDouble = registerBlock(block("casingMachineDouble")
                 .display("Robust Machine Casings", "Robust ", " Machine Casing")
                 .condition(hasSmithableParts)
                 .materialWeight(GTValues.U * 14)
-                .physics(2.0F, 6.0F, 0, MapColor.METAL, SoundType.METAL));
+                .physics(2.0F, 6.0F, 0, MapColor.METAL, SoundType.METAL)
+                .simplifiable());
         BlockMaterialPrefix.casingMachineDouble = casingMachineDouble.getBlockDelegate();
 
         casingMachineQuadruple = registerBlock(block("casingMachineQuadruple")
                 .display("Reinforced Machine Casings", "Reinforced ", " Machine Casing")
                 .condition(hasSmithableParts)
                 .materialWeight(GTValues.U * 26)
-                .physics(4.0F, 12.0F, 0, MapColor.METAL, SoundType.METAL));
+                .physics(4.0F, 12.0F, 0, MapColor.METAL, SoundType.METAL)
+                .simplifiable());
         BlockMaterialPrefix.casingMachineQuadruple = casingMachineQuadruple.getBlockDelegate();
 
         casingMachineDense = registerBlock(block("casingMachineDense")
                 .display("Dense Machine Casings", "Dense ", " Machine Casing")
                 .condition(hasSmithableParts)
                 .materialWeight(GTValues.U * 56)
-                .physics(9.0F, 18.0F, 0, MapColor.METAL, SoundType.METAL));
+                .physics(9.0F, 18.0F, 0, MapColor.METAL, SoundType.METAL)
+                .simplifiable());
         BlockMaterialPrefix.casingMachineDense = casingMachineDense.getBlockDelegate();
 
         blockRaw = registerBlock(block("blockRaw")
@@ -651,7 +662,8 @@ public class MaterialPrefixes {
                 .display("Blocks of Gems", "Block of ", "")
                 .condition(MaterialPrefix.gem)
                 .materialWeight(GTValues.U * 9)
-                .physics(1.5F, 4.5F, 0, MapColor.STONE, SoundType.STONE));
+                .physics(1.5F, 4.5F, 0, MapColor.STONE, SoundType.STONE)
+                .simplifiable());
         BlockMaterialPrefix.blockGem = blockGem.getBlockDelegate();
 
         blockDust = registerBlock(block("blockDust")
@@ -662,35 +674,40 @@ public class MaterialPrefixes {
                         && !"RedSand".equals(m.getName()))
                 .materialWeight(GTValues.U * 9)
                 .physics(0.5F, 4.5F, -2, MapColor.SAND, SoundType.SAND)
-                .falling());
+                .falling()
+                .simplifiable());
         BlockMaterialPrefix.blockDust = blockDust.getBlockDelegate();
 
         blockIngot = registerBlock(block("blockIngot")
                 .display("Blocks of Ingots", "Block of ", " Ingots")
                 .condition(MaterialPrefix.ingot)
                 .materialWeight(GTValues.U * 9)
-                .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL));
+                .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL)
+                .simplifiable());
         BlockMaterialPrefix.blockIngot = blockIngot.getBlockDelegate();
 
         blockPlate = registerBlock(block("blockPlate")
                 .display("Blocks of Plates", "Block of ", " Plates")
                 .condition(MaterialPrefix.plate)
                 .materialWeight(GTValues.U * 9)
-                .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL));
+                .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL)
+                .simplifiable());
         BlockMaterialPrefix.blockPlate = blockPlate.getBlockDelegate();
 
         blockPlateGem = registerBlock(block("blockPlateGem")
                 .display("Blocks of Gem Plates", "Block of ", " Gem Plates")
                 .condition(MaterialPrefix.plateGem)
                 .materialWeight(GTValues.U * 9)
-                .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL));
+                .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL)
+                .simplifiable());
         BlockMaterialPrefix.blockPlateGem = blockPlateGem.getBlockDelegate();
 
         blockSolid = registerBlock(block("blockSolid")
                 .display("Blocks of Cast Metal", "Block of solid ", "")
                 .condition(m -> blockIngot.getBlockDelegate().isValidFor(m))
                 .materialWeight(GTValues.U * 9)
-                .physics(1.7F, 5.0F, 0, MapColor.METAL, SoundType.METAL));
+                .physics(1.7F, 5.0F, 0, MapColor.METAL, SoundType.METAL)
+                .simplifiable());
         BlockMaterialPrefix.blockSolid = blockSolid.getBlockDelegate();
 
         // Standard yields: ore = 2 units, small ore = 1 unit (specials may differ per material).

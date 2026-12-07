@@ -3,6 +3,8 @@ package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.api.material.MaterialProperty;
 import gregtech.engine.recipe.Recipe;
 import gregtech.content.book.GTMaterialDictionary;
@@ -120,7 +122,7 @@ public final class GTMaterialDataRecipes {
             GTMaterial material = raw.resolve();
             if (!material.isValid() || material.getId() <= 0 || !seen.add(material)) continue;
             if (gregtech.engine.prefix.PrefixRegistry.all().stream().anyMatch(prefix ->
-                    gregtech.content.data.generated.MaterialDataFacts.scannable(prefix)
+                    prefix.isScannable()
                             && !GTItems.getStack(prefix, material, 1).isEmpty())) scannable++;
             if (!GTMaterialDictionary.bookStack(material).isEmpty()) printable++;
             if (replicationRecipe(material) != null) replicable++;
@@ -380,7 +382,7 @@ public final class GTMaterialDataRecipes {
             prefix = data.get().prefix();
             material = data.get().material();
         }
-        if (!gregtech.content.data.generated.MaterialDataFacts.scannable(prefix)) return null;
+        if (prefix == null || !prefix.isScannable()) return null;
         material = material.resolve();
         return material.isValid() && material.getId() > 0 ? material : null;
     }
@@ -535,7 +537,7 @@ public final class GTMaterialDataRecipes {
      * stick (2).
      */
     private static ItemStack primaryForm(GTMaterial material) {
-        MaterialPrefix priority = gregtech.content.data.generated.MaterialDataFacts.priority(material);
+        MaterialPrefix priority = priorityForm(material);
         if (priority != null) {
             ItemStack preferred = GTItems.getStack(priority, material, 1);
             if (!preferred.isEmpty()) return preferred;
@@ -549,6 +551,20 @@ public final class GTMaterialDataRecipes {
             return stack;
         }
         return ItemStack.EMPTY;
+    }
+
+    @Nullable
+    private static MaterialPrefix priorityForm(GTMaterial material) {
+        if (MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.DATA_PRIORITY_GEM)) {
+            return MaterialPrefix.gem;
+        }
+        if (MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.DATA_PRIORITY_DUST)) {
+            return MaterialPrefix.dust;
+        }
+        if (MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM)) {
+            return MaterialPrefix.plateGem;
+        }
+        return null;
     }
 
     /** GT6 hands out a whole material unit: 9 nuggets, 4 chunks, 9 tiny dusts, 4 small dusts, 2 sticks. */

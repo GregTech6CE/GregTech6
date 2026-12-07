@@ -48,5 +48,11 @@ public enum MaterialProcessingFlag {
     /** GT6 rotten meat/fish material (fast shredding). */
     ROTTEN,
     /** GT6 quartz-family mineral (medium shredding work multiplier). */
-    QUARTZ
+    QUARTZ,
+    /** GT6 replicator/data primary form override ({@code MaterialPrefix.gem}). */
+    DATA_PRIORITY_GEM,
+    /** GT6 replicator/data primary form override ({@code MaterialPrefix.dust}). */
+    DATA_PRIORITY_DUST,
+    /** GT6 replicator/data primary form override ({@code MaterialPrefix.plateGem}). */
+    DATA_PRIORITY_PLATE_GEM
 }

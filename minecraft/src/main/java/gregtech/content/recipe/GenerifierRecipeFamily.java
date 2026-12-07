@@ -85,10 +85,10 @@ public final class GenerifierRecipeFamily {
 
     private static Recipe build(ItemStack input) {
         var form = MaterialEquivalence.form(input);
-        if (form != null && GenerifyingRules.simplifiable(form.prefix().getName()))
+        if (form != null && GenerifyingRules.simplifiable(form.prefix()))
             return row(form.prefix(), form.material());
         if (input.getItem() instanceof BlockItem item && item.getBlock() instanceof MaterialBlockLike block
-                && GenerifyingRules.simplifiable(block.prefix().getName()))
+                && GenerifyingRules.simplifiable(block.prefix()))
             return row(block.prefix(), block.material().resolve());
         return null;
     }
@@ -181,14 +181,14 @@ public final class GenerifierRecipeFamily {
         private static List<MaterialPrefix> itemForms() {
             List<MaterialPrefix> forms = new ArrayList<>();
             for (MaterialPrefix prefix : PrefixRegistry.all())
-                if (GenerifyingRules.simplifiable(prefix.getName())) forms.add(prefix);
+                if (GenerifyingRules.simplifiable(prefix)) forms.add(prefix);
             return forms;
         }
 
         private static List<BlockMaterialPrefix> blockForms() {
             List<BlockMaterialPrefix> forms = new ArrayList<>();
             for (BlockMaterialPrefix prefix : BLOCK_FORMS)
-                if (GenerifyingRules.simplifiable(prefix.getName())) forms.add(prefix);
+                if (GenerifyingRules.simplifiable(prefix)) forms.add(prefix);
             return forms;
         }
 

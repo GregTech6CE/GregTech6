@@ -53,6 +53,7 @@ public final class BlockMaterialPrefix {
     private final String textureNamespace;
     private final String addonTexturePath;
     private final String oreDictionary;
+    private final boolean simplifiable;
 
     public static BlockMaterialPrefix define(
             String name,
@@ -66,7 +67,8 @@ public final class BlockMaterialPrefix {
             MapColor mapColor,
             SoundType soundType,
             boolean falling,
-            long materialWeight) {
+            long materialWeight,
+            boolean simplifiable) {
         return new BlockMaterialPrefix(
                 name,
                 displayName,
@@ -84,7 +86,8 @@ public final class BlockMaterialPrefix {
                 false,
                 "",
                 "",
-                "");
+                "",
+                simplifiable);
     }
 
     /** Addon cube. Registered after the built-in prefixes, and appended after built-in blocks. */
@@ -115,7 +118,8 @@ public final class BlockMaterialPrefix {
                 true,
                 textureNamespace,
                 texturePath,
-                oreDictionary);
+                oreDictionary,
+                false);
     }
 
     BlockMaterialPrefix(
@@ -135,7 +139,8 @@ public final class BlockMaterialPrefix {
             boolean addon,
             String textureNamespace,
             String addonTexturePath,
-            String oreDictionary) {
+            String oreDictionary,
+            boolean simplifiable) {
         this.name = name;
         this.displayName = displayName;
         this.namePrefix = namePrefix;
@@ -155,6 +160,7 @@ public final class BlockMaterialPrefix {
         this.textureNamespace = textureNamespace == null ? "" : textureNamespace;
         this.addonTexturePath = addonTexturePath == null ? "" : addonTexturePath;
         this.oreDictionary = oreDictionary == null ? "" : oreDictionary;
+        this.simplifiable = simplifiable;
         BlockPrefixRegistry.register(this);
     }
 
@@ -231,6 +237,11 @@ public final class BlockMaterialPrefix {
 
     public boolean falling() {
         return falling;
+    }
+
+    /** Whether the Generifier simplifies this block form to its target material. */
+    public boolean isSimplifiable() {
+        return simplifiable;
     }
 
     public boolean isValidFor(GTMaterial material) {

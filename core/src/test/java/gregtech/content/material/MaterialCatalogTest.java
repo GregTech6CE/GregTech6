@@ -245,6 +245,32 @@ class MaterialCatalogTest {
                 GTMaterialRegistry.get("Lithium6"), MaterialProcessingFlag.FURNACE));
         assertTrue(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("HydratedCoal"), MaterialProcessingFlag.FURNACE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Diamond"), MaterialProcessingFlag.DATA_PRIORITY_GEM));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Sulfur"), MaterialProcessingFlag.DATA_PRIORITY_DUST));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Silicon"), MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM));
+        assertTrue(gregtech.content.data.MaterialPrefix.dust.isScannable());
+        assertTrue(gregtech.content.data.MaterialPrefix.dust.isSimplifiable());
+        assertTrue(gregtech.content.data.MaterialPrefix.minecartWheels.isScannable());
+        assertTrue(gregtech.content.data.MaterialPrefix.minecartWheels.isSimplifiable());
+        assertTrue(gregtech.content.data.MaterialPrefix.wireFine.isSimplifiable());
+        assertTrue(gregtech.content.data.MaterialPrefix.railGt.isSimplifiable());
+        assertFalse(gregtech.content.data.MaterialPrefix.oreRaw.isScannable());
+        assertFalse(gregtech.content.data.MaterialPrefix.oreRaw.isSimplifiable());
+        assertEquals(
+                67L,
+                gregtech.engine.prefix.PrefixRegistry.all().stream()
+                        .filter(gregtech.content.data.MaterialPrefix::isScannable)
+                        .count());
+        assertEquals(
+                63L,
+                gregtech.engine.prefix.PrefixRegistry.all().stream()
+                        .filter(gregtech.content.data.MaterialPrefix::isSimplifiable)
+                        .count());
+        assertTrue(gregtech.content.recipe.GenerifyingRules.simplifiable("blockDust"));
+        assertFalse(gregtech.content.recipe.GenerifyingRules.simplifiable("blockRaw"));
         assertTrue(gregtech.content.energy.WireCatalog.specifications().stream()
                 .anyMatch(wire -> wire.material() == Materials.Gold && wire.insulated() && wire.size() == 4));
         for (int id : new int[] {
