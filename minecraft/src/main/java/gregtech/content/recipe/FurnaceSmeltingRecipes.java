@@ -101,7 +101,6 @@ public final class FurnaceSmeltingRecipes {
         {"plateCurved", "plateCurved"}
     };
 
-    private static final List<String> SKIPPED = new ArrayList<>();
     private static final List<Entry> ENTRIES = new ArrayList<>();
 
     public record CookingData(float experience, boolean food) {}
@@ -131,17 +130,13 @@ public final class FurnaceSmeltingRecipes {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    public static List<String> skipped() {
-        return Collections.unmodifiableList(SKIPPED);
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Furnace smelting recipes registered twice");
         registered = true;
         for (Row row : ROWS) {
             MaterialPrefix prefix = PrefixRegistry.byName(row.prefix());
             if (prefix == null) {
-                SKIPPED.add(row.prefix() + ": the port registers no such prefix");
+                Mc.logger().debug("Furnace smelting skipped unknown prefix {}", row.prefix());
                 continue;
             }
             for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
@@ -151,12 +146,7 @@ public final class FurnaceSmeltingRecipes {
         glass();
         ceramic();
         ClayMoldRecipes.register();
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 furnace smelting rows ({} GT6 rows skipped: {})",
-                        ENTRIES.size(),
-                        SKIPPED.size(),
-                        SKIPPED);
+        Mc.logger().info("Registered {} GT6 furnace smelting rows", ENTRIES.size());
         return ENTRIES.size();
     }
 
@@ -219,10 +209,7 @@ public final class FurnaceSmeltingRecipes {
     /** — the clay family fires into the same ceramic form, ingots into bricks. */
     private static void ceramic() {
         GTMaterial ceramic = GTMaterialRegistry.get("Ceramic");
-        if (ceramic == null || !ceramic.isValid()) {
-            SKIPPED.add("clay family rows: the port has no Ceramic material");
-            return;
-        }
+        if (ceramic == null || !ceramic.isValid()) return;
         for (GTMaterial material : MaterialGroups.members(MaterialGroups.Clay)) {
             if (material == null || !material.isValid()) continue;
             for (String[] pair : CERAMIC_ROWS) {

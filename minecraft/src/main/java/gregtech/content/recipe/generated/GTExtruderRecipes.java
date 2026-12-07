@@ -67,10 +67,7 @@ public final class GTExtruderRecipes {
         moduleRows(rows);
         vanillaBlockRows(rows, "stone");
         vanillaBlockRows(rows, "cobblestone");
-        ChemRecipeResolver.exclude(SOURCE + "43-51/68-76",
-                "blackstone and basalt ingot/block shapes only produce another mod's brick forms");
-        ChemRecipeResolver.exclude(SOURCE + "100-317",
-                "granite, diorite and andesite are distinct materials in this port; its native stone rows own them");
+        // Granite, diorite, and andesite are owned by native stone rows; external-mod brick forms are omitted.
         publish("extruder recipes", rows);
     }
 

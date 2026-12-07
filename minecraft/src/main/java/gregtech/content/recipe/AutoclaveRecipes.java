@@ -42,9 +42,6 @@ public final class AutoclaveRecipes {
     public record Entry(String route, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = List.of(
-            "GT6's COATED.NOT / EXPLODES_IN_NONVANILLA_CRAFTING_GRID.NOT conditions have no port"
-                    + " counterpart; ANTIMATTER.NOT and CRYSTALLISABLE are applied");
 
     /** GT6 row: input prefix, input count, steam mB, distilled water mB, ticks, circuit, output prefix, count. */
 
@@ -57,8 +54,6 @@ public final class AutoclaveRecipes {
 
     public static List<Entry> entries() { return Collections.unmodifiableList(ENTRIES); }
 
-    public static List<String> skipped() { return SKIPPED; }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Autoclave recipes registered twice");
         registered = true;
@@ -67,8 +62,7 @@ public final class AutoclaveRecipes {
             if (!MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.CRYSTALLISABLE)) continue;
             for (Row row : ROWS) crystallise(material, row);
         }
-        Mc.logger().info("Registered {} GT6 autoclave crystallisation recipes ({} notes: {})",
-                ENTRIES.size(), SKIPPED.size(), SKIPPED);
+        Mc.logger().info("Registered {} GT6 autoclave crystallisation recipes", ENTRIES.size());
         return ENTRIES.size();
     }
 

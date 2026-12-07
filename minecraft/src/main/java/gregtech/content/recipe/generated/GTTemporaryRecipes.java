@@ -25,7 +25,7 @@ public final class GTTemporaryRecipes {
         coolantRows(rows);
         reedRows(rows);
         sandRows(rows);
-        recordExclusions();
+        // Spectral dew, plantGtWart/potion fluids, and external-mod rows are omitted.
         publish("temporary recipes", rows);
     }
 
@@ -108,19 +108,5 @@ public final class GTTemporaryRecipes {
                 .item(tech("rh_sand_coral", 1)).out(vanilla("sand", 1), 9900)
                 .out(form("gem", "Azurite", 1), 200).out(form("gem", "Eudialyte", 1), 100)
                 .out(form("gem", "Zr", 1), 50).add(rows);
-    }
-
-    private static void recordExclusions() {
-        for (String lapis : new String[] {"Lapis", "Lazurite", "Sodalite"})
-            ChemRecipeResolver.exclude(SOURCE + "55/" + lapis,
-                    "spectral dew is retired in this port; the row is not re-expressed");
-        ChemRecipeResolver.exclude(SOURCE + "355-363",
-                "plantGtWart prefix and the potion fluids are not registered in this port");
-        ChemRecipeResolver.exclude(SOURCE + "390-460",
-                "other mods' blocks, dyes and plants (hexorium, wolfsbane, Netherlicious wares)");
-        ChemRecipeResolver.exclude(SOURCE + "345",
-                "pulverizing only registers IC2/ThermalExpansion machines");
-        ChemRecipeResolver.exclude(SOURCE + "44",
-                "the source removes a crafting recipe; no machine row exists");
     }
 }

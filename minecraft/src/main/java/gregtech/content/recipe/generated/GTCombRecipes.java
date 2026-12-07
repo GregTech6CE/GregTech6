@@ -27,10 +27,7 @@ public final class GTCombRecipes {
         fluidRows(rows);
         waxRows(rows);
         materialRows(rows);
-        ChemRecipeResolver.exclude(SOURCE + "251/252/255/257",
-                "Forestry propolis and Et Futurum chorus fruit are other mods' items; the row keeps its own outputs");
-        ChemRecipeResolver.exclude(SOURCE + "602-785",
-                "the food slicer rows in MultiItemFood are owned by FoodItemRecipes");
+        // Food slicer rows from MultiItemFood are owned by FoodItemRecipes; external-mod outputs are omitted.
         publish("comb recipes", rows);
     }
 

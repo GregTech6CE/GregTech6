@@ -65,7 +65,6 @@ import net.minecraft.world.level.block.Block;
 public final class StoneCraftingRecipeInjector {
 
     private static final List<String> REGISTERED = new ArrayList<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
 
     private StoneCraftingRecipeInjector() {}
 
@@ -74,24 +73,12 @@ public final class StoneCraftingRecipeInjector {
         return List.copyOf(REGISTERED);
     }
 
-    /** Rows GT6 has but a rock of the port cannot express, with the reason. */
-    public static List<String> skipped() {
-        return List.copyOf(SKIPPED);
-    }
-
     public static void add(GeneratedCraftingSink sink) {
         REGISTERED.clear();
-        SKIPPED.clear();
         int added = 0;
         for (StoneType type : StoneType.values()) added += rock(sink, type);
         if (added > 0) sink.commit();
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 masonry crafting rows for {} rock types ({} skipped)",
-                        added,
-                        StoneType.values().length,
-                        SKIPPED.size());
-        for (String reason : SKIPPED) Mc.logger().debug("[gregtech] masonry row skipped: {}", reason);
+        Mc.logger().info("Registered {} GT6 masonry crafting rows for {} rock types", added, StoneType.values().length);
     }
 
     /** Every row of one rock type, exactly in GT6's order. */
@@ -212,9 +199,7 @@ public final class StoneCraftingRecipeInjector {
                 Map.of('X', Ingredient.of(bricks), 'h', hammer),
                 cracked,
                 false);
-        // GT6's 'e' key is OreDictToolNames.drill (CR); the port registers no drill tool, so
-        // this row cannot be built.
-        SKIPPED.add(path + "/bricks_reinforced: GT6's key 'e' is the drill tool, which the port does not register");
+        // GT6's 'e' key is OreDictToolNames.drill (CR); reinforced brick crafting is omitted here.
         added += shaped(
                 sink,
                 path + "/bricks_redstone",
@@ -274,11 +259,7 @@ public final class StoneCraftingRecipeInjector {
         added += shapeless(sink, path + "/mossy_cobblestone_from_vine", vine, cobble, cobbleMossy);
         added += shapeless(sink, path + "/mossy_bricks_from_vine", vine, bricks, bricksMossy);
         added += shapeless(sink, path + "/mossy_cracked_bricks_from_vine", vine, cracked, bricksMossy);
-        // GT6 RM.growmoss (RM) writes a second shapeless row per group using its own moss
-        // item (OD.itemMoss), which the port does not register.
-        for (String clean : new String[] {"cobblestone", "bricks", "cracked_bricks"}) {
-            SKIPPED.add(path + "/mossy_" + clean + "_from_moss: GT6's moss item is not registered");
-        }
+        // GT6 RM.growmoss (RM) also adds a second moss-item row; only the vine rows apply here.
         return added;
     }
 
@@ -291,10 +272,7 @@ public final class StoneCraftingRecipeInjector {
             Map<Character, Ingredient> key,
             ItemStack output,
             boolean allowMirror) {
-        if (output.isEmpty()) {
-            SKIPPED.add(path + ": the rock has no form for this output");
-            return 0;
-        }
+        if (output.isEmpty()) return 0;
         int width = pattern[0].length();
         int height = pattern.length;
         for (int y = 0; y < height; y++) {
@@ -303,10 +281,7 @@ public final class StoneCraftingRecipeInjector {
                 char symbol = pattern[y].charAt(x);
                 if (symbol == ' ') continue;
                 Ingredient ingredient = key.get(symbol);
-                if (ingredient == null || ingredient.isEmpty()) {
-                    SKIPPED.add(path + ": the rock has no form for key '" + symbol + "'");
-                    return 0;
-                }
+                if (ingredient == null || ingredient.isEmpty()) return 0;
             }
         }
         ResourceLocation id =
@@ -319,16 +294,10 @@ public final class StoneCraftingRecipeInjector {
     private static int shapeless(GeneratedCraftingSink sink, String path, ItemStack... stacks) {
         if (stacks.length < 2) return 0;
         ItemStack output = stacks[stacks.length - 1];
-        if (output.isEmpty()) {
-            SKIPPED.add(path + ": the rock has no form for this output");
-            return 0;
-        }
+        if (output.isEmpty()) return 0;
         NonNullList<Ingredient> ingredients = NonNullList.create();
         for (int i = 0; i < stacks.length - 1; i++) {
-            if (stacks[i].isEmpty()) {
-                SKIPPED.add(path + ": the rock has no form for input " + i);
-                return 0;
-            }
+            if (stacks[i].isEmpty()) return 0;
             ingredients.add(Ingredient.of(stacks[i]));
         }
         ResourceLocation id =

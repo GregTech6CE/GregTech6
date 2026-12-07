@@ -38,9 +38,6 @@ public final class AnvilShreddingRecipes {
     public record Entry(String route, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = List.of(
-            "eight external-prefix rows (:158-165) bind actual external items through ExternalOreProcessing after"
-                    + " tags");
 
     /** GT6 row; {@code selfCrush} mirrors GT6's selfcrush() condition, {@code mortar} its MORTAR flag. */
     private record Row(
@@ -76,10 +73,6 @@ public final class AnvilShreddingRecipes {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    public static List<String> skipped() {
-        return SKIPPED;
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Anvil shredding recipes registered twice");
         registered = true;
@@ -87,12 +80,7 @@ public final class AnvilShreddingRecipes {
             if (material.has(MaterialProperty.ANTIMATTER)) continue;
             for (Row row : ROWS) grind(material, row);
         }
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 anvil shredding recipes ({} notes: {})",
-                        ENTRIES.size(),
-                        SKIPPED.size(),
-                        SKIPPED);
+        Mc.logger().info("Registered {} GT6 anvil shredding recipes", ENTRIES.size());
         return ENTRIES.size();
     }
 

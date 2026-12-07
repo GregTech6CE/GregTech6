@@ -2188,56 +2188,6 @@ public final class GTFoodItemsGen {
                     1,
                     true,
                     347));
-
-    /** GT6 food rows the port cannot express as a table entry (never dropped silently). */
-    public static final List<String> SKIPPED = List.of(
-            "FoodStat hydration (0..100, negative = salty): ENVM tracker only, same source",
-            "FoodStat temperature/temperatureEffect (every row above, e.g. 310 K for C+37): the port has no ENVM body-temperature tracker (MultiItemRandom.java:308-316)",
-            "Food_Apple_Red (meta -1: GT6 aliases this row onto the vanilla item minecraft:apple, MultiItemFood.java:450; its numbers come from the explicit FoodsGT.put, not from a FoodStat)",
-            "Food_Bread (meta -1: GT6 aliases this row onto the vanilla item minecraft:bread, MultiItemFood.java:715; its numbers come from the explicit FoodsGT.put, not from a FoodStat)",
-            "Food_Brown_Egg (meta -1: GT6 aliases this row onto the vanilla item minecraft:egg, MultiItemFood.java:495; its numbers come from the explicit FoodsGT.put, not from a FoodStat)",
-            "Food_Carrot (meta -1: GT6 aliases this row onto the vanilla item minecraft:carrot, MultiItemFood.java:330; its numbers come from the explicit FoodsGT.put, not from a FoodStat)",
-            "Food_Potato (meta -1: GT6 aliases this row onto the vanilla item minecraft:potato, MultiItemFood.java:340; its numbers come from the explicit FoodsGT.put, not from a FoodStat)",
-            "Food_Potato_Baked (meta -1: GT6 aliases this row onto the vanilla item minecraft:baked_potato, MultiItemFood.java:346; its numbers come from the explicit FoodsGT.put, not from a FoodStat)",
-            "Food_Potato_Poisonous (meta -1: GT6 aliases this row onto the vanilla item minecraft:poisonous_potato, MultiItemFood.java:336; its numbers come from the explicit FoodsGT.put, not from a FoodStat)",
-            "addItem (meta 251, GT6's hidden ID-migration stub: an empty display name and TD.Creative.HIDDEN, MultiItemFood.java:468)",
-            "antidote (1 potion effect(s) Potion.poison      .id,-1,-1,100, MultiItemFood.java:916: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "bag_of_chili_chips (1 potion effect(s) PotionsGT.ID_FLAMMABLE,300,0,70, MultiItemFood.java:375: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "banana (1 potion effect(s) PotionsGT.ID_SLIPPERY,300,1,70, MultiItemFood.java:384: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "banana_slice (1 potion effect(s) PotionsGT.ID_SLIPPERY,300,1,70, MultiItemFood.java:385: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "barbecue_ribs (2 potion effect(s) Potion.heal.id,1,0,10,Potion.moveSpeed.id,200,0,20, MultiItemFood.java:548: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "blue_pill (1 potion effect(s) Potion.confusion   .id,-1,-1,100, MultiItemFood.java:914: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "butter (1 potion effect(s) PotionsGT.ID_SLIPPERY,300,1,90, MultiItemFood.java:933: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "candleberry (1 potion effect(s) PotionsGT.ID_FLAMMABLE,300,0,30, MultiItemFood.java:403: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "chili_chips (1 potion effect(s) PotionsGT.ID_FLAMMABLE,300,0,70, MultiItemFood.java:374: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "chili_pepper (2 potion effect(s) PotionsGT.ID_FLAMMABLE,300,0,70,Potion.confusion.id,200,1,40, MultiItemFood.java:307: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "chum (2 potion effect(s) Potion.hunger.id,1000,4,100,Potion.confusion.id,300,1,80, MultiItemFood.java:594: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "chum_burger (2 potion effect(s) Potion.hunger.id,1000,4,100,Potion.confusion.id,300,1,80, MultiItemFood.java:693: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "chum_ice_cream (2 potion effect(s) Potion.hunger.id,250,4,100,Potion.confusion.id,100,1,80, MultiItemFood.java:838: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "chum_on_a_stick (3 potion effect(s) PotionsGT.ID_STICKY,300,0,90,Potion.hunger.id,1000,4,100,Potion.confusion.id,300,1,80, MultiItemFood.java:798: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "cure_all (21 potion effect(s) PotionsGT.ID_RADIATION,-1,-1,100,PotionsGT.ID_HYPOTHERMIA,-1,-1,100,PotionsGT.ID_HEATSTROKE,-1,-1,100,PotionsGT.ID_FROSTBITE,-1,-1,100,PotionsGT.ID_DEHYDRATION,-1,-1,100,PotionsGT.ID_INSANITY,-1,-1,100,PotionsGT.ID_FLAMMABLE,-1,-1,100,PotionsGT.ID_SLIPPERY,-1,-1,100,PotionsGT.ID_CONDUCTIVE,-1,-1,100,PotionsGT.ID_STICKY,-1,-1,100,Potion.digSlowdown.id,-1,-1,100,Potion.moveSlowdown.id,-1,-1,100,Potion.hunger.id,-1,-1,100,Potion.harm.id,-1,-1,100,Potion.confusion.id,-1,-1,100,Potion.blindness.id,-1,-1,100,Potion.weakness.id,-1,-1,100,Potion.poison.id,-1,-1,100,Potion.wither.id,-1,-1,100,Potion.regeneration.id,100,100,100,Potion.field_76443_y.id,100,100,100, MultiItemFood.java:921: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "egg_white (1 potion effect(s) PotionsGT.ID_STICKY,300,0,30, MultiItemFood.java:503: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "egg_yolk (1 potion effect(s) PotionsGT.ID_SLIPPERY,300,0,30, MultiItemFood.java:502: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "lemon (1 potion effect(s) PotionsGT.ID_CONDUCTIVE,300,0,70, MultiItemFood.java:273: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "lemon_slice (1 potion effect(s) PotionsGT.ID_CONDUCTIVE,300,0,70, MultiItemFood.java:274: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "maxim_tomato (1 potion effect(s) Potion.regeneration.id,60,4,100, MultiItemFood.java:285: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "peppermint (1 potion effect(s) Potion.moveSlowdown.id,-1,-1,100, MultiItemFood.java:913: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "radaway (1 potion effect(s) PotionsGT.ID_RADIATION,-1,-1,100, MultiItemFood.java:912: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "rainbow_ice_cream (2 potion effect(s) Potion.regeneration.id,10,4,100,Potion.digSpeed.id,200,2,100, MultiItemFood.java:845: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "raw_fish_bar (1 potion effect(s) Potion.hunger.id,300,0,50, MultiItemFood.java:931: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "raw_meat_bar (1 potion effect(s) Potion.hunger.id,300,0,50, MultiItemFood.java:927: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "red_pill (1 potion effect(s) Potion.blindness   .id,-1,-1,100, MultiItemFood.java:915: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "salted_butter (1 potion effect(s) PotionsGT.ID_SLIPPERY,300,1,90, MultiItemFood.java:934: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "scrambled_egg (2 potion effect(s) PotionsGT.ID_SLIPPERY,300,0,30,PotionsGT.ID_STICKY,300,0,30, MultiItemFood.java:500: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)",
-            "scrap_meat (2 potion effect(s) Potion.hunger.id,300,0,70,Potion.confusion.id,300,0,10, MultiItemFood.java:581: GT6 applies them in FoodStat.onEaten:157-159, but GT6's own PotionsGT ids have no 1.20.1 counterpart and the vanilla Potion.* subset is out of this batch's scope)");
-
-    /**
-     * GT6 food rows the port does <em>not</em> register, with the reason. Empty, and that is the
-     * point: all 251 port rows line up 1:1 with the {@code food} category of
-     * {@code GTMultiItemsGen} (the extractor fails loudly if a single row stops matching), and the
-     * one row GT6 itself does not register is the hidden ID-migration stub in {@link #SKIPPED}.
-     * The list stays empty while the food line is complete; a future gap row would be registered
-     * through the shared content registrar, not a per-platform copy.
-     */
-    public static final List<String> GAP = List.of();
+    // Vanilla food aliases (apple, bread, egg, carrot, potato variants), the hidden ID-migration
+    // stub (meta 251), ENVM hydration/temperature stats, and PotionsGT effects are not carried here.
 }

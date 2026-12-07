@@ -39,17 +39,13 @@ import net.minecraft.world.item.ItemStack;
  * {@code tEasyHeatable = Or(FURNACE)} — the port imports {@code FURNACE} through
  * {@code tools/extract_gt6_workability.py}, so both passes are registered for the materials that get
  * them in the original. The common conditions {@code SMITHABLE} / {@code FLAMMABLE.NOT} are material
- * properties in the port; GT6's {@code COATED.NOT} has no port counterpart and is noted in
- * {@link #skipped()}.
+ * properties in the port.
  */
 public final class WelderFamilyRecipes {
     /** One registered welding row, for tests and reports. */
     public record Entry(String route, RecipeMap map, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = List.of(
-            "the plateCurved -> pipe rows (:324-328) belong to PipeRecipes, which resolves the block form",
-            "GT6's COATED.NOT condition has no port counterpart; SMITHABLE and FLAMMABLE.NOT are applied");
 
     /** One GT6 row: input prefix, input count, optional second input, circuit tag, output. */
     private static final List<Row> ROWS = WelderFamilyRecipeRows.ROWS;
@@ -62,10 +58,6 @@ public final class WelderFamilyRecipes {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    public static List<String> skipped() {
-        return SKIPPED;
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Welder family registered twice");
         registered = true;
@@ -74,12 +66,7 @@ public final class WelderFamilyRecipes {
             if (!material.has(MaterialProperty.SMITHABLE)) continue;
             for (Row row : ROWS) weld(material, row);
         }
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 welder rows ({} GT6 rows skipped: {})",
-                        ENTRIES.size(),
-                        SKIPPED.size(),
-                        SKIPPED);
+        Mc.logger().info("Registered {} GT6 welder rows", ENTRIES.size());
         return ENTRIES.size();
     }
 

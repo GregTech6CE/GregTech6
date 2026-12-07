@@ -40,11 +40,10 @@ import java.util.List;
  *       now visible in JEI.</li>
  * </ul>
  *
- * <p>Rows whose content the port does not register (Twilight Forest and
- * Galacticraft maps, Thaumcraft loot bags) are recorded in {@link #skipped()} with their reason
- * instead of being invented. The material dictionary book ({@code GT6_Main}) also needs the NBT
+ * <p>Rows whose content belongs to external mods (Twilight Forest and Galacticraft maps,
+ * Thaumcraft loot bags) are omitted. The material dictionary book ({@code GT6_Main}) needs the NBT
  * of a scanned USB stick, so it is printed by {@link GTMaterialDataRecipes} rather than from a static
- * row; it stays listed here as a checklist entry.</p>
+ * row.</p>
  */
 public final class GTMainRecipes {
 
@@ -305,8 +304,6 @@ public final class GTMainRecipes {
                             registered("crate", 1))
                     .build());
 
-    /** Rows GT6 has that the port cannot show (their content is not registered), with the reason. */
-    private static final List<String> SKIPPED = new ArrayList<>();
     private static final List<String> ENTRIES = new ArrayList<>();
 
     private static boolean registered;
@@ -315,35 +312,26 @@ public final class GTMainRecipes {
 
     public static List<String> entries() { return List.copyOf(ENTRIES); }
 
-    public static List<String> skipped() { return List.copyOf(SKIPPED); }
-
     /** Registers the portable rows; idempotent. */
     public static int register() {
         if (registered) return ENTRIES.size();
         registered = true;
+        int skipped = 0;
         for (Row row : ROWS) {
             try {
-                register(row);
+                if (!register(row)) skipped++;
             } catch (MissingContent missing) {
-                SKIPPED.add(row.source() + ": content not registered in the port (" + missing.getMessage() + ")");
+                skipped++;
+                Mc.logger().debug("GT6 main-class row {} skipped: {}", row.source(), missing.getMessage());
             }
         }
-        // GT6_Main rows whose content the port does not register, kept as a checklist.
-        for (String reason : new String[]{
-                "GT6_Main:334-338/161 Twilight Forest maps (another mod)",
-                "GT6_Main:341-345/369-371 Galacticraft schematics (another mod)",
-                "GT6_Main:347/372 IndustrialCraft blueprint (another mod)",
-                "GT6_Main:388 material dictionary book (printed by GTMaterialDataRecipes from a scanned USB stick)",
-                "GT6_Main:395-403 Thaumcraft / LootBags mod bags (other mods)"}) {
-            SKIPPED.add(reason);
-        }
-        Mc.logger().info("GT6 main-class rows: {} registered, {} skipped",
-                ENTRIES.size(), SKIPPED.size());
-        for (String skip : SKIPPED) Mc.logger().info("  skipped: {}", skip);
+        // External-mod maps/schematics/blueprints/bags and the dynamic material dictionary book
+        // (owned by GTMaterialDataRecipes) are intentionally omitted from this static table.
+        Mc.logger().info("GT6 main-class rows: {} registered, {} skipped", ENTRIES.size(), skipped);
         return ENTRIES.size();
     }
 
-    private static void register(Row row) {
+    private static boolean register(Row row) {
         ItemStack[] inputs = items(row.itemInputs(), "input");
         ItemStack[] outputs = items(row.itemOutputs(), "output");
         var builder = RecipeBuilder.of(row.energyPerTick(), row.duration())
@@ -357,14 +345,15 @@ public final class GTMainRecipes {
                 ? target.map().register(builder, RecipeMap.Registration.DISPLAY_CHECKED)
                 : target.map().register(builder.optimize(true).chances(new long[outputs.length]));
         if (recipe == null) {
-            SKIPPED.add(row.source() + ": rejected by " + target.name());
-            return;
+            Mc.logger().debug("GT6 main-class row {} rejected by {}", row.source(), target.name());
+            return false;
         }
 
         for (int slot = 0; slot < row.itemInputs().size(); slot++) {
             if (row.itemInputs().get(slot).catalyst()) recipe.withCatalystInputs(slot);
         }
         ENTRIES.add(target.name() + "|" + (row.displayOnly() ? "display" : "recipe") + "|" + row.source());
+        return true;
     }
 
     private static ItemStack[] items(List<StackSpec> specs, String side) {

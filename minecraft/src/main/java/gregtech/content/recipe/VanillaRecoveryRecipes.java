@@ -20,20 +20,15 @@ import net.minecraft.world.item.Items;
 public final class VanillaRecoveryRecipes {
     private static final List<Recipe> RECIPES = new ArrayList<>();
     private static final List<Recipe> CRAFTING_ROWS = new ArrayList<>();
-    private static final Map<String, Integer> SKIPPED = new TreeMap<>();
 
     public static List<Recipe> recipes() {
         return Collections.unmodifiableList(RECIPES);
     }
 
-    public static Map<String, Integer> skipped() {
-        return Collections.unmodifiableMap(SKIPPED);
-    }
-
     private VanillaRecoveryRecipes() {}
 
     public static int register() {
-        SKIPPED.clear();
+        var skipped = new TreeMap<String, Integer>();
         for (var item : Mc.itemStream()
                 .sorted(Comparator.comparing(i -> Mc.itemId(i).toString()))
                 .toList()) {
@@ -48,10 +43,10 @@ public final class VanillaRecoveryRecipes {
                             .contains(item)
                     && !auditedMachine
                     && !meatCut) continue;
-            register(item, false, SKIPPED);
+            register(item, false, skipped);
         }
         Mc.logger()
-                .info("Registered {} composition-driven vanilla recovery recipes; skipped {}", RECIPES.size(), SKIPPED);
+                .info("Registered {} composition-driven vanilla recovery recipes; skipped {}", RECIPES.size(), skipped);
         return RECIPES.size();
     }
 

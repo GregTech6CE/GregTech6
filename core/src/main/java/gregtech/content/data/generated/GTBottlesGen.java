@@ -153,10 +153,5 @@ public final class GTBottlesGen {
         "mercury_bottle", "Mercury Bottle", "Hg",
         "glue_bottle", "Glue Bottle", "Glue",
     };
-
-    /** Rows the extractor could not read a fluid out of, with the reason. */
-    public static final java.util.List<String> SKIPPED = java.util.List.of(
-            // rows without a readable fluid expression
-            "clouded_bottle (meta 32761, Clouded Bottle): no fluid expression found"
-    );
+    // clouded_bottle (meta 32761) has no fluid binding in GT6.
 }

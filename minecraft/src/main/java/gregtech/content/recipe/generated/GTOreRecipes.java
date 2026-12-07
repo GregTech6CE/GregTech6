@@ -28,22 +28,10 @@ public final class GTOreRecipes {
             List<ChemRecipe> easy = new ArrayList<>();
             easyUraniumRows(easy);
             publish("easy U235 extraction recipes", easy);
-        } else {
-            ChemRecipeResolver.exclude(SOURCE + "79/80",
-                    "easy U235 extraction is disabled; the two refined U238 rows are conditional");
         }
-        ChemRecipeResolver.exclude(SOURCE + "owned",
-                "magnetic-separator block dust and purified sifter rows are owned by their reviewed producers");
-        ChemRecipeResolver.exclude(SOURCE + "31-38/108-159",
-                "the purified-acid vitriol and gold/copper/tin aqua-regia rows are owned by SharedSpecialProcessRows");
-        ChemRecipeResolver.exclude(SOURCE + "54-57/174-190",
-                "bedrock, moon and end rows need retired materials; Cryotheum/Pyrotheum loops need retired fluids");
-        ChemRecipeResolver.exclude(SOURCE + "63",
-                "the volcanic-lava arm requires a fluid this port does not register");
-        ChemRecipeResolver.exclude(SOURCE + "45/108/417-443",
-                "each four-water loop keeps its water, mineral-water and distilled-water arms; spectral dew is retired");
-        ChemRecipeResolver.exclude(SOURCE + "optional",
-                "other mods' sands and fossils are absent; the rows are not approximated");
+        // Magnetic block-dust, purified sifter, and purified-acid rows are owned by their dedicated
+        // Shared*Rows producers; retired fluids (spectral dew, cryotheum/pyrotheum, volcanic lava)
+        // and external-mod fossils/sands are omitted.
     }
 
     static List<ChemRecipe> definitions() {

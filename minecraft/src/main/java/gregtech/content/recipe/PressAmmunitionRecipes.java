@@ -23,7 +23,6 @@ public final class PressAmmunitionRecipes {
     public record Entry(String route, RecipeMap map, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = List.of();
 
     /** GT6 Press rows: (input prefix, input count, consumed EMPTY-form prefix, output prefix, ticks). */
     private static final List<PressRow> PRESS_ROWS = PressAmmunitionRecipeRows.PRESS_ROWS;
@@ -39,10 +38,6 @@ public final class PressAmmunitionRecipes {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    public static List<String> skipped() {
-        return SKIPPED;
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Ammunition recipes registered twice");
         registered = true;
@@ -52,12 +47,7 @@ public final class PressAmmunitionRecipes {
             for (PressRow row : PRESS_ROWS) press(material, row);
             for (UnboxRow row : UNBOX_ROWS) unbox(material, row);
         }
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 ammunition recipes ({} GT6 rows skipped: {})",
-                        ENTRIES.size(),
-                        SKIPPED.size(),
-                        SKIPPED);
+        Mc.logger().info("Registered {} GT6 ammunition recipes", ENTRIES.size());
         return ENTRIES.size();
     }
 

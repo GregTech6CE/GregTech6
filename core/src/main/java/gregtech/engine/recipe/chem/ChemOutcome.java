@@ -6,8 +6,6 @@ public enum ChemOutcome {
     PUBLISHED,
     /** The row is intentionally superseded by a more specific producer. */
     SUBSTITUTED,
-    /** A source condition excludes the row for this content set. */
-    EXCLUDED,
     /** A required material, fluid, item or prefix is absent. */
     MISSING_CONTENT,
     /** An optional-mod fluid is absent; the row is skipped without failing startup. */

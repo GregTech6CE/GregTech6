@@ -43,7 +43,6 @@ public final class CookingOilRecipes {
     /** Above the plain smelting rows (priority 0) so the oil variant wins when both match. */
     private static final long OIL_PRIORITY = 1;
 
-    private static final List<String> SKIPPED = new ArrayList<>();
     private static final java.util.Set<Item> COVERED =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private static int registered;
@@ -52,14 +51,10 @@ public final class CookingOilRecipes {
 
     /** Registers the cooking-oil furnace variants and returns how many rows were added. */
     public static int register() {
-        SKIPPED.clear();
         COVERED.clear();
         registered = 0;
         var oils = cookingOils();
-        if (oils == null) {
-            SKIPPED.add("cooking_oils fluid group: the port registers no COOKING_OIL fluid");
-            return 0;
-        }
+        if (oils == null) return 0;
         // Whole GT meat cuts; the ham slice has no meat ore-dict name and is not a doubling cut.
         for (var cut : MeatCutCatalog.CUTS) {
             if (cut.raw().equals("raw_ham_slice")) continue;
@@ -75,8 +70,7 @@ public final class CookingOilRecipes {
         variant(oils, "minecraft:chicken", "minecraft:cooked_chicken");
         variant(oils, "minecraft:cod", "minecraft:cooked_cod");
         variant(oils, "minecraft:salmon", "minecraft:cooked_salmon");
-        Mc.logger().info("Registered {} GT6 cooking-oil furnace rows ({} rows recorded as not expressible: {})",
-                registered, SKIPPED.size(), SKIPPED);
+        Mc.logger().info("Registered {} GT6 cooking-oil furnace rows", registered);
         return registered;
     }
 
@@ -95,20 +89,14 @@ public final class CookingOilRecipes {
     private static void materialForm(RecipeInputGroups.Fluids oils, MaterialPrefix prefix) {
         var input = GTItems.getStack(prefix, GTMaterialRegistry.get("MeatRaw"), 1);
         var output = GTItems.getStack(prefix, GTMaterialRegistry.get("MeatCooked"), 1);
-        if (input.isEmpty() || output.isEmpty()) {
-            SKIPPED.add(prefix.getName() + "/MeatRaw -> MeatCooked: the port registers no such material form");
-            return;
-        }
+        if (input.isEmpty() || output.isEmpty()) return;
         addVariant(oils, input, output);
     }
 
     private static void variant(RecipeInputGroups.Fluids oils, String inputId, String outputId) {
         var input = stack(inputId);
         var output = stack(outputId);
-        if (input.isEmpty() || output.isEmpty()) {
-            SKIPPED.add(inputId + " -> " + outputId + ": an item of this row is not in the port");
-            return;
-        }
+        if (input.isEmpty() || output.isEmpty()) return;
         addVariant(oils, input, output);
     }
 

@@ -2,7 +2,6 @@ package gregtech.content.food;
 
 import gregtech.content.data.generated.GTBottlesGen;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -48,10 +47,5 @@ public final class GTBottles {
     /** How many bottles the generated table covers (this port registers 137). */
     public static int registered() {
         return FLUID_BY_ID.size();
-    }
-
-    /** Bottle rows without a readable fluid expression, with the reason (GT6's loot bottle has none). */
-    public static List<String> skipped() {
-        return GTBottlesGen.SKIPPED;
     }
 }

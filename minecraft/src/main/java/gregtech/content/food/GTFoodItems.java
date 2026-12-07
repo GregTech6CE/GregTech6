@@ -49,9 +49,9 @@ import java.util.Map;
  *       of chips gives the foil scraps. {@link #onItemUseFinish} does that here.</li>
  * </ol>
  *
- * <p>Not carried over, and recorded in {@link GTFoodItemsGen#SKIPPED} rather than invented: GT6's
- * {@code PotionsGT} potion effects and the ENVM body-temperature/hydration numbers. Radiation is kept
- * separately in {@link gregtech.content.food.FoodStatisticRows}.
+ * <p>Not carried over: GT6's {@code PotionsGT} potion effects and the ENVM
+ * body-temperature/hydration numbers. Radiation is kept separately in
+ * {@link gregtech.content.food.FoodStatisticRows}.
  */
 @EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class GTFoodItems {
@@ -107,11 +107,6 @@ public final class GTFoodItems {
     /** How many of GT6's food items the port registers (all 266 of {@code MultiItemFood}). */
     public static int registered() {
         return BY_ID.size();
-    }
-
-    /** GT6 food rows this table cannot express, with the reason (never dropped silently). */
-    public static List<String> skipped() {
-        return GTFoodItemsGen.SKIPPED;
     }
 
     /**

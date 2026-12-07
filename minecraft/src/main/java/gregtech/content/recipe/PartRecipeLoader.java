@@ -12,7 +12,6 @@ import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.util.OM;
-import java.util.List;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -49,11 +48,9 @@ public class PartRecipeLoader implements InitializationStep {
         extruderPairCount = SourceExtruderRecipes.finishRegistration();
         com.mojang.logging.LogUtils.getLogger()
                 .info(
-                        "[gregtech] Part processing recipes added; extruder: {} recipes ({} special rows, {} GT6 outputs skipped: {})",
+                        "[gregtech] Part processing recipes added; extruder: {} recipes ({} special rows)",
                         extruderPairCount,
-                        extruderSpecials,
-                        EXTRUDER_SKIPPED.size(),
-                        EXTRUDER_SKIPPED);
+                        extruderSpecials);
     }
 
     // ── RollingMill: ingots → plates ────────────────────────────────────────
@@ -263,7 +260,6 @@ public class PartRecipeLoader implements InitializationStep {
     // the hot family, so tool heads, blocks, and every low-heat mold were missing.
 
     private int extruderPairCount;
-    public static final List<String> EXTRUDER_SKIPPED = List.of();
 
     private void extruder(GTMaterial material) {
         SourceExtruderRecipes.register(material);

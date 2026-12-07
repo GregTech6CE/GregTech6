@@ -246,13 +246,15 @@ final class GeneratedRows {
         for (ChemRecipe row : rows) {
             ChemResult result = ChemRecipeResolver.publish(row);
             counts[result.outcome().ordinal()]++;
-            if (result.outcome() != ChemOutcome.PUBLISHED && result.outcome() != ChemOutcome.SUBSTITUTED)
+            if (result.outcome() != ChemOutcome.PUBLISHED
+                    && result.outcome() != ChemOutcome.SUBSTITUTED
+                    && result.outcome() != ChemOutcome.OPTIONAL_ABSENT)
                 LOGGER.warn("[gregtech] {}: {} ({})", result.outcome(), result.source(), result.detail());
         }
-        LOGGER.info("[gregtech] {}: {} source rows -> {} published, {} substituted, {} excluded, "
+        LOGGER.info("[gregtech] {}: {} source rows -> {} published, {} substituted, "
                         + "{} missing, {} optional absent, {} collisions, {} invalid", family, rows.size(),
                 counts[ChemOutcome.PUBLISHED.ordinal()], counts[ChemOutcome.SUBSTITUTED.ordinal()],
-                counts[ChemOutcome.EXCLUDED.ordinal()], counts[ChemOutcome.MISSING_CONTENT.ordinal()],
+                counts[ChemOutcome.MISSING_CONTENT.ordinal()],
                 counts[ChemOutcome.OPTIONAL_ABSENT.ordinal()], counts[ChemOutcome.COLLISION.ordinal()],
                 counts[ChemOutcome.VALIDATION_FAILED.ordinal()]);
     }

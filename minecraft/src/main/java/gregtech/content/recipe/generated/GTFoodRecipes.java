@@ -54,13 +54,7 @@ public final class GTFoodRecipes {
         chiliRows(rows);
         smoothieRows(rows);
         sourceRows(rows);
-        ChemRecipeResolver.exclude(
-                SOURCE + "optional",
-                "other mods' crops, fish and prepared foods are absent; those rows are not approximated");
-        ChemRecipeResolver.exclude(
-                SOURCE + "640-648",
-                "the orange, elderberry and plum wines and the fortified/fruit loops need fluids "
-                        + "this port does not register");
+        // External-mod crops/fish/foods and unregistered wine/fruit fluids are omitted.
         publish("food recipes", rows);
     }
 

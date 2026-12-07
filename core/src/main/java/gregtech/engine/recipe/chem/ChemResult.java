@@ -22,10 +22,6 @@ public record ChemResult(ChemRecipe recipe, String source, ChemOutcome outcome, 
         return new ChemResult(recipe, recipe.source(), ChemOutcome.COLLISION, "input collision", existingSource);
     }
 
-    public static ChemResult excluded(String source, String detail) {
-        return new ChemResult(null, source, ChemOutcome.EXCLUDED, detail, "");
-    }
-
     public static ChemResult optionalAbsent(String source, String detail) {
         return new ChemResult(null, source, ChemOutcome.OPTIONAL_ABSENT, detail, "");
     }

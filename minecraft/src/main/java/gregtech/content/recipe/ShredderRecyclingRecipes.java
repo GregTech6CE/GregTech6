@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -54,7 +53,6 @@ public final class ShredderRecyclingRecipes {
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
     private static final List<Entry> TAG_ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
     private static final Map<String, Integer> SKIP_REASONS = new java.util.TreeMap<>();
     private static final Map<MaterialUnitRecipe, Recipe> TAG_OWNED = new IdentityHashMap<>();
     private static final Map<Recipe, MaterialUnitRecipe> STATIC_RULES = new IdentityHashMap<>();
@@ -73,25 +71,12 @@ public final class ShredderRecyclingRecipes {
         return Collections.unmodifiableList(entries);
     }
 
-    public static List<String> skipped() {
-        return Collections.unmodifiableList(SKIPPED);
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Shredder recycling recipes registered twice");
         registered = true;
         MachineRecipeMaps.Shredder.addDynamicRecipes(1000, (items, fluids) -> ShredderDamageScaling.findDamaged(items));
         SKIP_REASONS.clear();
         refreshStaticRows();
-        TreeSet<String> missing = new TreeSet<>();
-        for (String name : RecoveryFormCatalog.shredderNames()) {
-            MaterialPrefix prefix = PrefixRegistry.byName(name);
-            var blockPrefix = java.util.Optional.ofNullable(
-                            gregtech.content.data.MaterialPrefixes.all().get(name))
-                    .map(gregtech.content.data.MaterialPrefixes.Entry::getBlockDelegate)
-                    .orElse(null);
-            if (prefix == null && blockPrefix == null) missing.add(name);
-        }
         for (var entry : sortedEntries()) {
             var composition = entry.getValue();
             if (isTagOwned(composition)) continue;
@@ -114,14 +99,7 @@ public final class ShredderRecyclingRecipes {
             }
         }
         pruneStaticDuplicates();
-        if (!missing.isEmpty()) SKIPPED.add("prefixes the port does not have: " + missing);
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 shredder recycling recipes ({} prefixes missing: {}, skipped: {})",
-                        ENTRIES.size(),
-                        missing.size(),
-                        missing,
-                        SKIP_REASONS);
+        Mc.logger().info("Registered {} GT6 shredder recycling recipes (skipped: {})", ENTRIES.size(), SKIP_REASONS);
         return ENTRIES.size();
     }
 

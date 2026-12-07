@@ -1490,5 +1490,4 @@ public final class GTDrinksGen {
                     true,
                     false,
                     List.of(new DrinkNutritionRows.Effect("Potion.regeneration.id", 100, 1, 20))));
-    public static final List<String> SKIPPED = List.of();
 }

@@ -58,8 +58,6 @@ public final class PipeRecipes {
     public record Entry(String material, PipeSpec.PipeSize size, String output, boolean itemPipe, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED =
-            List.of("GT6's COATED.NOT condition has no port counterpart; SMITHABLE and FLAMMABLE.NOT are applied");
 
     private static boolean registered;
 
@@ -67,10 +65,6 @@ public final class PipeRecipes {
 
     public static List<Entry> entries() {
         return Collections.unmodifiableList(ENTRIES);
-    }
-
-    public static List<String> skipped() {
-        return SKIPPED;
     }
 
     public static int register() {
@@ -112,12 +106,7 @@ public final class PipeRecipes {
             // smithable (weldable) ones: carbon, plastic, rubber and treated wood pack too.
             bundle(material, fluid);
         }
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 pipe welding rows ({} GT6 rows skipped: {})",
-                        ENTRIES.size(),
-                        SKIPPED.size(),
-                        SKIPPED);
+        Mc.logger().info("Registered {} GT6 pipe welding rows", ENTRIES.size());
         return ENTRIES.size();
     }
 

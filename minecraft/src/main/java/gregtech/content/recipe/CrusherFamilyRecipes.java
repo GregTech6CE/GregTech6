@@ -29,10 +29,6 @@ public final class CrusherFamilyRecipes {
     public record Entry(String route, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = List.of(
-            "Optional rawOreChunk/chunk/rubble/pebbles routes (:62/:65-67) bind actual external items after tag loading",
-            "RecipeMapHandlerCrushing() (:77) is the generic crushing handler, already covered by"
-                    + " Loader_Recipes_OreProcessing#pulverizeMulti");
 
     /** GT6 row: input and output pair with the row's material multiplier. */
     private static final List<Row> ROWS = CrusherFamilyRecipeRows.ROWS;
@@ -45,10 +41,6 @@ public final class CrusherFamilyRecipes {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    public static List<String> skipped() {
-        return SKIPPED;
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Crusher family registered twice");
         registered = true;
@@ -56,7 +48,7 @@ public final class CrusherFamilyRecipes {
             if (material.has(MaterialProperty.ANTIMATTER)) continue;
             for (Row row : ROWS) crush(material, row);
         }
-        Mc.logger().info("Registered {} GT6 crusher rows ({} notes: {})", ENTRIES.size(), SKIPPED.size(), SKIPPED);
+        Mc.logger().info("Registered {} GT6 crusher rows", ENTRIES.size());
         return ENTRIES.size();
     }
 

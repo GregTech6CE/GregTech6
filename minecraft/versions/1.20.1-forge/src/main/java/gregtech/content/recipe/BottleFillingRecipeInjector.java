@@ -36,7 +36,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class BottleFillingRecipeInjector {
 
     private static final List<String> REGISTERED = new ArrayList<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
 
     /**
      * One GT6 family: the port's bottle item and the GT6 fluid its 1000 mB container holds. The key is
@@ -52,11 +51,6 @@ public final class BottleFillingRecipeInjector {
         return List.copyOf(REGISTERED);
     }
 
-    /** Families the port cannot express, with the reason. */
-    public static List<String> skipped() {
-        return List.copyOf(SKIPPED);
-    }
-
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
         if (apply(recipes, access) > 0)
@@ -65,16 +59,10 @@ public final class BottleFillingRecipeInjector {
 
     static int apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {
         REGISTERED.clear();
-        SKIPPED.clear();
         int added = 0;
         for (gregtech.content.food.BottleFillingRows.Family family : FAMILIES) added += fill(recipes, family);
         added += fillLubricant(recipes);
-        GregTech.LOGGER.info(
-                "Registered {} GT6 bottle filling rows for {} families ({} skipped)",
-                added,
-                FAMILIES.size(),
-                SKIPPED.size());
-        for (String reason : SKIPPED) GregTech.LOGGER.debug("[gregtech] bottle filling row skipped: {}", reason);
+        GregTech.LOGGER.info("Registered {} GT6 bottle filling rows for {} families", added, FAMILIES.size());
         return added;
     }
 
@@ -82,12 +70,12 @@ public final class BottleFillingRecipeInjector {
     private static int fill(List<Recipe<?>> recipes, gregtech.content.food.BottleFillingRows.Family family) {
         Item bottle = ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(family.itemId()));
         if (bottle == null || bottle == Items.AIR) {
-            SKIPPED.add(family.bottleId() + ": the port registers no such bottle item");
+            GregTech.LOGGER.debug("[gregtech] bottle filling row skipped: {} has no registered bottle item", family.bottleId());
             return 0;
         }
         Fluid fluid = GTDrinks.fluidForField(family.fluidKey());
         if (fluid == null) {
-            SKIPPED.add(family.bottleId() + " (" + family.source() + "): no registered fluid for " + family.fluidKey());
+            GregTech.LOGGER.debug("[gregtech] bottle filling row skipped: {} has no registered fluid for {}", family.bottleId(), family.fluidKey());
             return 0;
         }
         ItemStack empty = bottle == Items.HONEY_BOTTLE ? new ItemStack(Items.GLASS_BOTTLE) : BottleItem.emptyBottle();
