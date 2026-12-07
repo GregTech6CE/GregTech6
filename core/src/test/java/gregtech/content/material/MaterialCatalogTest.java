@@ -80,7 +80,6 @@ class MaterialCatalogTest {
     @Test
     void reviewedRecipeFactsAreFullyProjectedIntoMaterialDeclarations() {
         var declarations = MaterialDefinitions.declarations();
-        assertEquals(134, processCount(declarations, MaterialFactKeys.GENERIFICATION_TARGET));
         assertEquals(
                 14, processCount(declarations, gregtech.content.material.SpecialProcessMethods.AQUA_REGIA_LEACHING));
         assertTrue(processCount(
@@ -142,23 +141,67 @@ class MaterialCatalogTest {
                 GTMaterialRegistry.get("Lapis"), MaterialProcessingFlag.NO_GRADED_GEM));
         assertTrue(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("Ice"), MaterialProcessingFlag.NO_COMPRESSOR_GEM_PLATE));
-        assertTrue(processes.keys(new MaterialKey("Copper")).stream()
-                .map(key -> key.id().path())
-                .noneMatch(path -> path.equals("furnace")
-                        || path.equals("blacklisted_smelter")
-                        || path.equals("coated")
-                        || path.equals("layered")
-                        || path.equals("soft")
-                        || path.equals("extrudable_simple")
-                        || path.equals("mortar")
-                        || path.equals("wash_mercury")
-                        || path.equals("wash_persulfate")
-                        || path.equals("wash_firestone")
-                        || path.equals("no_ore_input")
-                        || path.equals("no_crushed_forms")
-                        || path.equals("no_graded_gem")
-                        || path.equals("no_compressor_gem_plate")
-                        || path.startsWith("source_")));
+        assertTrue(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Coal"), MaterialProcessingFlag.BRITTLE));
+        assertFalse(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Iron"), MaterialProcessingFlag.BRITTLE));
+        assertTrue(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Sugar"), MaterialProcessingFlag.FOOD));
+        assertFalse(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Iron"), MaterialProcessingFlag.FOOD));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Apatite"), MaterialProcessingFlag.CRYSTALLISABLE));
+        assertFalse(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Copper"), MaterialProcessingFlag.CRYSTALLISABLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Rubber"), MaterialProcessingFlag.BOUNCY));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Rubber"), MaterialProcessingFlag.STRETCHY));
+        assertFalse(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Plastic"), MaterialProcessingFlag.STRETCHY));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("MeatRotten"), MaterialProcessingFlag.MEAT));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("MeatRotten"), MaterialProcessingFlag.ROTTEN));
+        assertFalse(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("MeatRaw"), MaterialProcessingFlag.ROTTEN));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("NetherQuartz"), MaterialProcessingFlag.QUARTZ));
+        assertFalse(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Iron"), MaterialProcessingFlag.QUARTZ));
+        assertEquals(GTMaterialRegistry.get("Stone"), GenerificationTargets.target(GTMaterialRegistry.get("Marble")));
+        assertEquals(GTMaterialRegistry.get("Plastic"), GenerificationTargets.target(GTMaterialRegistry.get("PVC")));
+        assertEquals(
+                GTMaterialRegistry.get("Iron"), GenerificationTargets.target(GTMaterialRegistry.get("IronMagnetic")));
+        assertNull(GenerificationTargets.target(GTMaterialRegistry.get("Iron")));
+        for (String keyName : java.util.List.of("Copper", "Rubber", "MeatRotten", "Marble")) {
+            assertTrue(processes.keys(new MaterialKey(keyName)).stream()
+                    .map(key -> key.id().path())
+                    .noneMatch(path -> path.equals("furnace")
+                            || path.equals("blacklisted_smelter")
+                            || path.equals("coated")
+                            || path.equals("layered")
+                            || path.equals("soft")
+                            || path.equals("extrudable_simple")
+                            || path.equals("mortar")
+                            || path.equals("wash_mercury")
+                            || path.equals("wash_persulfate")
+                            || path.equals("wash_firestone")
+                            || path.equals("no_ore_input")
+                            || path.equals("no_crushed_forms")
+                            || path.equals("no_graded_gem")
+                            || path.equals("no_compressor_gem_plate")
+                            || path.equals("brittle")
+                            || path.equals("food")
+                            || path.equals("crystallisable")
+                            || path.equals("bouncy")
+                            || path.equals("stretchy")
+                            || path.equals("meat")
+                            || path.equals("rotten")
+                            || path.equals("quartz")
+                            || path.equals("generification_target")
+                            || path.startsWith("source_")));
+        }
         for (String smithable : java.util.List.of(
                 "TritaniumElemental", "DuraniumElemental", "Naquadah", "NaquadahEnriched", "Naquadria")) {
             assertTrue(

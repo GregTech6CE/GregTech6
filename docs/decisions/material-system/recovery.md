@@ -17,7 +17,7 @@
 
 - **共享准入目录**：`RecoveryFormCatalog` 集中维护粉碎机生成形态子集（`RecyclablePrefixes`）与热回收完整 `RECYCLABLE` 集合，同时负责脏矿排除与容器形态约束，替代各配方加载器私自复制名单的做法。
 - **结构化原矿分类**：通用原版回收通过 `VanillaUnificationDefinitions.OreInputKind` 区分矿石块（ore）、粗金属物品（raw metal item）与粗金属块（raw metal block），取代旧基于路径前缀 `raw_` 的脆性字符串过滤。
-- **统一所有权入口**：`ThermalRecoveryOwnership` 统一裁决审核粉尘分数组与通用热回收的归属，移除对具体材料 ID 或矿材名的特殊硬编码；附属材料只要申报 `SMELTING` 目标和唯一流体绑定即可沿通用热回收路径以标准单位换算产出流体。
+- **统一热回收与流体单位入口**：`SharedThermalRecyclingRows` 与 `MaterialFluidUnits` 统一消费实时材料定义（`SMELTING` 目标、熔点、密度、`MaterialProcessingFlag.BLACKLISTED_SMELTER`）与已注册流体绑定，通过 `RecoveryRecipePublisher` 入表并移除对具体材料 ID 或矿材名的特殊硬编码；内置与附属材料沿同一通用热回收路径以标准单位换算产出流体。
 
 ## `RecoveryRecipePublisher` 与冲突/重载隔离
 

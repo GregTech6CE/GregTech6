@@ -1,8 +1,7 @@
 package gregtech.content.material.catalog;
 
-import static gregtech.content.material.MaterialFactKeys.Identity;
-
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Finite purified-acid families from GT6 3703e40308c8c030763fd6297dea8b210d2a77b1,
@@ -13,6 +12,16 @@ import java.util.List;
  */
 public final class SpecialProcessData {
     private SpecialProcessData() {}
+
+    public record Identity(int id, String name) {
+        public Identity {
+            Objects.requireNonNull(name, "name");
+        }
+
+        public boolean matches(int materialId, String canonicalName) {
+            return id == materialId && name.equals(canonicalName);
+        }
+    }
 
     public enum State {
         LIQUID,

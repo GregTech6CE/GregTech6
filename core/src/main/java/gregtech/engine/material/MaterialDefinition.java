@@ -186,7 +186,7 @@ public record MaterialDefinition(
         private final EnumSet<MaterialProperty> properties = EnumSet.noneOf(MaterialProperty.class);
         private final EnumSet<MaterialProcessingFlag> processingFlags = EnumSet.noneOf(MaterialProcessingFlag.class);
         private String sourceId = "", sourceName = "";
-        private boolean group, corrected;
+        private boolean group;
         private MaterialToolProfile tools = new MaterialToolProfile(0, 1F, 0, 0);
         private long burnTime, divider;
         private MaterialTarget burning, crushing, smelting, pulverizing;
@@ -283,11 +283,6 @@ public record MaterialDefinition(
 
         public Builder group() {
             group = true;
-            return this;
-        }
-
-        public Builder correctedToolStats() {
-            corrected = true;
             return this;
         }
 
@@ -393,7 +388,7 @@ public record MaterialDefinition(
                     properties,
                     new Source(sourceId, sourceName));
             var info = new MaterialInfoDefinition(
-                    new MaterialInfoDefinition.Tooling(tools, corrected),
+                    new MaterialInfoDefinition.Tooling(tools),
                     new MaterialInfoDefinition.Composition(divider, composition, false),
                     new MaterialInfoDefinition.Relations(group, forms, classifications, members),
                     new MaterialInfoDefinition.Processes(processRules),

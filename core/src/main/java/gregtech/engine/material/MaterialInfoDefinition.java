@@ -51,13 +51,13 @@ public record MaterialInfoDefinition(
         return new MaterialInfoDefinition(tooling, composition, relations, updated, processingFlags);
     }
 
-    public record Tooling(MaterialToolProfile profile, boolean correctedToolStats) {
+    public record Tooling(MaterialToolProfile profile) {
         public Tooling {
             Objects.requireNonNull(profile, "profile");
         }
 
         public static Tooling none() {
-            return new Tooling(new MaterialToolProfile(0, 1F, 0, 0), false);
+            return new Tooling(new MaterialToolProfile(0, 1F, 0, 0));
         }
     }
 

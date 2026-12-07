@@ -603,7 +603,8 @@ public final class StoneMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.CRYSTALLISABLE)
                 .localName("PrismarineDark")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 4.0F, 48L, 1)
@@ -664,7 +665,9 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.CRYSTALLISABLE,
+                        MaterialProcessingFlag.QUARTZ)
                 .localName("Quartzite")
                 .tools(1, 1.7F, 32L, 1)
                 .smelting("SiliconDioxide", 648648000L)

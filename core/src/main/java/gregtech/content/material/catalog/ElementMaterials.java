@@ -2401,7 +2401,8 @@ public final class ElementMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE)
                 .localName("Ga")
                 .byproducts("Zinc", "Selenium")
                 .forms(
@@ -4302,7 +4303,7 @@ public final class ElementMaterials {
                 .byproducts("Phosphorus", "Apatite", "YellowFluorite", "Phosphate", "RedPhosphorus", "WhitePhosphorus")
                 .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES")
                 .aliases("P")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(780, "Platinum")
                 .displayName("Platinum")
@@ -5466,6 +5467,7 @@ public final class ElementMaterials {
                 .byproducts("Pyrite", "Galena", "Sphalerite", "Indium", "Gallium", "Cadmium")
                 .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES")
                 .aliases("Se")
+                .processingFlags(MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(140, "Silicon")
                 .displayName("Silicon")
@@ -5716,7 +5718,7 @@ public final class ElementMaterials {
                         "Gypsum")
                 .forms("DUSTS", "GEMS", "MOLTEN", "ORES", "PLANTS", "PROJECTILES")
                 .aliases("S")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(9834, "SulfurDioxide")
                 .displayName("Sulfur Dioxide")

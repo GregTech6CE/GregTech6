@@ -5,10 +5,11 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
@@ -63,7 +64,7 @@ public final class MachineCasingRecipes {
                 GTItems.getStack(longRod ? MaterialPrefix.stickLong : MaterialPrefix.stick, material, longRod ? 2 : 4);
         ItemStack output = GTBlocks.getStack(grade.casing(), material);
         if (plates.isEmpty() || rod.isEmpty() || output.isEmpty()) return 0;
-        long ticks = MaterialWorkability.isFurnace(material)
+        long ticks = MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FURNACE)
                 ? 16L * grade.units() // easy pass: fixed duration
                 : 64L * grade.units() * (material.getToolQuality() + 1); // hard pass: multiplier 64
         // The source handler scales the plate batch by the form's material units; the rod input

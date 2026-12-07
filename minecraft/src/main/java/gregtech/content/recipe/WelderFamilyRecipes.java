@@ -4,12 +4,13 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
 import gregtech.content.recipe.WelderFamilyRecipeRows.Row;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
@@ -92,7 +93,7 @@ public final class WelderFamilyRecipes {
         if (input.isEmpty() || output.isEmpty()) return;
         if (row.second() != null && second.isEmpty()) return;
 
-        boolean easyHeatable = MaterialWorkability.isFurnace(material); // GT6 tEasyHeatable = Or(FURNACE)
+        boolean easyHeatable = MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FURNACE);
         long unitsIn = row.inUnits();
         long units = Math.max(unitsIn, row.outUnits());
         // Easy pass: GT6 passes the duration explicitly (16 ticks per material unit).

@@ -8,6 +8,8 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.recipe.Recipe;
 import gregtech.platform.Mc;
 import java.util.ArrayList;
@@ -95,7 +97,7 @@ public final class AnvilShreddingRecipes {
     }
 
     private static void grind(GTMaterial material, Row row) {
-        if (row.mortar() && !gregtech.content.material.MaterialProcessingProperties.isMortarGrindable(material)) return;
+        if (row.mortar() && !MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MORTAR)) return;
         if (row.selfCrush() && material.getTargetCrushingMaterial() != material) return;
         ItemStack input = GTItems.getStack(row.input(), material, 1);
         var composition = ItemMaterialRegistry.base(input.getItem()).orElse(null);

@@ -3,8 +3,9 @@ package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
 import gregtech.engine.machine.PipeSpec;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 
 /** Original five GT6 curved-plate welding rows and exact work costs, shared by both loaders. */
 public final class PipeWeldingRules {
@@ -21,7 +22,7 @@ public final class PipeWeldingRules {
 
     public static long ticks(GTMaterial material, Row row) {
         long units = MaterialPrefix.plateCurved.getMaterialWeight() * row.curved();
-        return MaterialWorkability.isFurnace(material)
+        return MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FURNACE)
                 ? 16L * row.curved()
                 : Math.max(1, (units * 64L * (material.getToolQuality() + 1) + GTValues.U - 1) / GTValues.U);
     }

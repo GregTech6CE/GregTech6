@@ -27,10 +27,8 @@ public final class MaterialDefinitions {
         result.addAll(WoodMaterials.definitions());
         result.addAll(SpecialMaterials.definitions());
         result.addAll(GroupMaterials.definitions());
-        // MaterialDefinition already contains ore-processing and composition facts. Each pass
-        // attaches its own keys; decomposition runs last because it consumes the completed
-        // declaration. MaterialFactKeys.put rejects accidental cross-pass replacement.
-        result.replaceAll(GenerifyingMaterialFacts::apply);
+        // MaterialDefinition already contains ore-processing and composition facts. Decomposition
+        // runs last because it consumes the completed declaration.
         result.replaceAll(SpecialProcessMaterialFacts::apply);
         result.replaceAll(MaterialDefinitions::attachDecomposition);
         DecompositionMaterials.validateConsumed(result);
@@ -42,8 +40,12 @@ public final class MaterialDefinitions {
         MaterialDecompositionRule decomposition = DecompositionMaterials.rule(declaration);
         if (decomposition == null) return declaration;
         var processes = new LinkedHashMap<>(declaration.info().processes().rules());
-        MaterialFactKeys.put(
-                processes, MaterialProcessKeys.DECOMPOSITION, List.of(MaterialProcessRule.anyForm(decomposition)));
+        if (processes.putIfAbsent(
+                        MaterialProcessKeys.DECOMPOSITION, List.of(MaterialProcessRule.anyForm(decomposition)))
+                != null) {
+            throw new IllegalArgumentException(
+                    "Duplicate material process fact " + MaterialProcessKeys.DECOMPOSITION.id());
+        }
         var info = declaration.info();
         return new MaterialDefinition.Declaration(
                 declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(processes)));

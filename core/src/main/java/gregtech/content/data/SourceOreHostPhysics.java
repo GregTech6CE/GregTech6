@@ -1,32 +1,9 @@
-/**
- * Copyright (c) 2025 GregTech-6 Team
- *
- * This file is part of GregTech.
- *
- * GregTech is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Lesser General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * GregTech is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Lesser General Public License for more details.
- *
- * You should have received a copy of the GNU Lesser General Public License
- * along with GregTech. If not, see <http://www.gnu.org/licenses/>.
- */
-
-// Bounded adaptation of PrefixBlock physics and explicit Loader_Rocks/Loader_Ores tuples.
-// The paired source ledger and mapping provenance accompany this candidate.
 package gregtech.content.data;
 
+import java.util.Map;
 import java.util.Optional;
 
-/** Immutable, state-independent calculation for explicitly reviewed native host identities.
- * Unknown identity/mode is NOT default stone. Caller retains its existing fallback.
- * This does not decide material ownership or special explosive/flammable resistance.
- */
+/** GT6 ore-host hardness, explosion resistance, harvest level, and effective tool lookup. */
 public final class SourceOreHostPhysics {
     private SourceOreHostPhysics() {}
 
@@ -36,197 +13,55 @@ public final class SourceOreHostPhysics {
     }
 
     public record Params(float hardness, float resistance, int harvest, String tool) {
-        /** Only this reviewed table: its six SHOVEL rows use source Material.sand (no required tool).
-         * Not a generic inference about arbitrary shovel-tagged blocks or tooltip adventure flags. */
+        /** Shovel-mined sediment hosts (sand/red_sand/gravel/mud) do not require a tool for drops. */
         public boolean requiresToolForDrops() {
             return !tool.equals("SHOVEL");
         }
     }
 
-    private record Tuple(float hardness, float resistance, int offset, int minimum, String tool) {}
+    private record Tuple(float hardness, float resistance, int minimum, String tool) {}
+
+    private static final Map<String, Tuple> HOSTS = Map.ofEntries(
+            // Loader_Rocks
+            Map.entry("stone_granite_black", new Tuple(3.0F, 6.0F, 3, "PICKAXE")),
+            Map.entry("stone_granite_red", new Tuple(3.0F, 6.0F, 3, "PICKAXE")),
+            Map.entry("stone_basalt", new Tuple(2.0F, 3.0F, 2, "PICKAXE")),
+            Map.entry("stone_marble", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            Map.entry("stone_limestone", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            Map.entry("stone_granite", new Tuple(1.0F, 1.5F, 1, "PICKAXE")),
+            Map.entry("stone_diorite", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            Map.entry("stone_andesite", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            Map.entry("stone_komatiite", new Tuple(2.0F, 3.0F, 2, "PICKAXE")),
+            Map.entry("stone_greenschist", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            Map.entry("stone_blueschist", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            Map.entry("stone_kimberlite", new Tuple(2.0F, 3.0F, 2, "PICKAXE")),
+            Map.entry("stone_quartzite", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            Map.entry("stone_prismarine_light", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            Map.entry("stone_prismarine_dark", new Tuple(0.5F, 0.75F, 1, "PICKAXE")),
+            Map.entry("stone_slate", new Tuple(0.5F, 0.75F, 1, "PICKAXE")),
+            Map.entry("stone_shale", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
+            // Loader_Ores direct
+            Map.entry("stone", new Tuple(1F, 1F, 0, "PICKAXE")),
+            Map.entry("netherrack", new Tuple(0.5F, 0.5F, 0, "PICKAXE")),
+            Map.entry("end_stone", new Tuple(1F, 2F, 0, "PICKAXE")),
+            Map.entry("sandstone", new Tuple(0.60F, 0.80F, 0, "PICKAXE")),
+            Map.entry("sand", new Tuple(0.4F, 0.6F, 0, "SHOVEL")),
+            Map.entry("red_sand", new Tuple(0.4F, 0.6F, 0, "SHOVEL")),
+            Map.entry("gravel", new Tuple(0.6F, 0.8F, 0, "SHOVEL")),
+            Map.entry("mud", new Tuple(0.3F, 0.5F, 0, "SHOVEL")),
+            Map.entry("granite", new Tuple(1F, 1F, 0, "PICKAXE")),
+            Map.entry("diorite", new Tuple(1F, 1F, 0, "PICKAXE")),
+            Map.entry("andesite", new Tuple(1F, 1F, 0, "PICKAXE")));
 
     public static Optional<Params> lookup(String host, Mode mode, int quality) {
         if (host == null || mode == null) return Optional.empty();
-        Tuple tuple = tuple(host, mode);
+        Tuple tuple = HOSTS.get(host);
         if (tuple == null) return Optional.empty();
         int boundedQuality = Math.max(0, Math.min(15, quality));
-        int harvest = Math.max(tuple.minimum(), Math.min(999, tuple.offset() + boundedQuality));
+        int offset = mode == Mode.SMALL ? -1 : 0;
+        int harvest = Math.max(tuple.minimum(), Math.min(999, offset + boundedQuality));
         float base = tuple.hardness();
         float hardness = base < 0 ? -1 : base == 0 ? 0 : Math.max(1, base * (1 + harvest));
         return Optional.of(new Params(hardness, tuple.resistance() * (1 + harvest), harvest, tuple.tool()));
-    }
-
-    private static Tuple tuple(String host, Mode mode) {
-        return switch (host) {
-            // Loader_Rocks
-            case "stone_granite_black" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(3.0F, 6.0F, 0, 3, "PICKAXE");
-                    case SMALL -> new Tuple(3.0F, 6.0F, -1, 3, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_granite_red" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(3.0F, 6.0F, 0, 3, "PICKAXE");
-                    case SMALL -> new Tuple(3.0F, 6.0F, -1, 3, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_basalt" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(2.0F, 3.0F, 0, 2, "PICKAXE");
-                    case SMALL -> new Tuple(2.0F, 3.0F, -1, 2, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_marble" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_limestone" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_granite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(1.0F, 1.5F, 0, 1, "PICKAXE");
-                    case SMALL -> new Tuple(1.0F, 1.5F, -1, 1, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_diorite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_andesite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_komatiite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(2.0F, 3.0F, 0, 2, "PICKAXE");
-                    case SMALL -> new Tuple(2.0F, 3.0F, -1, 2, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_greenschist" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_blueschist" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_kimberlite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(2.0F, 3.0F, 0, 2, "PICKAXE");
-                    case SMALL -> new Tuple(2.0F, 3.0F, -1, 2, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_quartzite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_prismarine_light" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_prismarine_dark" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 1, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 1, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_slate" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 1, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 1, "PICKAXE");
-                };
-            // Loader_Rocks
-            case "stone_shale" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.75F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.75F, -1, 0, "PICKAXE");
-                };
-            // Loader_Ores direct
-            case "stone" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(1F, 1F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(1F, 1F, -1, 0, "PICKAXE");
-                };
-            // Loader_Ores direct
-            case "netherrack" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.5F, 0.5F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.5F, 0.5F, -1, 0, "PICKAXE");
-                };
-            // Loader_Ores direct
-            case "end_stone" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(1F, 2F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(1F, 2F, -1, 0, "PICKAXE");
-                };
-            // Loader_Ores direct
-            case "sandstone" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.60F, 0.80F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(0.60F, 0.80F, -1, 0, "PICKAXE");
-                };
-            // Loader_Ores direct
-            case "sand" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.4F, 0.6F, 0, 0, "SHOVEL");
-                    case SMALL -> new Tuple(0.4F, 0.6F, -1, 0, "SHOVEL");
-                };
-            // Loader_Ores direct
-            case "red_sand" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.4F, 0.6F, 0, 0, "SHOVEL");
-                    case SMALL -> new Tuple(0.4F, 0.6F, -1, 0, "SHOVEL");
-                };
-            // Loader_Ores direct
-            case "gravel" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.6F, 0.8F, 0, 0, "SHOVEL");
-                    case SMALL -> new Tuple(0.6F, 0.8F, -1, 0, "SHOVEL");
-                };
-            // Loader_Ores direct (oreMud/oreSmallMud)
-            case "mud" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(0.3F, 0.5F, 0, 0, "SHOVEL");
-                    case SMALL -> new Tuple(0.3F, 0.5F, -1, 0, "SHOVEL");
-                };
-            // Loader_Ores -w206–208 native blocks; original EtFu209–211 default rockset
-            case "granite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(1F, 1F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(1F, 1F, -1, 0, "PICKAXE");
-                };
-            // Loader_Ores -w206–208 native blocks; original EtFu209–211 default rockset
-            case "diorite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(1F, 1F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(1F, 1F, -1, 0, "PICKAXE");
-                };
-            // Loader_Ores -w206–208 native blocks; original EtFu209–211 default rockset
-            case "andesite" ->
-                switch (mode) {
-                    case NORMAL -> new Tuple(1F, 1F, 0, 0, "PICKAXE");
-                    case SMALL -> new Tuple(1F, 1F, -1, 0, "PICKAXE");
-                };
-            default -> null;
-        };
     }
 }

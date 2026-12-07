@@ -7,7 +7,6 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.RecyclablePrefixes;
 import gregtech.content.material.ExternalMaterialForms;
 import gregtech.engine.machine.PipeSpec;
-import gregtech.engine.recipe.chem.MaterialAmount;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -157,22 +156,6 @@ final class FamilyRowTablesTest {
                         && c.inputCount() == 1
                         && c.outputCount() == 9));
         assertTrue(ExternalMaterialForms.isCompositionForm(ExternalMaterialForms.TAGGED_ORE_FORM));
-    }
-
-    @Test
-    void centrifugeDefaultOutputCarriesMaterialUnits() {
-        var binding = SourceCentrifugeItemOutputs.binding("Bone", "dust");
-        var output = SourceCentrifugeItemOutputs.output(binding, 2);
-        assertEquals("Bone", output.materialName());
-        assertEquals(2 * 648_648_000L, output.units().units());
-    }
-
-    @Test
-    void centrifugeOptionalMaterialTargetCarriesItsAmount() {
-        var target = SourceCentrifugeOptionalBindings.Target.materialSpec("Ash", MaterialAmount.units(648_648_000L));
-        assertEquals(SourceCentrifugeOptionalBindings.TargetKind.MATERIAL_SPEC, target.kind());
-        assertEquals("Ash", target.value());
-        assertEquals(648_648_000L, target.amount().units());
     }
 
     @Test

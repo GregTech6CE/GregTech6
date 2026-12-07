@@ -7,16 +7,11 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.MaterialPrefixes;
 import gregtech.engine.recipe.UnitConversion;
-import gregtech.content.recipe.SourceCentrifugeBlockDustInputs;
-import gregtech.content.recipe.SourceCentrifugeItemOutputs;
-import gregtech.content.recipe.SourceCentrifugeOptionalBindings;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTechnological;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.material.MaterialStackItemHelper;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
@@ -29,7 +24,6 @@ import gregtech.engine.recipe.chem.ChemOutcome;
 import gregtech.engine.recipe.chem.ChemRecipe;
 import gregtech.engine.recipe.chem.ChemResult;
 import gregtech.engine.recipe.chem.MaterialFluidBinding;
-import gregtech.engine.stack.StackData;
 import gregtech.util.OM;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -185,19 +179,14 @@ public final class ChemRecipeResolver {
         for (int i = 0; i < row.outputs().size(); i++) {
             var output = row.outputs().get(i);
             if (output.ingredient() instanceof ChemIngredient.OptionalOutput optional) {
-                // Both pinned source calls place the optional holder after one known output.
                 if (i != row.outputs().size() - 1 || itemOutputs.size() != 1)
                     throw new MissingContent("optional tail position " + optional.plan(), false);
-                var plan = SourceCentrifugeOptionalBindings.Plan.fromToken(optional.plan());
-                if (plan == null) throw new MissingContent("optional plan " + optional.plan(), false);
-                var resolved = SourceCentrifugeOptionalItemOutputs.resolve(plan);
-                switch (resolved.action()) {
-                    case DEFER_ROW -> throw new MissingContent("optional " + optional.plan(), true);
-                    case OMIT_OPTIONAL_TAIL -> optimize = false;
-                    case APPEND -> {
-                        itemOutputs.add(resolved.stack());
-                        outputChances.add((long) output.chance());
-                    }
+                ItemStack extra = resolveOptionalOutput(optional.plan());
+                if (extra.isEmpty()) {
+                    optimize = false;
+                } else {
+                    itemOutputs.add(extra);
+                    outputChances.add((long) output.chance());
                 }
                 continue;
             }
@@ -321,101 +310,47 @@ public final class ChemRecipeResolver {
         return value == null || value == Items.AIR ? ItemStack.EMPTY : new ItemStack(value, technology.count());
     }
 
-    /**
-     * Only the reviewed exact block-dust holders are accepted. An absent or unreviewed block
-     * prevents this row; it is never projected onto nine loose dusts.
-     */
+    private static ItemStack resolveOptionalOutput(String plan) throws MissingContent {
+        return switch (plan) {
+            case "darkash_second" -> {
+                Item slag = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("thermal", "slag"));
+                if (slag == Items.AIR) {
+                    slag = BuiltInRegistries.ITEM.get(
+                            ResourceLocation.fromNamespaceAndPath("immersiveengineering", "slag"));
+                }
+                yield slag != Items.AIR ? new ItemStack(slag, 1) : OM.dust(material("Ash"), GTValues.U);
+            }
+            case "sticky_resin" -> {
+                Item resin = BuiltInRegistries.ITEM.get(
+                        ResourceLocation.fromNamespaceAndPath("gt6ce", "rubber_resin"));
+                yield resin != Items.AIR ? new ItemStack(resin, 1) : ItemStack.EMPTY;
+            }
+            default -> throw new MissingContent("optional plan " + plan, false);
+        };
+    }
+
     private static ItemStack blockDust(ChemIngredient.CentrifugeBlockDust blockDust) {
         if (blockDust.count() != 1) return ItemStack.EMPTY;
-        var binding = SourceCentrifugeBlockDustInputs.binding(blockDust.material());
-        GTMaterial selected = material(blockDust.material());
-        if (binding == null || selected == null || !selected.isValid()) return ItemStack.EMPTY;
-        GTMaterial canonical = selected.resolve();
-        ItemStack stack = GTBlocks.getStack(BlockMaterialPrefix.blockDust, canonical);
-        if (stack == null || stack.isEmpty()) return ItemStack.EMPTY;
-        boolean typed = stack.getItem() instanceof net.minecraft.world.item.BlockItem item
-                && item.getBlock() instanceof gregtech.content.block.MaterialBlockLike form
-                && form.prefix() == BlockMaterialPrefix.blockDust
-                && form.material() != null && form.material().resolve() == canonical;
-        var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        boolean registry = typed && itemId != null && itemId.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
-                && stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
-                && blockItem.getBlock().asItem() == stack.getItem()
-                && itemId.equals(BuiltInRegistries.BLOCK.getKey(blockItem.getBlock()));
-        boolean plain = plainSingle(stack);
-        var facts = new SourceCentrifugeBlockDustInputs.Facts(true, typed, registry, plain,
-                GTMaterialRegistry.isCoreMaterial(canonical)
-                        && !gregtech.engine.addon.AddonMaterials.owns(canonical),
-                canonical.getName(), canonical.getId());
-        return SourceCentrifugeBlockDustInputs.decide(binding, facts) == SourceCentrifugeBlockDustInputs.Decision.PRESENT
-                ? stack.copy() : ItemStack.EMPTY;
+        GTMaterial canonical = material(blockDust.material());
+        if (canonical == null || !canonical.isValid()) return ItemStack.EMPTY;
+        ItemStack stack = GTBlocks.getStack(BlockMaterialPrefix.blockDust, canonical.resolve());
+        return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
     }
 
-    private static boolean plainSingle(ItemStack stack) {
-        boolean plain = stack.getCount() == 1 && !stack.isDamaged();
-        plain &= !StackData.hasAnyData(stack);
-        return plain;
-    }
-
-    /**
-     * The reviewed vanilla default when the exact item is the core identity; otherwise the
-     * material form named by the source call.
-     */
     private static ItemStack sourceItem(ChemIngredient.SourceItem source) {
-        var binding = SourceCentrifugeItemOutputs.binding(source.material(), source.prefix());
-        if (binding == null) return ItemStack.EMPTY;
-        GTMaterial material = material(binding.materialName());
-        if (material == null) return ItemStack.EMPTY;
-        Item targetItem = BuiltInRegistries.ITEM.get(
-                ResourceLocation.fromNamespaceAndPath("minecraft", binding.vanillaPath()));
-        ItemStack target = targetItem == null || targetItem == Items.AIR
-                ? ItemStack.EMPTY : new ItemStack(targetItem, source.count());
-        var form = target.isEmpty() ? null : MaterialEquivalence.form(target);
-        boolean core = material.isValid() && material.resolve() == material
-                && GTMaterialRegistry.isCoreMaterial(material)
-                && !gregtech.engine.addon.AddonMaterials.owns(material);
-        boolean targetMatches = form != null && form.material().resolve() == material
-                && form.prefix().getName().equals(binding.prefixName());
-        boolean external = externalForm(binding);
-        if (SourceCentrifugeItemOutputs.useDefault(binding, material.getId(), material.getName(),
-                core, targetMatches, external)) return target;
-        if (binding.dustSourceUnits() == 0)
-            return MaterialStackItemHelper.mat(
-                    MaterialPrefixes.all().get(binding.prefixName()).getDelegate(), material, source.count());
-        try {
-            return OM.dust(material, Math.multiplyExact(binding.dustSourceUnits(), source.count()));
-        } catch (ArithmeticException overflow) {
-            return ItemStack.EMPTY;
-        }
-    }
-
-    /** A foreign direct material form is public identity even without an explicit composition. */
-    private static boolean externalForm(SourceCentrifugeItemOutputs.Binding binding) {
-        if (gregtech.engine.addon.AddonMaterials.acceptedForms().stream().anyMatch(f ->
-                f.materialName().equals(binding.materialName()) && f.prefixName().equals(binding.prefixName())))
-            return true;
-        GTMaterial material = material(binding.materialName());
-        if (material == null) return false;
-        for (var item : BuiltInRegistries.ITEM) {
-            var id = BuiltInRegistries.ITEM.getKey(item);
-            if (id == null || id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) || id.getNamespace().equals("minecraft")) continue;
-            if (item instanceof MaterialFormItem direct
-                    && direct.getPrefix() != null && direct.getMaterial() != null
-                    && direct.getPrefix().getName().equals(binding.prefixName())
-                    && direct.getMaterial().resolve() == material) return true;
-        }
-        for (var entry : gregtech.engine.material.ItemMaterialRegistry.entries().entrySet()) {
-            var id = BuiltInRegistries.ITEM.getKey(entry.getKey());
-            if (id == null || id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) || id.getNamespace().equals("minecraft")) continue;
-            var declaredForm = MaterialEquivalence.form(new ItemStack(entry.getKey()));
-            if (declaredForm != null && declaredForm.prefix().getName().equals(binding.prefixName())
-                    && declaredForm.material().resolve() == material) return true;
-            var explicit = entry.getValue();
-            if ((explicit.prefix() == null || explicit.prefix().getName().equals(binding.prefixName()))
-                    && explicit.components().stream().anyMatch(c -> c.material().resolve() == material))
-                return true;
-        }
-        return false;
+        GTMaterial material = material(source.material());
+        if (material == null || !material.isValid()) return ItemStack.EMPTY;
+        String matName = material.resolve().getName();
+        if ("Bone".equals(matName) && "dust".equals(source.prefix()))
+            return new ItemStack(Items.BONE_MEAL, source.count());
+        if ("Blaze".equals(matName) && "dustTiny".equals(source.prefix()))
+            return new ItemStack(Items.BLAZE_POWDER, source.count());
+        if ("Blaze".equals(matName) && "stick".equals(source.prefix()))
+            return new ItemStack(Items.BLAZE_ROD, source.count());
+        var entry = MaterialPrefixes.all().get(source.prefix());
+        return entry == null || !entry.hasDelegate()
+                ? ItemStack.EMPTY
+                : MaterialStackItemHelper.mat(entry.getDelegate(), material.resolve(), source.count());
     }
 
     private static FluidStack fluid(ChemFluid fluid, List<String> substitutions) throws MissingContent {

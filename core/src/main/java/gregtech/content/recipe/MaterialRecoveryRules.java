@@ -4,9 +4,10 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.MaterialProcessingProperties;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemRecoveryPlanner;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.math.BigInteger;
 import java.util.List;
 
@@ -83,15 +84,19 @@ public final class MaterialRecoveryRules {
     }
 
     public static long shredderWork(GTMaterial material) {
-        return (MaterialProcessingProperties.isQuartz(material)
+        return (MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.QUARTZ)
                         ? 64L
                         : material.hasAny(MaterialProperty.WOOD, MaterialProperty.STONE)
-                                        || MaterialProcessingProperties.isBrittle(material)
-                                        || MaterialProcessingProperties.isBouncy(material)
-                                        || MaterialProcessingProperties.isStretchy(material)
-                                        || MaterialProcessingProperties.isMeat(material)
-                                        || MaterialProcessingProperties.isRotten(material)
-                                        || gregtech.content.data.generated.MaterialWorkability.isFood(material)
+                                        || MaterialInfoRegistry.hasProcessingFlag(
+                                                material, MaterialProcessingFlag.BRITTLE)
+                                        || MaterialInfoRegistry.hasProcessingFlag(
+                                                material, MaterialProcessingFlag.BOUNCY)
+                                        || MaterialInfoRegistry.hasProcessingFlag(
+                                                material, MaterialProcessingFlag.STRETCHY)
+                                        || MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MEAT)
+                                        || MaterialInfoRegistry.hasProcessingFlag(
+                                                material, MaterialProcessingFlag.ROTTEN)
+                                        || MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FOOD)
                                 ? 2L
                                 : 256L)
                 * Math.max(1, material.getToolQuality() + 1);
@@ -99,7 +104,7 @@ public final class MaterialRecoveryRules {
 
     /** Static Shredder prefix rows use 256, or 16 for mortar-grindable materials. */
     public static long staticShredderWork(GTMaterial material) {
-        long multiplier = MaterialProcessingProperties.isMortarGrindable(material) ? 16L : 256L;
+        long multiplier = MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MORTAR) ? 16L : 256L;
         return multiplier * Math.max(1, material.getToolQuality() + 1);
     }
 

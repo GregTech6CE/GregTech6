@@ -170,7 +170,6 @@ public final class SpecialMaterials {
                 .properties(MaterialProperty.ELEMENT, MaterialProperty.HIDDEN, MaterialProperty.MAGICAL)
                 .localName("Ma")
                 .source("gt6ce", "GregTech 6 Community Edition")
-                .correctedToolStats()
                 .tools(3, 10.0F, 5120L, 5)
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Ma")
@@ -264,7 +263,7 @@ public final class SpecialMaterials {
                 .processing("Bending", "Porcelain", 0L)
                 .processing("Forging", "Porcelain", 0L)
                 .processing("Smashing", "Porcelain", 0L)
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(4005, "Positron")
                 .displayName("Positron")

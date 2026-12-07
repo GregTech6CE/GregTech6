@@ -203,10 +203,7 @@ public final class MaterialPrefix {
 
     private static final Predicate<GTMaterial> HAS_TOOL_HEAD =
             m -> m.has(MaterialProperty.TOOL_HEAD) && (HAS_INGOT.test(m) || HAS_GEM.test(m));
-    /** Source typemin tests tool types, not quality. Correct only the reviewed qual(long)
-     * cohort here; preserve legacy IDs elsewhere pending separate tool-form migration proof. */
-    private static final Predicate<GTMaterial> GT6_TOOL_HEAD =
-            gregtech.content.material.ReviewedSingleArgumentToolTypes::allowsLegacyQualityFallback;
+    private static final Predicate<GTMaterial> GT6_TOOL_HEAD = m -> m.getToolQuality() >= 1;
     /** GT6 OP also accepts wood and Rubber (MT: type 1, BOUNCY/STRETCHY, quality 0). */
     private static final Predicate<GTMaterial> GT6_HAMMER =
             GT6_TOOL_HEAD.or(m -> m.has(MaterialProperty.WOOD) || m.getName().equals("Rubber"));
