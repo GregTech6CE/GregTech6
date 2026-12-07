@@ -24,6 +24,7 @@ class GregTechAddonsTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     void apiVersionCodeMatchesTheMajorAndMinorParts() {
         assertEquals(GregTechAddons.apiMajor() * 1000 + GregTechAddons.apiMinor(), GregTechAddons.apiVersion());
         assertEquals(1, GregTechAddons.apiMajor());

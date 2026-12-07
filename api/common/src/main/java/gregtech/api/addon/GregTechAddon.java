@@ -15,7 +15,12 @@ public interface GregTechAddon {
         /**
          * Monotonic API version code ({@code major * 1000 + minor}) for an optional feature branch.
          * Compatibility is the loader version range.
+         *
+         * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
+         *     branching on this integer version code at runtime.
          */
+        @Deprecated(since = "1.12.0", forRemoval = true)
+        @SuppressWarnings("removal")
         public int apiVersion() { return GregTechAddons.apiVersion(); }
     }
 }

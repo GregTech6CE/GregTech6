@@ -13,12 +13,12 @@
 | `AddonItems.stack(prefix, material, count)` | 取得材料形态物品；未知前缀或材料返回 `ItemStack.EMPTY`，不是 null |
 | `AddonItems.composition(stack)` | 读取宿主已保存的前缀和材料单元；未知物品返回空组合 |
 | `AddonItems.selectorTag(n)` | 取得程序化电路；范围 0..24 之外或未注册时抛出 |
-| `AddonFluids.still/fluid/gas/acid/plasma/magic` | 取得 GT 流体和属性；未知字段返回 `FluidStack.EMPTY`，属性查询对空值返回 false |
+| `AddonFluids.still/fluid/gas/acid/plasma/magic/simple` | 取得 GT 流体与属性（含 `SIMPLE` 简单流体查询）；未知字段返回 `FluidStack.EMPTY`，属性查询对空值返回 false |
 | `AddonTools.matches/isMagnifyingGlass` | 查询宿主已有工具身份；不是新工具注册入口 |
 | `AddonRecipes.map/find/collision` | 查询已有机器配方表和静态/动态匹配结果 |
 | `StructureAccess` | 在成型行为回调中读取能源部件、功能部件、完整单元快照、重复份数和条件状态 |
 | `AddonStructures.diagnose/describe/notifyChanged` | 显式结构诊断、问题描述和匹配数据变化通知 |
-| `GregTechAddons.apiVersion/phase/recipesReady/registeredIds` | 判断 API 特性和附属生命周期；不能用来检查 Minecraft/加载器版本 |
+| `GregTechAddons.phase/recipesReady/registeredIds` | 查询附属生命周期与已注册 ID（`apiVersion` 系列已自 1.12.0 起废弃，应改用加载器依赖范围） |
 
 ## 材料目录
 

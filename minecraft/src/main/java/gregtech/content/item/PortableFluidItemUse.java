@@ -1,6 +1,8 @@
 package gregtech.content.item;
 
 import gregtech.content.block.energy.ReactorCoreBlock;
+import gregtech.content.block.inventory.EnderGarbageBlock;
+import gregtech.content.block.inventory.EnderGarbageDumpBlock;
 import gregtech.content.block.machine.AxialGeneratorBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.BehaviorMachineBlock;
@@ -61,7 +63,9 @@ final class PortableFluidItemUse {
                 || block instanceof LargeHeatExchangerControllerBlock
                 || block instanceof LargeGasTurbineControllerBlock
                 || block instanceof BasicMachineBlock
-                || block instanceof BehaviorMachineBlock) {
+                || block instanceof BehaviorMachineBlock
+                || block instanceof EnderGarbageBlock
+                || block instanceof EnderGarbageDumpBlock) {
             return true;
         }
         return entity instanceof SmeltingCrucibleBlockEntity

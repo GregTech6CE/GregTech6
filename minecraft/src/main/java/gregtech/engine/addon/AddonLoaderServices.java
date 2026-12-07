@@ -66,6 +66,10 @@ public final class AddonLoaderServices {
         @Override public boolean magic(net.minecraft.world.level.material.Fluid fluid) {
             return fluid != null && gregtech.engine.fluid.FluidHazards.isMagic(fluid);
         }
+
+        @Override public boolean simple(net.minecraft.world.level.material.Fluid fluid) {
+            return fluid != null && gregtech.engine.fluid.FluidHazards.isSimple(fluid);
+        }
     }
 
     private static FluidStack flowing(String name, int millibuckets) {

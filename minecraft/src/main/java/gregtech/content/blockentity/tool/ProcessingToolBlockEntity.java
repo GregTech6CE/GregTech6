@@ -58,9 +58,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return slot >= 0 && slot < recipes.itemInputSlots && !stack.isEmpty()
-                        && !FluidContainerInteraction.isFluidContainer(stack)
-                        && isRecipeInput(stack);
+                return slot >= 0 && slot < recipes.itemInputSlots && !stack.isEmpty() && isRecipeInput(stack);
             }
 
             @Override

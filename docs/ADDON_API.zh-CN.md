@@ -55,7 +55,7 @@
 
 ## API 版本
 
-当前分支使用 API `1.12.0`，版本独立于模组版本，以 [api/common/build.gradle](../api/common/build.gradle) 为准。该版的 `GregTechAddons.apiVersion()` 返回 `1012`。旧材料句柄、材料注册和模具浇铸接口的升级方式见[旧入口迁移](addon/compatibility.md#旧入口迁移)。
+当前分支使用 API `1.12.0`，版本独立于模组版本，以 [api/common/build.gradle](../api/common/build.gradle) 为准。API `1.12.0` 在 `AddonFluids` 新增只读查询 `simple(FluidStack)` / `simple(Fluid)`（与 `gas`、`acid`、`plasma`、`magic` 对齐，用于判断流体是否属于 GT6 `SIMPLE` 流体）；同时将 `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()` 标记为 `@Deprecated(forRemoval = true)`。旧材料句柄、材料注册和模具浇铸接口的升级方式见[旧入口迁移](addon/compatibility.md#旧入口迁移)。
 
 API 1.9 新增 `SpecialProcessMethod`、`SpecialProcessValue` 与 `SpecialProcessesView`。附属通过 `MaterialInfoTool.Registrar.registerSpecialProcess(...)` 声明 typed target／reagent 规则，再通过 `MaterialCatalogView.specialProcesses()` 当前发布快照读取；target 和 reagent 必须绑定同一个 `MaterialProcessKey`。
 
@@ -69,7 +69,7 @@ API 1.9 同期将宿主内部的 `SpecialProcessMethods` 移至 `gregtech.conten
 
 ## 附属矿物生成（API 1.11）
 
-API 1.11 为矿脉和小矿增加绝对高度声明。使用新构造器的附属可通过 `GregTechAddons.apiVersion() >= 1011` 检查宿主支持。
+API 1.11 为矿脉和小矿增加绝对高度声明。使用新构造器的附属应通过加载器依赖范围和配套 SDK 固定所需的宿主版本。
 
 在 `AddonMaterialContributor.oreVeins()` 和 `smallOres()` 中返回声明。已有构造器继续使用原版 GT6 的 `0..255` 坐标，主世界按旧规则换算。API 1.11（1011）新增 `HeightCoordinates` 枚举，在 `OreVeinDeclaration` 与 `SmallOreDeclaration` 的 record 末尾增加 `coordinates`。原 11 参数和 6 参数构造器仍可供已编译的附属调用，并委托给同一套注册流程。通过反射枚举 record 组件会多出一个字段，按组件构造实例时应读取新签名。选 `ABSOLUTE` 时，两端点均可取 −2032～2031 且包含端点，落矿前按地形裁剪。旧坐标散矿沿用转换后左闭右开的高度区间。
 
@@ -80,7 +80,7 @@ new SmallOreDeclaration("deep_iron", SmallOreDeclaration.OVERWORLD,
 
 ### 宿主岩石偏好（API 1.12）
 
-API 1.12（`GregTechAddons.apiVersion() >= 1012`）在 `OreVeinDeclaration` 末尾新增 `List<String> hostRocks` 组件，并提供 `.withHostRocks(...)` 便捷方法；原有 11 参、12 参构造器继续默认 `List.of()`（不限制宿主岩石），保持对既有附属的源码与二进制兼容。
+API 1.12 在 `OreVeinDeclaration` 末尾新增 `List<String> hostRocks` 组件，并提供 `.withHostRocks(...)` 便捷方法；原有 11 参、12 参构造器继续默认 `List.of()`（不限制宿主岩石），保持对既有附属的源码与二进制兼容。
 
 - `hostRocks` 接受非空岩石材料名列表（如 `"Basalt"`、`"GraniteBlack"`、`"Limestone"`、`"Deepslate"`），按首次出现顺序去重。
 - 在启用地质岩层与 `worldgen.veins.HostMatchingEnabled` 的维度中，规划器优先匹配精确宿主岩层（`EXACT`），其次匹配同地质省岩层（`PROVINCE`）；保底矿脉在全区均无匹配时以首项 `hostRocks.get(0)` 生成不规则侵入围岩包壳（仅替换普通自然岩石），非保底额外矿脉在无自然匹配时跳过。
@@ -169,7 +169,7 @@ String json = MachineRecipeDocuments.canonical(document); // 不含 "type"，写
 - `MachineRecipeDocuments.addition(...)` / `removal(...)` 解析并校验；`canonical(...)` 写出字段顺序稳定的 JSON。
 - `MachineRecipeDocument`、`MachineRecipeRemovalDocument` 是公开记录；`ItemComponent`、`ItemResult`、`FluidComponent` 构造时校验 ID、材料名和数量。
 - `MachineRecipeType.ADDITION`/`REMOVAL` 与 `MachineRecipeFields` 提供类型 ID 和字段名常量，避免附属复制字符串。
-- 1.7 起这些类型不再位于 `gregtech.engine.recipe.data`；依赖旧内部包名的附属需要迁移到公开包。运行时可用 `GregTechAddons.apiVersion() >= 1007` 做特性判断。
+- 1.7 起这些类型不再位于 `gregtech.engine.recipe.data`；依赖旧内部包名的附属需要迁移到公开包。
 
 ### 让附属自己的数据包配方进入 overlay
 
@@ -234,7 +234,7 @@ MaterialGroupDeclaration family = new MaterialGroupDeclaration(
 
 分类 tag 只表达描述关系，不会自动生成形态、启用燃料、允许回收或授权分解；替代组成员关系也只供明确声明了组匹配的消费者使用。API 1.7 起，`catalog().forms()`（`MaterialFormRulesView`）返回冻结的 item／block／fluid 定义期规则，`MaterialFormRule` 区分种类、默认材料量和显式附属请求；平台完成注册后，`catalog().formBindings()`（`MaterialFormsView`）返回实际 item／block／fluid 绑定，并包含 `ItemMaterialRegistry` 的显式统一物品。规则允许不等于实际注册，实际绑定也不推导配方或获取来源。
 
-API 1.8 新增 `MaterialProcessKeys.DECOMPOSITION` 与 `MaterialDecompositionRule(Set<Route> routes, List<FluidBinding> fluids, boolean keepSolidInput)`，作为材料离心／电解分解路线的唯一类型化权威声明（运行时可用 `GregTechAddons.apiVersion() >= 1008` 判断支持情况）。附属应在 `AddonMaterialContributor#materialInfo(MaterialInfoTool.Registrar)` 中为自己拥有的材料注册：
+API 1.8 新增 `MaterialProcessKeys.DECOMPOSITION` 与 `MaterialDecompositionRule(Set<Route> routes, List<FluidBinding> fluids, boolean keepSolidInput)`，作为材料离心／电解分解路线的唯一类型化权威声明。附属应在 `AddonMaterialContributor#materialInfo(MaterialInfoTool.Registrar)` 中为自己拥有的材料注册：
 
 ```java
 registrar.registerProcess(

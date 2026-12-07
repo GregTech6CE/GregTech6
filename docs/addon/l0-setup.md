@@ -38,7 +38,7 @@
 
 ## API 版本
 
-当前分支使用 API `1.12.0`，版本独立于模组版本，以 [api/common/build.gradle](../../api/common/build.gradle) 为准。`GregTechAddons.apiVersion()` 返回 `major * 1000 + minor`，1.12 为 `1012`。可以用 `GregTechAddons.apiVersion()` 或 `GregTechAddon.Context.apiVersion()` 判断特性版本，例如绝对矿脉高度使用 `>= 1011`，矿脉宿主岩石偏好使用 `>= 1012`。从旧版升级时，按[旧入口迁移](compatibility.md#旧入口迁移)更新代码，并使用匹配目标加载器和运行时构建的 SDK 重新编译附属。修改内联 API 时同步构建配置与 `GregTechAddons` 的版本。
+当前分支使用 API `1.12.0`，版本独立于模组版本，以 [api/common/build.gradle](../../api/common/build.gradle) 为准。`GregTechAddons.apiVersion()`、`API_VERSION`、`apiMajor()`、`apiMinor()` 与 `GregTechAddon.Context.apiVersion()` 已自 `1.12.0` 起标记为 `@Deprecated(forRemoval = true)`；附属应通过加载器依赖范围和配套 SDK 固定版本，不再按运行时整数版本号分支。从旧版升级时，按[旧入口迁移](compatibility.md#旧入口迁移)更新代码，并使用匹配目标加载器和运行时构建的 SDK 重新编译附属。
 
 宿主专用的 `StructureGrid` 与 `RecipeMapSpec` 不属于附属契约：它们分别位于 `gregtech.content.multiblock` 与 `gregtech.content.recipe`，编码内置多方块几何和配方表，附属不应依赖。
 

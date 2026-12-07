@@ -48,5 +48,10 @@ public final class AddonLoader {
 
         /** True when {@code fluid} carries GT6's magic flag or a magical material. */
         boolean magic(Fluid fluid);
+
+        /** True when {@code fluid} is a GT6 simple fluid (allowed in ordinary wooden vessels). */
+        default boolean simple(Fluid fluid) {
+            throw new UnsupportedOperationException("This host does not expose simple fluid queries");
+        }
     }
 }

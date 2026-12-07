@@ -26,12 +26,14 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Tap and nozzle access searches output tanks, then input tanks, without opening the facing capability. */
@@ -1778,6 +1780,259 @@ public final class FluidToolAccessTests {
             player.discard();
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void addonSimpleFluidQueryMatchesBuiltInFlags(GameTestHelper helper) {
+        var mercury = GTFluids.stillFluid("Mercury");
+        var cfoam = GTFluids.stillFluid("CFoam");
+        helper.assertTrue(mercury != null && mercury != Fluids.EMPTY && cfoam != null && cfoam != Fluids.EMPTY,
+                "Mercury and CFoam fluids must be registered");
+        helper.assertFalse(
+                gregtech.api.addon.platform.AddonFluids.simple((net.minecraft.world.level.material.Fluid) null)
+                        || gregtech.api.addon.platform.AddonFluids.simple(Fluids.EMPTY)
+                        || gregtech.api.addon.platform.AddonFluids.simple((FluidStack) null)
+                        || gregtech.api.addon.platform.AddonFluids.simple(FluidStack.EMPTY),
+                "Null and empty fluids must not be simple");
+        helper.assertTrue(
+                gregtech.api.addon.platform.AddonFluids.simple(Fluids.WATER)
+                        && gregtech.api.addon.platform.AddonFluids.simple(Fluids.LAVA)
+                        && gregtech.api.addon.platform.AddonFluids.simple(mercury)
+                        && gregtech.api.addon.platform.AddonFluids.simple(new FluidStack(mercury, 1000)),
+                "Vanilla water/lava and GT SIMPLE fluids must report simple=true");
+        helper.assertFalse(
+                gregtech.api.addon.platform.AddonFluids.simple(cfoam)
+                        || gregtech.api.addon.platform.AddonFluids.simple(new FluidStack(cfoam, 1000)),
+                "Built-in non-SIMPLE fluid must report simple=false");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void processingToolAllowsRecipeFluidContainersViaAutomationAndKeepsSingleSlot(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var potPos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var potBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "bathing_pot_wood"));
+        level.setBlockAndUpdate(potPos, potBlock.defaultBlockState());
+        var pot = (gregtech.content.blockentity.tool.ProcessingToolBlockEntity) level.getBlockEntity(potPos);
+        helper.assertTrue(pot != null, "Wooden bathing pot fixture failed");
+        var itemHandler = itemCapability(level, potPos, Direction.UP);
+        helper.assertTrue(itemHandler != null, "Bathing pot must expose item capability");
+
+        var bucketRecipe = new gregtech.engine.recipe.Recipe(
+                new ItemStack[] {new ItemStack(net.minecraft.world.item.Items.BUCKET)},
+                new ItemStack[] {new ItemStack(net.minecraft.world.item.Items.IRON_NUGGET)},
+                null,
+                new FluidStack[] {new FluidStack(Fluids.WATER, 1000)},
+                null,
+                20,
+                16,
+                0);
+        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        try {
+            helper.assertTrue(pot.recipes().addRecipe(bucketRecipe) == bucketRecipe, "Fixture bucket recipe rejected");
+            // Automation (hopper) accepts recipe-declared items even if they carry a fluid capability.
+            helper.assertTrue(
+                    itemHandler.isItemValid(0, new ItemStack(net.minecraft.world.item.Items.BUCKET)),
+                    "Automation must accept recipe-declared bucket input");
+            var leftover = itemHandler.insertItem(0, new ItemStack(net.minecraft.world.item.Items.BUCKET), false);
+            helper.assertTrue(
+                    leftover.isEmpty() && pot.inventory().getStackInSlot(0).is(net.minecraft.world.item.Items.BUCKET),
+                    "Hopper insertion must place recipe-declared bucket into input slot");
+
+            // Manual right-click with a fluid container still stops after fluid interaction without stuffing slot 1.
+            player.initInventoryMenu();
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.getInventory().selected = 0;
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BUCKET));
+            var sideHit = new net.minecraft.world.phys.BlockHitResult(
+                    potPos.getCenter(), Direction.NORTH, potPos, false);
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, sideHit);
+            helper.assertTrue(
+                    pot.inventory().getStackInSlot(1).isEmpty()
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET),
+                    "Manual right-click with fluid container must not stuff it into item slots");
+
+            // Manual insertion keeps one input slot per ingredient even when that slot holds a full 64 stack.
+            pot.inventory().setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.SUGAR_CANE, 64));
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.SUGAR_CANE, 1));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, sideHit);
+            helper.assertTrue(
+                    pot.inventory().getStackInSlot(0).getCount() == 64
+                            && pot.inventory().getStackInSlot(1).isEmpty()
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.SUGAR_CANE)
+                            && player.getMainHandItem().getCount() == 1,
+                    "Manual input must keep one slot per ingredient instead of spilling into slot 2");
+        } finally {
+            pot.recipes().removeAll(java.util.List.of(bucketRecipe));
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void sealedPortableBarrelMatchesPlacedIsFluidValidContract(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var barrelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_treated"));
+        level.setBlockAndUpdate(pos, barrelBlock.defaultBlockState());
+        var barrel = (TankBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(barrel != null, "Treated barrel fixture failed");
+
+        var water = new FluidStack(Fluids.WATER, 1000);
+        var cfoam = GTFluids.stack("CFoam", 250);
+        helper.assertTrue(cfoam != null && !cfoam.isEmpty(), "CFoam must be registered");
+        helper.assertTrue(barrel.fill(water, IFluidHandler.FluidAction.EXECUTE) == 1000, "Barrel must accept water");
+        barrel.toggleSoftHammerState();
+        helper.assertTrue(barrel.getSoftHammerState(), "Barrel must seal");
+
+        // Placed sealed barrel: isFluidValid still reports compatible fluids, while fill/drain are blocked.
+        helper.assertTrue(
+                barrel.isFluidValid(0, water)
+                        && !barrel.isFluidValid(0, cfoam)
+                        && barrel.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && barrel.drain(250, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+                "Placed sealed barrel must keep isFluidValid true for water while blocking fill/drain");
+
+        // Harvested sealed barrel item: PortableTankHandler must report the exact same contract.
+        var harvested = new ItemStack(barrelBlock.asItem());
+        gregtech.engine.stack.BlockEntityData.write(
+                harvested, barrel.saveItemData(level.registryAccess()), gregtech.content.registry.GTBlockEntities.TANK.get());
+        var handheld = new gregtech.engine.fluid.PortableTankHandler(harvested);
+        helper.assertTrue(
+                handheld.isFluidValid(0, water)
+                        && !handheld.isFluidValid(0, cfoam)
+                        && handheld.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && handheld.drain(250, IFluidHandler.FluidAction.EXECUTE).isEmpty()
+                        && handheld.getFluidInTank(0).getAmount() == 1000,
+                "Handheld sealed barrel must report isFluidValid true for water while blocking fill/drain");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void enderGarbageDirectClicksOpenMenuWhileAttachmentsHandleFluidsWithoutPlacing(
+            GameTestHelper helper) {
+        var level = helper.getLevel();
+        var binPos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var funnelPos = binPos.west();
+        var tapPos = binPos.east();
+        var dumpPos = helper.absolutePos(new BlockPos(2, 1, 4));
+        var binBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "ender_garbage_bin"));
+        var dumpBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "ender_garbage_dump"));
+        var funnelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_funnel"));
+        var tapBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
+        var measuringPot = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
+        var bronzeDrumItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
+
+        level.setBlockAndUpdate(binPos, binBlock.defaultBlockState());
+        level.setBlockAndUpdate(
+                funnelPos, funnelBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.EAST));
+        level.setBlockAndUpdate(
+                tapPos, tapBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.WEST));
+        level.setBlockAndUpdate(dumpPos, dumpBlock.defaultBlockState());
+
+        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        try {
+            player.initInventoryMenu();
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.getInventory().selected = 0;
+
+            var binHit = new net.minecraft.world.phys.BlockHitResult(
+                    binPos.getCenter(), Direction.UP, binPos, false);
+
+            // 1. Empty measuring pot clicking bin body opens menu without placing.
+            player.getInventory().setItem(0, new ItemStack(measuringPot));
+            var emptyRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, binHit);
+            helper.assertTrue(
+                    emptyRes.consumesAction()
+                            && player.containerMenu instanceof gregtech.engine.inventory.menu.HopperContainerMenu
+                            && level.isEmptyBlock(binPos.above()),
+                    "Empty measuring pot clicking Ender Garbage Bin must open its menu");
+            player.closeContainer();
+
+            // 2. Filled measuring pot clicking bin body opens menu without voiding fluid or placing.
+            player.getInventory().setItem(0, containerWithFluid(new ItemStack(measuringPot), Fluids.WATER, 500));
+            var filledCupRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, binHit);
+            helper.assertTrue(
+                    filledCupRes.consumesAction()
+                            && player.containerMenu instanceof gregtech.engine.inventory.menu.HopperContainerMenu
+                            && containedFluid(player.getMainHandItem()).getAmount() == 500
+                            && level.isEmptyBlock(binPos.above()),
+                    "Filled measuring pot clicking Ender Garbage Bin must open menu without voiding fluid");
+            player.closeContainer();
+
+            // 3. Filled drum clicking bin body opens menu without voiding fluid or placing drum.
+            player.getInventory().setItem(0, containerWithFluid(new ItemStack(bronzeDrumItem), Fluids.WATER, 1000));
+            var filledDrumRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, binHit);
+            helper.assertTrue(
+                    filledDrumRes.consumesAction()
+                            && player.containerMenu instanceof gregtech.engine.inventory.menu.HopperContainerMenu
+                            && containedFluid(player.getMainHandItem()).getAmount() == 1000
+                            && level.isEmptyBlock(binPos.above()),
+                    "Filled drum clicking Ender Garbage Bin must open menu without voiding or placing");
+            player.closeContainer();
+
+            // 4. Clicking attached funnel with filled measuring pot still pours into the bin without placing.
+            player.getInventory().setItem(0, containerWithFluid(new ItemStack(measuringPot), Fluids.WATER, 500));
+            var funnelHit = new net.minecraft.world.phys.BlockHitResult(
+                    funnelPos.getCenter(), Direction.UP, funnelPos, false);
+            var funnelPourRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, funnelHit);
+            helper.assertTrue(
+                    funnelPourRes.consumesAction()
+                            && containedFluid(player.getMainHandItem()).isEmpty()
+                            && level.isEmptyBlock(funnelPos.above()),
+                    "Attached fluid funnel on Ender Garbage Bin must still pour held fluid");
+
+            // 5. Refused clicks on attached funnel (empty drum) and tap (filled drum) consume without placing.
+            player.getInventory().setItem(0, new ItemStack(bronzeDrumItem));
+            var funnelRefuseRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, funnelHit);
+            helper.assertTrue(
+                    funnelRefuseRes.consumesAction() && level.isEmptyBlock(funnelPos.above()),
+                    "Refused funnel click on Ender Garbage Bin must consume without placing drum");
+
+            player.getInventory().setItem(0, containerWithFluid(new ItemStack(bronzeDrumItem), Fluids.WATER, 1000));
+            var tapHit = new net.minecraft.world.phys.BlockHitResult(
+                    tapPos.getCenter(), Direction.UP, tapPos, false);
+            var tapRefuseRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tapHit);
+            helper.assertTrue(
+                    tapRefuseRes.consumesAction()
+                            && containedFluid(player.getMainHandItem()).getAmount() == 1000
+                            && level.isEmptyBlock(tapPos.above()),
+                    "Refused tap click on Ender Garbage Bin must consume without placing drum");
+
+            // 6. Direct click on Ender Garbage Dump with empty measuring pot opens dump menu without draining.
+            player.getInventory().setItem(0, new ItemStack(measuringPot));
+            var dumpHit = new net.minecraft.world.phys.BlockHitResult(
+                    dumpPos.getCenter(), Direction.UP, dumpPos, false);
+            var dumpRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, dumpHit);
+            helper.assertTrue(
+                    dumpRes.consumesAction()
+                            && player.containerMenu instanceof gregtech.engine.inventory.menu.GarbageDumpContainerMenu
+                            && containedFluid(player.getMainHandItem()).isEmpty(),
+                    "Empty measuring pot clicking Ender Garbage Dump must open dump menu without draining");
+            player.closeContainer();
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    private static IItemHandler itemCapability(
+            net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {
+//? if >=1.21.1 {
+/*        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, side);
+*///?} else {
+        return level.getBlockEntity(pos)
+                .getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+//?}
     }
 
     private static IFluidHandler fluidCapability(net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {

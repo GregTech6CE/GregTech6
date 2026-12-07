@@ -64,7 +64,6 @@ public final class PortableTankHandler implements IFluidHandlerItem {
     @Override public FluidStack getFluidInTank(int slot) { return tank.getFluidInTank(slot); }
     @Override public int getTankCapacity(int slot) { return tank.getTankCapacity(slot); }
     @Override public boolean isFluidValid(int slot, FluidStack fluid) {
-        if (sealed) return false;
         if (fluid.isEmpty()) return tank.isFluidValid(slot, fluid);
         return acceptsFluid(fluid) && tank.isFluidValid(slot, fluid);
     }

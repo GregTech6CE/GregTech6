@@ -23,20 +23,42 @@ public final class GregTechAddons {
      * <p>Not a compile-time constant. A {@code static final} primitive set to a literal is copied into
      * addon bytecode, so that addon would keep the value it was compiled against. This field is
      * initialized from {@link #apiVersion()} and is read at runtime.</p>
+     *
+     * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
+     *     branching on this integer version code at runtime.
      */
+    @Deprecated(since = "1.12.0", forRemoval = true)
     public static final int API_VERSION = apiVersion();
 
-    /** Current {@link #API_VERSION}: {@link #apiMajor()} * 1000 + {@link #apiMinor()}. */
+    /**
+     * Current {@link #API_VERSION}: {@link #apiMajor()} * 1000 + {@link #apiMinor()}.
+     *
+     * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
+     *     branching on this integer version code at runtime.
+     */
+    @Deprecated(since = "1.12.0", forRemoval = true)
     public static int apiVersion() {
         return API_MAJOR * 1000 + API_MINOR;
     }
 
-    /** Major version of the API artifact. */
+    /**
+     * Major version of the API artifact.
+     *
+     * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
+     *     querying the API version at runtime.
+     */
+    @Deprecated(since = "1.12.0", forRemoval = true)
     public static int apiMajor() {
         return API_MAJOR;
     }
 
-    /** Minor version of the API artifact. */
+    /**
+     * Minor version of the API artifact.
+     *
+     * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
+     *     querying the API version at runtime.
+     */
+    @Deprecated(since = "1.12.0", forRemoval = true)
     public static int apiMinor() {
         return API_MINOR;
     }

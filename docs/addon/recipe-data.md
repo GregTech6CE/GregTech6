@@ -77,7 +77,7 @@ String json = MachineRecipeDocuments.canonical(document); // 不含 "type"，写
 - `MachineRecipeDocuments.addition(...)` / `removal(...)` 解析并校验；`canonical(...)` 写出字段顺序稳定的 JSON。
 - `MachineRecipeDocument`、`MachineRecipeRemovalDocument` 是公开记录；`ItemComponent`、`ItemResult`、`FluidComponent` 构造时校验 ID、材料名和数量。
 - `MachineRecipeType.ADDITION`/`REMOVAL` 与 `MachineRecipeFields` 提供类型 ID 和字段名常量，避免附属复制字符串。
-- 1.7 起这些类型不再位于 `gregtech.engine.recipe.data`；依赖旧内部包名的附属需要迁移到公开包。运行时可用 `GregTechAddons.apiVersion() >= 1007` 做特性判断。
+- 1.7 起这些类型不再位于 `gregtech.engine.recipe.data`；依赖旧内部包名的附属需要迁移到公开包。
 
 ## 让附属自己的数据包配方进入 overlay
 

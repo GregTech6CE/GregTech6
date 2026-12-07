@@ -67,4 +67,14 @@ public final class AddonFluids {
     public static boolean magic(@Nullable Fluid fluid) {
         return fluid != null && AddonLoader.services().magic(fluid);
     }
+
+    /** True when {@code stack} is a GT6 simple fluid (allowed in ordinary wooden vessels). An empty stack is false. */
+    public static boolean simple(FluidStack stack) {
+        return stack != null && !stack.isEmpty() && simple(stack.getFluid());
+    }
+
+    /** True when {@code fluid} is a GT6 simple fluid (allowed in ordinary wooden vessels). Null and empty are false. */
+    public static boolean simple(@Nullable Fluid fluid) {
+        return fluid != null && AddonLoader.services().simple(fluid);
+    }
 }
