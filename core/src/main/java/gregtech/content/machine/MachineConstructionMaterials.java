@@ -23,8 +23,7 @@ public final class MachineConstructionMaterials {
     public static Optional<ItemComposition> block(String path) {
         var loot = LOOT_CHESTS.get(path);
         if (loot != null) return Optional.of(loot);
-        var original = OriginalMachineMaterialData.block(path);
-        return original.isPresent() ? original : OriginalDeviceMaterialData.block(path);
+        return OriginalMachineMaterialData.block(path);
     }
 
     public static Optional<ItemComposition> machine(String name, int tier) {

@@ -63,15 +63,26 @@ public final class PanelMaterialCompositions {
                         "")));
         fallbackData.put("gt6ce:concrete_reinforced", reinforced);
         fallback(item("gt6ce:concrete_reinforced"), reinforced, "gt6ce:panel-base/concrete_reinforced");
+        for (String glass : List.of("glass_clear", "glass_clear_slab", "glass_glow", "glass_glow_slab")) {
+            boolean slab = glass.endsWith("_slab");
+            boolean glow = glass.startsWith("glass_glow");
+            long half = slab ? 2 : 1;
+            var parts = glow
+                    ? List.of(
+                            MaterialComponent.of(Materials.Glass, 9 * GTValues.U / half),
+                            MaterialComponent.of(Materials.Glowstone, GTValues.U / half))
+                    : List.of(MaterialComponent.of(Materials.Glass, 9 * GTValues.U / half));
+            var id = "gt6ce:" + glass;
+            var data = ReversibleCraftingData.perItem(parts, 1, glow ? "GT6 luminous glass" : "GT6 clear glass");
+            fallbackData.put(id, data);
+            fallback(item(id), data, "gt6ce:panel-base/" + glass);
+        }
         for (var variant : gregtech.content.registry.GTConstructionVariants.all()) {
             var block = (gregtech.content.block.misc.FixedConstructionColor) variant.get();
             String family = "gt6ce:" + block.family();
             var composition = fallbackData.get(family);
-            if (composition == null) {
-                composition = gregtech.content.machine.OriginalDeviceMaterialData.block(block.family())
-                        .orElseThrow(() -> new IllegalStateException("Missing panel construction family " + family));
-                fallbackData.put(family, composition);
-            }
+            if (composition == null)
+                throw new IllegalStateException("Missing panel construction family " + family);
             fallback(
                     variant.get().asItem(),
                     composition,

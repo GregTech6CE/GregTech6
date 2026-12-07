@@ -16,6 +16,7 @@ import gregtech.content.block.misc.SpikeBlock;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
 import gregtech.content.block.tool.MaterialAnvilBlock;
+import gregtech.content.block.tool.PortableContainerBlock;
 import gregtech.content.block.tool.RopeBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.CreativeTabIconItem;
@@ -52,7 +53,16 @@ final class RecipeCompositionItems {
             "storage",
             "logistics",
             "hoppers",
-            "scaffolds");
+            "scaffolds",
+            "batteries",
+            "crystal_chargers",
+            "laser_absorbers",
+            "quantum_energizers",
+            "zpm",
+            "extenders",
+            "sorting",
+            "portals",
+            "tool_blocks");
     private static final List<String> FAMILIES = List.of(
             "reactor_core",
             "auto_hammer_",
@@ -81,6 +91,7 @@ final class RecipeCompositionItems {
             "magic_field_absorber",
             "laser_fiber_wire",
             "fluid_thermos",
+            "modeled_porcelain_cup",
             "empty_spray_can",
             "lighter",
             "lighter_empty",
@@ -149,7 +160,9 @@ final class RecipeCompositionItems {
             if (isCable(item)
                     || block instanceof MaterialAnvilBlock
                     || block instanceof SpikeBlock
-                    || block instanceof RopeBlock) return true;
+                    || block instanceof RopeBlock
+                    || (block instanceof PortableContainerBlock vessel
+                            && !vessel.spec().shapeId().equals("cell"))) return true;
         }
         String path = id.getPath();
         return ITEMS.contains(path)
@@ -224,6 +237,10 @@ final class RecipeCompositionItems {
             }
             case "compass_face", "compass_spawn", "compass_center", "compass_death" -> item("compass_north");
             case "geiger_counter" -> item("geiger_counter_empty");
+            case "tap" -> item("tap_ceramic");
+            case "nozzle" -> item("nozzle_steel");
+            case "fluid_funnel" -> item("fluid_funnel_ceramic");
+            case "cap_nozzle" -> item("cap_nozzle_steel");
             default -> item;
         };
     }
