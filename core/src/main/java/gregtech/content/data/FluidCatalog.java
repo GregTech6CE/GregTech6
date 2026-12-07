@@ -270,9 +270,6 @@ public class FluidCatalog {
     /** Materials whose molten phase is retired while their gas/liquid phase stays. */
     private static final java.util.Set<String> RETIRED_MOLTEN_MATERIALS =
             java.util.Set.of("Cryolite", "LithiumChloride", "LithiumChlorate", "AluminiumFluoride", "Mercury");
-    /** Exact entries actually created by the gas/liquid material factory, never external preemptions.
-     * Registration-phase bookkeeping only; follows the catalog's existing single-threaded lifecycle. */
-    private static final Map<String, FluidEntry> GENERATED_PHASE_DEFINITIONS = new LinkedHashMap<>();
     /** Exact material-molten factory entries; external same-name/key definitions never gain ownership. */
     private static final Map<String, FluidEntry> GENERATED_MOLTEN_DEFINITIONS = new LinkedHashMap<>();
     /** Registry name -> material name for fluids whose declaration carries no {@code materialKey}. */
@@ -1068,15 +1065,6 @@ public class FluidCatalog {
         return entry != null && BUILT_IN_PATHS.contains(sanitizePath(entry.registryName()));
     }
 
-    /** Factory provenance, distinct from static-directory ownership. Equal copied records are not proof. */
-    public static boolean isGeneratedGasLiquidDefinition(String field, FluidEntry entry) {
-        if (field == null || entry == null) return false;
-        String canonical = canonicalField(field);
-        return get(field) == entry
-                && REGISTRY.get(canonical) == entry
-                && GENERATED_PHASE_DEFINITIONS.get(canonical) == entry;
-    }
-
     /** Exact material-molten factory provenance, not a name/texture or equal-record test. */
     public static boolean isGeneratedMoltenDefinition(String field, FluidEntry entry) {
         return field != null
@@ -1188,7 +1176,7 @@ public class FluidCatalog {
                 default -> false;
             }) MOLTEN_FACTORY_FIELDS.add(field);
             long flags = gas ? FluidFlags.GAS_FLAG : FluidFlags.LIQUID;
-            FluidEntry generated = register(
+            register(
                     field,
                     new FluidEntry(
                             lower,
@@ -1203,7 +1191,6 @@ public class FluidCatalog {
                             0,
                             DEF_ENV_TEMP,
                             flags));
-            GENERATED_PHASE_DEFINITIONS.put(field, generated);
             // GT6 keeps one fluid object for both states, so the other generated key aliases it.
             GENERATED_ALIASES.put((gas ? "GenLiquid_" : "GenGas_") + material.getName(), field);
         }
@@ -1232,7 +1219,6 @@ public class FluidCatalog {
             FluidEntry finalized = entry.withTemperature(temperature).withLuminosity(10);
             REGISTRY.put(field, finalized);
             MOLTEN_FACTORY_DEFINITIONS.add(finalized);
-            if (GENERATED_PHASE_DEFINITIONS.get(field) == entry) GENERATED_PHASE_DEFINITIONS.put(field, finalized);
             if (GENERATED_MOLTEN_DEFINITIONS.get(field) == entry) GENERATED_MOLTEN_DEFINITIONS.put(field, finalized);
         }
     }
