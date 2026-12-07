@@ -34,7 +34,6 @@ public final class SharedOreWashingRows {
         MaterialProcessingFlag.WASH_PERSULFATE,
         MaterialProcessingFlag.WASH_FIRESTONE
     };
-    private static List<GTMaterial> materials = List.of();
     private static boolean initialized;
 
     public static Set<Recipe> owned() {
@@ -46,14 +45,17 @@ public final class SharedOreWashingRows {
     public static void initialize() {
         if (initialized) throw new IllegalStateException("Washing initialized twice");
         initialized = true;
+        rebuild();
+    }
+
+    static List<GTMaterial> liveMaterials() {
         Set<GTMaterial> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         var list = new ArrayList<GTMaterial>();
         for (var m : GTMaterialRegistry.allMaterials()) {
             GTMaterial resolved = m.resolve();
             if (seen.add(resolved)) list.add(resolved);
         }
-        materials = List.copyOf(list);
-        rebuild();
+        return list;
     }
 
     private static void clearOwned() {
@@ -67,7 +69,7 @@ public final class SharedOreWashingRows {
 
     public static void rebuild() {
         if (!initialized) return;
-        List<Definition> definitions = definitions(materials);
+        List<Definition> definitions = definitions(liveMaterials());
         clearOwned();
         try {
             for (var definition : definitions) {
@@ -120,50 +122,23 @@ public final class SharedOreWashingRows {
             for (var fluid : fluidInputs) if (fluid == null || fluid.isEmpty()) return null;
             for (var fluid : fluidOutputs) if (fluid == null || fluid.isEmpty()) return null;
             if (optimize && map == MachineRecipeMaps.Bath && hasOverlap(inputs, outputs)) {
-                // Original GT6 retained the identity of an input cancelled to zero. Adapt just the exact
-                // two-input reagent/main-output cancellation; never bypass the native optimizer globally.
+                // Retain a count-1 reagent cancelled against outputs[0] as a catalyst input.
                 if (inputs.length != 2
                         || outputs.length == 0
                         || inputs[1].getCount() != 1
-                        || !ItemStack.matches(inputs[1], outputs[0])) return null;
-                for (int i = 0; i < inputs.length; i++) {
-                    for (int j = 0; j < outputs.length; j++) {
-                        if (sameItem(inputs[i], outputs[j]) && (i != 1 || j != 0)) return null;
-                    }
-                }
-                var normalized = RecipeBuilder.of(power, duration)
+                        || !ItemStack.matches(inputs[1], outputs[0])
+                        || hasOtherOverlap(inputs, outputs)) return null;
+                ItemStack[] adjustedOutputs = copies(outputs);
+                adjustedOutputs[0] = ItemStack.EMPTY;
+                var row = RecipeBuilder.of(power, duration)
                         .optimize(true)
                         .itemInputs(inputs)
                         .fluidInputs(fluidInputs)
-                        .itemOutputs(outputs)
+                        .itemOutputs(adjustedOutputs)
                         .fluidOutputs(fluidOutputs)
                         .chances(chances)
                         .build();
-                if (normalized == null
-                        || normalized.itemInputs.length != 1
-                        || !ItemStack.matches(normalized.itemInputs[0], inputs[0])
-                        || normalized.itemOutputs.length != outputs.length
-                        || !normalized.itemOutputs[0].isEmpty()) return null;
-                for (int j = 1; j < outputs.length; j++) {
-                    if (!ItemStack.matches(normalized.itemOutputs[j], outputs[j])) return null;
-                }
-                if (normalized.durationTicks != duration
-                        || normalized.energyPerTick != power
-                        || !sameFluids(normalized.fluidInputs, fluidInputs)
-                        || !sameFluids(normalized.fluidOutputs, fluidOutputs)) return null;
-                ItemStack reagent = inputs[1].copy();
-                reagent.setCount(1);
-                var retained = new Recipe(
-                                new ItemStack[] {normalized.itemInputs[0].copy(), reagent},
-                                normalized.itemOutputs,
-                                normalized.outputChances,
-                                normalized.fluidInputs,
-                                normalized.fluidOutputs,
-                                normalized.durationTicks,
-                                normalized.energyPerTick,
-                                normalized.specialValue)
-                        .withCatalystInputs(1);
-                return map.addRecipe(retained);
+                return row == null ? null : map.addRecipe(row.withCatalystInputs(1));
             }
             var row = RecipeBuilder.of(power, duration)
                     .optimize(optimize)
@@ -182,17 +157,18 @@ public final class SharedOreWashingRows {
         return false;
     }
 
+    private static boolean hasOtherOverlap(ItemStack[] inputs, ItemStack[] outputs) {
+        for (int i = 0; i < inputs.length; i++) {
+            for (int j = 0; j < outputs.length; j++) {
+                if ((i != 1 || j != 0) && sameItem(inputs[i], outputs[j])) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean sameItem(ItemStack a, ItemStack b) {
         if (a == null || b == null || a.isEmpty() || b.isEmpty()) return false;
         return StackCompat.sameItem(a, b);
-    }
-
-    private static boolean sameFluids(FluidStack[] a, FluidStack[] b) {
-        if (a.length != b.length) return false;
-        for (int i = 0; i < a.length; i++) {
-            if (a[i].getFluid() != b[i].getFluid() || a[i].getAmount() != b[i].getAmount()) return false;
-        }
-        return true;
     }
 
     private static void ores(GTMaterial m, List<Definition> out) {

@@ -19,7 +19,6 @@ public final class SharedOreMagneticRows {
     private SharedOreMagneticRows() {}
 
     private static final Set<Recipe> OWNED = Collections.newSetFromMap(new IdentityHashMap<>());
-    private static List<GTMaterial> materials = List.of();
     private static boolean initialized;
 
     public static Set<Recipe> owned() {
@@ -31,13 +30,6 @@ public final class SharedOreMagneticRows {
     public static void initialize() {
         if (initialized) throw new IllegalStateException("Magnetic rows initialized twice");
         initialized = true;
-        Set<GTMaterial> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        var list = new ArrayList<GTMaterial>();
-        for (var m : GTMaterialRegistry.allMaterials()) {
-            GTMaterial resolved = m.resolve();
-            if (seen.add(resolved)) list.add(resolved);
-        }
-        materials = List.copyOf(list);
         rebuild();
     }
 
@@ -52,7 +44,7 @@ public final class SharedOreMagneticRows {
 
     public static void rebuild() {
         if (!initialized) return;
-        var planned = definitions(materials);
+        var planned = definitions(SharedOreWashingRows.liveMaterials());
         clearOwned();
         try {
             for (var definition : planned) {

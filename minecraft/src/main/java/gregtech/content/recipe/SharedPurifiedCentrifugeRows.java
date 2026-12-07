@@ -9,7 +9,6 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.MaterialFluidUnits;
-import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.UnitConversion;
@@ -26,7 +25,6 @@ public final class SharedPurifiedCentrifugeRows {
     private SharedPurifiedCentrifugeRows() {}
 
     private static final Set<Recipe> OWNED = Collections.newSetFromMap(new IdentityHashMap<>());
-    private static List<GTMaterial> materials = List.of();
     private static boolean initialized;
 
     public static Set<Recipe> owned() {
@@ -38,13 +36,6 @@ public final class SharedPurifiedCentrifugeRows {
     public static void initialize() {
         if (initialized) throw new IllegalStateException("Centrifuge initialized twice");
         initialized = true;
-        var seen = Collections.newSetFromMap(new IdentityHashMap<GTMaterial, Boolean>());
-        var list = new ArrayList<GTMaterial>();
-        for (var m : GTMaterialRegistry.allMaterials()) {
-            GTMaterial resolved = m.resolve();
-            if (seen.add(resolved)) list.add(resolved);
-        }
-        materials = List.copyOf(list);
         rebuild();
     }
 
@@ -57,7 +48,7 @@ public final class SharedPurifiedCentrifugeRows {
         if (!initialized) return;
         var definitions = new ArrayList<RecipeBuilder>();
         long[] chances = CHANCES.stream().mapToLong(Long::longValue).toArray();
-        for (var m : materials) {
+        for (var m : SharedOreWashingRows.liveMaterials()) {
             if (m.getToolQuality() < 0 || m.getToolQuality() > 15) continue;
             ItemStack dust = SharedOreWashingRows.directForm(MaterialPrefix.dust, m, 1);
             ItemStack whole = SharedOreWashingRows.directForm(MaterialPrefix.crushedPurified, m, 1);

@@ -53,6 +53,8 @@ public final class OreHostFacts {
         host(result, "oreQuartzite", "Quartzite", false, "stone_quartzite");
         if (result.put("sandstone", new HostProfile("oreSandstone", null, 0, false)) != null)
             throw new IllegalStateException("Duplicate host sandstone");
+        if (result.put("tuff", new HostProfile("oreTuff", null, 0, false)) != null)
+            throw new IllegalStateException("Duplicate host tuff");
         portHost(result, "gypsum", "Gypsum");
         portHost(result, "salt", "Salt");
         return Map.copyOf(result);

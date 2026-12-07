@@ -42,12 +42,9 @@ final class DynamicMachineRecipeProducers {
             new Producer(SharedOreMagneticRows::rebuild, SharedOreMagneticRows::owned, SharedOreMagneticRows::clear),
             new Producer(SharedOreSiftingRows::rebuild, SharedOreSiftingRows::owned, SharedOreSiftingRows::clear),
             new Producer(CompatRecipes::rebuild, CompatRecipes::owned, CompatRecipes::clear),
-            // Captured OPL rows yield to independent static, addon and tag-owned rows.
-            new Producer(
-                    SharedOreCrushingRows::rebuild,
-                    SharedOreCrushingRows::baselineExcluded,
-                    SharedOreCrushingRows::clear),
-            new Producer(SharedOilSandRows::rebuild, SharedOilSandRows::baselineExcluded, SharedOilSandRows::clear),
+            // Ore-crushing and OilSand rows yield to independent static, addon and tag-owned rows.
+            new Producer(SharedOreCrushingRows::rebuild, SharedOreCrushingRows::owned, SharedOreCrushingRows::clear),
+            new Producer(SharedOilSandRows::rebuild, SharedOilSandRows::owned, SharedOilSandRows::clear),
             // Purified acid rows yield to the earlier Bath producers.
             new Producer(
                     SharedSpecialProcessRows::rebuild,

@@ -5,6 +5,7 @@ import static gregtech.content.recipe.SharedOreCrushingRows.NativeKind;
 import static gregtech.content.recipe.SourceOilSandRules.*;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
@@ -30,73 +31,18 @@ import net.minecraftforge.fluids.FluidStack;
 
 /**
  * Dynamic OilSand Centrifuge producer for {@code oreRaw}, {@code blockRaw}, dense ores, and
- * ore-host variants. Captured OPL rows yield to independent static/addon rows on reload.
+ * ore-host variants. Yields to independent static/addon rows on reload.
  */
 public final class SharedOilSandRows {
     private SharedOilSandRows() {}
 
     private static final RecipeMap MAP = MachineRecipeMaps.Centrifuge;
-    private static final HostProfile TUFF_PROFILE = new HostProfile("oreTuff", WEIGHT_STANDARD, List.of());
-
-    private static final class Group {
-        final Candidate candidate;
-        final Recipe original;
-
-        Group(Candidate candidate, Recipe original) {
-            this.candidate = candidate;
-            this.original = original;
-        }
-    }
-
-    private static final Map<Item, Group> GROUPS = new LinkedHashMap<>();
     private static final Set<Recipe> OWNED = Collections.newSetFromMap(new IdentityHashMap<>());
-    private static final Set<Recipe> ORIGINALS = Collections.newSetFromMap(new IdentityHashMap<>());
-    private static final List<Deferred> DEFERRED = new ArrayList<>();
-    private static boolean begun;
-    private static boolean sealed;
+    private static boolean initialized;
 
-    public record Deferred(String kind, String reason) {}
-
-    static void begin() {
-        if (begun) throw new IllegalStateException("OilSand capture initialized twice");
-        begun = true;
-    }
-
-    static Candidate candidate(ItemStack input) {
-        if (!begun || sealed) throw new IllegalStateException("OilSand capture not open");
-        GTMaterial material = GTMaterialRegistry.get(OIL_SAND);
-        if (material == null || !material.isValid() || !isOilSand(material.getName())) return null;
-        ItemStack rawStack = GTItems.getStack(MaterialPrefix.oreRaw, material, 1);
-        boolean raw = !rawStack.isEmpty() && rawStack.getItem() == input.getItem();
-        return SharedOreCrushingRows.detectCandidate(material, input, raw);
-    }
-
-    static void capture(Candidate candidate, Recipe accepted) {
-        if (candidate == null) return;
-        if (sealed) throw new IllegalStateException("OilSand definitions sealed");
-        Item item = candidate.input().getItem();
-        Group previous = GROUPS.get(item);
-        if (previous != null) {
-            if (accepted != null && accepted != previous.original)
-                throw new IllegalStateException("Duplicate OilSand capture");
-            return;
-        }
-        GROUPS.put(item, new Group(candidate, accepted));
-        if (accepted != null) {
-            ORIGINALS.add(accepted);
-            OWNED.add(accepted);
-        }
-    }
-
-    static void seal() {
-        if (!begun || sealed) throw new IllegalStateException("Invalid OilSand seal");
-        GTMaterial material = GTMaterialRegistry.get(OIL_SAND);
-        if (material != null && material.isValid()) {
-            Candidate block = SharedOreCrushingRows.detectCandidate(
-                    material, GTBlocks.getStack(BlockMaterialPrefix.blockRaw, material), false);
-            if (block != null && block.kind() == NativeKind.RAW_BLOCK) capture(block, null);
-        }
-        sealed = true;
+    static void initialize() {
+        if (initialized) throw new IllegalStateException("OilSand rows initialized twice");
+        initialized = true;
     }
 
     public static Set<Recipe> owned() {
@@ -105,31 +51,14 @@ public final class SharedOilSandRows {
         return Collections.unmodifiableSet(result);
     }
 
-    public static Set<Recipe> baselineExcluded() {
-        Set<Recipe> result = Collections.newSetFromMap(new IdentityHashMap<>());
-        result.addAll(ORIGINALS);
-        result.addAll(OWNED);
-        return Collections.unmodifiableSet(result);
-    }
-
-    public static List<Deferred> deferred() {
-        return List.copyOf(DEFERRED);
-    }
-
-    private static void clearOwned() {
+    public static void clear() {
         OWNED.forEach(MAP::unlink);
         OWNED.clear();
     }
 
-    public static void clear() {
-        clearOwned();
-        DEFERRED.clear();
-    }
-
     public static void rebuild() {
-        if (!sealed) return;
-        clearOwned();
-        DEFERRED.clear();
+        if (!initialized) return;
+        clear();
         Set<Item> independent = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Recipe row : MAP.recipeRows) {
             if (!row.fakeRecipe) {
@@ -138,16 +67,48 @@ public final class SharedOilSandRows {
                 }
             }
         }
-        for (Group group : GROUPS.values()) {
-            if (independent.contains(group.candidate.input().getItem())) {
-                DEFERRED.add(new Deferred(group.candidate.kind().name(), "independent-same-item-row"));
-                continue;
-            }
-            List<Recipe> planned = definitions(group.candidate);
-            if (!admitGroup(planned)) {
-                DEFERRED.add(new Deferred(group.candidate.kind().name(), "normal-admission-rollback"));
+        for (Candidate candidate : candidates()) {
+            if (independent.contains(candidate.input().getItem())) continue;
+            for (Recipe row : definitions(candidate)) {
+                Recipe admitted = MAP.addRecipe(row);
+                if (admitted != null) OWNED.add(admitted);
             }
         }
+    }
+
+    private static Collection<Candidate> candidates() {
+        GTMaterial material = GTMaterialRegistry.get(OIL_SAND);
+        if (material == null || !material.isValid()) return List.of();
+        GTMaterial oilSand = material.resolve();
+        var out = new LinkedHashMap<Item, Candidate>();
+        if (MaterialPrefix.crushed.isValidFor(oilSand) && MaterialPrefix.oreRaw.isValidFor(oilSand)) {
+            ItemStack raw = GTItems.getStack(MaterialPrefix.oreRaw, oilSand, 1);
+            if (!raw.isEmpty()) out.putIfAbsent(raw.getItem(), new Candidate(oilSand, raw, NativeKind.RAW_ITEM));
+        }
+        if (MaterialPrefix.crushed.isValidFor(oilSand)) {
+            ItemStack ore = GTBlocks.getStack(BlockMaterialPrefix.ore, oilSand);
+            if (!ore.isEmpty()
+                    && ore.getItem() instanceof BlockItem bi
+                    && bi.getBlock() instanceof OreBlock block
+                    && block.prefix() == BlockMaterialPrefix.ore
+                    && block.material().resolve() == oilSand) {
+                out.putIfAbsent(ore.getItem(), new Candidate(oilSand, ore, NativeKind.HOST_ORE));
+            }
+        }
+        for (var dense : SharedOreCrushingRows.denseOreBlocks()) {
+            if (dense.material() != oilSand) continue;
+            ItemStack stack = new ItemStack(dense.block());
+            if (!stack.isEmpty()) out.putIfAbsent(stack.getItem(), new Candidate(oilSand, stack, NativeKind.DENSE));
+        }
+        ItemStack blockRaw = GTBlocks.getStack(BlockMaterialPrefix.blockRaw, oilSand);
+        if (!blockRaw.isEmpty()
+                && blockRaw.getItem() instanceof BlockItem bi
+                && bi.getBlock() instanceof MaterialBlockLike physical
+                && physical.prefix() == BlockMaterialPrefix.blockRaw
+                && physical.material().resolve() == oilSand) {
+            out.putIfAbsent(blockRaw.getItem(), new Candidate(oilSand, blockRaw, NativeKind.RAW_BLOCK));
+        }
+        return out.values();
     }
 
     private static List<Recipe> definitions(Candidate candidate) {
@@ -155,8 +116,7 @@ public final class SharedOilSandRows {
         if (candidate.kind() == NativeKind.HOST_ORE) {
             OreBlock block = (OreBlock) ((BlockItem) candidate.input().getItem()).getBlock();
             for (OreHostStone host : OreHostStone.values()) {
-                HostProfile profile =
-                        host == OreHostStone.TUFF ? TUFF_PROFILE : hostProfile(host.id());
+                HostProfile profile = hostProfile(host.id());
                 if (profile == null) continue;
                 Result result = plan(
                         new Request(profile.prefixWeight(), profile.byproducts()),
@@ -206,24 +166,5 @@ public final class SharedOilSandRows {
                 .chances(chances)
                 .build();
         return row == null ? null : row.withSameItemInputPredicate(0, predicate);
-    }
-
-    private static boolean admitGroup(List<Recipe> planned) {
-        var accepted = new ArrayList<Recipe>();
-        try {
-            for (Recipe row : planned) {
-                Recipe result = MAP.addRecipe(row);
-                if (result == null) {
-                    accepted.forEach(MAP::unlink);
-                    return false;
-                }
-                accepted.add(result);
-            }
-            OWNED.addAll(accepted);
-            return true;
-        } catch (RuntimeException | Error failure) {
-            accepted.forEach(MAP::unlink);
-            throw failure;
-        }
     }
 }
