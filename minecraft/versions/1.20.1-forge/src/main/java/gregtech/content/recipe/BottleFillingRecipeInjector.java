@@ -70,12 +70,16 @@ public final class BottleFillingRecipeInjector {
     private static int fill(List<Recipe<?>> recipes, gregtech.content.food.BottleFillingRows.Family family) {
         Item bottle = ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(family.itemId()));
         if (bottle == null || bottle == Items.AIR) {
-            GregTech.LOGGER.debug("[gregtech] bottle filling row skipped: {} has no registered bottle item", family.bottleId());
+            GregTech.LOGGER.debug(
+                    "[gregtech] bottle filling row skipped: {} has no registered bottle item", family.bottleId());
             return 0;
         }
         Fluid fluid = GTDrinks.fluidForField(family.fluidKey());
         if (fluid == null) {
-            GregTech.LOGGER.debug("[gregtech] bottle filling row skipped: {} has no registered fluid for {}", family.bottleId(), family.fluidKey());
+            GregTech.LOGGER.debug(
+                    "[gregtech] bottle filling row skipped: {} has no registered fluid for {}",
+                    family.bottleId(),
+                    family.fluidKey());
             return 0;
         }
         ItemStack empty = bottle == Items.HONEY_BOTTLE ? new ItemStack(Items.GLASS_BOTTLE) : BottleItem.emptyBottle();
