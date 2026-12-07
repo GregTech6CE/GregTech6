@@ -61,7 +61,7 @@ public final class AtlasRecipeCard implements TooltipComponent, ClientTooltipCom
         if (preview instanceof MachineRow row) drawRecipe(g, row, layout);
         else if (preview instanceof Assembly assembly) {
             for (int i = 0; i < grid.size(); i++) AtlasPanel.slot(g, grid.get(i), i % 3 * 18, i / 3 * 18);
-            g.drawString(font, "→", 66, 23, 0xff393939, false);
+            AtlasPanel.drawArrow(g, 69, 27, 0xff888888);
             AtlasPanel.slot(g, assembly.output(), 90, 18);
         }
         g.pose().popPose();

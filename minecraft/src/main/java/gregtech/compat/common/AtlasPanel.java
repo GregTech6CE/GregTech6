@@ -14,12 +14,13 @@ import net.minecraft.world.item.ItemStack;
 /** One viewport and hit map for both viewers. All cells are positioned in document coordinates. */
 public final class AtlasPanel {
     public static final int WIDTH = 174, TOP = 24;
-    private static final int RIGHT = WIDTH - 8, INK = 0xff393939, RULE = 0xff888888;
+    private static final int RIGHT = WIDTH - 8, SLOT = 16, SYMBOL_GAP = 11, INK = 0xff393939, RULE = 0xff888888;
     private final Page page;
     private final Cell header;
     private final List<Cell> cells = new ArrayList<>();
     private final List<Caption> captions = new ArrayList<>();
     private final List<Line> lines = new ArrayList<>();
+    private final List<Symbol> symbols = new ArrayList<>();
     private int height, scroll, recipeRevision;
     private final int bottom;
     private final Consumer<MachineRow> openRecipe;
@@ -31,10 +32,11 @@ public final class AtlasPanel {
 
     private record Line(int x, int y, int right, int bottom) {}
 
+    private record Symbol(int x, int midY, boolean plus) {}
+
     private enum CellKind {
         ITEM,
-        MACHINE,
-        ARROW
+        MACHINE
     }
 
     private record Cell(
@@ -124,13 +126,15 @@ public final class AtlasPanel {
         var byproducts = entry.byproducts;
         if (!byproducts.isEmpty()) {
             section(MaterialAtlas.label("byproducts"));
-            int size = Math.min(18, Math.max(1, (RIGHT - 3) / byproducts.size()));
-            int x = 3;
-            for (var stack : byproducts) {
-                cells.add(new Cell(x, height, size, stack, null));
-                x += size;
+            int columns = Math.max(1, (RIGHT - 3) / SLOT);
+            for (int i = 0; i < byproducts.size(); i++) {
+                cells.add(new Cell(3 + i % columns * SLOT, height + i / columns * SLOT, SLOT, byproducts.get(i), null));
             }
-            height += size + 4;
+            height += (byproducts.size() + columns - 1) / columns * SLOT + 4;
+            if (!entry.routes.isEmpty()) {
+                lines.add(new Line(3, height, RIGHT - 1, height + 1));
+                height += 5;
+            }
         }
         for (var stage : MaterialAtlas.STAGES) {
             if (!MaterialAtlas.stage(stage).equals(stage)) continue;
@@ -179,63 +183,68 @@ public final class AtlasPanel {
     private void stageRow(List<Form> forms, Component title, List<OreRoute> routes) {
         int x = 3;
         for (var form : forms) {
-            if (x + 18 > RIGHT) {
+            if (x + SLOT > RIGHT) {
                 x = 3;
-                height += 18;
+                height += SLOT;
             }
-            cells.add(new Cell(x, height, 18, form.stack(), null));
-            x += 18;
+            cells.add(new Cell(x, height, SLOT, form.stack(), null));
+            x += SLOT;
         }
-        captions.add(new Caption(title, x + 3, height + 5, RIGHT - x - 3));
-        height += 19;
+        captions.add(new Caption(title, x + 3, height + 4, RIGHT - x - 3));
+        height += SLOT + 1;
         int trunk = height - 1;
         for (var route : routes) {
-            int center = height + 9;
+            int center = height + SLOT / 2;
             lines.add(new Line(6, trunk, 7, center + 1));
-            lines.add(new Line(6, center, 13, center + 1));
-            processRow(route, forms);
+            lines.add(new Line(6, center, 11, center + 1));
+            boolean firstBranch = true;
+            for (var branch : route.branches.values()) {
+                processBranch(route, branch, forms, firstBranch);
+                firstBranch = false;
+            }
             trunk = center;
         }
         height += 4;
     }
 
-    private void processRow(OreRoute route, List<Form> feeds) {
-        int left = 14;
-        for (var machine : route.machines.values()) {
-            cells.add(new Cell(left, height + 2, 14, machine.workstation(), machine, CellKind.MACHINE, List.of()));
-            left += 15;
+    private void processBranch(OreRoute route, OreRoute.Branch branch, List<Form> feeds, boolean showMachines) {
+        int center = height + SLOT / 2;
+        int x = 12;
+        if (!route.machines.isEmpty()) {
+            if (showMachines) {
+                boolean firstMachine = true;
+                for (var machine : route.machines.values()) {
+                    if (!firstMachine) x += 1;
+                    firstMachine = false;
+                    cells.add(new Cell(x, height + 1, 14, machine.workstation(), machine, CellKind.MACHINE, List.of()));
+                    x += 14;
+                }
+            } else {
+                x += route.machines.size() * 14 + route.machines.size() - 1;
+            }
         }
-        int fork = left + 1, firstCenter = height + 9;
-        boolean split = route.branches.size() > 1;
-        if (split) lines.add(new Line(left - 1, firstCenter, fork + 1, firstCenter + 1));
-        for (var branch : route.branches.values()) {
-            int center = height + 9;
-            int x = split ? fork + 3 : left;
-            if (split) {
-                lines.add(new Line(fork, firstCenter, fork + 1, center + 1));
-                lines.add(new Line(fork, center, x, center + 1));
-            }
-            if (!branch.reagent.isEmpty()) {
-                cells.add(new Cell(x, height + 2, 14, branch.reagent, branch.recipe));
-                x += 15;
-            }
-            cells.add(new Cell(x, height + 4, 10, ItemStack.EMPTY, branch.recipe, CellKind.ARROW, List.of()));
-            x += 11;
-            var outputs = branch.orderedOutputs();
-            int columns = Math.max(1, (RIGHT - x) / 18);
-            for (int i = 0; i < outputs.size(); i++) {
-                var output = outputs.get(i);
-                cells.add(new Cell(
-                        x + i % columns * 18,
-                        height + i / columns * 18,
-                        18,
-                        output.icon,
-                        output.recipe,
-                        CellKind.ITEM,
-                        sourceNotes(branch, output, feeds)));
-            }
-            height += (outputs.size() + columns - 1) / columns * 18 + 2;
+        if (!branch.reagent.isEmpty()) {
+            symbols.add(new Symbol(x + 3, center, true));
+            x += SYMBOL_GAP;
+            cells.add(new Cell(x, height, SLOT, branch.reagent, branch.recipe));
+            x += SLOT;
         }
+        symbols.add(new Symbol(x + 2, center, false));
+        x += SYMBOL_GAP;
+        var outputs = branch.orderedOutputs();
+        int columns = Math.max(1, (RIGHT - x) / SLOT);
+        for (int i = 0; i < outputs.size(); i++) {
+            var output = outputs.get(i);
+            cells.add(new Cell(
+                    x + i % columns * SLOT,
+                    height + i / columns * SLOT,
+                    SLOT,
+                    output.icon,
+                    output.recipe,
+                    CellKind.ITEM,
+                    sourceNotes(branch, output, feeds)));
+        }
+        height += (outputs.size() + columns - 1) / columns * SLOT + 2;
     }
 
     /** Keep source restrictions on the ingredient they describe, including differing yields in ore host variants. */
@@ -324,7 +333,7 @@ public final class AtlasPanel {
     public MachineRow workstationAt(double x, double y) {
         if (page.kind() != Kind.ORE) return null;
         var cell = hit(x, y);
-        return cell != null && cell.kind != CellKind.ITEM ? (MachineRow) cell.preview : null;
+        return cell != null && cell.kind == CellKind.MACHINE ? (MachineRow) cell.preview : null;
     }
 
     public boolean clickControl(double x, double y) {
@@ -346,6 +355,7 @@ public final class AtlasPanel {
             cells.clear();
             captions.clear();
             lines.clear();
+            symbols.clear();
             height = 0;
             oreChart();
             position(scroll);
@@ -374,6 +384,7 @@ public final class AtlasPanel {
             g.pose().translate(0, TOP - scroll, 0);
             for (var line : lines)
                 if (visible(line.y, line.bottom - line.y)) g.fill(line.x, line.y, line.right, line.bottom, RULE);
+            for (var symbol : symbols) if (visible(symbol.midY - 2, 5)) drawSymbol(g, symbol);
             for (var t : captions) if (visible(t.y, 10)) text(g, t.text, t.x, t.y, t.width);
             for (var cell : cells) {
                 if (visible(cell.y, cell.size)) drawCell(g, cell, cell == selected);
@@ -394,18 +405,40 @@ public final class AtlasPanel {
         return y + h > scroll && y < scroll + bottom - TOP;
     }
 
-    private static void drawCell(GuiGraphics g, Cell cell, boolean selected) {
-        if (cell.kind == CellKind.ARROW) {
-            g.drawString(Minecraft.getInstance().font, "\u2192", cell.x, cell.y, RULE, false);
-            return;
+    private static void drawSymbol(GuiGraphics g, Symbol symbol) {
+        if (symbol.plus) drawPlus(g, symbol.x, symbol.midY, RULE);
+        else drawArrow(g, symbol.x, symbol.midY, RULE);
+    }
+
+    static void drawPlus(GuiGraphics g, int x, int midY, int color) {
+        g.fill(x, midY, x + 5, midY + 1, color);
+        g.fill(x + 2, midY - 2, x + 3, midY + 3, color);
+    }
+
+    static void drawArrow(GuiGraphics g, int x, int midY, int color) {
+        int tip = x + 6;
+        g.fill(x, midY, tip + 1, midY + 1, color);
+        for (int i = 1; i <= 2; i++) {
+            g.fill(tip - i, midY - i, tip - i + 1, midY - i + 1, color);
+            g.fill(tip - i, midY + i, tip - i + 1, midY + i + 1, color);
         }
-        if (cell.kind == CellKind.MACHINE || cell.size != 18) {
+    }
+
+    private static void drawCell(GuiGraphics g, Cell cell, boolean selected) {
+        if (cell.kind == CellKind.MACHINE) {
             g.pose().pushPose();
             g.pose().translate(cell.x, cell.y, 0);
-            float scale = cell.size / (cell.kind == CellKind.MACHINE ? 16f : 18f);
+            float scale = cell.size / 16f;
             g.pose().scale(scale, scale, 1);
-            if (cell.kind == CellKind.MACHINE) g.renderItem(cell.stack, 0, 0);
-            else slot(g, cell.stack, 0, 0);
+            g.renderItem(cell.stack, 0, 0);
+            g.pose().popPose();
+        } else if (cell.size != 18) {
+            GuiTemplates.sprite("slot/item").panel(g, cell.x, cell.y, cell.size, cell.size);
+            g.pose().pushPose();
+            g.pose().translate(cell.x + 1, cell.y + 1, 0);
+            float scale = (cell.size - 2) / 16f;
+            g.pose().scale(scale, scale, 1);
+            item(g, cell.stack, 0, 0);
             g.pose().popPose();
         } else {
             slot(g, cell.stack, cell.x, cell.y);

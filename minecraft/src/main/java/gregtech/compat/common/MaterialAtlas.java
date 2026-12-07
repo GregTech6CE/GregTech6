@@ -64,7 +64,9 @@ public final class MaterialAtlas {
     public record MachineRow(RecipeMap map, Recipe recipe, int index, ItemStack workstation) implements Preview {
         boolean isHostDust(int slot) {
             if (slot == 0 || recipe.itemInputs.length == 0
-                    || (map != MachineRecipeMaps.Crusher && map != MachineRecipeMaps.Hammer)) return false;
+                    || (map != MachineRecipeMaps.Crusher
+                            && map != MachineRecipeMaps.Hammer
+                            && map != MachineRecipeMaps.Centrifuge)) return false;
             var input = recipe.itemInputs[0];
             if (!(input.getItem() instanceof net.minecraft.world.item.BlockItem block)) return false;
             var host = block.getBlock() instanceof OreBlock ? OreBlock.stoneOfStack(input) : taggedHost(input);
