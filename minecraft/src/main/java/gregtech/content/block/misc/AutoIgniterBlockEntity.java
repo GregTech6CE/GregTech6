@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Original ten-tick trigger and hundred-tick recharge pause. */
 public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
     private int cooldown;
+    private boolean lastIgnitionSucceeded;
 
     public AutoIgniterBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.AUTO_IGNITER.get(), pos, state);
@@ -80,6 +81,7 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
             success = true;
         }
         if (success) level.playSound(null, target, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1, 1);
+        lastIgnitionSucceeded = success;
         energy = 0;
         cooldown = gregtech.content.tool.AutomaticToolRules.RECHARGE_STEPS;
         setChanged();
@@ -91,19 +93,15 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
 
     @Override
     public boolean isActive() {
-        // The recharge pause is the only lasting evidence that an ignition happened.
-        return cooldown > 0 || super.isActive();
-    }
-
-    @Override
-    public long bufferCapacity() {
-        return input() * 10;
+        // Work is shown only while recharging after a successful ignition.
+        return cooldown > 0 && lastIgnitionSucceeded;
     }
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         tag.putInt("gt.cooldown", cooldown);
+        tag.putBoolean("gt.last_ignition_success", lastIgnitionSucceeded);
     }
 
     @Override
@@ -111,5 +109,6 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
         super.loadData(tag, lookup);
         cooldown = Math.max(
                 0, Math.min(gregtech.content.tool.AutomaticToolRules.RECHARGE_STEPS, tag.getInt("gt.cooldown")));
+        lastIgnitionSucceeded = tag.getBoolean("gt.last_ignition_success");
     }
 }

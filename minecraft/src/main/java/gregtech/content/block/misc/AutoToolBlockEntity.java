@@ -59,19 +59,11 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity {
         return storedEnergy() > 0;
     }
 
-    /** Visible buffer ceiling; {@code 0} for tools that store work without a small recharge buffer. */
-    public long bufferCapacity() {
-        return 0;
-    }
-
-    /** Same state and buffer readout as Jade, reused by the magnifying glass. */
+    /** Same state and stored readout as Jade, reused by the magnifying glass. */
     public Component statusDescription() {
-        Component buffer = bufferCapacity() > 0
-                ? Component.translatable("jade.gt6ce.omni.buffer", storedEnergy(), bufferCapacity(), energyUnit())
-                : Component.translatable("jade.gt6ce.omni.stored", storedEnergy(), energyUnit());
         return Component.translatable("jade.gt6ce.omni.state", stateLabel())
                 .append("  ")
-                .append(buffer);
+                .append(Component.translatable("jade.gt6ce.omni.stored", storedEnergy(), energyUnit()));
     }
 
     private Component stateLabel() {
