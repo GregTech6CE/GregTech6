@@ -1,5 +1,6 @@
 package gregtech.compat.jade;
 
+import gregtech.content.block.misc.AutoToolBlockEntity;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.machine.*;
 import gregtech.content.blockentity.tool.*;
@@ -66,6 +67,11 @@ final class OmniMachineInfo {
         } else if (entity instanceof DustFunnelBlockEntity funnel) {
             info.groupedInventory();
             info.item("input", 0, funnel.inputForInspection());
+        } else if (entity instanceof AutoToolBlockEntity tool) {
+            info.state(!tool.stopped(), tool.isActive());
+            long capacity = tool.bufferCapacity();
+            if (capacity > 0) info.line("buffer", tool.storedEnergy(), capacity, tool.energyUnit());
+            else info.line("stored", tool.storedEnergy(), tool.energyUnit());
         } else if (entity instanceof ReactorCoreBlockEntity reactor) {
             for (int i = 0; i < reactor.rods.length; i++)
                 if (!reactor.rods[i].isEmpty()) {

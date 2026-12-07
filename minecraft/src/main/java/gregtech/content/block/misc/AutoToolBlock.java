@@ -45,6 +45,11 @@ public abstract class AutoToolBlock extends GTDirectionalBlock implements Entity
             if (!level.isClientSide) tool.setStopped(!tool.stopped());
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (GTToolHelper.isMagnifyingGlass(player.getItemInHand(hand))
+                && level.getBlockEntity(pos) instanceof AutoToolBlockEntity tool) {
+            if (!level.isClientSide) player.displayClientMessage(tool.statusDescription(), false);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         return InteractionResult.PASS;
     }
 
