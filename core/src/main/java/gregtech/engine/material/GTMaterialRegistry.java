@@ -234,7 +234,6 @@ public final class GTMaterialRegistry {
             MaterialLinker.validate(MaterialDefinitions.declarations(), BY_NAME::get);
             for (var declaration : MaterialDefinitions.declarations())
                 MaterialLinker.link(declaration, BY_NAME.get(declaration.name()), BY_NAME::get);
-            MaterialDefinitions.captureDefaults();
             stampBuiltinIdentity();
             AddonMaterials.linkAddons();
             AddonMaterials.publishOreByproducts();

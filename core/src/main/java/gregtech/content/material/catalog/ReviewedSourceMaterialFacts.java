@@ -309,11 +309,6 @@ public final class ReviewedSourceMaterialFacts {
         }
         if (rules.equals(info.processes().rules()) && material == declaration.material()) return declaration;
         return new MaterialDefinition.Declaration(
-                material,
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(rules)));
+                material, info.withProcesses(new MaterialInfoDefinition.Processes(rules)));
     }
 }

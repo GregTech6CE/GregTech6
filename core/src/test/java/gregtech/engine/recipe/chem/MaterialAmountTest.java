@@ -3,7 +3,7 @@ package gregtech.engine.recipe.chem;
 import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.material.GTValues;
-import gregtech.content.material.catalog.MaterialFluidUnitFacts;
+import gregtech.engine.recipe.UnitConversion;
 import org.junit.jupiter.api.Test;
 
 /** Material units are exact and only material fluids cross a reviewed millibucket boundary. */
@@ -27,28 +27,19 @@ final class MaterialAmountTest {
     @Test
     void fractionConstantU50IsOneFiftiethOfAUnit() {
         assertEquals(GTValues.U / 50, MaterialAmount.fraction(1, 50).units());
-        assertEquals(
-                20,
-                MaterialFluidUnitFacts.millibuckets(GTValues.U / 50, MaterialFluidUnitFacts.SOURCE_UNIT, 1000, false));
+        assertEquals(20, UnitConversion.fluidAmount(GTValues.U, 1000, GTValues.U / 50, false));
     }
 
     @Test
     void cryoliteTwentyUnitsUseTheMoltenBinding() {
-        int millibuckets =
-                MaterialFluidUnitFacts.millibuckets(20 * GTValues.U, MaterialFluidUnitFacts.SOURCE_UNIT, 144, false);
+        int millibuckets = UnitConversion.fluidAmount(GTValues.U, 144, 20 * GTValues.U, false);
         assertEquals(2880, millibuckets);
     }
 
     @Test
     void aluminiumFluorideProductionAndElectrolysisShareOneRule() {
-        assertEquals(
-                576,
-                MaterialFluidUnitFacts.millibuckets(4 * GTValues.U, MaterialFluidUnitFacts.SOURCE_UNIT, 144, false));
-        assertEquals(
-                1152,
-                MaterialFluidUnitFacts.millibuckets(8 * GTValues.U, MaterialFluidUnitFacts.SOURCE_UNIT, 144, false));
-        assertEquals(
-                1728,
-                MaterialFluidUnitFacts.millibuckets(12 * GTValues.U, MaterialFluidUnitFacts.SOURCE_UNIT, 144, false));
+        assertEquals(576, UnitConversion.fluidAmount(GTValues.U, 144, 4 * GTValues.U, false));
+        assertEquals(1152, UnitConversion.fluidAmount(GTValues.U, 144, 8 * GTValues.U, false));
+        assertEquals(1728, UnitConversion.fluidAmount(GTValues.U, 144, 12 * GTValues.U, false));
     }
 }

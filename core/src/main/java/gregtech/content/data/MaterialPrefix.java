@@ -5,7 +5,6 @@ import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.material.generated.WoodMaterials;
-import gregtech.content.recipe.SourceExtrusionRules;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.function.Predicate;
@@ -449,14 +448,14 @@ public final class MaterialPrefix {
                         m -> m.has(MaterialProperty.GENERATE_WIRE) || (HAS_PARTS.test(m) && HAS_INGOT.test(m)),
                         // GT6 OP.wireFine = Or(WIRES, And(PARTS, SMITHABLE)); PARTS includes qual.
                         m -> MaterialForms.has(m, "WIRES")
-                                || (GT6_PARTS.test(m) && SourceExtrusionRules.smithable(m))));
+                                || (GT6_PARTS.test(m) && m.has(MaterialProperty.SMITHABLE))));
         minecartWheels = def(
                 "minecartWheels",
                 "Minecart Wheels",
                 nativeOr(
                         m -> HAS_PARTS.test(m) && m.has(MaterialProperty.SMITHABLE),
                         // GT6 OP.minecartWheels = And(PARTS, SMITHABLE); PARTS includes qual.
-                        m -> GT6_PARTS.test(m) && SourceExtrusionRules.smithable(m)));
+                        m -> GT6_PARTS.test(m) && m.has(MaterialProperty.SMITHABLE)));
         railGt = def(
                 "railGt",
                 "Rail",

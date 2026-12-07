@@ -4,6 +4,7 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +39,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Andesite")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 2.5F, 16L, 1)
@@ -61,6 +63,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Basalt")
                 .source("netherlicious", "Netherlicious")
                 .tools(1, 3.0F, 32L, 2)
@@ -89,6 +92,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Blueschist")
                 .tools(1, 2.0F, 24L, 1)
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -110,6 +114,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Bluestone")
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .build());
@@ -130,6 +135,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Chert")
                 .tools(1, 2.0F, 16L, 0)
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -154,6 +160,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Concrete")
                 .tools(1, 2.5F, 32L, 0)
                 .smelting("Stone", 648648000L)
@@ -177,6 +184,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Dacite")
                 .tools(1, 2.0F, 16L, 1)
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -198,6 +206,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Deepslate")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 2.0F, 32L, 1)
@@ -220,6 +229,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Diorite")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 2.5F, 16L, 1)
@@ -243,6 +253,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Endstone")
                 .source("minecraft", "Minecraft")
                 .tools(1, 3.0F, 16L, 1)
@@ -266,6 +277,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Greenschist")
                 .tools(1, 2.0F, 24L, 1)
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -287,6 +299,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Kimberlite")
                 .tools(1, 2.0F, 24L, 2)
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -309,6 +322,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Komatiite")
                 .tools(1, 3.0F, 32L, 2)
                 .composition(
@@ -339,6 +353,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Limestone")
                 .tools(1, 2.5F, 16L, 1)
                 .smelting("Calcite", 324324000L)
@@ -363,6 +378,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Livingrock")
                 .source("Botania", "Botania")
                 .tools(1, 5.0F, 128L, 2)
@@ -391,6 +407,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Marble")
                 .source("Redpower", "Redpower")
                 .tools(1, 2.5F, 16L, 1)
@@ -419,6 +436,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Mars Sand")
                 .source("GalacticraftCore", "Galacticraft")
                 .tools(1, 3.0F, 16L, 1)
@@ -441,6 +459,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("BrickNether")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 24L, 1)
@@ -466,6 +485,10 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.BLACKLISTED_SMELTER,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Netherrack")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 8L, 0)
@@ -490,6 +513,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Prismarine")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 4.0F, 48L, 1)
@@ -513,6 +537,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("PrismarineDark")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 4.0F, 48L, 1)
@@ -536,6 +561,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Pumice")
                 .tools(1, 3.0F, 32L, 2)
                 .composition(
@@ -565,6 +591,10 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.BLACKLISTED_SMELTER,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Quartzite")
                 .tools(1, 1.7F, 32L, 1)
                 .smelting("SiliconDioxide", 648648000L)
@@ -589,6 +619,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Shale")
                 .tools(1, 2.0F, 16L, 0)
                 .composition(
@@ -616,6 +647,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Sky Stone")
                 .source("appliedenergistics2", "Applied Energistics")
                 .tools(1, 5.0F, 64L, 2)
@@ -638,6 +670,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Slate")
                 .tools(1, 2.0F, 16L, 0)
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -658,7 +691,9 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
+                        MaterialProperty.MELTING,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Stone")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 16L, 1)
@@ -681,6 +716,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("TitanRock")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(1, 5.0F, 128L, 1)

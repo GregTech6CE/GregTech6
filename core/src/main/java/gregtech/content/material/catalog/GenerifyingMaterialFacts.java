@@ -63,11 +63,6 @@ public final class GenerifyingMaterialFacts {
                 MaterialFactKeys.GENERIFICATION_TARGET,
                 List.of(MaterialProcessRule.anyForm(new MaterialFactKeys.GenerificationTarget(target))));
         return new MaterialDefinition.Declaration(
-                declaration.material(),
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(rules)));
+                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(rules)));
     }
 }

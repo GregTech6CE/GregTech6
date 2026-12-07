@@ -196,11 +196,6 @@ public final class SourceWashingMaterialFacts {
         var rules = new LinkedHashMap<>(info.processes().rules());
         MaterialFactKeys.put(rules, MaterialFactKeys.SOURCE_WASHING, List.of(MaterialProcessRule.anyForm(binding)));
         return new MaterialDefinition.Declaration(
-                declaration.material(),
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(rules)));
+                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(rules)));
     }
 }

@@ -273,37 +273,27 @@ public final class SourceExtruderRecipes {
             "wireGt02");
 
     public static int register(GTMaterial material) {
-        if (!VISITED.add(material) || !material.isValid() || material.has(MaterialProperty.ANTIMATTER)) return 0;
-        var profile = SourceExtrusionRules.profile(material);
-        // Unknown native/addon materials retain only the former ordinary four-input matrix;
-        // no original eligibility or low-heat permission is fabricated for them.
-        if (profile == null) {
-            if (!material.has(MaterialProperty.SMITHABLE)) return 0;
-            profile = new gregtech.content.material.catalog.SourceExtrusionMaterialFacts.Profile(
-                    true, false, true, "", GTValues.U);
-        }
-        if (!profile.extrudable() || profile.forgingAmount() < GTValues.U) return 0;
-        GTMaterial target = SourceExtrusionRules.target(material, profile);
+        if (!VISITED.add(material) || !SourceExtrusionRules.extrudable(material)) return 0;
+        GTMaterial target = SourceExtrusionRules.forgingTarget(material).orElse(null);
         if (target == null || !target.isValid()) return 0;
+        boolean smithable = material.has(MaterialProperty.SMITHABLE);
+        boolean simple = SourceExtrusionRules.simple(material);
         var inputs = forms(material);
         var outputs = forms(target);
-        boolean nativeProfile = SourceExtrusionRules.profile(material) != null;
         int rulesBefore = UNIT_RULES.size();
         for (Output row : OUTPUTS) {
-            if (row.nonSmithable() && profile.smithable()) continue;
+            if (row.nonSmithable() && smithable) continue;
             Form output = outputs.get(row.form());
             if (output == null) continue;
             var allowed = new ArrayList<Form>();
             for (String name : INPUTS) {
-                if (name.equals(row.form())
-                        || !nativeProfile
-                                && !Set.of("ingot", "plate", "gem", "dust").contains(name)) continue;
+                if (name.equals(row.form())) continue;
                 Form input = inputs.get(name);
                 if (input != null && SourceExtrusionRules.amounts(input.weight(), output.weight()) != null)
                     allowed.add(input);
             }
             if (allowed.isEmpty()) continue;
-            long ticks = profile.simple()
+            long ticks = simple
                     ? SourceExtrusionRules.simpleTicks(output.weight())
                     : SourceExtrusionRules.normalTicks(material, target, output.weight());
             unitRule(
@@ -313,10 +303,10 @@ public final class SourceExtruderRecipes {
                     output.stack(),
                     output.weight(),
                     ticks,
-                    profile.simple() ? 16 : 96,
+                    simple ? 16 : 96,
                     "extruder_shape_" + row.mold(),
                     allowed);
-            if (profile.simple())
+            if (simple)
                 unitRule(
                         material,
                         target,

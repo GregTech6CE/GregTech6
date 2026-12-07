@@ -4,7 +4,8 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.SourceLatheMaterialProfiles;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.math.BigInteger;
 import java.util.List;
 
@@ -29,7 +30,7 @@ public final class SourceFormingRules {
             int easyTicks,
             int multiplier) {}
 
-    public record Decision(boolean allowed, long ticks, boolean sourceProfile) {}
+    public record Decision(boolean allowed, long ticks) {}
 
     private static final class Rows {
         static final List<Rule> ALL = List.of(
@@ -46,18 +47,16 @@ public final class SourceFormingRules {
     }
 
     public static Decision evaluate(GTMaterial material, Rule rule) {
-        if (material == null
-                || !material.resolve().isValid()
-                || material.resolve().has(MaterialProperty.ANTIMATTER)) return new Decision(false, 0, false);
-        var profile = SourceLatheMaterialProfiles.findForForming(material);
-        if (profile == null)
-            return material.resolve().has(MaterialProperty.SMITHABLE)
-                    ? new Decision(true, rule.easyTicks(), false)
-                    : new Decision(false, 0, false);
-        if (!profile.smithable()) return new Decision(false, 0, true);
-        boolean allowed = rule.machine() != Machine.ROLL_FORMER || !profile.coated();
-        return new Decision(
-                allowed, profile.easy() ? rule.easyTicks() : hardTicks(rule, material.getToolQuality()), true);
+        if (material == null) return new Decision(false, 0);
+        GTMaterial resolved = material.resolve();
+        if (!resolved.isValid()
+                || resolved.has(MaterialProperty.ANTIMATTER)
+                || !resolved.has(MaterialProperty.SMITHABLE)) return new Decision(false, 0);
+        boolean coated = MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.COATED);
+        boolean easy = MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.FURNACE)
+                || MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.SOFT);
+        boolean allowed = rule.machine() != Machine.ROLL_FORMER || !coated;
+        return new Decision(allowed, easy ? rule.easyTicks() : hardTicks(rule, resolved.getToolQuality()));
     }
 
     /** Multiply complete input/output quantities before applying the exact source ceiling. */

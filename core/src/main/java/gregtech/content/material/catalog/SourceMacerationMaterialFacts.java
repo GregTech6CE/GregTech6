@@ -10,8 +10,7 @@ import java.util.Set;
 
 /**
  * Producer-local MORTAR facts for 997 exact default input identities. Original GT6 is pinned at
- * 3703e40308c8c030763fd6297dea8b210d2a77b1. SourceRecyclingMaterialFacts supplies ONLY the canonical identity
- * and declaration location; its thermal flags, smelting targets and native fingerprints are not gates.
+ * 3703e40308c8c030763fd6297dea8b210d2a77b1.
  *
  * <p>Both positive and negative sets were closed over MT factories/declarations. Element metal and
  * metalloid use the ORIGINAL constructor melting argument <=1200 (MT 62-63/85), not later heat or
@@ -90,8 +89,11 @@ public final class SourceMacerationMaterialFacts {
             9133, 9134, 9135, 9140, 9141, 9164, 9169, 9183, 9192, 9193, 9194, 9195, 9196, 9197, 9198, 9199, 9200, 9201,
             9202, 9203, 9204, 9205, 9206, 9207, 9208, 9209, 9217, 9820, 9824, 9825, 9827, 9844, 9851, 9852, 9853, 9883);
 
+    public static boolean covers(int id) {
+        return MORTAR_YES.contains(id) || MORTAR_NO.contains(id);
+    }
+
     public static MaterialDefinition.Declaration apply(MaterialDefinition.Declaration declaration) {
-        if (SourceRecyclingMaterialFacts.find(declaration.id(), declaration.name()) == null) return declaration;
         var decision = MORTAR_YES.contains(declaration.id())
                 ? MaterialFactKeys.Decision.YES
                 : MORTAR_NO.contains(declaration.id())
@@ -102,11 +104,6 @@ public final class SourceMacerationMaterialFacts {
         var rules = new LinkedHashMap<>(info.processes().rules());
         MaterialFactKeys.put(rules, MaterialFactKeys.SOURCE_MACERATION, List.of(MaterialProcessRule.anyForm(decision)));
         return new MaterialDefinition.Declaration(
-                declaration.material(),
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(rules)));
+                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(rules)));
     }
 }

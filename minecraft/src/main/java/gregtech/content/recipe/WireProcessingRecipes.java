@@ -14,18 +14,6 @@ public final class WireProcessingRecipes {
     public record Entry(RecipeMap map, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    // MT's SOFT/FURNACE wire materials. Hard-workable metals use the quality-scaled handler cost.
-    private static final Set<String> EASY = Set.of(
-            "tin",
-            "lead",
-            "copper",
-            "annealed_copper",
-            "silver",
-            "gold",
-            "aluminium",
-            "electrum",
-            "blue_alloy",
-            "electrotine_alloy");
 
     private WireProcessingRecipes() {}
 
@@ -47,18 +35,13 @@ public final class WireProcessingRecipes {
             var sizes = family.getValue();
             var one = sizes.get(1);
             var material = one.spec().material();
-            boolean legacyAllowed = material.has(MaterialProperty.SMITHABLE)
-                    && !Set.of("graphene", "netherite", "superconductor").contains(family.getKey());
-            long legacyTicks = EASY.contains(family.getKey()) ? 16 : 128L * (material.getToolQuality() + 1);
-            boolean sourceAdditionalFamily = family.getKey().equals("netherite")
-                            && material == gregtech.content.material.Materials.Netherite
-                    || family.getKey().equals("naquadah") && material == gregtech.content.material.Materials.Naquadah;
-            var decision =
-                    SourceRollingWireRules.physicalWire(material, legacyAllowed, legacyTicks, sourceAdditionalFamily);
-            if (decision.allowed()) {
-                var input = GTItems.getStack(MaterialPrefix.ingot, material.resolve(), 1);
-                if (!input.isEmpty())
-                    addPhysicalWire(decision.ticks(), material.resolve(), new ItemStack(one, 2), input);
+            if (!"superconductor".equals(family.getKey())) {
+                var decision = SourceRollingWireRules.physicalWire(material);
+                if (decision.allowed()) {
+                    var input = GTItems.getStack(MaterialPrefix.ingot, material.resolve(), 1);
+                    if (!input.isEmpty())
+                        addPhysicalWire(decision.ticks(), material.resolve(), new ItemStack(one, 2), input);
+                }
             }
             for (int big = 2; big <= 16; big++) {
                 // GT6 registers small=1 first. Keep one deterministic unpacking result instead of competing recipes.
@@ -104,7 +87,7 @@ public final class WireProcessingRecipes {
         for (var entry : GTSignalWires.all()) {
             var wire = entry.get();
             if (!wire.insulated()) {
-                var decision = SourceRollingWireRules.physicalWire(wire.material(), true, 16, false);
+                var decision = SourceRollingWireRules.physicalWire(wire.material());
                 var input =
                         GTItems.getStack(MaterialPrefix.ingot, wire.material().resolve(), 1);
                 if (decision.allowed() && !input.isEmpty())

@@ -71,10 +71,6 @@ public final class MaterialUnitInputTags {
         }
         var live = new LinkedHashMap<String, Set<String>>();
         fixed.forEach((key, values) -> live.put(key, new LinkedHashSet<>(values)));
-        SharedThermalInputRows.smeltingInputs((input, fluid) -> {
-            var material = MoltenMetalUnitRecipes.inputMaterial(input, fluid);
-            if (material != null) add(live, smeltable(material), input);
-        });
         SharedThermalRecyclingRows.smeltingInputs((input, fluid) -> {
             var material = MoltenMetalUnitRecipes.inputMaterial(input, fluid);
             if (material != null) add(live, smeltable(material), input);

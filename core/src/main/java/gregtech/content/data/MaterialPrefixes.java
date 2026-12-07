@@ -4,7 +4,6 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.generated.MaterialForms;
-import gregtech.content.recipe.SourceExtrusionRules;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockMaterialPrefix.MapColor;
 import gregtech.engine.prefix.BlockMaterialPrefix.SoundType;
@@ -611,7 +610,7 @@ public class MaterialPrefixes {
                                 && m.has(MaterialProperty.SMITHABLE)
                                 && (MaterialPrefix.ingot.isValidFor(m) || MaterialPrefix.gem.isValidFor(m))
                         || MaterialForms.has(m, "PARTS")
-                : MaterialPrefix.GT6_PARTS.test(m) && SourceExtrusionRules.smithable(m);
+                : MaterialPrefix.GT6_PARTS.test(m) && m.has(MaterialProperty.SMITHABLE);
 
         casingMachine = registerBlock(block("casingMachine")
                 .display("Machine Casings", "", " Machine Casing")

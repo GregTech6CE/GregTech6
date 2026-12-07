@@ -1,24 +1,26 @@
 package gregtech.content.recipe;
 
+import com.mojang.logging.LogUtils;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.SmeltingMaterialHelper;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.MaterialFactKeys;
-import gregtech.content.material.catalog.SourceRecyclingMaterialFacts;
 import gregtech.content.registry.GTFluids;
-import gregtech.engine.addon.AddonMaterials;
+import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.prefix.PrefixRegistry;
-import gregtech.engine.recipe.RecipeBuilder;
-import gregtech.engine.recipe.chem.MaterialFluidBinding;
 import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.SourceRecyclingMath;
+import gregtech.engine.recipe.UnitConversion;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,40 +31,33 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 //?}
 import org.slf4j.Logger;
-import com.mojang.logging.LogUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import static gregtech.content.material.MaterialFactKeys.Decision;
-import static gregtech.content.material.catalog.SourceRecyclingMaterialFacts.*;
+import java.util.TreeMap;
+import java.util.function.BiConsumer;
 
 /**
- * The general source {@code RecyclingProcessing} listener for every admitted recyclable item
- * composition. The bounded audited producer in {@link SharedThermalInputRows} keeps its 81
- * single-component prefixes; this producer owns the rest:
+ * Unified thermal recycling (Melter and Smelter) for static 1U material inputs and dynamic
+ * recyclable {@link ItemMaterialRegistry} compositions.
  *
- * <ul>
- *   <li>recyclable prefixes outside that audited group (pipes, wires, plants, ammunition,
- *       composite tool heads, machinery, storage blocks);</li>
- *   <li>multi-component compositions, where the listener converts every material stack, chooses
- *       one phase for the output, and proves the item mass for timing;</li>
- *   <li>null-prefix item data (block items, machine casings, transports, unified vanilla items).</li>
- * </ul>
- *
- * <p>Source: {@code OreDictManager} (recyclable admission), {@code Loader_OreProcessing}
- * (accumulate converted target stacks, choose one phase, weight-based duration, Melter eligibility).
- * Ore and dirty ore-processing prefixes are rejected before accumulation, as in the source.</p>
+ * <p>For each item composition, every component contributes its weight while meltable,
+ * non-blacklisted components convert into smelting target units. Only items whose converted
+ * targets resolve to a single live liquid phase emit a Smelter row (and a Melter row when the
+ * target allows furnace smelting or is Calcite).</p>
  */
 final class SharedThermalRecyclingRows {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final long SOURCE_UNIT =
-            gregtech.content.material.catalog.MaterialFluidUnitFacts.SOURCE_UNIT;
+    private static final long SOURCE_UNIT = GTValues.U;
+    private static final long POWER = 16L;
+    private static final long ENVIRONMENT_TEMPERATURE = 293L;
+
     private static final Map<RecipeMap, Set<Recipe>> OWNED = new IdentityHashMap<>();
     private static final List<Deferred> DEFERRED = new ArrayList<>();
     private static boolean initialized;
@@ -94,11 +89,10 @@ final class SharedThermalRecyclingRows {
 
     static void rebuild() {
         if (!initialized) return;
-        var snapshot = new SourceThermalNativeAdapter.Snapshot();
         var plannedRows = new ArrayList<Row>();
         var plannedDeferred = new ArrayList<Deferred>();
         for (var candidate : candidates()) {
-            var outcome = plan(candidate, snapshot);
+            var outcome = plan(candidate.stack(), candidate.prefix(), candidate.components());
             if (outcome.action() == Action.DEFERRED) {
                 plannedDeferred.add(new Deferred(candidate.name(), outcome.reason().name()));
                 continue;
@@ -121,7 +115,7 @@ final class SharedThermalRecyclingRows {
             clear();
             throw failure;
         }
-        var reasons = new java.util.TreeMap<String, Integer>();
+        var reasons = new TreeMap<String, Integer>();
         for (Deferred deferred : DEFERRED) reasons.merge(deferred.reason(), 1, Integer::sum);
         LOGGER.info(
                 "[gregtech] Thermal recycling input rows: {} accepted, {} deferred {}, {} owned",
@@ -130,27 +124,34 @@ final class SharedThermalRecyclingRows {
             LOGGER.info("[gregtech] Thermal deferred {}: {}", DEFERRED.get(i).source(), DEFERRED.get(i).reason());
     }
 
-    static void smeltingInputs(java.util.function.BiConsumer<ItemStack, FluidStack> visitor) {
+    /** Publishes static 1U native thermal recycling rows during {@link OreProcessingRecipeLoader}. */
+    static void emitStatic(ItemStack input) {
+        if (input == null || input.isEmpty()) return;
+        var data = ItemMaterialRegistry.get(input).orElse(null);
+        if (data == null || data.components().isEmpty()) return;
+        var outcome = plan(input, data.prefix(), data.components());
+        if (outcome.action() != Action.ROWS) return;
+        for (var row : outcome.rows()) {
+            row.admitStatic();
+        }
+    }
+
+    static void smeltingInputs(BiConsumer<ItemStack, FluidStack> visitor) {
         if (!initialized) return;
-        var snapshot = new SourceThermalNativeAdapter.Snapshot();
-        for (var candidate : candidates()) for (var row : plan(candidate, snapshot).rows())
-            if (row.map() == gregtech.content.data.MachineRecipeMaps.Smelter) visitor.accept(row.input(), row.output());
+        for (var candidate : candidates()) {
+            for (var row : plan(candidate.stack(), candidate.prefix(), candidate.components()).rows()) {
+                if (row.map() == MachineRecipeMaps.Smelter) {
+                    visitor.accept(row.input(), row.output());
+                }
+            }
+        }
     }
 
     private enum Action { ROWS, NO_ROW, DEFERRED }
 
     private enum Reason {
-        SOURCE_NOT_RECYCLABLE,
-        SOURCE_ORE_FORM,
-        UNKNOWN_SOURCE_IDENTITY,
-        UNKNOWN_SOURCE_FACT,
-        MATERIAL_OVERRIDE,
-        TARGET_IDENTITY_OVERRIDE,
-        FLUID_BINDING_OVERRIDE,
-        REQUIRED_NATIVE_FLUID_ABSENT,
+        INVALID_MATERIAL,
         DECLARED_PROCESS_MISSING,
-        DECLARED_PHASE_MISSING,
-        DECLARED_PHASE_AMBIGUOUS,
         INVALID_RUNTIME_STATS,
         UNVERIFIED_INPUT_BEHAVIOR
     }
@@ -163,9 +164,9 @@ final class SharedThermalRecyclingRows {
 
     private record Row(RecipeMap map, ItemStack input, FluidStack output, long ticks, RecoveryInputProof proof) {
         Recipe admit() {
-            if (map == gregtech.content.data.MachineRecipeMaps.Smelter && MoltenMetalUnitRecipes.collect(
-                    input, output, ticks, SourceThermalRecyclingRules.POWER, proof::matches)) return null;
-            var recipe = RecipeBuilder.of(SourceThermalRecyclingRules.POWER, ticks)
+            if (map == MachineRecipeMaps.Smelter && MoltenMetalUnitRecipes.collect(
+                    input, output, ticks, POWER, proof::matches)) return null;
+            var recipe = RecipeBuilder.of(POWER, ticks)
                     .optimize(true)
                     .itemInputs(input.copy())
                     .fluidOutputs(output.copy())
@@ -180,12 +181,25 @@ final class SharedThermalRecyclingRows {
                                             .withSource("recovery:thermal-generic"),
                                     "thermal-recycling"));
         }
+
+        void admitStatic() {
+            var recipe = RecipeBuilder.of(POWER, ticks)
+                    .optimize(true)
+                    .itemInputs(input.copy())
+                    .fluidOutputs(output.copy())
+                    .build();
+            if (recipe == null) return;
+            RecoveryRecipePublisher.publish(
+                    map,
+                    RecoveryRecipePublisher.explicit(
+                            recipe.withMaterialRecovery()
+                                    .withItemInputGuard(0, proof::matches)
+                                    .withSource("recovery:thermal-native"),
+                            "thermal-native"));
+        }
     }
 
-    private record Candidate(
-            ItemStack stack,
-            MaterialPrefix prefix,
-            List<MaterialComponent> components) {
+    private record Candidate(ItemStack stack, MaterialPrefix prefix, List<MaterialComponent> components) {
         String name() { return stack.getHoverName().getString(); }
     }
 
@@ -198,227 +212,101 @@ final class SharedThermalRecyclingRows {
             ItemComposition data = entry.getValue();
             if (data == null || data.components().isEmpty()) continue;
             MaterialPrefix prefix = data.prefix();
-            if (prefix != null && ownedByAuditedProducer(prefix, data)) continue;
             if (!allows(prefix)) continue;
             if (data.material() != null && containerForm(prefix) && !"Empty".equals(data.material().getName()))
                 continue;
-            // Every component counts: the source scores duration by the whole item's mass, and a
-            // crafting-derived block keeps the parts its recipe puts in it.
+            // Every component counts: duration is weighted by total item mass.
             out.add(new Candidate(new ItemStack(item), prefix, data.components()));
         }
         return out;
     }
 
-    private static boolean ownedByAuditedProducer(MaterialPrefix prefix, ItemComposition data) {
-        return ThermalRecoveryOwnership.auditedInputRowsOwn(prefix, data.material());
-    }
-
     private static boolean allows(MaterialPrefix prefix) {
         if (prefix == null) return true;
-        String source = PrefixRegistry.sourceName(prefix.getName());
-        return RecoveryFormCatalog.thermal(source);
+        return RecoveryFormCatalog.thermal(PrefixRegistry.sourceName(prefix.getName()));
     }
 
-    /** Fluid/tube container forms: the source listener rejects filled containers, keeping only the empty item. */
+    /** Fluid/tube container forms: reject filled containers, keep only the empty item. */
     private static boolean containerForm(MaterialPrefix prefix) {
         if (prefix == null) return false;
         return RecoveryFormCatalog.container(PrefixRegistry.sourceName(prefix.getName()));
     }
 
-    private static Outcome plan(Candidate candidate, SourceThermalNativeAdapter.Snapshot snapshot) {
-        if (candidate.components().stream()
-                .map(component -> component.material().resolve())
-                .anyMatch(AddonMaterials::owns)) return planDeclared(candidate);
-        var targetUnits = new java.util.LinkedHashMap<GTMaterial, Long>();
-        var factsByTarget = new java.util.LinkedHashMap<GTMaterial, SourceRecyclingMaterialFacts.Facts>();
+    private static Outcome plan(ItemStack stack, MaterialPrefix prefix, List<MaterialComponent> components) {
+        var targetUnits = new LinkedHashMap<GTMaterial, Long>();
         double weight = 0;
         try {
-            for (MaterialComponent component : candidate.components()) {
+            for (MaterialComponent component : components) {
                 GTMaterial material = component.material().resolve();
-                if (!valid(material)) return Outcome.deferred(Reason.UNKNOWN_SOURCE_IDENTITY);
-                var facts = MaterialFactKeys.sourceRecycling(material).orElse(null);
-                if (facts == null || !facts.inputEligible()) return Outcome.deferred(Reason.UNKNOWN_SOURCE_FACT);
-                if (snapshot.materialOverride(material, facts) != null)
-                    return Outcome.deferred(Reason.MATERIAL_OVERRIDE);
+                if (!valid(material)) return Outcome.deferred(Reason.INVALID_MATERIAL);
                 weight += SourceRecyclingMath.materialWeight(material.getDensity(), component.amount(), SOURCE_UNIT);
-                if (facts.melting() == Decision.NO
-                        || facts.blacklistedSmelter() == Decision.YES
-                        || facts.targetUnitsPerU() == 0) continue;
-                if (facts.melting() != Decision.YES
-                        || facts.blacklistedSmelter() != Decision.NO
-                        || facts.targetUnitsPerU() < 0) return Outcome.deferred(Reason.UNKNOWN_SOURCE_FACT);
-                GTMaterial target = GTMaterialRegistry.get(facts.target().name()).resolve();
-                var resolvedTargetFacts = MaterialFactKeys.sourceRecycling(target).orElse(null);
-                if (!valid(target) || target.getId() != facts.target().id()
-                        || !target.getName().equals(facts.target().name()) || resolvedTargetFacts == null)
-                    return Outcome.deferred(Reason.TARGET_IDENTITY_OVERRIDE);
-                if (snapshot.materialOverride(target, resolvedTargetFacts) != null)
-                    return Outcome.deferred(Reason.MATERIAL_OVERRIDE);
-                long units = SourceRecyclingMath.targetUnits(
-                        component.amount(), SOURCE_UNIT, facts.targetUnitsPerU());
-                if (units == 0) continue;
-                // Source addToList merges equal target materials before the single-phase choice.
-                targetUnits.merge(target, units, Math::addExact);
-                factsByTarget.putIfAbsent(target, resolvedTargetFacts);
-            }
-        } catch (IllegalArgumentException | ArithmeticException invalid) {
-            return Outcome.deferred(Reason.INVALID_RUNTIME_STATS);
-        }
-        var phases = new ArrayList<PhaseCandidate>();
-        for (var entry : targetUnits.entrySet()) {
-            var facts = factsByTarget.get(entry.getKey());
-            ResolvedPhase phase = resolvePhase(entry.getKey(), facts, snapshot);
-            if (phase == null) continue; // source skips a target without a native phase
-            phases.add(new PhaseCandidate(entry.getKey(), entry.getValue(), phase, facts));
-        }
-        // The source keeps only a single phase-capable target; a second one clears the fluid.
-        if (phases.size() != 1) return Outcome.none();
-        var chosen = phases.get(0);
-        int millibuckets;
-        try {
-            millibuckets = gregtech.content.material.catalog.MaterialFluidUnitFacts.millibuckets(
-                    chosen.targetUnits(), chosen.phase().binding().referenceMaterialUnits(),
-                    chosen.phase().binding().millibuckets(), false);
-        } catch (ArithmeticException invalid) {
-            return Outcome.deferred(Reason.INVALID_RUNTIME_STATS);
-        }
-        if (millibuckets <= 0) return Outcome.none();
-        var chosenFacts = chosen.targetFacts();
-        boolean calcite = chosenFacts.target().id() == 9107 && chosenFacts.target().name().equals("Calcite");
-        if (!calcite && chosenFacts.furnace() == Decision.UNKNOWN)
-            return Outcome.deferred(Reason.UNKNOWN_SOURCE_FACT);
-        boolean melter = chosenFacts.furnace() == Decision.YES || calcite;
-        long ticks;
-        try {
-            ticks = SourceRecyclingMath.weightedTicks(
-                    weight,
-                    chosen.target().getMeltingPoint(),
-                    chosen.phase().temperature(),
-                    SourceThermalRecyclingRules.ENVIRONMENT_TEMPERATURE,
-                    millibuckets,
-                    chosen.phase().lava());
-        } catch (IllegalArgumentException | ArithmeticException invalid) {
-            return Outcome.deferred(Reason.INVALID_RUNTIME_STATS);
-        }
-        var proof = RecoveryInputProof.capture(candidate.stack(), candidate.prefix(), candidate.components());
-        if (proof == null) return Outcome.deferred(Reason.UNVERIFIED_INPUT_BEHAVIOR);
-        FluidStack output = chosen.phase().fluid().copy();
-        output.setAmount(millibuckets);
-        var rows = new ArrayList<Row>(2);
-        if (melter)
-            rows.add(new Row(
-                    gregtech.content.data.MachineRecipeMaps.Melter, candidate.stack(), output.copy(), ticks, proof));
-        rows.add(new Row(
-                gregtech.content.data.MachineRecipeMaps.Smelter, candidate.stack(), output.copy(), ticks, proof));
-        return Outcome.ok(rows);
-    }
-
-    /** Addon declarations are authoritative for their own smelting target and material fluid binding. */
-    private static Outcome planDeclared(Candidate candidate) {
-        var targetUnits = new java.util.LinkedHashMap<GTMaterial, Long>();
-        double weight = 0;
-        try {
-            for (MaterialComponent component : candidate.components()) {
-                GTMaterial material = component.material().resolve();
-                if (!valid(material)) return Outcome.deferred(Reason.UNKNOWN_SOURCE_IDENTITY);
-                if (!declaredMeltable(material)) continue;
-                weight += SourceRecyclingMath.materialWeight(material.getDensity(), component.amount(), SOURCE_UNIT);
-                var declared = SmeltingMaterialHelper.target(material);
-                if (declared.isEmpty()) continue;
-                GTMaterial target = GTMaterialRegistry.get(declared.get().material().name()).resolve();
+                if (!material.has(MaterialProperty.MELTING)
+                        || MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.BLACKLISTED_SMELTER))
+                    continue;
+                var declared = SmeltingMaterialHelper.target(material).orElse(null);
+                if (declared == null || declared.amount() <= 0) continue;
+                GTMaterial target = GTMaterialRegistry.get(declared.material().name()).resolve();
                 if (!valid(target)) return Outcome.deferred(Reason.DECLARED_PROCESS_MISSING);
-                long units = SourceRecyclingMath.targetUnits(
-                        component.amount(), SOURCE_UNIT, declared.get().amount());
+                long units = SourceRecyclingMath.targetUnits(component.amount(), SOURCE_UNIT, declared.amount());
                 if (units > 0) targetUnits.merge(target, units, Math::addExact);
             }
         } catch (IllegalArgumentException | ArithmeticException invalid) {
             return Outcome.deferred(Reason.INVALID_RUNTIME_STATS);
         }
-        if (targetUnits.isEmpty()) return Outcome.none();
-        if (targetUnits.size() != 1) return Outcome.none();
 
-        var chosen = targetUnits.entrySet().iterator().next();
-        GTMaterial target = chosen.getKey();
-        var bindings = MaterialFluidBinding.findAll(target.getName());
-        if (bindings.isEmpty()) return Outcome.deferred(Reason.DECLARED_PHASE_MISSING);
-        if (bindings.size() != 1) return Outcome.deferred(Reason.DECLARED_PHASE_AMBIGUOUS);
+        var phases = new ArrayList<PhaseCandidate>();
+        for (var entry : targetUnits.entrySet()) {
+            GTMaterial target = entry.getKey();
+            var binding = MaterialFluidUnits.thermalLiquid(target).orElse(null);
+            if (binding == null) continue;
+            FluidStack sample = GTFluids.stack(binding.fluidField(), 1);
+            if (sample == null || sample.isEmpty()) continue;
+            phases.add(new PhaseCandidate(target, entry.getValue(), binding, sample));
+        }
+        // Keep only items whose melted components resolve to a single live liquid phase.
+        if (phases.size() != 1) return Outcome.none();
 
-        var binding = bindings.get(0);
-        FluidStack sample = GTFluids.stack(binding.field(), 1);
-        if (sample == null || sample.isEmpty())
-            return Outcome.deferred(Reason.REQUIRED_NATIVE_FLUID_ABSENT);
+        var chosen = phases.get(0);
         int millibuckets;
         long ticks;
         try {
-            millibuckets = gregtech.content.material.catalog.MaterialFluidUnitFacts.millibuckets(
-                    chosen.getValue(),
-                    binding.referenceUnits(),
-                    binding.referenceMillibuckets(),
+            millibuckets = UnitConversion.fluidAmount(
+                    chosen.binding().referenceUnits(),
+                    chosen.binding().referenceMillibuckets(),
+                    chosen.targetUnits(),
                     false);
             if (millibuckets <= 0) return Outcome.none();
-            int temperature = sample.getFluid().getFluidType().getTemperature(sample);
+            int fluidTemperature = chosen.sample().getFluid().getFluidType().getTemperature(chosen.sample());
             ticks = SourceRecyclingMath.weightedTicks(
                     weight,
-                    target.getMeltingPoint(),
-                    temperature,
-                    SourceThermalRecyclingRules.ENVIRONMENT_TEMPERATURE,
+                    chosen.target().getMeltingPoint(),
+                    fluidTemperature,
+                    ENVIRONMENT_TEMPERATURE,
                     millibuckets,
-                    sample.getFluid() == Fluids.LAVA);
+                    chosen.sample().getFluid() == Fluids.LAVA);
         } catch (IllegalArgumentException | ArithmeticException invalid) {
             return Outcome.deferred(Reason.INVALID_RUNTIME_STATS);
         }
-        var proof = RecoveryInputProof.capture(candidate.stack(), candidate.prefix(), candidate.components());
+
+        var proof = RecoveryInputProof.capture(stack, prefix, components);
         if (proof == null) return Outcome.deferred(Reason.UNVERIFIED_INPUT_BEHAVIOR);
-        FluidStack output = sample.copy();
+
+        FluidStack output = chosen.sample().copy();
         output.setAmount(millibuckets);
+        GTMaterial targetSmelt = chosen.target().getTargetSmeltingMaterial();
+        boolean calcite = "Calcite".equals(chosen.target().getName())
+                || (targetSmelt != null && targetSmelt.isValid() && "Calcite".equals(targetSmelt.resolve().getName()));
+        boolean melter = MaterialInfoRegistry.hasProcessingFlag(chosen.target(), MaterialProcessingFlag.FURNACE)
+                || calcite;
+
         var rows = new ArrayList<Row>(2);
-        boolean craftedPhase = target.has(MaterialProperty.MELTING) || target.has(MaterialProperty.MOLTEN);
-        if (craftedPhase)
-            rows.add(new Row(MachineRecipeMaps.Melter, candidate.stack(), output.copy(), ticks, proof));
-        rows.add(new Row(MachineRecipeMaps.Smelter, candidate.stack(), output.copy(), ticks, proof));
+        if (melter) rows.add(new Row(MachineRecipeMaps.Melter, stack, output.copy(), ticks, proof));
+        rows.add(new Row(MachineRecipeMaps.Smelter, stack, output.copy(), ticks, proof));
         return Outcome.ok(rows);
     }
 
-    /**
-     * Core materials retain the reviewed source gates. Addon-owned materials are authorized by
-     * their published smelting target and phase declaration because the addon API has no separate
-     * BLACKLISTED_SMELTER flag.
-     */
-    private static boolean declaredMeltable(GTMaterial material) {
-        var facts = MaterialFactKeys.sourceRecycling(material).orElse(null);
-        if (facts != null && facts.inputEligible())
-            return facts.melting() == Decision.YES && facts.blacklistedSmelter() == Decision.NO;
-        return AddonMaterials.owns(material);
-    }
-
     private record PhaseCandidate(
-            GTMaterial target,
-            long targetUnits,
-            ResolvedPhase phase,
-            SourceRecyclingMaterialFacts.Facts targetFacts) {}
-
-    private record ResolvedPhase(
-            SourceRecyclingMaterialFacts.Binding binding, FluidStack fluid, int temperature, boolean lava) {}
-
-    /** Mirrors the audited adapter's phase proof; a target without a phase is skipped by the source. */
-    private static ResolvedPhase resolvePhase(
-            GTMaterial target, SourceRecyclingMaterialFacts.Facts facts, SourceThermalNativeAdapter.Snapshot snapshot) {
-        Phase phase = facts.phase();
-        if (phase.kind() == PhaseKind.UNKNOWN || phase.kind() == PhaseKind.OPTIONAL_EXTERNAL) return null;
-        if (phase.kind() == PhaseKind.NO_DEFAULT_PHASE) return null;
-        Binding binding = phase.binding();
-        if (binding == null) return null;
-        var nativeBinding = SourceThermalNativeAdapter.nativeBinding(target, binding);
-        if (nativeBinding == null) return null;
-        var entry = snapshot.definition(nativeBinding.field());
-        if (entry == null) return null;
-        if (!snapshot.owned(target, nativeBinding, entry)) return null;
-        if (!snapshot.noExternalPhase(target, facts, nativeBinding.field())) return null;
-        FluidStack fluid = snapshot.fluid(nativeBinding.field(), 1);
-        if (fluid == null || fluid.isEmpty()) return null;
-        if (!snapshot.holder(nativeBinding, entry, fluid)) return null;
-        return new ResolvedPhase(binding, fluid, snapshot.temperature(fluid), fluid.getFluid() == Fluids.LAVA);
-    }
+            GTMaterial target, long targetUnits, MaterialFluidUnits.Binding binding, FluidStack sample) {}
 
     private static boolean valid(GTMaterial material) {
         return material != null && material.isValid() && material.resolve() == material
@@ -426,5 +314,4 @@ final class SharedThermalRecyclingRows {
                 && GTMaterialRegistry.get(material.getId()) == material
                 && GTMaterialRegistry.get(material.getName()) == material;
     }
-
 }

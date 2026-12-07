@@ -257,10 +257,10 @@ public final class DecompositionMaterials {
     }
 
     private static Binding shared(String material, int id, String phase) {
-        var binding = MaterialFluidUnitFacts.binding(material, id, phase);
-        if (binding == null)
-            throw new IllegalStateException("Missing shared fluid binding for " + material + " / " + phase);
-        return new Binding(binding.registryName(), binding.referenceSourceUnits(), binding.referenceMillibuckets());
+        var binding = gregtech.engine.fluid.MaterialFluidUnits.explicit(material, phase)
+                .orElseThrow(() ->
+                        new IllegalStateException("Missing shared fluid binding for " + material + " / " + phase));
+        return new Binding(binding.registryName(), binding.referenceUnits(), binding.referenceMillibuckets());
     }
 
     private static Map<String, Set<Route>> routes() {

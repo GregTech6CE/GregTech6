@@ -64,7 +64,6 @@ public class OreProcessingRecipeLoader implements InitializationStep {
         SharedOreMagneticRows.initialize();
         SharedOreSiftingRows.initialize();
         SharedSpecialProcessRows.initialize();
-        SharedThermalInputRows.initialize();
         SharedThermalRecyclingRows.initialize();
         SharedMineralSteamCrackingRows.initialize();
         processRecycling();
@@ -158,8 +157,7 @@ public class OreProcessingRecipeLoader implements InitializationStep {
         long smeltAmount = material.getTargetSmeltingAmount();
         GTMaterial smeltTarget = material.getTargetSmeltingMaterial();
         if (smeltTarget == null || !smeltTarget.isValid() || smeltAmount <= 0) return;
-        var furnace = MaterialFactKeys.value(material, MaterialFactKeys.SOURCE_FURNACE)
-                .orElse(MaterialFactKeys.Decision.UNKNOWN);
+        var furnace = OreSourcePolicy.furnaceDecision(material);
         if (!(furnace == MaterialFactKeys.Decision.YES
                 || furnace == MaterialFactKeys.Decision.UNKNOWN
                         && material.has(MaterialProperty.MELTING))) return;
@@ -429,82 +427,14 @@ public class OreProcessingRecipeLoader implements InitializationStep {
      * explicit overrides retain the old compatibility branch; a known missing native phase does not.</p>
      */
     private void processRecycling() {
-        SourceThermalNativeAdapter.begin();
-        var thermalSnapshot = new SourceThermalNativeAdapter.Snapshot();
+        var seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<GTMaterial, Boolean>());
         for (GTMaterial mat : GTMaterialRegistry.allMaterials()) {
             GTMaterial material = mat.resolve();
-            if (!material.isValid()) continue;
+            if (!material.isValid() || !seen.add(material)) continue;
             if (material.has(MaterialProperty.ANTIMATTER)) continue;
-            if (SourceDustThermalRecipes.emitIfSupported(material)) continue;
-
             ItemStack recyclableInput = OM.dustOrIngot(material, U);
-            var thermal = SourceThermalNativeAdapter.inspect(material, recyclableInput, thermalSnapshot);
-            SourceThermalNativeAdapter.note(material, thermal);
-            if (thermal.action() != SourceThermalNativeAdapter.Action.LEGACY_UNSUPPORTED) {
-                for (var row : thermal.rows()) row.admit();
-                continue; // Known missing native resources never revive the old input-fluid/144mB row.
-            }
-
-            // Explicitly unresolved/overridden environments keep this producer's old compatibility boundary.
-            GTMaterial smeltTarget = material.getTargetSmeltingMaterial();
-            long smeltAmount = material.getTargetSmeltingAmount();
-            if (smeltTarget == null || !smeltTarget.isValid() || smeltAmount <= 0) continue;
-            if (!material.has(MaterialProperty.MELTING)) continue;
-
-            if (recyclableInput.isEmpty()) continue;
-
-            // Try to get the molten fluid for this material
-            FluidStack moltenFluid = getMoltenFluid(material);
-            if (moltenFluid == null) continue;
-
-            long duration = computeRecycleDuration(material, moltenFluid);
-
-            // Melter: item → molten fluid (no item output)
-            publishLegacyThermal(MachineRecipeMaps.Melter, recyclableInput, moltenFluid, duration);
-
-            // Smelter: item → molten fluid (no item output)
-            publishLegacyThermal(MachineRecipeMaps.Smelter, recyclableInput, moltenFluid, duration);
+            SharedThermalRecyclingRows.emitStatic(recyclableInput);
         }
-    }
-
-    private static void publishLegacyThermal(
-            RecipeMap map, ItemStack input, FluidStack output, long duration) {
-        var recipe = RecipeBuilder.of(EU_TIER, duration)
-                .optimize(true)
-                .itemInputs(input.copy())
-                .fluidOutputs(output.copy())
-                .build();
-        if (recipe == null) return;
-        RecoveryRecipePublisher.publish(
-                map,
-                RecoveryRecipePublisher.generic(
-                        recipe.withMaterialRecovery().withSource("recovery:ore-processing-legacy"),
-                        "thermal-ore-processing"));
-    }
-
-    /**
-     * Looks up the molten fluid for a material via the {@link FL} + {@link GTFluids} system.
-     * Returns {@code null} if no fluid is registered for this material.
-     */
-    private FluidStack getMoltenFluid(GTMaterial material) {
-        String field = "GenMolten_" + material.getName();
-        RegisteredFluids.FluidEntry entry = RegisteredFluids.get(field);
-        if (entry == null) return null;
-
-        Fluid fluid = GTFluids.stillFluid(field);
-        if (fluid == null) return null;
-
-        // GT6 convention: 1 ingot-worth of material = 144 mB of fluid
-        return new FluidStack(fluid, 144);
-    }
-
-    /** Legacy unsupported-context duration, intentionally not the reviewed source calculation. */
-    private long computeRecycleDuration(GTMaterial material, FluidStack moltenFluid) {
-        int fluidTemp = RegisteredFluids.get("GenMolten_" + material.getName()) != null
-                ? RegisteredFluids.get("GenMolten_" + material.getName()).temperature()
-                : material.getMeltingPoint();
-        int temp = Math.max(material.getMeltingPoint(), fluidTemp);
-        return Math.max(16, (temp - 300) / 16L);
     }
 
     // ========================================================================

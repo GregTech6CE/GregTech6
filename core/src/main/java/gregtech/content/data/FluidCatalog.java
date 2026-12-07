@@ -3,7 +3,6 @@ package gregtech.content.data;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.generated.MaterialForms;
-import gregtech.content.material.MaterialFactKeys;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -1092,20 +1091,9 @@ public class FluidCatalog {
     }
 
     /**
-     * Missing imported MOLTEN declarations are material facts. Fluid generation only consumes the
-     * typed process; MELTING, METAL, item forms, targets and overrides are not inferred from it.
-     */
-    private static boolean hasSourceMoltenPhase(GTMaterial material) {
-        if (!gregtech.engine.material.GTMaterialRegistry.isCoreMaterial(material)) return false;
-        return MaterialFactKeys.value(material, MaterialFactKeys.SOURCE_MOLTEN_FLUID)
-                .orElse(false);
-    }
-
-    /**
      * GT6 Loader_Fluids registers a molten fluid for every material carrying
-     * {@code TD.ItemGenerator.MOLTEN}; the port's metal/alloy properties are a wider approximation, so
-     * the source flag is added as positive evidence for materials those properties miss (Carbon,
-     * Sulfur, the chloride/carbonate salts, the glowstones, hematite, …).
+     * {@code TD.ItemGenerator.MOLTEN}; the port also includes {@code METAL}/{@code ALLOY}
+     * materials for crucible casting.
      */
     public static void registerGeneratedMoltenFluids(Collection<GTMaterial> materials) {
         for (GTMaterial raw : materials) {
@@ -1123,8 +1111,7 @@ public class FluidCatalog {
             if (!material.has(MaterialProperty.MOLTEN)
                     && !material.has(MaterialProperty.METAL)
                     && !material.has(MaterialProperty.ALLOY)
-                    && !MaterialForms.has(material, "MOLTEN")
-                    && !hasSourceMoltenPhase(material)) {
+                    && !MaterialForms.has(material, "MOLTEN")) {
                 continue;
             }
             String field = "GenMolten_" + material.getName();

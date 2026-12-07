@@ -54,11 +54,6 @@ public final class PurifiedCentrifugeMaterialFacts {
                     MaterialFactKeys.SOURCE_PURIFIED_CENTRIFUGE_NO_DEFAULT,
                     List.of(MaterialProcessRule.anyForm(none)));
         return new MaterialDefinition.Declaration(
-                declaration.material(),
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(rules)));
+                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(rules)));
     }
 }

@@ -8,7 +8,7 @@ import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.content.data.*;
 import gregtech.content.material.MaterialFactKeys;
-import gregtech.content.material.catalog.MaterialFluidUnitFacts;
+import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.util.OM;
@@ -164,7 +164,7 @@ public final class SharedPurifiedCentrifugeRows {
  private static PhaseBinding binding(GTMaterial m,String phase){
   var value=MaterialFactKeys.value(m,MaterialFactKeys.SOURCE_PURIFIED_CENTRIFUGE_PHASE).orElse(null);
   if (value==null||(phase!=null&&!value.phase().equals(phase)))return null;
-  var unit=MaterialFluidUnitFacts.binding(m,value.phase());
+  var unit=MaterialFluidUnits.explicit(m,value.phase()).orElse(null);
   if (unit==null)return null;
   return new PhaseBinding(m.getId(),m.getName(),value.phase(),unit.fluidField(),
       "gt6ce:"+unit.registryName(),(int)unit.referenceMillibuckets(),value.meltingKelvin(),value.boilingKelvin());

@@ -63,7 +63,6 @@ public final class MoltenFluidHandler implements IFluidHandler {
         var liquid = RegisteredFluids.get("GenLiquid_" + material.getName());
         return liquid != null && liquid.registryName().equals(entry.registryName());
     }
-    /** The special source dimension belongs to this actual phase, not every addon fluid of the same material. */
     public static MoltenMaterialUnits.Ratio ratio(GTMaterial material, FluidStack fluid) {
         if (fluid == null || fluid.isEmpty()) return MoltenMaterialUnits.STANDARD;
         if (fluid.getFluid() == net.minecraft.world.level.material.Fluids.WATER
@@ -76,13 +75,7 @@ public final class MoltenFluidHandler implements IFluidHandler {
         if (entry == null || material(fluid) != material
                 || entry.textureMode() != RegisteredFluids.FluidTextureMode.GENERIC_MOLTEN)
             return MoltenMaterialUnits.STANDARD;
-        String actualId = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString();
-        boolean primary = RegisteredFluids.isGeneratedMoltenDefinition("GenMolten_Alumina", entry)
-                && entry.registryName().equals("molten.alumina") && actualId.equals("gt6ce:molten_alumina");
-        boolean plastic = entry == RegisteredFluids.Plastic && entry == RegisteredFluids.get("Plastic")
-                && entry.registryName().equals("molten.plastic") && entry.temperature() == 423
-                && actualId.equals("gt6ce:molten_plastic");
-        return MoltenMaterialUnits.ratio(material, primary || plastic);
+        return MoltenMaterialUnits.ratio(material);
     }
 
     private static FluidStack fluid(GTMaterial material, int amount) {
@@ -92,11 +85,11 @@ public final class MoltenFluidHandler implements IFluidHandler {
             return new FluidStack(net.minecraft.world.level.material.Fluids.LAVA, amount);
         if (MoltenMaterialUnits.ratio(material).equals(MoltenMaterialUnits.ALUMINA)) {
             var primary = GTFluids.stack("GenMolten_Alumina", amount);
-            if (ratio(material, primary).equals(MoltenMaterialUnits.ALUMINA)) return primary;
+            if (!primary.isEmpty()) return primary;
         }
         if (MoltenMaterialUnits.ratio(material).equals(MoltenMaterialUnits.PLASTIC)) {
             var primary = GTFluids.stack("Plastic", amount);
-            if (ratio(material, primary).equals(MoltenMaterialUnits.PLASTIC)) return primary;
+            if (!primary.isEmpty()) return primary;
         }
         // The original molten salts and room-temperature liquid metals use these established liquid IDs.
         String liquidField = "GenLiquid_" + material.getName();
