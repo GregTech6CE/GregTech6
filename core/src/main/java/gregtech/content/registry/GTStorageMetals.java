@@ -108,5 +108,6 @@ public final class GTStorageMetals {
                     30.0F,
                     30.0F),
             new Spec("tritanium", 32, gregtech.content.material.generated.CompoundMaterials.Tritanium, 30.0F, 30.0F),
-            new Spec("adamantium", 33, gregtech.content.material.generated.ElementMaterials.Adamantium, 100.0F, 100.0F));
+            new Spec(
+                    "adamantium", 33, gregtech.content.material.generated.ElementMaterials.Adamantium, 100.0F, 100.0F));
 }

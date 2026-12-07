@@ -3,7 +3,6 @@ package gregtech.engine.machine;
 import gregtech.api.machine.IoTarget;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.material.GTMaterial;
-import gregtech.api.material.MaterialComponent;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.OriginalAdjacentEnergyRules;
 import gregtech.content.machine.BasicMachineCatalog;
@@ -29,18 +28,9 @@ public record BasicMachineSpec(
         Layout layout,
         @Nullable AuxiliaryEnergy auxiliaryEnergy) {
 
-    public record Casing(
-            GTMaterial material, float hardness, float blastResistance, List<MaterialComponent> constructionMaterials) {
-        public Casing {
-            constructionMaterials = List.copyOf(constructionMaterials);
-        }
-
+    public record Casing(GTMaterial material, float hardness, float blastResistance) {
         public static Casing from(BasicMachineParameters parameters) {
-            return new Casing(
-                    parameters.material(),
-                    parameters.hardness(),
-                    parameters.blastResistance(),
-                    parameters.constructionMaterials());
+            return new Casing(parameters.material(), parameters.hardness(), parameters.blastResistance());
         }
     }
 
@@ -310,10 +300,6 @@ public record BasicMachineSpec(
 
     public float blastResistance() {
         return casing.blastResistance();
-    }
-
-    public List<MaterialComponent> constructionMaterials() {
-        return casing.constructionMaterials();
     }
 
     public String energyType() {

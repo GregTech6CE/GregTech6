@@ -51,7 +51,9 @@ public final class SourceBlockProperties {
             GTMaterial metal = spec.material();
             BLOCKS.put("chest_" + suffix, new Params(id, "pickaxe", metal, 0, false));
             BLOCKS.put("reinforced_wood_chest_" + suffix, new Params(id + 500, "axe", metal, 0, true));
-            BLOCKS.put(suffix.equals("steel") ? "safe" : "safe_" + suffix, new Params(id + 2000, "wrench", metal, -1, false));
+            BLOCKS.put(
+                    suffix.equals("steel") ? "safe" : "safe_" + suffix,
+                    new Params(id + 2000, "wrench", metal, -1, false));
             BLOCKS.put("key_safe_" + suffix, new Params(id + 3000, "wrench", metal, -1, false));
             BLOCKS.put(
                     suffix.equals("stainless_steel") ? "drawer_quad" : "drawer_quad_" + suffix,

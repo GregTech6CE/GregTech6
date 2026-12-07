@@ -5,11 +5,9 @@ import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
 import gregtech.compat.kubejs.CraftingCompositionSupport;
-import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialGroups;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.machine.BasicMachineCatalog;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.DiggableRecipes;
 import gregtech.content.recipe.ElectronicsRecipes;
@@ -32,11 +30,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,21 +58,21 @@ public final class CraftingItemCompositions {
             boolean craftingTools,
             boolean firesClay) {}
 
+    private static final ItemComposition EMPTY_COMPOSITION =
+            ReversibleCraftingData.perItem(List.of(), 1, "");
+    private static final int MAX_FIXED_POINT_ROUNDS = 64;
+
     private final Map<GTMaterial, GTMaterial> specificCommonMaterials = specificCommonMaterials();
     private final Map<GTMaterial, GTMaterial> broadCommonMaterials = broadCommonMaterials();
     private final Map<Item, Item> aliases = new HashMap<>();
     private final Set<Item> tracked = new LinkedHashSet<>();
-    private final Set<Item> resolving = new HashSet<>();
+    private final Set<Item> hasProduction = new LinkedHashSet<>();
 
     private final Map<Item, List<Row>> rows = new HashMap<>();
-    private final Map<Item, Optional<ItemComposition>> resolved = new HashMap<>();
+    private final Map<Item, ItemComposition> resolved = new HashMap<>();
+    private final Map<Item, Map<GTMaterial, Long>> resolvedAmounts = new HashMap<>();
 
     private CraftingItemCompositions() {}
-
-    static boolean tracks(BasicMachineBlock machine) {
-        var spec = machine.basicSpec();
-        return BasicMachineCatalog.crafting(spec.machineName(), spec.tier()) != null;
-    }
 
     public static boolean tracks(Item item) {
         return RecipeCompositionItems.tracks(item);
@@ -150,12 +146,48 @@ public final class CraftingItemCompositions {
             if (recipe.itemInputs.length == 1 && RecipeCompositionItems.isRawClay(recipe.itemInputs[0].getItem()))
                 calculation.addMachineRow(MachineRecipeMaps.Furnace, recipe, true);
         }
-        var candidates = new HashMap<Item, ItemComposition>();
+        for (var routes : calculation.rows.values()) routes.sort(Comparator.comparing(Row::id));
         for (var item : calculation.tracked) {
             if (ItemMaterialRegistry.baseBeforeRecipeGeneration(item).isPresent()) continue;
-            calculation.resolve(item)
-                    .filter(data -> !data.components().isEmpty())
-                    .ifPresent(data -> candidates.put(item, data));
+            if (calculation.rows.containsKey(item)
+                    || calculation.aliases.containsKey(item)
+                    || !RecipeCompositionItems.originalInputs(item).isEmpty()) {
+                calculation.hasProduction.add(item);
+            }
+        }
+        // Greatest fixed point over cyclic tags (e.g. reinforced chests in #forge:chests/wooden,
+        // processor units in #gt6ce:circuits_tier_6_plus): unreached items start at TOP and tighten
+        // monotonically as finite derivations settle.
+        boolean changed = true;
+        for (int round = 0; round < MAX_FIXED_POINT_ROUNDS && changed; round++) {
+            changed = false;
+            for (var item : calculation.hasProduction) {
+                var next = calculation.evaluate(item);
+                if (next == null) continue;
+                var nextAmounts = amounts(next);
+                var prevAmounts = calculation.resolvedAmounts.get(item);
+                if (prevAmounts == null || !nextAmounts.equals(prevAmounts)) {
+                    calculation.resolved.put(item, next);
+                    calculation.resolvedAmounts.put(item, nextAmounts);
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            for (var item : calculation.hasProduction) {
+                var next = calculation.evaluate(item);
+                if (next == null) continue;
+                var prevAmounts = calculation.resolvedAmounts.get(item);
+                if (prevAmounts != null && !amounts(next).equals(prevAmounts)) {
+                    calculation.resolved.remove(item);
+                    calculation.resolvedAmounts.remove(item);
+                }
+            }
+        }
+        var candidates = new HashMap<Item, ItemComposition>();
+        for (var item : calculation.hasProduction) {
+            var data = calculation.resolved.get(item);
+            if (data != null && !data.components().isEmpty()) candidates.put(item, data);
         }
         ItemMaterialRegistry.publishRecipeCandidates(candidates);
     }
@@ -188,9 +220,11 @@ public final class CraftingItemCompositions {
     }
 
     private void addMachineRow(RecipeMap map, Recipe recipe, boolean firesClay) {
-        if (!recipe.enabled || recipe.fakeRecipe || recipe.materialRecovery || recipe.hasRuntimeResolver()
-                || recipe.itemOutputs.length != 1 || recipe.getOutputChance(0) != 10000
-                || recipe.fluidOutputs.length != 0 || !accepts(recipe.itemOutputs[0])) return;
+        boolean materialDisplay = map == MachineRecipeMaps.Welder && hasMaterialInputDisplay(recipe);
+        if (!recipe.enabled || (recipe.fakeRecipe && !materialDisplay) || recipe.materialRecovery
+                || recipe.hasRuntimeResolver() || recipe.itemOutputs.length != 1
+                || recipe.getOutputChance(0) != 10000 || recipe.fluidOutputs.length != 0
+                || !accepts(recipe.itemOutputs[0])) return;
         var output = recipe.itemOutputs[0];
         // Canning also drains fuel cells. Their housing originates in the crafting recipe.
         if (map == MachineRecipeMaps.Canner && RecipeCompositionItems.isEmptyPowerCell(output)) return;
@@ -233,46 +267,34 @@ public final class CraftingItemCompositions {
         add(new Row(source, output, inputs, incorporated, false, firesClay));
     }
 
-    private Optional<ItemComposition> resolve(Item item) {
-        var previous = resolved.get(item);
-        if (previous != null) return previous;
-        if (!resolving.add(item)) return Optional.empty();
-        try {
-            var result = resolveRoutes(item);
-            // A dependency blocked by a cycle may be available once its independent route resolves.
-            if (result.isPresent() || !rows.containsKey(item) && !aliases.containsKey(item)) resolved.put(item, result);
-            return result;
-        } finally {
-            resolving.remove(item);
-        }
-    }
-
-    private Optional<ItemComposition> resolveRoutes(Item item) {
+    private ItemComposition evaluate(Item item) {
         var alias = aliases.get(item);
         if (alias != null) {
-            return baseOrResolved(alias).map(data ->
-                    ReversibleCraftingData.perItem(data.components(), 1, data.source()));
+            var data = baseOrResolved(alias);
+            return data == null ? null : ReversibleCraftingData.perItem(data.components(), 1, data.source());
         }
         var routes = rows.get(item);
         if (routes == null) return originalComposition(item);
-        routes.sort(Comparator.comparing(Row::id));
         var alternatives = new ArrayList<Map<GTMaterial, Long>>();
+        var sources = new ArrayList<String>();
         for (var row : routes) {
             var amount = calculate(row);
-            if (amount == null) return Optional.empty();
-            alternatives.add(amounts(amount));
+            if (amount == null) continue;
+            alternatives.add(amount);
+            sources.add(row.id());
         }
-        var source = String.join(", ", routes.stream().map(Row::id).distinct().toList());
+        if (alternatives.isEmpty()) return null;
+        var source = String.join(", ", sources.stream().distinct().toList());
         try {
-            return Optional.of(ReversibleCraftingData.perItem(components(common(alternatives)), 1, source));
+            return ReversibleCraftingData.perItem(components(common(alternatives)), 1, source);
         } catch (ArithmeticException overflow) {
-            return Optional.empty();
+            return EMPTY_COMPOSITION;
         }
     }
 
-    private ItemComposition calculate(Row row) {
+    private Map<GTMaterial, Long> calculate(Row row) {
         if (row.inputs() == null || row.output().isDamaged() || ItemMaterialRegistry.hasStoredContents(row.output()))
-            return null;
+            return Map.of();
         var inputs = new ArrayList<>(row.incorporated());
         try {
             for (var choices : row.inputs()) {
@@ -280,9 +302,10 @@ public final class CraftingItemCompositions {
                 var alternatives = new ArrayList<Map<GTMaterial, Long>>();
                 for (var stack : choices) {
                     var amount = inputAmounts(stack);
-                    if (amount == null && choices.size() == 1) return null;
-                    alternatives.add(amount == null ? Map.of() : amount);
+                    if (amount == null) continue;
+                    alternatives.add(amount);
                 }
+                if (alternatives.isEmpty()) return null;
                 var shared = common(alternatives);
                 if (row.firesClay()) {
                     for (var entry : shared.entrySet()) {
@@ -296,9 +319,9 @@ public final class CraftingItemCompositions {
                     inputs.addAll(components(shared));
                 }
             }
-            return ReversibleCraftingData.perItem(inputs, row.output().getCount(), row.id());
+            return amounts(ReversibleCraftingData.perItem(inputs, row.output().getCount(), row.id()));
         } catch (ArithmeticException overflow) {
-            return null;
+            return Map.of();
         }
     }
 
@@ -320,36 +343,45 @@ public final class CraftingItemCompositions {
         if (!stack.isDamageableItem() && ItemMaterialRuntimeFacts.compositionDurability(stack) != null)
             return Map.of();
         var data = baseOrResolved(item);
-        if (data.isEmpty()) return rows.containsKey(item) ? null : Map.of();
+        if (data == null) return null;
+        if (data.components().isEmpty()) return Map.of();
         // A recipe can accept worn armor. Its last usable point is the guaranteed contribution.
         var composition = stack.isDamageableItem()
-                ? ItemCompositionScaling.scale(data.get(), 1, stack.getMaxDamage())
-                : data.get();
+                ? ItemCompositionScaling.scale(data, 1, stack.getMaxDamage())
+                : data;
         var amount = amounts(composition);
         try {
             amount.replaceAll((material, value) -> Math.multiplyExact(value, stack.getCount()));
             return amount;
         } catch (ArithmeticException overflow) {
-            return null;
+            return Map.of();
         }
     }
 
-    private Optional<ItemComposition> baseOrResolved(Item item) {
+    private ItemComposition baseOrResolved(Item item) {
         var base = ItemMaterialRegistry.baseBeforeRecipeGeneration(item);
-        return base.isPresent() || !tracked.contains(item) ? base : resolve(item);
+        if (base.isPresent()) return base.get();
+        if (!hasProduction.contains(item)) return EMPTY_COMPOSITION;
+        return resolved.get(item);
     }
 
-    private Optional<ItemComposition> originalComposition(Item item) {
+    private ItemComposition originalComposition(Item item) {
         var parts = RecipeCompositionItems.originalInputs(item);
-        if (parts.isEmpty()) return Optional.empty();
+        if (parts.isEmpty()) return null;
         var inputs = new ArrayList<MaterialComponent>();
         for (var stack : parts) {
             var data = inputAmounts(stack);
-            if (data == null) return Optional.empty();
+            if (data == null) return null;
             inputs.addAll(components(data));
         }
         var source = "GT6 construction inputs for " + BuiltInRegistries.ITEM.getKey(item);
-        return Optional.of(ReversibleCraftingData.perItem(inputs, 1, source));
+        return ReversibleCraftingData.perItem(inputs, 1, source);
+    }
+
+    private static boolean hasMaterialInputDisplay(Recipe recipe) {
+        for (int i = 0; i < recipe.itemInputs.length; i++)
+            if (recipe.materialInputDisplay(i) != null) return true;
+        return false;
     }
 
     private static GTMaterial materialDisplayTarget(Recipe.MaterialInputDisplay unit) {
@@ -430,6 +462,10 @@ public final class CraftingItemCompositions {
         bindGroup(materials, MaterialGroups.W, "Tungsten");
         bindGroup(materials, MaterialGroups.Steel, "Steel");
         bindGroup(materials, MaterialGroups.Wood, "Wood");
+        bindGroup(materials, MaterialGroups.WoodNormal, "Wood");
+        bindGroup(materials, MaterialGroups.WoodUntreated, "Wood");
+        bindGroup(materials, MaterialGroups.WoodTreated, "Wood");
+        bindGroup(materials, MaterialGroups.WoodMagical, "Wood");
         materials.putAll(ElectronicsRecipes.circuitCrystalRecoveryMaterials());
         var silica = GTMaterialRegistry.get("SiliconDioxide");
         for (String name : List.of("NetherQuartz", "MilkyQuartz", "CertusQuartz", "SiliconDioxide"))

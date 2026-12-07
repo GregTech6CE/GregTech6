@@ -81,8 +81,7 @@ public final class PanelMaterialCompositions {
             var block = (gregtech.content.block.misc.FixedConstructionColor) variant.get();
             String family = "gt6ce:" + block.family();
             var composition = fallbackData.get(family);
-            if (composition == null)
-                throw new IllegalStateException("Missing panel construction family " + family);
+            if (composition == null) throw new IllegalStateException("Missing panel construction family " + family);
             fallback(
                     variant.get().asItem(),
                     composition,

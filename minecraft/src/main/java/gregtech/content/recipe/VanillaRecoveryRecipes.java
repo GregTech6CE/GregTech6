@@ -3,8 +3,8 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.*;
+import gregtech.content.block.inventory.LootChestBlock;
 import gregtech.content.data.*;
-import gregtech.content.machine.MachineConstructionMaterials;
 import gregtech.content.material.CraftingItemCompositions;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.*;
@@ -12,6 +12,7 @@ import gregtech.engine.recipe.*;
 import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
 import java.util.*;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,14 +35,14 @@ public final class VanillaRecoveryRecipes {
                 .toList()) {
             if (CraftingItemCompositions.tracks(item)) continue;
             var id = Mc.itemId(item);
-            boolean auditedMachine = originalMachine(item);
+            boolean lootChest = item instanceof BlockItem blockItem && blockItem.getBlock() instanceof LootChestBlock;
             boolean meatCut = gregtech.content.material.MeatItemMaterials.contains(item);
             if (!id.getNamespace().equals("minecraft")
                     && !gregtech.content.material.PanelMaterialCompositions.recoveryItems()
                             .contains(item)
                     && !gregtech.content.material.TransportMaterialCompositions.recoveryItems()
                             .contains(item)
-                    && !auditedMachine
+                    && !lootChest
                     && !meatCut) continue;
             register(item, false, skipped);
         }
@@ -156,21 +157,5 @@ public final class VanillaRecoveryRecipes {
 
     private static void skip(Map<String, Integer> skipped, String reason) {
         skipped.merge(reason, 1, Integer::sum);
-    }
-
-    /** Admit audited source compositions; coarse legacy hull estimates are not recovery data. */
-    private static boolean originalMachine(net.minecraft.world.item.Item item) {
-        if (!(item instanceof net.minecraft.world.item.BlockItem blockItem)) return false;
-        var block = blockItem.getBlock();
-        var id = Mc.blockId(block);
-        if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return false;
-        var expected = MachineConstructionMaterials.block(id.getPath());
-        if (expected.isEmpty() && block instanceof gregtech.content.block.machine.BasicMachineBlock machine)
-            expected = MachineConstructionMaterials.machine(
-                    machine.basicSpec().machineName(), machine.basicSpec().tier());
-        if (expected.isEmpty()) return false;
-        var registered = ItemMaterialRegistry.base(item);
-        return registered.isPresent()
-                && registered.get().components().equals(expected.get().components());
     }
 }

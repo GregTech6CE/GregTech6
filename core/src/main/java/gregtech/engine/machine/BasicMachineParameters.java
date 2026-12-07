@@ -11,8 +11,6 @@ import gregtech.api.machine.MachineFace;
 import gregtech.api.machine.MachineFaceMasks;
 import gregtech.api.machine.MachineIo;
 import gregtech.api.material.GTMaterial;
-import gregtech.api.material.MaterialComponent;
-import java.util.List;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -34,7 +32,6 @@ public record BasicMachineParameters(
         float hardness,
         float blastResistance,
         MachineFaceMasks faceConfig,
-        List<MaterialComponent> constructionMaterials,
         Options options,
         IoPorts io) {
     public BasicMachineParameters {
@@ -49,9 +46,6 @@ public record BasicMachineParameters(
         if (io == null) throw new IllegalArgumentException("Missing machine IO targets for " + id);
         if (!Float.isFinite(hardness) || !Float.isFinite(blastResistance))
             throw new IllegalArgumentException("Invalid machine parameters for " + id);
-        if (constructionMaterials == null)
-            throw new IllegalArgumentException("Missing construction materials for " + id);
-        constructionMaterials = List.copyOf(constructionMaterials);
         rejectAutomaticFace(id, "item output", io.itemOutputTarget(), faceConfig.itemAutoOutput());
         rejectAutomaticFace(id, "fluid output", io.fluidOutputTarget(), faceConfig.fluidAutoOutput());
         rejectAutomaticFace(id, "item input", io.itemInputSource(), faceConfig.itemAutoInput());
@@ -199,7 +193,6 @@ public record BasicMachineParameters(
         private float hardness = 5;
         private float resistance = 5;
         private MachineFaceMasks faces = MachineFaceMasks.ALL_SIDES;
-        private List<MaterialComponent> construction;
         private @Nullable EnergyRange range;
         private Options.CheapOverclocking cheapOverclocking = Options.CheapOverclocking.UNSPECIFIED;
         private int minimumLightAbove;
@@ -214,7 +207,6 @@ public record BasicMachineParameters(
             this.id = id;
             material = casing;
             machineType = id;
-            construction = List.of(); // No guessed material amount for definitions without source data.
         }
 
         public Builder machineType(String value) {
@@ -261,11 +253,6 @@ public record BasicMachineParameters(
 
         public Builder faces(MachineFaceMasks value) {
             faces = value;
-            return this;
-        }
-
-        public Builder constructionMaterials(List<MaterialComponent> value) {
-            construction = List.copyOf(value);
             return this;
         }
 
@@ -317,16 +304,7 @@ public record BasicMachineParameters(
                     new Options(parallel, cheapOverclocking, minimumLightAbove, searchOutputTanks, exclusiveOutputs);
             IoPorts ports = new IoPorts(itemOutputTarget, fluidOutputTarget, itemInputSource, fluidInputSource);
             return new BasicMachineParameters(
-                    id,
-                    material,
-                    machineType,
-                    profile,
-                    hardness,
-                    resistance,
-                    faces,
-                    construction,
-                    machineOptions,
-                    ports);
+                    id, material, machineType, profile, hardness, resistance, faces, machineOptions, ports);
         }
     }
 

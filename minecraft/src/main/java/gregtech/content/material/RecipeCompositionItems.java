@@ -54,14 +54,44 @@ final class RecipeCompositionItems {
             "logistics",
             "hoppers",
             "scaffolds",
-            "batteries",
+            "smelting_crucibles",
+            "crucibles_faucets",
+            "molds",
+            "burning_boxes",
+            "steam_boilers",
+            "engines",
+            "heat_exchangers",
+            "reactors",
+            "turbines",
+            "heaters",
+            "motors",
+            "magnets",
+            "transformers",
+            "battery_boxes",
+            "solar_panels",
+            "long_distance_transport",
+            "lasers",
+            "dynamos",
+            "quantum_energizers",
             "crystal_chargers",
             "laser_absorbers",
-            "quantum_energizers",
+            "coolers",
             "zpm",
+            "magical_energy_production",
+            "batteries",
+            "portable_power_cells",
+            "automatic_tools",
+            "pumps",
+            "computing",
+            "multiblocks",
+            "basic_machines",
+            "axles",
+            "laser_wires",
             "extenders",
             "sorting",
+            "sensors",
             "portals",
+            "ropes",
             "tool_blocks");
     private static final List<String> FAMILIES = List.of(
             "reactor_core",
@@ -156,7 +186,7 @@ final class RecipeCompositionItems {
                     || block instanceof DenseOreBlock
                     || block instanceof GTStoneBlock
                     || block instanceof GTStoneSlabBlock) return false;
-            if (block instanceof BasicMachineBlock machine && CraftingItemCompositions.tracks(machine)) return true;
+            if (block instanceof BasicMachineBlock) return true;
             if (isCable(item)
                     || block instanceof MaterialAnvilBlock
                     || block instanceof SpikeBlock
