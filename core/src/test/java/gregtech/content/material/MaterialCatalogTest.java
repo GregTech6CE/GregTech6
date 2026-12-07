@@ -10,6 +10,7 @@ import gregtech.api.addon.material.OreProcessingRule;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.CrushingMaterialHelper;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.OreProcessingMaterialHelper;
 import gregtech.api.material.PulverizationMaterialHelper;
 import gregtech.content.data.MaterialPrefix;
@@ -61,6 +62,22 @@ class MaterialCatalogTest {
         assertFalse(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Fluorine")));
         assertTrue(MaterialPrefix.dust.isValidFor(GTMaterialRegistry.get("Iron")));
         assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+    }
+
+    @Test
+    void obsidianKeepsStoneFormsWithoutOreProcessing() {
+        MaterialTestFixture.ensureInitialized();
+        var obsidian = GTMaterialRegistry.get("Obsidian");
+        assertTrue(obsidian.isValid());
+        assertTrue(obsidian.has(MaterialProperty.STONE));
+        assertFalse(MaterialPrefix.crushed.isValidFor(obsidian));
+        assertFalse(MaterialPrefix.rawOreChunk.isValidFor(obsidian));
+        assertFalse(MaterialPrefix.lens.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.rockGt.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.dust.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.plate.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.stick.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.toolHeadPickaxe.isValidFor(obsidian));
     }
 
     @Test
