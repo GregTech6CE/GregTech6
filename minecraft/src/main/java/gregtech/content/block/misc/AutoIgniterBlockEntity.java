@@ -90,6 +90,17 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
     }
 
     @Override
+    public boolean isActive() {
+        // The recharge pause is the only lasting evidence that an ignition happened.
+        return cooldown > 0 || super.isActive();
+    }
+
+    @Override
+    public long bufferCapacity() {
+        return input() * 10;
+    }
+
+    @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         tag.putInt("gt.cooldown", cooldown);

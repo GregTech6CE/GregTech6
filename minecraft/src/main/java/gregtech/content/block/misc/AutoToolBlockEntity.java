@@ -7,6 +7,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -46,6 +47,35 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity {
 
     public long storedEnergy() {
         return energy;
+    }
+
+    /** Short name of the accepted energy type, e.g. {@code EU} or {@code KU}. */
+    public String energyUnit() {
+        return energyType().getShortName();
+    }
+
+    /** True while work is buffered or the tool just acted; drives the shared three-state row. */
+    public boolean isActive() {
+        return storedEnergy() > 0;
+    }
+
+    /** Visible buffer ceiling; {@code 0} for tools that store work without a small recharge buffer. */
+    public long bufferCapacity() {
+        return 0;
+    }
+
+    /** Same state and buffer readout as Jade, reused by the magnifying glass. */
+    public Component statusDescription() {
+        Component buffer = bufferCapacity() > 0
+                ? Component.translatable("jade.gt6ce.omni.buffer", storedEnergy(), bufferCapacity(), energyUnit())
+                : Component.translatable("jade.gt6ce.omni.stored", storedEnergy(), energyUnit());
+        return Component.translatable("jade.gt6ce.omni.state", stateLabel())
+                .append("  ")
+                .append(buffer);
+    }
+
+    private Component stateLabel() {
+        return Component.translatable("jade.gt6ce.omni." + (stopped ? "disabled" : isActive() ? "working" : "waiting"));
     }
 
     @Override
