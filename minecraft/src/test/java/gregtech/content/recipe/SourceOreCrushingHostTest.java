@@ -1,67 +1,61 @@
 package gregtech.content.recipe;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import gregtech.content.recipe.SourceOreCrushingAdapter.Domain;
+import gregtech.content.block.stone.OreHostFacts;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 
 class SourceOreCrushingHostTest {
     @Test
-    void legacyBrokenTagsDegradeCleanlyToNormalHost() {
+    void legacyBlockStateTagsAndBrokenKeysDecodeToHostProfiles() {
         var legacy120 = new CompoundTag();
         var state = new CompoundTag();
         state.putString("stone", "stone_basalt");
         state.putString("broken", "true");
         legacy120.put("BlockStateTag", state);
 
-        String basaltHost = SourceOreCrushingAdapter.hostId(null, legacy120);
+        String basaltHost = SharedOreCrushingRows.hostId(null, legacy120);
         assertEquals("stone_basalt", basaltHost);
-        assertEquals(
-                Domain.SOURCE_PROFILE,
-                SourceOreCrushingAdapter.classifyHostId(basaltHost).domain());
+        var basaltProfile = OreHostFacts.hostProfile(basaltHost);
+        assertNotNull(basaltProfile);
+        assertEquals("Basalt", basaltProfile.gangueMaterial());
 
         var legacyStoneBroken = new CompoundTag();
         var stoneOnlyBroken = new CompoundTag();
         stoneOnlyBroken.putString("broken", "true");
         legacyStoneBroken.put("BlockStateTag", stoneOnlyBroken);
-        assertEquals("stone", SourceOreCrushingAdapter.hostId(null, legacyStoneBroken));
+        assertEquals("stone", SharedOreCrushingRows.hostId(null, legacyStoneBroken));
 
-        String sandHost = SourceOreCrushingAdapter.hostId(Map.of("stone", "sand", "broken", "true"), null);
+        String sandHost = SharedOreCrushingRows.hostId(Map.of("stone", "sand", "broken", "true"), null);
         assertEquals("sand", sandHost);
-        assertEquals(
-                Domain.SOURCE_NO,
-                SourceOreCrushingAdapter.classifyHostId(sandHost).domain());
-        assertEquals(
-                Domain.SOURCE_PROFILE,
-                SharedOilSandRows.classifyHostId(sandHost).domain());
+        assertNull(OreHostFacts.hostProfile(sandHost));
+        assertNotNull(SourceOilSandRules.hostProfile(sandHost));
     }
 
     @Test
-    void legacyBlockEntityTagAndMalformedTagsKeepStrictClassification() {
+    void legacyBlockEntityTagAndMalformedTagsHandleInvalidHostsCleanly() {
         var legacyEntity = new CompoundTag();
         var be = new CompoundTag();
         be.putString("stone", "deepslate");
         legacyEntity.put("BlockEntityTag", be);
-        assertEquals("deepslate", SourceOreCrushingAdapter.hostId(null, legacyEntity));
-        assertEquals(
-                Domain.SOURCE_PROFILE,
-                SourceOreCrushingAdapter.classifyHostId("deepslate").domain());
+        assertEquals("deepslate", SharedOreCrushingRows.hostId(null, legacyEntity));
+        var deepslate = OreHostFacts.hostProfile("deepslate");
+        assertNotNull(deepslate);
+        assertTrue(deepslate.hexoriumAdjusted());
 
         var malformed = new CompoundTag();
         malformed.putString("BlockStateTag", "not_a_compound");
-        String bad = SourceOreCrushingAdapter.hostId(null, malformed);
+        String bad = SharedOreCrushingRows.hostId(null, malformed);
         assertEquals("", bad);
-        assertEquals(
-                Domain.UNKNOWN_HOST,
-                SourceOreCrushingAdapter.classifyHostId(bad).domain());
-        assertEquals(Domain.UNKNOWN_HOST, SharedOilSandRows.classifyHostId(bad).domain());
+        assertNull(OreHostFacts.hostProfile(bad));
+        assertNull(SourceOilSandRules.hostProfile(bad));
 
-        assertEquals(
-                Domain.UNKNOWN_HOST,
-                SourceOreCrushingAdapter.classifyHostId("tuff").domain());
-        assertEquals(
-                Domain.SOURCE_NO, SharedOilSandRows.classifyHostId("bedrock").domain());
+        assertNull(OreHostFacts.hostProfile("tuff"));
+        assertNull(SourceOilSandRules.hostProfile("bedrock"));
     }
 }

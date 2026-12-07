@@ -1,29 +1,18 @@
 package gregtech.content.recipe;
 
-import static gregtech.content.material.MaterialFactKeys.Decision;
-import static gregtech.content.recipe.SourceOreWashingRules.Availability;
-
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * The six explicit Shredder handlers, original GT6 3703e40308c8c030763fd6297dea8b210d2a77b1,
- * Loader_Recipes_Handlers 138-150 and RecipeMapHandlerPrefix 204-226.
- * Actual registered forms, not default-generation flags, decide availability. Native ownership
- * and the separate non-ore continuation policy remain the caller's responsibility.
- */
+/** GT6 Shredder handlers for the six crushed ore prefixes. */
 public final class SourceOreShreddingRules {
     private SourceOreShreddingRules() {}
 
     public static final int POWER = 16;
     public static final boolean OPTIMIZE = false;
 
-    /** Every input and every ordered output slot has count one. Duplicate slots are intentional.
-     * PrefixShredding 45-47 takes only the runtime pulverization target MATERIAL; the target amount
-     * is not part of these fixed-output rows, even when it is zero. There are no remains or fluids. */
     public record Shape(MaterialPrefix input, List<MaterialPrefix> outputs) {
         public Shape {
             Objects.requireNonNull(input);
@@ -73,35 +62,7 @@ public final class SourceOreShreddingRules {
         return null;
     }
 
-    /** All fixed outputs are required; there is no smaller-dust fallback or skipped empty slot.
-     * MORTAR NO selects the slower handler rather than denying a recipe. No ORES/Bedrock/hidden
-     * or crushed-generation blacklist gate exists in these handlers. */
-    public static Availability eligibility(
-            Shape shape,
-            boolean validInput,
-            boolean antimatter,
-            boolean validTarget,
-            Decision mortar,
-            Availability input,
-            List<Availability> outputs) {
-        Objects.requireNonNull(shape);
-        Objects.requireNonNull(mortar);
-        Objects.requireNonNull(input);
-        Objects.requireNonNull(outputs);
-        if (outputs.size() != shape.outputs().size())
-            throw new IllegalArgumentException("One availability observation is required per output slot");
-        if (!validInput || antimatter || !validTarget) return Availability.ABSENT;
-        boolean unknown = mortar == Decision.UNKNOWN || input == Availability.UNKNOWN;
-        boolean absent = input == Availability.ABSENT;
-        for (Availability output : outputs) {
-            Objects.requireNonNull(output);
-            absent |= output == Availability.ABSENT;
-            unknown |= output == Availability.UNKNOWN;
-        }
-        return absent ? Availability.ABSENT : unknown ? Availability.UNKNOWN : Availability.PRESENT;
-    }
-
-    /** MORTAR and quality both belong to the original input, never the output target. */
+    /** MORTAR and quality both belong to the original input material, never the output target. */
     public static long duration(Shape shape, boolean mortar, int inputQuality) {
         Objects.requireNonNull(shape);
         long outputUnits = 0;
@@ -110,9 +71,6 @@ public final class SourceOreShreddingRules {
         return duration(shape.input().getMaterialWeight(), outputUnits, mortar ? 16 : 256, inputQuality);
     }
 
-    /** Prefix 225-226: ceiling at the end, then minimum one tick, not max(1, quality+1).
-     * Rock's existing Crusher handler can use the same cost with outputUnits=0 and multiplier=16;
-     * unlike these fixed Shredder rows, its remains use PulverizationRules.amount. */
     public static long duration(long inputUnits, long outputUnits, long multiplier, int inputQuality) {
         if (inputUnits < 0 || outputUnits < 0 || multiplier < 0)
             throw new IllegalArgumentException("Negative handler units or multiplier");

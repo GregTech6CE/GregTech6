@@ -30,13 +30,7 @@ public final class MaterialDefinitions {
         // MaterialDefinition already contains ore-processing and composition facts. Each pass
         // attaches its own keys; decomposition runs last because it consumes the completed
         // declaration. MaterialFactKeys.put rejects accidental cross-pass replacement.
-        result.replaceAll(ReviewedSourceMaterialFacts::applyOne);
-        result.replaceAll(ReviewedOreMaterialFacts::apply);
-        result.replaceAll(SourceMacerationMaterialFacts::apply);
-        result.replaceAll(SourceWashingMaterialFacts::apply);
         result.replaceAll(GenerifyingMaterialFacts::apply);
-        result.replaceAll(SourceOreCrushingMaterialFacts::apply);
-        result.replaceAll(PurifiedCentrifugeMaterialFacts::apply);
         result.replaceAll(SpecialProcessMaterialFacts::apply);
         result.replaceAll(MaterialDefinitions::attachDecomposition);
         DecompositionMaterials.validateConsumed(result);

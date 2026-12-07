@@ -30,8 +30,6 @@ final class DynamicMachineRecipeProducers {
                     ExternalOreProcessing::rebuild,
                     ExternalOreProcessing::owned,
                     ExternalOreProcessing::clearOwnedRows),
-            new Producer(NonOreMacerationRows::rebuild, NonOreMacerationRows::owned, NonOreMacerationRows::clear),
-            new Producer(SourceOreOutputRows::rebuild, SourceOreOutputRows::owned, SourceOreOutputRows::clear),
             new Producer(
                     SharedPurifiedCentrifugeRows::rebuild,
                     SharedPurifiedCentrifugeRows::owned,

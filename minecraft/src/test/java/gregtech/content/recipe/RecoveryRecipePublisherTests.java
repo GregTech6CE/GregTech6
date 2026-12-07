@@ -76,7 +76,6 @@ public final class RecoveryRecipePublisherTests {
         var fraction = GTItems.getStack(MaterialPrefix.dustDiv72, cinnabar, 1);
         helper.assertTrue(!input.isEmpty() && !dust.isEmpty() && !tiny.isEmpty() && !fraction.isEmpty(),
                 "the source forms are registered");
-        helper.assertTrue(SourceCinnabarFollowonAdapter.supports(cinnabar), "duplicate request keeps the source profile");
         var rows = MachineRecipeMaps.Shredder.recipeRows.stream()
                 .filter(row -> row.itemInputs.length == 1 && ItemStack.matches(row.itemInputs[0], input))
                 .toList();

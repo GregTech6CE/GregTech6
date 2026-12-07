@@ -107,6 +107,10 @@ public final class FurnaceSmeltingRecipes {
 
     private static final java.util.Map<Item, CookingData> COOKING = new java.util.IdentityHashMap<>();
 
+    static void recordCooking(Item item, CookingData data) {
+        if (item != null && data != null) COOKING.put(item, data);
+    }
+
     public static java.util.Optional<CookingData> cooking(Item item) {
         var own = COOKING.get(item);
         if (own != null) return java.util.Optional.of(own);
@@ -160,8 +164,7 @@ public final class FurnaceSmeltingRecipes {
         if (material == null || !material.isValid()) return;
         ItemStack input = GTItems.getStack(prefix, material, 1);
         if (input.isEmpty()) return;
-        // Source permission applies to native forms; foreign canonical bindings keep the old listener policy.
-        if (!SourceFurnaceNativeAdapter.listenerAllows(prefix, material, input)) return;
+        if (!FurnaceSmeltingRules.allows(material)) return;
 
         GTMaterial smelting = material.getTargetSmeltingMaterial();
         if (smelting == null || !smelting.isValid()) return;

@@ -44,7 +44,6 @@ public class PartRecipeLoader implements InitializationStep {
             lathe(entry);
             cutter(entry);
             extruder(m);
-            smelting(m);
         }
         int extruderSpecials = SourceExtruderRecipes.registerSpecialRecipes();
         extruderPairCount = SourceExtruderRecipes.finishRegistration();
@@ -272,32 +271,6 @@ public class PartRecipeLoader implements InitializationStep {
 
     public int extruderRecipes() {
         return extruderPairCount;
-    }
-
-    // ── Furnace: dust / crushed chain → smelting target ─────────────────────
-
-    private void smelting(GTMaterial m) {
-        // MT.Ad has MELTING but not FURNACE: restoring its ingot form must not unlock ordinary furnace smelting.
-        if (m == gregtech.content.material.generated.ElementMaterials.Adamantium) return;
-        GTMaterial target = m.getTargetSmeltingMaterial();
-        long amount = m.getTargetSmeltingAmount();
-        if (target == null || !target.isValid() || amount <= 0) return;
-        ItemStack output = OM.dustOrIngot(target, amount);
-        if (output.isEmpty()) output = OM.gem(target, amount);
-        if (output.isEmpty()) return;
-
-        smeltInput(MaterialPrefix.dust, m, output);
-        smeltInput(MaterialPrefix.crushed, m, output);
-        smeltInput(MaterialPrefix.crushedPurified, m, output);
-        smeltInput(MaterialPrefix.crushedCentrifuged, m, output);
-    }
-
-    private void smeltInput(MaterialPrefix prefix, GTMaterial m, ItemStack output) {
-        ItemStack input = mat(prefix, m, 1);
-        if (input.isEmpty()) return;
-        // Native forms use the reviewed source listener; a replaced canonical holder keeps its old policy.
-        if (!SourceFurnaceNativeAdapter.earlyFormAllowed(prefix, m, input)) return;
-        MachineRecipeMaps.replaceSmelting(input, output.copy());
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
