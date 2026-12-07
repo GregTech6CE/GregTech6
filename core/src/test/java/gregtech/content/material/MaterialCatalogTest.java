@@ -233,8 +233,7 @@ class MaterialCatalogTest {
         for (var phase : gregtech.content.material.catalog.SpecialProcessData.Phase.values()) {
             assertTrue(
                     MaterialFluidUnits.explicit(
-                                    phase.material().name(),
-                                    phase.state().name().toLowerCase(java.util.Locale.ROOT))
+                                    phase.material(), phase.state().name().toLowerCase(java.util.Locale.ROOT))
                             .isPresent(),
                     phase.name());
         }

@@ -3,14 +3,19 @@
 package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
+import gregtech.api.addon.material.FuelRule;
+import gregtech.api.addon.material.MaterialKey;
+import gregtech.api.addon.material.MaterialProcessKeys;
+import gregtech.api.addon.material.MaterialProcessRule;
+import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
-import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialStackItemHelper;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -37,18 +42,30 @@ final class OriginalFluidBedRecipes {
         int added = 0;
         int skipped = 0;
         int rejected = 0;
-        for (var fuel : OriginalFluidBedFuelRows.FUELS) {
-            GTMaterial material = GTMaterialRegistry.get(fuel.materialId());
+        for (String fuelName : OriginalFluidBedFuelRows.FUELS) {
+            GTMaterial material = GTMaterialRegistry.get(fuelName);
+            FuelRule fuelRule = material.isValid()
+                    ? MaterialInfoRegistry.processes(new MaterialKey(material.resolve().getName()))
+                            .findSingle(MaterialProcessKeys.FUEL)
+                            .map(MaterialProcessRule::value)
+                            .orElse(null)
+                    : null;
+            if (fuelRule == null || fuelRule.burnTime() <= 0) {
+                skipped += OriginalFluidBedFuelRows.FORMS.size();
+                continue;
+            }
+            var residue = fuelRule.residue().orElse(null);
+            GTMaterial ashMaterial = residue == null ? null : GTMaterialRegistry.get(residue.material().name());
             for (var form : OriginalFluidBedFuelRows.FORMS) {
                 ItemStack input = input(material, form.prefix());
                 if (input.isEmpty()) {
                     skipped++;
                     continue;
                 }
-                long ashUnits = OriginalFluidBedFuelRows.ashUnits(fuel, form);
-                var ash = ashUnits < GTValues.U72
+                long ashUnits = residue == null ? 0 : OriginalFluidBedFuelRows.ashUnits(residue.amount(), form);
+                var ash = ashUnits < GTValues.U72 || ashMaterial == null
                         ? java.util.List.<ItemStack>of()
-                        : OM.dustAll(GTMaterialRegistry.get(fuel.ashMaterialId()), ashUnits);
+                        : OM.dustAll(ashMaterial, ashUnits);
                 // A representable declared ash output must not disappear if its form is unavailable.
                 if (ashUnits >= GTValues.U72 && ash.isEmpty()) {
                     skipped++;
@@ -56,7 +73,7 @@ final class OriginalFluidBedRecipes {
                 }
                 var calciteInput = calcite.copy();
                 calciteInput.setAmount(form.calcite());
-                var template = RecipeBuilder.of(-1, OriginalFluidBedFuelRows.heatUnits(fuel, form))
+                var template = RecipeBuilder.of(-1, OriginalFluidBedFuelRows.heatUnits(fuelRule.burnTime(), form))
                         .optimize(true)
                         .itemInputs(input)
                         .fluidInputs(calciteInput)

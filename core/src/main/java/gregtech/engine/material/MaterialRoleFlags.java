@@ -4,15 +4,9 @@ import gregtech.api.material.*;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.worldgen.OreSourceCatalog;
 
-/** Original catalog roles, applied after linking and before platform item forms/post-init. */
+/** Derived material roles applied after addon form publication and before immutable views are captured. */
 public final class MaterialRoleFlags {
     private MaterialRoleFlags() {}
-
-    public static void apply() {
-        if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.READY) {
-            throw new IllegalStateException("Material roles require a fully linked catalog");
-        }
-    }
 
     /** Final derived pass, after addon form publication and before immutable views are captured. */
     static void applyDerived() {

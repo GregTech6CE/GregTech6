@@ -144,33 +144,6 @@ public final class MaterialUnification {
     public static ItemStack canonical(ItemStack stack) {
         if (stack == null || stack.isEmpty() || StackData.hasAnyData(stack) || stack.isDamaged()) return stack;
         Item target = requestedTarget(stack);
-        if (target != null) return target == stack.getItem() ? stack : new ItemStack(target, stack.getCount());
-        if (target == null) {
-            var form = MaterialEquivalence.form(stack);
-            if (form != null)
-                target = switch (form.prefix().getName() + "/" + form.material().getName()) {
-                    case "gem/Emerald" -> Items.EMERALD;
-                    case "gem/NetherQuartz" -> Items.QUARTZ;
-                    case "stick/Wood" -> Items.STICK;
-                    default -> null;
-                };
-        }
-        if (target == null || target == stack.getItem()) return stack;
-        // Block forms have a separately verified 9U mapping; item forms must agree with vanilla data.
-        if (stack.getItem() instanceof BlockItem) return new ItemStack(target, stack.getCount());
-        // Flint keeps the source's prefix-less automatic data, so its form cannot be verified.
-        if (target == Items.FLINT) return new ItemStack(target, stack.getCount());
-        var expected = MaterialEquivalence.form(stack);
-        var result = new ItemStack(target, stack.getCount());
-        var actual = MaterialEquivalence.form(result);
-        if (expected == null || actual == null || actual.material() != expected.material()) return stack;
-        if (actual.prefix() == expected.prefix()) return result;
-        // The target may supply the expected form as a secondary registration (glass pane).
-        var id = BuiltInRegistries.ITEM.getKey(result.getItem());
-        return id.getNamespace().equals("minecraft")
-                        && VanillaUnificationDefinitions.extraPrefixes(id.getPath())
-                                .contains(expected.prefix())
-                ? result
-                : stack;
+        return target == null || target == stack.getItem() ? stack : new ItemStack(target, stack.getCount());
     }
 }

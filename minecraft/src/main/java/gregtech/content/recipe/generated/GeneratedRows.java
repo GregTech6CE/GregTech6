@@ -196,10 +196,6 @@ final class GeneratedRows {
         return new ChemIngredient.CentrifugeBlockDust(material, count);
     }
 
-    static ChemIngredient sourceItem(String material, String prefix, int count) {
-        return new ChemIngredient.SourceItem(material, prefix, count);
-    }
-
     static ChemIngredient optional(String plan) {
         return new ChemIngredient.OptionalOutput(plan);
     }

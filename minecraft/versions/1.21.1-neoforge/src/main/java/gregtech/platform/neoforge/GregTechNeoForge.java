@@ -12,7 +12,6 @@ import gregtech.content.recipe.MachineRecipeBootstrap;
 import gregtech.content.registry.*;
 import gregtech.engine.addon.*;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialRoleFlags;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.mod.SetupOnce;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -54,7 +53,6 @@ public final class GregTechNeoForge {
         ModReferences.UNKNOWN.getClass();
         AddonMaterials.collectContributors();
         GTMaterialRegistry.init();
-        MaterialRoleFlags.apply();
         // Shared content order plus the NeoForge-only families; then one submission for every register.
         NeoContent content = new NeoContent(modEventBus);
         content.bootstrap();
