@@ -81,6 +81,34 @@ class MaterialCatalogTest {
     }
 
     @Test
+    void tungstenSinteredPulverizesToTungsten() {
+        MaterialTestFixture.ensureInitialized();
+        var sintered = GTMaterialRegistry.get("TungstenSintered");
+        assertTrue(sintered.isValid());
+        assertFalse(MaterialPrefix.dust.isValidFor(sintered));
+        assertEquals(
+                new MaterialTarget(new MaterialKey("Tungsten"), GTValues.U),
+                PulverizationMaterialHelper.target(new MaterialKey("TungstenSintered"))
+                        .orElseThrow());
+    }
+
+    @Test
+    void magneticMetalsDoNotGenerateOreProcessingForms() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of("IronMagnetic", "SteelMagnetic", "NeodymiumMagnetic")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertFalse(MaterialPrefix.crushed.isValidFor(material), name);
+            assertFalse(MaterialPrefix.crushedPurified.isValidFor(material), name);
+            assertFalse(MaterialPrefix.crushedCentrifuged.isValidFor(material), name);
+            assertFalse(MaterialPrefix.oreRaw.isValidFor(material), name);
+            assertFalse(MaterialPrefix.rockGt.isValidFor(material), name);
+            assertTrue(MaterialPrefix.ingot.isValidFor(material), name);
+        }
+        assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+    }
+
+    @Test
     void materialHelpersReadPublishedRulesByCanonicalKey() {
         MaterialTestFixture.ensureInitialized();
         var iron = GregTechMaterials.catalog().resolve("Fe").orElseThrow();

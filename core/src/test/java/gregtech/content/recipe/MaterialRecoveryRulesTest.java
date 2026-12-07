@@ -70,4 +70,13 @@ class MaterialRecoveryRulesTest {
         assertEquals(2, fits.stackCount());
         assertEquals(64 * U + U72, fits.outputs().get(0).dust().representedUnits());
     }
+
+    @Test
+    void sinteredTungstenRecyclesAsTungstenDust() {
+        var sintered = GTMaterialRegistry.get("TungstenSintered");
+        var plan = MaterialRecoveryRules.planShredderStatic(new ItemComposition(null, sintered, U), 12);
+        assertTrue(plan.accepted());
+        assertEquals(1, plan.outputs().size());
+        assertEquals(Materials.Tungsten.resolve(), plan.outputs().get(0).material());
+    }
 }
