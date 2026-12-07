@@ -16,12 +16,22 @@ import java.util.Set;
  * Runtime queries read the frozen per-material snapshot owned by {@link MaterialInfoRegistry}.</p>
  */
 public record MaterialInfoDefinition(
-        Tooling tooling, Composition composition, Relations relations, Processes processes) {
+        Tooling tooling,
+        Composition composition,
+        Relations relations,
+        Processes processes,
+        Set<MaterialProcessingFlag> processingFlags) {
     public MaterialInfoDefinition {
         Objects.requireNonNull(tooling, "tooling");
         Objects.requireNonNull(composition, "composition");
         Objects.requireNonNull(relations, "relations");
         Objects.requireNonNull(processes, "processes");
+        Objects.requireNonNull(processingFlags, "processingFlags");
+        processingFlags = Set.copyOf(processingFlags);
+    }
+
+    public MaterialInfoDefinition(Tooling tooling, Composition composition, Relations relations, Processes processes) {
+        this(tooling, composition, relations, processes, Set.of());
     }
 
     public static MaterialInfoDefinition empty() {
@@ -29,11 +39,16 @@ public record MaterialInfoDefinition(
                 Tooling.none(),
                 new Composition(0, List.of(), false),
                 new Relations(false, Set.of(), Set.of(), List.of()),
-                new Processes(Map.of()));
+                new Processes(Map.of()),
+                Set.of());
     }
 
     public MaterialToolProfile toolProfile() {
         return tooling.profile();
+    }
+
+    public MaterialInfoDefinition withProcesses(Processes updated) {
+        return new MaterialInfoDefinition(tooling, composition, relations, updated, processingFlags);
     }
 
     public record Tooling(MaterialToolProfile profile, boolean correctedToolStats) {

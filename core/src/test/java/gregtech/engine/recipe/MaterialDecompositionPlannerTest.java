@@ -7,10 +7,9 @@ import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTValues;
 import gregtech.content.material.MaterialDefinitions;
-import gregtech.content.material.MaterialFactKeys;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.content.material.catalog.DecompositionMaterials;
-import gregtech.content.material.catalog.MaterialFluidUnitFacts;
+import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.MaterialInfoRegistry;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
@@ -99,29 +98,18 @@ class MaterialDecompositionPlannerTest {
 
     @Test
     void decompositionReusesSharedFluidUnitFacts() {
-        assertEquals(GTValues.U, MaterialFluidUnitFacts.SOURCE_UNIT);
         var rule = MaterialInfoRegistry.processes(new MaterialKey("Chocolate"))
                 .findSingle(MaterialProcessKeys.DECOMPOSITION)
                 .orElseThrow()
                 .value();
-        var shared = MaterialInfoRegistry.processes(new MaterialKey("Chocolate"))
-                .findSingle(MaterialFactKeys.MATERIAL_FLUID_UNIT)
-                .orElseThrow()
-                .value()
-                .units()
-                .stream()
-                .filter(binding -> binding.phase().equals("liquid"))
-                .findFirst()
-                .orElseThrow();
+        var shared = MaterialFluidUnits.explicit("Chocolate", "liquid").orElseThrow();
         assertTrue(rule.fluids()
                 .contains(new MaterialDecompositionRule.FluidBinding(
                         MaterialDecompositionRule.Phase.LIQUID,
-                        shared.registryPath(),
-                        shared.referenceSourceUnits(),
+                        shared.registryName(),
+                        shared.referenceUnits(),
                         shared.referenceMillibuckets())));
-        assertEquals(
-                MaterialFluidUnitFacts.millibuckets(GTValues.U, GTValues.U, 144, false),
-                UnitConversion.fluidAmount(GTValues.U, GTValues.U, 144, false));
+        assertEquals(144, UnitConversion.fluidAmount(GTValues.U, 144, GTValues.U, false));
     }
 
     @Test

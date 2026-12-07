@@ -44,7 +44,7 @@ public final class SourceRecyclingMath {
                 || targetPerUnit < 0
                 || liquidMbPerUnit < 0
                 || !Double.isFinite(inputDensity)
-                || inputDensity < 0) throw new IllegalArgumentException("Unreviewed thermal arithmetic inputs");
+                || inputDensity < 0) throw new IllegalArgumentException("Invalid thermal arithmetic inputs");
         long target = unitsDown(inputUnits, sourceUnit, targetPerUnit);
         long mb = unitsDown(target, sourceUnit, liquidMbPerUnit);
         // Do not use the INPUT melting point, fluid quantity as mass, or integerized density.
@@ -78,11 +78,9 @@ public final class SourceRecyclingMath {
                 || inputDensity < 0
                 || targetMelting < 0
                 || actualFluidTemperature < 0
-                || environmentTemperature < 0)
-            throw new IllegalArgumentException("Unreviewed thermal arithmetic inputs");
+                || environmentTemperature < 0) throw new IllegalArgumentException("Invalid thermal arithmetic inputs");
         long target = unitsDown(inputUnits, sourceUnit, targetPerUnit);
-        int mb = gregtech.content.material.catalog.MaterialFluidUnitFacts.millibuckets(
-                target, referenceFluidUnits, referenceMillibuckets, false);
+        int mb = UnitConversion.fluidAmount(referenceFluidUnits, referenceMillibuckets, target, false);
         if (mb < 0) throw new ArithmeticException("Fluid amount exceeds native int capacity");
         // Source uses input mass, not output mass, and keeps this exact double expression/order.
         double weight = (inputDensity * 111.111111 * inputUnits) / sourceUnit;
@@ -115,7 +113,7 @@ public final class SourceRecyclingMath {
                 || targetMelting < 0
                 || actualFluidTemperature < 0
                 || environmentTemperature < 0
-                || millibuckets <= 0) throw new IllegalArgumentException("Unreviewed thermal mass");
+                || millibuckets <= 0) throw new IllegalArgumentException("Invalid thermal mass");
         long delta = Math.subtractExact(Math.max(targetMelting, actualFluidTemperature), environmentTemperature);
         double thermal = (weight * delta) / 1600;
         long lavaEnergy = Math.multiplyExact((long) millibuckets, 80L);
@@ -129,14 +127,14 @@ public final class SourceRecyclingMath {
     /** One source component's target amount; the listener only adds positive converted amounts. */
     public static long targetUnits(long inputUnits, long sourceUnit, long targetPerUnit) {
         if (inputUnits < 0 || sourceUnit <= 0 || targetPerUnit < 0)
-            throw new IllegalArgumentException("Unreviewed thermal amount");
+            throw new IllegalArgumentException("Invalid thermal amount");
         return unitsDown(inputUnits, sourceUnit, targetPerUnit);
     }
 
     /** Source mass of one material stack: {@code OM.weight} keeps density × 111.111 × amount / U. */
     public static double materialWeight(double density, long inputUnits, long sourceUnit) {
         if (!Double.isFinite(density) || density < 0 || inputUnits < 0 || sourceUnit <= 0)
-            throw new IllegalArgumentException("Unreviewed thermal density");
+            throw new IllegalArgumentException("Invalid thermal density");
         return (density * 111.111111 * inputUnits) / sourceUnit;
     }
 

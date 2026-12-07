@@ -1,7 +1,10 @@
 package gregtech.engine.recipe.chem;
 
+import gregtech.api.material.GTValues;
 import gregtech.content.data.FluidCatalog;
-import gregtech.content.material.catalog.MaterialFluidUnitFacts;
+import gregtech.engine.fluid.MaterialFluidUnits;
+import gregtech.engine.fluid.MoltenMaterialUnits;
+import gregtech.engine.recipe.UnitConversion;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -20,8 +23,8 @@ public record MaterialFluidBinding(
         int referenceMillibuckets) {
 
     public int millibuckets(MaterialAmount amount, Rounding rounding) {
-        int value = MaterialFluidUnitFacts.millibuckets(
-                amount.units(), referenceUnits, referenceMillibuckets, rounding == Rounding.CEIL);
+        int value = UnitConversion.fluidAmount(
+                referenceUnits, referenceMillibuckets, amount.units(), rounding == Rounding.CEIL);
         if (value <= 0) throw new IllegalArgumentException("Fluid amount out of range: " + amount);
         return value;
     }
@@ -94,35 +97,38 @@ public record MaterialFluidBinding(
                 materialKey = FluidCatalog.boundMaterial(fluid.registryName());
             if (materialKey == null || materialKey.isBlank()) continue;
             FluidPhase phase = fluid.gas() ? FluidPhase.GAS : FluidPhase.LIQUID;
-            int reference = reference(materialKey, field, fluid, phase);
+            Ratio ratio = ratio(materialKey, field, fluid, phase);
             var binding = new MaterialFluidBinding(
-                    materialKey, phase, field, fluid.registryName(), MaterialFluidUnitFacts.SOURCE_UNIT, reference);
+                    materialKey, phase, field, fluid.registryName(), ratio.referenceUnits(), ratio.millibuckets());
             var key = new Key(binding.material(), binding.phase());
             var previous = out.putIfAbsent(key, binding);
-            if (previous != null && previous.referenceMillibuckets() != reference)
+            if (previous != null
+                    && (previous.referenceMillibuckets() != ratio.millibuckets()
+                            || previous.referenceUnits() != ratio.referenceUnits()))
                 throw new IllegalStateException("Conflicting material fluid bindings for " + key.material() + "/"
                         + key.phase() + ": " + previous.field() + " and " + field);
         }
         return Map.copyOf(out);
     }
 
-    private static int reference(String material, String field, FluidCatalog.FluidEntry entry, FluidPhase phase) {
+    private record Ratio(long referenceUnits, int millibuckets) {}
+
+    private static Ratio ratio(String material, String field, FluidCatalog.FluidEntry entry, FluidPhase phase) {
         var resolved = gregtech.engine.material.GTMaterialRegistry.get(material);
-        var explicit = resolved.isValid() ? MaterialFluidUnitFacts.binding(resolved, phase.sourceName()) : null;
+        var explicit = resolved.isValid()
+                ? MaterialFluidUnits.explicit(resolved, phase.sourceName()).orElse(null)
+                : MaterialFluidUnits.explicit(material, phase.sourceName()).orElse(null);
         if (explicit != null) {
-            long millibuckets = explicit.referenceMillibuckets();
-            if (millibuckets <= 0 || millibuckets > Integer.MAX_VALUE)
-                throw new IllegalStateException("Invalid material fluid reference for " + material + "/" + phase);
-            return (int) millibuckets;
+            return new Ratio(explicit.referenceUnits(), explicit.referenceMillibuckets());
         }
         boolean molten = entry.textureMode() == FluidCatalog.FluidTextureMode.GENERIC_MOLTEN
                 || FluidCatalog.isGeneratedMoltenDefinition(field, entry);
         if (molten) {
-            return resolved.isValid()
-                    ? gregtech.engine.fluid.MoltenMaterialUnits.ratio(resolved).millibucketsPerUnit()
-                    : 144;
+            var moltenRatio = resolved.isValid() ? MoltenMaterialUnits.ratio(resolved) : MoltenMaterialUnits.STANDARD;
+            return new Ratio(
+                    Math.multiplyExact(GTValues.U, moltenRatio.materialUnits()), moltenRatio.millibucketsPerUnit());
         }
         // Generated and dedicated gas/liquid material fluids use the original 1000 mB/U unit.
-        return 1000;
+        return new Ratio(GTValues.U, 1000);
     }
 }

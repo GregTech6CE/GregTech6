@@ -4,6 +4,7 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,6 +43,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -103,6 +105,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Alunite")
                 .composition(
                         61L,
@@ -133,6 +136,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Arsenopyrite")
                 .tools(0, 1.0F, 1L, 0)
                 .smelting("Arsenic", 162162000L)
@@ -159,9 +163,11 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Chrysotile")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .composition(
@@ -192,6 +198,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Barite")
                 .smelting("Barium", 72072000L)
                 .composition(
@@ -217,6 +224,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
                 .localName("Basaltic Mineral Sand")
@@ -246,6 +254,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Bastnasite")
                 .smelting("Cerium", 72072000L)
                 .composition(
@@ -275,6 +284,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Bauxite")
                 .tools(0, 1.0F, 1L, 2)
                 .composition(
@@ -330,6 +340,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Bischofite")
                 .composition(
                         3L,
@@ -379,6 +390,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Borax")
                 .composition(
                         43L,
@@ -408,6 +420,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Bromargyrite")
                 .smelting("Silver", 216216000L)
                 .composition(
@@ -464,6 +477,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -491,6 +505,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -521,6 +536,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.FURNACE)
                 .localName("CassiteriteSand")
                 .smelting("Tin", 486486000L)
                 .composition(
@@ -558,6 +574,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Celestine")
                 .smelting("Strontium", 72072000L)
                 .composition(
@@ -587,6 +604,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE)
                 .localName("Chalcopyrite")
                 .tools(0, 1.0F, 1L, 0)
                 .smelting("Copper", 144144000L)
@@ -616,6 +634,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Chromite")
                 .tools(0, 1.0F, 1L, 0)
                 .smelting("Chromium", 144144000L)
@@ -704,6 +723,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Cobaltite")
                 .tools(0, 1.0F, 1L, 0)
                 .smelting("Cobalt", 162162000L)
@@ -732,6 +752,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Coltan")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .composition(
@@ -758,6 +779,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Columbite")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .composition(
@@ -786,6 +808,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Sheldonite")
                 .smelting("Platinum", 216216000L)
                 .composition(
@@ -833,6 +856,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -894,6 +918,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Diatomite")
                 .composition(
                         10L,
@@ -920,6 +945,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Diduranium Trioxide")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -946,6 +972,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexaastatide")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -972,6 +999,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexabromide")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -998,6 +1026,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexachloride")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -1024,6 +1053,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexafluoride")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -1050,6 +1080,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexaiodide")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -1077,6 +1108,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Ferberite")
                 .tools(0, 1.0F, 1L, 3)
                 .composition(
@@ -1106,6 +1138,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE)
                 .localName("Galena")
                 .source("factorization", "Factorization")
                 .smelting("Lead", 216216000L)
@@ -1135,6 +1168,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Garnet Sand")
                 .composition(
                         6L,
@@ -1164,6 +1198,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Garnierite")
                 .tools(0, 1.0F, 1L, 0)
                 .smelting("Nickel", 486486000L)
@@ -1191,6 +1226,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("GlauconiteSand")
                 .composition(
                         23L,
@@ -1217,6 +1253,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
                 .localName("Granitic Mineral Sand")
@@ -1248,6 +1285,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Graphite")
                 .tools(1, 5.0F, 32L, 2)
                 .smelting("Carbon", 648648000L)
@@ -1299,6 +1337,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -1331,6 +1370,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Gyubnera")
                 .tools(0, 1.0F, 1L, 3)
                 .composition(
@@ -1356,6 +1396,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -1416,6 +1457,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Kesterite")
                 .smelting("Copper", 72072000L)
                 .composition(
@@ -1444,6 +1486,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Kyanite")
                 .composition(
                         8L,
@@ -1469,6 +1512,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Lepidolite")
                 .composition(
                         22L,
@@ -1495,6 +1539,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -1523,6 +1568,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -1551,6 +1597,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -1578,6 +1625,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
                 .localName("Magnetite")
@@ -1607,6 +1655,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.FURNACE)
                 .localName("Malachite")
                 .smelting("Copper", 108108000L)
                 .composition(
@@ -1636,6 +1685,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Mica")
                 .composition(
                         39L,
@@ -1663,6 +1713,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Mirabilite")
                 .composition(
                         7L,
@@ -1690,6 +1741,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Molybdenite")
                 .smelting("Molybdenum", 162162000L)
                 .composition(
@@ -1823,6 +1875,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Pentlandite")
                 .tools(0, 1.0F, 1L, 0)
                 .smelting("Nickel", 216216000L)
@@ -1850,6 +1903,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Perlite")
                 .composition(
                         1L,
@@ -1906,6 +1960,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Pinalite")
                 .tools(0, 1.0F, 1L, 3)
                 .smelting("TungstenTrioxide", 235872000L)
@@ -1936,6 +1991,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Pitchblende")
                 .smelting("Uranium", 129729600L)
                 .composition(
@@ -1983,6 +2039,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Pollucite")
                 .composition(
                         26L,
@@ -2069,6 +2126,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Powellite")
                 .smelting("Molybdenum", 72072000L)
                 .composition(
@@ -2097,6 +2155,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Pyrite")
                 .tools(0, 1.0F, 1L, 0)
                 .composition(
@@ -2156,6 +2215,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Quartz Sand")
                 .smelting("SiliconDioxide", 216216000L)
                 .composition(
@@ -2229,6 +2289,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE)
                 .localName("Realgar")
                 .tools(0, 1.0F, 1L, 0)
                 .smelting("Arsenic", 216216000L)
@@ -2257,6 +2318,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Russellite")
                 .tools(0, 1.0F, 1L, 3)
                 .smelting("TungstenTrioxide", 288288000L)
@@ -2283,6 +2345,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -2343,6 +2406,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("CalciumTungstate")
                 .tools(0, 1.0F, 1L, 3)
                 .composition(
@@ -2371,6 +2435,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE)
                 .localName("Silicon Dioxide")
                 .source("IC2", "IndustrialCraft 2")
                 .composition(
@@ -2398,6 +2463,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Smithsonite")
                 .smelting("Zinc", 108108000L)
                 .composition(
@@ -2507,6 +2573,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Sperrylite")
                 .smelting("Platinum", 162162000L)
                 .composition(
@@ -2538,6 +2605,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE)
                 .localName("Sphalerite")
                 .source("HardcoreEnderExpansion", "Hardcore Ender Expansion")
                 .smelting("Zinc", 216216000L)
@@ -2565,6 +2633,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Spodumene")
                 .composition(
                         20L,
@@ -2594,6 +2663,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Stannite")
                 .smelting("Copper", 72072000L)
                 .composition(
@@ -2624,6 +2694,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Stibnite")
                 .smelting("Antimony", 162162000L)
                 .composition(
@@ -2652,6 +2723,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Raspite")
                 .tools(0, 1.0F, 1L, 3)
                 .smelting("TungstenTrioxide", 432432000L)
@@ -2734,6 +2806,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tantalite")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .composition(
@@ -2788,6 +2861,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE)
                 .localName("Tetrahedrite")
                 .smelting("Copper", 162162000L)
                 .composition(
@@ -2816,6 +2890,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Dioxide")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -2842,6 +2917,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexaastatide")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -2868,6 +2944,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexabromide")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -2894,6 +2971,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexachloride")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -2920,6 +2998,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexafluoride")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -2949,6 +3028,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexaiodide")
                 .tools(0, 1.0F, 1L, 4)
                 .composition(
@@ -2975,6 +3055,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Trona")
                 .composition(
                         6L,
@@ -3001,6 +3082,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tungstate")
                 .tools(0, 1.0F, 1L, 3)
                 .composition(
@@ -3026,6 +3108,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -3055,6 +3138,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Uraninite")
                 .smelting("Uranium", 216216000L)
                 .composition(
@@ -3079,6 +3163,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
+                        MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
                 .properties(MaterialProperty.MOLTEN)
@@ -3136,6 +3221,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Vermiculite")
                 .composition(
                         39L,
@@ -3165,6 +3251,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Wolframite")
                 .tools(0, 1.0F, 1L, 3)
                 .composition(
@@ -3192,6 +3279,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Wollastonite")
                 .composition(
                         5L,
@@ -3219,6 +3307,7 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Wulfenite")
                 .smelting("Molybdenum", 72072000L)
                 .composition(
@@ -3275,6 +3364,7 @@ public final class OreMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Zeolite")
                 .composition(
                         26L,

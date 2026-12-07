@@ -22,8 +22,7 @@ import net.minecraft.world.item.ItemStack;
  * <p>Port of the per-prefix machine handlers from GT6
  * {@code gregtech.loaders.c.Loader_Recipes_Handlers} (RollingMill / Wiremill /
  * RollBender / ClusterMill / RollFormer / Lathe / Cutter / Extruder tables) plus the
- * dust/crushed furnace smelting from {@code Loader_Recipes_Furnace}. Lathe uses a bounded
- * source-profile adapter; other machine families still need their easy/hard duration audit.
+ * dust/crushed furnace smelting from {@code Loader_Recipes_Furnace}.
  * Extrusion follows the original input-prefix matrix, material eligibility and forging targets
  * through SourceExtruderRecipes; molds are always required catalysts.</p>
  */
@@ -228,30 +227,28 @@ public class PartRecipeLoader implements InitializationStep {
                     || stack.isDamaged()
                     || material == null
                     || !material.isValid()
-                    || material.resolve() != material
-                    || GTMaterialRegistry.get(material.getId()) != material
-                    || GTMaterialRegistry.get(material.getName()) != material
                     || gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(stack)) return false;
+            GTMaterial resolved = material.resolve();
             var prefix = gregtech.engine.prefix.BlockMaterialPrefix.blockSolid;
-            ItemStack canonical = gregtech.content.registry.GTBlocks.getStack(prefix, material);
+            ItemStack canonical = gregtech.content.registry.GTBlocks.getStack(prefix, resolved);
             if (canonical.isEmpty()
                     || canonical.getItem() != stack.getItem()
                     || !(stack.getItem() instanceof net.minecraft.world.item.BlockItem item)
                     || !(item.getBlock() instanceof gregtech.content.block.MaterialBlockLike block)
                     || block.prefix() != prefix
-                    || block.material().resolve() != material) return false;
+                    || block.material().resolve() != resolved) return false;
             long units = 9 * GTValues.U;
             var data = gregtech.engine.material.ItemMaterialRegistry.base(stack.getItem())
                     .orElse(null);
             if (data != null)
                 return data.prefix() == null
                         && data.components().size() == 1
-                        && data.material().resolve() == material
+                        && data.material().resolve() == resolved
                         && data.amount() == units;
             // Forge has no general block composition registration; inspect the actual known block.
             var weights = gregtech.content.block.BlockMaterialWeights.contained(block.material(), block.prefix());
             return weights.size() == 1
-                    && weights.get(0).material().resolve() == material
+                    && weights.get(0).material().resolve() == resolved
                     && weights.get(0).amount() == units;
         } catch (RuntimeException | LinkageError invalidBinding) {
             return false;

@@ -99,9 +99,9 @@ public final class SharedMineralSteamCrackingRows {
                 if (environment.kind() == SourcePurifiedCentrifugePlan.EnvironmentKind.FLUID) {
                     var binding = environment.binding();
                     // Original first rounds U/18 UP, then multiplies that result by nine.
-                    millibuckets[index] = gregtech.content.material.catalog.MaterialFluidUnitFacts.millibuckets(
-                            gregtech.content.material.catalog.MaterialFluidUnitFacts.SOURCE_UNIT / 18,
-                            binding.referenceSourceUnits(), binding.referenceMillibuckets(), true);
+                    millibuckets[index] = gregtech.engine.recipe.UnitConversion.fluidAmount(
+                            binding.referenceSourceUnits(), binding.referenceMillibuckets(),
+                            gregtech.api.material.GTValues.U / 18, true);
                     if (millibuckets[index] < 0) {
                         statuses.put(material, "UNRESOLVED:byproduct-volume-" + index);
                         resolved = false;
@@ -113,8 +113,8 @@ public final class SharedMineralSteamCrackingRows {
             int count = 0;
             for (GTMaterial wax : waxes) for (int scale : new int[]{9, 1}) {
                 FluidStack waxFluid = OreFluidBindingAdapter.liquid(wax,
-                        scale == 9 ? gregtech.content.material.catalog.MaterialFluidUnitFacts.SOURCE_UNIT
-                                : gregtech.content.material.catalog.MaterialFluidUnitFacts.SOURCE_UNIT / 9, true);
+                        scale == 9 ? gregtech.api.material.GTValues.U
+                                : gregtech.api.material.GTValues.U / 9, true);
                 if (waxFluid.isEmpty()) continue;
                 FluidStack steam = GTFluids.stack("Steam", 160 * scale);
                 FluidStack water = GTFluids.stack("Water", scale);

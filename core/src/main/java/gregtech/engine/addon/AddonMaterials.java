@@ -20,6 +20,7 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialItemDefinitions;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
@@ -42,6 +43,8 @@ public final class AddonMaterials {
         MaterialProperty.GENERATE_MULTIPLATE,
         MaterialProperty.GENERATE_DENSEPLATE,
         MaterialProperty.GENERATE_WIRE,
+        MaterialProperty.MELTING,
+        MaterialProperty.MOLTEN,
         MaterialProperty.SMITHABLE,
         MaterialProperty.UNIT
     };
@@ -169,8 +172,11 @@ public final class AddonMaterials {
                     .meltingPointKelvin(declaration.meltingPoint())
                     .boilingPointKelvin(declaration.boilingPoint())
                     .density(declaration.density());
-            if (declaration.has(MaterialDeclaration.Feature.METAL)) builder.properties(METAL_FLAGS);
-            else if (declaration.has(MaterialDeclaration.Feature.DUST)) builder.dust();
+            if (declaration.has(MaterialDeclaration.Feature.METAL)) {
+                builder.properties(METAL_FLAGS);
+                if (declaration.meltingPoint() <= 1200)
+                    builder.processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE);
+            } else if (declaration.has(MaterialDeclaration.Feature.DUST)) builder.dust();
             if (declaration.has(MaterialDeclaration.Feature.GAS)) builder.gas();
             if (declaration.has(MaterialDeclaration.Feature.LIQUID)) builder.liquid();
             if (declaration.has(MaterialDeclaration.Feature.CENTRIFUGE))
@@ -598,9 +604,10 @@ public final class AddonMaterials {
         var smeltingRemovals = new ArrayList<GTMaterial>();
         var derivedMaterials = new IdentityHashMap<GTMaterial, Boolean>();
         var crucibleFlags = new IdentityHashMap<GTMaterial, Boolean>();
+        var smeltingAssigned = Collections.newSetFromMap(new IdentityHashMap<GTMaterial, Boolean>());
         for (Submission submission : snapshot()) {
             for (SmeltingTargetDeclaration target : submission.smeltingTargets)
-                applySmelting(submission.addonId, target);
+                applySmelting(submission.addonId, target, smeltingAssigned);
             for (SmeltingTargetRemoval removal : submission.smeltingTargetRemovals) {
                 smeltingRemovals.add(material(submission.addonId, removal.material(), "smelting target removal"));
             }
@@ -681,7 +688,8 @@ public final class AddonMaterials {
         return true;
     }
 
-    private static void applySmelting(String addonId, SmeltingTargetDeclaration declaration) {
+    private static void applySmelting(
+            String addonId, SmeltingTargetDeclaration declaration, Set<GTMaterial> smeltingAssigned) {
         GTMaterial material = material(addonId, declaration.material(), "smelting target");
         GTMaterial target = material(addonId, declaration.target(), "smelting target");
         var key = new MaterialKey(material.getName());
@@ -692,8 +700,10 @@ public final class AddonMaterials {
                 .resolve();
         long currentAmount = current.map(MaterialTarget::amount).orElse(0L);
         boolean same = currentTarget == target && currentAmount == declaration.amount();
-        boolean untouched =
-                currentTarget == material && currentAmount == GTValues.U && !material.has(MaterialProperty.MELTING);
+        boolean untouched = currentTarget == material
+                && currentAmount == GTValues.U
+                && (!material.has(MaterialProperty.MELTING)
+                        || (owns(material) && !smeltingAssigned.contains(material)));
         if (!untouched && !same)
             throw new IllegalStateException("Addon '" + addonId + "' smelting target for '" + material.getName()
                     + "' does not match the existing target");
@@ -702,6 +712,7 @@ public final class AddonMaterials {
             MaterialInfoTool.updateProcess(
                     key, MaterialProcessKeys.SMELTING, Optional.of(MaterialProcessRule.anyForm(replacement)));
             material.put(MaterialProperty.MELTING);
+            smeltingAssigned.add(material);
         }
     }
 

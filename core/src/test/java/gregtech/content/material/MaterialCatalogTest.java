@@ -13,12 +13,16 @@ import gregtech.api.material.GTValues;
 import gregtech.api.material.OreProcessingMaterialHelper;
 import gregtech.api.material.PulverizationMaterialHelper;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.storage.ItemBarrelCatalog;
 import gregtech.content.tool.AnvilVariantCatalog;
 import gregtech.content.worldgen.GTBedrockOres;
 import gregtech.content.worldgen.OreSourceCatalog;
+import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -84,19 +88,11 @@ class MaterialCatalogTest {
         assertEquals(11, processCount(declarations, MaterialFactKeys.SOURCE_ORE_SHREDDER));
         assertEquals(670, processCount(declarations, MaterialFactKeys.SOURCE_MACERATION));
         assertEquals(142, processCount(declarations, MaterialFactKeys.SOURCE_WASHING));
-        assertEquals(51, processCount(declarations, MaterialFactKeys.MATERIAL_FLUID_UNIT));
         assertEquals(134, processCount(declarations, MaterialFactKeys.GENERIFICATION_TARGET));
-        assertEquals(733, processCount(declarations, MaterialFactKeys.SOURCE_EXTRUSION));
-        // Four additional source lens roles belong to absent optional Hexorium materials.
-        assertEquals(53, processCount(declarations, MaterialFactKeys.SOURCE_LENS_ROLE));
         assertEquals(1, processCount(declarations, MaterialFactKeys.SOURCE_CINNABAR_FOLLOWON));
-        assertEquals(2, processCount(declarations, MaterialFactKeys.SOURCE_GENERATED_FLUID));
-        assertEquals(672, processCount(declarations, MaterialFactKeys.SOURCE_RECYCLING));
-        assertEquals(15, processCount(declarations, MaterialFactKeys.SOURCE_MOLTEN_FLUID));
         assertEquals(672, processCount(declarations, MaterialFactKeys.SOURCE_ORE_CRUSHING));
         assertEquals(6, processCount(declarations, MaterialFactKeys.SOURCE_PURIFIED_CENTRIFUGE_PHASE));
         assertEquals(7, processCount(declarations, MaterialFactKeys.SOURCE_PURIFIED_CENTRIFUGE_NO_DEFAULT));
-        assertEquals(2, processCount(declarations, MaterialFactKeys.SOURCE_ADDITIONAL_WIRE_FAMILY));
         assertEquals(1, processCount(declarations, MaterialFactKeys.COMPRESSOR_DUST_TO_GEM_PLATE));
         assertEquals(
                 14, processCount(declarations, gregtech.content.material.SpecialProcessMethods.AQUA_REGIA_LEACHING));
@@ -113,31 +109,60 @@ class MaterialCatalogTest {
         verifyCanonicalFluids();
         verifyAlloyMeltingAndMoltenTemperature();
         var processes = GregTechMaterials.processes();
-        // The material process payload verifies every source phase binding and target identity.
-        assertTrue(processes
-                .findSingle(new MaterialKey("Iron"), MaterialFactKeys.SOURCE_RECYCLING)
-                .isPresent());
-        assertTrue(processes
-                .findSingle(new MaterialKey("Gold"), MaterialFactKeys.SOURCE_RECYCLING)
-                .isPresent());
-        assertTrue(processes
-                .findSingle(new MaterialKey("Abyssalnite"), MaterialFactKeys.SOURCE_RECYCLING)
-                .isEmpty());
-        assertTrue(processes
-                .findSingle(new MaterialKey("Manyullyn"), MaterialFactKeys.SOURCE_RECYCLING)
-                .isEmpty());
-        assertFalse(processes
-                .findSingle(new MaterialKey("Water"), MaterialFactKeys.SOURCE_RECYCLING)
-                .orElseThrow()
-                .value()
-                .inputEligible());
-        assertTrue(processes
-                .findSingle(new MaterialKey("Iron"), MaterialFactKeys.SOURCE_EXTRUSION)
-                .isPresent());
-        var aquaRegia = processes
-                .findSingle(new MaterialKey("AquaRegia"), MaterialFactKeys.MATERIAL_FLUID_UNIT)
-                .orElseThrow()
-                .value();
+        // Host-internal processing flags stay on MaterialInfoRegistry without leaking to MaterialProcessesView.
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Copper"), MaterialProcessingFlag.FURNACE));
+        assertFalse(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Iron"), MaterialProcessingFlag.FURNACE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("NetherQuartz"), MaterialProcessingFlag.BLACKLISTED_SMELTER));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Netherrack"), MaterialProcessingFlag.FURNACE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Netherrack"), MaterialProcessingFlag.BLACKLISTED_SMELTER));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("WoodTreated"), MaterialProcessingFlag.COATED));
+        assertFalse(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Iron"), MaterialProcessingFlag.COATED));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("IronMagnetic"), MaterialProcessingFlag.LAYERED));
+        assertFalse(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Iron"), MaterialProcessingFlag.LAYERED));
+        assertTrue(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Copper"), MaterialProcessingFlag.SOFT));
+        assertFalse(
+                MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Steel"), MaterialProcessingFlag.SOFT));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Plastic"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("DuraniumElemental"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
+        assertFalse(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Sugar"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
+        assertTrue(processes.keys(new MaterialKey("Copper")).stream()
+                .map(key -> key.id().path())
+                .noneMatch(path -> path.equals("furnace")
+                        || path.equals("blacklisted_smelter")
+                        || path.equals("coated")
+                        || path.equals("layered")
+                        || path.equals("soft")
+                        || path.equals("extrudable_simple")
+                        || path.equals("source_recycling")
+                        || path.equals("source_molten_fluid")
+                        || path.equals("source_generated_fluid")
+                        || path.equals("material_fluid_unit")
+                        || path.equals("source_extrusion")
+                        || path.equals("source_lens_role")
+                        || path.equals("source_additional_wire_family")));
+        for (String smithable : java.util.List.of(
+                "TritaniumElemental", "DuraniumElemental", "Naquadah", "NaquadahEnriched", "Naquadria")) {
+            assertTrue(
+                    GTMaterialRegistry.get(smithable).has(gregtech.api.material.MaterialProperty.SMITHABLE), smithable);
+        }
+        assertFalse(GTMaterialRegistry.get("Graphene").has(gregtech.api.material.MaterialProperty.SMITHABLE));
+        assertEquals(LensRoles.Color.WHITE, LensRoles.color(GTMaterialRegistry.get("Diamond")));
+        assertTrue(LensRoles.materials(LensRoles.Color.RED).contains(GTMaterialRegistry.get("Ruby")));
+        assertNull(LensRoles.color(GTMaterialRegistry.get("Iron")));
+        var aquaRegia = MaterialFluidUnits.explicit("AquaRegia", "liquid").orElseThrow();
         assertTrue(GregTechMaterials.catalog()
                 .specialProcesses()
                 .find(new gregtech.api.addon.material.DataKey("gt6ce", "special_process/aqua_regia_leaching"))
@@ -154,36 +179,18 @@ class MaterialCatalogTest {
                 .find(new MaterialKey("AquaRegia"), gregtech.content.material.SpecialProcessMethods.AQUA_REGIA_LEACHING)
                 .stream()
                 .anyMatch(rule -> rule.value() instanceof gregtech.api.addon.material.SpecialProcessValue.Reagent));
-        assertTrue(aquaRegia.units().stream()
-                .anyMatch(unit -> unit.phase().equals("liquid")
-                        && unit.fluidField().equals("GenLiquid_AquaRegia")
-                        && unit.referenceMillibuckets() == 1000));
+        assertEquals("GenLiquid_AquaRegia", aquaRegia.fluidField());
+        assertEquals(1000, aquaRegia.referenceMillibuckets());
         for (var phase : gregtech.content.material.catalog.SpecialProcessData.Phase.values()) {
-            var units = processes
-                    .findSingle(new MaterialKey(phase.material().name()), MaterialFactKeys.MATERIAL_FLUID_UNIT)
-                    .orElseThrow(() -> new AssertionError("Missing acid fluid units: " + phase))
-                    .value()
-                    .units();
             assertTrue(
-                    units.stream()
-                            .anyMatch(unit ->
-                                    unit.phase().equals(phase.state().name().toLowerCase(java.util.Locale.ROOT))),
+                    MaterialFluidUnits.explicit(
+                                    phase.material().name(),
+                                    phase.state().name().toLowerCase(java.util.Locale.ROOT))
+                            .isPresent(),
                     phase.name());
         }
-        var titaniumFluid = processes
-                .findSingle(new MaterialKey("Titanium"), MaterialFactKeys.SOURCE_GENERATED_FLUID)
-                .orElseThrow()
-                .value()
-                .rules()
-                .stream()
-                .findFirst()
-                .orElseThrow();
-        assertEquals("GenMolten_Titanium", titaniumFluid.field());
-        assertEquals(4.54F, titaniumFluid.materialDensity());
-        assertTrue(processes
-                .findSingle(new MaterialKey("Carbon14"), MaterialFactKeys.SOURCE_MOLTEN_FLUID)
-                .orElseThrow()
-                .value());
+        assertTrue(MaterialForms.has(GTMaterialRegistry.get("Carbon14"), "MOLTEN"));
+        assertNotNull(gregtech.content.data.FluidCatalog.get("GenMolten_Carbon14"));
         var cinnabarRule = processes
                 .findSingle(new MaterialKey("Cinnabar"), MaterialFactKeys.SOURCE_CINNABAR_FOLLOWON)
                 .orElseThrow()
@@ -208,17 +215,6 @@ class MaterialCatalogTest {
                         .orElseThrow()
                         .value());
         assertTrue(processes
-                .findSingle(new MaterialKey("Netherite"), MaterialFactKeys.SOURCE_ADDITIONAL_WIRE_FAMILY)
-                .orElseThrow()
-                .value());
-        assertTrue(processes
-                .findSingle(new MaterialKey("Naquadah"), MaterialFactKeys.SOURCE_ADDITIONAL_WIRE_FAMILY)
-                .orElseThrow()
-                .value());
-        assertTrue(processes
-                .findSingle(new MaterialKey("Titanium"), MaterialFactKeys.SOURCE_ADDITIONAL_WIRE_FAMILY)
-                .isEmpty());
-        assertTrue(processes
                 .findSingle(new MaterialKey("Ice"), MaterialFactKeys.SOURCE_SIFTING_EXCLUSIONS)
                 .orElseThrow()
                 .value()
@@ -241,9 +237,7 @@ class MaterialCatalogTest {
             assertEquals(8250 + i, dye.getId());
             assertTrue(dye.getName().startsWith("Dye"));
             assertTrue(!GTMaterialRegistry.get(9500 + i).isValid());
-            assertTrue(processes
-                    .findSingle(new MaterialKey(dye.getName()), MaterialFactKeys.SOURCE_RECYCLING)
-                    .isPresent());
+            assertFalse(MaterialInfoRegistry.hasProcessingFlag(dye, MaterialProcessingFlag.FURNACE));
         }
         for (String retained : java.util.List.of(
                 "Greatwood",

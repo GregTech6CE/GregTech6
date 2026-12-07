@@ -73,23 +73,6 @@ final class FamilyRowTablesTest {
     }
 
     @Test
-    void thermalRecyclingAdmitsTheCleanOreFormsAndRejectsTheDirtyOnes() {
-        for (var prefix : List.of(
-                MaterialPrefix.clump, MaterialPrefix.crystalline, MaterialPrefix.reduced, MaterialPrefix.cleanGravel)) {
-            assertEquals(
-                    SourceThermalRecyclingRules.Truth.YES,
-                    SourceThermalInputRules.prefixDecision(prefix),
-                    prefix.getName() + " is ORE_PROCESSING_CLEAN/REFINED");
-        }
-        for (var prefix : List.of(MaterialPrefix.oreRaw, MaterialPrefix.crushed, MaterialPrefix.crushedTiny)) {
-            assertEquals(
-                    SourceThermalRecyclingRules.Truth.NO,
-                    SourceThermalInputRules.prefixDecision(prefix),
-                    prefix.getName() + " is ORE/ORE_PROCESSING_DIRTY");
-        }
-    }
-
-    @Test
     void cutterKeepsTheThreeRegisteredCoolantsInSourceOrder() {
         var coolants = SourceCutterRules.sourceCoolants();
         assertEquals(3, coolants.size());

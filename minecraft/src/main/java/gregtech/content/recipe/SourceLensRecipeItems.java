@@ -1,7 +1,8 @@
 package gregtech.content.recipe;
 
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.catalog.SourceLensMaterialFacts.Color;
+import gregtech.content.material.LensRoles;
+import gregtech.content.material.LensRoles.Color;
 import gregtech.content.registry.GTItems;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,7 @@ public final class SourceLensRecipeItems {
 
     public static List<ItemStack> lenses(Color color) {
         var result = new ArrayList<ItemStack>();
-        for (var material : SourceLensRoles.materials(color)) {
+        for (var material : LensRoles.materials(color)) {
             var lens = GTItems.getStack(MaterialPrefix.lens, material, 1);
             if (!lens.isEmpty()) result.add(lens);
         }

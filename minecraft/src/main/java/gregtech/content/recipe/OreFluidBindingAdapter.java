@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
-import gregtech.content.material.catalog.MaterialFluidUnitFacts;
+import gregtech.engine.fluid.MaterialFluidUnits;
+import gregtech.engine.recipe.UnitConversion;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.content.registry.GTFluids;
@@ -24,9 +25,9 @@ public final class OreFluidBindingAdapter {
  static FluidStack sourceLiquid(int sourceId,String sourceName,long sourceAmount,boolean roundUp) {
   var material=GTMaterialRegistry.get(sourceId);
   if (!material.isValid()||!material.getName().equals(sourceName))return FluidStack.EMPTY;
-  var b=MaterialFluidUnitFacts.binding(material,"liquid");
-  int mb=b==null?-1:MaterialFluidUnitFacts.millibuckets(
-      sourceAmount,b.referenceSourceUnits(),b.referenceMillibuckets(),roundUp);
+  var b=MaterialFluidUnits.explicit(material,"liquid").orElse(null);
+  int mb=b==null?-1:UnitConversion.fluidAmount(
+      b.referenceUnits(),b.referenceMillibuckets(),sourceAmount,roundUp);
   if (b==null||mb<=0)return FluidStack.EMPTY;
   var stack=GTFluids.stack(b.fluidField(),mb);
   if (stack==null||stack.isEmpty())return FluidStack.EMPTY;

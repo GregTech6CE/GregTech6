@@ -130,21 +130,6 @@ public final class ReviewedOreMaterialFacts {
                     MaterialFactKeys.SOURCE_CINNABAR_FOLLOWON,
                     List.of(MaterialProcessRule.anyForm(CINNABAR_FOLLOWON)));
         }
-        var generatedFluid = generatedFluid(declaration.id(), name);
-        if (generatedFluid != null) {
-            MaterialFactKeys.put(
-                    rules,
-                    MaterialFactKeys.SOURCE_GENERATED_FLUID,
-                    List.of(MaterialProcessRule.anyForm(
-                            new MaterialFactKeys.GeneratedFluidRules(Set.of(generatedFluid)))));
-        }
-        if (declaration.id() == 8745 && name.equals("Netherite")
-                || declaration.id() == 1740 && name.equals("Naquadah")) {
-            MaterialFactKeys.put(
-                    rules,
-                    MaterialFactKeys.SOURCE_ADDITIONAL_WIRE_FAMILY,
-                    List.of(MaterialProcessRule.anyForm(Boolean.TRUE)));
-        }
         if (declaration.id() == 9802 && name.equals("Ice")) {
             MaterialFactKeys.put(
                     rules,
@@ -153,25 +138,6 @@ public final class ReviewedOreMaterialFacts {
         }
         if (rules.equals(info.processes().rules())) return declaration;
         return new MaterialDefinition.Declaration(
-                declaration.material(),
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(rules)));
-    }
-
-    private static MaterialFactKeys.GeneratedFluidRule generatedFluid(int id, String name) {
-        return switch (id) {
-            case 220 ->
-                name.equals("Titanium")
-                        ? new MaterialFactKeys.GeneratedFluidRule("GenMolten_Titanium", "molten.titanium", 1941, 4.54F)
-                        : null;
-            case 260 ->
-                name.equals("Iron")
-                        ? new MaterialFactKeys.GeneratedFluidRule("GenMolten_Iron", "molten.iron", 1811, 7.874F)
-                        : null;
-            default -> null;
-        };
+                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(rules)));
     }
 }

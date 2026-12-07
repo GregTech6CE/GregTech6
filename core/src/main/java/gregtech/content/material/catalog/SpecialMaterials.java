@@ -4,6 +4,7 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -135,6 +136,7 @@ public final class SpecialMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.STONE,
                         MaterialProperty.UNIT)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Blackstone")
                 .tools(1, 5.0F, 64L, 1)
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")

@@ -67,17 +67,20 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         private MaterialInfoDefinition.Composition composition;
         private MaterialInfoDefinition.Relations relations;
         private final LinkedHashMap<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> processes;
+        private final EnumSet<MaterialProcessingFlag> processingFlags;
 
         private MutableMaterialInfo(MaterialInfoDefinition info) {
             tooling = info.tooling();
             composition = info.composition();
             relations = info.relations();
             processes = copyProcesses(info.processes().rules());
+            processingFlags = EnumSet.noneOf(MaterialProcessingFlag.class);
+            processingFlags.addAll(info.processingFlags());
         }
 
         private PublishedMaterialInfo freeze() {
             var definition = new MaterialInfoDefinition(
-                    tooling, composition, relations, new MaterialInfoDefinition.Processes(processes));
+                    tooling, composition, relations, new MaterialInfoDefinition.Processes(processes), processingFlags);
             return new PublishedMaterialInfo(definition);
         }
 
@@ -596,6 +599,22 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         return published.isEmpty()
                 ? new MaterialInfoDefinition.Processes(Map.of())
                 : published.get().definition().processes();
+    }
+
+    /** Host-internal processing flags frozen with the material declaration; excluded from public views. */
+    public static Set<MaterialProcessingFlag> processingFlags(MaterialKey key) {
+        var published = publishedMaterial(key, true);
+        return published.isEmpty() ? Set.of() : published.get().definition().processingFlags();
+    }
+
+    /** True when the resolved material carries the given host-internal processing flag. */
+    public static boolean hasProcessingFlag(GTMaterial material, MaterialProcessingFlag flag) {
+        Objects.requireNonNull(flag, "flag");
+        if (material == null || !material.isValid()) return false;
+        GTMaterial resolved = material.resolve();
+        if (!resolved.isValid()) return false;
+        var key = safeMaterialKey(resolved.getName());
+        return key != null && processingFlags(key).contains(flag);
     }
 
     private static Optional<PublishedMaterialInfo> publishedMaterial(MaterialKey key) {

@@ -4,7 +4,9 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.SourceLatheMaterialProfiles;
+import gregtech.content.data.generated.MaterialForms;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.math.BigInteger;
 import java.util.List;
 
@@ -22,11 +24,10 @@ public final class SourceLatheRules {
             boolean excludesLayered,
             boolean requiresNoLens) {}
 
-    public record Decision(boolean allowed, long ticks, boolean sourceProfile) {}
+    public record Decision(boolean allowed, long ticks) {}
 
     /** Lazy prefix binding: built-in material linking does not require prefix bootstrap. */
     private static final class Rows {
-        // Retain legacy ten-pair order; the newly recovered conditional pair is appended.
         static final List<Rule> ALL = List.of(
                 new Rule(MaterialPrefix.bolt, MaterialPrefix.screw, 1, 2, false, false),
                 new Rule(MaterialPrefix.nugget, MaterialPrefix.round, 1, 1, true, false),
@@ -47,26 +48,23 @@ public final class SourceLatheRules {
 
     /** Holder admission and optional pulverization remains belong to the native adapter. */
     public static Decision evaluate(GTMaterial material, Rule rule) {
-        if (material == null
-                || !material.resolve().isValid()
-                || material.resolve().has(MaterialProperty.ANTIMATTER)) return new Decision(false, 0, false);
-        var profile = SourceLatheMaterialProfiles.find(material);
-        if (profile == null) {
-            // Unknown/addon/redirected/overridden materials keep their old ten fixed-duration rows.
-            return new Decision(
-                    !rule.requiresNoLens(), rule.input() == MaterialPrefix.nugget ? 2 : rule.easyTicks(), false);
-        }
-        boolean allowed = !profile.coated()
-                && !(rule.excludesLayered() && profile.layered())
-                && !(rule.requiresNoLens() && profile.lens());
-        long ticks = profile.easy()
+        if (material == null) return new Decision(false, 0);
+        GTMaterial resolved = material.resolve();
+        if (!resolved.isValid() || resolved.has(MaterialProperty.ANTIMATTER)) return new Decision(false, 0);
+        boolean coated = MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.COATED);
+        boolean layered = MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.LAYERED);
+        boolean lens = MaterialForms.has(resolved, "LENSES");
+        boolean easy = MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.FURNACE)
+                || MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.SOFT);
+        boolean allowed = !coated && !(rule.excludesLayered() && layered) && !(rule.requiresNoLens() && lens);
+        long ticks = easy
                 ? rule.easyTicks()
                 : hardTicks(
                         rule.input().getMaterialWeight(),
                         rule.output().getMaterialWeight(),
                         rule.outputCount(),
-                        material.getToolQuality());
-        return new Decision(allowed, ticks, true);
+                        resolved.getToolQuality());
+        return new Decision(allowed, ticks);
     }
 
     /** Ceiling is applied after multiplication, not to a per-quality base duration. */

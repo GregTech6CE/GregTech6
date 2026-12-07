@@ -7,7 +7,7 @@ import gregtech.engine.recipe.*;
 import gregtech.content.data.*;
 import gregtech.content.registry.*;
 import gregtech.content.material.Materials;
-import gregtech.content.material.catalog.SourceLensMaterialFacts.Color;
+import gregtech.content.material.LensRoles.Color;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -157,20 +157,15 @@ public final class ElectronicsRecipes {
         ItemStack output = GTItems.getStack(MaterialPrefix.bouleGt, crystalMaterial, outputCount);
         FluidStack atmosphere = GTFluids.stack("GenGas_" + gas, gasAmount);
         FluidStack alumina = GTFluids.stack("GenMolten_Alumina", aluminaAmount);
-        // An unavailable holder must remove the whole row, never an ingredient from it.
         if (input.isEmpty() || output.isEmpty() || atmosphere == null || atmosphere.isEmpty()
-                || alumina == null || alumina.isEmpty()
-                || !gregtech.engine.fluid.MoltenFluidHandler.ratio(Materials.Alumina, alumina)
-                        .equals(gregtech.engine.fluid.MoltenMaterialUnits.ALUMINA)) return;
+                || alumina == null || alumina.isEmpty()) return;
         Recipe recipe = new Recipe(new ItemStack[]{input}, new ItemStack[]{output}, null,
                 new FluidStack[]{atmosphere, alumina}, null, ticks, 256, 0);
         if (MachineRecipeMaps.CrystallisationCrucible.addRecipe(recipe) == recipe) REGISTERED.add(recipe);
     }
 
     private static GTMaterial sapphireMaterial(GTMaterial expected) {
-        return expected != null && expected.isValid() && expected.resolve() == expected
-                && GTMaterialRegistry.get(expected.getName()) == expected && GTMaterialRegistry.get(expected.getId()) == expected
-                && !gregtech.engine.addon.AddonMaterials.owns(expected) ? expected : null;
+        return expected != null && expected.isValid() ? expected.resolve() : null;
     }
 
     /**

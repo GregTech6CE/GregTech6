@@ -3,7 +3,8 @@ package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.SourceLatheMaterialProfiles;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.List;
 
@@ -25,7 +26,8 @@ public final class SourceCutterRules {
 
     public record Coolant(String field, int multiplier) {}
 
-    public record Decision(boolean allowed, long ticks, int fluidAmount, boolean sourceProfile) {}
+    public record Decision(boolean allowed, long ticks, int fluidAmount) {}
+
     // Spectral dew is retired; the remaining entries follow the source loop order.
     private static final List<Coolant> COOLANTS =
             List.of(new Coolant("minecraft:water", 4), new Coolant("DistW", 3), new Coolant("Lubricant", 1));
@@ -35,7 +37,6 @@ public final class SourceCutterRules {
     }
 
     private static final class Rows {
-        // Preserve the old nineteen-row order; the recovered block route is appended.
         static final List<Rule> ALL = List.of(
                 new Rule(MaterialPrefix.stickLong, null, MaterialPrefix.stick, 2, 16, 32),
                 new Rule(MaterialPrefix.stick, null, MaterialPrefix.bolt, 4, 48, 32),
@@ -65,34 +66,14 @@ public final class SourceCutterRules {
 
     /** Native adapter must still require real input/output holders and an available coolant binding. */
     public static Decision evaluate(GTMaterial material, Rule rule, Coolant coolant) {
-        if (material == null
-                || !material.resolve().isValid()
-                || material.resolve().has(MaterialProperty.ANTIMATTER)) return new Decision(false, 0, 0, false);
-        var profile = SourceLatheMaterialProfiles.findForCutter(material);
-        if (profile == null && sourceStonePair(material, rule))
-            profile = SourceLatheMaterialProfiles.findForOfficialStoneCutter(material);
-        if (profile == null) {
-            // Preserve the old water-only base costs for unknown, redirected or overridden contexts.
-            return new Decision(
-                    rule.blockInput() == null && coolant.field().equals("minecraft:water"),
-                    rule.baseTicks(),
-                    Math.max(16, rule.baseTicks()),
-                    false);
-        }
+        if (material == null) return new Decision(false, 0, 0);
+        GTMaterial resolved = material.resolve();
+        if (!resolved.isValid() || resolved.has(MaterialProperty.ANTIMATTER)) return new Decision(false, 0, 0);
+        boolean coated = MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.COATED);
         long ticks = (long) rule.baseTicks() * coolant.multiplier();
-        long amount = ticks * ((long) material.getToolQuality() + 1);
+        long amount = ticks * ((long) resolved.getToolQuality() + 1);
         // FL.amount binds positive quantities to int. Invalid addon quality must not yield a free-fluid row.
         int fluid = (int) Math.max(0, Math.min(Integer.MAX_VALUE, amount));
-        return new Decision(!profile.coated() && fluid > 0, ticks, fluid, true);
-    }
-    /** OP205–207 and OP196/198 prove only these forms in the bounded official-STONE recovery. */
-    private static boolean sourceStonePair(GTMaterial material, Rule rule) {
-        if (rule.blockInput() != null) return false;
-        if (rule.equals(Rows.ALL.get(0)) || rule.equals(Rows.ALL.get(1)))
-            return gregtech.content.data.generated.MaterialForms.has(material, "STICKS");
-        return rule.equals(Rows.ALL.get(2))
-                && gregtech.content.data.generated.MaterialForms.has(material, "PLATES")
-                && (gregtech.content.data.generated.MaterialForms.has(material, "INGOTS")
-                        || !gregtech.content.data.generated.MaterialForms.has(material, "GEMS"));
+        return new Decision(!coated && fluid > 0, ticks, fluid);
     }
 }

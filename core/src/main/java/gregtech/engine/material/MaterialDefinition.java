@@ -184,6 +184,7 @@ public record MaterialDefinition(
         private AtomicProperties atoms = AtomicProperties.GT6_DEFAULT;
         private int alpha = 255;
         private final EnumSet<MaterialProperty> properties = EnumSet.noneOf(MaterialProperty.class);
+        private final EnumSet<MaterialProcessingFlag> processingFlags = EnumSet.noneOf(MaterialProcessingFlag.class);
         private String sourceId = "", sourceName = "";
         private boolean group, corrected;
         private MaterialToolProfile tools = new MaterialToolProfile(0, 1F, 0, 0);
@@ -254,6 +255,11 @@ public record MaterialDefinition(
 
         public Builder properties(MaterialProperty... values) {
             for (var value : values) properties.add(Objects.requireNonNull(value));
+            return this;
+        }
+
+        public Builder processingFlags(MaterialProcessingFlag... values) {
+            for (var value : values) processingFlags.add(Objects.requireNonNull(value));
             return this;
         }
 
@@ -390,7 +396,8 @@ public record MaterialDefinition(
                     new MaterialInfoDefinition.Tooling(tools, corrected),
                     new MaterialInfoDefinition.Composition(divider, composition, false),
                     new MaterialInfoDefinition.Relations(group, forms, classifications, members),
-                    new MaterialInfoDefinition.Processes(processRules));
+                    new MaterialInfoDefinition.Processes(processRules),
+                    processingFlags);
             return new Declaration(material, info);
         }
 

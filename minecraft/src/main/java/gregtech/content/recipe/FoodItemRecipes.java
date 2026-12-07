@@ -265,8 +265,8 @@ public final class FoodItemRecipes {
     private static void frying() {
         ItemStack raw = food("potato_strips", 1);
         ItemStack fries = food("fries", 1);
-        int oilMb = gregtech.content.material.catalog.MaterialFluidUnitFacts.millibuckets(
-                gregtech.api.material.GTValues.U / 100, gregtech.api.material.GTValues.U, 144, true);
+        int oilMb = gregtech.engine.recipe.UnitConversion.fluidAmount(
+                gregtech.api.material.GTValues.U, 144, gregtech.api.material.GTValues.U / 100, true);
         FluidStack oil = fluid("Oil_Frying", oilMb);
         if (raw.isEmpty() || fries.isEmpty() || oil.isEmpty()) {
             SKIPPED.add("potato_strips + Oil_Frying -> fries (MultiItemFood.java:357): missing item or fluid");

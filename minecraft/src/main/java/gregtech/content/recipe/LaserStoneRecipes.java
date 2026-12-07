@@ -3,7 +3,7 @@ package gregtech.content.recipe;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MachineRecipeMaps;
-import gregtech.content.material.catalog.SourceLensMaterialFacts.Color;
+import gregtech.content.material.LensRoles.Color;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.registry.GTBlocks;
 import gregtech.engine.recipe.Recipe;

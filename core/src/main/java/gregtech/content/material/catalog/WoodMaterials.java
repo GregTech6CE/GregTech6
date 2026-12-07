@@ -4,6 +4,7 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -991,6 +992,7 @@ public final class WoodMaterials {
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
+                        MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
                 .classifications("wood_family")
@@ -1001,7 +1003,9 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
+                .smelting("Ashes", 162162000L)
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.COATED)
                 .build());
         result.add(MaterialDefinition.builder(9310, "WoodRotten")
                 .displayName("Rotten Wood")
@@ -1094,6 +1098,7 @@ public final class WoodMaterials {
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
                         MaterialProperty.GENERATE_STICKS,
+                        MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
                 .classifications("wood_family")
@@ -1105,7 +1110,9 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
+                .smelting("Ashes", 162162000L)
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.COATED)
                 .build());
     }
 }

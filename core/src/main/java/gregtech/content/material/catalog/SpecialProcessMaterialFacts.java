@@ -28,12 +28,7 @@ public final class SpecialProcessMaterialFacts {
         if (processes.equals(declaration.info().processes().rules())) return declaration;
         var info = declaration.info();
         return new MaterialDefinition.Declaration(
-                declaration.material(),
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(processes)));
+                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(processes)));
     }
 
     private static void attachReagents(

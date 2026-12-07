@@ -1,37 +1,37 @@
 package gregtech.content.recipe;
 
+import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
-import gregtech.content.material.MaterialFactKeys;
-import gregtech.content.material.catalog.SourceExtrusionMaterialFacts;
-import gregtech.content.recipe.generated.GTMaterialFields;
-import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.material.PublishedMaterialFacts;
+import java.util.Optional;
 
-/** Native extrusion recipe behavior backed by the material's source profile. */
+/** Native extrusion recipe rules backed by canonical material properties and forging targets. */
 public final class SourceExtrusionRules {
     private SourceExtrusionRules() {}
 
-    public static SourceExtrusionMaterialFacts.Profile profile(GTMaterial material) {
-        if (material == null || !material.isValid() || material.resolve() != material || AddonMaterials.owns(material))
-            return null;
-        if (GTMaterialRegistry.get(material.getId()) != material
-                || GTMaterialRegistry.get(material.getName()) != material) return null;
-        return MaterialFactKeys.value(material, MaterialFactKeys.SOURCE_EXTRUSION)
-                .orElse(null);
+    public static boolean simple(GTMaterial material) {
+        return MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.EXTRUDABLE_SIMPLE);
     }
 
-    public static boolean smithable(GTMaterial material) {
-        var profile = profile(material);
-        return profile != null ? profile.smithable() : material.has(MaterialProperty.SMITHABLE);
+    public static boolean extrudable(GTMaterial material) {
+        if (material == null || !material.isValid()) return false;
+        GTMaterial resolved = material.resolve();
+        return resolved.isValid()
+                && !resolved.has(MaterialProperty.ANTIMATTER)
+                && (resolved.has(MaterialProperty.SMITHABLE) || simple(resolved));
     }
 
-    public static GTMaterial target(GTMaterial material, SourceExtrusionMaterialFacts.Profile profile) {
-        if (profile.target().isEmpty()) return material;
-        String name = GTMaterialFields.materialOf(profile.target());
-        GTMaterial result = name == null ? null : GTMaterialRegistry.get(name);
-        return result == null ? null : result.resolve();
+    public static Optional<GTMaterial> forgingTarget(GTMaterial material) {
+        if (material == null || !material.isValid()) return Optional.empty();
+        var target = PublishedMaterialFacts.target(material, MaterialProcessKeys.FORGING);
+        if (target.amount() < GTValues.U) return Optional.empty();
+        GTMaterial resolved = GTMaterialRegistry.get(target.material().name());
+        return resolved != null && resolved.isValid() ? Optional.of(resolved.resolve()) : Optional.empty();
     }
 
     public static long[] amounts(long inputWeight, long outputWeight) {

@@ -26,5 +26,6 @@ final class MoltenCastingChargeTest {
         assertEquals(16, MoltenMaterialUnits.STANDARD.castingMillibuckets(GTValues.U9));
         assertEquals(0, MoltenMaterialUnits.LAVA.castingMillibuckets(0));
         assertTrue(MoltenMaterialUnits.LAVA.castingMillibuckets(Long.MAX_VALUE) > Integer.MAX_VALUE);
+        assertEquals(MoltenMaterialUnits.STANDARD, MoltenMaterialUnits.ratio(null));
     }
 }

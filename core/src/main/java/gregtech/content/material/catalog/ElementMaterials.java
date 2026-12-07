@@ -4,6 +4,7 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -162,6 +163,10 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Al")
                 .source("TConstruct", "Tinkers Construct")
                 .tools(2, 10.0F, 128L, 2)
@@ -414,6 +419,10 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Sb")
                 .byproducts("Zinc", "Realgar", "Cinnabar", "Galena", "Arsenopyrite", "Pyrite", "Barite", "Calcite")
                 .forms(
@@ -481,6 +490,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("As")
                 .forms(
                         "ARMORS",
@@ -529,6 +539,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("At")
                 .forms(
                         "ARMORS",
@@ -580,6 +591,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Ba")
                 .forms(
                         "ARMORS",
@@ -842,6 +854,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Bi")
                 .source("terrafirmacraft", "TerraFirmaCraft")
                 .tools(2, 6.0F, 64L, 1)
@@ -893,6 +906,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Bh")
                 .forms(
                         "ARMORS",
@@ -1018,7 +1032,11 @@ public final class ElementMaterials {
                 .atomicProperties(35, 35, 45, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.ELEMENT, MaterialProperty.GAS, MaterialProperty.LIQUID, MaterialProperty.UUM)
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.GAS,
+                        MaterialProperty.LIQUID,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.UUM)
                 .localName("Br")
                 .forms("CONTAINERS_FLUID", "LIQUID")
                 .aliases("Br")
@@ -1055,6 +1073,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Cd")
                 .byproducts("Chalcopyrite", "Sphalerite", "Selenium")
                 .forms(
@@ -1104,6 +1123,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Cs")
                 .forms(
                         "ARMORS",
@@ -1153,6 +1173,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Ca")
                 .forms(
                         "ARMORS",
@@ -1200,6 +1221,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Cf")
                 .forms(
                         "ARMORS",
@@ -1311,6 +1333,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Ce")
                 .forms(
                         "ARMORS",
@@ -1532,6 +1555,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Cn")
                 .forms(
                         "ARMORS",
@@ -1581,6 +1605,10 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Cu")
                 .source("minecraft", "Minecraft")
                 .tools(2, 4.0F, 64L, 0)
@@ -1673,7 +1701,7 @@ public final class ElementMaterials {
                 .density(34.8F)
                 .atomicProperties(110, 110, 171, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
                 .localName("Ds")
                 .forms(
                         "ARMORS",
@@ -1735,6 +1763,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Db")
                 .forms(
                         "ARMORS",
@@ -1767,12 +1796,14 @@ public final class ElementMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                        MaterialProperty.UUM,
+                        MaterialProperty.SMITHABLE)
                 .localName("Dn")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .byproducts("TritaniumDioxide", "Trinium")
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS")
                 .aliases("Dn")
+                .processingFlags(MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .build());
         result.add(MaterialDefinition.builder(660, "Dysprosium")
                 .displayName("Dysprosium")
@@ -1850,6 +1881,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Es")
                 .forms(
                         "ARMORS",
@@ -1947,6 +1979,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Eu")
                 .forms(
                         "ARMORS",
@@ -1974,7 +2007,7 @@ public final class ElementMaterials {
                 .chemicalFormula("Fa")
                 .atomicProperties(117, 117, 177, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
                 .localName("Fa")
                 .forms(
                         "ARMORS",
@@ -2021,6 +2054,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Fm")
                 .forms(
                         "ARMORS",
@@ -2067,6 +2101,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Fl")
                 .forms(
                         "ARMORS",
@@ -2113,6 +2148,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Fl-298")
                 .forms(
                         "ARMORS",
@@ -2178,6 +2214,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Fr")
                 .forms(
                         "ARMORS",
@@ -2289,6 +2326,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Ga")
                 .byproducts("Zinc", "Selenium")
                 .forms(
@@ -2341,6 +2379,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Ge")
                 .source("Mekanism", "Mekanism")
                 .tools(2, 6.0F, 256L, 2)
@@ -2418,6 +2457,7 @@ public final class ElementMaterials {
                         "RAILS",
                         "STICKS")
                 .aliases("Au")
+                .processingFlags(MaterialProcessingFlag.SOFT)
                 .build());
         result.add(MaterialDefinition.builder(791, "Gold198")
                 .displayName("Gold-198")
@@ -2466,6 +2506,7 @@ public final class ElementMaterials {
                         "PROJECTILES",
                         "STICKS")
                 .aliases("Au_198")
+                .processingFlags(MaterialProcessingFlag.SOFT)
                 .build());
         result.add(MaterialDefinition.builder(3720, "Gravitonium")
                 .displayName("Gravitonium")
@@ -2477,11 +2518,7 @@ public final class ElementMaterials {
                 .chemicalFormula("Gt")
                 .atomicProperties(372, 372, 1330, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.UUM)
                 .localName("Gt")
                 .forms("CONTAINERS", "PLANTS")
                 .aliases("Gt")
@@ -2568,6 +2605,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Hs")
                 .forms(
                         "ARMORS",
@@ -2712,6 +2750,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("In")
                 .source("ReactorCraft", "ReactorCraft")
                 .byproducts("Selenium")
@@ -2910,6 +2949,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("La")
                 .forms(
                         "ARMORS",
@@ -3005,6 +3045,10 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Pb")
                 .source("factorization", "Factorization")
                 .tools(2, 8.0F, 64L, 1)
@@ -3059,6 +3103,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Li")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .fuel(2000L, "", 0L)
@@ -3110,6 +3155,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Li-6")
                 .fuel(2000L, "", 0L)
                 .forms(
@@ -3141,7 +3187,7 @@ public final class ElementMaterials {
                 .density(12.9F)
                 .atomicProperties(116, 116, 177, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
                 .localName("Lv")
                 .forms(
                         "ARMORS",
@@ -3239,6 +3285,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Mg")
                 .fuel(800L, "", 0L)
                 .byproducts("Peridot", "MagnesiumCarbonate")
@@ -3320,7 +3367,7 @@ public final class ElementMaterials {
                 .density(37.4F)
                 .atomicProperties(109, 109, 167, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
                 .localName("Mt")
                 .forms(
                         "ARMORS",
@@ -3367,6 +3414,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Md")
                 .forms(
                         "ARMORS",
@@ -3415,6 +3463,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .liquid()
                 .localName("Hg")
                 .source("Thaumcraft", "Thaumcraft")
@@ -3495,7 +3544,7 @@ public final class ElementMaterials {
                 .density(13.5F)
                 .atomicProperties(115, 115, 174, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
                 .localName("Mc")
                 .forms(
                         "ARMORS",
@@ -3529,7 +3578,8 @@ public final class ElementMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                        MaterialProperty.UUM,
+                        MaterialProperty.SMITHABLE)
                 .localName("Nq")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 6.0F, 1280L, 4)
@@ -3567,7 +3617,8 @@ public final class ElementMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING)
+                        MaterialProperty.MELTING,
+                        MaterialProperty.SMITHABLE)
                 .localName("Nq-528")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 6.0F, 1280L, 4)
@@ -3606,7 +3657,8 @@ public final class ElementMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING)
+                        MaterialProperty.MELTING,
+                        MaterialProperty.SMITHABLE)
                 .localName("Nq-522")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 1.0F, 512L, 4)
@@ -3729,6 +3781,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Np")
                 .forms(
                         "ARMORS",
@@ -3811,7 +3864,7 @@ public final class ElementMaterials {
                 .density(16.0F)
                 .atomicProperties(113, 113, 171, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
                 .localName("Nh")
                 .forms(
                         "ARMORS",
@@ -3926,6 +3979,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("No")
                 .forms(
                         "ARMORS",
@@ -3952,7 +4006,7 @@ public final class ElementMaterials {
                 .density(5.0F)
                 .atomicProperties(118, 118, 176, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
                 .localName("Og")
                 .forms(
                         "ARMORS",
@@ -4213,6 +4267,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Pu")
                 .source("IC2", "IndustrialCraft 2")
                 .tools(3, 6.0F, 512L, 3)
@@ -4263,6 +4318,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Pu-238")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .tools(3, 6.0F, 512L, 3)
@@ -4312,6 +4368,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Pu-239")
                 .tools(3, 6.0F, 512L, 3)
                 .forms(
@@ -4363,6 +4420,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Pu-240")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .tools(3, 6.0F, 512L, 3)
@@ -4412,6 +4470,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Pu-241")
                 .tools(3, 6.0F, 512L, 3)
                 .forms(
@@ -4460,6 +4519,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Pu-243")
                 .tools(3, 6.0F, 512L, 3)
                 .forms(
@@ -4507,6 +4567,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Po")
                 .forms(
                         "ARMORS",
@@ -4555,6 +4616,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("K")
                 .source("Railcraft", "Railcraft")
                 .forms(
@@ -4743,6 +4805,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Ra")
                 .forms(
                         "ARMORS",
@@ -4883,7 +4946,7 @@ public final class ElementMaterials {
                 .density(28.7F)
                 .atomicProperties(111, 111, 169, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
                 .localName("Rg")
                 .forms(
                         "ARMORS",
@@ -4932,6 +4995,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Rb")
                 .forms(
                         "ARMORS",
@@ -5208,6 +5272,7 @@ public final class ElementMaterials {
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Sg")
                 .forms(
                         "ARMORS",
@@ -5239,7 +5304,6 @@ public final class ElementMaterials {
                         MaterialProperty.ELEMENT,
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
                         MaterialProperty.UUM)
                 .localName("Se")
                 .byproducts("Pyrite", "Galena", "Sphalerite", "Indium", "Gallium", "Cadmium")
@@ -5352,6 +5416,7 @@ public final class ElementMaterials {
                         "RAILS",
                         "STICKS")
                 .aliases("Ag")
+                .processingFlags(MaterialProcessingFlag.SOFT)
                 .build());
         result.add(MaterialDefinition.builder(110, "Sodium")
                 .displayName("Sodium")
@@ -5384,6 +5449,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Na")
                 .fuel(4000L, "", 0L)
                 .forms(
@@ -5434,6 +5500,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Sr")
                 .forms(
                         "ARMORS",
@@ -5657,6 +5724,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Te")
                 .forms(
                         "ARMORS",
@@ -5752,6 +5820,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Tl")
                 .forms(
                         "ARMORS",
@@ -5900,6 +5969,10 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Sn")
                 .source("IC2", "IndustrialCraft 2")
                 .byproducts(
@@ -6048,7 +6121,8 @@ public final class ElementMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                        MaterialProperty.UUM,
+                        MaterialProperty.SMITHABLE)
                 .localName("Tn")
                 .source("mo", "Matter Overdrive")
                 .byproducts("DiduraniumTrioxide", "Trinium")
@@ -6342,11 +6416,7 @@ public final class ElementMaterials {
                 .chemicalFormula("Vb")
                 .atomicProperties(152, 152, 266, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.UUM)
                 .localName("Vb")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 1000.0F, 512L, 15)
@@ -6452,6 +6522,7 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Yb")
                 .forms(
                         "ARMORS",
@@ -6549,6 +6620,10 @@ public final class ElementMaterials {
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
                 .localName("Zn")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .byproducts("Tin", "Gallium")

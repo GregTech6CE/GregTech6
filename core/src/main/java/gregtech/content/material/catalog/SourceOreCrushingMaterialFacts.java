@@ -13,20 +13,17 @@ public final class SourceOreCrushingMaterialFacts {
 
     public static MaterialDefinition.Declaration apply(MaterialDefinition.Declaration declaration) {
         var hexorium = hexorium(declaration.id(), declaration.name());
-        var reviewed = SourceRecyclingMaterialFacts.find(declaration.id(), declaration.name());
-        if (reviewed == null && hexorium == MaterialFactKeys.HexoriumKind.NONE) return declaration;
+        boolean reviewed = SourceMacerationMaterialFacts.covers(declaration.id())
+                || declaration.id() == 9800
+                || declaration.id() == 9810;
+        if (!reviewed && hexorium == MaterialFactKeys.HexoriumKind.NONE) return declaration;
         var fact = new MaterialFactKeys.OreCrushingFact(
                 pulverizing(declaration.id(), declaration.name(), hexorium), hexorium);
         var info = declaration.info();
         var rules = new LinkedHashMap<>(info.processes().rules());
         MaterialFactKeys.put(rules, MaterialFactKeys.SOURCE_ORE_CRUSHING, List.of(MaterialProcessRule.anyForm(fact)));
         return new MaterialDefinition.Declaration(
-                declaration.material(),
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(rules)));
+                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(rules)));
     }
 
     private static MaterialFactKeys.Decision pulverizing(int id, String name, MaterialFactKeys.HexoriumKind hexorium) {

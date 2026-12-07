@@ -63,9 +63,8 @@ public final class AnvilRecipeDefinitions {
                 if (rule.output() == foil
                         && (!AnvilMaterialCatalog.SELF_FORGING.contains(material.getName())
                                 || material.has(MaterialProperty.FLAMMABLE)
-                                || (gregtech.content.material.SourceLatheMaterialProfiles.find(material) != null
-                                        && gregtech.content.material.SourceLatheMaterialProfiles.find(material)
-                                                .coated()))) continue;
+                                || MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.COATED)))
+                    continue;
                 var in = GTItems.getStack(rule.input(), material, rule.amount());
                 var out = GTItems.getStack(rule.output(), material, rule.outputAmount());
                 if (in.isEmpty() || out.isEmpty()) continue;

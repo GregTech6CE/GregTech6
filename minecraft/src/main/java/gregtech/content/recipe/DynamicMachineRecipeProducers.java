@@ -104,19 +104,16 @@ final class DynamicMachineRecipeProducers {
         return new Producer(
                 () -> {
                     MoltenMetalUnitRecipes.begin();
-                    SharedThermalInputRows.rebuild();
                     SharedThermalRecyclingRows.rebuild();
                     MoltenMetalUnitRecipes.finish();
                 },
                 () -> {
                     var rows = Collections.newSetFromMap(new IdentityHashMap<Recipe, Boolean>());
-                    rows.addAll(SharedThermalInputRows.owned());
                     rows.addAll(SharedThermalRecyclingRows.owned());
                     rows.addAll(MoltenMetalUnitRecipes.owned());
                     return rows;
                 },
                 () -> {
-                    SharedThermalInputRows.clear();
                     SharedThermalRecyclingRows.clear();
                     MoltenMetalUnitRecipes.clear();
                 });

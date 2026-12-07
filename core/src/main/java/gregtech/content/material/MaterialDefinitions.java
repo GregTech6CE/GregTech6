@@ -34,11 +34,7 @@ public final class MaterialDefinitions {
         result.replaceAll(ReviewedOreMaterialFacts::apply);
         result.replaceAll(SourceMacerationMaterialFacts::apply);
         result.replaceAll(SourceWashingMaterialFacts::apply);
-        result.replaceAll(MaterialFluidUnitFacts::apply);
         result.replaceAll(GenerifyingMaterialFacts::apply);
-        result.replaceAll(SourceExtrusionMaterialFacts::apply);
-        result.replaceAll(SourceLensMaterialFacts::apply);
-        result.replaceAll(SourceRecyclingMaterialFacts::apply);
         result.replaceAll(SourceOreCrushingMaterialFacts::apply);
         result.replaceAll(PurifiedCentrifugeMaterialFacts::apply);
         result.replaceAll(SpecialProcessMaterialFacts::apply);
@@ -56,12 +52,7 @@ public final class MaterialDefinitions {
                 processes, MaterialProcessKeys.DECOMPOSITION, List.of(MaterialProcessRule.anyForm(decomposition)));
         var info = declaration.info();
         return new MaterialDefinition.Declaration(
-                declaration.material(),
-                new MaterialInfoDefinition(
-                        info.tooling(),
-                        info.composition(),
-                        info.relations(),
-                        new MaterialInfoDefinition.Processes(processes)));
+                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(processes)));
     }
 
     private static Map<String, MaterialDefinition> index() {
@@ -103,10 +94,5 @@ public final class MaterialDefinitions {
 
     public static MaterialInfoDefinition info(String name) {
         return INFO.getOrDefault(name, MaterialInfoDefinition.empty());
-    }
-
-    /** Recipe-family snapshots remain explicit, after all built-in facts and before addon callbacks. */
-    public static void captureDefaults() {
-        SourceLatheMaterialProfiles.captureDefaults();
     }
 }

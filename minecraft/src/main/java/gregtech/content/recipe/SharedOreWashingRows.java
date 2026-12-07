@@ -7,7 +7,7 @@ import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.MaterialFactKeys;
-import gregtech.content.material.catalog.MaterialFluidUnitFacts;
+import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.content.material.catalog.SourceWashingMaterialFacts;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
@@ -322,8 +322,8 @@ public final class SharedOreWashingRows {
    case "Steam"->FluidCatalog.Steam;case "Mercury"->FluidCatalog.Mercury;default->null;};
   if (entry!=builtin||!FluidCatalog.isBuiltInDefinition(entry))return FluidStack.EMPTY;
   // Reviewed original material identities determine unit conversion; names alone do not establish it.
-  var binding=switch (field){case "Mercury"->MaterialFluidUnitFacts.binding(
-      GTMaterialRegistry.get("Mercury"),"liquid");
+  var binding=switch (field){case "Mercury"->MaterialFluidUnits.explicit(
+      GTMaterialRegistry.get("Mercury"),"liquid").orElse(null);
 default->null;};
   boolean materialLiquid=field.equals("Mercury");
   if (materialLiquid&&(binding==null||!binding.fluidField().equals(field)

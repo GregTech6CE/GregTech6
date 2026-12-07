@@ -9,7 +9,8 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.block.energy.ElectricWireBlock;
-import gregtech.content.material.SourceLatheMaterialProfiles;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTWires;
@@ -55,8 +56,7 @@ public final class HandMaterialCraftingRecipes {
             // CraftFrom family's COATED.NOT, so they run before the coated filter.
             shapeless(rows, material, empty);
             machineCasings(rows, material);
-            var profile = SourceLatheMaterialProfiles.find(material);
-            if (profile != null && profile.coated()) continue;
+            if (coated(material)) continue;
             handForms(rows, material);
             smallGear(rows, material);
             var bolt = mat("bolt", material);
@@ -375,8 +375,7 @@ public final class HandMaterialCraftingRecipes {
     }
 
     private static boolean coated(GTMaterial material) {
-        var profile = SourceLatheMaterialProfiles.find(material);
-        return profile != null && profile.coated();
+        return MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.COATED);
     }
 
     /** Loader_Recipes_Other:417: one plate and a file (stone) or hard hammer forms a small gear. */

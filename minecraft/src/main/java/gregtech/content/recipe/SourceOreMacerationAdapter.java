@@ -144,9 +144,7 @@ final class SourceOreMacerationAdapter {
         boolean identity(GTMaterial material) {
             if (material == null || !material.isValid()) return false;
             var resolved = material.resolve();
-            return GTMaterialRegistry.isCoreMaterial(resolved)
-                    && !AddonMaterials.owns(resolved)
-                    && MaterialFactKeys.sourceRecycling(resolved).isPresent();
+            return GTMaterialRegistry.isCoreMaterial(resolved) && !AddonMaterials.owns(resolved);
         }
 
         boolean legacyContinuation(GTMaterial material) {
