@@ -5,9 +5,8 @@ import gregtech.engine.stack.StackData;
 
 import com.mojang.logging.LogUtils;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.LongAdder;
+import java.util.function.Supplier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
@@ -31,43 +30,9 @@ import org.slf4j.Logger;
  * <p>One immutable {@link IndexState} is published through a volatile field and dropped by
  * {@link #invalidate()}; readers never mix a snapshot with another generation's buckets. The key
  * functions live in {@link RecipeInputs} next to the matcher they mirror.
- *
- * <p>{@code -Dgt6ce.recipeIndex=legacy} keeps the full scan for comparison,
- * {@code -Dgt6ce.recipeIndex=verify} runs both and logs ordered mismatches (rate-limited), and
- * {@code -Dgt6ce.recipeIndexStats=true} logs build sizes and query samples.
  */
 final class RecipeLookupTable extends AbstractCollection<Recipe> {
     private static final Logger LOGGER = LogUtils.getLogger();
-
-    private enum Mode { INDEX, LEGACY, VERIFY }
-
-    private static final Mode MODE = mode();
-    private static final boolean STATS = flag("gt6ce.recipeIndexStats", "GT6CE_RECIPE_INDEX_STATS");
-    private static final boolean AUDIT = flag("gt6ce.recipeIndexAudit", "GT6CE_RECIPE_INDEX_AUDIT");
-
-    private static String setting(String property, String environment) {
-        String value = System.getProperty(property);
-        if (value == null || value.isBlank()) value = System.getenv(environment);
-        return value == null ? "" : value.trim();
-    }
-
-    private static boolean flag(String property, String environment) {
-        String value = setting(property, environment);
-        return value.isEmpty() ? Boolean.getBoolean(property) : !value.equalsIgnoreCase("false");
-    }
-
-    private static Mode mode() {
-        return switch (setting("gt6ce.recipeIndex", "GT6CE_RECIPE_INDEX").toLowerCase(Locale.ROOT)) {
-            case "legacy", "off", "full" -> Mode.LEGACY;
-            case "verify" -> Mode.VERIFY;
-            default -> Mode.INDEX;
-        };
-    }
-
-    static boolean verifying() { return MODE == Mode.VERIFY; }
-
-    private static final AtomicInteger MISMATCH_DETAILS = new AtomicInteger();
-    private static final LongAdder MISMATCHES = new LongAdder();
 
     private final Collection<Recipe> rows;
     private final String name;
@@ -79,21 +44,15 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     Collection<Recipe> tagged() { return tagged; }
     private final Deque<Candidates> recent = new ArrayDeque<>();
 
-    private final LongAdder queries = new LongAdder();
-    private final LongAdder exactScanned = new LongAdder();
-    private final LongAdder alternativeScanned = new LongAdder();
-    private final long[] samples = STATS ? new long[4096] : null;
-    private long sampleCursor;
-
     static final class Candidates {
         final List<ItemStack> items;
         final List<FluidStack> fluids;
         private final List<Recipe> exact;
         private List<Recipe> alternatives;
-        private java.util.function.Supplier<List<Recipe>> alternativeBuilder;
+        private Supplier<List<Recipe>> alternativeBuilder;
 
         Candidates(List<ItemStack> items, List<FluidStack> fluids, List<Recipe> exact,
-                   java.util.function.Supplier<List<Recipe>> alternativeBuilder) {
+                   Supplier<List<Recipe>> alternativeBuilder) {
             this.items = items;
             this.fluids = fluids;
             this.exact = exact;
@@ -115,8 +74,6 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     private static final class IndexState {
         final Recipe[] snapshot;
         final long composition;
-        final long revision;
-        final boolean indexed;
         /** Any row whose lookup answer depends on a live item guard or predicate. */
         final boolean livePredicates;
         /** Any row that is skipped while the output slots are occupied. */
@@ -130,14 +87,12 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         /** Every row that declares this fluid as an input, including presence gates. */
         final Map<Fluid, int[]> fluidInputs;
 
-        IndexState(Recipe[] snapshot, long composition, long revision, boolean indexed,
-                   boolean livePredicates, boolean emptyOutputRows, Map<Item, int[]> exactItems,
-                   Map<Fluid, int[]> exactFluids, int[] exactFallback, Map<Object, int[]> alias,
-                   int[] aliasFallback, Map<Object, int[]> admission, Map<Fluid, int[]> fluidInputs) {
+        IndexState(Recipe[] snapshot, long composition, boolean livePredicates, boolean emptyOutputRows,
+                   Map<Item, int[]> exactItems, Map<Fluid, int[]> exactFluids, int[] exactFallback,
+                   Map<Object, int[]> alias, int[] aliasFallback, Map<Object, int[]> admission,
+                   Map<Fluid, int[]> fluidInputs) {
             this.snapshot = snapshot;
             this.composition = composition;
-            this.revision = revision;
-            this.indexed = indexed;
             this.livePredicates = livePredicates;
             this.emptyOutputRows = emptyOutputRows;
             this.exactItems = exactItems;
@@ -179,48 +134,8 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
 
     /** Builds the index now, ignoring any cached generation; call only at a stable registration point. */
     synchronized void rebuildNow() {
-        reportStats();
         invalidate();
-        IndexState built = build(MODE != Mode.LEGACY);
-        state = built;
-        if (AUDIT && built.indexed) audit(built);
-    }
-
-    /**
-     * Development check: every row must be reachable through its own declared inputs, for both the
-     * exact entry and the alias anchor. This validates bucket construction for the whole table; the
-     * cross-item key completeness still needs live verify queries.
-     */
-    private void audit(IndexState current) {
-        long started = System.nanoTime();
-        int exactMissing = 0, aliasMissing = 0, fluidMissing = 0;
-        for (int row = 0; row < current.snapshot.length; row++) {
-            Recipe recipe = current.snapshot[row];
-            List<ItemStack> items = Arrays.asList(recipe.itemInputs);
-            if (!reachesRow(exactArrays(current, items, Arrays.asList(recipe.fluidInputs)), row)) exactMissing++;
-            if (recipe.itemInputs.length > 0 && !reachesRow(aliasArrays(current, items), row)) aliasMissing++;
-            for (FluidStack input : recipe.fluidInputs) {
-                if (input == null || input.getFluid() == net.minecraft.world.level.material.Fluids.EMPTY) continue;
-                int[] bucket = current.fluidInputs.get(input.getFluid());
-                if (bucket == null || !reachesRow(new int[][] {bucket}, row)) fluidMissing++;
-            }
-        }
-        long millis = (System.nanoTime() - started) / 1_000_000L;
-        if (exactMissing == 0 && aliasMissing == 0 && fluidMissing == 0) {
-            LOGGER.info("[{}] Recipe lookup audit: all {} rows reachable ({} ms)", name, current.snapshot.length, millis);
-        } else {
-            LOGGER.error("[{}] Recipe lookup audit: {} rows missing from the exact index, {} from the alias index, {} fluid inputs from the fluid index",
-                    name, exactMissing, aliasMissing, fluidMissing);
-        }
-    }
-
-    private static boolean reachesRow(int[][] arrays, int row) {
-        var cursor = new Cursor(arrays);
-        for (int index; (index = cursor.next()) >= 0; ) {
-            if (index == row) return true;
-            if (index > row) return false;
-        }
-        return false;
+        state = build();
     }
 
     /**
@@ -270,8 +185,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         IndexState current = state;
         if (current != null && current.composition == composition && current.snapshot.length == rows.size())
             return current;
-        reportStats();
-        IndexState built = build(MODE != Mode.LEGACY);
+        IndexState built = build();
         state = built;
         recent.clear();
         return built;
@@ -301,42 +215,16 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return current.emptyOutputRows;
     }
 
-    /** The state a read-only caller may use without triggering a build; stale or absent means "no index". */
-    private IndexState publishedState() {
-        if (MODE == Mode.LEGACY) return null;
-        IndexState current = state;
-        if (current == null || !current.indexed) return null;
-        if (current.composition != gregtech.engine.material.ItemMaterialRegistry.compositionRevision()) return null;
-        if (current.snapshot.length != rows.size()) return null;
-        return current;
-    }
-
-    private IndexState build(boolean indexes) {
-        long started = System.nanoTime();
-        Recipe[] snapshot = rows.toArray(Recipe[]::new);
-        IndexState built;
-        if (!indexes) {
-            built = fullScanState(snapshot);
-        } else {
-            try {
-                built = buildIndexes(snapshot);
-            } catch (RuntimeException failure) {
-                // A broken index must not take the recipe table with it: keep the full scan and
-                // retry on the next invalidation instead.
-                LOGGER.error("[{}] Recipe lookup index build failed; falling back to the full scan", name, failure);
-                built = fullScanState(snapshot);
-            }
+    private IndexState build() {
+        long started = LOGGER.isDebugEnabled() ? System.nanoTime() : 0L;
+        long composition = gregtech.engine.material.ItemMaterialRegistry.compositionRevision();
+        IndexState built = buildIndexes(rows.toArray(Recipe[]::new), composition);
+        if (LOGGER.isDebugEnabled()) {
+            long millis = (System.nanoTime() - started) / 1_000_000L;
+            LOGGER.debug("[{}] Recipe lookup index built in {} ms: {} rows, {} keys, {} entries",
+                    name, millis, built.snapshot.length, built.keys(), built.entries());
         }
-        logBuild(built, started, indexes);
         return built;
-    }
-
-    private IndexState fullScanState(Recipe[] snapshot) {
-        int[] all = new int[snapshot.length];
-        for (int i = 0; i < all.length; i++) all[i] = i;
-        return new IndexState(snapshot, gregtech.engine.material.ItemMaterialRegistry.compositionRevision(),
-                revision.get(), false, livePredicates(snapshot), emptyOutputRows(snapshot),
-                Map.of(), Map.of(), all, Map.of(), all, Map.of(), Map.of());
     }
 
     /** Whether any row evaluates a live item guard or predicate; such maps never reuse a negative. */
@@ -352,7 +240,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return false;
     }
 
-    private IndexState buildIndexes(Recipe[] snapshot) {
+    private IndexState buildIndexes(Recipe[] snapshot, long composition) {
         int n = snapshot.length;
         // Occurrences over required inputs: only used to pick the least shared entry per row.
         Map<Item, Integer> itemFrequency = new IdentityHashMap<>();
@@ -464,8 +352,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             for (Fluid fluid : rowFluids) fluidInputBuckets.computeIfAbsent(fluid, k -> new IntList()).add(i);
         }
 
-        return new IndexState(snapshot, gregtech.engine.material.ItemMaterialRegistry.compositionRevision(),
-                revision.get(), true, livePredicates(snapshot), emptyOutputRows(snapshot),
+        return new IndexState(snapshot, composition, livePredicates(snapshot), emptyOutputRows(snapshot),
                 freeze(itemBuckets), freeze(fluidBuckets), exactFallback.toArray(), freeze(aliasBuckets),
                 aliasFallback.toArray(), freeze(admissionBuckets), freeze(fluidInputBuckets));
     }
@@ -535,7 +422,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     }
 
     /** Ascending merge over row-index arrays; equal heads from several buckets are consumed once. */
-    private static final class Cursor {
+    static final class Cursor {
         private final int[][] arrays;
         private final int[] positions;
 
@@ -561,11 +448,10 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
 
     /** Cache candidate identities, never the match result: counts, enabled flags and outputs stay live. */
     Candidates candidates(List<ItemStack> items, List<FluidStack> fluids) {
-        long started = STATS ? System.nanoTime() : 0;
         IndexState current = state();
         for (var cached : recent) if (sameInputs(cached, items, fluids)) return cached;
 
-        List<Recipe> exact = MODE == Mode.VERIFY ? verifyExact(current, items, fluids) : exactList(current, items, fluids);
+        List<Recipe> exact = exactList(current, items, fluids);
         var itemKey = items.stream().map(s -> s.isEmpty() ? ItemStack.EMPTY : s.copyWithCount(1)).toList();
         var fluidKey = fluids.stream().map(s -> {
             var copy = s.copy();
@@ -578,18 +464,10 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         var ordered = current;
         var originalItems = items.stream().map(ItemStack::copy).toList();
         var originalFluids = fluids.stream().map(FluidStack::copy).toList();
-        java.util.function.Supplier<List<Recipe>> alternativeBuilder = () -> MODE == Mode.VERIFY
-                ? verifyAlternatives(ordered, originalItems, originalFluids)
-                : alternativeList(ordered, originalItems, originalFluids);
+        Supplier<List<Recipe>> alternativeBuilder = () -> alternativeList(ordered, originalItems, originalFluids);
         var result = new Candidates(itemKey, fluidKey, List.copyOf(exact), alternativeBuilder);
         if (recent.size() == 16) recent.removeLast();
         recent.addFirst(result);
-        if (STATS) {
-            // Periodic flush so a long development run reports without needing a reload.
-            if ((queries.sum() & 0xFFFFL) == 0) reportStats();
-            queries.increment();
-            samples[(int) (sampleCursor++ & (samples.length - 1))] = System.nanoTime() - started;
-        }
         return result;
     }
 
@@ -638,77 +516,24 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return arrays.toArray(new int[0][]);
     }
 
-    private List<Recipe> exactList(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
+    private static List<Recipe> exactList(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
         var cursor = new Cursor(exactArrays(current, items, fluids));
         var result = new ArrayList<Recipe>();
-        int scanned = 0;
         for (int index; (index = cursor.next()) >= 0; ) {
-            scanned++;
             Recipe row = current.snapshot[index];
             if (RecipeMap.exactItems(row, items) && possibleInputs(row, items, fluids)) result.add(row);
         }
-        if (STATS) exactScanned.add(scanned);
         return result;
     }
 
-    private List<Recipe> alternativeList(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
+    private static List<Recipe> alternativeList(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
         var cursor = new Cursor(aliasArrays(current, items));
         var result = new ArrayList<Recipe>();
-        int scanned = 0;
         for (int index; (index = cursor.next()) >= 0; ) {
-            scanned++;
             Recipe row = current.snapshot[index];
             if (!RecipeMap.exactItems(row, items) && possibleInputs(row, items, fluids)) result.add(row);
         }
-        if (STATS) alternativeScanned.add(scanned);
         return result;
-    }
-
-    private List<Recipe> verifyExact(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
-        var indexed = exactList(current, items, fluids);
-        var reference = fullScan(current.snapshot, items, fluids, true);
-        compare("exact", indexed, reference);
-        return reference;
-    }
-
-    private List<Recipe> verifyAlternatives(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
-        var indexed = alternativeList(current, items, fluids);
-        var reference = fullScan(current.snapshot, items, fluids, false);
-        compare("alternatives", indexed, reference);
-        return reference;
-    }
-
-    private static List<Recipe> fullScan(Recipe[] snapshot, List<ItemStack> items, List<FluidStack> fluids,
-                                         boolean exactStage) {
-        var result = new ArrayList<Recipe>();
-        for (Recipe row : snapshot) {
-            if (exactStage ? RecipeMap.exactItems(row, items) && possibleInputs(row, items, fluids)
-                    : !RecipeMap.exactItems(row, items) && possibleInputs(row, items, fluids)) result.add(row);
-        }
-        return result;
-    }
-
-    /** Ordered identity comparison; the first matching row wins, so a reordering is a real difference. */
-    private static void compare(String stage, List<Recipe> indexed, List<Recipe> reference) {
-        boolean same = indexed.size() == reference.size();
-        if (same) for (int i = 0; i < indexed.size(); i++) if (indexed.get(i) != reference.get(i)) { same = false; break; }
-        if (same) return;
-        MISMATCHES.increment();
-        int detail = MISMATCH_DETAILS.incrementAndGet();
-        if (detail > 8) return;
-        int size = Math.min(indexed.size(), reference.size());
-        int first = -1;
-        for (int i = 0; i < size; i++) if (indexed.get(i) != reference.get(i)) { first = i; break; }
-        if (first < 0) first = size;
-        LOGGER.warn("[gregtech] Recipe lookup verify mismatch ({}): indexed {} rows, full scan {} rows, first difference at {}",
-                stage, indexed.size(), reference.size(), first);
-    }
-
-    /** Records a mismatch between the admission index and the full scan; callers keep the full-scan answer. */
-    static void admissionMismatch(String map, boolean expected, boolean indexed) {
-        MISMATCHES.increment();
-        if (MISMATCH_DETAILS.incrementAndGet() > 8) return;
-        LOGGER.warn("[{}] Recipe admission verify mismatch: full scan {}, admission index {}", map, expected, indexed);
     }
 
     private static boolean possibleInputs(Recipe row, List<ItemStack> items, List<FluidStack> fluids) {
@@ -739,15 +564,12 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     }
 
     /**
-     * Ordered rows whose item inputs may accept {@code stack}, or null when no usable index is
-     * published. Admission callers must still run their original per-row test; the index only
-     * narrows the candidate set and never triggers a build on the caller's thread.
+     * Ordered rows whose item inputs may accept {@code stack}. Admission callers must still run
+     * their original per-row test; the index only narrows the candidate set.
      */
-    @javax.annotation.Nullable
     List<Recipe> admissionCandidates(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return List.of();
-        IndexState current = publishedState();
-        if (current == null) return null;
+        IndexState current = state();
         var keys = new LinkedHashSet<Object>();
         RecipeInputs.offerKeys(stack, keys);
         stack.getTags().forEach(keys::add);
@@ -763,15 +585,13 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     }
 
     /**
-     * Ordered rows declaring {@code fluid} as an input, presence gates included, or null when no
-     * usable index is published. The filter is by fluid identity only: tag/components, amounts,
-     * presence flags and output conditions stay with each caller's original test.
+     * Ordered rows declaring {@code fluid} as an input, presence gates included. The filter is by
+     * fluid identity only: tag/components, amounts, presence flags and output conditions stay with
+     * each caller's original test.
      */
-    @javax.annotation.Nullable
     List<Recipe> fluidInputCandidates(FluidStack fluid) {
         if (fluid == null || fluid.getFluid() == net.minecraft.world.level.material.Fluids.EMPTY) return List.of();
-        IndexState current = publishedState();
-        if (current == null) return null;
+        IndexState current = state();
         int[] bucket = current.fluidInputs.get(fluid.getFluid());
         if (bucket == null || bucket.length == 0) return List.of();
         return rowsView(current, bucket);
@@ -798,40 +618,5 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             if (!a.isEmpty() && !RecipeInputs.sameFluid(a, b)) return false;
         }
         return true;
-    }
-
-    private void logBuild(IndexState built, long started, boolean indexes) {
-        long millis = (System.nanoTime() - started) / 1_000_000L;
-        if (STATS) {
-            LOGGER.info("[{}] Recipe lookup index built in {} ms (revision {}): {} rows, {} buckets, {} entries, about {} KiB",
-                    name, millis, built.revision, built.snapshot.length, built.keys(), built.entries(),
-                    built.entries() * 4L / 1024L);
-        } else if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("[{}] Recipe lookup {} built in {} ms: {} rows, {} keys, {} entries", name,
-                    indexes ? "index" : "full-scan state", millis, built.snapshot.length, built.keys(), built.entries());
-        }
-        if (MODE == Mode.VERIFY && MISMATCHES.sum() > 0)
-            LOGGER.warn("[gregtech] Recipe lookup verify mismatches so far: {}", MISMATCHES.sum());
-    }
-
-    private void reportStats() {
-        if (!STATS) return;
-        long queryCount = queries.sumThenReset();
-        long exactCount = exactScanned.sumThenReset();
-        long alternativeCount = alternativeScanned.sumThenReset();
-        if (queryCount == 0) return;
-        int filled = (int) Math.min(sampleCursor, samples.length);
-        if (filled == 0) return;
-        long[] copy = Arrays.copyOf(samples, filled);
-        Arrays.sort(copy);
-        LOGGER.info("[{}] Recipe lookup stats: {} queries, {} exact candidates, {} alias candidates, "
-                        + "p50/p95/p99 {} / {} / {} us",
-                name, queryCount, exactCount, alternativeCount,
-                copy[filled / 2] / 1_000L, copy[Math.min(filled - 1, filled * 95 / 100)] / 1_000L,
-                copy[Math.min(filled - 1, filled * 99 / 100)] / 1_000L);
-    }
-
-    static {
-        if (MODE != Mode.INDEX) LOGGER.warn("[gregtech] Recipe lookup index mode: {}", MODE);
     }
 }

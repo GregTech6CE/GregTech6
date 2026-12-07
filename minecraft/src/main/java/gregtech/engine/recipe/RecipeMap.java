@@ -856,19 +856,16 @@ public class RecipeMap {
     }
 
     /**
-     * Ordered rows whose item inputs may accept {@code stack}, or null when no usable index is
-     * published yet. Callers must still apply their original admission test to each row; the
-     * lookup only narrows the candidates and never builds an index on the caller's thread.
+     * Ordered rows whose item inputs may accept {@code stack}. Callers must still apply their
+     * original admission test to each row; the lookup only narrows the candidates.
      */
-    @javax.annotation.Nullable
     public List<Recipe> admissionCandidates(ItemStack stack) { return lookupTable.admissionCandidates(stack); }
 
     /**
-     * Ordered rows that declare {@code fluid} as an input, presence gates included, or null when no
-     * usable index is published yet. Callers must still apply their original fluid test to each row;
-     * the index narrows candidates by fluid identity only and never builds on the caller's thread.
+     * Ordered rows that declare {@code fluid} as an input, presence gates included. Callers must
+     * still apply their original fluid test to each row; the index narrows candidates by fluid
+     * identity only.
      */
-    @javax.annotation.Nullable
     public List<Recipe> fluidInputCandidates(FluidStack fluid) { return lookupTable.fluidInputCandidates(fluid); }
 
     @javax.annotation.Nullable
@@ -893,10 +890,6 @@ public class RecipeMap {
         return true;
     }
 
-    private static boolean itemMatches(ItemStack recipe, ItemStack input) {
-        return RecipeInputs.matches(recipe, input) && input.getCount() >= recipe.getCount();
-    }
-
     // ── Fluid helpers ────────────────────────────────────────────────────
 
     /** Minimum recommended tank size for a given fluid, or 0 if unknown. */
@@ -914,44 +907,17 @@ public class RecipeMap {
     /** Whether any registered recipe, including a rule family's generated row, accepts the item. */
     public boolean containsInput(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        // First stage: the legacy item index answers marked and unmarked rows by stack identity.
+        // First stage: the direct item index answers marked and unmarked rows by stack identity.
         var recipes = recipesByInputItem.get(stack.getItem());
         if (recipes != null && recipes.stream().anyMatch(r -> containsInput(r, stack, true))) return true;
         // Second stage keeps the original per-row test; the admission index only narrows the rows.
-        List<Recipe> candidates = lookupTable.admissionCandidates(stack);
-        boolean found;
-        if (candidates == null) {
-            found = fullAdmissionScan(stack);
-        } else {
-            found = false;
-            for (int index = 0; index < candidates.size(); index++)
-                if (containsInput(candidates.get(index), stack, false)) { found = true; break; }
-        }
-        if (RecipeLookupTable.verifying()) {
-            boolean expected = fullAdmissionScan(stack);
-            verifyAdmissionCandidates(stack, expected);
-            found = expected;
-        }
-        if (found) return true;
+        for (Recipe candidate : lookupTable.admissionCandidates(stack))
+            if (containsInput(candidate, stack, false)) return true;
         if (dynamicInputAdmission != null && dynamicInputAdmission.test(stack)) return true;
         // Only a rule family with a published enumeration answers an item it has not indexed yet.
         if (dynamicEnumeration == null) return false;
         Recipe generated = firstDynamicRecipe(List.of(stack), List.of());
         return generated != null && generated.enabled && !generated.fakeRecipe;
-    }
-
-    private boolean fullAdmissionScan(ItemStack stack) {
-        for (Recipe recipe : recipeRows) if (containsInput(recipe, stack, false)) return true;
-        return false;
-    }
-
-    /** Development check only: the full-scan answer above stays authoritative. */
-    private void verifyAdmissionCandidates(ItemStack stack, boolean expected) {
-        List<Recipe> candidates = lookupTable.admissionCandidates(stack);
-        if (candidates == null) return;
-        boolean indexed = false;
-        for (Recipe recipe : candidates) if (containsInput(recipe, stack, false)) { indexed = true; break; }
-        if (indexed != expected) RecipeLookupTable.admissionMismatch(internalName, expected, indexed);
     }
 
     private static boolean containsInput(Recipe recipe, ItemStack stack, boolean indexed) {
