@@ -185,7 +185,7 @@ public final class ExternalOreProcessing {
                                     row.experience()
                                             ? FurnaceSmeltingRules.experience(amount, material.getToolQuality())
                                             : 0,
-                                    gregtech.content.data.generated.MaterialWorkability.isFood(material)));
+                                    MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FOOD)));
                     added++;
                 }
             }

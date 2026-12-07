@@ -4,12 +4,13 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
@@ -50,8 +51,7 @@ import net.minecraft.world.item.ItemStack;
  * otherwise {@code getCosts()}, which is {@code ceil(units / U * multiplier * (1 + toolQuality))}.
  * GT6 gates the two compressor passes on {@code tEasyWorkable = FURNACE || SOFT}
  * ({@code Loader_Recipes_Handlers}): easy materials compress in a flat 16/144 ticks, everything
- * else pays the quality-scaled multiplier 256. The port has no such material property, so the flags
- * are imported by {@code tools/extract_gt6_workability.py} into {@link MaterialWorkability}.
+ * else pays the quality-scaled multiplier 256.
  * <p>
  * Pairs GT6 has but the port cannot express yet are recorded in {@link #skipped()} instead of being
  * guessed: the port has no {@code compressed} or {@code plateSteamcraft} prefix. GT6's
@@ -85,7 +85,8 @@ public final class MaterialFormConversionRecipes {
 
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
             if (material.has(MaterialProperty.ANTIMATTER)) continue; // GT6: ANTIMATTER.NOT on all of these handlers
-            boolean easy = MaterialWorkability.isEasyWorkable(material);
+            boolean easy = MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FURNACE)
+                    || MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.SOFT);
             int quality = material.getToolQuality();
             compressor(material, easy, quality);
             gemPickaxeHead(material);

@@ -689,7 +689,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .byproducts("Redstone", "Sulfur", "Glowstone", "Selenium")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8215, "Clay")
                 .displayName("Clay")
@@ -1321,7 +1321,10 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
-                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
+                .processingFlags(
+                        MaterialProcessingFlag.BLACKLISTED_SMELTER,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE)
                 .localName("Graphite")
                 .tools(1, 5.0F, 32L, 2)
                 .smelting("Carbon", 648648000L)
@@ -1858,7 +1861,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("SodiumNitrate", 648648000L))
                 .byproducts("PotassiumNitrate", "SodiumNitrate")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(9851, "OilSand")
                 .displayName("Oil Sand")
@@ -2277,7 +2280,10 @@ public final class OreMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT)
-                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
+                .processingFlags(
+                        MaterialProcessingFlag.BLACKLISTED_SMELTER,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.QUARTZ)
                 .localName("Quartz Sand")
                 .smelting("SiliconDioxide", 216216000L)
                 .composition(
@@ -2352,7 +2358,8 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
-                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.MORTAR)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .localName("Realgar")
                 .tools(0, 1.0F, 1L, 0)
                 .smelting("Arsenic", 216216000L)
@@ -2499,7 +2506,7 @@ public final class OreMaterials {
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
-                .processingFlags(MaterialProcessingFlag.FURNACE)
+                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.QUARTZ)
                 .localName("Silicon Dioxide")
                 .source("IC2", "IndustrialCraft 2")
                 .composition(

@@ -305,7 +305,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
             if (!existing.equals(expected) && !existing.equals(submission.profile()))
                 throw new IllegalArgumentException("Addon '" + submission.addonId() + "' tool profile for '"
                         + material.getName() + "' conflicts with the existing profile");
-            info.tooling = new MaterialInfoDefinition.Tooling(submission.profile(), info.tooling.correctedToolStats());
+            info.tooling = new MaterialInfoDefinition.Tooling(submission.profile());
         }
     }
 

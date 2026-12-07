@@ -2,38 +2,23 @@ package gregtech.content.data;
 
 import gregtech.api.material.*;
 import gregtech.content.block.OreBlock;
-import gregtech.content.registry.GTBlocks;
-import gregtech.engine.addon.AddonMaterials;
-import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.StackData;
 import java.util.Optional;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Reviewed shared native owner/state adapter. No new blocks, tags, or entity state. */
+/** Resolves mining hardness, blast resistance, and harvest tiers for GT ore blocks. */
 public final class OreHostPhysics {
     private OreHostPhysics() {}
 
     public static Optional<SourceOreHostPhysics.Params> params(BlockState state) {
-        if (state == null || state.getBlock().getClass() != OreBlock.class) return Optional.empty();
-        OreBlock block = (OreBlock) state.getBlock();
+        if (state == null || !(state.getBlock() instanceof OreBlock block)) return Optional.empty();
         var prefix = block.prefix();
         if (prefix != BlockMaterialPrefix.ore && prefix != BlockMaterialPrefix.oreSmall) return Optional.empty();
-        var material = block.material();
-        if (material.resolve() != material
-                || !GTMaterialRegistry.isCoreMaterial(material)
-                || AddonMaterials.owns(material)) return Optional.empty();
-        // Explosive resistance special rules need separately reviewed material provenance.
-        if (material.has(gregtech.api.material.MaterialProperty.EXPLOSIVE)) return Optional.empty();
-        if (!BuiltInRegistries.BLOCK
-                .getKey(block)
-                .getNamespace()
-                .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return Optional.empty();
-        var canonical = GTBlocks.getObject(prefix, material);
-        if (canonical == null || !canonical.isPresent() || canonical.get() != block) return Optional.empty();
+        var material = block.material().resolve();
+        if (!material.isValid() || material.has(MaterialProperty.EXPLOSIVE)) return Optional.empty();
 
         var mode = prefix == BlockMaterialPrefix.oreSmall
                 ? SourceOreHostPhysics.Mode.SMALL
@@ -44,8 +29,7 @@ public final class OreHostPhysics {
     public static Optional<SourceOreHostPhysics.Params> itemParams(ItemStack stack) {
         if (stack.isEmpty()
                 || !(stack.getItem() instanceof BlockItem item)
-                || item.getBlock().getClass() != OreBlock.class) return Optional.empty();
-        OreBlock block = (OreBlock) item.getBlock();
+                || !(item.getBlock() instanceof OreBlock block)) return Optional.empty();
         String raw = rawHost(stack);
         if (raw != null
                 && java.util.Arrays.stream(gregtech.content.block.OreHostStone.values())

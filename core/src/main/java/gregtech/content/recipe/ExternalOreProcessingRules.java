@@ -5,7 +5,8 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.List;
 
 /** Loader_Recipes_Handlers external-prefix rows; RecipeMapHandlerPrefix:getCosts and Shredding targets. */
@@ -65,7 +66,7 @@ public final class ExternalOreProcessingRules {
                     && (!excludesBedrock
                             || material.resolve() != gregtech.content.material.generated.CompoundMaterials.Bedrock)
                     && (!(requiresEmptySlot() || pulverizedRemains())
-                            || MaterialWorkability.isMortarGrindable(material));
+                            || MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MORTAR));
         }
 
         public GTMaterial outputMaterial(GTMaterial material) {
@@ -80,7 +81,9 @@ public final class ExternalOreProcessingRules {
         }
 
         public long duration(GTMaterial material) {
-            return duration(material.getToolQuality(), MaterialWorkability.isMortarGrindable(material));
+            return duration(
+                    material.getToolQuality(),
+                    MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MORTAR));
         }
     }
 

@@ -5,9 +5,10 @@ import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
@@ -104,10 +105,10 @@ public final class MortarGrindingRecipes {
             if (material.has(MaterialProperty.ANTIMATTER)) continue;
             // small rocks only require ANTIMATTER.NOT, not MORTAR.
             grind(material, "rockGt");
-            if (!gregtech.content.material.MaterialProcessingProperties.isMortarGrindable(material)) continue;
+            if (!MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MORTAR)) continue;
             for (String row : PLAIN_ROWS) grind(material, row);
-            boolean brittleOrFood = gregtech.content.material.MaterialProcessingProperties.isBrittle(material)
-                    || MaterialWorkability.isFood(material);
+            boolean brittleOrFood = MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.BRITTLE)
+                    || MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FOOD);
             for (String[] row : GEM_ROWS) {
                 if (brittleOrFood
                         || GTItems.getStack(prefixOf(row[1]), material, 1).isEmpty()) grind(material, row[0]);

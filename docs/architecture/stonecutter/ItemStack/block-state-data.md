@@ -49,7 +49,7 @@ public static Map<String, String> readProperties(ItemStack stack) {
 - map API 吸收存储差异，调用点读写同一份属性 map；`with` 读改写保留其他属性。
 - 类型化 `Property` 重载（`BlockItemStateProperties.with(STONE, stone)`）等价于 `with(stack, STONE.getName(), stone.getSerializedName())`：`EnumProperty` 存储 `getSerializedName()`，对 `OreHostStone` 即 `id()`，与 1.20.1 `putString(name, id())` 一致。
 - 节点特定 legacy 共写保留为分支：`OreBlock.withStone` 的 1.20.1 侧对完整矿石另写 `BlockEntityTag`（旧存档迁移），1.21.1 不写虚构 BE。门面化后 1.20.1 的 `BlockStateTag` 由整段替换改为保留其他属性，与 1.21.1 `.with` 语义对齐。
-- 整 stack 组件拷贝（`LegacyConstructionBlockItem` 的 `applyComponents` ↔ `setTag`）与多组件 legacy 回退（`SourceOreCrushingAdapter`）不属于本子样例，保留分支另行复核。
+- 整 stack 组件拷贝（`LegacyConstructionBlockItem` 的 `applyComponents` ↔ `setTag`）与多组件 legacy 回退（`SharedOreCrushingRows`）不属于本子样例，保留分支另行复核。
 
 ### 其他可能的修复方式
 

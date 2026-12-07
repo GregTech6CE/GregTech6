@@ -32,5 +32,21 @@ public enum MaterialProcessingFlag {
     /** Material excluded from graded gem sifting outputs ({@code Lapis}). */
     NO_GRADED_GEM,
     /** Material excluded from Compressor {@code dust -> plateGem} conversion ({@code Ice}). */
-    NO_COMPRESSOR_GEM_PLATE
+    NO_COMPRESSOR_GEM_PLATE,
+    /** GT6 {@code TD.Properties.BRITTLE}: brittle material (fast shredding and mortar gem/ingot/plate grinding). */
+    BRITTLE,
+    /** GT6 {@code TD.Properties.FOOD}: edible/food material (smoker routing and mortar grinding). */
+    FOOD,
+    /** GT6 {@code TD.Processing.CRYSTALLISABLE}: material grows crystals in the Autoclave. */
+    CRYSTALLISABLE,
+    /** GT6 {@code TD.Properties.BOUNCY}: elastic polymer/rubber material (fast shredding). */
+    BOUNCY,
+    /** GT6 {@code TD.Properties.STRETCHY}: stretchy rubber material (fast shredding). */
+    STRETCHY,
+    /** GT6 meat material (fast shredding). */
+    MEAT,
+    /** GT6 rotten meat/fish material (fast shredding). */
+    ROTTEN,
+    /** GT6 quartz-family mineral (medium shredding work multiplier). */
+    QUARTZ
 }

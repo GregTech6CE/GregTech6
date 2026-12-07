@@ -7,7 +7,6 @@ import gregtech.bootstrap.InitializationStep;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.data.*;
-import gregtech.content.data.generated.MaterialWorkability;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.RegisteredBlock;
 import gregtech.engine.material.*;
@@ -127,7 +126,9 @@ public class OreProcessingRecipeLoader implements InitializationStep {
                     .itemOutputs(MachineRecipeMaps.neverFurnaceOutput(output)));
             if (accepted != null) {
                 FurnaceSmeltingRecipes.recordCooking(
-                        input.getItem(), new FurnaceSmeltingRecipes.CookingData(0, MaterialWorkability.isFood(target)));
+                        input.getItem(),
+                        new FurnaceSmeltingRecipes.CookingData(
+                                0, MaterialInfoRegistry.hasProcessingFlag(target, MaterialProcessingFlag.FOOD)));
             }
             return;
         }

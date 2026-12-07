@@ -10,7 +10,8 @@ import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.RegisteredFluids;
-import gregtech.content.data.generated.MaterialWorkability;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
@@ -63,7 +64,7 @@ public final class AutoclaveRecipes {
         registered = true;
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
             if (material.has(MaterialProperty.ANTIMATTER)) continue;
-            if (!MaterialWorkability.isCrystallisable(material)) continue;
+            if (!MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.CRYSTALLISABLE)) continue;
             for (Row row : ROWS) crystallise(material, row);
         }
         Mc.logger().info("Registered {} GT6 autoclave crystallisation recipes ({} notes: {})",

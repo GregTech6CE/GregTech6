@@ -5,6 +5,8 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.tool.ToolDefinition;
 import java.util.Map;
 import java.util.Set;
@@ -31,7 +33,6 @@ public final class OriginalToolMaterials {
     public static boolean earlyStone(GTMaterial material) {
         if (material == null || !material.has(MaterialProperty.STONE)) return false;
         return material != gregtech.content.material.generated.OreMaterials.OilShale
-                || gregtech.engine.addon.AddonMaterials.owns(material)
                 || gregtech.content.data.MaterialGroups.contains(gregtech.content.data.MaterialGroups.Stone, material);
     }
 
@@ -169,8 +170,7 @@ public final class OriginalToolMaterials {
                             SOFT_HAMMER -> true;
                     default -> false;
                 }
-                && Set.of("WoodTreated", "WoodPolished", "SteelGalvanized", "NetherizedDiamond")
-                        .contains(name(material))) return false;
+                && MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.COATED)) return false;
         // All MT rubber/plastic families carry EXTRUDER; shaped soft heads require EXTRUDER.NOT.
         if (type == ToolDefinition.SOFT_HAMMER) return material.has(MaterialProperty.WOOD);
         if (type == ToolDefinition.HARD_HAMMER) return !soft(material);

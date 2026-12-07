@@ -13,7 +13,6 @@ import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
 import gregtech.content.worldgen.AddonOreVeins;
 import gregtech.engine.machine.crucible.CrucibleReactions;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -548,7 +547,7 @@ public final class AddonMaterials {
             case NOT_WOOD -> !material.has(MaterialProperty.WOOD);
             case NOT_COAL -> !COAL.contains(material.getName());
             case NOT_STONE -> !material.has(MaterialProperty.STONE);
-            case NOT_FOOD -> !MaterialWorkability.isFood(material);
+            case NOT_FOOD -> !MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FOOD);
             case NOT_MEAT -> !MEAT.contains(material.getName());
             case METAL -> material.has(MaterialProperty.METAL);
             case MOLTEN -> material.has(MaterialProperty.MOLTEN) || material.has(MaterialProperty.MELTING);

@@ -5,9 +5,10 @@ import gregtech.api.material.GTValues;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialGroups;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.platform.Mc;
 import gregtech.util.OM;
@@ -178,7 +179,7 @@ public final class FurnaceSmeltingRecipes {
         ItemStack output = OM.ingot(smelting, target);
         if (output.isEmpty()) return;
         long experience = row.exp() ? FurnaceSmeltingRules.experience(target, material.getToolQuality()) : 0;
-        boolean food = MaterialWorkability.isFood(material);
+        boolean food = MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FOOD);
         // GT6 passes aRemoveOthers = !RUNNING, and RUNNING is true while the loader registers.
         if (MachineRecipeMaps.addSmelting(input, output)) {
             ENTRIES.add(new Entry(prefix.getName(), material, input, output));

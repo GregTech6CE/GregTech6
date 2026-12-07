@@ -59,7 +59,6 @@ public final class GeneratedRecipeResolver {
     private static ItemStack resolveItem(String spec) {
         String[] parts = spec.split(":");
         switch (parts[0]) {
-            case "sci" -> { return sourceCentrifugeItem(spec.split(":", -1)); }
             case "i" -> {
 
                 GTMaterial material = "Empty".equals(parts[2]) && prefix(parts[1]) != null
@@ -122,71 +121,6 @@ public final class GeneratedRecipeResolver {
             }
             default -> { return null; }
         }
-    }
-
-    /** Reviewed source defaults for the three pinned centrifuge item selectors. */
-    private static ItemStack sourceCentrifugeItem(String[] parts) {
-        if (parts.length != 4 || !parts[3].matches("[1-9][0-9]*")) return null;
-        final int count;
-        try { count = Integer.parseInt(parts[3]); }
-        catch (NumberFormatException invalid) { return null; }
-        var binding = gregtech.content.recipe.SourceCentrifugeItemOutputs.binding(parts[1], parts[2]);
-        if (binding == null) return null;
-        GTMaterial material = material(binding.materialName());
-        if (material == null) return null;
-        ItemStack target = resolveItem("v:" + binding.vanillaPath() + ":" + count);
-        if (target == null) return null;
-        var form = gregtech.engine.material.MaterialEquivalence.form(target);
-        boolean core = material.isValid() && material.resolve() == material
-                && GTMaterialRegistry.isCoreMaterial(material)
-                && !gregtech.engine.addon.AddonMaterials.owns(material);
-        boolean targetMatches = form != null && form.material().resolve() == material
-                && form.prefix().getName().equals(binding.prefixName());
-        boolean external = externalForm(binding);
-        if (gregtech.content.recipe.SourceCentrifugeItemOutputs.useDefault(binding,
-                material.getId(), material.getName(), core, targetMatches, external)) return target;
-        var output = gregtech.content.recipe.SourceCentrifugeItemOutputs.output(binding, count);
-        if (output != null) return OM.dust(material, output.units().units());
-        MaterialPrefix prefix = prefix(binding.prefixName());
-        return prefix == null ? null : MaterialStackItemHelper.mat(prefix, material, count);
-    }
-
-    /** The optional-tail material target, resolved from its typed name and material amount. */
-    static ItemStack sourceCentrifugeMaterialTarget(
-            gregtech.content.recipe.SourceCentrifugeOptionalBindings.Target target) {
-        if (target.kind() != gregtech.content.recipe.SourceCentrifugeOptionalBindings.TargetKind.MATERIAL_SPEC
-                || target.amount() == null) return ItemStack.EMPTY;
-        GTMaterial material = material(target.value());
-        return material == null ? ItemStack.EMPTY : OM.dust(material, target.amount().units());
-    }
-
-    /** A foreign direct material form is public identity even without an explicit composition. */
-    private static boolean externalForm(gregtech.content.recipe.SourceCentrifugeItemOutputs.Binding binding) {
-        if (gregtech.engine.addon.AddonMaterials.acceptedForms().stream().anyMatch(f ->
-                f.materialName().equals(binding.materialName()) && f.prefixName().equals(binding.prefixName())))
-            return true;
-        GTMaterial material = material(binding.materialName());
-        if (material == null) return false;
-        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
-            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
-            if (id == null || id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) || id.getNamespace().equals("minecraft")) continue;
-            if (item instanceof gregtech.engine.material.MaterialFormItem direct
-                    && direct.getPrefix() != null && direct.getMaterial() != null
-                    && direct.getPrefix().getName().equals(binding.prefixName())
-                    && direct.getMaterial().resolve() == material) return true;
-        }
-        for (var entry : gregtech.engine.material.ItemMaterialRegistry.entries().entrySet()) {
-            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.getKey());
-            if (id == null || id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) || id.getNamespace().equals("minecraft")) continue;
-            var declaredForm = gregtech.engine.material.MaterialEquivalence.form(new ItemStack(entry.getKey()));
-            if (declaredForm != null && declaredForm.prefix().getName().equals(binding.prefixName())
-                    && declaredForm.material().resolve() == material) return true;
-            var explicit = entry.getValue();
-            if ((explicit.prefix() == null || explicit.prefix().getName().equals(binding.prefixName()))
-                    && explicit.components().stream().anyMatch(c -> c.material().resolve() == material))
-                return true;
-        }
-        return false;
     }
 
     /** @return resolved fluid, or null when the referenced content is absent. */
