@@ -120,7 +120,6 @@ class OreDisplayNamesTest {
     void everyNonStoneHostDeclaresTranslationKeyAndRegisteredEnglishPrefix() {
         GTMaterial sample = mock(GTMaterial.class);
         when(sample.resolve()).thenReturn(sample);
-        when(sample.getId()).thenReturn(1001);
         when(sample.getName()).thenReturn("Iron");
 
         for (OreHostStone host : OreHostStone.values()) {
