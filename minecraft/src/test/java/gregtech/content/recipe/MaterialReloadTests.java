@@ -251,6 +251,81 @@ public final class MaterialReloadTests {
         assertTapeRepack(helper, tape);
         assertLaminatorReplacement(helper, cable);
         assertFilterCoverCompositions(helper);
+        assertDerivedMachineStorageAndDeviceCompositions(helper);
+    }
+
+    /**
+     * Verifies single-source-of-truth recipe derivation for migrated multiblocks, Welder-only dense
+     * walls, storage chains, devices, two-tier reversing groups, legacy aliases, and panel glass.
+     */
+    private static void assertDerivedMachineStorageAndDeviceCompositions(GameTestHelper helper) {
+        // Multiblock controllers derived from MultiblockRecipePack
+        assertAmount(helper, new ItemStack(item("coke_oven_main")), "Brick", 4 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("coke_oven_main")), "Clay", 4 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("fusion_reactor_main")), "OsmiumElemental", 128 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("fusion_reactor_main")), "Tungstensteel", 4 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("largecentrifuge_tungsten_steel")), "Platinum", 5 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("largecentrifuge_tungsten_steel")), "Ruby", 2 * GTValues.U);
+        helper.assertTrue(
+                craftingRecovery(item("largecentrifuge_tungsten_steel")).isPresent(),
+                "large centrifuge has crafting shredder row");
+        assertAmount(helper, new ItemStack(item("control_processor_unit")), "SteelGalvanized", 8 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("control_processor_unit")), "Platinum", 8 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("control_processor_unit")), "Ruby", 4 * GTValues.U);
+        helper.assertTrue(
+                craftingRecovery(item("control_processor_unit")).isPresent(),
+                "control processor unit has crafting shredder row");
+        helper.assertTrue(craftingRecovery(item("coke_oven_main")).isPresent(), "coke oven has crafting shredder row");
+
+        // Welder-only dense metal walls derived via MachineRecipeMaps.Welder + MaterialUnitRecipe
+        assertComposition(helper, "tank_wall_dense", "StainlessSteel", 36 * GTValues.U);
+        assertComposition(helper, "implosion_compressor_wall", "Tungstensteel", 36 * GTValues.U);
+        helper.assertTrue(craftingRecovery(item("tank_wall_dense")).isPresent(), "dense wall has shredder row");
+
+        // Two-tier reversing groups: Steel/Wood resolve before Iron fallback
+        assertComposition(helper, "steam_turbine_steel", "Steel", 40 * GTValues.U);
+        assertComposition(helper, "engine_diesel_steel", "Steel", 23 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("transformer_ulv_lv")), "Iron", 4 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("bathing_pot_wood")), "Wood", 5 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("bathing_pot_wood")), "Lead", GTValues.U);
+        // CreosoteAxleRecipe derives treated-wood/stripped-log axle cleanly
+        helper.assertTrue(ItemMaterialRegistry.base(item("axle_wood_4")).isPresent(), "axle_wood_4 has derived composition");
+
+        // Storage chains and fixed StainlessSteel locker
+        assertComposition(helper, "chest_steel", "Steel", 5 * GTValues.U);
+        assertComposition(helper, "safe", "Steel", 55 * GTValues.U / 2);
+        var locker = new ItemStack(item("locker"));
+        assertAmount(helper, locker, "StainlessSteel", 14 * GTValues.U + 2 * GTValues.U9);
+        assertAmount(helper, locker, "Leather", 2 * GTValues.U);
+        helper.assertTrue(ItemMaterialRegistry.canMelt(locker), "locker is admitted to crucible recovery");
+        assertAmount(helper, new ItemStack(item("charging_crafting_table")), "Gold", 8 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("charging_crafting_table")), "Wood", 4 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("logistics_mass_storage_steel")), "Platinum", GTValues.U);
+        assertAmount(helper, new ItemStack(item("reinforced_wood_chest_steel")), "Wood", 8 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("reinforced_wood_chest_steel")), "Steel", 5 * GTValues.U / 2);
+        assertAmount(helper, new ItemStack(item("hopper_titanium")), "Titanium", 5 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("hopper_titanium")), "Wood", 8 * GTValues.U);
+        helper.assertTrue(craftingRecovery(item("locker")).isPresent(), "locker has crafting shredder row");
+
+        // Migrated devices, legacy aliases, porcelain cup, panel glass, and worldgen loot chest
+        assertAmount(helper, new ItemStack(item("fluid_cup")), "Porcelain", GTValues.U);
+        assertAmount(helper, new ItemStack(item("tap")), "Ceramic", 3 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("nozzle")), "Steel", 2 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("nozzle")), "Rubber", GTValues.U4);
+        assertAmount(helper, new ItemStack(item("battery_lead_acid_lv")), "Lead", 8 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("battery_lead_acid_lv")), "BatteryAlloy", 4 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("crystal_charger_lv")), "SteelGalvanized", 24 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("large_crystal_charger_lv")), "SteelGalvanized", 40 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("glass_glow_white")), "Glass", 9 * GTValues.U);
+        assertAmount(helper, new ItemStack(item("glass_glow_white")), "Glowstone", GTValues.U);
+        assertAmount(helper, new ItemStack(item("glass_glow_slab_white")), "Glowstone", GTValues.U2);
+        var lootChest = item("loot_chest_blacksmith");
+        var lootData = ItemMaterialRegistry.base(lootChest).orElseThrow();
+        helper.assertTrue(
+                lootData.components().size() == 1
+                        && lootData.material().resolve() == GTMaterialRegistry.get("Stone").resolve()
+                        && lootData.amount() == 8 * GTValues.U,
+                "loot chest retains 8U Stone shell");
     }
 
     /**

@@ -20,24 +20,6 @@ public final class HeatExchangerCatalog {
             return new HeatExchangerRules.Settings(
                     rate, efficiency, "gt.recipe.fuels.hot", gregtech.content.data.GregTechTags.Energy.HU.getId());
         }
-
-        public gregtech.engine.material.ItemComposition composition() {
-            long unit = gregtech.api.material.GTValues.U;
-            return gregtech.engine.material.ReversibleCraftingData.perItem(
-                    List.of(
-                            gregtech.api.material.MaterialComponent.of(material, (dense() ? 26 : 8) * unit),
-                            gregtech.api.material.MaterialComponent.of(
-                                    ImportedMaterialData.Pb, (dense() ? 16 : 4) * unit),
-                            gregtech.api.material.MaterialComponent.of(
-                                    ImportedMaterialData.Cu, (dense() ? 12 : 2) * unit),
-                            gregtech.api.material.MaterialComponent.of(
-                                    material == ImportedMaterialData.Invar
-                                            ? ImportedMaterialData.Cu
-                                            : ImportedMaterialData.AnnealedCopper,
-                                    (dense() ? 9 : 2) * unit)),
-                    1,
-                    "GT6 Loader_MultiTileEntities " + sourceId + " CR.REV");
-        }
     }
 
     public static final List<Spec> ALL = List.of(

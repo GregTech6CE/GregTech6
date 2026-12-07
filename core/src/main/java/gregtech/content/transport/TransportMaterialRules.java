@@ -68,29 +68,41 @@ public final class TransportMaterialRules {
         return Optional.of(ReversibleCraftingData.perItem(parts, 1, "GT6 Loader_MultiTileEntities barrel recipe"));
     }
 
-    /** Source CR.DEF_REV sums known data; OD_CIRCUITS and glue have no automatic material data. */
+    /** Source CR.DEF_REV sums known data; MultiItemTechnological declares each crystal processor directly. */
     public static Map<String, ItemComposition> logisticsComponents() {
         long u = GTValues.U;
         var blank = reverse(List.of(MaterialComponent.of(GT6Materials.Elements.Al, u + u / 9)));
-        var processor = reverse(List.of(
-                MaterialComponent.of(GT6Materials.Elements.Pt, u),
-                MaterialComponent.of(GT6Materials.Compounds.Emerald, u)));
+        var diamond = crystalProcessor(GT6Materials.Compounds.Diamond);
+        var ruby = crystalProcessor(GT6Materials.Compounds.Ruby);
+        var emerald = crystalProcessor(GT6Materials.Compounds.Emerald);
+        var sapphire = crystalProcessor(GT6Materials.Compounds.Sapphire);
         var emitter = reverse(List.of(
                 MaterialComponent.of(GT6Materials.Compounds.TinAlloy, u * 4),
                 MaterialComponent.of(GT6Materials.Elements.Os, u / 8 * 4),
                 MaterialComponent.of(GT6Materials.Compounds.EnderPearl, u)));
         var busParts = new ArrayList<MaterialComponent>(blank.components());
-        busParts.addAll(processor.components());
+        busParts.addAll(emerald.components());
         busParts.add(MaterialComponent.of(GT6Materials.Elements.Os, u / 8 * 2));
         return Map.of(
                 "blank_cover",
                 blank,
+                "crystal_processor_diamond",
+                diamond,
+                "crystal_processor_ruby",
+                ruby,
                 "crystal_processor_emerald",
-                processor,
+                emerald,
+                "crystal_processor_sapphire",
+                sapphire,
                 "compact_force_field_emitter_ulv",
                 emitter,
                 "generic_logistics_storage_bus",
                 reverse(busParts));
+    }
+
+    private static ItemComposition crystalProcessor(GTMaterial gem) {
+        return reverse(List.of(
+                MaterialComponent.of(GT6Materials.Elements.Pt, GTValues.U), MaterialComponent.of(gem, GTValues.U)));
     }
 
     private static ItemComposition reverse(List<MaterialComponent> parts) {

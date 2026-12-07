@@ -894,7 +894,6 @@ public final class BasicMachineCatalog {
                 .parallel(family.processing().parallel(tier))
                 .strength(casing.strength(), casing.strength())
                 .faces(family.faces())
-                .constructionMaterials(MachineConstructionMaterials.machineWeights(family.name(), tier))
                 .build();
     }
 

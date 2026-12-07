@@ -9,7 +9,6 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.EnergyRange;
 import gregtech.api.machine.MachineFaceMasks;
 import gregtech.api.material.GTMaterial;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class BasicMachineParametersTest {
@@ -132,7 +131,6 @@ class BasicMachineParametersTest {
                 1F,
                 1F,
                 MachineFaceMasks.ALL_SIDES,
-                List.of(),
                 new BasicMachineParameters.Options(
                         1,
                         BasicMachineParameters.Options.CheapOverclocking.UNSPECIFIED,

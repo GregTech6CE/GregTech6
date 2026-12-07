@@ -6,12 +6,10 @@ import gregtech.content.block.BlockMaterialWeights;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
-import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
 import gregtech.content.block.stone.StoneMaterialWeights;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.machine.MachineConstructionMaterials;
 import gregtech.content.plant.BedrockFlowers;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
@@ -37,7 +35,7 @@ public final class MaterialItemCompositions {
         registerMaterialItemForms();
         registerOwnedOreCompositions();
         registerBlockWeights();
-        registerMachineConstruction();
+        registerLootChestCompositions();
         registerSingleItemMaterials();
         registerBedrockFlowerCompositions();
         registerCapsuleCells();
@@ -145,18 +143,15 @@ public final class MaterialItemCompositions {
         return true;
     }
 
-    private static void registerMachineConstruction() {
-        for (Block block : BuiltInRegistries.BLOCK) {
-            var id = BuiltInRegistries.BLOCK.getKey(block);
-            if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) continue;
-            if (block instanceof BasicMachineBlock machine && !CraftingItemCompositions.tracks(machine)) {
-                MachineConstructionMaterials.machine(
-                                machine.basicSpec().machineName(),
-                                machine.basicSpec().tier())
-                        .ifPresent(data -> ItemMaterialRegistry.registerDeclared(block.asItem(), data));
-            }
-            MachineConstructionMaterials.block(id.getPath())
-                    .ifPresent(data -> ItemMaterialRegistry.registerDeclared(block.asItem(), data));
+    private static void registerLootChestCompositions() {
+        // Worldgen dungeon loot chests share GT6's Mossy Stone Chest shell (Loader_MultiTileEntities).
+        var stone = gregtech.content.data.generated.GT6Materials.Stones.Stone;
+        for (var row : gregtech.content.loot.LootChestCatalog.ENTRIES) {
+            ItemMaterialRegistry.register(
+                    item(GregTechIdentity.REGISTRY_NAMESPACE + ":loot_chest_" + row.substring(0, row.indexOf('|'))),
+                    null,
+                    stone,
+                    GTValues.U * 8);
         }
     }
 
