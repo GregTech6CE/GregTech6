@@ -80,20 +80,7 @@ class MaterialCatalogTest {
     @Test
     void reviewedRecipeFactsAreFullyProjectedIntoMaterialDeclarations() {
         var declarations = MaterialDefinitions.declarations();
-        assertEquals(198, processCount(declarations, MaterialFactKeys.SOURCE_FURNACE));
-        assertEquals(2, processCount(declarations, MaterialFactKeys.SOURCE_GRADED_GEM));
-        assertEquals(39, processCount(declarations, MaterialFactKeys.SOURCE_ORE_INPUT));
-        assertEquals(1, processCount(declarations, MaterialFactKeys.SOURCE_SIFTING_EXCLUSIONS));
-        assertEquals(9, processCount(declarations, MaterialFactKeys.SOURCE_CRUSHED_EXCLUSIONS));
-        assertEquals(11, processCount(declarations, MaterialFactKeys.SOURCE_ORE_SHREDDER));
-        assertEquals(670, processCount(declarations, MaterialFactKeys.SOURCE_MACERATION));
-        assertEquals(142, processCount(declarations, MaterialFactKeys.SOURCE_WASHING));
         assertEquals(134, processCount(declarations, MaterialFactKeys.GENERIFICATION_TARGET));
-        assertEquals(1, processCount(declarations, MaterialFactKeys.SOURCE_CINNABAR_FOLLOWON));
-        assertEquals(672, processCount(declarations, MaterialFactKeys.SOURCE_ORE_CRUSHING));
-        assertEquals(6, processCount(declarations, MaterialFactKeys.SOURCE_PURIFIED_CENTRIFUGE_PHASE));
-        assertEquals(7, processCount(declarations, MaterialFactKeys.SOURCE_PURIFIED_CENTRIFUGE_NO_DEFAULT));
-        assertEquals(1, processCount(declarations, MaterialFactKeys.COMPRESSOR_DUST_TO_GEM_PLATE));
         assertEquals(
                 14, processCount(declarations, gregtech.content.material.SpecialProcessMethods.AQUA_REGIA_LEACHING));
         assertTrue(processCount(
@@ -138,6 +125,23 @@ class MaterialCatalogTest {
                 GTMaterialRegistry.get("DuraniumElemental"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
         assertFalse(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("Sugar"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Copper"), MaterialProcessingFlag.MORTAR));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Gold"), MaterialProcessingFlag.WASH_MERCURY));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Copper"), MaterialProcessingFlag.WASH_PERSULFATE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Titanium"), MaterialProcessingFlag.WASH_FIRESTONE));
+        assertFalse(MaterialInfoRegistry.hasOreInput(GTMaterialRegistry.get("Wood")));
+        assertTrue(MaterialInfoRegistry.hasOreInput(GTMaterialRegistry.get("Iron")));
+        assertTrue(MaterialInfoRegistry.isCrushedFormExcluded(GTMaterialRegistry.get("Iron"), MaterialPrefix.crushed));
+        assertFalse(
+                MaterialInfoRegistry.isCrushedFormExcluded(GTMaterialRegistry.get("Copper"), MaterialPrefix.crushed));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Lapis"), MaterialProcessingFlag.NO_GRADED_GEM));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Ice"), MaterialProcessingFlag.NO_COMPRESSOR_GEM_PLATE));
         assertTrue(processes.keys(new MaterialKey("Copper")).stream()
                 .map(key -> key.id().path())
                 .noneMatch(path -> path.equals("furnace")
@@ -146,13 +150,15 @@ class MaterialCatalogTest {
                         || path.equals("layered")
                         || path.equals("soft")
                         || path.equals("extrudable_simple")
-                        || path.equals("source_recycling")
-                        || path.equals("source_molten_fluid")
-                        || path.equals("source_generated_fluid")
-                        || path.equals("material_fluid_unit")
-                        || path.equals("source_extrusion")
-                        || path.equals("source_lens_role")
-                        || path.equals("source_additional_wire_family")));
+                        || path.equals("mortar")
+                        || path.equals("wash_mercury")
+                        || path.equals("wash_persulfate")
+                        || path.equals("wash_firestone")
+                        || path.equals("no_ore_input")
+                        || path.equals("no_crushed_forms")
+                        || path.equals("no_graded_gem")
+                        || path.equals("no_compressor_gem_plate")
+                        || path.startsWith("source_")));
         for (String smithable : java.util.List.of(
                 "TritaniumElemental", "DuraniumElemental", "Naquadah", "NaquadahEnriched", "Naquadria")) {
             assertTrue(
@@ -191,34 +197,12 @@ class MaterialCatalogTest {
         }
         assertTrue(MaterialForms.has(GTMaterialRegistry.get("Carbon14"), "MOLTEN"));
         assertNotNull(gregtech.content.data.FluidCatalog.get("GenMolten_Carbon14"));
-        var cinnabarRule = processes
-                .findSingle(new MaterialKey("Cinnabar"), MaterialFactKeys.SOURCE_CINNABAR_FOLLOWON)
-                .orElseThrow()
-                .value();
-        assertEquals(9114, cinnabarRule.cinnabar().id());
-        for (String byproduct : java.util.List.of("Redstone", "Sulfur", "Glowstone", "Selenium", "SluiceSand")) {
-            assertTrue(processes
-                    .findSingle(new MaterialKey(byproduct), MaterialFactKeys.SOURCE_CINNABAR_FOLLOWON)
-                    .isEmpty());
-        }
         assertTrue(GTMaterialRegistry.get("Iron").has(gregtech.api.material.MaterialProperty.MAGNETIC));
-        assertEquals(
-                MaterialFactKeys.Decision.YES,
-                processes
-                        .findSingle(new MaterialKey("Lithium6"), MaterialFactKeys.SOURCE_FURNACE)
-                        .orElseThrow()
-                        .value());
-        assertEquals(
-                MaterialFactKeys.Decision.YES,
-                processes
-                        .findSingle(new MaterialKey("HydratedCoal"), MaterialFactKeys.SOURCE_FURNACE)
-                        .orElseThrow()
-                        .value());
-        assertTrue(processes
-                .findSingle(new MaterialKey("Ice"), MaterialFactKeys.SOURCE_SIFTING_EXCLUSIONS)
-                .orElseThrow()
-                .value()
-                .excludes("gemLegendary"));
+        assertTrue(GTMaterialRegistry.get("Magnetite").has(gregtech.api.material.MaterialProperty.MAGNETIC));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Lithium6"), MaterialProcessingFlag.FURNACE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("HydratedCoal"), MaterialProcessingFlag.FURNACE));
         assertTrue(gregtech.content.energy.WireCatalog.specifications().stream()
                 .anyMatch(wire -> wire.material() == Materials.Gold && wire.insulated() && wire.size() == 4));
         for (int id : new int[] {

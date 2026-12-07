@@ -73,7 +73,7 @@ public final class MaterialAtlas {
             if (host == null) return false;
             var profile = gregtech.content.block.stone.OreHostFacts.hostProfile(host.id());
             String gangue = profile == null ? host.smallOreDustMaterial()
-                    : profile.hasGangue() ? profile.gangueMaterial().name() : null;
+                    : profile.hasGangue() ? profile.gangueMaterial() : null;
             if (gangue == null) return false;
             var target = GTMaterialRegistry.get(gangue).getTargetCrushingMaterial();
             var output = recipe.itemOutputs[slot];

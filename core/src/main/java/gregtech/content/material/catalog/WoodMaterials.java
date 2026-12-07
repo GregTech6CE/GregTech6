@@ -55,6 +55,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8418, "Bamboo")
                 .displayName("Bamboo")
@@ -90,6 +91,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9301, "Birch")
                 .displayName("Birch")
@@ -123,6 +125,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9315, "BlueMahoe")
                 .displayName("Blue Mahoe")
@@ -156,6 +159,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9409, "BlueSpruce")
                 .displayName("Blue Spruce")
@@ -189,6 +193,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9344, "Cherrywood")
                 .displayName("Cherrywood")
@@ -224,6 +229,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Cherry")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9317, "Cinnamonwood")
                 .displayName("Cinnawood")
@@ -258,6 +264,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9318, "Coconutwood")
                 .displayName("Coconutwood")
@@ -292,6 +299,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Coconut")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9306, "Crimsonwood")
                 .displayName("Crimsonwood")
@@ -327,6 +335,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Crimson")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9305, "DarkOak")
                 .displayName("Dark Oak")
@@ -360,6 +369,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8290, "Dreamwood")
                 .displayName("Dreamwood")
@@ -394,6 +404,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(8296, "Greatwood")
                 .displayName("Greatwood")
@@ -428,6 +439,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9316, "Hazel")
                 .displayName("Hazel")
@@ -461,6 +473,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9303, "Junglewood")
                 .displayName("Junglewood")
@@ -495,6 +508,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Jungle")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8289, "Livingwood")
                 .displayName("Livingwood")
@@ -529,6 +543,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
     }
 
@@ -566,6 +581,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9313, "Maple")
                 .displayName("Maple")
@@ -599,6 +615,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9300, "Oak")
                 .displayName("Oak")
@@ -632,6 +649,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9319, "Rainbowood")
                 .displayName("Rainbowood")
@@ -666,6 +684,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8297, "Silverwood")
                 .displayName("Silverwood")
@@ -699,6 +718,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9302, "Spruce")
                 .displayName("Spruce")
@@ -732,6 +752,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9307, "Warpedwood")
                 .displayName("Warped Wood")
@@ -767,6 +788,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Warped")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9314, "Willow")
                 .displayName("Willow")
@@ -800,6 +822,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8221, "Wood")
                 .displayName("Wood")
@@ -835,6 +858,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9308, "WoodCompressed")
                 .displayName("Compressed Wood")
@@ -870,6 +894,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Compressed")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9309, "WoodDead")
                 .displayName("Dead Wood")
@@ -904,6 +929,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Dead")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9312, "WoodFrozen")
                 .displayName("Frozen Wood")
@@ -938,6 +964,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Frozen")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9311, "WoodMossy")
                 .displayName("Mossy Wood")
@@ -972,6 +999,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Mossy")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8267, "WoodPolished")
                 .displayName("WoodPolished")
@@ -1005,7 +1033,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .smelting("Ashes", 162162000L)
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.COATED)
+                .processingFlags(MaterialProcessingFlag.COATED, MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9310, "WoodRotten")
                 .displayName("Rotten Wood")
@@ -1040,6 +1068,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Rotten")
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
     }
 
@@ -1078,6 +1107,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(8222, "WoodTreated")
                 .displayName("WoodTreated")
@@ -1112,7 +1142,7 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .smelting("Ashes", 162162000L)
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.COATED)
+                .processingFlags(MaterialProcessingFlag.COATED, MaterialProcessingFlag.MORTAR)
                 .build());
     }
 }

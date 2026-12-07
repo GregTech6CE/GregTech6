@@ -607,6 +607,14 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         return published.isEmpty() ? Set.of() : published.get().definition().processingFlags();
     }
 
+    private static final Set<String> CRUSHED_PREFIX_NAMES = Set.of(
+            "crushed",
+            "crushedTiny",
+            "crushedPurified",
+            "crushedPurifiedTiny",
+            "crushedCentrifuged",
+            "crushedCentrifugedTiny");
+
     /** True when the resolved material carries the given host-internal processing flag. */
     public static boolean hasProcessingFlag(GTMaterial material, MaterialProcessingFlag flag) {
         Objects.requireNonNull(flag, "flag");
@@ -615,6 +623,25 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         if (!resolved.isValid()) return false;
         var key = safeMaterialKey(resolved.getName());
         return key != null && processingFlags(key).contains(flag);
+    }
+
+    /** True when the material participates in ore-processing input chains (not flagged {@code NO_ORE_INPUT}). */
+    public static boolean hasOreInput(GTMaterial material) {
+        return material != null
+                && material.isValid()
+                && !hasProcessingFlag(material, MaterialProcessingFlag.NO_ORE_INPUT);
+    }
+
+    /** True when the prefix is one of the six {@code crushed*} forms and excluded for this material. */
+    public static boolean isCrushedFormExcluded(GTMaterial material, gregtech.content.data.MaterialPrefix prefix) {
+        return prefix != null && isCrushedFormExcluded(material, prefix.getName());
+    }
+
+    /** True when the prefix name is one of the six {@code crushed*} forms and excluded for this material. */
+    public static boolean isCrushedFormExcluded(GTMaterial material, String prefixName) {
+        return prefixName != null
+                && CRUSHED_PREFIX_NAMES.contains(prefixName)
+                && hasProcessingFlag(material, MaterialProcessingFlag.NO_CRUSHED_FORMS);
     }
 
     private static Optional<PublishedMaterialInfo> publishedMaterial(MaterialKey key) {

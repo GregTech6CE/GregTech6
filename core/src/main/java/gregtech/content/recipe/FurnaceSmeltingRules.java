@@ -5,14 +5,12 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.MaterialWorkability;
-import gregtech.content.material.MaterialFactKeys;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.math.BigInteger;
 import java.util.List;
 
-/** Loader_Recipes_Furnace; source FURNACE is input permission.
- * All reviewed FURNACE-positive smelting targets solidify with an identity U ratio.
- * The source's Water/Lava solidification exceptions are not targets of those positive inputs. */
+/** Loader_Recipes_Furnace; {@link MaterialProcessingFlag#FURNACE} is input permission. */
 public final class FurnaceSmeltingRules {
     private FurnaceSmeltingRules() {}
 
@@ -39,23 +37,11 @@ public final class FurnaceSmeltingRules {
 
     public static boolean allows(GTMaterial material) {
         if (material == null || !material.isValid()) return false;
-        var decision = OreSourcePolicy.furnaceDecision(material);
-        return decision == MaterialFactKeys.Decision.UNKNOWN
-                ? legacyAllows(material)
-                : reviewedAllows(decision, material.resolve().has(MaterialProperty.HIDDEN));
+        var resolved = material.resolve();
+        return !resolved.has(MaterialProperty.HIDDEN)
+                && MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.FURNACE);
     }
-    /** Exact prior listener policy for callers whose item provenance is outside this native correction. */
-    public static boolean legacyAllows(GTMaterial material) {
-        return material != null
-                && material.isValid()
-                && !material.has(MaterialProperty.HIDDEN)
-                && MaterialWorkability.isFurnace(material);
-    }
-    /** Shared routing guard for known source decisions. UNKNOWN callers choose their own old fallback;
-     * the source FURNACE fact itself is not rewritten to pretend HIDDEN means source UNUSED. */
-    public static boolean reviewedAllows(MaterialFactKeys.Decision decision, boolean hidden) {
-        return decision == MaterialFactKeys.Decision.YES && !hidden;
-    }
+
     /** Target solidifying amount is U, not the source material's smelting amount again. */
     public static long amount(long formAmount, long smeltingPerUnit) {
         return PulverizationRules.amount(formAmount, smeltingPerUnit);

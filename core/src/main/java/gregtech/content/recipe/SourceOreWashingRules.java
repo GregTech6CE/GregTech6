@@ -1,25 +1,14 @@
 package gregtech.content.recipe;
 
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.MaterialFactKeys;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
+import java.util.function.Predicate;
 
-/**
- * Pinned GT6 Ores 383-446 (W 387-450), OM 339-353 and Petrotheum listener rules.
- * The caller supplies actual registration facts: generation flags are not availability.
- * No registries, ownership decisions or recipe mutations are performed here.
- */
+/** GT6 Sluice, Bath, Mercury/Persulfate/Firestone and Petrotheum ore washing rules. */
 public final class SourceOreWashingRules {
     private SourceOreWashingRules() {}
-
-    public enum Availability {
-        PRESENT,
-        ABSENT,
-        UNKNOWN
-    }
 
     public static final int SLUICE_POWER = 16, BATH_POWER = 0, STEAM_PER_WATER = 160;
     public static final boolean WATER_OPTIMIZE = true,
@@ -121,42 +110,25 @@ public final class SourceOreWashingRules {
             new DustForm(MaterialPrefix.dustTiny, 9), new DustForm(MaterialPrefix.dustDiv72, 64));
     private static final List<DustForm> TINY_SAND_FORMS =
             List.of(new DustForm(MaterialPrefix.dustTiny, 1), new DustForm(MaterialPrefix.dustDiv72, 8));
-    /** OM.dust(SluiceSand,U/U9), distinct from purified same-count fallback.
-     * The source bindStack clamps U/U72=72 to64 if only dustDiv72 is registered. */
+
     public static List<DustForm> sandForms(Size size) {
         Objects.requireNonNull(size);
         return size == Size.WHOLE ? WHOLE_SAND_FORMS : TINY_SAND_FORMS;
     }
 
-    /** A known failing gate dominates unresolved facts, but UNKNOWN is never evidence of absence. */
-    public static Availability requireAll(Availability... facts) {
-        boolean unknown = false;
-        for (Availability fact : facts) {
-            if (fact == Availability.ABSENT) return Availability.ABSENT;
-            if (fact == null || fact == Availability.UNKNOWN) unknown = true;
-        }
-        return unknown ? Availability.UNKNOWN : Availability.PRESENT;
+    public static boolean oresEligible(
+            boolean valid, boolean antimatter, boolean bedrock, boolean hasDust, boolean hasWhole, boolean hasTiny) {
+        return valid && !antimatter && !bedrock && hasDust && hasWhole && hasTiny;
     }
 
-    public static Availability oresEligibility(
-            boolean valid,
-            boolean antimatter,
-            boolean bedrock,
-            Availability dust,
-            Availability whole,
-            Availability tiny) {
-        return !valid || antimatter || bedrock ? Availability.ABSENT : requireAll(dust, whole, tiny);
-    }
-    /** Listener callbacks for whole and tiny are independent: no dust or Bedrock gate. */
-    public static Availability petroEligibility(boolean valid, boolean antimatter, Availability input) {
-        return !valid || antimatter ? Availability.ABSENT : requireAll(input);
+    public static boolean petroEligible(boolean valid, boolean antimatter, boolean hasInput) {
+        return valid && !antimatter && hasInput;
     }
 
-    public record FormSelection(Availability availability, MaterialPrefix prefix) {}
-    /** OM's direct same-count fallback, never a material-mass conversion or dust*9 projection. */
-    public static FormSelection purifiedPrefix(Size size, Function<MaterialPrefix, Availability> forms) {
+    /** Direct same-count fallback: crushedPurified -> crushedCentrifuged -> dust (or tiny equivalents). */
+    public static MaterialPrefix purifiedPrefix(Size size, Predicate<MaterialPrefix> hasForm) {
         Objects.requireNonNull(size);
-        Objects.requireNonNull(forms);
+        Objects.requireNonNull(hasForm);
         List<MaterialPrefix> order = size == Size.WHOLE
                 ? List.of(MaterialPrefix.crushedPurified, MaterialPrefix.crushedCentrifuged, MaterialPrefix.dust)
                 : List.of(
@@ -164,40 +136,26 @@ public final class SourceOreWashingRules {
                         MaterialPrefix.crushedCentrifugedTiny,
                         MaterialPrefix.dustTiny);
         for (MaterialPrefix prefix : order) {
-            Availability available = forms.apply(prefix);
-            if (available == Availability.PRESENT) return new FormSelection(available, prefix);
-            if (available == null || available == Availability.UNKNOWN)
-                return new FormSelection(Availability.UNKNOWN, null);
+            if (hasForm.test(prefix)) return prefix;
         }
-        return new FormSelection(Availability.ABSENT, null);
+        return null;
     }
 
-    public record Selection<M>(Availability availability, M material) {}
-    /**
-     * Walk the complete ordered source list, then self. NO and known absent OM tiny forms skip;
-     * an unknown earlier candidate defers instead of silently changing first-match semantics.
-     */
-    public static <M> Selection<M> selectByproduct(
-            M self, List<M> ordered, Function<M, MaterialFactKeys.Decision> tag, Function<M, Availability> tiny) {
+    /** Walk ordered byproducts then self; return first candidate carrying the wash flag and tiny form. */
+    public static <M> M selectByproduct(M self, List<M> ordered, Predicate<M> hasTag, Predicate<M> hasTiny) {
         Objects.requireNonNull(self);
         Objects.requireNonNull(ordered);
-        Objects.requireNonNull(tag);
-        Objects.requireNonNull(tiny);
-        var candidates = new ArrayList<M>(ordered);
+        Objects.requireNonNull(hasTag);
+        Objects.requireNonNull(hasTiny);
+        var candidates = new ArrayList<M>(ordered.size() + 1);
+        candidates.addAll(ordered);
         candidates.add(self);
         for (M candidate : candidates) {
-            MaterialFactKeys.Decision decision = tag.apply(candidate);
-            if (decision == MaterialFactKeys.Decision.NO) continue;
-            Availability available = tiny.apply(candidate);
-            if (available == Availability.ABSENT) continue;
-            if (decision == null
-                    || decision == MaterialFactKeys.Decision.UNKNOWN
-                    || available == null
-                    || available == Availability.UNKNOWN) return new Selection<>(Availability.UNKNOWN, null);
-            return new Selection<>(Availability.PRESENT, candidate);
+            if (hasTag.test(candidate) && hasTiny.test(candidate)) return candidate;
         }
-        return new Selection<>(Availability.ABSENT, null);
+        return null;
     }
+
     /** Water alone uses the first eight positions, padding with self and retaining duplicates. */
     public static <M> List<M> waterByproducts(M self, List<M> ordered) {
         Objects.requireNonNull(self);

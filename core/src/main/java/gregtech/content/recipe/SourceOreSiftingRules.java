@@ -1,17 +1,11 @@
 package gregtech.content.recipe;
 
-import static gregtech.content.recipe.SourceOreWashingRules.Availability;
-
 import gregtech.content.data.MaterialPrefix;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Purified Sifter calls from original GT6 Ores 284-309 and 385-387/448-461,
- * pinned at 3703e40308c8c030763fd6297dea8b210d2a77b1. Fixed calls precede the
- * generic loop and resolve their direct output prefixes without generic grade fallbacks.
- */
+/** GT6 purified Sifter rules (fixed special rows + generic graded-gem loop). */
 public final class SourceOreSiftingRules {
     private SourceOreSiftingRules() {}
 
@@ -49,21 +43,17 @@ public final class SourceOreSiftingRules {
         }
     }
 
-    /** Source tests actual registrations, not the ordinary gem's generation condition. */
-    public static Availability eligibility(
+    public static boolean eligible(
             boolean valid,
             boolean antimatter,
             boolean bedrock,
-            Availability dust,
-            Availability wholePurified,
-            Availability tinyPurified,
-            Availability ordinaryGem) {
-        if (!valid || antimatter || bedrock) return Availability.ABSENT;
-        return SourceOreWashingRules.requireAll(dust, wholePurified, tinyPurified, ordinaryGem);
+            boolean hasDust,
+            boolean hasWholePurified,
+            boolean hasTinyPurified,
+            boolean hasOrdinaryGem) {
+        return valid && !antimatter && !bedrock && hasDust && hasWholePurified && hasTinyPurified && hasOrdinaryGem;
     }
 
-    /** The fallback is an ordinary-gem count, not multiplied by the requested grade count.
-     * Zero means a direct output; these alternatives apply only to the generic route. */
     public record GenericOutput(MaterialPrefix prefix, int count, int fallbackGemCount) {}
 
     private static final List<GenericOutput> GENERIC_OUTPUTS = List.of(
@@ -79,19 +69,9 @@ public final class SourceOreSiftingRules {
         return GENERIC_OUTPUTS;
     }
 
-    public record Material(int id, String name) {
-        public Material {
-            Objects.requireNonNull(name);
-        }
-
-        public boolean matches(int materialId, String canonicalName) {
-            return id == materialId && name.equals(canonicalName);
-        }
-    }
-
     public sealed interface Output permits FormOutput, VanillaOutput, FossilOutput {}
 
-    public record FormOutput(Material material, MaterialPrefix prefix, int count) implements Output {
+    public record FormOutput(String material, MaterialPrefix prefix, int count) implements Output {
         public FormOutput {
             Objects.requireNonNull(material);
             Objects.requireNonNull(prefix);
@@ -108,7 +88,7 @@ public final class SourceOreSiftingRules {
             Objects.requireNonNull(item);
         }
     }
-    /** Source UB fossilPiece metadata is an identity index, not modern item damage or a guessed ID. */
+
     public record FossilOutput(int index, FormOutput fallback) implements Output {
         public FossilOutput {
             if (index < 0 || index > 7) throw new IllegalArgumentException("Fossil index must be 0..7");
@@ -116,22 +96,7 @@ public final class SourceOreSiftingRules {
         }
     }
 
-    public enum FossilChoice {
-        PROVIDER,
-        FALLBACK,
-        DEFER
-    }
-    /** Each optional piece resolves independently. Only known absence selects its Bone-dust default. */
-    public static FossilChoice fossilChoice(Availability provider) {
-        if (provider == Availability.PRESENT) return FossilChoice.PROVIDER;
-        if (provider == Availability.ABSENT) return FossilChoice.FALLBACK;
-        return FossilChoice.DEFER;
-    }
-
-    /** One independent input, no generic dust/gem/paired-input gate and no fluids. Known missing
-     * outputs retain their indices as empty native slots; do not filter this descriptor's outputs.
-     * Tiny quartz calls deliberately have more raw chances than outputs (source Recipe 892-895). */
-    public record SpecialRow(Material input, Size size, List<Output> outputs, List<Long> chances, int sourceLine) {
+    public record SpecialRow(String input, Size size, List<Output> outputs, List<Long> chances) {
         public SpecialRow {
             Objects.requireNonNull(input);
             Objects.requireNonNull(size);
@@ -156,9 +121,9 @@ public final class SourceOreSiftingRules {
         }
     }
 
-    private static final Material BONE = new Material(8219, "Bone");
-    private static final Material CERTUS = new Material(8347, "CertusQuartz");
-    private static final Material CHARGED_CERTUS = new Material(8348, "ChargedCertusQuartz");
+    private static final String BONE = "Bone";
+    private static final String CERTUS = "CertusQuartz";
+    private static final String CHARGED_CERTUS = "ChargedCertusQuartz";
     private static final List<SpecialRow> SPECIAL_ROWS = createSpecialRows();
 
     public static List<SpecialRow> specialRows() {
@@ -167,24 +132,23 @@ public final class SourceOreSiftingRules {
 
     private static List<SpecialRow> createSpecialRows() {
         var rows = new ArrayList<SpecialRow>(22);
-        gradePair(rows, new Material(9103, "Asbestos"), new Material(8321, "Jade"), 284);
-        gradePair(rows, new Material(500, "Tin"), new Material(8419, "Zircon"), 286);
-        gradePair(rows, new Material(9108, "Cassiterite"), new Material(8419, "Zircon"), 288);
-        fossilPair(rows, BONE, 292);
-        certusPair(rows, CHARGED_CERTUS, true, 298);
-        certusPair(rows, CERTUS, false, 300);
-        quartzPair(rows, new Material(8346, "NetherQuartz"), 302);
-
-        quartzPair(rows, new Material(8445, "MilkyQuartz"), 306);
-        quartzPair(rows, new Material(8389, "Fluix"), 308);
+        gradePair(rows, "Asbestos", "Jade");
+        gradePair(rows, "Tin", "Zircon");
+        gradePair(rows, "Cassiterite", "Zircon");
+        fossilPair(rows, BONE);
+        certusPair(rows, CHARGED_CERTUS, true);
+        certusPair(rows, CERTUS, false);
+        quartzPair(rows, "NetherQuartz");
+        quartzPair(rows, "MilkyQuartz");
+        quartzPair(rows, "Fluix");
         return List.copyOf(rows);
     }
 
-    private static FormOutput form(Material material, MaterialPrefix prefix, int count) {
+    private static FormOutput form(String material, MaterialPrefix prefix, int count) {
         return new FormOutput(material, prefix, count);
     }
 
-    private static void gradePair(List<SpecialRow> rows, Material input, Material target, int line) {
+    private static void gradePair(List<SpecialRow> rows, String input, String target) {
         for (Size size : Size.values()) {
             List<Output> outputs = List.of(
                     form(input, MaterialPrefix.crushedCentrifugedTiny, size.specialTinyCount()),
@@ -196,11 +160,11 @@ public final class SourceOreSiftingRules {
                     form(target, MaterialPrefix.dust, 1));
             var chances = new ArrayList<>(size.genericChances());
             chances.set(0, 10000L);
-            rows.add(new SpecialRow(input, size, outputs, chances, line + size.ordinal()));
+            rows.add(new SpecialRow(input, size, outputs, chances));
         }
     }
 
-    private static void fossilPair(List<SpecialRow> rows, Material input, int line) {
+    private static void fossilPair(List<SpecialRow> rows, String input) {
         for (Size size : Size.values()) {
             var outputs = new ArrayList<Output>(12);
             outputs.add(form(input, MaterialPrefix.crushedCentrifugedTiny, size.specialTinyCount()));
@@ -213,11 +177,11 @@ public final class SourceOreSiftingRules {
             chances.add(10000L);
             chances.add(size == Size.WHOLE ? 360L : 40L);
             for (int index = 0; index < 10; index++) chances.add(size == Size.WHOLE ? 3600L : 400L);
-            rows.add(new SpecialRow(input, size, outputs, chances, line + size.ordinal()));
+            rows.add(new SpecialRow(input, size, outputs, chances));
         }
     }
 
-    private static void certusPair(List<SpecialRow> rows, Material input, boolean charged, int line) {
+    private static void certusPair(List<SpecialRow> rows, String input, boolean charged) {
         for (Size size : Size.values()) {
             var outputs = new ArrayList<Output>();
             outputs.add(form(CHARGED_CERTUS, MaterialPrefix.gem, 1));
@@ -229,11 +193,11 @@ public final class SourceOreSiftingRules {
             chances.add(charged ? high : low);
             chances.add(charged ? low : high);
             for (int index = 0; index < 9; index++) chances.add(5000L);
-            rows.add(new SpecialRow(input, size, outputs, chances, line + size.ordinal()));
+            rows.add(new SpecialRow(input, size, outputs, chances));
         }
     }
 
-    private static void quartzPair(List<SpecialRow> rows, Material input, int line) {
+    private static void quartzPair(List<SpecialRow> rows, String input) {
         for (Size size : Size.values()) {
             var outputs = new ArrayList<Output>();
             outputs.add(form(input, MaterialPrefix.gem, 1));
@@ -242,7 +206,7 @@ public final class SourceOreSiftingRules {
             var chances = new ArrayList<Long>();
             chances.add(size == Size.WHOLE ? 7200L : 800L);
             for (int index = 0; index < 9; index++) chances.add(5000L);
-            rows.add(new SpecialRow(input, size, outputs, chances, line + size.ordinal()));
+            rows.add(new SpecialRow(input, size, outputs, chances));
         }
     }
 }

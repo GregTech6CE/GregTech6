@@ -136,7 +136,10 @@ public final class SpecialMaterials {
                         MaterialProperty.GENERATE_DUST,
                         MaterialProperty.STONE,
                         MaterialProperty.UNIT)
-                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.MORTAR)
                 .localName("Blackstone")
                 .tools(1, 5.0F, 64L, 1)
                 .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -261,6 +264,7 @@ public final class SpecialMaterials {
                 .processing("Bending", "Porcelain", 0L)
                 .processing("Forging", "Porcelain", 0L)
                 .processing("Smashing", "Porcelain", 0L)
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(4005, "Positron")
                 .displayName("Positron")
