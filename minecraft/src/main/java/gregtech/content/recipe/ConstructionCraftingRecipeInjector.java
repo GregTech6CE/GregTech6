@@ -46,7 +46,6 @@ public final class ConstructionCraftingRecipeInjector {
     private static final String[] SLAB_FAMILIES = {"glass_clear", "glass_glow", "cfoam"};
 
     private static final List<String> REGISTERED = new ArrayList<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
 
     private ConstructionCraftingRecipeInjector() {}
 
@@ -55,20 +54,13 @@ public final class ConstructionCraftingRecipeInjector {
         return List.copyOf(REGISTERED);
     }
 
-    /** Rows GT6 has but a palette of the port cannot express, with the reason. */
-    public static List<String> skipped() {
-        return List.copyOf(SKIPPED);
-    }
-
     public static void add(GeneratedCraftingSink sink) {
         REGISTERED.clear();
-        SKIPPED.clear();
         int added = 0;
         for (String family : SLAB_FAMILIES) added += slabFamily(sink, family);
         added += reinforcedConcrete(sink);
         if (added > 0) sink.commit();
-        Mc.logger().info("Registered {} GT6 construction crafting rows ({} skipped)", added, SKIPPED.size());
-        for (String reason : SKIPPED) Mc.logger().debug("[gregtech] construction row skipped: {}", reason);
+        Mc.logger().info("Registered {} GT6 construction crafting rows", added);
     }
 
     /** The sixteen colour pairs of one family: GT6's {@code BlockColored} metas. */
@@ -87,10 +79,7 @@ public final class ConstructionCraftingRecipeInjector {
 
     private static int slabPair(GeneratedCraftingSink sink, String family, String key, Block full, Block slab) {
         String path = "construction/" + family + "/" + key;
-        if (full == null || slab == null) {
-            SKIPPED.add(path + ": the family has no full block and slab pair");
-            return 0;
-        }
+        if (full == null || slab == null) return 0;
         ItemStack fullStack = new ItemStack(full);
         ItemStack slabStack = new ItemStack(slab);
         int added = 0;
@@ -115,18 +104,12 @@ public final class ConstructionCraftingRecipeInjector {
     private static int reinforcedConcrete(GeneratedCraftingSink sink) {
         ItemStack stick = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("Iron"), 1);
         ItemStack drill = tool(GTToolType.HAND_DRILL);
-        if (stick.isEmpty() || drill.isEmpty()) {
-            SKIPPED.add("concrete_reinforced: the iron stick or hand drill is not registered");
-            return 0;
-        }
+        if (stick.isEmpty() || drill.isEmpty()) return 0;
         int added = 0;
         for (DyeColor color : DyeColor.values()) {
             Block concrete = GTConstructionVariants.coloredBlock("concrete", color);
             Block reinforced = GTConstructionVariants.coloredBlock("concrete_reinforced", color);
-            if (concrete == null || reinforced == null) {
-                SKIPPED.add("concrete_reinforced/" + color.getName() + ": the palette has no concrete pair");
-                continue;
-            }
+            if (concrete == null || reinforced == null) continue;
             added += shaped(
                     sink,
                     "construction/concrete_reinforced/" + color.getName() + "/from_stick_and_concrete",
@@ -153,10 +136,7 @@ public final class ConstructionCraftingRecipeInjector {
             Map<Character, Ingredient> key,
             ItemStack output,
             boolean allowMirror) {
-        if (output.isEmpty()) {
-            SKIPPED.add(path + ": the palette has no form for this output");
-            return 0;
-        }
+        if (output.isEmpty()) return 0;
         int width = pattern[0].length();
         int height = pattern.length;
         for (int y = 0; y < height; y++) {
@@ -165,10 +145,7 @@ public final class ConstructionCraftingRecipeInjector {
                 char symbol = pattern[y].charAt(x);
                 if (symbol == ' ') continue;
                 Ingredient ingredient = key.get(symbol);
-                if (ingredient == null || ingredient.isEmpty()) {
-                    SKIPPED.add(path + ": the palette has no form for key '" + symbol + "'");
-                    return 0;
-                }
+                if (ingredient == null || ingredient.isEmpty()) return 0;
             }
         }
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, path);

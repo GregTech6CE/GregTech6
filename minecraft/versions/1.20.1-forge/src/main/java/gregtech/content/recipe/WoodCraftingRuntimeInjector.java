@@ -36,14 +36,11 @@ final class WoodCraftingRuntimeInjector {
         for (var row : GTWoodRecipes.buildingRows()) addRow(recipes, row, CraftingBookCategory.BUILDING);
         for (var row : TreatedWoodCraftingRows.ROWS) addRow(recipes, row, CraftingBookCategory.MISC);
         int added = WoodCraftingRecipeInjector.totalRegisteredCount();
-        var skipped = WoodCraftingRecipeInjector.skipped();
         Mc.logger()
                 .info(
-                        "Registered {} GT6 wood dictionary crafting rows for {} species ({} skipped)",
+                        "Registered {} GT6 wood dictionary crafting rows for {} species",
                         added,
-                        WoodCraftingRecipeInjector.speciesIds().size(),
-                        skipped.size());
-        for (String reason : skipped) Mc.logger().debug("[gregtech] wood row skipped: {}", reason);
+                        WoodCraftingRecipeInjector.speciesIds().size());
         return added;
     }
 
@@ -103,6 +100,6 @@ final class WoodCraftingRuntimeInjector {
     private static void unresolved(WoodCraftingRow row, String spec, boolean required) {
         String message = row.path() + " (" + row.source() + "): unresolved " + spec;
         if (required) throw new IllegalStateException(message);
-        WoodCraftingRecipeInjector.recordSkipped(message);
+        Mc.logger().debug("[gregtech] wood row skipped: {}", message);
     }
 }

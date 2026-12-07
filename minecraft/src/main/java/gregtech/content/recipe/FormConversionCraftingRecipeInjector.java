@@ -70,13 +70,6 @@ public final class FormConversionCraftingRecipeInjector {
         REGISTERED.add(id);
     }
 
-    public static List<String> skipped() {
-        return ItemMaterialForms.contains("rawOreChunk")
-                ? List.of()
-                : List.of(
-                        "rawOreChunk (:553/:576): no external tagged item; GT6 registers no item for this Harder Ores prefix");
-    }
-
     /**
      * Removes source rows that duplicate a generated row with the same result and first ingredient
      * of every slot. Only the known source families are considered; unrelated recipes stay untouched.
@@ -184,11 +177,8 @@ public final class FormConversionCraftingRecipeInjector {
         }
         Mc.logger()
                 .info(
-                        "Registered {} crafting-grid material form conversions from GT6"
-                                + " AdvancedCraftingXToY/1ToY ({} GT6 pairs skipped: {})",
-                        REGISTERED.size(),
-                        skipped().size(),
-                        skipped());
+                        "Registered {} crafting-grid material form conversions from GT6 AdvancedCraftingXToY/1ToY",
+                        REGISTERED.size());
     }
 
     /** All standard/dense prefix aliases, including actual vanilla ore blocks ({@code Loader_Recipes_Handlers}). */

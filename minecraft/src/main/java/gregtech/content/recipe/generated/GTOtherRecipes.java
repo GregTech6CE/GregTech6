@@ -38,12 +38,7 @@ public final class GTOtherRecipes {
         coalBathRows(rows);
         pressRows(rows);
         sourceRows(rows);
-        ChemRecipeResolver.exclude(SOURCE + "other-mod",
-                "rows naming other mods' items or machines are absent; they are not approximated");
-        ChemRecipeResolver.exclude(SOURCE + "retired",
-                "rows whose materials or fluids this port retired were removed with those definitions");
-        ChemRecipeResolver.exclude(SOURCE + "638/fibre",
-                "the plantGtFiber prefix has no registered items in this port; the fibre arms are omitted");
+        // External-mod, retired-material, and unregistered plantGtFiber rows are omitted.
         publish("other recipes", rows);
     }
 

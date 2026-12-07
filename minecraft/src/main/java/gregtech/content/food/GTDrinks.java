@@ -154,11 +154,6 @@ public final class GTDrinks {
         return fluidOf(BottleFluidIdentity.resolve(field));
     }
 
-    /** GT6 drink rows whose fluid is not in the port (other mods' fluids, vanilla potion brews). */
-    public static List<String> skipped() {
-        return GTDrinksGen.SKIPPED;
-    }
-
     /**
      * GT6's always-edible gate. {@code canonicalBottle} is the port's {@code potion} flag: the fluid has a
      * canonical bottle item, so the drink is treated like a potion and ignores hunger. Item-level fallbacks

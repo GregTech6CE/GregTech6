@@ -47,17 +47,8 @@ public final class GTVanillaRecipes {
         blazeRows(rows);
         woodSawRows(rows);
         caneRows(rows);
-        ChemRecipeResolver.exclude(SOURCE + "5-10",
-                "the Lathe stone metavariants duplicate this port's explicit native granite/diorite/andesite rows");
-        ChemRecipeResolver.exclude(SOURCE + "166/211/754/892",
-                "the source iterates four water fluids; spectral dew is retired in this port");
-        ChemRecipeResolver.exclude(SOURCE + "188-203/232-246",
-                "TextileFinishingRecipes and SurvivalUtilityRecipes own the textile, horse-armour, bucket, "
-                        + "obsidian, golden-apple, ender-eye and fire-charge rows");
-        ChemRecipeResolver.exclude(SOURCE + "887",
-                "the redrock material is not registered in this port");
-        ChemRecipeResolver.exclude(SOURCE + "958",
-                "the biomass helper registers machines this port does not ship");
+        // Native stone Lathe rows, TextileFinishingRecipes, and SurvivalUtilityRecipes own their
+        // respective subsets; spectral dew, redrock, and external biomass machines are not shipped.
         publish("vanilla recipes", rows);
     }
 

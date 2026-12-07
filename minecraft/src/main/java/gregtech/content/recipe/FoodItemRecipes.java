@@ -26,8 +26,7 @@ import java.util.List;
  * GT6's food recipes for the port's own food items ({@code gregtech/items/MultiItemFood.java} and the
  * {@code Loader_Recipes_Food} listener bodies).
  *
- * <p>Only rows that need nothing the port does not already have are transcribed; everything else is
- * recorded in {@link #skipped()} with its GT6 line, never approximated. The four families here are the
+ * <p>Only rows whose inputs and outputs are registered in this port are transcribed. The four families here are the
  * ones the original puts <em>between</em> its food items, which is what a food line is made of:</p>
  * <ol>
  *   <li><b>Smelting</b> — the raw → cooked chain ({@code RM.add_smelting}): hams, bacon, ribs, dogmeat,
@@ -45,18 +44,12 @@ import java.util.List;
  * <p>Crafting-grid rows are imported into shared datapack JSON by import_food_crafting.py.
  * Material-unit ice cream rows use the native dust and molten-fluid units. Bottle filling/draining
  * and canned food are registered through their dedicated helpers; crops are handled by
- * {@link CropProcessingRecipes}. Remaining unsupported rows are recorded in {@link #skipped()}.
+ * {@link CropProcessingRecipes}.
  */
 public final class FoodItemRecipes {
-    private static final List<String> SKIPPED = new ArrayList<>();
     private static int registered;
 
     private FoodItemRecipes() {}
-
-    /** Rows of this class that could not be expressed, with the reason and the GT6 line. */
-    public static List<String> skipped() {
-        return List.copyOf(SKIPPED);
-    }
 
     /** How many food recipes the last {@link #register()} call added. */
     public static int registered() {
@@ -65,7 +58,6 @@ public final class FoodItemRecipes {
 
     /** Registers the food recipes and returns how many rows were added. */
     public static int register() {
-        SKIPPED.clear();
         registered = 0;
         staples();
         smelting();
@@ -76,8 +68,7 @@ public final class FoodItemRecipes {
         packaging();
         registered += CannedFoodRecipes.register();
         registered += BottleMachineRecipes.register();
-        Mc.logger().info("Registered {} GT6 food item recipes ({} rows recorded as not expressible: {})",
-                registered, SKIPPED.size(), SKIPPED);
+        Mc.logger().info("Registered {} GT6 food item recipes", registered);
         return registered;
     }
 
@@ -214,11 +205,7 @@ public final class FoodItemRecipes {
             ItemStack input = row[0].contains(":") ? item(row[0], 1) : food(row[0], 1);
             ItemStack blade = food(row[1], 1);
             ItemStack output = food(row[2], Integer.parseInt(row[3]));
-            if (input.isEmpty() || blade.isEmpty() || output.isEmpty()) {
-                SKIPPED.add(row[0] + " + " + row[1] + " -> " + row[2] + " (" + row[4]
-                        + "): an item of this row is not in the port");
-                continue;
-            }
+            if (input.isEmpty() || blade.isEmpty() || output.isEmpty()) continue;
             // GT6 RM.Slicer.addRecipe2(T, 16, 16, input, blade, output).
             var registeredRecipe = MachineRecipeMaps.Slicer.register(RecipeBuilder.of(16, 16)
                     .itemInputs(input, blade)
@@ -245,11 +232,7 @@ public final class FoodItemRecipes {
             ItemStack mold = food(row[2], 1);
             ItemStack output = food(row[3], 1);
             int ticks = Integer.parseInt(row[4]);
-            if (input.isEmpty() || mold.isEmpty() || output.isEmpty()) {
-                SKIPPED.add(row[0] + " * " + row[1] + " + " + row[2] + " -> " + row[3] + " (" + row[5]
-                        + "): an item of this row is not in the port");
-                continue;
-            }
+            if (input.isEmpty() || mold.isEmpty() || output.isEmpty()) continue;
             // GT6 RM.Press.addRecipe2(T, 16, ticks, input * count, mold.get(0), output).
             var registeredRecipe = MachineRecipeMaps.Press.register(RecipeBuilder.of(16, ticks)
                     .itemInputs(input, mold)
@@ -268,10 +251,7 @@ public final class FoodItemRecipes {
         int oilMb = gregtech.engine.recipe.UnitConversion.fluidAmount(
                 gregtech.api.material.GTValues.U, 144, gregtech.api.material.GTValues.U / 100, true);
         FluidStack oil = fluid("Oil_Frying", oilMb);
-        if (raw.isEmpty() || fries.isEmpty() || oil.isEmpty()) {
-            SKIPPED.add("potato_strips + Oil_Frying -> fries (MultiItemFood.java:357): missing item or fluid");
-            return;
-        }
+        if (raw.isEmpty() || fries.isEmpty() || oil.isEmpty()) return;
         if (MachineRecipeMaps.Bath.register(RecipeBuilder.of(0, 16)
                 .itemInputs(raw)
                 .fluidInputs(oil)
@@ -357,8 +337,6 @@ public final class FoodItemRecipes {
             }
         }
         iceCream();
-        SKIPPED.add("mayonnaise from MT.X.liquid(U/100) oils (MultiItemFood.java:509): the oil volume is "
-                + "in material units");
     }
 
     /** Source material-unit rows: U/4 is one small dust, or 36 mB molten chocolate. */
@@ -377,7 +355,7 @@ public final class FoodItemRecipes {
         for (var row:gregtech.content.food.IceCreamRecipes.DUSTS)for (int count:new int[]{1,4}) {
             var dust=GTItems.getStack(count==1?MaterialPrefix.dustSmall:MaterialPrefix.dust,GTMaterialRegistry.get(row.material()),1);
             var input=food(row.base(),count);var output=food(row.result(),count);
-            if (dust.isEmpty()||input.isEmpty()||output.isEmpty()) {SKIPPED.add("ice cream dust flavor: "+row.material());continue;}
+            if (dust.isEmpty()||input.isEmpty()||output.isEmpty()) continue;
             if (MachineRecipeMaps.Mixer.register(RecipeBuilder.of(16, 16*count)
                     .itemInputs(input, dust)
                     .itemOutputs(output))!=null)registered++;
@@ -404,11 +382,7 @@ public final class FoodItemRecipes {
         GTMaterial mat = GTMaterialRegistry.get(material);
         ItemStack ingredient = dust == null || mat == null ? ItemStack.EMPTY : GTItems.getStack(dust, mat, 1);
         ItemStack output = food(outputId, count);
-        if (input.isEmpty() || ingredient.isEmpty() || output.isEmpty()) {
-            SKIPPED.add("dough + dust(" + material + ") -> " + outputId + " (" + source + "): the port has no "
-                    + (mat == null ? material + " material" : "dust_" + material.toLowerCase() + " item"));
-            return;
-        }
+        if (input.isEmpty() || ingredient.isEmpty() || output.isEmpty()) return;
         if (MachineRecipeMaps.Mixer.register(RecipeBuilder.of(16, 16)
                 .itemInputs(input, ingredient)
                 .itemOutputs(output)) != null) {
@@ -436,11 +410,7 @@ public final class FoodItemRecipes {
         FluidStack vinegar = fluid(vinegarField, 100);
         FluidStack mayo = fluid("Mayo", 250);
         ItemStack tag = selector();
-        if (yolk.isEmpty() || tag.isEmpty() || oil.isEmpty() || vinegar.isEmpty() || mayo.isEmpty()) {
-            SKIPPED.add("egg yolk + " + oilField + " + " + vinegarField + " -> 250 mB Mayo (" + source
-                    + "): a fluid or the circuit-selector item input of this row is not in the port");
-            return;
-        }
+        if (yolk.isEmpty() || tag.isEmpty() || oil.isEmpty() || vinegar.isEmpty() || mayo.isEmpty()) return;
         if (MachineRecipeMaps.Mixer.register(RecipeBuilder.of(16, 16)
                 .itemInputs(tag, yolk)
                 .fluidInputs(oil, vinegar)
@@ -478,11 +448,7 @@ public final class FoodItemRecipes {
         ItemStack input = food(inputId, 1);
         ItemStack packaging = item(packageId, 1);
         ItemStack output = food(outputId, 1);
-        if (input.isEmpty() || packaging.isEmpty() || output.isEmpty()) {
-            SKIPPED.add(inputId + " + " + packageId + " -> " + outputId + " (" + source
-                    + "): an item of this row is not in the port");
-            return;
-        }
+        if (input.isEmpty() || packaging.isEmpty() || output.isEmpty()) return;
         if (MachineRecipeMaps.Boxinator.register(RecipeBuilder.of(16, 16)
                 .itemInputs(input, packaging)
                 .itemOutputs(output)) != null) {
@@ -494,11 +460,7 @@ public final class FoodItemRecipes {
         ItemStack input = food(inputId, 1);
         ItemStack output = food(outputId, 1);
         ItemStack residue = item(scrapId, scrap);
-        if (input.isEmpty() || output.isEmpty() || residue.isEmpty()) {
-            SKIPPED.add(inputId + " -> " + outputId + " + " + scrapId + " (" + source
-                    + "): an item of this row is not in the port");
-            return;
-        }
+        if (input.isEmpty() || output.isEmpty() || residue.isEmpty()) return;
         if (MachineRecipeMaps.Unboxinator.register(RecipeBuilder.of(16, 16)
                 .itemInputs(input)
                 .itemOutputs(output, residue)) != null) {
@@ -512,11 +474,7 @@ public final class FoodItemRecipes {
         ItemStack ingredient = dust == null || mat == null ? ItemStack.EMPTY : GTItems.getStack(dust, mat, 1);
         ItemStack empty = food("empty_wax_pill", 1);
         ItemStack output = food(outputId, 1);
-        if (ingredient.isEmpty() || empty.isEmpty() || output.isEmpty()) {
-            SKIPPED.add("dust(" + material + ") + empty_wax_pill -> " + outputId + " (" + source
-                    + "): the port has no such dust or pill item");
-            return;
-        }
+        if (ingredient.isEmpty() || empty.isEmpty() || output.isEmpty()) return;
         if (MachineRecipeMaps.Boxinator.register(RecipeBuilder.of(16, 16)
                 .itemInputs(ingredient, empty)
                 .itemOutputs(output)) != null) {
@@ -532,21 +490,13 @@ public final class FoodItemRecipes {
             return item(id, count);
         }
         Item item = GTFoodItems.itemOrNull(id);
-        if (item == null) {
-            SKIPPED.add("gt6ce:" + id + ": the port registers no such GT6 food item");
-            return ItemStack.EMPTY;
-        }
-        return new ItemStack(item, count);
+        return item == null ? ItemStack.EMPTY : new ItemStack(item, count);
     }
 
     /** A port item by full id, for the rows that name a material-prefix or vanilla item. */
     private static ItemStack item(String id, int count) {
         Item item = Mc.item(ResourceLocation.parse(id));
-        if (item == null || item == Items.AIR) {
-            SKIPPED.add(id + ": the port registers no such item");
-            return ItemStack.EMPTY;
-        }
-        return new ItemStack(item, count);
+        return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item, count);
     }
 
     private static FluidStack fluid(String field, int amount) {

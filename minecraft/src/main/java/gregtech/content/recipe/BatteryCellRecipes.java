@@ -51,7 +51,6 @@ public final class BatteryCellRecipes {
     private static final List<Fill> FILLS = BatteryCellRecipeRows.FILLS;
 
     private static final List<String> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
 
     private static boolean registered;
 
@@ -59,23 +58,15 @@ public final class BatteryCellRecipes {
 
     public static List<String> entries() { return Collections.unmodifiableList(ENTRIES); }
 
-    public static List<String> skipped() { return Collections.unmodifiableList(SKIPPED); }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Battery cell recipes registered twice");
         registered = true;
         for (Fill fill : FILLS) {
             ItemStack empty = item(fill.empty());
             ItemStack filled = item(fill.filled());
-            if (empty.isEmpty() || filled.isEmpty()) {
-                SKIPPED.add(fill.source() + ": the port registers no " + fill.empty() + "/" + fill.filled());
-                continue;
-            }
+            if (empty.isEmpty() || filled.isEmpty()) continue;
             FluidStack fluid = electrolyte(fill.fluid(), fill.mb());
-            if (fluid == null) {
-                SKIPPED.add(fill.source() + ": the port registers no " + fill.fluid() + " fluid");
-                continue;
-            }
+            if (fluid == null) continue;
             // RM - canning runs at 16 EU/t for 16 ticks
             Recipe recipe = MachineRecipeMaps.Canner.addRecipe(new Recipe(
                     new ItemStack[]{empty.copy()}, new ItemStack[]{filled}, null,
@@ -83,8 +74,7 @@ public final class BatteryCellRecipes {
             if (recipe != null) ENTRIES.add(fill.empty() + " + " + fluid.getAmount() + " mB "
                     + fluid.getFluid().getFluidType().getDescriptionId() + " -> " + fill.filled());
         }
-        Mc.logger().info("Registered {} GT6 battery cell filling recipes ({} skipped: {})",
-                ENTRIES.size(), SKIPPED.size(), SKIPPED);
+        Mc.logger().info("Registered {} GT6 battery cell filling recipes", ENTRIES.size());
         return ENTRIES.size();
     }
 

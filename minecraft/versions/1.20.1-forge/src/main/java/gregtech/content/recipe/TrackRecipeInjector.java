@@ -48,18 +48,11 @@ public final class TrackRecipeInjector {
     /** {@code Loader_Rails}: the activator rail's material and GT6's yield for it. */
     private static final List<String> REGISTERED = new ArrayList<>();
 
-    private static final List<String> SKIPPED = new ArrayList<>();
-
     private TrackRecipeInjector() {}
 
     /** Recipe ids the last server start added, for tests and reports. */
     public static List<String> registeredIds() {
         return List.copyOf(REGISTERED);
-    }
-
-    /** GT6 rows the port cannot express, with the reason. */
-    public static List<String> skipped() {
-        return List.copyOf(SKIPPED);
     }
 
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
@@ -70,7 +63,6 @@ public final class TrackRecipeInjector {
 
     static int apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {
         REGISTERED.clear();
-        SKIPPED.clear();
         int added = 0;
         for (GTTrackBlocks.Track track : GTTrackBlocks.all()) {
             added += switch (track.family()) {
@@ -206,26 +198,17 @@ public final class TrackRecipeInjector {
             ItemStack[] ingredients) {
         String id = path;
         for (ItemStack ingredient : ingredients) {
-            if (ingredient.isEmpty()) {
-                SKIPPED.add(id + ": the port registers no such ingredient");
-                return 0;
-            }
+            if (ingredient.isEmpty()) return 0;
         }
         String[] rows = pattern.split("\\|");
         int width = rows[0].length();
         NonNullList<Ingredient> grid = NonNullList.withSize(width * rows.length, Ingredient.EMPTY);
         for (int y = 0; y < rows.length; y++) {
-            if (rows[y].length() != width) {
-                SKIPPED.add(id + ": malformed pattern");
-                return 0;
-            }
+            if (rows[y].length() != width) return 0;
             for (int x = 0; x < width; x++) {
                 char symbol = rows[y].charAt(x);
                 int index = indexOf(symbols, symbol);
-                if (index < 0) {
-                    SKIPPED.add(id + ": unknown key '" + symbol + "'");
-                    return 0;
-                }
+                if (index < 0) return 0;
                 grid.set(x + y * width, Ingredient.of(ingredients[index]));
             }
         }

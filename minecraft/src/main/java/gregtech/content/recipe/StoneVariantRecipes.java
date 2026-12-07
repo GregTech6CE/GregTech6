@@ -59,7 +59,6 @@ public final class StoneVariantRecipes {
 
     private static final List<Recipe> ENTRIES = new ArrayList<>();
     private static final Map<String, Integer> COUNTS = new LinkedHashMap<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
     private static boolean registered;
 
     private StoneVariantRecipes() {}
@@ -69,9 +68,6 @@ public final class StoneVariantRecipes {
 
     /** Rows per family ({@code hammer}, {@code crusher}, …), for the start-up log and tests. */
     public static Map<String, Integer> counts() { return Collections.unmodifiableMap(COUNTS); }
-
-    /** Rows GT6 has but the port cannot express, with the reason. */
-    public static List<String> skipped() { return Collections.unmodifiableList(SKIPPED); }
 
     public static int register() {
         if (registered) throw new IllegalStateException("Stone variant recipes registered twice");
@@ -85,13 +81,8 @@ public final class StoneVariantRecipes {
         // smelting target (FurnaceSmeltingRecipes), not into masonry.
         for (StoneType type : StoneType.values()) {
             ItemStack dustBlock = GTBlocks.getStack(BlockMaterialPrefix.blockDust, type.material());
-            if (dustBlock.isEmpty()) {
-                SKIPPED.add(type.registryId() + ": no blockDust block to smelt back into stone");
-                continue;
-            }
-            if (!smelt("dust", dustBlock, block(type, StoneVariant.STONE))) {
-                SKIPPED.add(type.registryId() + ": blockDust smelting row rejected");
-            }
+            if (dustBlock.isEmpty()) continue;
+            smelt("dust", dustBlock, block(type, StoneVariant.STONE));
         }
         report();
         return ENTRIES.size();
@@ -104,10 +95,7 @@ public final class StoneVariantRecipes {
         ItemStack dust9 = GTItems.getStack(MaterialPrefix.dust, type.material(), 9);
         for (StoneVariant variant : StoneVariant.values()) {
             ItemStack in = block(type, variant);
-            if (in.isEmpty()) {
-                SKIPPED.add(type.registryId() + " has no " + variant.registrySuffix() + " block");
-                continue;
-            }
+            if (in.isEmpty()) continue;
             switch (variant) {
                 // — plain stone breaks to cobble, shatters into 9 dust and fires into smooth stone.
                 case STONE -> {
@@ -209,10 +197,7 @@ public final class StoneVariantRecipes {
                 COUNTS.merge("sawing", 1, Integer::sum);
             }
             if (variant == StoneVariant.BRICKS_REINFORCED || variant == StoneVariant.BRICKS_REDSTONE) continue;
-            if (slab.isEmpty()) {
-                SKIPPED.add(type.registryId() + " has no " + variant.registrySuffix() + " slab");
-                continue;
-            }
+            if (slab.isEmpty()) continue;
             ItemStack plates = GTItems.getStack(MaterialPrefix.plate, type.material(), 4);
             ItemStack dust = GTItems.getStack(MaterialPrefix.dustSmall, type.material(), 2);
             saw(slab, plates, dust);
@@ -293,10 +278,7 @@ public final class StoneVariantRecipes {
     /** GT6 {@code RM.generify(block, vanillaBlock)} — lets GT machines treat the rock as the vanilla block. */
     private static void generify(ItemStack in, String vanillaPath) {
         var item = Mc.item(ResourceLocation.withDefaultNamespace(vanillaPath));
-        if (item == null || item == Items.AIR) {
-            SKIPPED.add("generify target missing: " + vanillaPath);
-            return;
-        }
+        if (item == null || item == Items.AIR) return;
         if (MachineRecipeMaps.generify(in, new ItemStack(item))) COUNTS.merge("generify", 1, Integer::sum);
     }
 
@@ -333,7 +315,6 @@ public final class StoneVariantRecipes {
     }
 
     private static void report() {
-        Mc.logger().info("Registered {} GT6 masonry rows {} ({} skipped: {})",
-                ENTRIES.size(), COUNTS, SKIPPED.size(), SKIPPED);
+        Mc.logger().info("Registered {} GT6 masonry rows {}", ENTRIES.size(), COUNTS);
     }
 }

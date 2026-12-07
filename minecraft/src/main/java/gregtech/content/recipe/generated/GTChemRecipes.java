@@ -1709,7 +1709,6 @@ public final class GTChemRecipes {
         catalyticCracking(374, "BioEthanol", 20, 5);
         catalyticCracking(375, "Petrol", 30, 20);
         catalyticCracking(376, "Fuel", 40, 10);
-        ChemRecipeResolver.exclude(SOURCE + "378-382", "cooking-oil family is not registered in this port");
     }
 
     private void catalyticCracking(int line, String feed, int ethylene, int propylene) {

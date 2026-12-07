@@ -22,7 +22,6 @@ import net.minecraft.world.item.ItemStack;
 public final class WoodCraftingRecipeInjector {
     private static final String NATURAL_PREFIX = GregTechIdentity.REGISTRY_NAMESPACE + ":wood/natural/";
     private static final List<String> REGISTERED = new ArrayList<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
     private static final List<String> TREATED_REGISTERED = new ArrayList<>();
 
     private WoodCraftingRecipeInjector() {}
@@ -65,26 +64,17 @@ public final class WoodCraftingRecipeInjector {
         return List.copyOf(TREATED_REGISTERED);
     }
 
-    public static List<String> skipped() {
-        return List.copyOf(SKIPPED);
-    }
-
     public static List<String> speciesIds() {
         return GTWoodRecipes.SPECIES.stream().map(GTWoodRecipes.Species::id).toList();
     }
 
     static void clearDiagnostics() {
         REGISTERED.clear();
-        SKIPPED.clear();
         TREATED_REGISTERED.clear();
     }
 
     static void recordRegistered(String id, boolean treated) {
         (treated ? TREATED_REGISTERED : REGISTERED).add(id);
-    }
-
-    static void recordSkipped(String message) {
-        SKIPPED.add(message);
     }
 
     static int totalRegisteredCount() {

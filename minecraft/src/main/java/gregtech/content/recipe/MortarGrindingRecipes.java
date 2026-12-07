@@ -41,8 +41,6 @@ public final class MortarGrindingRecipes {
     public record Entry(String input, RecipeMap map, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED =
-            List.of("six external-form rows (:84-89) bind actual items through ExternalOreProcessing after tags");
 
     /** Rows gated on MORTAR; the original rockGt row is handled separately. */
     private static final List<String> PLAIN_ROWS = List.of(
@@ -86,10 +84,6 @@ public final class MortarGrindingRecipes {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    public static List<String> skipped() {
-        return SKIPPED;
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Mortar grinding recipes registered twice");
         registered = true;
@@ -117,12 +111,7 @@ public final class MortarGrindingRecipes {
                 for (String row : WOOD_ROWS) grind(material, row);
             }
         }
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 mortar grinding recipes ({} GT6 rows skipped: {})",
-                        ENTRIES.size(),
-                        SKIPPED.size(),
-                        SKIPPED);
+        Mc.logger().info("Registered {} GT6 mortar grinding recipes", ENTRIES.size());
         return ENTRIES.size();
     }
 
@@ -181,7 +170,7 @@ public final class MortarGrindingRecipes {
         return OM.dustAll(target, PulverizationRules.amount(amount, material.getTargetPulverAmount()));
     }
 
-    /** Port prefix by GT6 name; null when the port has no such form (recorded in {@link #SKIPPED}). */
+    /** Port prefix by GT6 name; null when the port has no such form. */
     private static MaterialPrefix prefixOf(String prefixName) {
         return gregtech.engine.prefix.PrefixRegistry.byName(prefixName);
     }

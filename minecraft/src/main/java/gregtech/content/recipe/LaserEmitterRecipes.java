@@ -34,7 +34,6 @@ public final class LaserEmitterRecipes {
     private static final String[][] GASES = LaserEmitterRecipeRows.gases();
 
     private static final List<String> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
 
     private static boolean registered;
 
@@ -42,35 +41,23 @@ public final class LaserEmitterRecipes {
 
     public static List<String> entries() { return Collections.unmodifiableList(ENTRIES); }
 
-    public static List<String> skipped() { return Collections.unmodifiableList(SKIPPED); }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Laser emitter recipes registered twice");
         registered = true;
         ItemStack empty = item("laser_emitter_emptygas");
-        if (empty.isEmpty()) {
-            SKIPPED.add("laser emitter rows: the port has no laser_emitter_emptygas item");
-            return 0;
-        }
+        if (empty.isEmpty()) return 0;
         for (String[] gas : GASES) {
             ItemStack filled = item(gas[1]);
-            if (filled.isEmpty()) {
-                SKIPPED.add(gas[1] + ": the port registers no such emitter");
-                continue;
-            }
+            if (filled.isEmpty()) continue;
             FluidStack fluid = gas(gas[0], 1000);
-            if (fluid == null) {
-                SKIPPED.add(gas[0] + ": the port registers no such gas");
-                continue;
-            }
+            if (fluid == null) continue;
             // MultiItemTechnological - T, 16 EU/t, 128 ticks
             Recipe recipe = MachineRecipeMaps.Canner.addRecipe(new Recipe(
                     new ItemStack[]{empty.copy()}, new ItemStack[]{filled}, null,
                     new FluidStack[]{fluid}, null, 128, 16, 0));
             if (recipe != null) ENTRIES.add(gas[0] + " -> " + gas[1]);
         }
-        Mc.logger().info("Registered {} GT6 laser emitter filling recipes ({} skipped: {})",
-                ENTRIES.size(), SKIPPED.size(), SKIPPED);
+        Mc.logger().info("Registered {} GT6 laser emitter filling recipes", ENTRIES.size());
         return ENTRIES.size();
     }
 

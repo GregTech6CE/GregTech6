@@ -62,11 +62,6 @@ public final class ChemRecipeResolver {
         MAPS.clear();
     }
 
-    /** Records a source row that the current content set deliberately does not build. */
-    public static void exclude(String source, String detail) {
-        record(ChemResult.excluded(source, detail));
-    }
-
     /** Records an optional-mod source row whose fluid family is not installed. */
     public static void optionalAbsent(String source, String detail) {
         record(ChemResult.optionalAbsent(source, detail));
@@ -124,13 +119,15 @@ public final class ChemRecipeResolver {
 
     /** Logs one summary line; the detailed rows remain available through {@link #results()}. */
     public static void logSummary(String family) {
-        LOGGER.info("[gregtech] {}: {} published, {} substituted, {} excluded, {} missing, {} optional absent, "
+        LOGGER.info("[gregtech] {}: {} published, {} substituted, {} missing, {} optional absent, "
                         + "{} collisions, {} invalid",
-                family, count(ChemOutcome.PUBLISHED), count(ChemOutcome.SUBSTITUTED), count(ChemOutcome.EXCLUDED),
+                family, count(ChemOutcome.PUBLISHED), count(ChemOutcome.SUBSTITUTED),
                 count(ChemOutcome.MISSING_CONTENT), count(ChemOutcome.OPTIONAL_ABSENT), count(ChemOutcome.COLLISION),
                 count(ChemOutcome.VALIDATION_FAILED));
         for (ChemResult result : RESULTS) {
-            if (result.outcome() == ChemOutcome.PUBLISHED || result.outcome() == ChemOutcome.SUBSTITUTED) continue;
+            if (result.outcome() == ChemOutcome.PUBLISHED
+                    || result.outcome() == ChemOutcome.SUBSTITUTED
+                    || result.outcome() == ChemOutcome.OPTIONAL_ABSENT) continue;
             LOGGER.warn("[gregtech] chemistry {}: {} ({})", result.outcome(), result.source(), result.detail());
         }
     }

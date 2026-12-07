@@ -53,9 +53,7 @@ import net.minecraft.world.item.ItemStack;
  * ({@code Loader_Recipes_Handlers}): easy materials compress in a flat 16/144 ticks, everything
  * else pays the quality-scaled multiplier 256.
  * <p>
- * Pairs GT6 has but the port cannot express yet are recorded in {@link #skipped()} instead of being
- * guessed: the port has no {@code compressed} or {@code plateSteamcraft} prefix. GT6's
- * {@code casingSmall} is the port's {@link MaterialPrefix#itemCasing}, so the
+ * GT6's {@code casingSmall} is the port's {@link MaterialPrefix#itemCasing}, so the
  * {@code plateTiny}/{@code plateGemTiny} boxinator rows are registered under that identity.
  */
 public final class MaterialFormConversionRecipes {
@@ -63,7 +61,6 @@ public final class MaterialFormConversionRecipes {
     public record Entry(String kind, String route, RecipeMap map, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED = new ArrayList<>();
     private static boolean registered;
 
     private MaterialFormConversionRecipes() {}
@@ -72,16 +69,9 @@ public final class MaterialFormConversionRecipes {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    public static List<String> skipped() {
-        return Collections.unmodifiableList(SKIPPED);
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Material form conversions registered twice");
         registered = true;
-        skippedOnce("compressor", "ingot 1 -> compressed 1", "MaterialPrefix.compressed is missing");
-        skippedOnce("compressor", "billet 1 -> plateSteamcraft 1", "MaterialPrefix.plateSteamcraft is missing");
-        skippedOnce("compressor", "compressed 9 -> plateDense 1", "MaterialPrefix.compressed is missing");
 
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
             if (material.has(MaterialProperty.ANTIMATTER)) continue; // GT6: ANTIMATTER.NOT on all of these handlers
@@ -93,12 +83,7 @@ public final class MaterialFormConversionRecipes {
             unboxinator(material);
             boxinator(material);
         }
-        Mc.logger()
-                .info(
-                        "Registered {} GT6 material form conversions ({} GT6 pairs skipped: {})",
-                        ENTRIES.size(),
-                        SKIPPED.size(),
-                        SKIPPED);
+        Mc.logger().info("Registered {} GT6 material form conversions", ENTRIES.size());
         return ENTRIES.size();
     }
 
@@ -473,9 +458,5 @@ public final class MaterialFormConversionRecipes {
                 gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding.WHOLE_OUTPUTS);
         rule.source(input, unitsPerItem);
         ENTRIES.add(new Entry(kind, route, map, rule.publish(map)));
-    }
-
-    private static void skippedOnce(String kind, String route, String reason) {
-        SKIPPED.add(kind + ": " + route + " (" + reason + ")");
     }
 }

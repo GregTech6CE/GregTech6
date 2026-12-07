@@ -43,9 +43,6 @@ public final class SharpeningRecipes {
     public record Entry(String route, RecipeMap map, Recipe recipe) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<String> SKIPPED =
-            List.of("GT6's COATED.NOT condition on the grinding rows (:113-127) has no port counterpart;"
-                    + " ANTIMATTER.NOT is applied");
 
     /** Raw head → finished head, EU 16 with multiplier 16. */
     private static final List<String[]> TOOL_HEAD_ROWS = List.of(
@@ -81,10 +78,6 @@ public final class SharpeningRecipes {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    public static List<String> skipped() {
-        return SKIPPED;
-    }
-
     public static int register() {
         if (registered) throw new IllegalStateException("Sharpening recipes registered twice");
         registered = true;
@@ -95,8 +88,7 @@ public final class SharpeningRecipes {
                 sharpen(material, row[0], 1, row[1], Integer.parseInt(row[2]), 256, "T".equals(row[3]));
             }
         }
-        Mc.logger()
-                .info("Registered {} GT6 sharpening recipes ({} notes: {})", ENTRIES.size(), SKIPPED.size(), SKIPPED);
+        Mc.logger().info("Registered {} GT6 sharpening recipes", ENTRIES.size());
         return ENTRIES.size();
     }
 
