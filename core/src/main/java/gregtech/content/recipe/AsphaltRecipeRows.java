@@ -11,5 +11,6 @@ public final class AsphaltRecipeRows {
             Map.entry("DyeBlack", List.of("Basalt", "GraniteBlack", "Deepslate")),
             Map.entry("DyeLightBlue", List.of("Blueschist")),
             Map.entry("DyeOrange", List.of("Limestone")),
-            Map.entry("DyeBrown", List.of("Kimberlite")));
+            Map.entry("DyeBrown", List.of("Kimberlite")),
+            Map.entry("DyeRed", List.of("MarsSand", "Netherrack", "GraniteRed", "Granite")));
 }

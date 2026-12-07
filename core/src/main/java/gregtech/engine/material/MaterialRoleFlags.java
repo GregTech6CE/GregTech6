@@ -11,9 +11,11 @@ public final class MaterialRoleFlags {
     /** Final derived pass, after addon form publication and before immutable views are captured. */
     static void applyDerived() {
         OreSourceCatalog.flagOreMaterials();
+        // GT6's stone()/stonecent() factories grant STONE and BRITTLE to every rock material.
         // Imported compound catalogs include natural rocks, notably both granites.
         for (StoneType stone : StoneType.values()) {
             stone.material().put(MaterialProperty.STONE);
+            MaterialInfoRegistry.addProcessingFlag(stone.material(), MaterialProcessingFlag.BRITTLE);
         }
     }
 }
