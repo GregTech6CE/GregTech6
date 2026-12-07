@@ -2162,9 +2162,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,
@@ -5162,15 +5160,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -5194,15 +5184,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -5226,15 +5208,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -7872,14 +7846,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MAGICAL,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.STONE)
                 .localName("Obsidian")
                 .source("minecraft", "Minecraft")
                 .tools(1, 3.0F, 32L, 3)
@@ -11572,9 +11541,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,
