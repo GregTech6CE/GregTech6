@@ -160,6 +160,12 @@ class MaterialCatalogTest {
                 GTMaterialRegistry.get("Ice"), MaterialProcessingFlag.NO_COMPRESSOR_GEM_PLATE));
         assertTrue(
                 MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Coal"), MaterialProcessingFlag.BRITTLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Granite"), MaterialProcessingFlag.BRITTLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("GraniteBlack"), MaterialProcessingFlag.BRITTLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("GraniteRed"), MaterialProcessingFlag.BRITTLE));
         assertFalse(
                 MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Iron"), MaterialProcessingFlag.BRITTLE));
         assertTrue(
