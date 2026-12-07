@@ -31,8 +31,6 @@ public final class SharedOreSiftingRows {
     private static final Set<Recipe> OWNED = Collections.newSetFromMap(new IdentityHashMap<>());
     private static final Set<MaterialPrefix> ICE_EXCLUDED_GRADES =
             Set.of(MaterialPrefix.gemLegendary, MaterialPrefix.gemExquisite, MaterialPrefix.gemFlawless);
-    private static List<GTMaterial> materials = List.of();
-    private static Map<GTMaterial, ItemStack[]> startupOutputs = Map.of();
     private static boolean initialized;
 
     public static Set<Recipe> owned() {
@@ -44,14 +42,6 @@ public final class SharedOreSiftingRows {
     public static void initialize() {
         if (initialized) throw new IllegalStateException("Sifting rows initialized twice");
         initialized = true;
-        Set<GTMaterial> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        var list = new ArrayList<GTMaterial>();
-        for (var m : GTMaterialRegistry.allMaterials()) {
-            GTMaterial resolved = m.resolve();
-            if (seen.add(resolved)) list.add(resolved);
-        }
-        materials = List.copyOf(list);
-        startupOutputs = captureGeneric(materials);
         rebuild();
     }
 
@@ -66,7 +56,7 @@ public final class SharedOreSiftingRows {
 
     public static void rebuild() {
         if (!initialized) return;
-        var planned = definitions(materials, startupOutputs);
+        var planned = definitions(SharedOreWashingRows.liveMaterials());
         clearOwned();
         try {
             for (var definition : planned) {
@@ -112,25 +102,17 @@ public final class SharedOreSiftingRows {
         }
     }
 
-    private static Map<GTMaterial, ItemStack[]> captureGeneric(Collection<GTMaterial> selected) {
-        var captured = new IdentityHashMap<GTMaterial, ItemStack[]>();
-        for (var material : selected) {
-            GTMaterial m = material.resolve();
-            ItemStack gem = SharedOreWashingRows.directForm(MaterialPrefix.gem, m, 1);
-            ItemStack dust = SharedOreWashingRows.directForm(MaterialPrefix.dust, m, 1);
-            if (gem.isEmpty() || dust.isEmpty()) continue;
-            var outputs = new ItemStack[genericOutputs().size()];
-            for (int index = 0; index < outputs.length; index++) {
-                var rule = genericOutputs().get(index);
-                if (rule.fallbackGemCount() > 0) {
-                    outputs[index] = gradeOrGem(rule.prefix(), m, rule.count(), gem, rule.fallbackGemCount());
-                } else {
-                    outputs[index] = (rule.prefix() == MaterialPrefix.gem ? gem : dust).copy();
-                }
+    private static ItemStack[] genericOutputsFor(GTMaterial m, ItemStack gem, ItemStack dust) {
+        var outputs = new ItemStack[genericOutputs().size()];
+        for (int index = 0; index < outputs.length; index++) {
+            var rule = genericOutputs().get(index);
+            if (rule.fallbackGemCount() > 0) {
+                outputs[index] = gradeOrGem(rule.prefix(), m, rule.count(), gem, rule.fallbackGemCount());
+            } else {
+                outputs[index] = (rule.prefix() == MaterialPrefix.gem ? gem : dust).copy();
             }
-            captured.put(m, outputs);
         }
-        return Collections.unmodifiableMap(captured);
+        return outputs;
     }
 
     private static ItemStack gradeOrGem(
@@ -144,13 +126,13 @@ public final class SharedOreSiftingRows {
         return ordinaryGem.copyWithCount(fallbackCount);
     }
 
-    static List<Definition> definitions(Collection<GTMaterial> selected, Map<GTMaterial, ItemStack[]> captured) {
+    static List<Definition> definitions(Collection<GTMaterial> selected) {
         var out = new ArrayList<Definition>();
         for (var row : specialRows()) {
             GTMaterial m = GTMaterialRegistry.get(row.input());
             if (m != null && m.isValid()) special(m.resolve(), row, out);
         }
-        for (var material : selected) generic(material.resolve(), captured, out);
+        for (var material : selected) generic(material.resolve(), out);
         sediment(selected, out);
         return List.copyOf(out);
     }
@@ -259,7 +241,7 @@ public final class SharedOreSiftingRows {
         throw new IllegalArgumentException("Unsupported source Sifter output: " + output);
     }
 
-    private static void generic(GTMaterial m, Map<GTMaterial, ItemStack[]> captured, List<Definition> out) {
+    private static void generic(GTMaterial m, List<Definition> out) {
         if (!MaterialInfoRegistry.hasOreInput(m)) return;
         ItemStack dust = SharedOreWashingRows.directForm(MaterialPrefix.dust, m, 1);
         ItemStack gem = SharedOreWashingRows.directForm(MaterialPrefix.gem, m, 1);
@@ -273,8 +255,7 @@ public final class SharedOreSiftingRows {
                 !whole.isEmpty(),
                 !tiny.isEmpty(),
                 !gem.isEmpty())) return;
-        ItemStack[] outputs = captured.get(m);
-        if (outputs == null) return;
+        ItemStack[] outputs = genericOutputsFor(m, gem, dust);
         for (Size size : Size.values()) {
             out.add(new Definition(
                     OPTIMIZE,

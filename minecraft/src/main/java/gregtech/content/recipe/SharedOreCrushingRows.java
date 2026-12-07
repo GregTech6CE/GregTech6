@@ -30,11 +30,11 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Dynamic Crusher and Hammer ore-crushing producer for GT6 ore blocks, dense ores, raw ores,
- * raw blocks, and vanilla ores. Captures OPL baseline identities so static/addon/tag overrides
- * take precedence cleanly on reload.
+ * raw blocks, and vanilla ores. Yields to independent static/addon/tag rows on reload.
  */
 public final class SharedOreCrushingRows {
     private SharedOreCrushingRows() {}
@@ -60,38 +60,32 @@ public final class SharedOreCrushingRows {
 
     private record Key(RecipeMap map, Item item) {}
 
-    private static final class Group {
-        final Candidate candidate;
-        final RecipeMap map;
-        Recipe original;
-
-        Group(Candidate candidate, RecipeMap map) {
-            this.candidate = candidate;
-            this.map = map;
-        }
-    }
-
     private static final class VanillaOres {
-        static final Map<Item, String> MATERIALS = Map.ofEntries(
-                Map.entry(Items.COAL_ORE, "Coal"),
-                Map.entry(Items.DEEPSLATE_COAL_ORE, "Coal"),
-                Map.entry(Items.IRON_ORE, "Iron"),
-                Map.entry(Items.DEEPSLATE_IRON_ORE, "Iron"),
-                Map.entry(Items.COPPER_ORE, "Copper"),
-                Map.entry(Items.DEEPSLATE_COPPER_ORE, "Copper"),
-                Map.entry(Items.GOLD_ORE, "Gold"),
-                Map.entry(Items.DEEPSLATE_GOLD_ORE, "Gold"),
-                Map.entry(Items.REDSTONE_ORE, "Redstone"),
-                Map.entry(Items.DEEPSLATE_REDSTONE_ORE, "Redstone"),
-                Map.entry(Items.EMERALD_ORE, "Emerald"),
-                Map.entry(Items.DEEPSLATE_EMERALD_ORE, "Emerald"),
-                Map.entry(Items.LAPIS_ORE, "Lapis"),
-                Map.entry(Items.DEEPSLATE_LAPIS_ORE, "Lapis"),
-                Map.entry(Items.DIAMOND_ORE, "Diamond"),
-                Map.entry(Items.DEEPSLATE_DIAMOND_ORE, "Diamond"),
-                Map.entry(Items.NETHER_GOLD_ORE, "Gold"),
-                Map.entry(Items.NETHER_QUARTZ_ORE, "NetherQuartz"),
-                Map.entry(Items.ANCIENT_DEBRIS, "AncientDebris"));
+        static final Map<Item, String> MATERIALS = vanillaMaterials();
+
+        private static Map<Item, String> vanillaMaterials() {
+            var map = new LinkedHashMap<Item, String>();
+            map.put(Items.NETHER_QUARTZ_ORE, "NetherQuartz");
+            map.put(Items.NETHER_GOLD_ORE, "Gold");
+            map.put(Items.ANCIENT_DEBRIS, "AncientDebris");
+            map.put(Items.IRON_ORE, "Iron");
+            map.put(Items.DEEPSLATE_IRON_ORE, "Iron");
+            map.put(Items.GOLD_ORE, "Gold");
+            map.put(Items.DEEPSLATE_GOLD_ORE, "Gold");
+            map.put(Items.COPPER_ORE, "Copper");
+            map.put(Items.DEEPSLATE_COPPER_ORE, "Copper");
+            map.put(Items.COAL_ORE, "Coal");
+            map.put(Items.DEEPSLATE_COAL_ORE, "Coal");
+            map.put(Items.REDSTONE_ORE, "Redstone");
+            map.put(Items.DEEPSLATE_REDSTONE_ORE, "Redstone");
+            map.put(Items.LAPIS_ORE, "Lapis");
+            map.put(Items.DEEPSLATE_LAPIS_ORE, "Lapis");
+            map.put(Items.DIAMOND_ORE, "Diamond");
+            map.put(Items.DEEPSLATE_DIAMOND_ORE, "Diamond");
+            map.put(Items.EMERALD_ORE, "Emerald");
+            map.put(Items.DEEPSLATE_EMERALD_ORE, "Emerald");
+            return Collections.unmodifiableMap(map);
+        }
 
         static final Map<Item, String> HOSTS = Map.ofEntries(
                 Map.entry(Items.DEEPSLATE_COAL_ORE, "deepslate"),
@@ -107,88 +101,32 @@ public final class SharedOreCrushingRows {
                 Map.entry(Items.ANCIENT_DEBRIS, "none"));
     }
 
-    private static final OreHostFacts.HostProfile TUFF_PROFILE =
-            new OreHostFacts.HostProfile("oreTuff", null, 0, false);
-
-    private static final Map<Key, Group> GROUPS = new LinkedHashMap<>();
     private static final IdentityHashMap<RecipeMap, Set<Recipe>> OWNED = new IdentityHashMap<>();
-    private static final Set<Recipe> ORIGINALS = Collections.newSetFromMap(new IdentityHashMap<>());
-    private static final List<Deferred> DEFERRED = new ArrayList<>();
-    private static boolean begun;
-    private static boolean sealed;
+    private static boolean initialized;
 
-    public record Deferred(String material, String kind, String map, String reason) {}
-
-    static void begin() {
-        if (begun) throw new IllegalStateException("Crushing capture initialized twice");
-        begun = true;
+    static void initialize() {
+        if (initialized) throw new IllegalStateException("Crushing rows initialized twice");
+        initialized = true;
     }
 
-    static Candidate candidate(GTMaterial material, ItemStack input, boolean raw) {
-        if (!begun || sealed) throw new IllegalStateException("Crushing capture is not open");
-        return detectCandidate(material, input, raw);
-    }
+    record DenseOre(Block block, GTMaterial material) {}
 
-    static Candidate detectCandidate(GTMaterial material, ItemStack input, boolean raw) {
-        if (material == null || !material.isValid() || input == null || input.isEmpty() || input.getCount() != 1)
-            return null;
-        GTMaterial resolved = material.resolve();
-        if (!resolved.isValid()
-                || resolved.has(MaterialProperty.ANTIMATTER)
-                || !MaterialInfoRegistry.hasOreInput(resolved)) return null;
-        NativeKind kind = detectKind(resolved, input, raw);
-        return kind == null ? null : new Candidate(resolved, input, kind);
-    }
-
-    private static NativeKind detectKind(GTMaterial material, ItemStack input, boolean raw) {
-        if (raw) {
-            ItemStack rawStack = GTItems.getStack(MaterialPrefix.oreRaw, material, 1);
-            return !rawStack.isEmpty() && rawStack.getItem() == input.getItem() ? NativeKind.RAW_ITEM : null;
+    static List<DenseOre> denseOreBlocks() {
+        var out = new ArrayList<DenseOre>();
+//? if >=1.21.1 {
+        /*for (var entry : gregtech.content.registry.GTSpecialOreBlocks.all()) {
+            if (entry.isBound() && entry.get() instanceof DenseOreBlock denseOre) {
+                out.add(new DenseOre(entry.get(), denseOre.material().resolve()));
+            }
         }
-        String vanillaMaterial = VanillaOres.MATERIALS.get(input.getItem());
-        if (vanillaMaterial != null) {
-            return material.getName().equals(vanillaMaterial) ? NativeKind.FIXED_STONE : null;
+*///?} else {
+        for (var entry : gregtech.content.registry.GTIconSetBlocks.all()) {
+            if (entry.isPresent() && entry.get() instanceof DenseOreBlock denseOre) {
+                out.add(new DenseOre(entry.get(), denseOre.material().resolve()));
+            }
         }
-        if (!(input.getItem() instanceof BlockItem item)) return null;
-        var block = item.getBlock();
-        if (block instanceof OreBlock ore
-                && ore.prefix() == BlockMaterialPrefix.ore
-                && ore.material().resolve() == material) return NativeKind.HOST_ORE;
-        if (block instanceof MaterialBlockLike physical
-                && physical.prefix() == BlockMaterialPrefix.blockRaw
-                && physical.material().resolve() == material) return NativeKind.RAW_BLOCK;
-        if (block instanceof DenseOreBlock dense && dense.material().resolve() == material)
-            return NativeKind.DENSE;
-        return null;
-    }
-
-    static void capture(Candidate candidate, RecipeMap map, Recipe accepted) {
-        if (candidate == null) return;
-        if (sealed) throw new IllegalStateException("Crushing definitions sealed");
-        Key key = new Key(map, candidate.input().getItem());
-        Group group = GROUPS.computeIfAbsent(key, ignored -> new Group(candidate, map));
-        if (accepted != null) {
-            if (group.original != null && group.original != accepted)
-                throw new IllegalStateException("Duplicate accepted OPL crushing input");
-            group.original = accepted;
-            ORIGINALS.add(accepted);
-            remember(map, accepted);
-        }
-    }
-
-    static void seal() {
-        if (!begun || sealed) throw new IllegalStateException("Invalid crushing seal");
-        Set<GTMaterial> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
-            GTMaterial m = material.resolve();
-            if (!seen.add(m)) continue;
-            ItemStack block = GTBlocks.getStack(BlockMaterialPrefix.blockRaw, m);
-            Candidate candidate = detectCandidate(m, block, false);
-            if (candidate == null || candidate.kind() != NativeKind.RAW_BLOCK) continue;
-            capture(candidate, MachineRecipeMaps.Crusher, null);
-            capture(candidate, MachineRecipeMaps.Hammer, null);
-        }
-        sealed = true;
+//?}
+        return out;
     }
 
     static String hostId(ItemStack stack) {
@@ -260,45 +198,82 @@ public final class SharedOreCrushingRows {
         return Collections.unmodifiableSet(result);
     }
 
-    /** Captured originals remain excluded even while their dynamic replacements are currently live. */
-    public static Set<Recipe> baselineExcluded() {
-        Set<Recipe> result = Collections.newSetFromMap(new IdentityHashMap<>());
-        result.addAll(ORIGINALS);
-        result.addAll(owned());
-        return Collections.unmodifiableSet(result);
-    }
-
-    public static List<Deferred> deferred() {
-        return List.copyOf(DEFERRED);
-    }
-
-    private static void clearOwned() {
+    public static void clear() {
         OWNED.forEach((map, rows) -> rows.forEach(map::unlink));
         OWNED.clear();
     }
 
-    public static void clear() {
-        clearOwned();
-        DEFERRED.clear();
+    public static void rebuild() {
+        if (!initialized) return;
+        clear();
+        var independent = independentInputs();
+        for (Candidate candidate : candidates()) {
+            Item item = candidate.input().getItem();
+            for (RecipeMap map : List.of(MachineRecipeMaps.Crusher, MachineRecipeMaps.Hammer)) {
+                if (independent.contains(new Key(map, item))) continue;
+                Machine machine = map == MachineRecipeMaps.Crusher ? Machine.CRUSHER : Machine.HAMMER;
+                for (Recipe row : definitions(candidate, machine)) {
+                    Recipe admitted = map.addRecipe(row);
+                    if (admitted != null) remember(map, admitted);
+                }
+            }
+        }
     }
 
-    public static void rebuild() {
-        if (!sealed) return;
-        clearOwned();
-        DEFERRED.clear();
-        var independent = independentInputs();
-        for (Group group : GROUPS.values()) {
-            Key key = new Key(group.map, group.candidate.input().getItem());
-            if (independent.contains(key)) {
-                defer(group, "independent-same-item-row");
-                continue;
-            }
-            Machine machine = group.map == MachineRecipeMaps.Crusher ? Machine.CRUSHER : Machine.HAMMER;
-            List<Recipe> planned = definitions(group.candidate, machine);
-            Admission admission = admitGroup(group.map, planned);
-            for (Recipe row : admission.accepted()) remember(group.map, row);
-            if (!admission.committed()) defer(group, "normal-admission-rollback");
+    private static Collection<Candidate> candidates() {
+        var out = new LinkedHashMap<Item, Candidate>();
+        var materials = SharedOreWashingRows.liveMaterials();
+        for (GTMaterial m : materials) {
+            if (!eligibleMaterial(m)
+                    || !MaterialPrefix.crushed.isValidFor(m)
+                    || !MaterialPrefix.oreRaw.isValidFor(m)) continue;
+            ItemStack raw = GTItems.getStack(MaterialPrefix.oreRaw, m, 1);
+            if (!raw.isEmpty()) out.putIfAbsent(raw.getItem(), new Candidate(m, raw, NativeKind.RAW_ITEM));
         }
+        for (GTMaterial m : materials) {
+            if (!eligibleMaterial(m) || !MaterialPrefix.crushed.isValidFor(m)) continue;
+            ItemStack ore = GTBlocks.getStack(BlockMaterialPrefix.ore, m);
+            if (!ore.isEmpty()
+                    && ore.getItem() instanceof BlockItem bi
+                    && bi.getBlock() instanceof OreBlock block
+                    && block.prefix() == BlockMaterialPrefix.ore
+                    && block.material().resolve() == m) {
+                out.putIfAbsent(ore.getItem(), new Candidate(m, ore, NativeKind.HOST_ORE));
+            }
+        }
+        for (DenseOre dense : denseOreBlocks()) {
+            GTMaterial m = dense.material();
+            if (!eligibleMaterial(m)) continue;
+            ItemStack stack = new ItemStack(dense.block());
+            if (!stack.isEmpty()) out.putIfAbsent(stack.getItem(), new Candidate(m, stack, NativeKind.DENSE));
+        }
+        for (var entry : VanillaOres.MATERIALS.entrySet()) {
+            GTMaterial m = GTMaterialRegistry.get(entry.getValue());
+            if (m == null) continue;
+            GTMaterial resolved = m.resolve();
+            if (!eligibleMaterial(resolved)) continue;
+            ItemStack stack = new ItemStack(entry.getKey());
+            if (!stack.isEmpty()) out.putIfAbsent(stack.getItem(), new Candidate(resolved, stack, NativeKind.FIXED_STONE));
+        }
+        for (GTMaterial m : materials) {
+            if (!eligibleMaterial(m)) continue;
+            ItemStack block = GTBlocks.getStack(BlockMaterialPrefix.blockRaw, m);
+            if (!block.isEmpty()
+                    && block.getItem() instanceof BlockItem bi
+                    && bi.getBlock() instanceof MaterialBlockLike physical
+                    && physical.prefix() == BlockMaterialPrefix.blockRaw
+                    && physical.material().resolve() == m) {
+                out.putIfAbsent(block.getItem(), new Candidate(m, block, NativeKind.RAW_BLOCK));
+            }
+        }
+        return out.values();
+    }
+
+    private static boolean eligibleMaterial(GTMaterial m) {
+        return m != null
+                && m.isValid()
+                && !m.has(MaterialProperty.ANTIMATTER)
+                && MaterialInfoRegistry.hasOreInput(m);
     }
 
     private static List<Recipe> definitions(Candidate candidate, Machine machine) {
@@ -317,8 +292,7 @@ public final class SharedOreCrushingRows {
             var hostsByProfile = new LinkedHashMap<String, List<OreHostStone>>();
             var profilesByPrefix = new LinkedHashMap<String, OreHostFacts.HostProfile>();
             for (OreHostStone host : OreHostStone.values()) {
-                OreHostFacts.HostProfile profile =
-                        host == OreHostStone.TUFF ? TUFF_PROFILE : OreHostFacts.hostProfile(host.id());
+                OreHostFacts.HostProfile profile = OreHostFacts.hostProfile(host.id());
                 if (profile == null) continue;
                 hostsByProfile
                         .computeIfAbsent(profile.sourcePrefix(), ignored -> new ArrayList<>())
@@ -465,34 +439,5 @@ public final class SharedOreCrushingRows {
             }
         }
         return result;
-    }
-
-    private static void defer(Group group, String reason) {
-        DEFERRED.add(new Deferred(
-                group.candidate.material().getName(), group.candidate.kind().name(), group.map.internalName, reason));
-    }
-
-    record Admission(boolean committed, List<Recipe> accepted) {
-        Admission {
-            accepted = List.copyOf(accepted);
-        }
-    }
-
-    static Admission admitGroup(RecipeMap map, List<Recipe> planned) {
-        var accepted = new ArrayList<Recipe>();
-        try {
-            for (Recipe row : planned) {
-                Recipe admitted = map.addRecipe(row);
-                if (admitted == null) {
-                    accepted.forEach(map::unlink);
-                    return new Admission(false, List.of());
-                }
-                accepted.add(admitted);
-            }
-            return new Admission(true, accepted);
-        } catch (RuntimeException | Error failure) {
-            accepted.forEach(map::unlink);
-            throw failure;
-        }
     }
 }

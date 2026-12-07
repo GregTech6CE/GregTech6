@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,7 +56,12 @@ class SourceOreCrushingHostTest {
         assertNull(OreHostFacts.hostProfile(bad));
         assertNull(SourceOilSandRules.hostProfile(bad));
 
-        assertNull(OreHostFacts.hostProfile("tuff"));
+        var tuff = OreHostFacts.hostProfile("tuff");
+        assertNotNull(tuff);
+        assertEquals("oreTuff", tuff.sourcePrefix());
+        assertFalse(tuff.hasGangue());
+        assertNotNull(SourceOilSandRules.hostProfile("tuff"));
+        assertNull(OreHostFacts.hostProfile("bedrock"));
         assertNull(SourceOilSandRules.hostProfile("bedrock"));
     }
 }
