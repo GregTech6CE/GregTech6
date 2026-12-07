@@ -6147,7 +6147,6 @@ public final class CompoundMaterials {
                         MaterialProperty.GENERATE_MULTIINGOT,
                         MaterialProperty.GENERATE_MULTIPLATE,
                         MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PARTS,
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
@@ -7297,7 +7296,6 @@ public final class CompoundMaterials {
                         MaterialProperty.GENERATE_MULTIINGOT,
                         MaterialProperty.GENERATE_MULTIPLATE,
                         MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PARTS,
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
@@ -10588,7 +10586,6 @@ public final class CompoundMaterials {
                         MaterialProperty.GENERATE_MULTIINGOT,
                         MaterialProperty.GENERATE_MULTIPLATE,
                         MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PARTS,
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
@@ -11563,6 +11560,7 @@ public final class CompoundMaterials {
                 .tools(3, 8.0F, 5120L, 3)
                 .composition(1L, new MaterialInfoDefinition.Part("Tungsten", 648648000L))
                 .smelting("Tungsten", 648648000L)
+                .pulverizing("Tungsten", 648648000L)
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",

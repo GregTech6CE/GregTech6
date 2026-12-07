@@ -682,6 +682,39 @@ public final class GroupMaterials {
                 .properties(MaterialProperty.HIDDEN)
                 .localName("AnyStone")
                 .group()
+                .members(
+                        "Stone",
+                        "Concrete",
+                        "Netherrack",
+                        "NetherBrick",
+                        "Endstone",
+                        "Prismarine",
+                        "PrismarineDark",
+                        "Bluestone",
+                        "MarsSand",
+                        "SkyStone",
+                        "Livingrock",
+                        "Shale",
+                        "Komatiite",
+                        "Pumice",
+                        "Basalt",
+                        "Marble",
+                        "Limestone",
+                        "Greenschist",
+                        "Blueschist",
+                        "Kimberlite",
+                        "Quartzite",
+                        "Andesite",
+                        "Diorite",
+                        "Chert",
+                        "Dacite",
+                        "Slate",
+                        "Deepslate",
+                        "TitanRock",
+                        "Granite",
+                        "GraniteBlack",
+                        "GraniteRed",
+                        "Blackstone")
                 .build());
         result.add(MaterialDefinition.builder(-1, "AnyThaumicCrystal")
                 .displayName("AnyThaumicCrystal")
