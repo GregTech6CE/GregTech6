@@ -30,7 +30,6 @@ public final class BasicMachineRecipePack {
 
             GeneratedRecipeJson.put(generated, "machines/basic/" + spec.id(), recipe);
         }
-        MachineRecipeIngredients.logSubstitutions();
     }
 
     private static Map<String, Object> buildRecipe(

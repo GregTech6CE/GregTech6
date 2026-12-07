@@ -62,7 +62,7 @@ import net.minecraft.world.level.block.Blocks;
  * ({@code ShapedRecipe.java}), and the port's {@code gt6ce:tool_shaped} serializer
  * delegates straight to it. Emitting the rows verbatim therefore made all twenty recipes fail to
  * load. {@link #usedSymbols(List)} is the filter, and the key map is resolved
- * <em>after</em> filtering so an unused key cannot log a substitution it never needed.
+ * <em>after</em> filtering so an unused key is neither emitted nor resolved.
  * </p>
  */
 public final class SensorRecipePack {

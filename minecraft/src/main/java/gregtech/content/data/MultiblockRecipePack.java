@@ -29,9 +29,8 @@ public final class MultiblockRecipePack {
     /** Material used when a recipe is not bound to a machine spec. */
     private static final String DEFAULT_MATERIAL = "StainlessSteel";
 
-    // Loader_MultiTileEntities' Umber/Livingrock/Holystone/Betweenstone utilities use external
-    // OP.stone entries. Without those mods the original ore ingredient cannot match anything;
-    // omit that unavailable row instead of letting the machine-ingredient fallback use iron.
+    // Loader_MultiTileEntities' Umber/Livingrock/Holystone/Betweenstone utilities reference
+    // external-mod OP.stone entries; skip rows whose optional stone block is not registered.
     private static final Set<String> OPTIONAL_STONE_INPUTS = Set.of(
             "gt6ce:stone_umber_stone", "gt6ce:stone_livingrock_stone",
             "gt6ce:stone_holystone_stone", "gt6ce:stone_betweenstone_stone");
@@ -72,7 +71,7 @@ public final class MultiblockRecipePack {
 
         com.mojang.logging.LogUtils.getLogger()
                 .info(
-                        "[gregtech] Original multiblock crafting datapack: {} emitted, {} not registered or unresolved",
+                        "[gregtech] Original multiblock crafting datapack: {} emitted, {} skipped",
                         EMITTED.size(),
                         MultiblockCraftingRecipes.ENTRIES.size() - EMITTED.size());
         for (var row : java.util.stream.Stream.concat(
@@ -82,7 +81,7 @@ public final class MultiblockRecipePack {
             Item item = Mc.item(blockId);
             if (item == null || item == net.minecraft.world.item.Items.AIR)
                 throw new IllegalStateException("Unregistered original recipe output " + row.id());
-            if (!concreteInputsAvailable(row)) continue;
+            if (hasUnavailableOptionalStone(row)) continue;
             var pattern = new ArrayList<>(List.of(row.rows()));
             while (!pattern.isEmpty() && pattern.get(pattern.size() - 1).isBlank()) {
                 pattern.remove(pattern.size() - 1);
@@ -100,18 +99,15 @@ public final class MultiblockRecipePack {
         addClayUtilityRecipes(generated);
     }
 
-    private static boolean concreteInputsAvailable(OriginalSurvivalRecipes.Row row) {
-        boolean available = true;
+    private static boolean hasUnavailableOptionalStone(OriginalSurvivalRecipes.Row row) {
         for (String spec : row.keys().values()) {
             if (!spec.startsWith("item:")) continue;
-            String id = spec.substring(5);
-            Item input = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
-            if (input != null && input != net.minecraft.world.item.Items.AIR) continue;
-            if (!OPTIONAL_STONE_INPUTS.contains(id))
-                throw new IllegalStateException("Unregistered original recipe input " + id + " for " + row.id());
-            available = false;
+            String id = spec.substring(5).trim();
+            if (!OPTIONAL_STONE_INPUTS.contains(id)) continue;
+            Item input = Mc.item(ResourceLocation.parse(id));
+            if (input == null || input == net.minecraft.world.item.Items.AIR) return true;
         }
-        return available;
+        return false;
     }
 
     /** Original raw utilities return their clay before firing; only firing produces ceramic parts. */
