@@ -27,48 +27,19 @@ repositories {
     maven { url = 'https://maven.neoforged.net/releases/' }
     maven { url = 'https://libraries.minecraft.net/' }
     mavenCentral()
-
-    exclusiveContent {
-        forRepository {
-            maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' }
-        }
-        filter { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
-        }
-        filter { includeGroup 'maven.modrinth' }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { name = 'EMI'; url = 'https://repo.sleeping.town/' }
-        }
-        filter { includeGroup 'dev.emi' }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases' }
-        }
-        filter { includeGroup 'dev.latvian.mods' }
-    }
+    maven { name = 'BlameJared'; url = 'https://maven.blamejared.com'; content {includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }}
+    maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven'; content {includeGroup 'maven.modrinth' }}
+    maven { name = 'EMI'; url = 'https://repo.sleeping.town/'; content {includeGroup 'dev.emi' }}
+    maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases'; content {includeGroupAndSubgroups 'dev.latvian' }}
 }
 
 dependencies {
     implementation project(':api')
     implementation project(platformApi.path)
 
-    if (rootProject.findProperty('emi_modrinth_maven') != 'true') {
-        compileOnly "dev.emi:emi-neoforge:1.1.24+1.21.1:api"
-        if (rootProject.findProperty('emiSmoke') == 'true') {
-            runtimeOnly "dev.emi:emi-neoforge:1.1.24+1.21.1"
-        }
-    }
-    else {
-        compileOnly "maven.modrinth:emi:1.1.24+1.21.1+neoforge"
-        if (rootProject.findProperty('emiSmoke') == 'true') {
-            runtimeOnly "maven.modrinth:emi:1.1.24+1.21.1+neoforge"
-        }
+    compileOnly "dev.emi:emi-neoforge:1.1.24+1.21.1:api"
+    if (rootProject.findProperty('emiSmoke') == 'true') {
+        runtimeOnly "dev.emi:emi-neoforge:1.1.24+1.21.1"
     }
 
     compileOnly "mezz.jei:jei-1.21.1-common-api:${rootProject.property('neoforge_jei_version')}"
