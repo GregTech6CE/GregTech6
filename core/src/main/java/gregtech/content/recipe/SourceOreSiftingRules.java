@@ -69,7 +69,7 @@ public final class SourceOreSiftingRules {
         return GENERIC_OUTPUTS;
     }
 
-    public sealed interface Output permits FormOutput, VanillaOutput, FossilOutput {}
+    public sealed interface Output permits FormOutput, VanillaOutput {}
 
     public record FormOutput(String material, MaterialPrefix prefix, int count) implements Output {
         public FormOutput {
@@ -86,13 +86,6 @@ public final class SourceOreSiftingRules {
     public record VanillaOutput(VanillaItem item, int count) implements Output {
         public VanillaOutput {
             Objects.requireNonNull(item);
-        }
-    }
-
-    public record FossilOutput(int index, FormOutput fallback) implements Output {
-        public FossilOutput {
-            if (index < 0 || index > 7) throw new IllegalArgumentException("Fossil index must be 0..7");
-            Objects.requireNonNull(fallback);
         }
     }
 
@@ -171,8 +164,7 @@ public final class SourceOreSiftingRules {
             outputs.add(new VanillaOutput(VanillaItem.SKELETON_SKULL, 1));
             outputs.add(new VanillaOutput(VanillaItem.BONE, 1));
             outputs.add(form(BONE, MaterialPrefix.dust, 1));
-            for (int index = 0; index < 8; index++)
-                outputs.add(new FossilOutput(index, form(BONE, MaterialPrefix.dust, 1)));
+            for (int index = 0; index < 8; index++) outputs.add(form(BONE, MaterialPrefix.dust, 1));
             var chances = new ArrayList<Long>(12);
             chances.add(10000L);
             chances.add(size == Size.WHOLE ? 360L : 40L);

@@ -6,50 +6,28 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
 
-/** GT6 Sluice, Bath, Mercury/Persulfate/Firestone and Petrotheum ore washing rules. */
+/** GT6 Sluice, Bath, and Mercury/Persulfate/Firestone ore washing rules. */
 public final class SourceOreWashingRules {
     private SourceOreWashingRules() {}
 
     public static final int SLUICE_POWER = 16, BATH_POWER = 0, STEAM_PER_WATER = 160;
-    public static final boolean WATER_OPTIMIZE = true,
-            BATH_OPTIMIZE = true,
-            REAGENT_BATH_OPTIMIZE = true,
-            PETROTHEUM_OPTIMIZE = false;
+    public static final boolean WATER_OPTIMIZE = true, BATH_OPTIMIZE = true, REAGENT_BATH_OPTIMIZE = true;
     public static final List<Long> SLUICE_CHANCES = List.of(10000L, 300L, 300L, 300L, 300L, 300L, 300L, 300L, 300L);
-    public static final List<Long> PETROTHEUM_CHANCES = List.of(10000L, 5000L, 10000L);
     public static final List<Integer> WHOLE_BATH_BYPRODUCT_COUNTS = List.of(2, 2, 2, 2, 1);
     public static final List<Integer> TINY_BATH_BYPRODUCT_COUNTS = List.of(1);
 
     public enum Size {
-        WHOLE(MaterialPrefix.crushed, MaterialPrefix.crushedPurified, MaterialPrefix.dust, 9, 900, 144, 45, 144),
-        TINY(
-                MaterialPrefix.crushedTiny,
-                MaterialPrefix.crushedPurifiedTiny,
-                MaterialPrefix.dustTiny,
-                1,
-                100,
-                16,
-                5,
-                16);
-        private final MaterialPrefix input, purified, sand;
-        private final int byproductCount, waterMb, mercuryMb, petrotheumMb, ticks;
+        WHOLE(MaterialPrefix.crushed, MaterialPrefix.crushedPurified, 9, 900, 144, 144),
+        TINY(MaterialPrefix.crushedTiny, MaterialPrefix.crushedPurifiedTiny, 1, 100, 16, 16);
+        private final MaterialPrefix input, purified;
+        private final int byproductCount, waterMb, mercuryMb, ticks;
 
-        Size(
-                MaterialPrefix input,
-                MaterialPrefix purified,
-                MaterialPrefix sand,
-                int byproductCount,
-                int waterMb,
-                int mercuryMb,
-                int petrotheumMb,
-                int ticks) {
+        Size(MaterialPrefix input, MaterialPrefix purified, int byproductCount, int waterMb, int mercuryMb, int ticks) {
             this.input = input;
             this.purified = purified;
-            this.sand = sand;
             this.byproductCount = byproductCount;
             this.waterMb = waterMb;
             this.mercuryMb = mercuryMb;
-            this.petrotheumMb = petrotheumMb;
             this.ticks = ticks;
         }
 
@@ -59,10 +37,6 @@ public final class SourceOreWashingRules {
 
         public MaterialPrefix purified() {
             return purified;
-        }
-
-        public MaterialPrefix sand() {
-            return sand;
         }
 
         public int byproductCount() {
@@ -75,10 +49,6 @@ public final class SourceOreWashingRules {
 
         public int mercuryMb() {
             return mercuryMb;
-        }
-
-        public int petrotheumMb() {
-            return petrotheumMb;
         }
 
         public int ticks() {
@@ -103,26 +73,9 @@ public final class SourceOreWashingRules {
         return BATH_SHAPES;
     }
 
-    public record DustForm(MaterialPrefix prefix, int count) {}
-
-    private static final List<DustForm> WHOLE_SAND_FORMS = List.of(
-            new DustForm(MaterialPrefix.dust, 1), new DustForm(MaterialPrefix.dustSmall, 4),
-            new DustForm(MaterialPrefix.dustTiny, 9), new DustForm(MaterialPrefix.dustDiv72, 64));
-    private static final List<DustForm> TINY_SAND_FORMS =
-            List.of(new DustForm(MaterialPrefix.dustTiny, 1), new DustForm(MaterialPrefix.dustDiv72, 8));
-
-    public static List<DustForm> sandForms(Size size) {
-        Objects.requireNonNull(size);
-        return size == Size.WHOLE ? WHOLE_SAND_FORMS : TINY_SAND_FORMS;
-    }
-
     public static boolean oresEligible(
             boolean valid, boolean antimatter, boolean bedrock, boolean hasDust, boolean hasWhole, boolean hasTiny) {
         return valid && !antimatter && !bedrock && hasDust && hasWhole && hasTiny;
-    }
-
-    public static boolean petroEligible(boolean valid, boolean antimatter, boolean hasInput) {
-        return valid && !antimatter && hasInput;
     }
 
     /** Direct same-count fallback: crushedPurified -> crushedCentrifuged -> dust (or tiny equivalents). */

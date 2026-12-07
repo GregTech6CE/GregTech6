@@ -203,10 +203,7 @@ final class NeoRuntimeCraftingContributors {
         int before = recipes.size();
         for (var row : GTWoodRecipes.buildingRows()) addWoodRow(recipes, row, CraftingBookCategory.BUILDING);
         for (var row : TreatedWoodCraftingRows.ROWS) addWoodRow(recipes, row, CraftingBookCategory.MISC);
-        LOGGER.info(
-                "[gregtech] Runtime original wood crafting recipes: {} rows; source-explicit skipped tree rod rows={}",
-                recipes.size() - before,
-                GTWoodRecipes.SKIPPED_CRAFT_ROWS.size());
+        LOGGER.info("[gregtech] Runtime original wood crafting recipes: {} rows", recipes.size() - before);
     }
 
     private static void addWoodRow(List<RecipeHolder<?>> recipes, WoodCraftingRow row, CraftingBookCategory category) {

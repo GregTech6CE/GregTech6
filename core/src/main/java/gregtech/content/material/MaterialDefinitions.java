@@ -31,7 +31,6 @@ public final class MaterialDefinitions {
         // runs last because it consumes the completed declaration.
         result.replaceAll(SpecialProcessMaterialFacts::apply);
         result.replaceAll(MaterialDefinitions::attachDecomposition);
-        DecompositionMaterials.validateConsumed(result);
         result.sort(Comparator.comparing(MaterialDefinition.Declaration::name));
         return List.copyOf(result);
     }

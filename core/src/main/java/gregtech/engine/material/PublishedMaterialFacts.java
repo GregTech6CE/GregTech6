@@ -19,23 +19,10 @@ public final class PublishedMaterialFacts {
                         key.equals(MaterialProcessKeys.SMELTING) ? 0 : GTValues.U));
     }
 
-    public static GTMaterial targetMaterial(GTMaterial material, MaterialProcessKey<MaterialTarget> key) {
-        var resolved = GTMaterialRegistry.get(target(material, key).material().name());
-        return resolved.isValid() ? resolved.resolve() : material.resolve();
-    }
-
     public static OreProcessingRule ore(GTMaterial material) {
         return MaterialInfoRegistry.processes(new MaterialKey(material.resolve().getName()))
                 .findSingle(MaterialProcessKeys.ORE_PROCESSING)
                 .map(rule -> rule.value())
                 .orElseGet(() -> new OreProcessingRule(List.of(), 1, 1));
-    }
-
-    public static <T> T scalar(GTMaterial material, PropertyKey<T> key) {
-        return MaterialViews.catalog()
-                .find(new MaterialKey(material.resolve().getName()))
-                .flatMap(view -> view.property(key))
-                .orElseThrow(() -> new IllegalStateException(
-                        "Missing material property " + key.id() + " for " + material.getName()));
     }
 }

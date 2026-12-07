@@ -8,10 +8,8 @@ import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTValues;
 import gregtech.content.material.MaterialDefinitions;
 import gregtech.content.material.MaterialTestFixture;
-import gregtech.content.material.catalog.DecompositionMaterials;
 import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.MaterialInfoRegistry;
-import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -41,12 +39,7 @@ class MaterialDecompositionPlannerTest {
                 assertFalse(declaration.info().composition().parts().isEmpty(), declaration.name());
         }
         assertEquals(250, routed);
-        assertEquals(13, phaseOnly);
-    }
-
-    @Test
-    void decompositionSourceRowsRequireAnActiveConsumer() {
-        assertThrows(IllegalStateException.class, () -> DecompositionMaterials.validateConsumed(List.of()));
+        assertEquals(11, phaseOnly);
     }
 
     @Test

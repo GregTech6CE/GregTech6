@@ -16,10 +16,7 @@ public final class SourceOilSandRules {
 
     public static final String OIL_SAND = "OilSand";
     public static final String SAND = "Sand";
-    public static final long WEIGHT_STANDARD = 2 * U,
-            WEIGHT_RAW_ITEM = 2 * U,
-            WEIGHT_DENSE = 4 * U,
-            WEIGHT_RAW_BLOCK = 18 * U;
+    public static final long WEIGHT_STANDARD = 2 * U, WEIGHT_DENSE = 4 * U, WEIGHT_RAW_BLOCK = 18 * U;
     public static final int OUTPUT_SLOTS = 6;
 
     public enum Status {
@@ -57,14 +54,6 @@ public final class SourceOilSandRules {
 
     public static boolean isOilSand(String canonicalName) {
         return OIL_SAND.equals(canonicalName);
-    }
-
-    public static boolean eligible(boolean orePrefix, boolean container, String sourcePrefix) {
-        if (!orePrefix || container || sourcePrefix == null) return false;
-        return switch (sourcePrefix) {
-            case "oreBedrock", "orePoor", "oreSmall", "oreRich", "oreNormal" -> false;
-            default -> true;
-        };
     }
 
     public static HostProfile hostProfile(String nativeHostId) {

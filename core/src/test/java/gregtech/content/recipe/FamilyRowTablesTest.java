@@ -2,10 +2,12 @@ package gregtech.content.recipe;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.RecyclablePrefixes;
 import gregtech.content.material.ExternalMaterialForms;
+import gregtech.content.material.MaterialDefinitions;
 import gregtech.engine.machine.PipeSpec;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -128,11 +130,17 @@ final class FamilyRowTablesTest {
     void fluidBedFuelsKeepTheirFormMatrix() {
         assertEquals(7, OriginalFluidBedFuelRows.FUELS.size());
         assertEquals(5, OriginalFluidBedFuelRows.FORMS.size());
-        for (var fuel : OriginalFluidBedFuelRows.FUELS) {
+        for (String fuelName : OriginalFluidBedFuelRows.FUELS) {
+            var fuelRule = MaterialDefinitions.info(fuelName)
+                    .processes()
+                    .findSingle(MaterialProcessKeys.FUEL)
+                    .orElseThrow(() -> new AssertionError("Missing canonical fuel rule for " + fuelName))
+                    .value();
+            assertTrue(fuelRule.residue().isPresent(), fuelName + " declares ash residue");
             for (var form : OriginalFluidBedFuelRows.FORMS) {
                 assertTrue(
-                        OriginalFluidBedFuelRows.heatUnits(fuel, form) > 0,
-                        fuel.sourceName() + "/" + form.prefix() + " burns");
+                        OriginalFluidBedFuelRows.heatUnits(fuelRule.burnTime(), form) > 0,
+                        fuelName + "/" + form.prefix() + " burns");
             }
         }
     }

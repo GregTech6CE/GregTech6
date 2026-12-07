@@ -256,9 +256,6 @@ public final class SharedOreSiftingRows {
             };
             return new ItemStack(item, vanilla.count());
         }
-        if (output instanceof FossilOutput fossil) {
-            return specialOutput(fossil.fallback());
-        }
         throw new IllegalArgumentException("Unsupported source Sifter output: " + output);
     }
 

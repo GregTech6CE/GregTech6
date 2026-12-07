@@ -73,17 +73,6 @@ public sealed interface ChemIngredient {
     }
 
     /**
-     * A reviewed source output whose preferred target is a vanilla item while the material form
-     * stays the documented fallback.
-     */
-    record SourceItem(String material, String prefix, int count) implements ChemIngredient {
-        public SourceItem {
-            if (material == null || material.isBlank() || prefix == null || prefix.isBlank() || count <= 0)
-                throw new IllegalArgumentException("Source item");
-        }
-    }
-
-    /**
      * An optional-mod tail output. The row is kept only when the reviewed optional holder can be
      * resolved; a deferring plan drops the row rather than inventing an item.
      */

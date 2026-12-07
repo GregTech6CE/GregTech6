@@ -45,11 +45,7 @@ public final class SpecialProcessMaterialFacts {
             MaterialDefinition.Declaration declaration,
             Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> processes) {
         for (var family : SpecialProcessData.families()) {
-            var member = family.members().stream()
-                    .filter(identity -> identity.matches(declaration.material().id(), declaration.name()))
-                    .findFirst()
-                    .orElse(null);
-            if (member == null) continue;
+            if (!family.members().contains(declaration.name())) continue;
             var method = method(family.fluidInput().phase());
             if (method == null) continue;
             processes
@@ -65,8 +61,8 @@ public final class SpecialProcessMaterialFacts {
                 target, List.of(new SpecialProcessValue.FormCount(CENTRIFUGED, 1)), 10_000));
         MaterialKey tail = switch (family.tail()) {
             case SELF -> target;
-            case PLATINUM_GROUP_SLUDGE -> new MaterialKey(SpecialProcessData.PGS.name());
-            case GRAPHITE -> new MaterialKey(SpecialProcessData.GRAPHITE.name());
+            case PLATINUM_GROUP_SLUDGE -> new MaterialKey(SpecialProcessData.PGS);
+            case GRAPHITE -> new MaterialKey(SpecialProcessData.GRAPHITE);
         };
         int tailCount = family.tail() == Tail.PLATINUM_GROUP_SLUDGE ? 8 : 2;
         for (int index = 0; index < 5; index++)
@@ -101,7 +97,7 @@ public final class SpecialProcessMaterialFacts {
                                 List.of(new SpecialProcessValue.FormCount(CENTRIFUGED, 1)),
                                 10_000),
                         new SpecialProcessValue.ItemOutput(
-                                new MaterialKey(SpecialProcessData.MNCL2.name()),
+                                new MaterialKey(SpecialProcessData.MNCL2),
                                 List.of(
                                         new SpecialProcessValue.FormCount(form("dustSmall"), 6),
                                         new SpecialProcessValue.FormCount(form("dustTiny"), 13),
@@ -182,9 +178,7 @@ public final class SpecialProcessMaterialFacts {
     private static SpecialProcessValue.FluidOutput fluidOutput(SpecialProcessData.Fluid fluid) {
         FormKey outputForm = form(fluid.phase().state() == SpecialProcessData.State.GAS ? "gas" : "liquid");
         return new SpecialProcessValue.FluidOutput(
-                new MaterialKey(fluid.phase().material().name()),
-                Math.toIntExact(fluid.millibuckets()),
-                List.of(outputForm));
+                new MaterialKey(fluid.phase().material()), Math.toIntExact(fluid.millibuckets()), List.of(outputForm));
     }
 
     private static MaterialProcessKey<SpecialProcessValue> method(Phase phase) {

@@ -21,9 +21,7 @@ public final class SourceOreCrushingRules {
         STANDARD,
         DENSE,
         RAW_ITEM,
-        RAW_BLOCK,
-        POOR,
-        SMALL_RICH_NORMAL
+        RAW_BLOCK
     }
 
     public enum Form {
@@ -49,7 +47,6 @@ public final class SourceOreCrushingRules {
     }
 
     public static final String CINNABAR = "Cinnabar";
-    public static final int SOURCE_CRUSHER_CAPACITY = 12, SOURCE_HAMMER_CAPACITY = 1;
 
     private static final Set<String> PULVERIZING_CINNABAR = Set.of("Mercury", "Redstone", "Cinnabar");
     private static final Set<String> HEXORIUM_BW = Set.of("HexoriumBlack", "HexoriumWhite");
@@ -128,26 +125,6 @@ public final class SourceOreCrushingRules {
         boolean hasDirect(Form form, String material, int count);
     }
 
-    /** PFAA sand rejection is Crusher-only; Hammer does not check it. */
-    public static boolean eligible(
-            Machine machine,
-            boolean validData,
-            boolean antimatter,
-            boolean orePrefix,
-            boolean bedrock,
-            boolean dustOre,
-            boolean container,
-            boolean pfaaSand) {
-        return machine != null
-                && validData
-                && !antimatter
-                && orePrefix
-                && !bedrock
-                && !dustOre
-                && !container
-                && !(machine == Machine.CRUSHER && pfaaSand);
-    }
-
     public static Result plan(Request request, Resolver resolver) {
         if (request == null || resolver == null) return noRow("missing planning context");
         try {
@@ -159,7 +136,6 @@ public final class SourceOreCrushingRules {
 
     private static Result checkedPlan(Request r, Resolver resolver) {
         if (r.machine() == null || r.kind() == null || r.input() == null) return noRow("missing machine/input");
-        if (r.kind() == Kind.SMALL_RICH_NORMAL) return noRow("small/rich/normal unsupported");
         Input in = r.input();
         if (in.material() == null || in.crushingTarget() == null || in.bonus() == null || in.hexorium() == null)
             return noRow("missing material context");
@@ -176,8 +152,6 @@ public final class SourceOreCrushingRules {
         multiplier = Math.multiplyExact(
                 multiplier,
                 r.kind() == Kind.RAW_BLOCK ? (crusher ? 2 : 9) : !crusher && r.kind() == Kind.DENSE ? 2 : 1);
-        boolean poor = r.kind() == Kind.POOR;
-        if (poor) multiplier = Math.multiplyExact(multiplier, crusher ? 3 : 2);
         long requested = units(in.crushingUnitsPerU(), multiplier, false);
         int count = crusher ? bindStack(requested) : Math.toIntExact(requested);
         if (!crusher && count == 0) return noRow("zero hammer output");
@@ -185,16 +159,11 @@ public final class SourceOreCrushingRules {
                 resolver,
                 in.crushingTarget(),
                 count,
-                poor
-                        ? List.of(Form.CRUSHED_TINY, Form.DUST_TINY)
-                        : crusher ? List.of(Form.CRUSHED, Form.DUST, Form.GEM) : List.of(Form.CRUSHED, Form.DUST));
+                crusher ? List.of(Form.CRUSHED, Form.DUST, Form.GEM) : List.of(Form.CRUSHED, Form.DUST));
         if (main == null) return noRow("primary output absent");
         long quality = Math.max(1, (long) in.quality() + 1);
-        long ticks = Math.multiplyExact(Math.multiplyExact(poor ? 16L : crusher ? 128L : 32L, count), quality);
+        long ticks = Math.multiplyExact(Math.multiplyExact(crusher ? 128L : 32L, count), quality);
         if (ticks > Integer.MAX_VALUE) return noRow("duration overflow");
-        if (poor) {
-            return new Result(Status.ROW, List.of(new Slot(main, 10000)), Math.max(1, ticks), "poor early return");
-        }
         int primarySlots = crusher ? r.kind() == Kind.RAW_BLOCK ? 9 : r.kind() == Kind.DENSE ? 4 : 2 : 1;
         int capacity = crusher ? r.outputCapacity() : Math.max(1, r.outputCapacity());
         if (capacity < primarySlots + (crusher ? 1 : 0)) return noRow("insufficient output capacity");

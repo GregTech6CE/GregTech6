@@ -8,27 +8,18 @@ import gregtech.engine.machine.crucible.CrucibleMath;
 import java.util.List;
 
 /**
- * Original GT6 Loader_Fuels fluidized-bed charges, with MT fuel data.
- * Keep these source values local to the recipe import: the port's general furnace metadata
- * is incomplete and must not silently remove six of the original fluidized-bed fuels.
+ * Original GT6 Loader_Fuels fluidized-bed fuel list and form matrix.
+ * Burn time and ash residue are read from each material's canonical {@code MaterialProcessKeys.FUEL} rule.
  */
 public final class OriginalFluidBedFuelRows {
     private OriginalFluidBedFuelRows() {}
-
-    public record Fuel(int materialId, String sourceName, long furnaceBurnTime, int ashMaterialId, long ashAmount) {}
 
     public record Form(String prefix, long materialAmount, int calcite) {}
 
     private static final long U = GTValues.U;
 
-    public static final List<Fuel> FUELS = List.of(
-            new Fuel(8336, "Charcoal", 1600, 8200, U / 4),
-            new Fuel(8334, "Coal", 1600, 8201, U / 4),
-            new Fuel(8349, "CoalCoke", 3200, 8201, U / 9),
-            new Fuel(8337, "Lignite", 800, 8201, U / 4),
-            new Fuel(8365, "LigniteCoke", 1600, 8201, U / 9),
-            new Fuel(8390, "PetCoke", 6400, 8201, U / 9),
-            new Fuel(8360, "Peat", 2000, 8200, U / 2));
+    public static final List<String> FUELS =
+            List.of("Charcoal", "Coal", "CoalCoke", "Lignite", "LigniteCoke", "PetroleumCoke", "Peat");
 
     public static final List<Form> FORMS = List.of(
             new Form("blockDust", U * 9, 648),
@@ -38,13 +29,13 @@ public final class OriginalFluidBedFuelRows {
             new Form("dustDiv72", U / 72, 1));
 
     /** Original negative-one EU/t recipes encode the whole charge in their duration. */
-    public static long heatUnits(Fuel fuel, Form form) {
-        long unitHeat = fuel.furnaceBurnTime() * 3 * GregTechConstants.EU_PER_FURNACE_TICK;
+    public static long heatUnits(long furnaceBurnTime, Form form) {
+        long unitHeat = furnaceBurnTime * 3 * GregTechConstants.EU_PER_FURNACE_TICK;
         return CrucibleMath.units(unitHeat, U, form.materialAmount(), false);
     }
 
     /** Original OM.dust chooses the actual representable dust stack after this calculation. */
-    public static long ashUnits(Fuel fuel, Form form) {
-        return CrucibleMath.units(fuel.ashAmount(), U * 2, form.materialAmount(), false);
+    public static long ashUnits(long ashAmount, Form form) {
+        return CrucibleMath.units(ashAmount, U * 2, form.materialAmount(), false);
     }
 }

@@ -292,9 +292,6 @@ public final class ChemRecipeResolver {
         if (ingredient instanceof ChemIngredient.CentrifugeBlockDust blockDust) {
             return blockDust(blockDust);
         }
-        if (ingredient instanceof ChemIngredient.SourceItem source) {
-            return sourceItem(source);
-        }
         return ItemStack.EMPTY;
     }
 
@@ -335,22 +332,6 @@ public final class ChemRecipeResolver {
         if (canonical == null || !canonical.isValid()) return ItemStack.EMPTY;
         ItemStack stack = GTBlocks.getStack(BlockMaterialPrefix.blockDust, canonical.resolve());
         return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
-    }
-
-    private static ItemStack sourceItem(ChemIngredient.SourceItem source) {
-        GTMaterial material = material(source.material());
-        if (material == null || !material.isValid()) return ItemStack.EMPTY;
-        String matName = material.resolve().getName();
-        if ("Bone".equals(matName) && "dust".equals(source.prefix()))
-            return new ItemStack(Items.BONE_MEAL, source.count());
-        if ("Blaze".equals(matName) && "dustTiny".equals(source.prefix()))
-            return new ItemStack(Items.BLAZE_POWDER, source.count());
-        if ("Blaze".equals(matName) && "stick".equals(source.prefix()))
-            return new ItemStack(Items.BLAZE_ROD, source.count());
-        var entry = MaterialPrefixes.all().get(source.prefix());
-        return entry == null || !entry.hasDelegate()
-                ? ItemStack.EMPTY
-                : MaterialStackItemHelper.mat(entry.getDelegate(), material.resolve(), source.count());
     }
 
     private static FluidStack fluid(ChemFluid fluid, List<String> substitutions) throws MissingContent {
