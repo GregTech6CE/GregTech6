@@ -1,14 +1,27 @@
 package gregtech.content.material;
 
 import gregtech.bootstrap.registration.OriginCreativeContents;
+import gregtech.content.block.CrateBlock;
+import gregtech.content.block.DenseOreBlock;
+import gregtech.content.block.MaterialBlockLike;
+import gregtech.content.block.OreBlock;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.block.energy.SignalWireBlock;
+import gregtech.content.block.inventory.LootChestBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
+import gregtech.content.block.machine.TankBlock;
+import gregtech.content.block.misc.BarsBlock;
+import gregtech.content.block.misc.PanelBlock;
 import gregtech.content.block.misc.SpikeBlock;
+import gregtech.content.block.stone.GTStoneBlock;
+import gregtech.content.block.stone.GTStoneSlabBlock;
 import gregtech.content.block.tool.MaterialAnvilBlock;
 import gregtech.content.block.tool.RopeBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.CreativeTabIconItem;
+import gregtech.content.item.ElectricToolItem;
+import gregtech.content.item.GTToolItem;
+import gregtech.content.item.PanelItemView;
 import gregtech.content.item.RadiationSuitItem;
 import gregtech.content.item.SelectorTagItem;
 import gregtech.content.item.behavior.BehaviorDuctTape;
@@ -31,6 +44,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 final class RecipeCompositionItems {
+    private static final Set<String> TRACKED_CREATIVE_FAMILIES = Set.of(
+            "technology",
+            "chests",
+            "safes",
+            "crafting_tables",
+            "storage",
+            "logistics",
+            "hoppers",
+            "scaffolds");
     private static final List<String> FAMILIES = List.of(
             "reactor_core",
             "auto_hammer_",
@@ -104,10 +126,25 @@ final class RecipeCompositionItems {
         var id = BuiltInRegistries.ITEM.getKey(item);
         if (!id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
                 || item instanceof MaterialFormItem
-                || item instanceof CreativeTabIconItem) return false;
+                || item instanceof CreativeTabIconItem
+                || item instanceof GTToolItem
+                || item instanceof ElectricToolItem
+                || item instanceof PanelItemView
+                || PanelMaterialCompositions.recoveryItems().contains(item)
+                || TransportMaterialCompositions.recoveryItems().contains(item)) return false;
         if (item instanceof RadiationSuitItem) return true;
         if (item instanceof BlockItem blockItem) {
             var block = blockItem.getBlock();
+            if (block instanceof LootChestBlock
+                    || block instanceof TankBlock
+                    || block instanceof CrateBlock
+                    || block instanceof BarsBlock
+                    || block instanceof PanelBlock
+                    || block instanceof MaterialBlockLike
+                    || block instanceof OreBlock
+                    || block instanceof DenseOreBlock
+                    || block instanceof GTStoneBlock
+                    || block instanceof GTStoneSlabBlock) return false;
             if (block instanceof BasicMachineBlock machine && CraftingItemCompositions.tracks(machine)) return true;
             if (isCable(item)
                     || block instanceof MaterialAnvilBlock
@@ -125,7 +162,7 @@ final class RecipeCompositionItems {
                 || path.startsWith("low_heat_extruder_shape_")
                 || path.startsWith("press_bullet_casing_shape_")
                 || FAMILIES.stream().anyMatch(path::startsWith)
-                || OriginCreativeContents.family(item).equals("technology");
+                || TRACKED_CREATIVE_FAMILIES.contains(OriginCreativeContents.family(item));
     }
 
     static boolean isRawClay(Item item) {
