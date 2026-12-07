@@ -11,7 +11,12 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** KU forward packets store work; a reverse packet triggers the hammer stroke. */
 public class AutoHammerBlockEntity extends AutoToolBlockEntity {
+    /** Keep "working" visible for half a second after a successful strike. */
+    private static final int WORKING_TICKS = 10;
+
     private boolean pullingBack;
+    private boolean lastStrikeSucceeded;
+    private long lastStrikeTick;
 
     public AutoHammerBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.AUTO_HAMMER.get(), pos, state);
@@ -76,14 +81,24 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity {
             }
         }
         if (success) level.playSound(null, target, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1, 1);
+        lastStrikeSucceeded = success;
+        lastStrikeTick = level.getGameTime();
         energy = 0;
         setChanged();
+    }
+
+    @Override
+    public boolean isActive() {
+        // A charged but idle hammer is waiting; only a recent successful strike counts as working.
+        return lastStrikeSucceeded && level != null && level.getGameTime() - lastStrikeTick < WORKING_TICKS;
     }
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         tag.putBoolean("gt.pulling_back", pullingBack);
+        tag.putBoolean("gt.last_strike_success", lastStrikeSucceeded);
+        tag.putLong("gt.last_strike_tick", lastStrikeTick);
     }
 
     @Override
@@ -91,5 +106,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity {
         super.loadData(tag, lookup);
         energy = gregtech.content.tool.AutomaticToolRules.hammerSaved(energy);
         pullingBack = tag.getBoolean("gt.pulling_back");
+        lastStrikeSucceeded = tag.getBoolean("gt.last_strike_success");
+        lastStrikeTick = tag.getLong("gt.last_strike_tick");
     }
 }
