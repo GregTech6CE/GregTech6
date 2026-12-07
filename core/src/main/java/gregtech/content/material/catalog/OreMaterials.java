@@ -1597,7 +1597,7 @@ public final class OreMaterials {
                 .byproducts("Lithium")
                 .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
                 .aliases("LiCl")
-                .processingFlags(MaterialProcessingFlag.WASH_MERCURY)
+                .processingFlags(MaterialProcessingFlag.WASH_MERCURY, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8016, "MagnesiumCarbonate")
                 .displayName("Magnesium Carbonate")
@@ -2168,7 +2168,7 @@ public final class OreMaterials {
                 .multipliers(3, 1)
                 .forms("DUSTS", "ORES", "PLANTS")
                 .aliases("KNO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9124, "Powellite")
                 .displayName("Powellite")
@@ -2457,7 +2457,7 @@ public final class OreMaterials {
                 .byproducts("Sylvite", "IodineSalt", "Borax")
                 .forms("DUSTS", "ORES", "PLANTS")
                 .aliases("NaCl")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9128, "Scheelite")
                 .displayName("Scheelite")
@@ -2607,7 +2607,7 @@ public final class OreMaterials {
                 .multipliers(3, 1)
                 .forms("DUSTS", "ORES", "PLANTS")
                 .aliases("NaNO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8101, "Soulsand")
                 .displayName("Soulsand")
@@ -2843,7 +2843,7 @@ public final class OreMaterials {
                 .byproducts("IodineSalt", "Salt")
                 .forms("DUSTS", "ORES", "PLANTS")
                 .aliases("KCl")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9169, "Talc")
                 .displayName("Talc")

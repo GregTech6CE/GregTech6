@@ -4,7 +4,6 @@ package gregtech.content.recipe;
 
 import gregtech.api.material.*;
 import gregtech.content.data.MachineRecipeMaps;
-import gregtech.content.data.generated.MaterialDataFacts;
 import gregtech.engine.material.*;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -43,7 +42,7 @@ public final class MaterialDataViewerRecipes {
                 Comparator.comparingInt(GTMaterial::getId).thenComparing(GTMaterial::getName));
         for (var entry : ItemMaterialRegistry.entries().entrySet()) {
             var data = entry.getValue();
-            if (!MaterialDataFacts.scannable(data.prefix())) continue;
+            if (data.prefix() == null || !data.prefix().isScannable()) continue;
             var material = data.material().resolve();
             if (!material.isValid() || material.getId() <= 0) continue;
             forms.computeIfAbsent(material, ignored -> new ArrayList<>()).add(new ItemStack(entry.getKey()));

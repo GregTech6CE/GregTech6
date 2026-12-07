@@ -1,117 +1,29 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTValues;
-import java.util.Set;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.prefix.BlockPrefixRegistry;
+import gregtech.engine.prefix.PrefixRegistry;
 
 /** Form applicability and cost for the generifier recipe family. */
 public final class GenerifyingRules {
     private GenerifyingRules() {}
 
-    private static final Set<String> SIMPLIFIABLE = Set.of(
-            "arrowGtPlastic",
-            "arrowGtWood",
-            "billet",
-            "blockDust",
-            "blockGem",
-            "blockIngot",
-            "blockPlate",
-            "blockPlateGem",
-            "blockSolid",
-            "bolt",
-            "bouleGt",
-            "bulletGtLarge",
-            "bulletGtMedium",
-            "bulletGtSmall",
-            "cableGt01",
-            "cableGt02",
-            "cableGt04",
-            "cableGt08",
-            "cableGt12",
-            "capcellcon",
-            "casingMachine",
-            "casingMachineDense",
-            "casingMachineDouble",
-            "casingMachineQuadruple",
-            "itemCasing",
-            "chain",
-            "chunkGt",
-            "compressed",
-            "dust",
-            "dustDiv72",
-            "dustSmall",
-            "dustTiny",
-            "foil",
-            "frameGt",
-            "gearGt",
-            "gearGtSmall",
-            "gem",
-            "gemChipped",
-            "gemExquisite",
-            "gemFlawed",
-            "gemFlawless",
-            "gemLegendary",
-            "ingot",
-            "ingotDouble",
-            "ingotQuadruple",
-            "ingotQuintuple",
-            "ingotTriple",
-            "lens",
-            "minecartWheels",
-            "nugget",
-            "pipeHuge",
-            "pipeLarge",
-            "pipeMedium",
-            "pipeNonuple",
-            "pipeQuadruple",
-            "pipeRestrictiveHuge",
-            "pipeRestrictiveLarge",
-            "pipeRestrictiveMedium",
-            "pipeRestrictiveSmall",
-            "pipeRestrictiveTiny",
-            "pipeSmall",
-            "pipeTiny",
-            "plate",
-            "plateCurved",
-            "plateDense",
-            "plateDouble",
-            "plateGem",
-            "plateGemTiny",
-            "plateQuadruple",
-            "plateQuintuple",
-            "plateSteamcraft",
-            "plateTiny",
-            "plateTriple",
-            "railGt",
-            "ring",
-            "rotor",
-            "round",
-            "scrapGt",
-            "screw",
-            "sheetGt",
-            "spring",
-            "springSmall",
-            "stick",
-            "stickLong",
-            "wireFine",
-            "wireGt01",
-            "wireGt02",
-            "wireGt03",
-            "wireGt04",
-            "wireGt05",
-            "wireGt06",
-            "wireGt07",
-            "wireGt08",
-            "wireGt09",
-            "wireGt10",
-            "wireGt11",
-            "wireGt12",
-            "wireGt13",
-            "wireGt14",
-            "wireGt15",
-            "wireGt16");
+    public static boolean simplifiable(MaterialPrefix prefix) {
+        return prefix != null && prefix.isSimplifiable();
+    }
+
+    public static boolean simplifiable(BlockMaterialPrefix prefix) {
+        return prefix != null && prefix.isSimplifiable();
+    }
 
     public static boolean simplifiable(String prefixName) {
-        return SIMPLIFIABLE.contains(prefixName);
+        if (prefixName == null) return false;
+        MaterialPrefix item = PrefixRegistry.byName(prefixName);
+        if (item != null) return item.isSimplifiable();
+        BlockMaterialPrefix block = BlockPrefixRegistry.byName(prefixName);
+        return block != null && block.isSimplifiable();
     }
 
     public static long duration(long formWeight) {

@@ -5520,7 +5520,8 @@ public final class ElementMaterials {
                         "PROJECTILES",
                         "STICKS")
                 .aliases("Si")
-                .processingFlags(MaterialProcessingFlag.NO_CRUSHED_FORMS)
+                .processingFlags(
+                        MaterialProcessingFlag.NO_CRUSHED_FORMS, MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM)
                 .build());
         result.add(MaterialDefinition.builder(470, "Silver")
                 .displayName("Silver")
@@ -5718,7 +5719,10 @@ public final class ElementMaterials {
                         "Gypsum")
                 .forms("DUSTS", "GEMS", "MOLTEN", "ORES", "PLANTS", "PROJECTILES")
                 .aliases("S")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9834, "SulfurDioxide")
                 .displayName("Sulfur Dioxide")
@@ -6601,6 +6605,7 @@ public final class ElementMaterials {
                 .tools(3, 1000.0F, 512L, 15)
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Vb")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8643, "WroughtIron")
                 .displayName("Wrought Iron")

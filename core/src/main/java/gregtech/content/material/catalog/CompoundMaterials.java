@@ -154,6 +154,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Grossular", "Pyrope", "Spessartine", "Andradite", "Uvarovite")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8622, "AluminiumAlloy")
                 .displayName("Aluminium Alloy")
@@ -291,7 +292,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 1945944000L))
                 .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
                 .aliases("AlF3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8702, "Alumite")
                 .displayName("Alumite")
@@ -378,6 +379,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Potassium", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8310, "Amber")
                 .displayName("Amber")
@@ -403,7 +405,10 @@ public final class CompoundMaterials {
                 .tools(3, 4.0F, 256L, 3)
                 .multipliers(2, 1)
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.CRYSTALLISABLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.CRYSTALLISABLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8313, "Amethyst")
                 .displayName("Amethyst")
@@ -435,6 +440,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 2594592000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8025, "Ammonia")
                 .displayName("Ammonia")
@@ -487,6 +493,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 3891888000L))
                 .byproducts("Almandine", "Grossular", "Pyrope", "Spessartine", "Uvarovite")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8640, "AnnealedCopper")
                 .displayName("Annealed Copper")
@@ -616,6 +623,7 @@ public final class CompoundMaterials {
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Morganite", "Goshenite", "Bixbite", "Heliodor", "Maxixe")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -780,7 +788,7 @@ public final class CompoundMaterials {
                 .source("Forestry", "Forestry")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Ash")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8266, "Asphalt")
                 .displayName("Asphalt")
@@ -799,7 +807,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Asphalt")
                 .forms("DUSTS", "MOLTEN", "PLANTS")
                 .build());
@@ -873,6 +882,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .byproducts("Chromite", "Spinel")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8275, "Bark")
                 .displayName("Bark")
@@ -899,7 +909,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8247, "Basalz")
                 .displayName("Basalz")
@@ -1132,6 +1145,7 @@ public final class CompoundMaterials {
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Aquamarine", "Morganite", "Goshenite", "Heliodor", "Maxixe")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -1163,6 +1177,7 @@ public final class CompoundMaterials {
                 .byproducts("GreenAventurine", "BrownAventurine", "YellowAventurine", "BlueAventurine", "RedAventurine")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("AventurineBlack")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8611, "BlackBronze")
                 .displayName("Black Bronze")
@@ -1246,6 +1261,7 @@ public final class CompoundMaterials {
                 .byproducts("Hematite", "TigerEye", "CatsEye", "DragonEye", "HawksEye", "TigerIron")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("TigerEyeBlack")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8440, "BlackFluorite")
                 .displayName("Black Fluorite")
@@ -1274,7 +1290,7 @@ public final class CompoundMaterials {
                 .byproducts("WhiteFluorite", "Fluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoriteBlack")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8631, "BlackSteel")
                 .displayName("Black Steel")
@@ -1402,7 +1418,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Blaze Quartz")
                 .source("Botania", "Botania")
                 .tools(1, 2.5F, 32L, 3)
@@ -1529,6 +1546,7 @@ public final class CompoundMaterials {
                         "GreenAventurine", "BrownAventurine", "YellowAventurine", "BlackAventurine", "RedAventurine")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("AventurineBlue")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8464, "BlueDiamond")
                 .displayName("Blue Diamond")
@@ -1560,6 +1578,7 @@ public final class CompoundMaterials {
                 .byproducts("Graphite", "Diamond")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("DiamondBlue")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8438, "BlueFluorite")
                 .displayName("Blue Fluorite")
@@ -1588,7 +1607,7 @@ public final class CompoundMaterials {
                 .byproducts("MagentaFluorite", "BlackFluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoriteBlue")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8427, "BlueJasper")
                 .displayName("Blue Jasper")
@@ -1620,6 +1639,7 @@ public final class CompoundMaterials {
                 .byproducts("RedJasper", "OceanJasper", "RainforestJasper", "GreenJasper", "YellowJasper")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("JasperBlue")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -1690,6 +1710,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "PurpleSapphire")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8632, "BlueSteel")
                 .displayName("Blue Steel")
@@ -1779,6 +1800,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Water", 1945944000L))
                 .byproducts("Topaz")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8404, "BlueVitriol")
                 .displayName("Blue Vitriol")
@@ -1973,6 +1995,7 @@ public final class CompoundMaterials {
                 .byproducts("GreenAventurine", "YellowAventurine", "BlackAventurine", "BlueAventurine", "RedAventurine")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("AventurineBrown")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9866, "Butane")
                 .displayName("Butane")
@@ -2010,7 +2033,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("CaSO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9836, "CarbonDioxide")
                 .displayName("Carbon Dioxide")
@@ -2148,7 +2171,10 @@ public final class CompoundMaterials {
                 .localName("Carminite")
                 .tools(3, 7.0F, 384L, 3)
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.CRYSTALLISABLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.CRYSTALLISABLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8803, "CastIron")
                 .displayName("Cast Iron")
@@ -2229,6 +2255,7 @@ public final class CompoundMaterials {
                 .byproducts("Hematite", "TigerEye", "DragonEye", "HawksEye", "BlackEye", "TigerIron")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("TigerEyeGreen")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8605, "CdInAgAlloy")
                 .displayName("Cd-In-Ag-Alloy")
@@ -2310,7 +2337,10 @@ public final class CompoundMaterials {
                 .processing("Bending", "Ceramic", 0L)
                 .processing("Forging", "Ceramic", 0L)
                 .processing("Smashing", "Ceramic", 0L)
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8347, "CertusQuartz")
                 .displayName("Certus Quartz")
@@ -2338,7 +2368,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Certus Quartz")
                 .source("appliedenergistics2", "Applied Energistics")
                 .tools(1, 5.0F, 32L, 3)
@@ -2372,7 +2403,10 @@ public final class CompoundMaterials {
                 .smelting("Carbon", 324324000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 648648000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8348, "ChargedCertusQuartz")
                 .displayName("Charged Certus Quartz")
@@ -2399,7 +2433,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Charged Certus Quartz")
                 .source("appliedenergistics2", "Applied Energistics")
                 .tools(1, 5.0F, 32L, 3)
@@ -2444,7 +2479,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
                 .localName("Chili")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8400, "ChloroauricAcid")
                 .displayName("Chloroauric Acid")
@@ -2514,7 +2549,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Chocolate")
                 .source("harvestcraft", "HarvestCraft")
                 .composition(
@@ -2589,7 +2625,7 @@ public final class CompoundMaterials {
                 .localName("Cinnamon")
                 .source("harvestcraft", "HarvestCraft")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
     }
 
@@ -2696,7 +2732,10 @@ public final class CompoundMaterials {
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 648648000L))
                 .byproducts("Lignite", "Sulfur")
                 .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8349, "CoalCoke")
                 .displayName("Coal Coke")
@@ -2723,7 +2762,10 @@ public final class CompoundMaterials {
                 .smelting("Carbon", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 648648000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8621, "CobaltBrass")
                 .displayName("Cobalt Brass")
@@ -2806,7 +2848,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Cobalt", 648648000L),
                         new MaterialInfoDefinition.Part("Water", 3891888000L))
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9782, "Cocoa")
                 .displayName("Cocoa")
@@ -2821,7 +2863,7 @@ public final class CompoundMaterials {
                 .localName("Cocoa")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9784, "Coffee")
                 .displayName("Coffee")
@@ -2836,7 +2878,7 @@ public final class CompoundMaterials {
                 .localName("CoffeeDust")
                 .source("IC2", "IndustrialCraft 2")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8727, "ConductiveIron")
                 .displayName("Conductive Iron")
@@ -3031,7 +3073,10 @@ public final class CompoundMaterials {
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 7.0F, 256L, 2)
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.CRYSTALLISABLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.CRYSTALLISABLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8799, "CrystalMatrix")
                 .displayName("Crystal Matrix")
@@ -3230,7 +3275,7 @@ public final class CompoundMaterials {
                 .localName("DarkAsh")
                 .forms("DUSTS", "PLANTS")
                 .aliases("DarkAsh")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8300, "Diamond")
                 .displayName("Diamond")
@@ -3261,6 +3306,7 @@ public final class CompoundMaterials {
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
                 .byproducts("Graphite", "PinkDiamond")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8423, "DiamondIndustrial")
                 .displayName("DiamondIndustrial")
@@ -3289,6 +3335,7 @@ public final class CompoundMaterials {
                 .smelting("Carbon", 1297296000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9863, "Diesel")
                 .displayName("Diesel")
@@ -3334,6 +3381,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L),
                         new MaterialInfoDefinition.Part("Water", 1945944000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9844, "DisulfuricAcid")
                 .displayName("Disulfuric Acid")
@@ -3388,6 +3436,7 @@ public final class CompoundMaterials {
                 .byproducts("Hematite", "TigerEye", "CatsEye", "HawksEye", "BlackEye", "TigerIron")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("TigerEyeRed")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8756, "Duralumin")
                 .displayName("Duralumin")
@@ -3517,7 +3566,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Black")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8254, "DyeBlue")
                 .displayName("DyeBlue")
@@ -3533,7 +3582,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Blue")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8253, "DyeBrown")
                 .displayName("DyeBrown")
@@ -3549,7 +3598,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Brown")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8256, "DyeCyan")
                 .displayName("DyeCyan")
@@ -3565,7 +3614,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Cyan")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8258, "DyeGray")
                 .displayName("DyeGray")
@@ -3581,7 +3630,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Gray")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8252, "DyeGreen")
                 .displayName("DyeGreen")
@@ -3597,7 +3646,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Green")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8262, "DyeLightBlue")
                 .displayName("Light Blue")
@@ -3613,7 +3662,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("LightBlue")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8257, "DyeLightGray")
                 .displayName("Light Gray")
@@ -3629,7 +3678,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("LightGray")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8260, "DyeLime")
                 .displayName("DyeLime")
@@ -3645,7 +3694,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Lime")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8263, "DyeMagenta")
                 .displayName("DyeMagenta")
@@ -3661,7 +3710,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Magenta")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8264, "DyeOrange")
                 .displayName("DyeOrange")
@@ -3677,7 +3726,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Orange")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8259, "DyePink")
                 .displayName("DyePink")
@@ -3693,7 +3742,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Pink")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8255, "DyePurple")
                 .displayName("DyePurple")
@@ -3709,7 +3758,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Purple")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8251, "DyeRed")
                 .displayName("DyeRed")
@@ -3725,7 +3774,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Red")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8265, "DyeWhite")
                 .displayName("DyeWhite")
@@ -3741,7 +3790,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("White")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
     }
 
@@ -3760,7 +3809,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Yellow")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8249, "Dynamite")
                 .displayName("Dynamite")
@@ -3785,7 +3834,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Glyceryl", 648648000L),
                         new MaterialInfoDefinition.Part("Wood", 648648000L))
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8747, "Efrine")
                 .displayName("Efrine")
@@ -4080,7 +4129,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Elven Quartz")
                 .source("Botania", "Botania")
                 .tools(1, 2.5F, 64L, 3)
@@ -4124,6 +4174,7 @@ public final class CompoundMaterials {
                 .byproducts(
                         "Alumina", "Beryllium", "Aquamarine", "Morganite", "Goshenite", "Bixbite", "Heliodor", "Maxixe")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8319, "EnderEye")
                 .displayName("EnderEye")
@@ -4321,7 +4372,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Sapphire", 2594592000L),
                         new MaterialInfoDefinition.Part("Nikolite", 3243240000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.CRYSTALLISABLE)
+                .processingFlags(MaterialProcessingFlag.CRYSTALLISABLE, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8298, "EnergiumRed")
                 .displayName("EnergiumRed")
@@ -4350,7 +4401,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Sapphire", 2594592000L),
                         new MaterialInfoDefinition.Part("Redstone", 3243240000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.CRYSTALLISABLE)
+                .processingFlags(MaterialProcessingFlag.CRYSTALLISABLE, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -4441,7 +4492,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Chlorine", 1945944000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("FeCl3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8035, "FerricOxyhydroxide")
                 .displayName("Ferric Oxyhydroxide")
@@ -4469,7 +4520,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Hydrogen", 1945944000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("FeO3H3")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8030, "FerrousChloride")
                 .displayName("Ferrous Chloride")
@@ -4495,7 +4549,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Chlorine", 1297296000L))
                 .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
                 .aliases("FeCl2")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8675, "FierySteel")
                 .displayName("Fiery Steel")
@@ -4648,7 +4702,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.MEAT)
+                        MaterialProcessingFlag.MEAT,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9871, "FishOil")
                 .displayName("Fish Oil")
@@ -4685,7 +4740,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.NO_ORE_INPUT,
-                        MaterialProcessingFlag.MEAT)
+                        MaterialProcessingFlag.MEAT,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("FishRaw")
                 .source("Mariculture", "Mariculture")
                 .smelting("FishCooked", 648648000L)
@@ -4713,7 +4769,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.MEAT,
-                        MaterialProcessingFlag.ROTTEN)
+                        MaterialProcessingFlag.ROTTEN,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8697, "FlamascusSteel")
                 .displayName("Flamascus Steel")
@@ -4832,7 +4889,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Fluix")
                 .source("appliedenergistics2", "Applied Energistics")
                 .smelting("SiliconDioxide", 648648000L)
@@ -4884,7 +4942,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
-                        MaterialProcessingFlag.CRYSTALLISABLE)
+                        MaterialProcessingFlag.CRYSTALLISABLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9803, "FreshWater")
                 .displayName("Fresh Water")
@@ -4992,7 +5051,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.BRITTLE)
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Glass")
                 .source("minecraft", "Minecraft")
                 .tools(1, 1.0F, 1L, 0)
@@ -5046,7 +5106,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
-                        MaterialProcessingFlag.CRYSTALLISABLE)
+                        MaterialProcessingFlag.CRYSTALLISABLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9881, "Glue")
                 .displayName("Glue")
@@ -5135,6 +5196,7 @@ public final class CompoundMaterials {
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Aquamarine", "Morganite", "Bixbite", "Heliodor", "Maxixe")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8518, "Granite")
                 .displayName("Granite")
@@ -5331,6 +5393,7 @@ public final class CompoundMaterials {
                 .byproducts("BrownAventurine", "YellowAventurine", "BlackAventurine", "BlueAventurine", "RedAventurine")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("AventurineGreen")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8465, "GreenDiamond")
                 .displayName("Green Diamond")
@@ -5362,6 +5425,7 @@ public final class CompoundMaterials {
                 .byproducts("Graphite", "Diamond")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("DiamondGreen")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8439, "GreenFluorite")
                 .displayName("Green Fluorite")
@@ -5390,7 +5454,7 @@ public final class CompoundMaterials {
                 .byproducts("YellowFluorite", "BlueFluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoriteGreen")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8428, "GreenJasper")
                 .displayName("Green Jasper")
@@ -5422,6 +5486,7 @@ public final class CompoundMaterials {
                 .byproducts("RedJasper", "OceanJasper", "RainforestJasper", "BlueJasper", "YellowJasper")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("JasperGreen")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8305, "GreenSapphire")
                 .displayName("Green Sapphire")
@@ -5456,6 +5521,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Magnesium", 648648000L))
                 .byproducts("Alumina", "Ruby", "YellowSapphire", "BlueSapphire")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8405, "GreenVitriol")
                 .displayName("Green Vitriol")
@@ -5514,6 +5580,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Almandine", "Pyrope", "Spessartine", "Andradite", "Uvarovite")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8220, "Gunpowder")
                 .displayName("Gunpowder")
@@ -5540,7 +5607,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L),
                         new MaterialInfoDefinition.Part("SodiumNitrate", 648648000L))
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8433, "HawksEye")
                 .displayName("Hawk's Eye")
@@ -5569,6 +5636,7 @@ public final class CompoundMaterials {
                 .byproducts("Hematite", "TigerEye", "CatsEye", "DragonEye", "BlackEye", "TigerIron")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("TigerEyeBlue")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9796, "Hazelnut")
                 .displayName("Hazelnut")
@@ -5583,7 +5651,7 @@ public final class CompoundMaterials {
                 .localName("Hazelnut")
                 .source("BinnieCore", "Binnie's Mods")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9812, "HeavyWater")
                 .displayName("Heavy Water")
@@ -5638,6 +5706,7 @@ public final class CompoundMaterials {
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Aquamarine", "Morganite", "Goshenite", "Bixbite", "Maxixe")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9839, "HeliumNeon")
                 .displayName("Helium-Neon")
@@ -5943,7 +6012,10 @@ public final class CompoundMaterials {
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Hydrated Coal")
                 .composition(
                         8L,
@@ -5994,7 +6066,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("H3BO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9829, "HydrogenFluoride")
                 .displayName("Hydrogen Fluoride")
@@ -6293,7 +6365,10 @@ public final class CompoundMaterials {
                 .tools(3, 8.0F, 512L, 2)
                 .byproducts("Mica", "Biotite", "Talc", "Asbestos")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.CRYSTALLISABLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.CRYSTALLISABLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8664, "Kanthal")
                 .displayName("Kanthal")
@@ -6595,7 +6670,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("DarkAshes", 648648000L))
                 .byproducts("Coal", "Sulfur", "Germanium")
                 .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8365, "LigniteCoke")
                 .displayName("Lignite Coke")
@@ -6619,7 +6697,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 1297296000L),
                         new MaterialInfoDefinition.Part("DarkAshes", 648648000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -6664,7 +6745,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
                 .aliases("LiClO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8032, "LithiumHydroxide")
                 .displayName("Lithium Hydroxide")
@@ -6689,7 +6770,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Hydrogen", 648648000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("LiOH")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8034, "LithiumPerchlorate")
                 .displayName("Lithium Perchlorate")
@@ -6715,7 +6796,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
                 .aliases("LiClO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8223, "LiveRoot")
                 .displayName("LiveRoot")
@@ -6735,7 +6816,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Wood", 1945944000L),
                         new MaterialInfoDefinition.Part("Magic", 648648000L))
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9882, "Lubricant")
                 .displayName("Lubricant")
@@ -6836,7 +6917,7 @@ public final class CompoundMaterials {
                 .byproducts("PinkFluorite", "BlueFluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoriteMagenta")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8665, "Magnalium")
                 .displayName("Magnalium")
@@ -6925,6 +7006,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Magic", 648648000L))
                 .byproducts("Graphite", "Diamond")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8720, "Manasteel")
                 .displayName("Manasteel")
@@ -7003,7 +7085,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Chlorine", 1297296000L))
                 .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
                 .aliases("MnCl2")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8387, "Maxixe")
                 .displayName("Maxixe")
@@ -7046,6 +7128,7 @@ public final class CompoundMaterials {
                         "Bixbite",
                         "Heliodor")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9701, "MeatCooked")
                 .displayName("MeatCooked")
@@ -7067,7 +7150,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.MEAT)
+                        MaterialProcessingFlag.MEAT,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
     }
 
@@ -7092,7 +7176,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.NO_ORE_INPUT,
-                        MaterialProcessingFlag.MEAT)
+                        MaterialProcessingFlag.MEAT,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("MeatRaw")
                 .source("MineFactoryReloaded", "MineFactory Reloaded")
                 .smelting("MeatCooked", 648648000L)
@@ -7120,7 +7205,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.MEAT,
-                        MaterialProcessingFlag.ROTTEN)
+                        MaterialProcessingFlag.ROTTEN,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9832, "Methane")
                 .displayName("Methane")
@@ -7158,7 +7244,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Methane", 648648000L),
                         new MaterialInfoDefinition.Part("Ice", 1297296000L))
                 .forms("CONTAINERS", "DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9790, "Milk")
                 .displayName("Milk")
@@ -7196,7 +7282,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Milky Quartz")
                 .tools(1, 2.5F, 32L, 3)
                 .smelting("SiliconDioxide", 648648000L)
@@ -7217,7 +7304,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
                 .localName("Mint")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8338, "Monazite")
                 .displayName("Monazite")
@@ -7287,6 +7374,7 @@ public final class CompoundMaterials {
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Aquamarine", "Goshenite", "Bixbite", "Heliodor", "Maxixe")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8647, "NeodymiumMagnetic")
                 .displayName("NeodymiumMagnetic")
@@ -7485,7 +7573,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Nether Quartz")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.5F, 32L, 3)
@@ -7518,7 +7607,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .tools(3, 8.0F, 5120L, 4)
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.BRITTLE)
+                .processingFlags(MaterialProcessingFlag.BRITTLE, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8663, "Nichrome")
                 .displayName("Nichrome")
@@ -7629,6 +7718,7 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8340, "Nikolite")
                 .displayName("Nikolite")
@@ -7675,7 +7765,7 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8689, "NiobiumTitanium")
                 .displayName("Niobium Titanium")
@@ -7925,6 +8015,7 @@ public final class CompoundMaterials {
                 .byproducts("RedJasper", "RainforestJasper", "BlueJasper", "GreenJasper", "YellowJasper")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("JasperOcean")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9850, "Oil")
                 .displayName("Oil")
@@ -7981,6 +8072,7 @@ public final class CompoundMaterials {
                 .smelting("OnyxBlack", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8415, "OnyxRed")
                 .displayName("OnyxRed")
@@ -8008,6 +8100,7 @@ public final class CompoundMaterials {
                 .smelting("OnyxRed", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -8039,6 +8132,7 @@ public final class CompoundMaterials {
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Tanzanite")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8443, "OrangeFluorite")
                 .displayName("Orange Fluorite")
@@ -8067,7 +8161,7 @@ public final class CompoundMaterials {
                 .byproducts("YellowFluorite", "RedFluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoriteOrange")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8314, "OrangeSapphire")
                 .displayName("Orange Sapphire")
@@ -8101,6 +8195,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Copper", 648648000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "BlueSapphire")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8682, "Osmiridium")
                 .displayName("Osmiridium")
@@ -8196,7 +8291,7 @@ public final class CompoundMaterials {
                 .localName("Paper")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "MULTIPLATES", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8360, "Peat")
                 .displayName("Peat")
@@ -8216,7 +8311,10 @@ public final class CompoundMaterials {
                 .source("Forestry", "Forestry")
                 .fuel(2000L, "Ashes", 324324000L)
                 .forms("DUSTS", "INGOTS", "MULTIINGOTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8311, "Peridot")
                 .displayName("Peridot")
@@ -8250,6 +8348,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Magnesium", 1297296000L))
                 .byproducts("Obsidian", "MagnesiumCarbonate")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8277, "PetrifiedWood")
                 .displayName("Petrified Wood")
@@ -8302,7 +8401,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("PetCoke")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8226, "Phosphorite")
                 .displayName("Phosphorite")
@@ -8400,6 +8502,7 @@ public final class CompoundMaterials {
                 .byproducts("Graphite", "Diamond")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("DiamondPink")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8437, "PinkFluorite")
                 .displayName("Pink Fluorite")
@@ -8428,7 +8531,7 @@ public final class CompoundMaterials {
                 .byproducts("WhiteFluorite", "RedFluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoritePink")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8407, "PinkVitriol")
                 .displayName("Pink Vitriol")
@@ -8537,7 +8640,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1297296000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("KAlO2")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8232, "PotassiumBisulfate")
                 .displayName("Potassium Bisulfate")
@@ -8563,7 +8666,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("KHSO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8020, "PotassiumCarbonate")
                 .displayName("Potassium Carbonate")
@@ -8588,7 +8691,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("CarbonTrioxide", 2594592000L))
                 .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
                 .aliases("K2CO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8036, "PotassiumFluoride")
                 .displayName("Potassium Fluoride")
@@ -8612,7 +8715,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 648648000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("KF")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8038, "PotassiumHeptafluorotantalate")
                 .displayName("Potassium Heptafluorotantalate")
@@ -8637,7 +8740,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 4540536000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("K2TaF7")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8015, "PotassiumHydroxide")
                 .displayName("Potassium Hydroxide")
@@ -8662,7 +8765,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Hydrogen", 648648000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("KOH")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8022, "PotassiumPersulfate")
                 .displayName("Potassium Persulfate")
@@ -8687,7 +8790,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("KSO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8233, "PotassiumPyrosulfate")
                 .displayName("Potassium Pyrosulfate")
@@ -8712,7 +8815,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 4540536000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("K2S2O7")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8271, "PotassiumSulfate")
                 .displayName("Potassium Sulfate")
@@ -8737,7 +8840,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("K2SO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8272, "PotassiumSulfide")
                 .displayName("Potassium Sulfide")
@@ -8761,7 +8864,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("K2S")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8021, "PotassiumSulfite")
                 .displayName("Potassium Sulfite")
@@ -8786,7 +8889,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("K2SO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9709, "Potato")
                 .displayName("Potato")
@@ -8801,7 +8904,7 @@ public final class CompoundMaterials {
                 .localName("Potato")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9865, "Propane")
                 .displayName("Propane")
@@ -8864,6 +8967,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Vanadium", 648648000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "BlueSapphire")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8197, "PVC")
                 .displayName("PVC")
@@ -8945,6 +9049,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Almandine", "Grossular", "Spessartine", "Andradite", "Uvarovite")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8426, "RainforestJasper")
                 .displayName("Rainforest Jasper")
@@ -8976,6 +9081,7 @@ public final class CompoundMaterials {
                 .byproducts("RedJasper", "OceanJasper", "BlueJasper", "GreenJasper", "YellowJasper")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("JasperRainforest")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8660, "RedAlloy")
                 .displayName("Red Alloy")
@@ -9063,6 +9169,7 @@ public final class CompoundMaterials {
                         "GreenAventurine", "BrownAventurine", "YellowAventurine", "BlackAventurine", "BlueAventurine")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("AventurineRed")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8467, "RedDiamond")
                 .displayName("Red Diamond")
@@ -9094,6 +9201,7 @@ public final class CompoundMaterials {
                 .byproducts("Graphite", "Diamond")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("DiamondRed")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8436, "RedFluorite")
                 .displayName("Red Fluorite")
@@ -9122,7 +9230,7 @@ public final class CompoundMaterials {
                 .byproducts("PinkFluorite", "MagentaFluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoriteRed")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8309, "RedJasper")
                 .displayName("Red Jasper")
@@ -9155,6 +9263,7 @@ public final class CompoundMaterials {
                 .byproducts("OceanJasper", "RainforestJasper", "BlueJasper", "GreenJasper", "YellowJasper")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("Jasper")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8459, "RedPhosphorus")
                 .displayName("Red Phosphorus")
@@ -9210,7 +9319,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Red Quartz")
                 .source("Botania", "Botania")
                 .tools(1, 2.5F, 32L, 3)
@@ -9237,7 +9347,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Red Sand")
                 .source("minecraft", "Minecraft")
                 .smelting("Glass", 648648000L)
@@ -9337,7 +9448,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
-                        MaterialProcessingFlag.CRYSTALLISABLE)
+                        MaterialProcessingFlag.CRYSTALLISABLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8733, "RedstoneAlloy")
                 .displayName("Redstone Alloy")
@@ -9391,6 +9503,7 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM)
                 .build());
     }
 
@@ -9564,6 +9677,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Chromium", 648648000L))
                 .byproducts("Alumina", "OrangeSapphire", "GreenSapphire", "BlueSapphire")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9705, "Rye")
                 .displayName("Rye")
@@ -9578,7 +9692,7 @@ public final class CompoundMaterials {
                 .localName("Rye")
                 .source("harvestcraft", "HarvestCraft")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8100, "Sand")
                 .displayName("Sand")
@@ -9595,7 +9709,10 @@ public final class CompoundMaterials {
                         MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT)
-                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.MORTAR)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Sand")
                 .source("minecraft", "Minecraft")
                 .smelting("Glass", 648648000L)
@@ -9632,6 +9749,7 @@ public final class CompoundMaterials {
                 .composition(6L, new MaterialInfoDefinition.Part("Alumina", 3243240000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "BlueSapphire")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9806, "SeaWater")
                 .displayName("Sea Water")
@@ -9757,7 +9875,7 @@ public final class CompoundMaterials {
                 .localName("Sluice Sand")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8397, "SmokeyQuartz")
                 .displayName("Smokey Quartz")
@@ -9780,7 +9898,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("QuartzSmoky")
                 .source("Botania", "Botania")
                 .tools(1, 2.5F, 32L, 3)
@@ -9815,7 +9934,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
                 .forms("DUSTS", "PLANTS")
                 .processingFlags(
-                        MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT, MaterialProcessingFlag.FOOD)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.FOOD,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8331, "Sodalite")
                 .displayName("Sodalite")
@@ -9880,7 +10002,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1297296000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("NaAlO2")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8230, "SodiumBisulfate")
                 .displayName("Sodium Bisulfate")
@@ -9907,7 +10029,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("NaHSO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8013, "SodiumCarbonate")
                 .displayName("Sodium Carbonate")
@@ -9933,7 +10055,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("CarbonTrioxide", 2594592000L))
                 .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
                 .aliases("Na2CO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8037, "SodiumFluoride")
                 .displayName("Sodium Fluoride")
@@ -9957,7 +10079,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 648648000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("NaF")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8268, "SodiumHydroxide")
                 .displayName("Sodium Hydroxide")
@@ -9983,7 +10105,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Hydrogen", 648648000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("NaOH")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9822, "SodiumPersulfate")
                 .displayName("Sodium Persulfate")
@@ -10008,7 +10130,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("NaSO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8231, "SodiumPyrosulfate")
                 .displayName("Sodium Pyrosulfate")
@@ -10033,7 +10155,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 4540536000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("Na2S2O7")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8270, "SodiumSulfate")
                 .displayName("Sodium Sulfate")
@@ -10058,7 +10180,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("Na2SO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9823, "SodiumSulfide")
                 .displayName("Sodium Sulfide")
@@ -10082,7 +10204,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("Na2S")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8269, "SodiumSulfite")
                 .displayName("Sodium Sulfite")
@@ -10107,7 +10229,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("Na2SO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8669, "SolderingAlloy")
                 .displayName("Soldering Alloy")
@@ -10236,7 +10358,10 @@ public final class CompoundMaterials {
                 .localName("Soylent Green")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .forms("DUSTS", "INGOTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.EXTRUDABLE_SIMPLE, MaterialProcessingFlag.MORTAR)
+                .processingFlags(
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9129, "Spessartine")
                 .displayName("Spessartine")
@@ -10270,6 +10395,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Almandine", "Grossular", "Pyrope", "Andradite", "Uvarovite")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8326, "Spinel")
                 .displayName("Spinel")
@@ -10302,6 +10428,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
                 .byproducts("Alumina", "BalasRuby")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -10713,7 +10840,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
-                        MaterialProcessingFlag.FOOD)
+                        MaterialProcessingFlag.FOOD,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Sugar")
                 .source("minecraft", "Minecraft")
                 .composition(
@@ -10786,7 +10914,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.QUARTZ)
+                        MaterialProcessingFlag.QUARTZ,
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .localName("Sunny Quartz")
                 .source("Botania", "Botania")
                 .tools(1, 2.5F, 32L, 3)
@@ -10915,6 +11044,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .byproducts("Opal")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -10931,7 +11061,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
                 .localName("Tea")
                 .forms("DUSTS", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8196, "Teflon")
                 .displayName("Teflon")
@@ -11113,6 +11243,7 @@ public final class CompoundMaterials {
                 .byproducts("Hematite", "CatsEye", "DragonEye", "HawksEye", "BlackEye", "TigerIron")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("TigerEyeYellow")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8435, "TigerIron")
                 .displayName("Tiger Iron")
@@ -11140,6 +11271,7 @@ public final class CompoundMaterials {
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Hematite", "TigerEye", "CatsEye", "DragonEye", "HawksEye", "BlackEye")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8667, "TinAlloy")
                 .displayName("Tin Alloy")
@@ -11299,6 +11431,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Water", 1945944000L))
                 .byproducts("BlueTopaz")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8684, "Trinaquadalloy")
                 .displayName("Trinaquadalloy")
@@ -11680,7 +11813,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .forms("DUSTS", "PLANTS")
                 .aliases("H2WO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8666, "Ultimet")
                 .displayName("Ultimet")
@@ -11780,7 +11916,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 2594592000L))
                 .forms("DUSTS", "MOLTEN", "PLANTS")
                 .aliases("U235F4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9010, "Uranium238Hexafluoride")
                 .displayName("Uranium-238 Hexafluoride")
@@ -11824,7 +11960,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 2594592000L))
                 .forms("DUSTS", "MOLTEN", "PLANTS")
                 .aliases("U238F4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9008, "UraniumHexafluoride")
                 .displayName("Uranium Hexafluoride")
@@ -11868,7 +12004,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 2594592000L))
                 .forms("DUSTS", "MOLTEN", "PLANTS")
                 .aliases("UF4")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9135, "Uvarovite")
                 .displayName("Uvarovite")
@@ -11902,6 +12038,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 3891888000L))
                 .byproducts("Almandine", "Grossular", "Pyrope", "Spessartine", "Andradite")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8686, "VanadiumGallium")
                 .displayName("Vanadium-Gallium")
@@ -12306,7 +12443,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.BRITTLE)
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Wax")
                 .source("Forestry", "Forestry")
                 .forms("DUSTS", "FOILS", "INGOTS", "PARTS", "PLANTS", "PLATES")
@@ -12332,7 +12470,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.FOOD)
+                        MaterialProcessingFlag.FOOD,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("BeesWax")
                 .source("Forestry", "Forestry")
                 .forms("DUSTS", "FOILS", "INGOTS", "PARTS", "PLANTS", "PLATES")
@@ -12357,7 +12496,8 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("ParaffinWax")
                 .forms("DUSTS", "FOILS", "INGOTS", "PARTS", "PLANTS", "PLATES")
                 .build());
@@ -12382,7 +12522,8 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.FOOD)
+                        MaterialProcessingFlag.FOOD,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("WaxPlant")
                 .source("harvestcraft", "HarvestCraft")
                 .forms("DUSTS", "FOILS", "INGOTS", "PARTS", "PLANTS", "PLATES")
@@ -12401,7 +12542,7 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
                 .aliases("Flour")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8441, "WhiteFluorite")
                 .displayName("White Fluorite")
@@ -12430,7 +12571,7 @@ public final class CompoundMaterials {
                 .byproducts("BlackFluorite", "Fluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoriteWhite")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8460, "WhitePhosphorus")
                 .displayName("White Phosphorus")
@@ -12517,6 +12658,7 @@ public final class CompoundMaterials {
                 .byproducts("GreenAventurine", "BrownAventurine", "BlackAventurine", "BlueAventurine", "RedAventurine")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("AventurineYellow")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8468, "YellowDiamond")
                 .displayName("Yellow Diamond")
@@ -12548,6 +12690,7 @@ public final class CompoundMaterials {
                 .byproducts("Graphite", "Diamond")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("DiamondYellow")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 
@@ -12579,7 +12722,7 @@ public final class CompoundMaterials {
                 .byproducts("GreenFluorite", "OrangeFluorite")
                 .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("FluoriteYellow")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8429, "YellowJasper")
                 .displayName("Yellow Jasper")
@@ -12611,6 +12754,7 @@ public final class CompoundMaterials {
                 .byproducts("RedJasper", "OceanJasper", "RainforestJasper", "BlueJasper", "GreenJasper")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
                 .aliases("JasperYellow")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8315, "YellowSapphire")
                 .displayName("Yellow Sapphire")
@@ -12644,6 +12788,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Rutile", 648648000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "BlueSapphire")
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8687, "YttriumBariumCuprate")
                 .displayName("Yttrium-Barium-Cuprate")
@@ -12733,7 +12878,7 @@ public final class CompoundMaterials {
                 .byproducts("Rutile", "Hafnium", "Uraninite")
                 .multipliers(2, 1)
                 .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
-                .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE)
+                .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
 }
