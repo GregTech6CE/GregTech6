@@ -1347,6 +1347,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(MaterialProperty.ACID, MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .liquid()
                 .localName("Black Vitriol")
                 .composition(
                         2L,
