@@ -166,9 +166,8 @@ dependencies {
     if (project.findProperty('emiOnlySmoke') != 'true') {
         runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
     }
-
     compileOnly fg.deobf("dev.emi:emi-forge:1.1.24+1.20.1:api")
-    if (rootProject.findProperty('emiSmoke') == 'true') {
+    if (project.findProperty('emiSmoke') == 'true') {
         runtimeOnly fg.deobf("dev.emi:emi-forge:1.1.24+1.20.1")
     }
 

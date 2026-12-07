@@ -21,11 +21,11 @@ java {
 
 repositories.clear() //neoforged plugin adds maven.neoforged.net by default, and may try to reconnect many times if it fails to connect.
 repositories {
+    maven { url = 'https://libraries.minecraft.net/' }
     maven { url = 'https://neoforged.forgecdn.net/releases' }
     maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
     // Official fallback; reached only when the mirrors lack an artifact.
     maven { url = 'https://maven.neoforged.net/releases/' }
-    maven { url = 'https://libraries.minecraft.net/' }
     mavenCentral()
     maven { name = 'BlameJared'; url = 'https://maven.blamejared.com'; content {includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }}
     maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven'; content {includeGroup 'maven.modrinth' }}
@@ -36,12 +36,10 @@ repositories {
 dependencies {
     implementation project(':api')
     implementation project(platformApi.path)
-
     compileOnly "dev.emi:emi-neoforge:1.1.24+1.21.1:api"
     if (rootProject.findProperty('emiSmoke') == 'true') {
         runtimeOnly "dev.emi:emi-neoforge:1.1.24+1.21.1"
     }
-
     compileOnly "mezz.jei:jei-1.21.1-common-api:${rootProject.property('neoforge_jei_version')}"
     compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${rootProject.property('neoforge_jei_version')}"
     if (rootProject.findProperty('emiOnlySmoke') != 'true') {
