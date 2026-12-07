@@ -31,7 +31,7 @@ public final class SourceBlockProperties {
             BLOCKS.put("flux_motor_" + tier.tier(), new Params(11021 + i, "wrench", tier.material(), -1, false));
             BLOCKS.put("flux_dynamo_" + tier.tier(), new Params(11111 + i, "wrench", tier.material(), -1, false));
         }
-        BLOCKS.putAll(gregtech.content.machine.OriginalStorageMaterialData.harvest());
+        registerStorageMetalsets();
         for (var spec : gregtech.content.energy.HeatExchangerCatalog.ALL)
             BLOCKS.put(spec.id(), new Params(spec.sourceId(), "wrench", spec.material(), -1, false));
         // GT6's metalset rows 145..146 pass explicit metadata 0, even for high-tier metals.
@@ -41,6 +41,35 @@ public final class SourceBlockProperties {
             BLOCKS.put(
                     entry.spec().id(),
                     new Params(sourceId, "wrench", entry.spec().material(), 0, false));
+        }
+    }
+
+    private static void registerStorageMetalsets() {
+        for (var spec : gregtech.content.registry.GTStorageMetals.ALL) {
+            String suffix = spec.suffix();
+            int id = spec.sourceId();
+            GTMaterial metal = spec.material();
+            BLOCKS.put("chest_" + suffix, new Params(id, "pickaxe", metal, 0, false));
+            BLOCKS.put("reinforced_wood_chest_" + suffix, new Params(id + 500, "axe", metal, 0, true));
+            BLOCKS.put(suffix.equals("steel") ? "safe" : "safe_" + suffix, new Params(id + 2000, "wrench", metal, -1, false));
+            BLOCKS.put("key_safe_" + suffix, new Params(id + 3000, "wrench", metal, -1, false));
+            BLOCKS.put(
+                    suffix.equals("stainless_steel") ? "drawer_quad" : "drawer_quad_" + suffix,
+                    new Params(id + 4000, "wrench", metal, -1, false));
+            BLOCKS.put(
+                    suffix.equals("stainless_steel") ? "locker" : "locker_" + suffix,
+                    new Params(id + 7300, "wrench", metal, -1, false));
+            BLOCKS.put("mass_storage_" + suffix, new Params(id + 6000, "wrench", metal, -1, false));
+            BLOCKS.put("bottle_crate_" + suffix, new Params(id + 8600, "pickaxe", metal, 0, true));
+            BLOCKS.put(
+                    suffix.equals("steel") ? "advanced_crafting_table" : "advanced_crafting_table_" + suffix,
+                    new Params(id + 5000, "wrench", metal, -1, false));
+            BLOCKS.put(
+                    suffix.equals("steel") ? "charging_crafting_table" : "charging_crafting_table_" + suffix,
+                    new Params(id + 5500, "wrench", metal, -1, false));
+            BLOCKS.put("logistics_mass_storage_" + suffix, new Params(id + 6200, "wrench", metal, -1, false));
+            BLOCKS.put(spec.bookshelfId(), new Params(id + 7100, "wrench", metal, -1, false));
+            BLOCKS.put(spec.scaffoldId(), new Params(id + 8400, "wrench", metal, 0, false));
         }
     }
 

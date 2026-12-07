@@ -10,6 +10,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialGroups;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.machine.BasicMachineCatalog;
+import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.DiggableRecipes;
 import gregtech.content.recipe.ElectronicsRecipes;
 import gregtech.content.recipe.SpikeConversionRecipe;
@@ -61,7 +62,8 @@ public final class CraftingItemCompositions {
             boolean craftingTools,
             boolean firesClay) {}
 
-    private final Map<GTMaterial, GTMaterial> commonMaterials = commonMaterials();
+    private final Map<GTMaterial, GTMaterial> specificCommonMaterials = specificCommonMaterials();
+    private final Map<GTMaterial, GTMaterial> broadCommonMaterials = broadCommonMaterials();
     private final Map<Item, Item> aliases = new HashMap<>();
     private final Set<Item> tracked = new LinkedHashSet<>();
     private final Set<Item> resolving = new HashSet<>();
@@ -107,7 +109,9 @@ public final class CraftingItemCompositions {
                             || (path.startsWith("logistics/") && path.endsWith("_reset"))
                             || path.equals("hand_components/integrated_circuit_0_from_any"))) continue;
             if (recipe instanceof CraftingRecipe crafting) {
-                boolean tools = crafting.getClass() == ToolShapedRecipe.class || crafting instanceof ToolShapelessRecipe;
+                boolean tools = crafting.getClass() == ToolShapedRecipe.class
+                        || crafting instanceof CreosoteAxleRecipe
+                        || crafting instanceof ToolShapelessRecipe;
                 boolean fixed = tools || crafting.getClass() == ShapedRecipe.class
                         || crafting.getClass() == ShapelessRecipe.class || fixedKubeRecipe(crafting);
                 if (!fixed) {
@@ -171,7 +175,8 @@ public final class CraftingItemCompositions {
                 MachineRecipeMaps.Press,
                 MachineRecipeMaps.LaserEngraver,
                 MachineRecipeMaps.Bath,
-                MachineRecipeMaps.Assembler);
+                MachineRecipeMaps.Assembler,
+                MachineRecipeMaps.Welder);
     }
 
     private boolean accepts(ItemStack output) {
@@ -190,10 +195,17 @@ public final class CraftingItemCompositions {
         // Canning also drains fuel cells. Their housing originates in the crafting recipe.
         if (map == MachineRecipeMaps.Canner && RecipeCompositionItems.isEmptyPowerCell(output)) return;
         var inputs = new ArrayList<List<ItemStack>>();
+        var incorporated = new ArrayList<MaterialComponent>();
         for (int i = 0; i < recipe.itemInputs.length; i++) {
             var input = recipe.itemInputs[i];
             if (input.isEmpty() || recipe.isCatalystInput(i)) continue;
-            if (recipe.materialInputDisplay(i) != null) return;
+            var unit = recipe.materialInputDisplay(i);
+            if (unit != null) {
+                var material = materialDisplayTarget(unit);
+                if (material == null) return;
+                incorporated.add(MaterialComponent.of(material, unit.amount()));
+                continue;
+            }
             var tag = recipe.itemTag(i);
             if (tag == null) {
                 inputs.add(List.of(input));
@@ -201,12 +213,11 @@ public final class CraftingItemCompositions {
                 var choices = new ArrayList<ItemStack>();
                 for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag))
                     choices.add(new ItemStack(holder.value(), input.getCount()));
-                    if(choices.isEmpty()) return;
+                if (choices.isEmpty()) return;
                 inputs.add(choices);
             }
         }
-        if (inputs.isEmpty()) return;
-        var incorporated = new ArrayList<MaterialComponent>();
+        if (inputs.isEmpty() && incorporated.isEmpty()) return;
         if (map == MachineRecipeMaps.Bath || map == MachineRecipeMaps.Assembler) {
             for (int i = 0; i < recipe.fluidInputs.length; i++) {
                 if (recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i) || recipe.fluidTag(i) != null) continue;
@@ -341,35 +352,84 @@ public final class CraftingItemCompositions {
         return Optional.of(ReversibleCraftingData.perItem(inputs, 1, source));
     }
 
+    private static GTMaterial materialDisplayTarget(Recipe.MaterialInputDisplay unit) {
+        if (unit.alternatives().isEmpty()) return null;
+        GTMaterial target = null;
+        for (var stack : unit.alternatives()) {
+            var data = ItemMaterialRegistry.baseBeforeRecipeGeneration(stack.getItem()).orElse(null);
+            if (data == null || data.components().size() != 1) return null;
+            var material = data.components().get(0).material().resolve();
+            if (target == null) target = material;
+            else if (target != material) return null;
+        }
+        return target;
+    }
+
     private Map<GTMaterial, Long> common(List<Map<GTMaterial, Long>> alternatives) {
         Map<GTMaterial, Long> exact = null;
         for (var option : alternatives) exact = minimum(exact, option);
         if (exact == null) return Map.of();
         if (alternatives.size() == 1 || alternatives.stream().anyMatch(Map::isEmpty)) return exact;
-        Map<GTMaterial, Long> equivalent = null;
+        var remainders = new ArrayList<Map<GTMaterial, Long>>(alternatives.size());
         for (var option : alternatives) {
             var remainder = new HashMap<GTMaterial, Long>();
             for (var entry : option.entrySet()) {
                 long amount = entry.getValue() - exact.getOrDefault(entry.getKey(), 0L);
-                var canonical = commonMaterials.get(entry.getKey());
-                if (canonical != null && amount > 0) remainder.merge(canonical, amount, Math::addExact);
+                if (amount > 0) remainder.put(entry.getKey(), amount);
             }
-            equivalent = minimum(equivalent, remainder);
-            if (equivalent.isEmpty()) break;
+            remainders.add(remainder);
         }
-        for (var entry : equivalent.entrySet()) exact.merge(entry.getKey(), entry.getValue(), Math::addExact);
+        mergeGrouped(exact, remainders, specificCommonMaterials);
+        mergeGrouped(exact, remainders, broadCommonMaterials);
         return exact;
     }
 
-    private static Map<GTMaterial, GTMaterial> commonMaterials() {
+    private static void mergeGrouped(
+            Map<GTMaterial, Long> exact,
+            List<Map<GTMaterial, Long>> remainders,
+            Map<GTMaterial, GTMaterial> groupMap) {
+        Map<GTMaterial, Long> equivalent = null;
+        for (var remainder : remainders) {
+            var grouped = new HashMap<GTMaterial, Long>();
+            for (var entry : remainder.entrySet()) {
+                var canonical = groupMap.get(entry.getKey());
+                if (canonical != null && entry.getValue() > 0)
+                    grouped.merge(canonical, entry.getValue(), Math::addExact);
+            }
+            equivalent = minimum(equivalent, grouped);
+            if (equivalent.isEmpty()) return;
+        }
+        if (equivalent == null || equivalent.isEmpty()) return;
+        for (var entry : equivalent.entrySet()) exact.merge(entry.getKey(), entry.getValue(), Math::addExact);
+        for (var remainder : remainders) {
+            for (var matched : equivalent.entrySet()) {
+                long toConsume = matched.getValue();
+                var canonical = matched.getKey();
+                var it = remainder.entrySet().iterator();
+                while (it.hasNext() && toConsume > 0) {
+                    var entry = it.next();
+                    if (groupMap.get(entry.getKey()) != canonical) continue;
+                    long take = Math.min(entry.getValue(), toConsume);
+                    toConsume -= take;
+                    long left = entry.getValue() - take;
+                    if (left == 0) it.remove();
+                    else entry.setValue(left);
+                }
+            }
+        }
+    }
+
+    private static Map<GTMaterial, GTMaterial> specificCommonMaterials() {
         // GT6 reversing groups supply a common recovery target when the original input type varies.
+        // Narrower groups (Steel, Wood) resolve before the broader Iron-or-Steel fallback.
         var materials = new HashMap<GTMaterial, GTMaterial>();
         bindGroup(materials, MaterialGroups.Rubber, "Rubber");
         bindGroup(materials, MaterialGroups.Plastic, "Plastic");
         bindGroup(materials, MaterialGroups.PlasticHard, "Plastic");
         bindGroup(materials, MaterialGroups.Cu, "Copper");
         bindGroup(materials, MaterialGroups.W, "Tungsten");
-        bindGroup(materials, MaterialGroups.Iron, "Iron");
+        bindGroup(materials, MaterialGroups.Steel, "Steel");
+        bindGroup(materials, MaterialGroups.Wood, "Wood");
         materials.putAll(ElectronicsRecipes.circuitCrystalRecoveryMaterials());
         var silica = GTMaterialRegistry.get("SiliconDioxide");
         for (String name : List.of("NetherQuartz", "MilkyQuartz", "CertusQuartz", "SiliconDioxide"))
@@ -378,6 +438,12 @@ public final class CraftingItemCompositions {
         materials.put(clay, clay);
         for (var row : DiggableRecipes.packable())
             if (row.block().startsWith("clay_")) materials.put(row.material(), clay);
+        return materials;
+    }
+
+    private static Map<GTMaterial, GTMaterial> broadCommonMaterials() {
+        var materials = new HashMap<GTMaterial, GTMaterial>();
+        bindGroup(materials, MaterialGroups.Iron, "Iron");
         return materials;
     }
 
