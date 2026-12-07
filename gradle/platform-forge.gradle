@@ -136,31 +136,13 @@ minecraft {
 // Native resources are supplied by the Stonecutter resource artifacts above.
 
 repositories {
-    // Put repositories for dependencies here
-    // ForgeGradle automatically adds the Forge maven and Maven Central for you
-    maven { name = 'EMI'; url = 'https://repo.sleeping.town/' }
-    maven {
-        name = "BlameJared"
-        url = "https://maven.blamejared.com"
-    }
-    maven {
-        name = "Modrinth"
-        url = "https://api.modrinth.com/maven"
-    }
-    maven {
-        name = "Latvian"
-        url = "https://maven.latvian.dev/releases"
-    }
-    maven {
-        name = "Architectury"
-        url = "https://maven.architectury.dev/"
-    }
-
-    // If you have mod jar dependencies in ./libs, you can declare them as a repository like so.
-    // See https://docs.gradle.org/current/userguide/declaring_repositories.html#sub:flat_dir_resolver
-    // flatDir {
-    //     dir 'libs'
-    // }
+    // ForgeGradle resolves fg.deobf dependencies through its local mapped-artifact repository.
+    // Exclusive group filters prevent those synthetic mapped coordinates from reaching it.
+    maven { name = 'BlameJared'; url = 'https://maven.blamejared.com'; content {includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }}
+    maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven'; content {includeGroup 'maven.modrinth' }}
+    maven { name = 'EMI'; url = 'https://repo.sleeping.town/'; content {includeGroup 'dev.emi' }}
+    maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases'; content {includeGroupAndSubgroups 'dev.latvian' }}
+    maven { name = 'Architectury'; url = 'https://maven.architectury.dev/'; content {includeGroup 'dev.architectury' }}
 }
 
 dependencies {
