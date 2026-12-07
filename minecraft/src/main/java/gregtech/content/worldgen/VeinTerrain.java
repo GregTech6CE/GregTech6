@@ -82,17 +82,18 @@ final class VeinTerrain {
         return body;
     }
 
-    /** Non-guaranteed bonus veins accept exact or province natural hosts and skip when mismatched. */
+    /** Non-guaranteed bonus veins fit natural terrain bands and, when host matching applies, require exact or province hosts. */
     private Body fitBonus(WorldGenLevel level, ChunkGenerator generator, Center center, HeightRange range) {
         if (range.isEmpty()) return null;
-        var hostRocks = center.vein().hostRocks();
-        if (!region.settings().hostMatchingEnabled() || hostRocks.isEmpty() || strata == null) {
-            return center.body(range);
-        }
         var data = columnData(level, generator, center.x(), center.z());
         if (data.rockBands().isEmpty()) return null;
-        int bottom = region.heights().min();
         int surface = data.surfaceY();
+        var hostRocks = center.vein().hostRocks();
+        if (!region.settings().hostMatchingEnabled() || hostRocks.isEmpty() || strata == null) {
+            return center.fit(
+                    center.x(), center.z(), range, data.rockBands(), surface, false, HostMatch.UNRESTRICTED, null, 0);
+        }
+        int bottom = region.heights().min();
         var exactBands = OreVeinLayout.subBands(
                 data.rockBands(), bottom, i -> StoneLayerField.layerMatchesHostRocks(data.layers()[i], hostRocks));
         Body exact = center.fit(center.x(), center.z(), range, exactBands, surface, false, HostMatch.EXACT, null, 0);

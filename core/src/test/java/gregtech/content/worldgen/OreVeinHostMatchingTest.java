@@ -53,6 +53,29 @@ class OreVeinHostMatchingTest {
     }
 
     @Test
+    void centerFitUnrestrictedClipsToRockBandAndSkipsOpenAir() {
+        var deepOceanBonus = new OreVeinLayout.Center(sampleVein("iron"), 0, 0, 1234L, false);
+        var seabed = List.of(new HeightRange(-64, 20));
+        var fitted =
+                deepOceanBonus.fit(0, 0, new HeightRange(-37, 40), seabed, 20, false, HostMatch.UNRESTRICTED, null, 0);
+        assertNotNull(fitted);
+        assertEquals(HostMatch.UNRESTRICTED, fitted.hostMatch());
+        assertTrue(fitted.maxY() <= 20 - GTOreVeins.SURFACE_MARGIN);
+
+        var skyBonus = new OreVeinLayout.Center(sampleVein("tetrahedrite"), 0, 0, 1234L, false);
+        assertNull(skyBonus.fit(
+                0,
+                0,
+                new HeightRange(70, 120),
+                List.of(new HeightRange(-64, 63)),
+                63,
+                false,
+                HostMatch.UNRESTRICTED,
+                null,
+                0));
+    }
+
+    @Test
     void withHostMatchClampsThicknessAndDisablesHaloAtZero() {
         var base = new OreVeinLayout.Center(sampleVein("iron"), 32, -48, 555L, true).body(new HeightRange(-20, 20));
         var clamped = base.withHostMatch(HostMatch.INTRUSION, "Basalt", 99);

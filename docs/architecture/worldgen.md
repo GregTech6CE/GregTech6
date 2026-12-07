@@ -205,7 +205,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
   - 当启用 `worldgen.veins.HostMatchingEnabled` 且矿脉声明了非空 `hostRocks`（内置主世界矿脉除通用 `iron`、`copper` 外均绑定 GT6 对应岩石，地质省由 `StoneLayerField#provincesForHostRocks` 自动推导）且维度存在岩层场时：
     1. **保底矿脉**：在所属大区（次区域矿脉限所属象限）内以 `BlockPos.spiralAround` 螺旋搜索（主世界步长 `CELL_SIZE / 2 = 24` 格，末地 `16` 格），按 **厚层 `EXACT`（立即返回）→ 薄层 `EXACT` → 厚层 `PROVINCE` → 薄层 `PROVINCE` → 厚层 `INTRUSION` → 薄层 `INTRUSION`** 优先级选择；仅当回退到 `INTRUSION` 且 `intrusionHaloThickness > 0` 时，以 `hostRocks.get(0)` 生成围绕矿脉各轴厚度在 `t - 1..t + 1`（默认 `t = 3` 即 2～4 格）平滑起伏的 3D 侵入围岩包壳。
     2. **非保底额外矿脉**：在其中心列依次尝试 `EXACT` → `PROVINCE`；均无自然宿主时直接跳过，不强制生成侵入包壳。
-  - 关闭 `HostMatchingEnabled`、`hostRocks` 为空或维度无岩层场（如末地）时保持无限制匹配（`HostMatch.UNRESTRICTED`）。
+  - 关闭 `HostMatchingEnabled`、`hostRocks` 为空或维度无岩层场（如下界、末地）时，保底与额外矿脉均按实际岩带与 `surfaceY` 执行无限制匹配（`HostMatch.UNRESTRICTED`）。
 - **海岸回退高度带（`GTOreVeins#reserveHeights` / `reservePlacement`）**：
   - 仅适用于主世界内置浅层保底矿脉（映射后名义下限 `heights.min() >= HEIGHT_ANCHOR_Y` 即 `>= 40`）。
   - 当常规高度带在全区无陆地岩体（如大片深海）时，回退到 `[COASTAL_RESERVE_MIN_Y, nominalMin - 1]`（即 `[16, nominalMin - 1]`），并在每列由 `reservePlacement` 裁剪为距地表留白 `SURFACE_MARGIN = 2`（`top = min(reserve.max, surfaceY - 2)`）、向下最大厚度 `COASTAL_RESERVE_DEPTH = 28` 格（`[max(reserve.min, top - 28), top]`）。
