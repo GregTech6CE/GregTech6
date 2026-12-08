@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.util.RandomSource;
 
 /**
@@ -35,6 +36,11 @@ public final class GTDungeonSharedState {
     }
 
     public static GTDungeonSharedState create(byte[][] layout, long dungeonSeed) {
+        return create(layout, dungeonSeed, GTDungeonGenerator::roomEnabled);
+    }
+
+    public static GTDungeonSharedState create(
+            byte[][] layout, long dungeonSeed, Predicate<GTDungeonChunk> roomEnabled) {
         CellState[][] states = new CellState[layout.length][layout[0].length];
         Set<String> claimedTags = new HashSet<>();
         boolean[] generatedKeys = new boolean[GTDungeonGenerator.KEY_COUNT];
@@ -43,7 +49,7 @@ public final class GTDungeonSharedState {
         for (int i = 1; i < layout.length - 1; i++) {
             for (int j = 1; j < layout[i].length - 1; j++) {
                 if (layout[i][j] <= 0) continue;
-                GTDungeonChunk chosen = chooseRoom(layout, dungeonSeed, i, j, claimedTags);
+                GTDungeonChunk chosen = chooseRoom(layout, dungeonSeed, i, j, claimedTags, roomEnabled);
                 RandomSource workshopRoll =
                         RandomSource.create(GTDungeonGenerator.cellSeed(dungeonSeed ^ WORKSHOP_KEY_SALT, i, j));
                 int workshopKey = workshopRoll.nextInt(GTDungeonGenerator.KEY_COUNT * 2);
@@ -78,14 +84,15 @@ public final class GTDungeonSharedState {
         return new GTDungeonSharedState(states);
     }
 
-    private static GTDungeonChunk chooseRoom(byte[][] layout, long seed, int i, int j, Set<String> claimedTags) {
+    private static GTDungeonChunk chooseRoom(
+            byte[][] layout, long seed, int i, int j, Set<String> claimedTags, Predicate<GTDungeonChunk> roomEnabled) {
         int connections = GTDungeonLayout.connectionCount(layout, i, j);
         List<GTDungeonChunk> candidates =
                 new ArrayList<>(connections == 1 ? GTDungeonGenerator.DEAD_END : GTDungeonGenerator.ROOMS);
         RandomSource random = RandomSource.create(GTDungeonGenerator.cellSeed(seed, i, j));
         Collections.shuffle(candidates, new java.util.Random(random.nextLong()));
         for (GTDungeonChunk candidate : candidates) {
-            if (!GTDungeonGenerator.roomEnabled(candidate)) continue;
+            if (!roomEnabled.test(candidate)) continue;
             String tag = tagFor(candidate);
             if (tag == null || !claimedTags.contains(tag)) return candidate;
         }

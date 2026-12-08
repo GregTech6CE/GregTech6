@@ -29,6 +29,7 @@ import gregtech.api.addon.recipe.MachineRecipeDocuments;
 import gregtech.api.addon.recipe.MachineRecipeType;
 import gregtech.api.addon.recipe.RecipeMachine;
 import gregtech.api.addon.recipe.RecipeTable;
+import gregtech.api.addon.worldgen.BedrockOreDeclaration;
 import gregtech.api.addon.worldgen.HeightCoordinates;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
@@ -511,6 +512,18 @@ public final class ApiContracts {
         var small = new SmallOreDeclaration("single", ore.dimension(), -38, -38, 1, "Iron", HeightCoordinates.ABSOLUTE);
         check(small.minY() == -38 && small.maxY() == -38, "Absolute small ores accept a single negative Y");
         reject(() -> new SmallOreDeclaration("inverted", ore.dimension(), -37, -38, 1, "Iron", HeightCoordinates.ABSOLUTE));
+
+        var bedrock = new BedrockOreDeclaration("adamantine", "planets:mars", "Adamantine", 8000);
+        check(bedrock.dimension().equals("planets:mars") && bedrock.indicatorFlower() == null,
+                "Bedrock ore declarations accept custom dimensions and optional indicator flowers");
+        var bareFlower = new BedrockOreDeclaration("mars_copper", "planets:mars", "Copper", 4000, "flower_orechid");
+        check("gt6ce:flower_orechid".equals(bareFlower.indicatorFlower()),
+                "Bare indicator flowers normalize to the gt6ce namespace");
+        var customFlower = new BedrockOreDeclaration("mars_gold", "planets:mars", "Gold", 16000, "planets:mars_flower");
+        check("planets:mars_flower".equals(customFlower.indicatorFlower()),
+                "Full resource-location indicator flowers are preserved");
+        reject(() -> new BedrockOreDeclaration("zero", "planets:mars", "Iron", 0));
+        reject(() -> new BedrockOreDeclaration("bad_flower", "planets:mars", "Iron", 1000, "Not A Flower!"));
     }
 
     private static void checkModDataContracts() throws InterruptedException {

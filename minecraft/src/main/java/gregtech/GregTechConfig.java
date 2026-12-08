@@ -168,6 +168,7 @@ public final class GregTechConfig {
         DISABLE_VANILLA_DECORATIVE_STONE("worldgen.DisableVanillaDecorativeStone", true),
         STRATUM_ALLOW_CAVE_ROCKS(
                 "worldgen.indicators.stratum.AllowCaveRocks", SurfaceIndicatorSettings.DEFAULTS.allowCaveRocks()),
+        VEINS_ENABLED("worldgen.veins.Enabled", true),
         VEIN_HOST_MATCHING("worldgen.veins.HostMatchingEnabled", OreVeinSettings.DEFAULTS.hostMatchingEnabled()),
         TOOL_MERGING("recipes.allow_tool_merging", false),
         GENERATE_NETHER_GOLD_ORE("worldgen.GenerateNetherGoldOre", true),
@@ -307,6 +308,7 @@ public final class GregTechConfig {
                 case DISABLE_VANILLA_ORES -> "Disable vanilla ore generation. Nether gold ore and ancient debris have independent settings.";
                 case DISABLE_VANILLA_DECORATIVE_STONE -> "Disable vanilla granite, diorite and andesite ore features in newly generated chunks.";
                 case STRATUM_ALLOW_CAVE_ROCKS -> "Allow stratum pebbles and indicators to generate on exposed cave floors and overhangs, as in original GT6. Disable to restrict stratum rocks to open surface ground.";
+                case VEINS_ENABLED -> "Generate large ore veins. Still requires worldgen.geology; disable to turn off large ore veins while keeping stone layers and small ores.";
                 case VEIN_HOST_MATCHING -> "Prefer natural host rock layers and matching geological provinces when placing large ore veins; guaranteed veins fall back to a thin intrusive wall-rock envelope and bonus veins skip mismatched hosts.";
                 case TOOL_MERGING -> "Allow two identical GT tools with matching head and handle materials to be crafted together to repair durability, with the vanilla 5 percent bonus.";
                 case GENERATE_NETHER_GOLD_ORE -> "Generate vanilla Nether gold ore, independently of DisableVanillaOres.";
@@ -348,6 +350,10 @@ public final class GregTechConfig {
 
     private static final Supplier<List<? extends String>> DISABLED_LOOT =
             strings("worldgen.loot.disabled", "Disabled loot: category|item spec, or category|*.");
+    private static final Supplier<List<? extends String>> DISABLED_VEIN_DIMENSIONS =
+            strings("worldgen.veins.DisabledDimensions", "Dimension IDs where large ore veins are disabled, for example minecraft:overworld. Use * to disable all dimensions.");
+    private static final Supplier<List<? extends String>> DISABLED_BEDROCK_DIMENSIONS =
+            strings("worldgen.bedrock.DisabledDimensions", "Dimension IDs where natural bedrock ores are disabled, for example minecraft:the_nether. Use * to disable all dimensions.");
     private static final Supplier<List<? extends String>> DISABLED_BEDROCK_ORES =
             strings("worldgen.bedrock.DisabledOres", "Disabled natural bedrock ore names or material names. Use * to disable all natural deposits.");
     private static final Supplier<List<? extends String>> DISABLED_BEDROCK_DEPTHS =
@@ -379,7 +385,36 @@ public final class GregTechConfig {
         return !disabled.contains(category + "|*") && !disabled.contains(category + "|" + spec);
     }
 
+    public static List<? extends String> disabledVeinDimensions() { return DISABLED_VEIN_DIMENSIONS.get(); }
+
+    public static List<? extends String> disabledBedrockDimensions() { return DISABLED_BEDROCK_DIMENSIONS.get(); }
+
     public static List<? extends String> disabledBedrockOres() { return DISABLED_BEDROCK_ORES.get(); }
+
+    public static boolean veinsEnabledIn(String dimension) {
+        return veinsEnabledIn(
+                Worldgen.GEOLOGY.enabled(), Rule.VEINS_ENABLED.enabled(), DISABLED_VEIN_DIMENSIONS.get(), dimension);
+    }
+
+    public static boolean veinsEnabledIn(
+            boolean geologyEnabled, boolean veinsEnabled, List<? extends String> disabledDimensions, String dimension) {
+        return geologyEnabled && veinsEnabled && !containsDimension(disabledDimensions, dimension);
+    }
+
+    public static boolean bedrockOresEnabledIn(String dimension) {
+        return Worldgen.BEDROCK_ORES.enabled() && !containsDimension(DISABLED_BEDROCK_DIMENSIONS.get(), dimension);
+    }
+
+    public static boolean containsDimension(List<? extends String> disabledDimensions, String dimension) {
+        if (dimension == null || disabledDimensions.isEmpty()) return false;
+        String target = dimension.strip().toLowerCase(java.util.Locale.ROOT);
+        for (String entry : disabledDimensions) {
+            if (entry == null) continue;
+            String normalized = entry.strip().toLowerCase(java.util.Locale.ROOT);
+            if (normalized.equals("*") || normalized.equals(target)) return true;
+        }
+        return false;
+    }
 
     public static List<? extends String> disabledBedrockDepths() { return DISABLED_BEDROCK_DEPTHS.get(); }
 

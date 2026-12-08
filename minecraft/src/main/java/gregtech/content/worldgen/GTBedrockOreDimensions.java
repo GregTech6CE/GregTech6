@@ -27,6 +27,7 @@ public final class GTBedrockOreDimensions {
             OreSourceCatalog.Geology geology,
             Dimension ordinary,
             int density,
+            List<? extends String> disabledDimensions,
             List<? extends String> disabledOres,
             List<? extends String> disabledDepths,
             List<? extends String> overrides) {}
@@ -37,6 +38,8 @@ public final class GTBedrockOreDimensions {
         if (!GregTechConfig.Worldgen.BEDROCK_ORES.enabled()) return EMPTY;
         int density = GregTechConfig.Number.BEDROCK_DENSITY.value();
         if (density == 0) return EMPTY;
+        var disabledDimensions = GregTechConfig.disabledBedrockDimensions();
+        if (GregTechConfig.containsDimension(disabledDimensions, dimension)) return EMPTY;
         var catalog = OreSourceCatalog.current();
         if (!catalog.bedrockDimensions().contains(dimension)) return EMPTY;
         var scope = OreVeinDeclaration.OVERWORLD.equals(dimension) && ordinary != null && ordinary.hasSources()
@@ -52,24 +55,58 @@ public final class GTBedrockOreDimensions {
                 geology,
                 scope,
                 density,
+                disabledDimensions,
                 GregTechConfig.disabledBedrockOres(),
                 GregTechConfig.disabledBedrockDepths(),
                 GregTechConfig.bedrockChanceOverrides());
         var previous = CACHE.get(dimension);
         if (previous != null && previous.settings().equals(settings)) return previous.generation();
-        var generated = resolve(dimension, settings);
+        var generated = resolve(
+                dimension,
+                settings,
+                scope != null && scope.strata() ? StoneLayerOrePlacement.disabledOutputs() : Set.of());
         CACHE.put(dimension, new Resolved(settings, generated));
         return generated;
     }
 
-    private static Generation resolve(String dimension, Settings settings) {
+    static Generation resolve(
+            boolean enabled,
+            int density,
+            String dimension,
+            OreSourceCatalog catalog,
+            OreSourceCatalog.Geology geology,
+            Dimension ordinary,
+            List<? extends String> disabledDimensions,
+            List<? extends String> disabledOres,
+            List<? extends String> disabledDepths,
+            List<? extends String> overrides) {
+        if (!enabled || density <= 0 || GregTechConfig.containsDimension(disabledDimensions, dimension)) return EMPTY;
+        if (!catalog.bedrockDimensions().contains(dimension)) return EMPTY;
+        var scope = OreVeinDeclaration.OVERWORLD.equals(dimension) && ordinary != null && ordinary.hasSources()
+                ? ordinary
+                : null;
+        var effectiveGeology = scope == null ? OreSourceCatalog.Geology.DISABLED : geology;
+        return resolve(
+                dimension,
+                new Settings(
+                        catalog,
+                        effectiveGeology,
+                        scope,
+                        density,
+                        disabledDimensions,
+                        disabledOres,
+                        disabledDepths,
+                        overrides),
+                Set.of());
+    }
+
+    private static Generation resolve(String dimension, Settings settings, Set<String> disabledBlocks) {
+        if (GregTechConfig.containsDimension(settings.disabledDimensions(), dimension)) return EMPTY;
         Set<String> disabledOres = keys(settings.disabledOres());
         if (disabledOres.contains("*")) return EMPTY;
         Set<String> disabledDepths = keys(settings.disabledDepths());
         Map<String, Integer> overrides = divisors(settings.overrides());
         var ordinary = settings.ordinary();
-        var disabledBlocks =
-                ordinary != null && ordinary.strata() ? StoneLayerOrePlacement.disabledOutputs() : Set.<String>of();
         var available = ordinary == null
                 ? settings.catalog().bedrockOres(dimension, settings.geology())
                 : settings.catalog()

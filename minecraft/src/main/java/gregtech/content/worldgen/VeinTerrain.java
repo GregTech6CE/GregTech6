@@ -45,7 +45,9 @@ final class VeinTerrain {
         this.region = region;
         centers = region.plan().centers(level.getSeed(), region.x(), region.z(), region.settings());
         var active = OreGenerationSummary.ordinarySources(
-                level, level.getChunkSource().getGenerator());
+                level.dimension().location().toString(),
+                level,
+                level.getChunkSource().getGenerator());
         strata = active != null && active.strata() ? new StoneLayerField(level.getSeed()) : null;
     }
 

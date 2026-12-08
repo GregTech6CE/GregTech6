@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -85,16 +86,41 @@ public final class GTDungeonGenerator {
     private GTDungeonGenerator() {}
 
     static boolean miningBedrockEnabled() {
-        return gregtech.GregTechConfig.Rule.MINING_BEDROCK.enabled()
-                && gregtech.GregTechConfig.Worldgen.BEDROCK_ORES.enabled();
+        return miningBedrockEnabled(
+                gregtech.GregTechConfig.Rule.MINING_BEDROCK.enabled(),
+                gregtech.GregTechConfig.Worldgen.BEDROCK_ORES.enabled());
+    }
+
+    static boolean miningBedrockEnabled(boolean roomEnabled, boolean bedrockOresEnabled) {
+        return roomEnabled && bedrockOresEnabled;
     }
 
     /** Replays the same unique-room assignment and ore roll used when a dungeon cell is placed. */
     static BlockPos plannedBedrock(WorldGenLevel level, ChunkPos anchor, long seed, GTMaterial target) {
+        return plannedBedrock(
+                level.getSeed(),
+                level.getMinBuildHeight(),
+                level.getMaxBuildHeight(),
+                level.getLevel().dimension().location().toString(),
+                anchor,
+                seed,
+                target,
+                GTDungeonGenerator::roomEnabled);
+    }
+
+    static BlockPos plannedBedrock(
+            long worldSeed,
+            int minBuildHeight,
+            int maxBuildHeight,
+            String dimension,
+            ChunkPos anchor,
+            long seed,
+            GTMaterial target,
+            Predicate<GTDungeonChunk> roomEnabled) {
         var plan = GTDungeonLayout.plan(seed);
         var layout = plan.cells();
-        var rooms = GTDungeonSharedState.create(layout, seed);
-        int y = GTDungeonLayout.y(level, plan.offsetY());
+        var rooms = GTDungeonSharedState.create(layout, seed, roomEnabled);
+        int y = GTDungeonLayout.y(minBuildHeight, maxBuildHeight, dimension, plan.offsetY());
         for (int i = 1; i < layout.length - 1; i++) {
             for (int j = 1; j < layout[i].length - 1; j++) {
                 var cell = rooms.cell(i, j);
@@ -103,9 +129,9 @@ public final class GTDungeonGenerator {
                         DungeonLayoutRules.cellChunkX(anchor.x, layout.length, i),
                         DungeonLayoutRules.cellChunkZ(anchor.z, layout[i].length, j));
                 var ore = GTDungeonChunkRoomMiningBedrock.materialAt(
-                        level.getSeed(), chunk.getMinBlockX(), y, chunk.getMinBlockZ());
+                        worldSeed, chunk.getMinBlockX(), y, chunk.getMinBlockZ());
                 return ore.resolve() == target
-                        ? new BlockPos(chunk.getMiddleBlockX(), level.getMinBuildHeight(), chunk.getMiddleBlockZ())
+                        ? new BlockPos(chunk.getMiddleBlockX(), minBuildHeight, chunk.getMiddleBlockZ())
                         : null;
             }
         }

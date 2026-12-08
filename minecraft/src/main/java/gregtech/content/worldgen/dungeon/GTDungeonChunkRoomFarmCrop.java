@@ -79,14 +79,19 @@ public class GTDungeonChunkRoomFarmCrop extends GTDungeonChunkRoomEmpty {
     /** GT6's tag ({@code WorldgenDungeonGT.TAG_FARM_CROP}, {@code WorldgenDungeonGT}). */
     public static final String TAG_FARM_CROP = "gt.dungeon.farm.crop";
 
-    /** GT6's {@code tCrops} list as 1.20.1 crops, in GT6's order (see the javadoc). */
-    private static final Block[] CROPS = {Blocks.CARROTS, Blocks.POTATOES, Blocks.WHEAT, Blocks.BEETROOTS};
+    private static final class VanillaBlocks {
+        /** GT6's {@code tCrops} list as 1.20.1 crops, in GT6's order (see the javadoc). */
+        static final Block[] CROPS = {Blocks.CARROTS, Blocks.POTATOES, Blocks.WHEAT, Blocks.BEETROOTS};
 
-    /** The six vanilla saplings of GT6's {@code Blocks.sapling} meta 0..5. */
-    private static final Block[] SAPLINGS = {
-        Blocks.OAK_SAPLING, Blocks.SPRUCE_SAPLING, Blocks.BIRCH_SAPLING,
-        Blocks.JUNGLE_SAPLING, Blocks.ACACIA_SAPLING, Blocks.DARK_OAK_SAPLING
-    };
+        /** The six vanilla saplings of GT6's {@code Blocks.sapling} meta 0..5. */
+        static final Block[] SAPLINGS = {
+            Blocks.OAK_SAPLING, Blocks.SPRUCE_SAPLING, Blocks.BIRCH_SAPLING,
+            Blocks.JUNGLE_SAPLING, Blocks.ACACIA_SAPLING, Blocks.DARK_OAK_SAPLING
+        };
+
+        /** GT6's moist farmland ({@code Blocks.farmland} meta 15). */
+        static final BlockState FARMLAND = Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7);
+    }
 
     /** GT6 BlockTreeSaplingAB metadata 0..7, in its constructor's order. */
     private static final WoodSpecies[] SAPLINGS_AB = {
@@ -120,17 +125,13 @@ public class GTDungeonChunkRoomFarmCrop extends GTDungeonChunkRoomEmpty {
     private static void sapling(GTDungeonData data, int x, int y, int z) {
         int ab = data.next(SAPLINGS_AB.length);
         int cd = data.next(SAPLINGS_CD.length);
-        int vanilla = data.next(SAPLINGS.length);
+        int vanilla = data.next(VanillaBlocks.SAPLINGS.length);
         switch (data.next(3)) {
             case 0 -> data.set(x, y, z, GTWoods.sapling(SAPLINGS_AB[ab]).defaultBlockState());
             case 1 -> data.set(x, y, z, GTWoods.sapling(SAPLINGS_CD[cd]).defaultBlockState());
-            default -> data.set(x, y, z, SAPLINGS[vanilla].defaultBlockState());
+            default -> data.set(x, y, z, VanillaBlocks.SAPLINGS[vanilla].defaultBlockState());
         }
     }
-
-    /** GT6's moist farmland ({@code Blocks.farmland} meta 15). */
-    private static final BlockState FARMLAND =
-            Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7);
 
     @Override
     public boolean generate(GTDungeonData data) {
@@ -173,7 +174,7 @@ public class GTDungeonChunkRoomFarmCrop extends GTDungeonChunkRoomEmpty {
                         data.set(tX, 1, tZ, Blocks.WATER.defaultBlockState());
                         data.glowtus(tX, 2, tZ);
                     } else {
-                        data.set(tX, 1, tZ, FARMLAND);
+                        data.set(tX, 1, tZ, VanillaBlocks.FARMLAND);
 
                         if (tX >= 8 && tZ >= 8) {
                             // - the melon and pumpkin patch: a stem on the even cells, a
@@ -201,7 +202,7 @@ public class GTDungeonChunkRoomFarmCrop extends GTDungeonChunkRoomEmpty {
                             }
                         } else {
                             // - a random crop with a random growth stage.
-                            Block crop = CROPS[data.next(CROPS.length)];
+                            Block crop = VanillaBlocks.CROPS[data.next(VanillaBlocks.CROPS.length)];
                             data.set(tX, 2, tZ, cropState(crop, data.next(8)));
                         }
                     }

@@ -47,4 +47,22 @@ final class WorldgenNames {
             throw new IllegalArgumentException("'" + owner + "' material name is invalid: " + name);
         return name;
     }
+
+    /** Bare GT6CE flower path (normalized to {@code gt6ce:<path>}) or full {@code namespace:path} block ID. */
+    static String indicatorFlower(String owner, String flower) {
+        int colon = flower.indexOf(':');
+        if (colon < 0) {
+            if (!AddonNames.matches(AddonNames.LOWER_PATH, flower))
+                throw new IllegalArgumentException(
+                        "'" + owner + "' indicatorFlower must be a lower-case flower path or resource location: "
+                                + flower);
+            return "gt6ce:" + flower;
+        }
+        if (colon == 0 || colon != flower.lastIndexOf(':') || colon == flower.length() - 1
+                || !AddonNames.matches(AddonNames.RESOURCE_NAMESPACE, flower.substring(0, colon))
+                || !AddonNames.matches(AddonNames.RESOURCE_PATH, flower.substring(colon + 1)))
+            throw new IllegalArgumentException(
+                    "'" + owner + "' indicatorFlower must be a valid resource location: " + flower);
+        return flower;
+    }
 }

@@ -132,14 +132,32 @@ public final class OreSourceCatalog {
 
     static OreSourceCatalog installBuiltins() {
         GTMaterialRegistry.requireCatalogInstalled();
-        var builtins = build(Map.of(), Map.of(), new StratumOreSampler.Table());
+        var builtins = build(Map.of(), Map.of(), Map.of(), new StratumOreSampler.Table());
         if (linked == null) linked = builtins;
         return builtins;
     }
 
     static void publish(
             OreSourceCatalog builtins, Map<String, List<OreVein>> veins, Map<String, List<SmallOre>> smallOres) {
-        linked = veins.isEmpty() && smallOres.isEmpty() ? builtins : build(veins, smallOres, builtins.strata);
+        publish(builtins, veins, smallOres, Map.of());
+    }
+
+    static void publish(
+            OreSourceCatalog builtins,
+            Map<String, List<OreVein>> veins,
+            Map<String, List<SmallOre>> smallOres,
+            Map<String, List<BedrockOre>> bedrockOres) {
+        linked = veins.isEmpty() && smallOres.isEmpty() && bedrockOres.isEmpty()
+                ? builtins
+                : build(veins, smallOres, bedrockOres, builtins.strata);
+    }
+
+    /** Creates an isolated catalog snapshot with extra addon entries for tests without mutating {@link #current()}. */
+    public static OreSourceCatalog withAdditions(
+            Map<String, List<OreVein>> addonVeins,
+            Map<String, List<SmallOre>> addonSmallOres,
+            Map<String, List<BedrockOre>> addonBedrockOres) {
+        return build(addonVeins, addonSmallOres, addonBedrockOres, current().strata);
     }
 
     boolean hasOreForm(GTMaterial material) {
@@ -206,6 +224,11 @@ public final class OreSourceCatalog {
         };
     }
 
+    /** Baseline bedrock floor used in offline catalog previews; live worlds use {@code Level#getMinBuildHeight()}. */
+    public static int defaultBedrockFloor(String dimension) {
+        return OVERWORLD.equals(dimension) ? -64 : 0;
+    }
+
     private static <T> Map<String, List<T>> freeze(Map<String, List<T>> buckets) {
         buckets.replaceAll((dimension, entries) -> List.copyOf(entries));
         return Collections.unmodifiableMap(buckets);
@@ -243,6 +266,7 @@ public final class OreSourceCatalog {
     private static OreSourceCatalog build(
             Map<String, List<OreVein>> addonVeins,
             Map<String, List<SmallOre>> addonSmallOres,
+            Map<String, List<BedrockOre>> addonBedrockOres,
             StratumOreSampler.Table strata) {
         var builder = new Builder();
         for (OreVein vein : GTOreVeins.OVERWORLD_VEINS) builder.vein(OVERWORLD, vein);
@@ -271,6 +295,8 @@ public final class OreSourceCatalog {
         BoundaryGemOres.MATERIALS.forEach(material -> builder.source(material, gems));
         builder.deriveOverworldBedrock();
         GTBedrockOres.registerNether(builder);
+        addonBedrockOres.forEach((dimension, rows) -> rows.forEach(
+                ore -> builder.bedrock(dimension, ore.name(), ore.material(), ore.chance(), ore.flowerId())));
         builder.specialDeposits();
         return new OreSourceCatalog(builder, addonVeins, strata);
     }
@@ -358,10 +384,15 @@ public final class OreSourceCatalog {
 
         void bedrock(String dimension, String name, GTMaterial material, int chance, String flower) {
             GTMaterial resolved = validMaterial(material, name);
-            int floor = OVERWORLD.equals(dimension) ? -64 : 0;
+            var list = bedrock.computeIfAbsent(dimension, key -> new ArrayList<>());
+            for (BedrockOre existing : list) {
+                if (existing.name().equals(name)) {
+                    throw new IllegalStateException("Duplicate bedrock ore '" + name + "' for dimension " + dimension);
+                }
+            }
+            int floor = defaultBedrockFloor(dimension);
             source(resolved, new Source(dimension, Kind.BEDROCK, name, new HeightRange(floor, floor), ""));
-            bedrock.computeIfAbsent(dimension, key -> new ArrayList<>())
-                    .add(new BedrockOre(name, resolved, chance, flower));
+            list.add(new BedrockOre(name, resolved, chance, flower));
         }
 
         private void source(GTMaterial material, Source source) {

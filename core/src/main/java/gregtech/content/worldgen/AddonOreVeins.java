@@ -1,10 +1,12 @@
 package gregtech.content.worldgen;
 
+import gregtech.api.addon.worldgen.BedrockOreDeclaration;
 import gregtech.api.addon.worldgen.HeightCoordinates;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.content.worldgen.GTBedrockOres.BedrockOre;
 import gregtech.content.worldgen.GTOreVeins.OreVein;
 import gregtech.content.worldgen.GTOreVeins.SmallOre;
 import java.util.ArrayList;
@@ -15,9 +17,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
-/** Addon large veins and small ores, appended after the built-in tables. */
+/** Addon large veins, small ores and bedrock deposits, appended after the built-in tables. */
 public final class AddonOreVeins {
-    public record Submission(String addonId, List<OreVeinDeclaration> veins, List<SmallOreDeclaration> smallOres) {}
+    public record Submission(
+            String addonId,
+            List<OreVeinDeclaration> veins,
+            List<SmallOreDeclaration> smallOres,
+            List<BedrockOreDeclaration> bedrockOres) {
+        public Submission(String addonId, List<OreVeinDeclaration> veins, List<SmallOreDeclaration> smallOres) {
+            this(addonId, veins, smallOres, List.of());
+        }
+    }
 
     private record Key(String dimension, String kind, String name) {}
 
@@ -28,9 +38,10 @@ public final class AddonOreVeins {
         var builtins = OreSourceCatalog.installBuiltins();
         var materials = new OreMaterials(lookup, declaredOreForms, builtins);
         var taken = new HashMap<Key, String>();
-        claimBuiltIn(taken);
+        claimBuiltIn(taken, builtins);
         var veinBuckets = new LinkedHashMap<String, List<OreVein>>();
         var smallBuckets = new LinkedHashMap<String, List<SmallOre>>();
+        var bedrockBuckets = new LinkedHashMap<String, List<BedrockOre>>();
         for (Submission submission : submissions) {
             for (OreVeinDeclaration vein : submission.veins) {
                 claim(taken, submission.addonId, vein.dimension(), "large", vein.name());
@@ -41,10 +52,10 @@ public final class AddonOreVeins {
                         vein.weight(),
                         vein.density(),
                         vein.size(),
-                        materials.resolve(submission.addonId, vein.name(), vein.top()),
-                        materials.resolve(submission.addonId, vein.name(), vein.bottom()),
-                        materials.resolve(submission.addonId, vein.name(), vein.between()),
-                        materials.resolve(submission.addonId, vein.name(), vein.spread()),
+                        materials.resolve(submission.addonId, "ore vein", vein.name(), vein.top()),
+                        materials.resolve(submission.addonId, "ore vein", vein.name(), vein.bottom()),
+                        materials.resolve(submission.addonId, "ore vein", vein.name(), vein.between()),
+                        materials.resolve(submission.addonId, "ore vein", vein.name(), vein.spread()),
                         vein.coordinates(),
                         false,
                         vein.hostRocks());
@@ -59,7 +70,7 @@ public final class AddonOreVeins {
                         ore.minY(),
                         ore.maxY(),
                         ore.amount(),
-                        materials.resolve(submission.addonId, ore.name(), ore.material()),
+                        materials.resolve(submission.addonId, "ore vein", ore.name(), ore.material()),
                         ore.coordinates() == HeightCoordinates.LEGACY
                                 ? GTOreVeins.Distribution.LEGACY
                                 : GTOreVeins.Distribution.UNIFORM);
@@ -67,14 +78,25 @@ public final class AddonOreVeins {
                         .computeIfAbsent(ore.dimension(), key -> new ArrayList<>())
                         .add(resolved);
             }
+            for (BedrockOreDeclaration ore : submission.bedrockOres) {
+                claim(taken, submission.addonId, ore.dimension(), "bedrock", ore.name());
+                BedrockOre resolved = new BedrockOre(
+                        ore.name(),
+                        materials.resolve(submission.addonId, "bedrock ore", ore.name(), ore.material()),
+                        ore.chanceDivisor(),
+                        ore.indicatorFlower());
+                bedrockBuckets
+                        .computeIfAbsent(ore.dimension(), key -> new ArrayList<>())
+                        .add(resolved);
+            }
         }
         for (var entry : veinBuckets.entrySet()) {
             fit(entry.getKey(), entry.getValue(), builtins);
         }
-        OreSourceCatalog.publish(builtins, veinBuckets, smallBuckets);
+        OreSourceCatalog.publish(builtins, veinBuckets, smallBuckets, bedrockBuckets);
     }
 
-    private static void claimBuiltIn(Map<Key, String> taken) {
+    private static void claimBuiltIn(Map<Key, String> taken, OreSourceCatalog builtins) {
         for (OreVein vein : GTOreVeins.OVERWORLD_VEINS)
             taken.put(new Key(OreVeinDeclaration.OVERWORLD, "large", vein.name()), "a built-in vein");
         for (OreVein vein : GTOreVeins.END_VEINS)
@@ -85,12 +107,21 @@ public final class AddonOreVeins {
             taken.put(new Key(SmallOreDeclaration.NETHER, "small", ore.name()), "a built-in vein");
         for (SmallOre ore : GTOreVeins.END_SMALL_ORES)
             taken.put(new Key(SmallOreDeclaration.END, "small", ore.name()), "a built-in vein");
+        for (String dimension : builtins.bedrockDimensions()) {
+            for (BedrockOre ore : builtins.bedrockOres(dimension, OreSourceCatalog.Geology.DISABLED)) {
+                taken.put(new Key(dimension, "bedrock", ore.name()), "a built-in bedrock ore");
+            }
+        }
     }
 
     private static void claim(Map<Key, String> taken, String addonId, String dimension, String kind, String name) {
         String previous = taken.putIfAbsent(new Key(dimension, kind, name), "addon '" + addonId + "'");
         if (previous == null) return;
-        String label = "large".equals(kind) ? "ore vein" : "small ore";
+        String label = switch (kind) {
+            case "large" -> "ore vein";
+            case "bedrock" -> "bedrock ore";
+            default -> "small ore";
+        };
         throw new IllegalStateException(
                 "Addon '" + addonId + "' " + label + " '" + name + "' for " + dimension + " is already " + previous);
     }
@@ -103,20 +134,21 @@ public final class AddonOreVeins {
 
     private record OreMaterials(
             Function<String, GTMaterial> lookup, Set<GTMaterial> declaredOreForms, OreSourceCatalog builtins) {
-        private GTMaterial resolve(String addonId, String vein, String name) {
+        private GTMaterial resolve(String addonId, String label, String entryName, String name) {
             GTMaterial found = lookup.apply(name);
             if (!found.isValid())
-                throw new IllegalStateException(
-                        "Addon '" + addonId + "' ore vein '" + vein + "' uses unknown material '" + name + "'");
+                throw new IllegalStateException("Addon '" + addonId + "' " + label + " '" + entryName
+                        + "' uses unknown material '" + name + "'");
             GTMaterial material = found.resolve();
             if (material.has(MaterialProperty.HIDDEN))
-                throw new IllegalStateException("Addon '" + addonId + "' ore vein '" + vein
+                throw new IllegalStateException("Addon '" + addonId + "' " + label + " '" + entryName
                         + "' cannot use hidden material '" + material.getName() + "'");
             if (declaredOreForms.contains(material)
                     || material.has(MaterialProperty.GENERATE_ORE)
+                    || material.has(MaterialProperty.GENERATE_ORE_PROCESSING)
                     || builtins.hasOreForm(material)) return material;
-            throw new IllegalStateException(
-                    "Addon '" + addonId + "' ore vein '" + vein + "' material '" + material.getName() + "' has no ore");
+            throw new IllegalStateException("Addon '" + addonId + "' " + label + " '" + entryName + "' material '"
+                    + material.getName() + "' has no ore");
         }
     }
 }

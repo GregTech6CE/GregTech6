@@ -178,12 +178,16 @@ public final class GTDungeonLayout {
 
     /** The dungeon's Y level in the 1.18+ world (see {@code WorldgenHeights#legacyHeight}). */
     public static int y(WorldGenLevel level, int offsetY) {
+        return y(
+                level.getMinBuildHeight(),
+                level.getMaxBuildHeight(),
+                level.getLevel().dimension().location().toString(),
+                offsetY);
+    }
+
+    public static int y(int minBuildHeight, int maxBuildHeight, String dimension, int offsetY) {
         return Math.max(
-                level.getMinBuildHeight() + 5,
-                Math.min(
-                        level.getMaxBuildHeight() - 32,
-                        WorldgenHeights.legacyHeight(
-                                level.getLevel().dimension().location().toString(), offsetY)));
+                minBuildHeight + 5, Math.min(maxBuildHeight - 32, WorldgenHeights.legacyHeight(dimension, offsetY)));
     }
 
     /** The two rock types GT6 rolls for the dungeon ({@code BlocksGT.stones[rnd]}). */
@@ -224,5 +228,11 @@ public final class GTDungeonLayout {
     /** Every cell of a layout, in GT6's own iteration order (row-major over i then j). */
     public static List<int[]> cells(byte[][] cells) {
         return DungeonLayoutRules.cells(cells);
+    }
+
+    /** Position-seeded stream matching GT6's {@code RNGSUS}, kept free of block static initializers. */
+    public static RandomSource wandering(long seed, int x, int y, int z) {
+        return RandomSource.create(
+                seed ^ ((long) x * 341873128712L) ^ ((long) z * 132897987541L) ^ (long) y * 42317861L ^ 0x5DEECE66DL);
     }
 }

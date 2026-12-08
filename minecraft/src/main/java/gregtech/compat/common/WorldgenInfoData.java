@@ -863,7 +863,11 @@ public class WorldgenInfoData {
             for (var ore : catalog.bedrockOres(dimension, OreSourceCatalog.Geology.DISABLED)) {
                 Integer chance = table.divisors().get(ore.name());
                 if (chance == null) continue;
-                Item flower = ore.flowerId() == null ? Items.AIR : Mc.item(Mc.gregtechId(ore.flowerId()));
+                ResourceLocation flowerId = ore.flowerId() == null
+                        ? null
+                        : ResourceLocation.tryParse(
+                                ore.flowerId().contains(":") ? ore.flowerId() : "gt6ce:" + ore.flowerId());
+                Item flower = flowerId == null ? Items.AIR : Mc.item(flowerId);
                 out.add(new BedrockInfo(
                         summary,
                         ore.name(),
