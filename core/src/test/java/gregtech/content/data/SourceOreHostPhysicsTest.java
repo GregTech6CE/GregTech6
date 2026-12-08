@@ -37,4 +37,22 @@ class SourceOreHostPhysicsTest {
         assertEquals("SHOVEL", mud.tool());
         assertFalse(mud.requiresToolForDrops());
     }
+
+    @Test
+    void basaltHostUsesMinimumHarvestZeroAndScalesWithOreQuality() {
+        var base = SourceOreHostPhysics.lookup("basalt", SourceOreHostPhysics.Mode.NORMAL, 0)
+                .orElseThrow();
+        assertEquals(0, base.harvest());
+        assertEquals(1.0F, base.hardness(), 0.0001F);
+        assertEquals(1.0F, base.resistance(), 0.0001F);
+        assertEquals("PICKAXE", base.tool());
+        assertTrue(base.requiresToolForDrops());
+
+        var higherQuality = SourceOreHostPhysics.lookup("basalt", SourceOreHostPhysics.Mode.NORMAL, 2)
+                .orElseThrow();
+        assertEquals(2, higherQuality.harvest());
+        assertEquals(3.0F, higherQuality.hardness(), 0.0001F);
+        assertEquals(3.0F, higherQuality.resistance(), 0.0001F);
+        assertEquals("PICKAXE", higherQuality.tool());
+    }
 }

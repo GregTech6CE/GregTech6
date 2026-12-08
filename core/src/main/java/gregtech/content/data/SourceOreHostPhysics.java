@@ -46,7 +46,7 @@ public final class SourceOreHostPhysics {
             Map.entry("granite", new Tuple(1F, 1F, 0, "PICKAXE")),
             Map.entry("diorite", new Tuple(1F, 1F, 0, "PICKAXE")),
             Map.entry("andesite", new Tuple(1F, 1F, 0, "PICKAXE")),
-            Map.entry("basalt", new Tuple(2.0F, 3.0F, 2, "PICKAXE")));
+            Map.entry("basalt", new Tuple(1F, 1F, 0, "PICKAXE")));
 
     public static Optional<Params> lookup(String host, Mode mode, int quality) {
         if (host == null || mode == null) return Optional.empty();
