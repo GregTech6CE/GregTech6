@@ -108,8 +108,11 @@ public final class BumbleWorkplace {
             return StoneVariantFlags.spawnsCreatures(gtStone.variant())
                     || StoneVariantFlags.isMossy(gtStone.variant());
         }
-        return block == Blocks.COBBLESTONE || block == Blocks.MOSSY_COBBLESTONE
-                || block == Blocks.MOSSY_STONE_BRICKS || state.is(BlockTags.BASE_STONE_OVERWORLD);
+        return block == Blocks.COBBLESTONE
+                || block == Blocks.MOSSY_COBBLESTONE
+                || block == Blocks.MOSSY_STONE_BRICKS
+                || block == Blocks.BASALT
+                || state.is(BlockTags.BASE_STONE_OVERWORLD);
     }
 
     private static boolean isCactusOrDesertFlower(Block block) {
