@@ -2457,7 +2457,10 @@ public final class OreMaterials {
                 .byproducts("Sylvite", "IodineSalt", "Borax")
                 .forms("DUSTS", "ORES", "PLANTS")
                 .aliases("NaCl")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(9128, "Scheelite")
                 .displayName("Scheelite")
