@@ -42,6 +42,7 @@ public final class ClientModelBootstrap {
     @SubscribeEvent
     public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         SurfaceRockModels.colors(event);
+        SurfaceTwigModels.colors(event);
     }
 
     @SubscribeEvent
@@ -81,6 +82,7 @@ public final class ClientModelBootstrap {
         FluidItemClientModels.onModifyBakingResult(event);
         FluidSpringClient.models(event);
         SurfaceRockModels.bake(event);
+        SurfaceTwigModels.bake(event);
         modifyPlatformBakingResult(event);
         LOGGER.info("[{}] Client model bootstrap: NORMAL baking pass", GregTechIdentity.REGISTRY_NAMESPACE);
     }
