@@ -90,7 +90,10 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity {
     @Override
     public boolean isActive() {
         // A charged but idle hammer is waiting; only a recent successful strike counts as working.
-        return lastStrikeSucceeded && level != null && level.getGameTime() - lastStrikeTick < WORKING_TICKS;
+        if (!lastStrikeSucceeded || level == null) return false;
+        // A strike tick saved in another world can lie past the current game time; treat it as stale.
+        long elapsed = level.getGameTime() - lastStrikeTick;
+        return elapsed >= 0 && elapsed < WORKING_TICKS;
     }
 
     @Override
