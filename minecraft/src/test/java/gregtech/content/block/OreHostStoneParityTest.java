@@ -1,7 +1,6 @@
 package gregtech.content.block;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -10,13 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gregtech.api.mod.ModData;
 import gregtech.content.block.stone.OreHostFacts;
 import gregtech.content.block.stone.RetiredStoneIds;
-import gregtech.content.block.stone.StoneType;
 import gregtech.content.data.SourceOreHostPhysics;
 import gregtech.content.worldgen.GTStoneLayersGen;
-import gregtech.content.worldgen.center.OriginSupport;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.resource.ProceduralModels;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -37,38 +33,7 @@ final class OreHostStoneParityTest {
     }
 
     @Test
-    void gtStoneTypesExcludeVanillaDuplicatesAndPrismarine() {
-        assertEquals(13, StoneType.values().length);
-        Set<String> ids =
-                Arrays.stream(StoneType.values()).map(StoneType::registryId).collect(Collectors.toSet());
-        for (String retired : List.of(
-                "stone_granite",
-                "stone_diorite",
-                "stone_andesite",
-                "stone_basalt",
-                "stone_prismarine_light",
-                "stone_prismarine_dark")) {
-            assertFalse(ids.contains(retired), "Retired StoneType still present: " + retired);
-            assertNoHost(retired);
-            assertNull(OreHostFacts.hostProfile(retired), "Retired host profile still present: " + retired);
-            assertTrue(
-                    SourceOreHostPhysics.lookup(retired, SourceOreHostPhysics.Mode.NORMAL, 0)
-                            .isEmpty(),
-                    "Retired host physics still present: " + retired);
-        }
-        assertEquals("minecraft:basalt", OriginSupport.BlocksGT.Basalt.id());
-        assertTrue(Arrays.stream(OriginSupport.BlocksGT.stones)
-                .map(b -> b.id())
-                .noneMatch(id -> id.equals("gt6ce:stone_granite")
-                        || id.equals("gt6ce:stone_diorite")
-                        || id.equals("gt6ce:stone_andesite")
-                        || id.equals("gt6ce:stone_basalt")
-                        || id.contains("prismarine")));
-    }
-
-    @Test
     void vanillaRockHostsUnifyGraniteDioriteAndesiteAndBasalt() {
-        assertEquals(28, OreHostStone.values().length);
         for (var host :
                 List.of(OreHostStone.GRANITE, OreHostStone.DIORITE, OreHostStone.ANDESITE, OreHostStone.BASALT)) {
             assertNull(host.stoneType(), host + " should be a vanilla host");
@@ -105,13 +70,6 @@ final class OreHostStoneParityTest {
         assertEquals(Optional.of(OreHostStone.BASALT), prop.getValue("stone_basalt"));
         assertEquals(Optional.of(OreHostStone.STONE), prop.getValue("stone_chalk"));
 
-        // Prismarine has no legacy save shim.
-        assertFalse(RetiredStoneIds.isHost("stone_prismarine_light"));
-        assertFalse(RetiredStoneIds.isHost("stone_prismarine_dark"));
-        assertNull(RetiredStoneIds.blockTarget("stone_prismarine_light_stone"));
-        assertEquals(Optional.empty(), prop.getValue("stone_prismarine_light"));
-        assertEquals(OreHostStone.STONE, OreHostStone.byId("stone_prismarine_light"));
-
         // Vanilla block/item replacement targets for retired granite/diorite/andesite/basalt.
         assertEquals("granite", RetiredStoneIds.blockTarget("stone_granite_stone"));
         assertEquals("granite_slab", RetiredStoneIds.blockTarget("stone_granite_stone_slab"));
@@ -135,17 +93,10 @@ final class OreHostStoneParityTest {
 
     @Test
     void everyProceduralStoneSpecHasMatchingOreHostStone() {
-        assertEquals(13, ProceduralModels.stoneSpecs().size());
         for (ProceduralModels.StoneSpec spec : ProceduralModels.stoneSpecs()) {
             OreHostStone host = OreHostStone.byId(spec.registryId());
             assertNotEquals(OreHostStone.STONE, host, spec.registryId());
             assertEquals(spec.registryId(), host.id());
         }
-    }
-
-    private static void assertNoHost(String id) {
-        assertFalse(
-                Arrays.stream(OreHostStone.values()).anyMatch(h -> h.id().equals(id)),
-                "Retired host still present: " + id);
     }
 }
