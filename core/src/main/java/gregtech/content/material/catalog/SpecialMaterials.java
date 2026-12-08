@@ -137,6 +137,7 @@ public final class SpecialMaterials {
                         MaterialProperty.STONE,
                         MaterialProperty.UNIT)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)

@@ -40,6 +40,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -67,6 +68,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -99,6 +101,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -124,6 +127,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -148,6 +152,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -176,6 +181,7 @@ public final class StoneMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -204,6 +210,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -229,6 +236,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -255,6 +263,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -282,6 +291,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -310,6 +320,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -335,6 +346,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -361,6 +373,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -395,6 +408,7 @@ public final class StoneMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -424,6 +438,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -456,6 +471,7 @@ public final class StoneMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -489,6 +505,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -515,6 +532,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -544,6 +562,7 @@ public final class StoneMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -574,6 +593,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -601,6 +621,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -629,6 +650,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -662,6 +684,7 @@ public final class StoneMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -693,6 +716,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -724,6 +748,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -750,6 +775,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -776,6 +802,7 @@ public final class StoneMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -802,6 +829,7 @@ public final class StoneMaterials {
                         MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)

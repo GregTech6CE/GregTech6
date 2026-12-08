@@ -625,22 +625,6 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         return key != null && processingFlags(key).contains(flag);
     }
 
-    /**
-     * Adds a host-internal processing flag during the derived pass, before registrations freeze.
-     * GT6 factory helpers such as {@code MT.stone()} set flags that are not repeated per catalog
-     * entry; this mirrors the derived {@link gregtech.api.material.MaterialProperty#STONE} pass.
-     */
-    static void addProcessingFlag(GTMaterial material, MaterialProcessingFlag flag) {
-        Objects.requireNonNull(flag, "flag");
-        if (snapshot != null) throw new IllegalStateException("Material auxiliary registrations are frozen");
-        if (material == null || !material.isValid()) return;
-        GTMaterial resolved = material.resolve();
-        if (!resolved.isValid()) return;
-        var key = safeMaterialKey(resolved.getName());
-        var info = key == null ? null : MATERIALS.get(key);
-        if (info != null) info.processingFlags.add(flag);
-    }
-
     /** True when the material participates in ore-processing input chains (not flagged {@code NO_ORE_INPUT}). */
     public static boolean hasOreInput(GTMaterial material) {
         return material != null

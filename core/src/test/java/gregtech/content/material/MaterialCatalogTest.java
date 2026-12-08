@@ -109,6 +109,51 @@ class MaterialCatalogTest {
     }
 
     @Test
+    void sourceStoneFamilyIsBrittleButGypsumIsNot() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "Stone",
+                "Concrete",
+                "Netherrack",
+                "NetherBrick",
+                "Endstone",
+                "Prismarine",
+                "PrismarineDark",
+                "Bluestone",
+                "MarsSand",
+                "SkyStone",
+                "Livingrock",
+                "Shale",
+                "Komatiite",
+                "Pumice",
+                "Basalt",
+                "Marble",
+                "Limestone",
+                "Greenschist",
+                "Blueschist",
+                "Kimberlite",
+                "Quartzite",
+                "Andesite",
+                "Diorite",
+                "Chert",
+                "Dacite",
+                "Slate",
+                "Deepslate",
+                "TitanRock",
+                "Granite",
+                "GraniteBlack",
+                "GraniteRed",
+                "Blackstone",
+                "Salt")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.BRITTLE), name);
+        }
+        assertFalse(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Gypsum"), MaterialProcessingFlag.BRITTLE));
+    }
+
+    @Test
     void materialHelpersReadPublishedRulesByCanonicalKey() {
         MaterialTestFixture.ensureInitialized();
         var iron = GregTechMaterials.catalog().resolve("Fe").orElseThrow();

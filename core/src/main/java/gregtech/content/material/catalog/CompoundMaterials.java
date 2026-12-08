@@ -5162,6 +5162,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -5186,6 +5187,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -5210,6 +5212,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
