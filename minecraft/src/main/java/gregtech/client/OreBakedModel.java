@@ -42,7 +42,7 @@ import java.util.Map;
  *
  * <p>The background comes from the ore block's state, not from model data, so no block entity is
  * involved in rendering it. Because it is a custom loader, the blockstate JSON stays the single
- * {@code ""} variant — the 39 host rocks need no asset expansion.
+ * {@code ""} variant — the 28 host rocks need no asset expansion.
  *
  * <p>Quads are produced by UV-remapping the quads of a template cube model (vanilla stone)
  * onto the target sprites, cached per host rock.
@@ -58,6 +58,10 @@ public final class OreBakedModel implements IDynamicBakedModel {
                     new EndTextures(
                             ResourceLocation.fromNamespaceAndPath("minecraft", "block/deepslate_top"),
                             ResourceLocation.fromNamespaceAndPath("minecraft", "block/deepslate_top")),
+            "basalt",
+                    new EndTextures(
+                            ResourceLocation.fromNamespaceAndPath("minecraft", "block/basalt_top"),
+                            ResourceLocation.fromNamespaceAndPath("minecraft", "block/basalt_top")),
             "sandstone",
                     new EndTextures(
                             ResourceLocation.fromNamespaceAndPath("minecraft", "block/sandstone_top"),
@@ -67,6 +71,7 @@ public final class OreBakedModel implements IDynamicBakedModel {
         STONE_TEXTURES.put("granite", ResourceLocation.fromNamespaceAndPath("minecraft", "block/granite"));
         STONE_TEXTURES.put("diorite", ResourceLocation.fromNamespaceAndPath("minecraft", "block/diorite"));
         STONE_TEXTURES.put("andesite", ResourceLocation.fromNamespaceAndPath("minecraft", "block/andesite"));
+        STONE_TEXTURES.put("basalt", ResourceLocation.fromNamespaceAndPath("minecraft", "block/basalt_side"));
         STONE_TEXTURES.put("deepslate", ResourceLocation.fromNamespaceAndPath("minecraft", "block/deepslate"));
         STONE_TEXTURES.put("tuff", ResourceLocation.fromNamespaceAndPath("minecraft", "block/tuff"));
         STONE_TEXTURES.put("netherrack", ResourceLocation.fromNamespaceAndPath("minecraft", "block/netherrack"));

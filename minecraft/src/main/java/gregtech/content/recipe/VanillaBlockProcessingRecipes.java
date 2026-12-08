@@ -72,8 +72,8 @@ public final class VanillaBlockProcessingRecipes extends OriginalRecipeBatch {
                 null);
         // GT6 Loader_Recipes_Vanilla: the three generator modules smash back into their source rock.
         smashItem(item("gt6ce:stone_generator_module", 1), mc("cobblestone", 1));
-        smashItem(item("gt6ce:basalt_generator_module", 1), item("gt6ce:stone_basalt_cobble", 1));
-        smashItem(item("gt6ce:blackstone_generator_module", 1), item("gt6ce:stone_basalt_cobble", 1));
+        smashItem(item("gt6ce:basalt_generator_module", 1), mc("basalt", 1));
+        smashItem(item("gt6ce:blackstone_generator_module", 1), mc("basalt", 1));
         for (String block : new String[] {"sandstone", "chiseled_sandstone", "cut_sandstone"})
             smash(block, mc("sand", 1));
         smash("ice", mat(MaterialPrefix.dust, "Ice", 1));

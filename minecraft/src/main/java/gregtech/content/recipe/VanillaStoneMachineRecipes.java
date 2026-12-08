@@ -31,14 +31,28 @@ public final class VanillaStoneMachineRecipes {
         added = 0;
         meltStone();
         for (String[] row : new String[][]{
-                {"granite", "Granite", "stone_granite_cobble"},
-                {"diorite", "Diorite", "stone_diorite_cobble"},
-                {"andesite", "Andesite", "stone_andesite_cobble"},
+                {"granite", "Granite", ""},
+                {"diorite", "Diorite", ""},
+                {"andesite", "Andesite", ""},
+                {"basalt", "Basalt", ""},
                 {"deepslate", "Deepslate", "minecraft:cobbled_deepslate"},
                 {"tuff", "Tuff", ""}}) {
             rock(row[0], row[1], row[2]);
             if (row[0].equals("granite") || row[0].equals("diorite") || row[0].equals("andesite"))
                 rock("polished_" + row[0], row[1], row[2]);
+            if (row[0].equals("basalt")) {
+                rock("polished_basalt", row[1], row[2]);
+                rock("smooth_basalt", row[1], row[2]);
+            }
+            if (!row[0].equals("deepslate") && !row[0].equals("tuff")) {
+                var material = GTMaterialRegistry.get(row[1]);
+                if (material.isValid()) {
+                    var dustBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce",
+                            BlockMaterialPrefix.blockDust.getBlockId(material)));
+                    if (dustBlock != Blocks.AIR && MachineRecipeMaps.addSmelting(new ItemStack(dustBlock), vanilla(row[0])))
+                        added++;
+                }
+            }
         }
         return added;
     }
@@ -75,6 +89,10 @@ public final class VanillaStoneMachineRecipes {
         ItemStack dust = dustBlock == Blocks.AIR ? GTItems.getStack(MaterialPrefix.dust, material, 9) : new ItemStack(dustBlock);
         add(MachineRecipeMaps.Shredder, one(input, dust, 32));
         if (!cobble.isEmpty()) add(MachineRecipeMaps.Crusher, one(input, item(cobble), 32));
+        else {
+            ItemStack rocks = GTItems.getStack(MaterialPrefix.rockGt, material, 4);
+            if (!rocks.isEmpty()) add(MachineRecipeMaps.Crusher, one(input, rocks, 32));
+        }
         for (String moldFamily : new String[]{"extruder_shape_", "low_heat_extruder_shape_"}) {
             for (String[] shape : new String[][]{{"plate", "plate", "9"}, {"curvedplate", "plateCurved", "9"},
                     {"rod", "stick", "18"}, {"longrod", "stickLong", "9"}, {"bolt", "bolt", "64"},
@@ -85,10 +103,12 @@ public final class VanillaStoneMachineRecipes {
                 var prefix = gregtech.engine.prefix.PrefixRegistry.byName(shape[1]);
                 if (prefix != null) extrude(input, moldFamily + shape[0], GTItems.getStack(prefix, material, Integer.parseInt(shape[2])));
             }
-            extrude(input, moldFamily + "block", vanilla(path.startsWith("polished_") ? path.substring(9) : path));
-            String base = path.startsWith("polished_") ? path.substring(9) : path;
+            String base = path.startsWith("polished_")
+                    ? path.substring(9)
+                    : path.startsWith("smooth_") ? path.substring(7) : path;
+            extrude(input, moldFamily + "block", vanilla(base));
             String brick = switch (base) {
-                case "granite", "diorite", "andesite" -> "stone_" + base + "_bricks";
+                case "basalt" -> "minecraft:polished_basalt";
                 case "deepslate" -> "minecraft:deepslate_bricks";
                 case "tuff" -> "minecraft:tuff_bricks";
                 default -> "";

@@ -291,12 +291,8 @@ public final class ProceduralModels {
     private static final List<StoneSpec> STONE_SPECS = List.of(
             new StoneSpec("stone_granite_black", "gt.stone.granite.black"),
             new StoneSpec("stone_granite_red", "gt.stone.granite.red"),
-            new StoneSpec("stone_basalt", "gt.stone.basalt"),
             new StoneSpec("stone_marble", "gt.stone.marble"),
             new StoneSpec("stone_limestone", "gt.stone.limestone"),
-            new StoneSpec("stone_granite", "gt.stone.granite"),
-            new StoneSpec("stone_diorite", "gt.stone.diorite"),
-            new StoneSpec("stone_andesite", "gt.stone.andesite"),
             new StoneSpec("stone_komatiite", "gt.stone.komatiite"),
             new StoneSpec("stone_greenschist", "gt.stone.greenschist"),
             new StoneSpec("stone_blueschist", "gt.stone.blueschist"),

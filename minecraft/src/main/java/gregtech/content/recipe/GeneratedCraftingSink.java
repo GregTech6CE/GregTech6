@@ -9,7 +9,6 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
-import net.minecraft.world.item.crafting.StonecutterRecipe;
 //? if >=1.21.1 {
 /*import gregtech.content.data.OriginalCraftingJson;
 import java.util.LinkedHashMap;
@@ -84,14 +83,6 @@ public final class GeneratedCraftingSink {
             return;
         }
         OriginalCraftingJson.shapeless(data, id, group, category, output, ingredients);
-    }
-
-    public void stonecutting(ResourceLocation id, String group, Ingredient ingredient, ItemStack output) {
-        if (recipes != null) {
-            recipes.add(new RecipeHolder<>(id, new StonecutterRecipe(group, ingredient, output)));
-            return;
-        }
-        OriginalCraftingJson.stonecutting(data, id, group, ingredient, output);
     }
 
     public void toolShapeless(
@@ -205,10 +196,6 @@ public final class GeneratedCraftingSink {
             ItemStack output,
             List<Ingredient> ingredients) {
         recipes.add(new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)));
-    }
-
-    public void stonecutting(ResourceLocation id, String group, Ingredient ingredient, ItemStack output) {
-        recipes.add(new StonecutterRecipe(id, group, ingredient, output));
     }
 
     public void toolShapeless(

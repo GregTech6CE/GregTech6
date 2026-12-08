@@ -264,7 +264,7 @@ public final class ComponentAndSmelteryRecipeRules {
     private record Shell(String path, String symbol, String ingredient) {}
 
     private static final List<Shell> CRUCIBLE_SHELLS = List.of(
-            new Shell("basalt", "B", item("gt6ce:stone_basalt_stone")),
+            new Shell("basalt", "B", item("minecraft:basalt")),
             new Shell("carbon", "C", tag("forge:plates/graphene")),
             new Shell("granite_black", "B", item("gt6ce:stone_granite_black_stone")),
             new Shell("granite_red", "B", item("gt6ce:stone_granite_red_stone")),

@@ -33,6 +33,7 @@ class VanillaUnificationDefinitionsTest {
                 "granite",
                 "diorite",
                 "andesite",
+                "basalt",
                 "deepslate",
                 "cobbled_deepslate",
                 "tuff")) assertEquals(9 * GTValues.U, weight(path), path);

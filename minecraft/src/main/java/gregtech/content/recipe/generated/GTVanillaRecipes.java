@@ -185,12 +185,12 @@ public final class GTVanillaRecipes {
         }
     }
 
-    /** Loader_Recipes_Vanilla:881-886: pahoehoe lava with any water becomes GT basalt. */
+    /** Loader_Recipes_Vanilla:881-886: pahoehoe lava with any water becomes basalt. */
     private static void lavaStoneRows(List<ChemRecipe> rows) {
         for (String water : WATERS)
             row(SOURCE + "881/" + water, "Mixer", 16, 16)
                     .fluid(waterInput(water, 50)).fluid(nativeFluid("Lava_Pahoehoe", 1000))
-                    .out(vanilla("gt6ce:stone_basalt_stone", 1)).add(rows);
+                    .out(vanilla("basalt", 1)).add(rows);
     }
 
     /** Loader_Recipes_Vanilla:788-800: TNT accepts any silica dust and block form. */

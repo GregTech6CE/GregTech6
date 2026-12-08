@@ -21,10 +21,11 @@ class SourceOreCrushingHostTest {
         legacy120.put("BlockStateTag", state);
 
         String basaltHost = SharedOreCrushingRows.hostId(null, legacy120);
-        assertEquals("stone_basalt", basaltHost);
+        assertEquals("basalt", basaltHost);
         var basaltProfile = OreHostFacts.hostProfile(basaltHost);
         assertNotNull(basaltProfile);
         assertEquals("Basalt", basaltProfile.gangueMaterial());
+        assertEquals("basalt", SharedOreCrushingRows.hostId(Map.of("stone", "basalt"), null));
 
         var legacyStoneBroken = new CompoundTag();
         var stoneOnlyBroken = new CompoundTag();

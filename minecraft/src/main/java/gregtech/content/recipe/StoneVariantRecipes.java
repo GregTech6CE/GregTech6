@@ -3,7 +3,6 @@ package gregtech.content.recipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.content.block.stone.StoneType;
-import gregtech.content.block.stone.StoneVanillaConversions;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
@@ -104,6 +103,7 @@ public final class StoneVariantRecipes {
                     crusher(in, block(type, StoneVariant.COBBLE), 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.SMOOTH));
+                    generify(in, "stone");
                 }
                 // — cobblestone exposes the rock and grows moss.
                 case COBBLE -> {
@@ -111,12 +111,14 @@ public final class StoneVariantRecipes {
                     crusher(in, rock4, 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.STONE));
+                    generify(in, "cobblestone");
                 }
                 case COBBLE_MOSSY -> {
                     hammer(in, rock4, 8000);
                     crusher(in, rock4, 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.STONE));
+                    generify(in, "mossy_cobblestone");
                     cleanmoss(in, block(type, StoneVariant.COBBLE));
                 }
                 // — bricks crack under a hammer and take iron or redstone.
@@ -125,18 +127,21 @@ public final class StoneVariantRecipes {
                     crusher(in, block(type, StoneVariant.BRICKS_CRACKED), 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.STONE));
+                    generify(in, "stone_bricks");
                 }
                 case BRICKS_CRACKED -> {
                     hammer(in, rock4, 7000);
                     crusher(in, block(type, StoneVariant.COBBLE), 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.STONE));
+                    generify(in, "cracked_stone_bricks");
                 }
                 case BRICKS_MOSSY -> {
                     hammer(in, rock4, 7000);
                     crusher(in, block(type, StoneVariant.COBBLE), 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.STONE));
+                    generify(in, "mossy_stone_bricks");
                     cleanmoss(in, block(type, StoneVariant.BRICKS));
                 }
                 // — chiselled and smooth masonry is brittle again.
@@ -145,12 +150,14 @@ public final class StoneVariantRecipes {
                     crusher(in, block(type, StoneVariant.COBBLE), 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.STONE));
+                    generify(in, "chiseled_stone_bricks");
                 }
                 case SMOOTH -> {
                     hammer(in, block(type, StoneVariant.COBBLE), 0);
                     crusher(in, block(type, StoneVariant.COBBLE), 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.STONE));
+                    generify(in, "smooth_stone_slab");
                 }
                 // — reinforced and redstone masonry carry their extra material through.
                 case BRICKS_REINFORCED -> {
@@ -171,10 +178,9 @@ public final class StoneVariantRecipes {
                     crusher(in, block(type, StoneVariant.BRICKS_CRACKED), 16L + harvest * 16L, null);
                     shred("shredder", in, dust9, 16L + harvest * 16L, null);
                     smelt("smelt", in, block(type, StoneVariant.STONE));
+                    generify(in, "stone_bricks");
                 }
             }
-            String generifierTarget = StoneVanillaConversions.generifierTarget(type, variant);
-            if (generifierTarget != null) generify(in, generifierTarget);
         }
     }
 

@@ -1,7 +1,6 @@
 package gregtech.content.recipe;
 
 import gregtech.content.block.stone.StoneType;
-import gregtech.content.block.stone.StoneVanillaConversions;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlocks;
@@ -78,24 +77,8 @@ public final class StoneCraftingRecipeInjector {
         REGISTERED.clear();
         int added = 0;
         for (StoneType type : StoneType.values()) added += rock(sink, type);
-        added += vanillaConversions(sink);
         if (added > 0) sink.commit();
         Mc.logger().info("Registered {} GT6 masonry crafting rows for {} rock types", added, StoneType.values().length);
-    }
-
-    /** 1:1 shapeless and stonecutter conversions between GT and vanilla overlapping stones. */
-    private static int vanillaConversions(GeneratedCraftingSink sink) {
-        int added = 0;
-        for (var row : StoneVanillaConversions.conversionRecipes()) {
-            ItemStack input = stackOf(row.inputNamespace(), row.inputPath());
-            ItemStack output = stackOf(row.outputNamespace(), row.outputPath());
-            if (input.isEmpty() || output.isEmpty()) continue;
-            added += switch (row.kind()) {
-                case SHAPELESS -> shapeless(sink, row.path(), input, output);
-                case STONECUTTING -> stonecutting(sink, row.path(), input, output);
-            };
-        }
-        return added;
     }
 
     /** Every row of one rock type, exactly in GT6's order. */
@@ -322,20 +305,6 @@ public final class StoneCraftingRecipeInjector {
         sink.shapeless(id, "gt.stone", CraftingBookCategory.BUILDING, output.copy(), ingredients);
         REGISTERED.add(id.toString());
         return 1;
-    }
-
-    private static int stonecutting(GeneratedCraftingSink sink, String path, ItemStack input, ItemStack output) {
-        if (input.isEmpty() || output.isEmpty()) return 0;
-        ResourceLocation id =
-                ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "stone/" + path);
-        sink.stonecutting(id, "gt.stone", Ingredient.of(input), output.copy());
-        REGISTERED.add(id.toString());
-        return 1;
-    }
-
-    private static ItemStack stackOf(String namespace, String path) {
-        var item = Mc.item(ResourceLocation.fromNamespaceAndPath(namespace, path));
-        return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
     private static ItemStack block(StoneType type, StoneVariant variant) {

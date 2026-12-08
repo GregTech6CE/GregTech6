@@ -43,6 +43,10 @@ public final class HandMaterialCraftingRecipes {
         var rows = new LinkedHashMap<ResourceLocation, JsonObject>();
         clayForms(rows);
         rocks(rows, GTMaterialRegistry.get("Stone"), new ItemStack(Items.COBBLESTONE));
+        rocks(rows, GTMaterialRegistry.get("Granite"), new ItemStack(Items.GRANITE));
+        rocks(rows, GTMaterialRegistry.get("Diorite"), new ItemStack(Items.DIORITE));
+        rocks(rows, GTMaterialRegistry.get("Andesite"), new ItemStack(Items.ANDESITE));
+        rocks(rows, GTMaterialRegistry.get("Basalt"), new ItemStack(Items.BASALT));
         rocks(rows, GTMaterialRegistry.get("Netherrack"), new ItemStack(Items.NETHERRACK));
         rocks(rows, GTMaterialRegistry.get("Endstone"), new ItemStack(Items.END_STONE));
         for (var type : StoneType.values()) {

@@ -7,14 +7,6 @@ import gregtech.content.material.Materials;
 public enum StoneType {
     GRANITE_BLACK("granite_black", "gt.stone.granite.black", Materials.GraniteBlack, 6.0F, 3.0F, 3, true),
     GRANITE_RED("granite_red", "gt.stone.granite.red", Materials.GraniteRed, 6.0F, 3.0F, 3, true),
-    BASALT(
-            "basalt",
-            "gt.stone.basalt",
-            gregtech.content.material.generated.StoneMaterials.Basalt,
-            3.0F,
-            2.0F,
-            2,
-            false),
     MARBLE(
             "marble",
             "gt.stone.marble",
@@ -27,23 +19,6 @@ public enum StoneType {
             "limestone",
             "gt.stone.limestone",
             gregtech.content.material.generated.StoneMaterials.Limestone,
-            0.75F,
-            0.50F,
-            0,
-            false),
-    GRANITE("granite", "gt.stone.granite", Materials.Granite, 2.0F, 1.0F, 1, false),
-    DIORITE(
-            "diorite",
-            "gt.stone.diorite",
-            gregtech.content.material.generated.StoneMaterials.Diorite,
-            0.75F,
-            0.50F,
-            0,
-            false),
-    ANDESITE(
-            "andesite",
-            "gt.stone.andesite",
-            gregtech.content.material.generated.StoneMaterials.Andesite,
             0.75F,
             0.50F,
             0,

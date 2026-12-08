@@ -65,6 +65,7 @@ public final class VanillaMaterialCorrections {
             family(rock[1], new String[] {rock[0] + "_stairs", "polished_" + rock[0] + "_stairs"}, 27 * U / 4);
             family(rock[1], new String[] {rock[0] + "_wall"}, 9 * U);
         }
+        family("Basalt", new String[] {"basalt", "polished_basalt", "smooth_basalt"}, 9 * U);
         stoneFamily(
                 "Deepslate",
                 new String[] {

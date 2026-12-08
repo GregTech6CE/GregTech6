@@ -310,11 +310,11 @@ public final class ResourceFilterPackTests {
                 HIGH_PACK_ID,
                 filterMcmeta(
                         "^models/item/compass_center\\.json$",
-                        "^blockstates/stone_granite_bricks\\.json$",
+                        "^blockstates/stone_marble_bricks\\.json$",
                         "^stack_groups/material_forms/functional_drinks\\.json$"),
                 Map.of(
                         "models/item/cryo_distillation_main.json", overrideModel,
-                        "blockstates/stone_basalt_bricks.json", overrideBlockstate,
+                        "blockstates/stone_slate_bricks.json", overrideBlockstate,
                         "stack_groups/material_forms/functional_co2_laser.json", overrideGroup));
 
         try (var manager = new MultiPackResourceManager(PackType.CLIENT_RESOURCES, List.of(virtualPack, highPack))) {
@@ -367,7 +367,7 @@ public final class ResourceFilterPackTests {
 
             // Blockstates: a procedural catalog state, one override and one filtered path.
             var blockstates = manager.listResources("blockstates", gtNamespace);
-            ResourceLocation keptState = gtResource("blockstates/stone_andesite_bricks.json");
+            ResourceLocation keptState = gtResource("blockstates/stone_limestone_bricks.json");
             String keptStateJson = readResource(helper, manager, keptState);
             helper.assertTrue(
                     JsonParser.parseString(keptStateJson).isJsonObject(), "Invalid virtual blockstate JSON");
@@ -376,7 +376,7 @@ public final class ResourceFilterPackTests {
                     "Virtual blockstate must come from the catalog pack");
             assertEnumeratedMatches(helper, blockstates, keptState, keptStateJson);
 
-            ResourceLocation overriddenState = gtResource("blockstates/stone_basalt_bricks.json");
+            ResourceLocation overriddenState = gtResource("blockstates/stone_slate_bricks.json");
             String overriddenStateJson = readResource(helper, manager, overriddenState);
             helper.assertTrue(
                     overriddenStateJson.contains("minecraft:block/stone"),
@@ -386,13 +386,13 @@ public final class ResourceFilterPackTests {
                     "Enumerated blockstate override must report the higher pack as its source");
             assertEnumeratedMatches(helper, blockstates, overriddenState, overriddenStateJson);
 
-            ResourceLocation filteredState = gtResource("blockstates/stone_granite_bricks.json");
+            ResourceLocation filteredState = gtResource("blockstates/stone_marble_bricks.json");
             helper.assertTrue(
                     manager.getResource(filteredState).isEmpty(),
-                    "Filter rule must block virtual blockstates/stone_granite_bricks.json");
+                    "Filter rule must block virtual blockstates/stone_marble_bricks.json");
             helper.assertTrue(
                     listedPackId(blockstates, filteredState) == null,
-                    "Filter rule must keep blockstates/stone_granite_bricks.json out of the listing");
+                    "Filter rule must keep blockstates/stone_marble_bricks.json out of the listing");
 
             // Stack groups: one kept definition, one override and one filtered path, listed from the
             // family directory and from the stack_groups root alike.

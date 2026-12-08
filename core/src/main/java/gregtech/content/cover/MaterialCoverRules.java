@@ -25,6 +25,14 @@ public final class MaterialCoverRules {
                         "minecraft:block/chiseled_stone_bricks",
                         "minecraft:block/smooth_stone",
                         "minecraft:block/smooth_stone_slab_side");
+            case "Granite" -> List.of("minecraft:block/granite", "minecraft:block/polished_granite");
+            case "Diorite" -> List.of("minecraft:block/diorite", "minecraft:block/polished_diorite");
+            case "Andesite" -> List.of("minecraft:block/andesite", "minecraft:block/polished_andesite");
+            case "Basalt" ->
+                List.of(
+                        "minecraft:block/basalt_side",
+                        "minecraft:block/polished_basalt_side",
+                        "minecraft:block/smooth_basalt");
             case "Netherrack" -> List.of("minecraft:block/netherrack");
             case "Nether Brick", "BrickNether" -> List.of("minecraft:block/nether_bricks");
             case "Endstone" -> List.of("minecraft:block/end_stone");

@@ -347,8 +347,8 @@ public final class SourceExtruderRecipes {
     private static void generatorModuleRows() {
         GTMaterial basalt = StoneMaterials.Basalt;
         if (basalt == null || !basalt.isValid()) return;
-        ItemStack plain = registryItem("gt6ce:stone_basalt_stone", 1);
-        ItemStack bricks = registryItem("gt6ce:stone_basalt_bricks", 1);
+        ItemStack plain = registryItem("minecraft:basalt", 1);
+        ItemStack bricks = registryItem("minecraft:polished_basalt", 1);
         for (String module : new String[] {"gt6ce:basalt_generator_module", "gt6ce:blackstone_generator_module"}) {
             ItemStack input = registryItem(module, 1);
             if (input.isEmpty()) continue;
