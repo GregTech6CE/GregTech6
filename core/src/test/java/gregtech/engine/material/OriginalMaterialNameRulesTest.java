@@ -124,6 +124,8 @@ class OriginalMaterialNameRulesTest {
         for (String dead : List.of(
                 "oreNonexistentHost",
                 "oreMoon",
+                "oreLightprismarine",
+                "oreDarkprismarine",
                 "plateSteamcraft",
                 "cleanGravel",
                 "armorHelmet",

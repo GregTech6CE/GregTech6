@@ -62,8 +62,6 @@ public record ItemMaterialForm(String prefix, String material) {
             "orePinkschist",
             "oreGrayschist",
             "oreGneiss",
-            "oreLightprismarine",
-            "oreDarkprismarine",
             "oreKimberlite",
             "oreQuartzite",
             "oreNetherrack",

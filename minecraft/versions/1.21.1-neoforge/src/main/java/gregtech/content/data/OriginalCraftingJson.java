@@ -198,7 +198,9 @@ public final class OriginalCraftingJson {
         var json = new JsonObject();
         json.addProperty("type", "minecraft:stonecutting");
         json.addProperty("group", group);
-        json.add("ingredient", Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow());
+        json.add(
+                "ingredient",
+                Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow());
         json.add("result", result(id, output));
         put(data, id, json);
     }

@@ -96,7 +96,7 @@ new BedrockOreDeclaration("adamantine", "planets:mars", "Adamantine", 8000, "pla
 ```
 
 - `name` 采用内置小写名称风格，同一维度内与内置基岩矿或其他附属重名时在启动阶段直接报错；`dimension` 接受任意合法 `namespace:path`。
-- `material` 支持本附属声明了 `ores()` 的材料，也支持内置已有矿石处理属性的材料（如 `Adamantine`）；宿主会在注册阶段自动为这些材料补齐矿石方块形态。
+- `material` 支持本附属声明了 `ores()` 的材料，也支持内置带有 `GENERATE_ORE` 或 `ORES` 形态标记的材料（如 `Adamantine`）；宿主会在注册阶段自动为这些材料补齐矿石方块形态。
 - `chanceDivisor` 必须为正整数，表示 100% 密度下的基准每区块概率分母（`1 / chanceDivisor`）。在非主世界的自定义维度中直接使用声明分母（不做主世界地层深度修正），并同样遵循 `worldgen.bedrock.DensityPercent`、`DisabledDimensions`、`DisabledOres`、`ChanceOverrides` 配置；生成高度自动跟随目标维度的 `Level#getMinBuildHeight()` 基岩底板。
 - `indicatorFlower` 可为 `null`（仅放粗矿石子）、省略命名空间的 GT6CE 指示花名（如 `"flower_orechid"`，自动规范化为 `"gt6ce:flower_orechid"`），或完整的 `namespace:path` 外部方块 ID（如 `"planets:martian_lily"`）。若运行期目标方块未注册，地表指示物放置会自动退回为粗矿石子。
 - 内置数据包已为主世界和下界挂载 `gt6ce:gt_bedrock_ores`；为自定义维度声明基岩矿时，需由附属通过目标加载器的 biome modifier 为对应群系挂载 `gt6ce:gt_bedrock_ores`。声明后的基岩矿会自动进入 JEI / EMI 基岩矿图鉴、服务端快照同步与 `/locate gt6ce bedrock_ore` 找矿定位。

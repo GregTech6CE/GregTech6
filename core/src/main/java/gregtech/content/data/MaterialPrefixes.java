@@ -212,8 +212,6 @@ public class MaterialPrefixes {
             orePinkschist = register("orePinkschist"),
             oreGrayschist = register("oreGrayschist"),
             oreGneiss = register("oreGneiss"),
-            oreLightprismarine = register("oreLightprismarine"),
-            oreDarkprismarine = register("oreDarkprismarine"),
             oreKimberlite = register("oreKimberlite"),
             oreQuartzite = register("oreQuartzite"),
             oreNetherrack = register("oreNetherrack"),

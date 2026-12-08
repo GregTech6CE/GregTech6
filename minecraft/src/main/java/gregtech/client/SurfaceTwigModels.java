@@ -2,7 +2,7 @@ package gregtech.client;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import gregtech.content.block.TwigBlock;
+import gregtech.content.block.TwigMaterials;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.worldgen.SurfaceTwigSkins;
 import gregtech.platform.Mc;
@@ -50,13 +50,10 @@ public final class SurfaceTwigModels {
 
     private static int color(BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int index) {
         if (index == 0 && pos != null) {
-            Level world = resolveLevel(level);
-            if (world != null) {
-                String name = TwigBlock.materialName(world, pos);
-                if (SurfaceTwigSkins.forMaterial(name).tinted()) {
-                    var material = TwigBlock.resolveMaterial(name);
-                    if (material.isValid()) return 0xFF000000 | (material.getColor() & 0xFFFFFF);
-                }
+            String name = TwigMaterials.tryMaterialName(resolveLevel(level), pos);
+            if (name != null && SurfaceTwigSkins.forMaterial(name).tinted()) {
+                var material = TwigMaterials.resolveMaterial(name);
+                if (material.isValid()) return 0xFF000000 | (material.getColor() & 0xFFFFFF);
             }
         }
         return 0xFFFFFFFF;
@@ -100,7 +97,7 @@ public final class SurfaceTwigModels {
             if (name == null) return Skin.DEFAULT;
             var spec = SurfaceTwigSkins.forMaterial(name);
             if (spec.isDefaultOak()) return Skin.DEFAULT;
-            if (spec.tinted() && !TwigBlock.resolveMaterial(name).isValid()) return Skin.DEFAULT;
+            if (spec.tinted() && !TwigMaterials.resolveMaterial(name).isValid()) return Skin.DEFAULT;
             return skins.computeIfAbsent(spec, this::load);
         }
 
@@ -133,9 +130,7 @@ public final class SurfaceTwigModels {
 
         @Override
         public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
-            Level world = resolveLevel(level);
-            if (world == null) return data;
-            String material = TwigBlock.materialName(world, pos);
+            String material = TwigMaterials.tryMaterialName(resolveLevel(level), pos);
             if (material == null || SurfaceTwigSkins.forMaterial(material).isDefaultOak()) return data;
             return ModelData.builder().with(MATERIAL, material).build();
         }

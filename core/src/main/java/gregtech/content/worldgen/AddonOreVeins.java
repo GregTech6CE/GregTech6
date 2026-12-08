@@ -6,6 +6,7 @@ import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.worldgen.GTBedrockOres.BedrockOre;
 import gregtech.content.worldgen.GTOreVeins.OreVein;
 import gregtech.content.worldgen.GTOreVeins.SmallOre;
@@ -70,7 +71,7 @@ public final class AddonOreVeins {
                         ore.minY(),
                         ore.maxY(),
                         ore.amount(),
-                        materials.resolve(submission.addonId, "ore vein", ore.name(), ore.material()),
+                        materials.resolve(submission.addonId, "small ore", ore.name(), ore.material()),
                         ore.coordinates() == HeightCoordinates.LEGACY
                                 ? GTOreVeins.Distribution.LEGACY
                                 : GTOreVeins.Distribution.UNIFORM);
@@ -145,7 +146,7 @@ public final class AddonOreVeins {
                         + "' cannot use hidden material '" + material.getName() + "'");
             if (declaredOreForms.contains(material)
                     || material.has(MaterialProperty.GENERATE_ORE)
-                    || material.has(MaterialProperty.GENERATE_ORE_PROCESSING)
+                    || MaterialForms.has(material, "ORES")
                     || builtins.hasOreForm(material)) return material;
             throw new IllegalStateException("Addon '" + addonId + "' " + label + " '" + entryName + "' material '"
                     + material.getName() + "' has no ore");

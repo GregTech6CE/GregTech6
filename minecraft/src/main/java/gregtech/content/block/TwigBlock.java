@@ -1,16 +1,13 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.api.material.MaterialSentinels;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.worldgen.SurfaceTwigRules;
-import gregtech.engine.material.GTMaterialRegistry;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -86,23 +83,12 @@ public class TwigBlock extends GTBlock {
     /** Deterministic wood material name for a natural twig at {@code pos}, or {@code null} for vanilla oak. */
     @Nullable
     public static String materialName(Level level, BlockPos pos) {
-        String biome = level.getBiome(pos)
-                .unwrapKey()
-                .map(key -> key.location().toString())
-                .orElse("");
-        // A position has one stable content, shared by pickup, breaking, rendering and client inspection.
-        var random =
-                RandomSource.create(pos.asLong() ^ level.dimension().location().hashCode());
-        return SurfaceTwigRules.material(level.dimension().location().toString(), biome, random::nextInt);
+        return TwigMaterials.materialName(level, pos);
     }
 
     /** Resolves a {@link SurfaceTwigRules} name (including legacy {@code Wood*} spellings) to a registered material. */
     public static GTMaterial resolveMaterial(@Nullable String name) {
-        if (name == null) return MaterialSentinels.INVALID;
-        var material = GTMaterialRegistry.get(name);
-        // Old source WOODS field spelling vs canonical species name in the port.
-        if (!material.isValid() && name.startsWith("Wood")) material = GTMaterialRegistry.get(name.substring(4));
-        return material.resolve();
+        return TwigMaterials.resolveMaterial(name);
     }
 
     /** Candidate pickup items for inspection, without consuming random numbers or changing the block. */
