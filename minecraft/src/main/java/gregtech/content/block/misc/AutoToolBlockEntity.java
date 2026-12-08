@@ -54,10 +54,8 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity {
         return energyType().getShortName();
     }
 
-    /** True while work is buffered or the tool just acted; drives the shared three-state row. */
-    public boolean isActive() {
-        return storedEnergy() > 0;
-    }
+    /** True while the tool is visibly working; drives the shared three-state row. */
+    public abstract boolean isActive();
 
     /** Same state and stored readout as Jade, reused by the magnifying glass. */
     public Component statusDescription() {
