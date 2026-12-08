@@ -302,8 +302,6 @@ public final class ProceduralModels {
             new StoneSpec("stone_blueschist", "gt.stone.blueschist"),
             new StoneSpec("stone_kimberlite", "gt.stone.kimberlite"),
             new StoneSpec("stone_quartzite", "gt.stone.quartzite"),
-            new StoneSpec("stone_prismarine_light", "gt.stone.prismarine.light"),
-            new StoneSpec("stone_prismarine_dark", "gt.stone.prismarine.dark"),
             new StoneSpec("stone_slate", "gt.stone.slate"),
             new StoneSpec("stone_shale", "gt.stone.shale"),
             new StoneSpec("stone_gypsum", "gt.stone.gypsum"),

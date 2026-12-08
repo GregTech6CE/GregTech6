@@ -189,6 +189,20 @@ public final class OriginalCraftingJson {
         put(data, id, json);
     }
 
+    public static void stonecutting(
+            Map<ResourceLocation, byte[]> data,
+            ResourceLocation id,
+            String group,
+            Ingredient ingredient,
+            ItemStack output) {
+        var json = new JsonObject();
+        json.addProperty("type", "minecraft:stonecutting");
+        json.addProperty("group", group);
+        json.add("ingredient", Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow());
+        json.add("result", result(id, output));
+        put(data, id, json);
+    }
+
     private static void put(Map<ResourceLocation, byte[]> data, ResourceLocation recipeId, JsonObject json) {
         var location = ResourceLocation.fromNamespaceAndPath(
                 recipeId.getNamespace(), "recipe/" + recipeId.getPath() + ".json");

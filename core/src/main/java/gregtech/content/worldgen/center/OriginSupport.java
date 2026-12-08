@@ -113,8 +113,6 @@ public final class OriginSupport {
                     "blueschist",
                     "kimberlite",
                     "quartzite",
-                    "prismarine_light",
-                    "prismarine_dark",
                     "slate",
                     "shale"
                 })

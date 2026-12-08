@@ -95,6 +95,12 @@ public final class MaterialTagPack extends AbstractPackResources {
         add(tags,"forge","items","slimeballs","minecraft:slime_ball");
         for (String sandstone : java.util.List.of("sandstone","cut_sandstone","smooth_sandstone","red_sandstone","cut_red_sandstone","smooth_red_sandstone"))
             add(tags,"forge","items","sandstone","minecraft:"+sandstone);
+        for (String stoneId : gregtech.content.block.stone.StoneVanillaConversions.vanillaCommonStones()) {
+            add(tags, "forge", "items", "stone", stoneId);
+            add(tags, "forge", "blocks", "stone", stoneId);
+            add(tags, "forge", "items", "stones", stoneId);
+            add(tags, "forge", "blocks", "stones", stoneId);
+        }
         // GT6 ore-dictionary identities that modern loaders publish under different tag names.
         // The referenced tag exists in each loader's own data pack.
 //? if >=1.21.1 {
@@ -133,9 +139,17 @@ public final class MaterialTagPack extends AbstractPackResources {
             if (preferred.getItem() != item)
                 preferredItems.put(id.toString(), BuiltInRegistries.ITEM.getKey(preferred.getItem()).toString());
             if (item instanceof BlockItem stoneItem
-                    && stoneItem.getBlock() instanceof gregtech.content.block.stone.GTStoneBlock stone
-                    && stone.variant() == gregtech.content.block.stone.StoneVariant.COBBLE)
-                add(tags,"minecraft","items","stone_crafting_materials",id.toString());
+                    && stoneItem.getBlock() instanceof gregtech.content.block.stone.GTStoneBlock stone) {
+                if (stone.variant() == gregtech.content.block.stone.StoneVariant.COBBLE)
+                    add(tags, "minecraft", "items", "stone_crafting_materials", id.toString());
+                if (gregtech.content.block.stone.StoneVanillaConversions.joinsCommonStoneTags(
+                        stone.stoneType(), stone.variant())) {
+                    add(tags, "forge", "items", "stone", id.toString());
+                    add(tags, "forge", "blocks", "stone", id.toString());
+                    add(tags, "forge", "items", "stones", id.toString());
+                    add(tags, "forge", "blocks", "stones", id.toString());
+                }
+            }
             if (item instanceof BlockItem pane && (pane.getBlock() instanceof net.minecraft.world.level.block.StainedGlassPaneBlock
                     || id.toString().equals("minecraft:glass_pane")))
                 add(tags,"forge","items","glass_panes",id.toString());

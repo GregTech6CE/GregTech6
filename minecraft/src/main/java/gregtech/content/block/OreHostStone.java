@@ -55,8 +55,6 @@ public enum OreHostStone implements StringRepresentable {
     BLUESCHIST("stone_blueschist", "Blueschist", "oreBlueschist", "material.gt6ce.blueschist"),
     KIMBERLITE("stone_kimberlite", "Kimberlite", "oreKimberlite", "material.gt6ce.kimberlite"),
     QUARTZITE("stone_quartzite", "Quartzite", "oreQuartzite", "material.gt6ce.quartzite"),
-    PRISMARINE_LIGHT("stone_prismarine_light", "Prismarine", "oreLightprismarine", "material.gt6ce.prismarine"),
-    PRISMARINE_DARK("stone_prismarine_dark", "PrismarineDark", "oreDarkprismarine", "material.gt6ce.prismarinedark"),
     SLATE("stone_slate", "Slate", "oreSlate", "material.gt6ce.slate"),
     SHALE("stone_shale", "Shale", "oreShale", "material.gt6ce.shale"),
     GYPSUM("stone_gypsum", "Gypsum", "oreGypsum", "material.gt6ce.gypsum"),
@@ -132,8 +130,6 @@ public enum OreHostStone implements StringRepresentable {
             case BLUESCHIST -> StoneType.BLUESCHIST;
             case KIMBERLITE -> StoneType.KIMBERLITE;
             case QUARTZITE -> StoneType.QUARTZITE;
-            case PRISMARINE_LIGHT -> StoneType.PRISMARINE_LIGHT;
-            case PRISMARINE_DARK -> StoneType.PRISMARINE_DARK;
             case SLATE -> StoneType.SLATE;
             case SHALE -> StoneType.SHALE;
             case GYPSUM -> StoneType.GYPSUM;

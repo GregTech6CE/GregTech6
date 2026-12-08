@@ -47,8 +47,6 @@ public final class OreHostFacts {
         host(result, "oreSlate", "Slate", false, "stone_slate");
         host(result, "oreGreenschist", "Greenschist", false, "stone_greenschist");
         host(result, "oreBlueschist", "Blueschist", false, "stone_blueschist");
-        host(result, "oreLightprismarine", "Prismarine", false, "stone_prismarine_light");
-        host(result, "oreDarkprismarine", "PrismarineDark", false, "stone_prismarine_dark");
         host(result, "oreKimberlite", "Kimberlite", false, "stone_kimberlite");
         host(result, "oreQuartzite", "Quartzite", false, "stone_quartzite");
         if (result.put("sandstone", new HostProfile("oreSandstone", null, 0, false)) != null)
