@@ -24,15 +24,6 @@ class GregTechAddonsTest {
     }
 
     @Test
-    @SuppressWarnings("removal")
-    void apiVersionCodeMatchesTheMajorAndMinorParts() {
-        assertEquals(GregTechAddons.apiMajor() * 1000 + GregTechAddons.apiMinor(), GregTechAddons.apiVersion());
-        assertEquals(1, GregTechAddons.apiMajor());
-        assertEquals(12, GregTechAddons.apiMinor());
-        assertEquals(1012, GregTechAddons.apiVersion());
-    }
-
-    @Test
     void registersAndDispatchesInOrder() {
         GregTechAddons.register(addon("first_addon", context -> {}));
         GregTechAddons.register(addon("second_addon", context -> {}));

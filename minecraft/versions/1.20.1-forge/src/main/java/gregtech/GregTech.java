@@ -89,10 +89,7 @@ public class GregTech {
         gregtech.engine.addon.ExclusiveOutputMaps.audit();
         gregtech.content.multiblock.PlainStructureBlocks.resolve();
         gregtech.content.registry.MultiblockRegistration.validate();
-        LOGGER.info(
-                "GT addon API {} ready: {}",
-                gregtech.api.addon.GregTechAddons.API_VERSION,
-                gregtech.api.addon.GregTechAddons.registeredIds());
+        LOGGER.info("GT addon API ready: {}", gregtech.api.addon.GregTechAddons.registeredIds());
         // Optimization can drop a row when its inputs and outputs cancel each other out.
         var collapsed = gregtech.engine.recipe.RecipeMap.collapsedSamples();
         LOGGER.info(
