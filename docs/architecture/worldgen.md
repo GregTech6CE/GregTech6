@@ -135,20 +135,20 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 2. **倾角夹紧与 3×3 邻域精确性**：
    - 3×3 邻域内 9 个中心按 `score = dx² + dz² + clamp(y - 32, -320, 320) * dip` 竞争，其中 `REGION_DATUM_Y = 32`、`MAX_REGION_DEPTH = 320`、`dip ∈ [-84.0, +84.0]`（`REGION_DIP = 84.0`）。
    - 因深度差被夹紧至 `±320`、倾角最大 `84`，最大深度偏置差绝对不会弥补 3×3 邻域之外的 $\frac{7}{16} \times 384^2$ 距离鸿沟，**严格保障 3×3 邻域即为全局精确最近解**；同时评分是深度的仿射函数，每个中心在单列上最多连续胜出一段，`Column#fill` 据此用二分查找（`firstDifferentRegion`）分段批量填充。
-3. **三大地质省（`StoneLayerField.Province`）岩种归属（`matches`）**：
-   - `IGNEOUS`（火成）：`BASALT`、`KOMATIITE`、`KIMBERLITE`、`ANDESITE`、`DIORITE`、`GRANITE`、`GRANITE_BLACK`、`GRANITE_RED`，以及 `stoneType == null` 且 `surfaceMaterial` 为 `Pumice` / `Dacite` 的保留宿主层。
-   - `SEDIMENTARY`（沉积）：`LIMESTONE`、`SHALE`、所有整块矿层 `isOreSeam()`，以及 `stoneType == null` 且 `surfaceMaterial` 为 `Chert` 的保留宿主层。
-   - `METAMORPHIC`（变质）：`MARBLE`、`GREENSCHIST`、`BLUESCHIST`、`SLATE`、`QUARTZITE`。
+3. **三大地质省（`StoneLayerField.Province`）岩种归属（`matches`）**：按 `layer.material()` 归类（整块矿层 `isOreSeam()` 优先归入沉积省）：
+   - `IGNEOUS`（火成）：`Basalt`、`Komatiite`、`Kimberlite`、`Andesite`、`Diorite`、`Granite`、`GraniteBlack`、`GraniteRed`，以及 `layer.material()` 为 `Stone` 且 `surfaceMaterial` 为 `Pumice` / `Dacite` 的保留宿主层。
+   - `SEDIMENTARY`（沉积）：`Limestone`、`Shale`、所有整块矿层 `isOreSeam()`，以及 `layer.material()` 为 `Stone` 且 `surfaceMaterial` 为 `Chert` 的保留宿主层。
+   - `METAMORPHIC`（变质）：`Marble`、`Greenschist`、`Blueschist`、`Slate`、`Quartzite`。
    - 其余未限定层（如普通 `Stone` 层）三省共享。
 
 ### 层带、深层调色板与沉积薄煤层
 
 - **层带划分**：按 `BAND_THICKNESS = 12` 格在变换高度上取 `band = floor(warpedHeight / 12)`。
 - **深浅调色板切换**：当 `band * 12 < DEEP_TRANSITION_Y`（`-22`）时选用该省的 `deep` 调色板，否则选用 `shallow` 调色板。
-- **`deep` 调色板过滤（`StoneLayerField#deepRock`）**：
-  - 排除所有 `noDeep == true` 的层以及 `SHALE`（页岩）；
-  - `stoneType == null` 的普通层仅保留含伴生矿的条目（`!layer.ores().isEmpty()`）；
-  - **`LIMESTONE` 深层特例**：仅保留至少有一条伴生矿满足 `WorldgenHeights#stratumOreMaxY(ore) < -22` 的石灰岩变体（即含白钨矿 `Scheelite` 与钨酸盐 `Tungstate`、旧高度 `0..16` → 现代 `-64..-38` 的石灰岩层）；
+- **`deep` 调色板过滤（`StoneLayerField#deepRock`）**：按 `layer.material()` 过滤：
+  - 排除所有 `noDeep == true` 的层以及 `Shale`（页岩）；
+  - `Stone` 普通层仅保留含伴生矿的条目（`!layer.ores().isEmpty()`）；
+  - **`Limestone` 深层特例**：仅保留至少有一条伴生矿满足 `WorldgenHeights#stratumOreMaxY(ore) < -22` 的石灰岩变体（即含白钨矿 `Scheelite` 与钨酸盐 `Tungstate`、旧高度 `0..16` → 现代 `-64..-38` 的石灰岩层）；
   - 每个地质省的 `deep` 调色板末尾统一追加 **2 份 `minecraft:deepslate` + 1 份 `minecraft:tuff`**（`GTStoneLayersGen.DEEP_LAYERS`，其中凝灰岩携带 `Alunite` 明矾石）。
 - **浅层硬门槛 `SHALLOW_LAYER_MIN_Y = -7`**：即使当前层带落在 `shallow` 调色板，只要实际方块 `y < -7` 且选中层标记为 `noDeep`（8 种整块矿层与 3 种浅层特殊表面花岗岩），即强制替换为 `DEEPSLATE`。
 - **沉积省薄煤层**：`ANTHRACITE`（`block_ore_anthracite`）与 `LIGNITE`（`block_ore_lignite`）不进入常规调色板池，而是在每个 `SEDIMENTARY` 区域内按 `fuelHorizon ∈ [18, 23]` 选定层位，在变换高度 `[horizon, horizon + 1.5)` 放置无烟煤、在 `[horizon + 8, horizon + 9.5)` 放置褐煤（`FUEL_SEAM_THICKNESS = 1.5`、`LIGNITE_SEAM_OFFSET = 8`）。
