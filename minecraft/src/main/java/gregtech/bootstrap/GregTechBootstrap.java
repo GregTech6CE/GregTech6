@@ -37,12 +37,16 @@ public final class GregTechBootstrap {
         runner.phase(
                 BootPhase.BIND,
                 runner.step("addon services", GregTechBootstrap::bindAddonServices),
-                runner.step("mod presence", () -> ModData.bindPresence(id -> LoaderHooks.isModLoaded(
-                        GregTechIdentity.REGISTRY_NAMESPACE.equals(id) ? GregTechIdentity.MOD_ID : id))),
-                runner.step("material log sink", () -> GTMaterialRegistry.setLogSink((warning, message) -> {
-                    if (warning) LOGGER.warn(message);
-                    else LOGGER.info(message);
-                })),
+                runner.step(
+                        "mod presence",
+                        () -> ModData.bindPresence(id -> LoaderHooks.isModLoaded(
+                                GregTechIdentity.REGISTRY_NAMESPACE.equals(id) ? GregTechIdentity.MOD_ID : id))),
+                runner.step(
+                        "material log sink",
+                        () -> GTMaterialRegistry.setLogSink((warning, message) -> {
+                            if (warning) LOGGER.warn(message);
+                            else LOGGER.info(message);
+                        })),
                 runner.step("config directory", () -> GregTechConfig.prepareDirectory(platform.configDirectory())),
                 runner.step("config registration", platform::registerConfigs),
                 runner.step("network", platform::registerNetwork));

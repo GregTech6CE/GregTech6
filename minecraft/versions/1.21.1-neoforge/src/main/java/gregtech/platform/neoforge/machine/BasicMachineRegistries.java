@@ -18,7 +18,6 @@ public final class BasicMachineRegistries {
 
     public static void submit(IEventBus bus) {
         bus.addListener(BasicMachineRegistries::capabilities);
-        bus.addListener(gregtech.network.MachinePayloads::register);
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {

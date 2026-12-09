@@ -34,7 +34,9 @@ public final class BootRunner {
     public void phase(BootPhase phase, InitializationStep... steps) {
         timeline.advance(phase);
         for (InitializationStep step : steps) {
-            String name = step instanceof NamedStep named ? named.name() : step.getClass().getSimpleName();
+            String name = step instanceof NamedStep named
+                    ? named.name()
+                    : step.getClass().getSimpleName();
             run(phase, name, step);
         }
     }

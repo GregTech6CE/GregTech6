@@ -38,8 +38,8 @@ public final class BootTimeline {
     public void require(BootPhase minimum, String what) {
         if (!orchestrating) return;
         if (current.ordinal() < minimum.ordinal()) {
-            throw new IllegalStateException(what + " requires phase " + minimum + " or later, but the boot is at "
-                    + current);
+            throw new IllegalStateException(
+                    what + " requires phase " + minimum + " or later, but the boot is at " + current);
         }
     }
 }
