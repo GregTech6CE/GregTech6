@@ -12,10 +12,13 @@
 | `bootstrap` | core 的 `InitializationStep`、`BootPhase` 与 `BootTimeline` 契约 | 与加载器耦合的 API |
 | `bootstrap.GregTechBootstrap` | 两端唯一的启动阶段顺序与共享步骤 | 平台专属注册细节 |
 | `bootstrap.BootRunner` | 按阶段执行命名步骤、逐步计时并记录启动轨迹 | 具体业务初始化逻辑 |
-| `bootstrap.PlatformBootstrap` | 加载器启动步骤契约：配置、网络、数据持有、内容 hook、提交与材料链接 | 在共享代码中引用加载器类型 |
+| `bootstrap.PlatformBootstrap` | 加载器启动步骤契约：配置、网络、内容 hook、提交与材料链接 | 在共享代码中引用加载器类型 |
+| `bootstrap.DataHolders` | DATA 阶段显式初始化的数据表：模组引用、物品/方块前缀、流体目录、配方表与标签 | 运行期可重复调用的惰性入口 |
+| `bootstrap.SharedRegisters` | 两端共享延迟注册表的唯一挂载顺序 | 平台专属注册或内容定义 |
+| `bootstrap.EarlyBootAccess` | 记录 DATA 之前强制懒加载的首次调用点 | 业务初始化入口 |
 | `bootstrap.BootDump` | 开发期启动快照，由 `-Dgt6ce.bootDump` 或 `GT6CE_BOOT_DUMP` 启用 | 运行时业务入口 |
-| `bootstrap.ContentRegistration` | 共享内容家族的固定顺序与平台专属 hook | 直接持有加载器注册类型 |
-| `bootstrap.content` | 内容初始化装配，如 `BlockBootstrap`、`FluidBootstrap`、`ToolBootstrap` | 新的内容目录副本 |
+| `bootstrap.ContentRegistration` | 共享内容家族的固定顺序、家族台账与平台专属 hook | 直接持有加载器注册类型 |
+| `bootstrap.content` | 内容初始化装配，如 `BlockBootstrap`、`ForgeFluids`、`ForgeRecipeSerializers` | 新的内容目录副本 |
 | `bootstrap.registration` | 创造栏内容分类、原始顺序与材料链接等装配辅助 | 在任意时刻可重复调用的注册工具 |
 | `client` | 模型、渲染、颜色、tooltip、预览及客户端同步消费 | 服务端规则与权威库存状态 |
 | `client.gui` | Screen、控件，以及既有 Menu、Slot 和转移逻辑 | 直接批准客户端请求的业务控制器 |
@@ -32,13 +35,17 @@
 
 先绑定平台服务与模组存在性，再加载依赖这些能力的材料和内容；注册依赖对象后在正确生命周期装配配方与附属回调。两端入口只构造各自的 `PlatformBootstrap` 实现（`ForgePlatform` / `NeoPlatform`）并挂生命周期监听，顺序和共享步骤集中在 `GregTechBootstrap`；调整顺序改编排器，加载器差异放进适配器。`BootRunner` 记录阶段、步骤、线程与耗时，`boot-trace.txt` 只供阅读，不参与快照比对。
 
+DATA 阶段由 `DataHolders` 显式触发静态数据表；`MaterialPrefix` 与 `MaterialPrefixes` 只在这里登记，之后读取不再补初始化。`EarlyBootAccess` 只在某次调用真正迫使尚未初始化的前缀登记时告警，DATA 的直接初始化不会触发。SUBMIT 末尾由编排器调用 `ContentRegistrar.seal()`，封口后的排队直接抛错。
+
 `SetupOnce` 之类控制的是执行次数，不是所有初始化天然可交换的证明；静态字段首次访问也可能触发加载。重构时核对材料、前缀、流体、物品、机器和配方的依赖链。
 
 ## 内容注册
 
-`bootstrap.ContentRegistration` 是共享内容家族的唯一顺序：物品 → 方块 → 平台 `blocks` hook → 机器家族 → 平台 `machines` hook → 附属多方块部件 → 创造栏。物品和方块家族只提供一个共享入口（通常是 `register(ContentRegistrar)`），通过 `RegisteredItem` / `RegisteredBlock` / `RegisteredBlockEntity` 句柄取结果，不直接声明物品或方块 `DeferredRegister`，也不接收 `IEventBus`；创造栏、声音、流体和结构等非物品注册仍由各自的共享注册表持有。
+`bootstrap.ContentRegistration` 是共享内容家族的唯一顺序：物品 → 方块（含安全箱、工作台、储存容器、中继、手册台、金属箱、蜂箱与地表方块） → 平台 `blocks` hook → 机器家族（含工具方块、附属传感器、质量存储、物流线、流体管道、储罐、基础机器、燃烧箱、冶炼炉与漏斗） → 平台 `machines` hook → 附属多方块部件 → `GTMenuTypes` → 创造栏。物品和方块家族只提供一个共享入口（通常是 `register(ContentRegistrar)`），通过 `RegisteredItem` / `RegisteredBlock` / `RegisteredBlockEntity` 句柄取结果，不直接声明物品或方块 `DeferredRegister`，也不接收 `IEventBus`；创造栏、声音、流体和结构等非物品注册仍由各自的共享注册表持有。
 
-`ContentRegistrar.shared()` 是唯一的适配器实现：内置命名空间落到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 和 `GTBlocks.BLOCK_ITEMS`，附属命名空间按 namespace 取独立注册表，不并入 `gt6ce`。平台适配器通过 `PlatformBootstrap` 提供前置数据与加载器步骤，通过 `ContentRegistration.PlatformContent` 的 `blocks` / `machines` 位置追加平台专属家族，并在 `submit()` 中提交所有延迟注册表；入口类不再直接排列这些步骤。`submit()` 是唯一的提交点；家族方法只排队，需要额外提交的家族提供 `submit(IEventBus)`，但不在 `register(ContentRegistrar)` 内提交。附属命名空间的方块实体表通过共享 `GTBlockEntities.entities(namespace)` 排队；Menu、能力、网络和其他原生注册仍由节点入口在同一个 `submit()` 中集中提交。
+`ContentRegistrar.shared()` 是唯一的适配器实现：内置命名空间落到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 和 `GTBlocks.BLOCK_ITEMS`，附属命名空间按 namespace 取独立注册表，不并入 `gt6ce`。平台适配器通过 `PlatformBootstrap` 提供加载器步骤，通过 `ContentRegistration.PlatformContent` 的 `blocks` / `machines` 位置追加平台专属家族；入口类不再直接排列这些步骤。共享延迟注册表由 `SharedRegisters.submit(bus)` 按固定顺序挂载，平台 `submit()` 只追加自己的注册表。家族方法只排队，需要额外提交的家族提供 `submit(IEventBus)`，但不在 `register(ContentRegistrar)` 内提交。附属命名空间的方块实体表通过共享 `GTBlockEntities.entities(namespace)` 排队；Menu、能力、网络和其他原生注册仍由节点入口在同一个 `submit()` 中集中提交。
+
+`ContentRegistration` 为每个家族记录名称与排队数量，平台 hook 的家族还要在 `PlatformContent.families()` 中声明，台账与声明双向核对。排队方法要求 CONTENT 阶段；SUBMIT 末尾 `ContentRegistrar.seal()` 之后，任何排队都抛出带 `命名空间:路径` 的 `IllegalStateException`。
 
 共享注册表（`GTBlockEntities`、`GTFluids`，内部按版本分支）与节点适配器（NeoForge 的 `SmelteryItemCapabilities`、`BasicMachineRegistries` 等能力与菜单注册）仍需使用平台注册类型，它们属于注册适配代码，不受“内容家族只使用 `ContentRegistrar`”约束；共享内容家族不得绕过适配器直接写 `GTBlocks` / `GTItems`。
 
@@ -46,8 +53,9 @@
 
 1. 在定义层（`core` 或共享 `minecraft/src`）提供数据与工厂；
 2. 家族类实现唯一的共享注册入口，只使用 `ContentRegistrar`；
-3. 把入口加到 `ContentRegistration` 的对应阶段；平台专属家族加到该平台的 `PlatformContent` hook；
-4. 确实需要新的注册对象类型（方块实体、Menu、能力等）时，只扩展平台适配层，不复制共享顺序；共享 BE 类型优先用 `ContentRegistrar.blockEntity` 排队，节点专属 BE 类型留在节点类。
+3. 把入口加到 `ContentRegistration` 的对应阶段；平台专属家族加到该平台的 `PlatformContent` hook，并在 `families()` 中声明；
+4. 共享家族用 `ContentRegistration.family(...)`、平台家族用 `platformFamily(...)` 记入台账；
+5. 确实需要新的注册对象类型（方块实体、Menu、能力等）时，只扩展平台适配层，不复制共享顺序；共享 BE 类型优先用 `ContentRegistrar.blockEntity` 排队，节点专属 BE 类型留在节点类。
 
 ## 世界对象如何接规则
 
