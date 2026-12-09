@@ -54,6 +54,7 @@ public class GregTechTags {
     }
 
     private static final Map<String, Tag> REGISTRY = new LinkedHashMap<>();
+    private static volatile boolean initialized;
 
     private static Tag tag(String field, String id, String display) {
         Tag t = new Tag(id, display);
@@ -487,10 +488,6 @@ public class GregTechTags {
         Properties.WOOD.getClass();
         Compounds.ALLOY.getClass();
         Processing.MELTING.getClass();
-    }
-
-    /** Read-only check that {@link #initialize()} populated the registry. */
-    public static void verify() {
         if (Creative.HIDDEN == null
                 || Projectiles.ARROW == null
                 || Connectors.PIPE_FLUID == null
@@ -505,5 +502,11 @@ public class GregTechTags {
                 || REGISTRY.isEmpty()) {
             throw new IllegalStateException("TD tags failed to initialize");
         }
+        initialized = true;
+    }
+
+    /** Read-only check that {@link #initialize()} ran; it never triggers a nested tag group. */
+    public static void verify() {
+        if (!initialized || REGISTRY.isEmpty()) throw new IllegalStateException("TD tags failed to initialize");
     }
 }
