@@ -42,4 +42,9 @@ public final class BootTimeline {
                     what + " requires phase " + minimum + " or later, but the boot is at " + current);
         }
     }
+
+    /** True once the orchestrator started and until it advances past {@code phase}. */
+    public boolean isPending(BootPhase phase) {
+        return orchestrating && current.ordinal() <= phase.ordinal();
+    }
 }

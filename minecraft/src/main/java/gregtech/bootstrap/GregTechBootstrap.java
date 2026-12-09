@@ -50,7 +50,7 @@ public final class GregTechBootstrap {
                 runner.step("config registration", platform::registerConfigs),
                 runner.step("network", platform::registerNetwork));
         runner.phase(BootPhase.DATA, runner.step("data holders", DataHolders::initialize));
-        runner.phase(BootPhase.MATERIALS, runner.step("material registry", GTMaterialRegistry::init));
+        runner.phase(BootPhase.MATERIALS, runner.step("material registry", () -> GTMaterialRegistry.init()));
         runner.phase(
                 BootPhase.CONTENT,
                 runner.step(

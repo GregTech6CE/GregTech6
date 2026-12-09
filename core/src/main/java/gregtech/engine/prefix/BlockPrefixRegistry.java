@@ -14,6 +14,7 @@ public final class BlockPrefixRegistry {
     }
 
     public static void ensurePrefixesLoaded() {
+        gregtech.bootstrap.EarlyBootAccess.warn("BlockPrefixRegistry.ensurePrefixesLoaded", BlockPrefixRegistry.class);
         gregtech.content.data.MaterialPrefixes.initialize();
     }
 

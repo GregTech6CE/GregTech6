@@ -1,5 +1,6 @@
 package gregtech.engine.prefix;
 
+import gregtech.bootstrap.EarlyBootAccess;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.mod.ClassInitialization;
 import java.util.ArrayList;
@@ -62,6 +63,7 @@ public final class PrefixRegistry {
      * Otherwise {@code PrefixRegistry.all()} returns empty and no items register.
      */
     public static void ensurePrefixesLoaded() {
+        EarlyBootAccess.warn("PrefixRegistry.ensurePrefixesLoaded", PrefixRegistry.class);
         ClassInitialization.ensure(MaterialPrefix.class);
     }
 

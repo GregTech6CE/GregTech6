@@ -49,7 +49,7 @@ public final class GTBookContent {
             Collections.addAll(pages, fields[3].split(PAGE_SEPARATOR, -1));
             BOOKS.put(fields[0], new Book(fields[0], fields[1], fields[2], List.copyOf(pages)));
         }
-        GTMaterialRegistry.init();
+        GTMaterialRegistry.requireCatalogInstalled();
         Book alloys = alloyBook();
         Book elements = elementBook();
         BOOKS.put(alloys.name(), alloys);

@@ -121,7 +121,7 @@ public final class MaterialFluidVisuals {
     /** Auto-link molten fluids to registered materials after materials load. */
     public static void linkAllMoltenMaterials() {
         bootstrap();
-        GTMaterialRegistry.init();
+        GTMaterialRegistry.requireCatalogInstalled();
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
             if (!material.isValid() || material.getId() <= 0) {
                 continue;
