@@ -18,8 +18,8 @@ public final class DataHolders {
 
     public static void initialize() {
         ClassInitialization.ensure(ModReferences.class);
-        ClassInitialization.ensure(MaterialPrefix.class);
-        MaterialPrefixes.initialize();
+        gregtech.engine.prefix.PrefixRegistry.initialize();
+        gregtech.engine.prefix.BlockPrefixRegistry.initialize();
         FluidCatalog.initialize();
         ClassInitialization.ensure(MachineRecipeMaps.class);
         ClassInitialization.ensure(FuelRecipeMaps.class);

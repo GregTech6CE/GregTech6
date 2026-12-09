@@ -142,6 +142,8 @@ public final class MaterialAddonLifecycleProbe {
         System.setProperty("probe.conflict", args[0]);
         ModData.bindPresence(id -> false);
         AddonCoreServices.bind();
+        gregtech.engine.prefix.PrefixRegistry.initialize();
+        gregtech.engine.prefix.BlockPrefixRegistry.initialize();
         var directory = Files.createTempDirectory("gt6ce-addon-probe");
         var service = directory.resolve("META-INF/services/" + AddonMaterialContributor.class.getName());
         Files.createDirectories(service.getParent());

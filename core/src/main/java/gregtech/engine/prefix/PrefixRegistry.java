@@ -1,6 +1,5 @@
 package gregtech.engine.prefix;
 
-import gregtech.bootstrap.EarlyBootAccess;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.mod.ClassInitialization;
 import java.util.ArrayList;
@@ -52,24 +51,29 @@ public final class PrefixRegistry {
 
     /** Addon prefixes in registration order: addon id, then declaration order. */
     public static List<MaterialPrefix> addonPrefixes() {
-        ensurePrefixesLoaded();
+        requireLoaded();
         var addon = new ArrayList<MaterialPrefix>();
         for (MaterialPrefix prefix : ALL) if (prefix.isAddon()) addon.add(prefix);
         return List.copyOf(addon);
     }
 
     /**
-     * Must run MaterialPrefix static initializers before reading {@link #ALL}.
-     * Otherwise {@code PrefixRegistry.all()} returns empty and no items register.
+     * Runs the item-prefix static initializers for callers outside the boot orchestrator
+     * (tests, tools and data generation). The orchestrator does this in DATA.
      */
-    public static void ensurePrefixesLoaded() {
-        if (MaterialPrefix.isLoaded()) return;
-        EarlyBootAccess.warn("PrefixRegistry.ensurePrefixesLoaded", PrefixRegistry.class);
+    public static void initialize() {
         ClassInitialization.ensure(MaterialPrefix.class);
     }
 
+    private static void requireLoaded() {
+        if (MaterialPrefix.isLoaded()) return;
+        throw new IllegalStateException(
+                "PrefixRegistry read before prefixes were initialized; the boot orchestrator initializes them in"
+                        + " DATA, and standalone callers must call PrefixRegistry.initialize() first");
+    }
+
     public static List<MaterialPrefix> all() {
-        ensurePrefixesLoaded();
+        requireLoaded();
         return Collections.unmodifiableList(ALL);
     }
 

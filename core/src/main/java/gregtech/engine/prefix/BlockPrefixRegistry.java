@@ -13,14 +13,23 @@ public final class BlockPrefixRegistry {
         ALL.add(prefix);
     }
 
-    public static void ensurePrefixesLoaded() {
-        if (gregtech.content.data.MaterialPrefixes.isInitialized()) return;
-        gregtech.bootstrap.EarlyBootAccess.warn("BlockPrefixRegistry.ensurePrefixesLoaded", BlockPrefixRegistry.class);
+    /**
+     * Defines the block prefixes for callers outside the boot orchestrator (tests, tools and data
+     * generation). The orchestrator does this in DATA after initializing the item prefixes.
+     */
+    public static void initialize() {
         gregtech.content.data.MaterialPrefixes.initialize();
     }
 
+    private static void requireLoaded() {
+        if (gregtech.content.data.MaterialPrefixes.isInitialized()) return;
+        throw new IllegalStateException(
+                "BlockPrefixRegistry read before prefixes were initialized; the boot orchestrator initializes them"
+                        + " in DATA, and standalone callers must call BlockPrefixRegistry.initialize() first");
+    }
+
     public static List<BlockMaterialPrefix> all() {
-        ensurePrefixesLoaded();
+        requireLoaded();
         return Collections.unmodifiableList(ALL);
     }
 

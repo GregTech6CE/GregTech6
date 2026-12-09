@@ -728,7 +728,6 @@ public class MaterialPrefixes {
     }
 
     public static void initialize() {
-        PrefixRegistry.ensurePrefixesLoaded();
         defineBlocks();
     }
 

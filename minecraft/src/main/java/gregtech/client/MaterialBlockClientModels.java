@@ -27,7 +27,6 @@ public final class MaterialBlockClientModels {
     private MaterialBlockClientModels() {}
 
     public static void registerSharedModels(ModelEvent.RegisterAdditional event) {
-        BlockPrefixRegistry.ensurePrefixesLoaded();
         Set<ResourceLocation> registered = new HashSet<>();
         for (BlockMaterialPrefix prefix : BlockPrefixRegistry.all()) {
             if (!prefix.isAddon()) continue;

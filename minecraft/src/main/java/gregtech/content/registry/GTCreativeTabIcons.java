@@ -30,7 +30,6 @@ public final class GTCreativeTabIcons {
 
     public static void register(ContentRegistrar registrar) {
         if (!ALL_ICONS.isEmpty()) throw new IllegalStateException("Creative tab icons registered twice");
-        PrefixRegistry.ensurePrefixesLoaded();
         for (MaterialPrefix prefix : PrefixRegistry.all()) {
             if (prefix.isHiddenFromCreative() || prefix.isAddon() || !GTItems.hasBoundItems(prefix)) {
                 continue;
@@ -44,7 +43,6 @@ public final class GTCreativeTabIcons {
             ALL_ICONS.add(icon);
         }
 
-        BlockPrefixRegistry.ensurePrefixesLoaded();
         for (BlockMaterialPrefix prefix : BlockPrefixRegistry.all()) {
             if (!GTBlocks.hasBoundBlocks(prefix)) {
                 continue;

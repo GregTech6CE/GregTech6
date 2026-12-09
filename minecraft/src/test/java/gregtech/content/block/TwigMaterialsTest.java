@@ -29,8 +29,9 @@ class TwigMaterialsTest {
         } catch (IllegalStateException alreadyBound) {
             // Another test class in this JVM already bound loader presence.
         }
+        gregtech.engine.prefix.PrefixRegistry.initialize();
+        gregtech.engine.prefix.BlockPrefixRegistry.initialize();
         GTMaterialRegistry.init();
-        GTMaterialRegistry.postInit();
     }
 
     @Test

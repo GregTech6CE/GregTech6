@@ -16,10 +16,17 @@ import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Per-function unit tests for {@link OriginalMaterialNameRules#name}. */
 class OriginalMaterialNameRulesTest {
+    @BeforeAll
+    static void initializePrefixes() {
+        PrefixRegistry.initialize();
+        BlockPrefixRegistry.initialize();
+    }
+
     private static GTMaterial regularMaterial(String name, String display) {
         GTMaterial material = mock(GTMaterial.class);
         when(material.resolve()).thenReturn(material);

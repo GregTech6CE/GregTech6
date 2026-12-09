@@ -3,6 +3,8 @@ package gregtech.content.material;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.FluidCatalog;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.prefix.BlockPrefixRegistry;
+import gregtech.engine.prefix.PrefixRegistry;
 
 /** One-time material registry setup shared by test classes in the same JVM. */
 public final class MaterialTestFixture {
@@ -18,8 +20,9 @@ public final class MaterialTestFixture {
             // Another test class in this JVM bound the loader query first.
         }
         FluidCatalog.initialize();
+        PrefixRegistry.initialize();
+        BlockPrefixRegistry.initialize();
         GTMaterialRegistry.init();
-        GTMaterialRegistry.postInit();
         initialized = true;
     }
 }
