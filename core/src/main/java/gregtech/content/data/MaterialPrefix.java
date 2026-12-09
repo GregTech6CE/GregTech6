@@ -16,8 +16,6 @@ import java.util.function.Predicate;
  * (parent prefixes before children).
  */
 public final class MaterialPrefix {
-    private static boolean loaded;
-
     /** Source associations for registered pipe blocks; never generate standalone form items. */
     public static final MaterialPrefix pipeTiny,
             pipeSmall,
@@ -596,12 +594,6 @@ public final class MaterialPrefix {
                 .simplifiable();
         pipeRestrictiveHuge = def("pipeRestrictiveHuge", "Restrictive Huge Pipe", m -> false, true)
                 .simplifiable();
-        loaded = true;
-    }
-
-    /** True once every static prefix has registered into {@link PrefixRegistry}. */
-    public static boolean isLoaded() {
-        return loaded;
     }
 
     public static void verify() {

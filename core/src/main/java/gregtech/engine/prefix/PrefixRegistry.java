@@ -8,6 +8,7 @@ import java.util.List;
 
 public final class PrefixRegistry {
     private static final List<MaterialPrefix> ALL = new ArrayList<>();
+    private static volatile boolean ready;
 
     /**
      * GT6 prefix names the port registers under a different name for the same form.
@@ -63,10 +64,11 @@ public final class PrefixRegistry {
      */
     public static void initialize() {
         ClassInitialization.ensure(MaterialPrefix.class);
+        ready = true;
     }
 
     private static void requireLoaded() {
-        if (MaterialPrefix.isLoaded()) return;
+        if (ready) return;
         throw new IllegalStateException(
                 "PrefixRegistry read before prefixes were initialized; the boot orchestrator initializes them in"
                         + " DATA, and standalone callers must call PrefixRegistry.initialize() first");

@@ -52,7 +52,7 @@ public class MaterialPrefixes {
     }
 
     private static final Map<String, Entry> REGISTRY = new LinkedHashMap<>();
-    private static boolean blocksDefined;
+    private static volatile boolean blocksDefined;
 
     private static Entry register(String name) {
         MaterialPrefix delegate = resolveDelegate(name);
@@ -727,7 +727,7 @@ public class MaterialPrefixes {
         return Map.copyOf(REGISTRY);
     }
 
-    public static void initialize() {
+    public static synchronized void initialize() {
         defineBlocks();
     }
 
