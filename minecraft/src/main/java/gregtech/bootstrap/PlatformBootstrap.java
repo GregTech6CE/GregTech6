@@ -17,9 +17,6 @@ public interface PlatformBootstrap {
 
     void registerNetwork();
 
-    /** Transitional: the pre-orchestrator data holders; removed once each platform owns them. */
-    void initializeDataHolders();
-
     ContentRegistration.PlatformContent content();
 
     void queuePlatformRegistries();

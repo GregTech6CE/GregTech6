@@ -28,7 +28,7 @@ def bootRatchetRules = [
         'setup-once'                 : [pattern: ~/new\s+(?:[A-Za-z0-9_$.]+\.)?SetupOnce\s*\(/],
         'run-once-guards'            : [pattern: ~/if\s*\(\s*(?:(?:initialized|registered|installed|collected|bound|loaded|done|defined|prepared)\s*\)\s*return;|![A-Z][A-Za-z0-9_]*\.isEmpty\(\)\s*\)\s*return;|[A-Z][A-Z0-9_]+\s*!=\s*null\s*\)\s*return;)/],
         'lazy-material-init'         : [pattern: ~/GTMaterialRegistry\.init\s*\(/],
-        'fluid-catalog-bootstrap'    : [pattern: ~/(?:RegisteredFluids|FluidCatalog)\.bootstrap\s*\(/],
+        'fluid-catalog-bootstrap'    : [pattern: ~/(?:RegisteredFluids|FluidCatalog)\.initialize\s*\(/],
         'recipe-publication-register': [pattern: ~/RecipePublication\.register\s*\(/],
         'illegal-state-fallbacks'    : [pattern: ~/catch\s*\(\s*IllegalStateException/],
         'set-accessible'             : [pattern: ~/setAccessible\s*\(/],

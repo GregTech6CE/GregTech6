@@ -8,7 +8,6 @@ import gregtech.bootstrap.content.FluidBootstrap;
 import gregtech.bootstrap.content.ToolBootstrap;
 import gregtech.bootstrap.registration.MaterialItemRegistration;
 import gregtech.bootstrap.registration.MaterialLinkBootstrap;
-import gregtech.content.data.GregTechData;
 import gregtech.content.recipe.ForgePotionBrewing;
 import gregtech.content.recipe.GTBumbleBeeRecipes;
 import gregtech.content.registry.*;
@@ -47,11 +46,6 @@ public final class ForgePlatform implements PlatformBootstrap, ContentRegistrati
     @Override
     public void registerNetwork() {
         GTPackets.register();
-    }
-
-    @Override
-    public void initializeDataHolders() {
-        GregTechData.init();
     }
 
     @Override

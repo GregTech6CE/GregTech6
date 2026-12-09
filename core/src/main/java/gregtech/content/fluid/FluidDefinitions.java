@@ -22,7 +22,7 @@ public final class FluidDefinitions {
     }
 
     public static void prepare() {
-        FluidCatalog.bootstrap();
+        FluidCatalog.verify();
         registerGoldenBottleFluids();
         // Phase corrections live in the canonical material definitions, before READY freezes them.
         FluidCatalog.registerGeneratedMoltenFluids(GTMaterialRegistry.allMaterials());

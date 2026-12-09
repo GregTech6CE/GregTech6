@@ -11,7 +11,6 @@ import gregtech.content.recipe.GTBumbleBeeRecipes;
 import gregtech.content.registry.*;
 import gregtech.content.worldgen.GTFeatures;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
@@ -57,12 +56,6 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
     }
 
     @Override
-    public void initializeDataHolders() {
-        PrefixRegistry.ensurePrefixesLoaded();
-        ModReferences.UNKNOWN.getClass();
-    }
-
-    @Override
     public ContentRegistration.PlatformContent content() {
         return this;
     }
@@ -77,7 +70,6 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
         MaterialItemCompositions.registerVanillaBindings();
         MaterialItemCompositions.registerCommon();
         gregtech.engine.material.MaterialFormContent.publish();
-        MachineRecipeMaps.bootstrap();
         GTBumbleBeeRecipes.register();
         LOGGER.info("[gregtech] Native bumblebee scanning display rows: {}", GTBumbleBeeRecipes.registerDisplayRows());
         GTMaterialRegistry.postInit();

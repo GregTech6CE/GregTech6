@@ -733,9 +733,12 @@ public class MaterialPrefixes {
         return Map.copyOf(REGISTRY);
     }
 
-    public static void bootstrap() {
+    public static void initialize() {
         PrefixRegistry.ensurePrefixesLoaded();
         defineBlocks();
+    }
+
+    public static void verify() {
         if (dust == null || blockIngot == null || blockIngot.getBlockDelegate() == null) {
             throw new IllegalStateException("OP registry failed to initialize");
         }

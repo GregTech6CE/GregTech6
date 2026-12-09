@@ -61,8 +61,8 @@ public final class MachineRecipeBootstrap {
         register("ReactorRodRecipes", ReactorRodRecipes::register);
         runStep("AlloyRecipeLoader", new AlloyRecipeLoader());
         runStep("DecompositionRecipeLoader", new DecompositionRecipeLoader());
-        // Idempotent assertion; Forge also runs it during base-data initialization.
-        runStep("fuel maps", FuelRecipeMaps::bootstrap);
+        // Read-only check; the maps were initialized in DATA.
+        runStep("fuel maps", FuelRecipeMaps::verify);
         runStep("FuelRecipeLoader", new FuelRecipeLoader());
         register("ConcreteMixerRecipes", ConcreteMixerRecipes::register);
         register("DynamiteMixerRecipes", DynamiteMixerRecipes::register);

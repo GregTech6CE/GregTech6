@@ -14,7 +14,7 @@ public final class BlockPrefixRegistry {
     }
 
     public static void ensurePrefixesLoaded() {
-        gregtech.content.data.MaterialPrefixes.bootstrap();
+        gregtech.content.data.MaterialPrefixes.initialize();
     }
 
     public static List<BlockMaterialPrefix> all() {

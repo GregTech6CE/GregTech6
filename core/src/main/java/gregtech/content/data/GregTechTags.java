@@ -475,7 +475,7 @@ public class GregTechTags {
         return Collections.unmodifiableMap(REGISTRY);
     }
 
-    public static void bootstrap() {
+    public static void verify() {
         // Nested holders populate REGISTRY lazily  - touch one field from each group.
         if (Creative.HIDDEN == null
                 || Projectiles.ARROW == null

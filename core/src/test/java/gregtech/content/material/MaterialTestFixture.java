@@ -1,6 +1,7 @@
 package gregtech.content.material;
 
 import gregtech.api.mod.ModData;
+import gregtech.content.data.FluidCatalog;
 import gregtech.engine.material.GTMaterialRegistry;
 
 /** One-time material registry setup shared by test classes in the same JVM. */
@@ -16,6 +17,7 @@ public final class MaterialTestFixture {
         } catch (IllegalStateException alreadyBound) {
             // Another test class in this JVM bound the loader query first.
         }
+        FluidCatalog.initialize();
         GTMaterialRegistry.init();
         GTMaterialRegistry.postInit();
         initialized = true;

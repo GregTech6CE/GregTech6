@@ -164,13 +164,6 @@ public final class BlockMaterialPrefix {
         BlockPrefixRegistry.register(this);
     }
 
-    public static void bootstrap() {
-        gregtech.content.data.MaterialPrefixes.bootstrap();
-        if (blockRaw == null || blockIngot == null) {
-            throw new IllegalStateException("BlockMaterialPrefix constants failed to initialize");
-        }
-    }
-
     public String getName() {
         return name;
     }

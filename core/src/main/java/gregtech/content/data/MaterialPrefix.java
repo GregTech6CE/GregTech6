@@ -596,8 +596,7 @@ public final class MaterialPrefix {
                 .simplifiable();
     }
 
-    /** Forces this class to load so static prefix fields register into {@link PrefixRegistry}. */
-    public static void bootstrap() {
+    public static void verify() {
         if (dust == null || ingot == null || plate == null || gearGt == null || bulletGtLarge == null) {
             throw new IllegalStateException("MaterialPrefix constants failed to initialize");
         }

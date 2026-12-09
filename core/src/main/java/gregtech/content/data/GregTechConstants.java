@@ -67,8 +67,4 @@ public class GregTechConstants {
         "Black", "Red", "Green", "Brown", "Blue", "Purple", "Cyan", "Light Gray",
         "Gray", "Pink", "Lime", "Yellow", "Light Blue", "Magenta", "Orange", "White"
     };
-
-    public static void bootstrap() {
-        // Reserved for future CS-side initialization.
-    }
 }

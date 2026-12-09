@@ -35,7 +35,7 @@ public final class MaterialFluidVisuals {
             return;
         }
         indexed = true;
-        RegisteredFluids.bootstrap();
+        RegisteredFluids.verify();
         for (RegisteredFluids.FluidEntry entry : RegisteredFluids.all().values()) {
             BY_REGISTRY.put(entry.registryName(), entry);
             if (entry.materialKey() != null) {

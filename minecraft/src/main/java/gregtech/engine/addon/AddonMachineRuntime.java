@@ -3,7 +3,6 @@ package gregtech.engine.addon;
 import gregtech.api.machine.EnergyRange;
 import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.data.GregTechTags;
-import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.machine.BasicMachineCatalog;
 import gregtech.content.multiblock.SharedLargeMachineLayouts;
 import gregtech.engine.energy.FaceConfig;
@@ -31,7 +30,6 @@ public final class AddonMachineRuntime {
         var reserved = new HashSet<>(BasicMachineCatalog.machineTypeNames());
         reserved.addAll(SharedLargeMachineLayouts.machines());
         AddonMachines.install(reserved, AddonMachines.builtInRecipeMapNames());
-        MachineRecipeMaps.bootstrap();
         for (AddonMachines.AcceptedRecipeMap accepted : AddonMachines.recipeMaps()) new RecipeMap(accepted.spec());
         for (AddonMachines.AcceptedRecipeMap accepted : AddonMachines.fuelMaps())
             FuelRecipeMaps.registerFuelMap(new RecipeMap(accepted.spec()));

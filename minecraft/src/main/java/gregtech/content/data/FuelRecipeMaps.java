@@ -54,8 +54,7 @@ public class FuelRecipeMaps {
         return map;
     }
 
-    /** Initializes built-in fuel maps before dependent registries are populated. */
-    public static void bootstrap() {
+    public static void verify() {
         if (Burn == null) throw new IllegalStateException("Fuel maps failed to initialize");
     }
 }

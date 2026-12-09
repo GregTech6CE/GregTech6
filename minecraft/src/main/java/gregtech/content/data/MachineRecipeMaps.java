@@ -140,9 +140,6 @@ public final class MachineRecipeMaps {
             debarker_alias = PressureWasher, electricmixer = Mixer, electricloom = Loom,
             electricsifter = Sifting, Other = DidYouKnow;
 
-    /** Initializes built-in maps before dependent registries are populated. */
-    public static void bootstrap() {}
-
     /**
      * Legacy import mapping. Unknown names fail instead of silently behaving as a furnace.
      */

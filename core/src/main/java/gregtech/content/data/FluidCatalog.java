@@ -1274,10 +1274,7 @@ public class FluidCatalog {
         return canonical.equals(field) ? null : REGISTRY.get(canonical);
     }
 
-    public static void bootstrap() {
-        if (REGISTRY.isEmpty()) {
-            throw new IllegalStateException("FL failed to initialize");
-        }
+    public static void initialize() {
         if (importedFieldsReconciled) return;
         // The imported declarations register first, then chain immutable withGas/withTemperature
         // copies into their public fields. Publish those FINAL definitions once, before Forge
@@ -1298,5 +1295,10 @@ public class FluidCatalog {
             throw new IllegalStateException("Cannot reconcile imported fluid definitions", e);
         }
         importedFieldsReconciled = true;
+    }
+
+    public static void verify() {
+        if (REGISTRY.isEmpty()) throw new IllegalStateException("FL failed to initialize");
+        if (!importedFieldsReconciled) throw new IllegalStateException("Fluid import reconciliation has not run");
     }
 }

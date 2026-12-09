@@ -12,7 +12,6 @@ import gregtech.content.registry.GTProjectiles;
 import gregtech.content.registry.MultiblockRegistration;
 import gregtech.engine.addon.AddonCoreServices;
 import gregtech.engine.addon.AddonLoaderServices;
-import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.addon.AddonPlatformServices;
 import gregtech.engine.addon.ExclusiveOutputMaps;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -50,11 +49,8 @@ public final class GregTechBootstrap {
                 runner.step("config directory", () -> GregTechConfig.prepareDirectory(platform.configDirectory())),
                 runner.step("config registration", platform::registerConfigs),
                 runner.step("network", platform::registerNetwork));
-        runner.phase(BootPhase.DATA, runner.step("data holders", platform::initializeDataHolders));
-        runner.phase(
-                BootPhase.MATERIALS,
-                runner.step("addon materials", AddonMaterials::collectContributors),
-                runner.step("material registry", () -> GTMaterialRegistry.init()));
+        runner.phase(BootPhase.DATA, runner.step("data holders", DataHolders::initialize));
+        runner.phase(BootPhase.MATERIALS, runner.step("material registry", GTMaterialRegistry::init));
         runner.phase(
                 BootPhase.CONTENT,
                 runner.step(
