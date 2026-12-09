@@ -151,7 +151,6 @@ public class MaterialPrefixes {
     }
 
     private static MaterialPrefix resolveDelegate(String name) {
-        PrefixRegistry.ensurePrefixesLoaded();
         for (MaterialPrefix prefix : PrefixRegistry.all()) {
             if (prefix.getName().equals(name)) {
                 return prefix;
@@ -598,15 +597,10 @@ public class MaterialPrefixes {
     public static Entry oreBlock;
     public static Entry oreSmallBlock;
 
-    static {
-        defineBlocks();
-    }
-
     private static void defineBlocks() {
         if (blocksDefined) {
             return;
         }
-        PrefixRegistry.ensurePrefixesLoaded();
 
         // GT6 OP.casingMachine = And(PARTS, SMITHABLE). GT6's PARTS also covers the PARTS grant
         // from OreDictMaterial.qual, which the static form table cannot see; GT6_PARTS adds it.
@@ -736,6 +730,11 @@ public class MaterialPrefixes {
     public static void initialize() {
         PrefixRegistry.ensurePrefixesLoaded();
         defineBlocks();
+    }
+
+    /** True once the block prefix definitions exist. */
+    public static boolean isInitialized() {
+        return blocksDefined;
     }
 
     public static void verify() {

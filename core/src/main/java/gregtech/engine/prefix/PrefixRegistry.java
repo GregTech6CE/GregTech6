@@ -63,6 +63,7 @@ public final class PrefixRegistry {
      * Otherwise {@code PrefixRegistry.all()} returns empty and no items register.
      */
     public static void ensurePrefixesLoaded() {
+        if (MaterialPrefix.isLoaded()) return;
         EarlyBootAccess.warn("PrefixRegistry.ensurePrefixesLoaded", PrefixRegistry.class);
         ClassInitialization.ensure(MaterialPrefix.class);
     }

@@ -125,22 +125,6 @@ public final class GTIconSetBlocks {
                     REGISTRY_NAMESPACE,
                     blockId,
                     () -> switch (blockId) {
-                        case "log_dry" ->
-                            new gregtech.content.block.wood.FallenLogBlock(
-                                    gregtech.content.block.wood.FallenLogBlock.Kind.DRY,
-                                    propertiesFor(sideTex).strength(1.0F, 3.0F));
-                        case "log_rotten" ->
-                            new gregtech.content.block.wood.FallenLogBlock(
-                                    gregtech.content.block.wood.FallenLogBlock.Kind.ROTTEN,
-                                    propertiesFor(sideTex).strength(1.0F, 3.0F));
-                        case "log_mossy" ->
-                            new gregtech.content.block.wood.FallenLogBlock(
-                                    gregtech.content.block.wood.FallenLogBlock.Kind.MOSSY,
-                                    propertiesFor(sideTex).strength(1.0F, 3.0F));
-                        case "log_frozen" ->
-                            new gregtech.content.block.wood.FallenLogBlock(
-                                    gregtech.content.block.wood.FallenLogBlock.Kind.FROZEN,
-                                    propertiesFor(sideTex).strength(1.0F, 3.0F));
                         default ->
                             blockId.startsWith("bale_")
                                     ? new gregtech.content.block.plant.BaleBlock(

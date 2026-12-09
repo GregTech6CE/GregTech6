@@ -72,11 +72,19 @@ public final class ContentRegistration {
         return platformFamilies;
     }
 
-    /** Runs one family through the ledger; platform hooks use this for their own families too. */
+    /** Runs one shared family through the ledger. */
     public static void family(ContentRegistrar registrar, String name, Consumer<ContentRegistrar> action) {
-        if (!(registrar instanceof ContentLedger contentLedger))
-            throw new IllegalStateException("Content family must run through the content ledger: " + name);
-        contentLedger.family(name, action);
+        ledger(registrar).family(name, action, false);
+    }
+
+    /** Runs one platform-hook family through the ledger and checks its declaration. */
+    public static void platformFamily(ContentRegistrar registrar, String name, Consumer<ContentRegistrar> action) {
+        ledger(registrar).family(name, action, true);
+    }
+
+    private static ContentLedger ledger(ContentRegistrar registrar) {
+        if (registrar instanceof ContentLedger contentLedger) return contentLedger;
+        throw new IllegalStateException("Content families must run through the content ledger");
     }
 
     public static void bootstrap(ContentRegistrar registrar) {
@@ -89,16 +97,9 @@ public final class ContentRegistration {
 
         registerItems(contentLedger);
         registerBlocks(contentLedger);
-
-        contentLedger.platformHook(true);
         platform.blocks(contentLedger);
-        contentLedger.platformHook(false);
-
         registerMachines(contentLedger);
-
-        contentLedger.platformHook(true);
         platform.machines(contentLedger);
-        contentLedger.platformHook(false);
 
         family(contentLedger, "GTMultiblocksAddonParts", GTMultiblocks::registerAddonParts);
         GTMenuTypes.registerAll();
@@ -216,22 +217,17 @@ public final class ContentRegistration {
 
         private final ContentRegistrar delegate;
         private final Map<String, Counts> counts = new LinkedHashMap<>();
-        private boolean platformHook;
         private String current;
 
         private ContentLedger(ContentRegistrar delegate) {
             this.delegate = delegate;
         }
 
-        private void platformHook(boolean platform) {
-            this.platformHook = platform;
-        }
-
-        private void family(String name, Consumer<ContentRegistrar> action) {
+        private void family(String name, Consumer<ContentRegistrar> action, boolean platform) {
             if (counts.containsKey(name)) throw new IllegalStateException("Content family invoked twice: " + name);
-            if (platformHook && !platformFamilies.contains(name))
+            if (platform && !platformFamilies.contains(name))
                 throw new IllegalStateException("Platform content family not declared: " + name);
-            counts.put(name, new Counts(platformHook));
+            counts.put(name, new Counts(platform));
             String previous = current;
             current = name;
             try {

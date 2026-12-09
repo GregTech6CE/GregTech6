@@ -4,8 +4,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Reports the first access from each call site that reaches a lazily initialized holder while DATA
- * has not completed, so the remaining early access is visible instead of staying implicit.
+ * Reports the first access from each call site that has to force a holder's lazy initialization.
+ * The DATA step calls the holders directly, so any warning means something ran before it.
  */
 public final class EarlyBootAccess {
     private static final System.Logger LOGGER = System.getLogger("gt6ce.bootstrap");
@@ -14,7 +14,6 @@ public final class EarlyBootAccess {
     private EarlyBootAccess() {}
 
     public static void warn(String access, Class<?> owner) {
-        if (!BootTimeline.instance().isPending(BootPhase.DATA)) return;
         String site = StackWalker.getInstance()
                 .walk(frames -> frames.filter(frame -> !frame.getClassName().equals(EarlyBootAccess.class.getName())
                                 && !frame.getClassName().equals(owner.getName()))

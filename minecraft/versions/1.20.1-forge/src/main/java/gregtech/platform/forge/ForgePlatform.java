@@ -79,10 +79,10 @@ public final class ForgePlatform implements PlatformBootstrap, ContentRegistrati
 
     @Override
     public void blocks(ContentRegistrar registrar) {
-        ContentRegistration.family(registrar, "ForgeFluids", ForgeFluids::register);
-        ContentRegistration.family(registrar, "GTIconSetBlocks", GTIconSetBlocks::registerAll);
+        ContentRegistration.platformFamily(registrar, "ForgeFluids", ForgeFluids::register);
+        ContentRegistration.platformFamily(registrar, "GTIconSetBlocks", GTIconSetBlocks::registerAll);
         GTDecorBlocks.bindReferences();
-        ContentRegistration.family(registrar, "GTMiscBlocks", GTMiscBlocks::registerAll);
+        ContentRegistration.platformFamily(registrar, "GTMiscBlocks", GTMiscBlocks::registerAll);
     }
 
     @Override

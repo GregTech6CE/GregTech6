@@ -475,8 +475,22 @@ public class GregTechTags {
         return Collections.unmodifiableMap(REGISTRY);
     }
 
+    /** Registers every nested tag group; the DATA step calls this once. */
+    public static void initialize() {
+        Creative.HIDDEN.getClass();
+        Projectiles.ARROW.getClass();
+        Connectors.PIPE_FLUID.getClass();
+        Energy.EU.getClass();
+        Energy.ALL.size();
+        Prefix.ORE.getClass();
+        Atomic.ELEMENT.getClass();
+        Properties.WOOD.getClass();
+        Compounds.ALLOY.getClass();
+        Processing.MELTING.getClass();
+    }
+
+    /** Read-only check that {@link #initialize()} populated the registry. */
     public static void verify() {
-        // Nested holders populate REGISTRY lazily  - touch one field from each group.
         if (Creative.HIDDEN == null
                 || Projectiles.ARROW == null
                 || Connectors.PIPE_FLUID == null

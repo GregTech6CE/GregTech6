@@ -34,20 +34,24 @@ public final class MaterialFluidVisuals {
         if (indexed) {
             return;
         }
-        indexed = true;
         RegisteredFluids.verify();
+        Map<String, RegisteredFluids.FluidEntry> byRegistry = new HashMap<>();
+        Map<String, RegisteredFluids.FluidEntry> byMaterial = new HashMap<>();
         for (RegisteredFluids.FluidEntry entry : RegisteredFluids.all().values()) {
-            BY_REGISTRY.put(entry.registryName(), entry);
+            byRegistry.put(entry.registryName(), entry);
             if (entry.materialKey() != null) {
-                BY_MATERIAL.put(GTMaterial.sanitize(entry.materialKey()), entry);
+                byMaterial.put(GTMaterial.sanitize(entry.materialKey()), entry);
             }
             if (entry.registryName().startsWith("molten.")) {
                 String suffix = entry.registryName().substring("molten.".length());
-                BY_MATERIAL.putIfAbsent(GTMaterial.sanitize(suffix), entry);
+                byMaterial.putIfAbsent(GTMaterial.sanitize(suffix), entry);
             }
         }
-        BY_MATERIAL.put(Materials.Milk.getName(), RegisteredFluids.Milk);
-        BY_MATERIAL.put(Materials.Honey.getName(), RegisteredFluids.Honey);
+        byMaterial.put(Materials.Milk.getName(), RegisteredFluids.Milk);
+        byMaterial.put(Materials.Honey.getName(), RegisteredFluids.Honey);
+        BY_REGISTRY.putAll(byRegistry);
+        BY_MATERIAL.putAll(byMaterial);
+        indexed = true;
     }
 
     public static Appearance forMaterial(GTMaterial material) {

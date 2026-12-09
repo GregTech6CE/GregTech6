@@ -42,18 +42,21 @@ public final class GTBookContent {
 
     private static void load() {
         if (!BOOKS.isEmpty()) return;
+        GTMaterialRegistry.requireCatalogInstalled();
+
+        Map<String, Book> books = new LinkedHashMap<>();
         for (String row : GTBooksGen.ROWS) {
             String[] fields = row.split("\\|", 4);
             if (fields.length != 4) continue;
             List<String> pages = new ArrayList<>();
             Collections.addAll(pages, fields[3].split(PAGE_SEPARATOR, -1));
-            BOOKS.put(fields[0], new Book(fields[0], fields[1], fields[2], List.copyOf(pages)));
+            books.put(fields[0], new Book(fields[0], fields[1], fields[2], List.copyOf(pages)));
         }
-        GTMaterialRegistry.requireCatalogInstalled();
         Book alloys = alloyBook();
         Book elements = elementBook();
-        BOOKS.put(alloys.name(), alloys);
-        BOOKS.put(elements.name(), elements);
+        books.put(alloys.name(), alloys);
+        books.put(elements.name(), elements);
+        BOOKS.putAll(books);
     }
 
     /** GT6 Loader_Books: three instructions, then one page per crucible alloy recipe. */

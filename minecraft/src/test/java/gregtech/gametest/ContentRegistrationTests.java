@@ -40,11 +40,12 @@ public final class ContentRegistrationTests {
                     record.queued() > 0 || ADDON_ONLY.contains(record.name()),
                     "content family queued nothing: " + record.name());
 
+        Set<String> executedPlatform = new HashSet<>();
         for (var record : records)
-            if (record.platform())
-                helper.assertTrue(
-                        ContentRegistration.platformFamilies().contains(record.name()),
-                        "platform family not declared in families(): " + record.name());
+            if (record.platform()) executedPlatform.add(record.name());
+        helper.assertTrue(
+                executedPlatform.equals(ContentRegistration.platformFamilies()),
+                "platform families declared=" + ContentRegistration.platformFamilies() + " executed=" + executedPlatform);
 
         helper.succeed();
     }

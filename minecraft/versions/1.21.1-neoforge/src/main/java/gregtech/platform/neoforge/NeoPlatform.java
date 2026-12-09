@@ -91,18 +91,18 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
 
     @Override
     public void blocks(ContentRegistrar registrar) {
-        ContentRegistration.family(registrar, "FluidRegistries", FluidRegistries::register);
-        ContentRegistration.family(registrar, "GTSpecialOreBlocks", GTSpecialOreBlocks::registerAll);
-        ContentRegistration.family(registrar, "GTPlants", GTPlants::registerAll);
-        ContentRegistration.family(registrar, "GTBlackSands", GTBlackSands::initialize);
-        ContentRegistration.family(registrar, "GTGrassSoils", GTGrassSoils::initialize);
-        ContentRegistration.family(registrar, "GTRemainingDecor", GTRemainingDecor::initialize);
+        ContentRegistration.platformFamily(registrar, "FluidRegistries", FluidRegistries::register);
+        ContentRegistration.platformFamily(registrar, "GTSpecialOreBlocks", GTSpecialOreBlocks::registerAll);
+        ContentRegistration.platformFamily(registrar, "GTPlants", GTPlants::registerAll);
+        ContentRegistration.platformFamily(registrar, "GTBlackSands", GTBlackSands::initialize);
+        ContentRegistration.platformFamily(registrar, "GTGrassSoils", GTGrassSoils::initialize);
+        ContentRegistration.platformFamily(registrar, "GTRemainingDecor", GTRemainingDecor::initialize);
     }
 
     @Override
     public void machines(ContentRegistrar registrar) {
         // Last: fills the icon ids no earlier family claimed, so it must follow every block family.
-        ContentRegistration.family(registrar, "GTRemainingIconBlocks", GTRemainingIconBlocks::initialize);
+        ContentRegistration.platformFamily(registrar, "GTRemainingIconBlocks", GTRemainingIconBlocks::initialize);
     }
 
     @Override
