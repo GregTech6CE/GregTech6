@@ -52,6 +52,8 @@
 
 - 同一附属 ID 只能注册一次；重复 ID、生命周期关闭后的迟注册和重复 dispatch 会明确报错。
 - `dispatchRecipesReady` 开始后不能继续注册附属或自定义配方文档类型；附属不调用平台负责的 dispatch 方法。
+- `onRecipesReady` 在 FML commonSetup 的 worker 线程执行，只执行一次；此时内置机器配方（含回退行）已经完成，主线程排队工作尚未开始，注册表已冻结。
+- 需要改动原版非线程安全结构（发射器行为、堆肥桶、花盆、酿造）的附属，应在自己模组的 `FMLCommonSetupEvent.enqueueWork` 中完成，不要依赖 `onRecipesReady` 的线程。
 - 回调失败会把生命周期置为 `FAILED`；已经执行完的附属不会回滚。
 - 生产代码没有 reset 入口。需要全新生命周期的测试使用独立 JVM；测试 hook 不是附属可用的启动开关。
 - `onRecipesReady` 适合添加或查询已经就绪的配方、材料和目录；需要早期纯数据声明的材料或机器仍通过 L1 的贡献接口提交。

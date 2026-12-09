@@ -7,7 +7,15 @@ public interface GregTechAddon {
     /** The addon's own loader mod ID. Register during the addon's mod constructor. */
     String id();
 
-    /** Called once after GT material/item linking and built-in machine recipes are ready. */
+    /**
+     * Called once after GT material/item linking and built-in machine recipes are ready.
+     *
+     * <p>Runs on an FML commonSetup worker thread, exactly once, after the built-in machine recipes
+     * (including their fallback rows) and before the main-thread setup queue runs. The registries are
+     * frozen at that point. Addons that need to change non-thread-safe vanilla structures (dispenser
+     * behavior, composter, flower pot, brewing) must do so from their own
+     * {@code FMLCommonSetupEvent.enqueueWork} callback.</p>
+     */
     void onRecipesReady(Context context);
 
     /** Loader-neutral lifecycle information; Minecraft stacks remain platform types. */
