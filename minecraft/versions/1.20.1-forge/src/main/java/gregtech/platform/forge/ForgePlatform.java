@@ -86,11 +86,6 @@ public final class ForgePlatform implements PlatformBootstrap, ContentRegistrati
     }
 
     @Override
-    public java.util.Set<String> families() {
-        return java.util.Set.of("ForgeFluids", "GTIconSetBlocks", "GTMiscBlocks");
-    }
-
-    @Override
     public void submit() {
         SharedRegisters.submit(bus);
         ForgeRecipeSerializers.submit(bus);

@@ -85,18 +85,6 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
     }
 
     @Override
-    public java.util.Set<String> families() {
-        return java.util.Set.of(
-                "FluidRegistries",
-                "GTSpecialOreBlocks",
-                "GTPlants",
-                "GTBlackSands",
-                "GTGrassSoils",
-                "GTRemainingDecor",
-                "GTRemainingIconBlocks");
-    }
-
-    @Override
     public void submit() {
         SharedRegisters.submit(bus);
         NeoRecipeSerializers.submit(bus);

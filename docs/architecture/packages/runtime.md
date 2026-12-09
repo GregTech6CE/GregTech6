@@ -44,7 +44,7 @@ DATA 阶段由 `DataHolders` 显式触发静态数据表；`MaterialPrefix` 与 
 
 `ContentRegistrar.shared()` 是唯一的适配器实现：内置命名空间落到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 和 `GTBlocks.BLOCK_ITEMS`，附属命名空间按 namespace 取独立注册表，不并入 `gt6ce`。平台适配器通过 `PlatformBootstrap` 提供加载器步骤，通过 `ContentRegistration.PlatformContent` 的 `blocks` / `machines` 位置追加平台专属家族；入口类不再直接排列这些步骤。共享延迟注册表由 `SharedRegisters.submit(bus)` 按固定顺序挂载，平台 `submit()` 只追加自己的注册表。家族方法只排队，需要额外提交的家族提供 `submit(IEventBus)`，但不在 `register(ContentRegistrar)` 内提交。附属命名空间的方块实体表通过共享 `GTBlockEntities.entities(namespace)` 排队；Menu、能力、网络和其他原生注册仍由节点入口在同一个 `submit()` 中集中提交。
 
-`ContentRegistration` 为每个家族记录名称与排队数量，平台 hook 的家族还要在 `PlatformContent.families()` 中声明，台账与声明双向核对。排队方法要求 CONTENT 阶段；进入 SUBMIT 先执行 `ContentRegistrar.seal()`，之后任何排队都抛出带 `命名空间:路径` 的 `IllegalStateException`。
+`ContentRegistration` 为每个家族记录名称与排队数量；平台专属家族由该平台 `blocks()` / `machines()` 中的显式调用顺序直接决定，不再维护第二份名单。排队方法要求 CONTENT 阶段；进入 SUBMIT 先执行 `ContentRegistrar.seal()`，之后任何排队都抛出带 `命名空间:路径` 的 `IllegalStateException`。
 
 共享注册表（`GTBlockEntities`、`GTFluids`，内部按版本分支）与节点适配器（NeoForge 的 `SmelteryItemCapabilities`、`BasicMachineRegistries` 等能力与菜单注册）仍需使用平台注册类型，它们属于注册适配代码，不受“内容家族只使用 `ContentRegistrar`”约束；共享内容家族不得绕过适配器直接写 `GTBlocks` / `GTItems`。
 
@@ -52,7 +52,7 @@ DATA 阶段由 `DataHolders` 显式触发静态数据表；`MaterialPrefix` 与 
 
 1. 在定义层（`core` 或共享 `minecraft/src`）提供数据与工厂；
 2. 家族类实现唯一的共享注册入口，只使用 `ContentRegistrar`；
-3. 把入口加到 `ContentRegistration` 的对应阶段；平台专属家族加到该平台的 `PlatformContent` hook，并在 `families()` 中声明；
+3. 把入口加到 `ContentRegistration` 的对应阶段；平台专属家族按顺序加到该平台的 `PlatformContent` 的 `blocks()` / `machines()`；
 4. 共享家族用 `ContentRegistration.family(...)`、平台家族用 `platformFamily(...)` 记入台账；
 5. 确实需要新的注册对象类型（方块实体、Menu、能力等）时，只扩展平台适配层，不复制共享顺序；共享 BE 类型优先用 `ContentRegistrar.blockEntity` 排队，节点专属 BE 类型留在节点类。
 

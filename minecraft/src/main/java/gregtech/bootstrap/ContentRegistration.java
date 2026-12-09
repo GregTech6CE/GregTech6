@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -48,28 +47,17 @@ public final class ContentRegistration {
 
         /** Queued after the shared machine families, before addon structure parts. */
         default void machines(ContentRegistrar registrar) {}
-
-        /** Family names this platform's hooks invoke; the ledger checks every platform call against it. */
-        default Set<String> families() {
-            return Set.of();
-        }
     }
 
     private static final PlatformContent NO_PLATFORM_CONTENT = new PlatformContent() {};
 
     private static volatile List<FamilyRecord> ledger = List.of();
-    private static volatile Set<String> platformFamilies = Set.of();
 
     private ContentRegistration() {}
 
     /** Families queued so far, in invocation order. Read-only; populated by {@link #bootstrap}. */
     public static List<FamilyRecord> ledger() {
         return ledger;
-    }
-
-    /** Names the current platform declared in {@link PlatformContent#families()}. */
-    public static Set<String> platformFamilies() {
-        return platformFamilies;
     }
 
     /** Runs one shared family through the ledger. */
@@ -93,7 +81,6 @@ public final class ContentRegistration {
 
     public static void bootstrap(ContentRegistrar registrar, PlatformContent platform) {
         ContentLedger contentLedger = new ContentLedger(registrar);
-        platformFamilies = Set.copyOf(platform.families());
 
         registerItems(contentLedger);
         registerBlocks(contentLedger);
@@ -225,8 +212,6 @@ public final class ContentRegistration {
 
         private void family(String name, Consumer<ContentRegistrar> action, boolean platform) {
             if (counts.containsKey(name)) throw new IllegalStateException("Content family invoked twice: " + name);
-            if (platform && !platformFamilies.contains(name))
-                throw new IllegalStateException("Platform content family not declared: " + name);
             counts.put(name, new Counts(platform));
             String previous = current;
             current = name;
