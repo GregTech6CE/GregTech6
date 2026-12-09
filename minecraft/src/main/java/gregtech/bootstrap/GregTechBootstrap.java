@@ -64,8 +64,8 @@ public final class GregTechBootstrap {
                 runner.step("runtime crafting", () -> RecipePublication.register(platform.runtimeCrafting())));
         runner.phase(
                 BootPhase.SUBMIT,
-                runner.step("submit", platform::submit),
-                runner.step("seal content", ContentRegistrar.shared()::seal));
+                runner.step("seal content", ContentRegistrar.shared()::seal),
+                runner.step("submit", platform::submit));
     }
 
     public static void commonSetup(PlatformBootstrap platform, Consumer<Runnable> mainThread) {

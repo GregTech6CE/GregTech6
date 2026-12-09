@@ -34,7 +34,7 @@
 
 先绑定平台服务与模组存在性，再加载依赖这些能力的材料和内容；注册依赖对象后在正确生命周期装配配方与附属回调。两端入口只构造各自的 `PlatformBootstrap` 实现（`ForgePlatform` / `NeoPlatform`）并挂生命周期监听，顺序和共享步骤集中在 `GregTechBootstrap`；调整顺序改编排器，加载器差异放进适配器。`BootRunner` 记录阶段、步骤、线程与耗时，`boot-trace.txt` 只供阅读，不参与快照比对。
 
-DATA 阶段由 `DataHolders` 显式触发静态数据表；`MaterialPrefix` 与 `MaterialPrefixes` 只在这里登记，之后读取不再补初始化。`PrefixRegistry` 与 `BlockPrefixRegistry` 的读取在前缀尚未初始化时直接抛错；不经过编排器的测试、工具与数据生成必须显式调用对应的 `initialize()`。SUBMIT 末尾由编排器调用 `ContentRegistrar.seal()`，封口后的排队直接抛错。
+DATA 阶段由 `DataHolders` 显式触发静态数据表；`MaterialPrefix` 与 `MaterialPrefixes` 只在这里登记，之后读取不再补初始化。`PrefixRegistry` 与 `BlockPrefixRegistry` 的读取在前缀尚未初始化时直接抛错；不经过编排器的测试、工具与数据生成必须显式调用对应的 `initialize()`。SUBMIT 开始时由编排器先调用 `ContentRegistrar.seal()`，再挂载平台注册表；封口后的排队直接抛错。
 
 `SetupOnce` 之类控制的是执行次数，不是所有初始化天然可交换的证明；静态字段首次访问也可能触发加载。重构时核对材料、前缀、流体、物品、机器和配方的依赖链。
 
@@ -44,7 +44,7 @@ DATA 阶段由 `DataHolders` 显式触发静态数据表；`MaterialPrefix` 与 
 
 `ContentRegistrar.shared()` 是唯一的适配器实现：内置命名空间落到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 和 `GTBlocks.BLOCK_ITEMS`，附属命名空间按 namespace 取独立注册表，不并入 `gt6ce`。平台适配器通过 `PlatformBootstrap` 提供加载器步骤，通过 `ContentRegistration.PlatformContent` 的 `blocks` / `machines` 位置追加平台专属家族；入口类不再直接排列这些步骤。共享延迟注册表由 `SharedRegisters.submit(bus)` 按固定顺序挂载，平台 `submit()` 只追加自己的注册表。家族方法只排队，需要额外提交的家族提供 `submit(IEventBus)`，但不在 `register(ContentRegistrar)` 内提交。附属命名空间的方块实体表通过共享 `GTBlockEntities.entities(namespace)` 排队；Menu、能力、网络和其他原生注册仍由节点入口在同一个 `submit()` 中集中提交。
 
-`ContentRegistration` 为每个家族记录名称与排队数量，平台 hook 的家族还要在 `PlatformContent.families()` 中声明，台账与声明双向核对。排队方法要求 CONTENT 阶段；SUBMIT 末尾 `ContentRegistrar.seal()` 之后，任何排队都抛出带 `命名空间:路径` 的 `IllegalStateException`。
+`ContentRegistration` 为每个家族记录名称与排队数量，平台 hook 的家族还要在 `PlatformContent.families()` 中声明，台账与声明双向核对。排队方法要求 CONTENT 阶段；进入 SUBMIT 先执行 `ContentRegistrar.seal()`，之后任何排队都抛出带 `命名空间:路径` 的 `IllegalStateException`。
 
 共享注册表（`GTBlockEntities`、`GTFluids`，内部按版本分支）与节点适配器（NeoForge 的 `SmelteryItemCapabilities`、`BasicMachineRegistries` 等能力与菜单注册）仍需使用平台注册类型，它们属于注册适配代码，不受“内容家族只使用 `ContentRegistrar`”约束；共享内容家族不得绕过适配器直接写 `GTBlocks` / `GTItems`。
 
