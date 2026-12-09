@@ -12,10 +12,9 @@
 | `bootstrap` | core 的 `InitializationStep`、`BootPhase` 与 `BootTimeline` 契约 | 与加载器耦合的 API |
 | `bootstrap.GregTechBootstrap` | 两端唯一的启动阶段顺序与共享步骤 | 平台专属注册细节 |
 | `bootstrap.BootRunner` | 按阶段执行命名步骤、逐步计时并记录启动轨迹 | 具体业务初始化逻辑 |
-| `bootstrap.PlatformBootstrap` | 加载器启动步骤契约：配置、网络、内容 hook、提交与材料链接 | 在共享代码中引用加载器类型 |
+| `bootstrap.PlatformBootstrap` | 加载器启动步骤契约：配置、网络、内容 hook、提交、平台合成与运行期配方贡献 | 在共享代码中引用加载器类型 |
 | `bootstrap.DataHolders` | DATA 阶段显式初始化的数据表：模组引用、物品/方块前缀、流体目录、配方表与标签 | 运行期可重复调用的惰性入口 |
 | `bootstrap.SharedRegisters` | 两端共享延迟注册表的唯一挂载顺序 | 平台专属注册或内容定义 |
-| `bootstrap.EarlyBootAccess` | 记录 DATA 之前强制懒加载的首次调用点 | 业务初始化入口 |
 | `bootstrap.BootDump` | 开发期启动快照，由 `-Dgt6ce.bootDump` 或 `GT6CE_BOOT_DUMP` 启用 | 运行时业务入口 |
 | `bootstrap.ContentRegistration` | 共享内容家族的固定顺序、家族台账与平台专属 hook | 直接持有加载器注册类型 |
 | `bootstrap.content` | 内容初始化装配，如 `BlockBootstrap`、`ForgeFluids`、`ForgeRecipeSerializers` | 新的内容目录副本 |
@@ -35,7 +34,7 @@
 
 先绑定平台服务与模组存在性，再加载依赖这些能力的材料和内容；注册依赖对象后在正确生命周期装配配方与附属回调。两端入口只构造各自的 `PlatformBootstrap` 实现（`ForgePlatform` / `NeoPlatform`）并挂生命周期监听，顺序和共享步骤集中在 `GregTechBootstrap`；调整顺序改编排器，加载器差异放进适配器。`BootRunner` 记录阶段、步骤、线程与耗时，`boot-trace.txt` 只供阅读，不参与快照比对。
 
-DATA 阶段由 `DataHolders` 显式触发静态数据表；`MaterialPrefix` 与 `MaterialPrefixes` 只在这里登记，之后读取不再补初始化。`EarlyBootAccess` 只在某次调用真正迫使尚未初始化的前缀登记时告警，DATA 的直接初始化不会触发。SUBMIT 末尾由编排器调用 `ContentRegistrar.seal()`，封口后的排队直接抛错。
+DATA 阶段由 `DataHolders` 显式触发静态数据表；`MaterialPrefix` 与 `MaterialPrefixes` 只在这里登记，之后读取不再补初始化。`PrefixRegistry` 与 `BlockPrefixRegistry` 的读取在前缀尚未初始化时直接抛错；不经过编排器的测试、工具与数据生成必须显式调用对应的 `initialize()`。SUBMIT 末尾由编排器调用 `ContentRegistrar.seal()`，封口后的排队直接抛错。
 
 `SetupOnce` 之类控制的是执行次数，不是所有初始化天然可交换的证明；静态字段首次访问也可能触发加载。重构时核对材料、前缀、流体、物品、机器和配方的依赖链。
 
