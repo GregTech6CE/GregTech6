@@ -40,7 +40,7 @@ public final class BuiltinEventCentrifugeRecipes {
 
         FluidStack latex = DyeProcessingRecipes.fluid("Latex", 72);
         FluidStack glue = DyeProcessingRecipes.fluid("Glue", 250);
-        if (latex != null && !latex.isEmpty() && glue != null && !glue.isEmpty()) {
+        if (!latex.isEmpty() && !glue.isEmpty()) {
             add(RecipeBuilder.of(16, 64)
                     .optimize(true)
                     .itemInputs(new ItemStack(Items.SLIME_BALL))
@@ -48,7 +48,7 @@ public final class BuiltinEventCentrifugeRecipes {
                     .build());
         }
         ItemStack stickyGoo = gtItem("sticky_goo");
-        if (!stickyGoo.isEmpty() && glue != null && !glue.isEmpty()) {
+        if (!stickyGoo.isEmpty() && !glue.isEmpty()) {
             add(RecipeBuilder.of(16, 64)
                     .optimize(true)
                     .itemInputs(stickyGoo)

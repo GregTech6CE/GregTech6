@@ -507,6 +507,6 @@ public class GregTechTags {
 
     /** Read-only check that {@link #initialize()} ran; it never triggers a nested tag group. */
     public static void verify() {
-        if (!initialized || REGISTRY.isEmpty()) throw new IllegalStateException("TD tags failed to initialize");
+        if (!initialized) throw new IllegalStateException("TD tags failed to initialize");
     }
 }

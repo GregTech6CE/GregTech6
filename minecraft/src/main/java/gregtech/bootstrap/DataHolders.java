@@ -23,7 +23,6 @@ public final class DataHolders {
         FluidCatalog.initialize();
         ClassInitialization.ensure(MachineRecipeMaps.class);
         ClassInitialization.ensure(FuelRecipeMaps.class);
-        ClassInitialization.ensure(GregTechTags.class);
         GregTechTags.initialize();
 
         MaterialPrefix.verify();

@@ -57,7 +57,6 @@ public final class StructureLayoutLifecycle {
             PacketSyncStructureLayouts.send(player);
             return;
         }
-        var players = event.getPlayerList();
-        if (!players.getPlayers().isEmpty()) PacketSyncStructureLayouts.send(players.getServer());
+        PacketSyncStructureLayouts.send(event.getPlayerList().getServer());
     }
 }
