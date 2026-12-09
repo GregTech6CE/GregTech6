@@ -5,7 +5,6 @@ import gregtech.GregTechConfig;
 import gregtech.bootstrap.BootDump;
 import gregtech.bootstrap.ContentRegistration;
 import gregtech.bootstrap.PlatformBootstrap;
-import gregtech.bootstrap.PlatformInfo;
 import gregtech.content.data.*;
 import gregtech.content.material.MaterialItemCompositions;
 import gregtech.content.recipe.GTBumbleBeeRecipes;
@@ -14,13 +13,11 @@ import gregtech.content.worldgen.GTFeatures;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.MachineWorkCost;
-import gregtech.platform.LoaderHooks;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
 import gregtech.platform.neoforge.machine.AddonSensorRegistration;
 import gregtech.platform.neoforge.machine.BasicMachineRegistries;
 import gregtech.platform.neoforge.smeltery.SmelteryRegistries;
-import net.minecraft.SharedConstants;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
@@ -41,12 +38,6 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
         this.bus = bus;
         this.modContainer = modContainer;
         BootDump.install();
-    }
-
-    @Override
-    public PlatformInfo info() {
-        return new PlatformInfo(
-                LoaderHooks.loaderId(), SharedConstants.getCurrentVersion().getName());
     }
 
     @Override

@@ -50,16 +50,25 @@ public final class BootDump {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final List<String> BOOT_TRACE = Collections.synchronizedList(new ArrayList<>());
+    private static final String TARGET = target();
 
     private BootDump() {}
 
+    private static String target() {
+        String value = System.getProperty(PROPERTY);
+        if (value == null || value.isBlank()) value = System.getenv(ENVIRONMENT);
+        return value == null || value.isBlank() ? null : value;
+    }
+
     /** Records one completed boot step; only {@link #write} consumes the list. */
     public static void record(String line) {
+        if (TARGET == null) return;
         BOOT_TRACE.add(line);
     }
 
     /** Hooks the dump onto the game bus; the platform entry calls this once. */
     public static void install() {
+        if (TARGET == null) return;
         //? if >=1.21.1 {
         /*net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 net.neoforged.bus.api.EventPriority.LOWEST, BootDump::onServerStarted);
@@ -69,14 +78,11 @@ public final class BootDump {
         //?}
     }
 
-    public static void onServerStarted(ServerStartedEvent event) {
-        String target = System.getProperty(PROPERTY);
-        if (target == null || target.isBlank()) target = System.getenv(ENVIRONMENT);
-        if (target == null || target.isBlank()) return;
+    private static void onServerStarted(ServerStartedEvent event) {
         try {
-            write(Paths.get(target), event.getServer());
+            write(Paths.get(TARGET), event.getServer());
         } catch (RuntimeException | IOException failure) {
-            LOGGER.error("[gregtech] Boot dump to {} failed", target, failure);
+            LOGGER.error("[gregtech] Boot dump to {} failed", TARGET, failure);
         }
     }
 

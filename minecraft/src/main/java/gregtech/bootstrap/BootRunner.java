@@ -27,18 +27,13 @@ public final class BootRunner {
         return timeline;
     }
 
-    public InitializationStep step(String name, Runnable action) {
+    public NamedStep step(String name, Runnable action) {
         return new NamedStep(name, action);
     }
 
-    public void phase(BootPhase phase, InitializationStep... steps) {
+    public void phase(BootPhase phase, NamedStep... steps) {
         timeline.advance(phase);
-        for (InitializationStep step : steps) {
-            String name = step instanceof NamedStep named
-                    ? named.name()
-                    : step.getClass().getSimpleName();
-            run(phase, name, step);
-        }
+        for (NamedStep step : steps) run(phase, step.name(), step);
     }
 
     private void run(BootPhase phase, String name, Runnable action) {
@@ -56,7 +51,7 @@ public final class BootRunner {
         else LOGGER.debug("[boot] {}", line);
     }
 
-    private record NamedStep(String name, Runnable action) implements InitializationStep {
+    public record NamedStep(String name, Runnable action) implements InitializationStep {
         @Override
         public void run() {
             action.run();

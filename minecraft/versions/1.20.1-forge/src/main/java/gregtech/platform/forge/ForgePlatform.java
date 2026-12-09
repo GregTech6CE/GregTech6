@@ -4,7 +4,6 @@ import gregtech.GregTechConfig;
 import gregtech.bootstrap.BootDump;
 import gregtech.bootstrap.ContentRegistration;
 import gregtech.bootstrap.PlatformBootstrap;
-import gregtech.bootstrap.PlatformInfo;
 import gregtech.bootstrap.content.FluidBootstrap;
 import gregtech.bootstrap.content.ToolBootstrap;
 import gregtech.bootstrap.registration.MaterialItemRegistration;
@@ -15,8 +14,6 @@ import gregtech.content.recipe.GTBumbleBeeRecipes;
 import gregtech.content.registry.*;
 import gregtech.content.worldgen.GTFeatures;
 import gregtech.network.GTPackets;
-import gregtech.platform.LoaderHooks;
-import net.minecraft.SharedConstants;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -34,12 +31,6 @@ public final class ForgePlatform implements PlatformBootstrap, ContentRegistrati
         this.context = context;
         this.bus = context.getModEventBus();
         BootDump.install();
-    }
-
-    @Override
-    public PlatformInfo info() {
-        return new PlatformInfo(
-                LoaderHooks.loaderId(), SharedConstants.getCurrentVersion().getName());
     }
 
     @Override

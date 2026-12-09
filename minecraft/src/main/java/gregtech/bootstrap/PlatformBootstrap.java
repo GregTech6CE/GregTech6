@@ -7,7 +7,9 @@ import java.nio.file.Path;
  * types; each implementation owns its event bus and mod container.
  */
 public interface PlatformBootstrap {
-    PlatformInfo info();
+    default PlatformInfo info() {
+        return PlatformInfo.current();
+    }
 
     Path configDirectory();
 
