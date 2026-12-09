@@ -57,7 +57,7 @@ jobs:
           fi
           python tools/comments/check_comment_refs.py --diff "$range"
       - name: JUnit and formatting
-        run: ./gradlew --no-daemon --stacktrace :api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck
+        run: ./gradlew --no-daemon --stacktrace :api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck checkBootRatchet
 
   build:
     name: Build ${{ matrix.minecraft }} ${{ matrix.loader }}

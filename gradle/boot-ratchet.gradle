@@ -1,0 +1,101 @@
+import java.util.regex.Pattern
+
+/**
+ * Counts the startup escape hatches this refactor is removing. A count above the committed
+ * baseline fails with every hit; a count below it prints the value the baseline can be lowered to.
+ * Textual scan: comments and Stonecutter blocks are counted as written.
+ */
+
+def bootRatchetSourceRoots = { File projectDir ->
+    def roots = []
+    ['core/src/main/java', 'minecraft/src/main/java'].each { String path ->
+        File dir = new File(projectDir, path)
+        if (dir.isDirectory()) roots << dir
+    }
+    File nodes = new File(projectDir, 'minecraft/versions')
+    if (nodes.isDirectory()) {
+        nodes.listFiles().findAll { it.isDirectory() }.sort { it.name }.each { File node ->
+            File dir = new File(node, 'src/main/java')
+            if (dir.isDirectory()) roots << dir
+        }
+    }
+    roots
+}
+
+def bootRatchetRules = [
+        'ensure-loaded-calls'        : [pattern: ~/ensure[A-Za-z0-9_]*Loaded\s*\(/,
+                                        excludeLine: ~/\bvoid\s+ensure[A-Za-z0-9_]*Loaded\s*\(/],
+        'setup-once'                 : [pattern: ~/new\s+(?:[A-Za-z0-9_$.]+\.)?SetupOnce\s*\(/],
+        'run-once-guards'            : [pattern: ~/if\s*\(\s*(?:(?:initialized|registered|installed|collected|bound|loaded|done|defined|prepared)\s*\)\s*return;|![A-Z][A-Za-z0-9_]*\.isEmpty\(\)\s*\)\s*return;|[A-Z][A-Z0-9_]+\s*!=\s*null\s*\)\s*return;)/],
+        'lazy-material-init'         : [pattern: ~/GTMaterialRegistry\.init\s*\(/],
+        'fluid-catalog-bootstrap'    : [pattern: ~/(?:RegisteredFluids|FluidCatalog)\.bootstrap\s*\(/],
+        'recipe-publication-register': [pattern: ~/RecipePublication\.register\s*\(/],
+        'illegal-state-fallbacks'    : [pattern: ~/catch\s*\(\s*IllegalStateException/],
+        'set-accessible'             : [pattern: ~/setAccessible\s*\(/],
+]
+def bootRatchetFileRule = 'mod-bus-subscribers'
+
+tasks.register('checkBootRatchet') {
+    group = 'verification'
+    description = 'Counts startup ordering escape hatches and fails when any count exceeds gradle/boot-ratchet.properties.'
+    def baselineFile = new File(rootProject.projectDir, 'gradle/boot-ratchet.properties')
+    def sourceRoots = bootRatchetSourceRoots(rootProject.projectDir)
+    inputs.files(sourceRoots)
+    inputs.file(baselineFile)
+    doLast {
+        if (!baselineFile.isFile()) throw new GradleException("Missing boot ratchet baseline: ${baselineFile}")
+        def baseline = new Properties()
+        baselineFile.withInputStream { baseline.load(it) }
+        def expected = [:]
+        baseline.stringPropertyNames().sort().each { expected[it] = Integer.parseInt(baseline.getProperty(it).trim()) }
+        def keys = expected.keySet()
+        def compiled = bootRatchetRules.collectEntries { key, rule ->
+            [key, [pattern: (Pattern) rule.pattern, exclude: (Pattern) rule.excludeLine]]
+        }
+        def hits = (keys + bootRatchetFileRule).collectEntries { [it, []] }
+
+        sourceRoots.each { File rootDir ->
+            rootDir.eachFileRecurse { File file ->
+                if (!file.isFile() || !file.name.endsWith('.java')) return
+                String relative = rootProject.relativePath(file).replace('\\', '/')
+                if (relative.contains('/generated/')) return
+                String text = file.getText('UTF-8')
+                compiled.each { key, rule ->
+                    if (!hits.containsKey(key)) return
+                    int lineNumber = 0
+                    text.eachLine { String line ->
+                        lineNumber++
+                        if (rule.exclude != null && rule.exclude.matcher(line).find()) return
+                        def matcher = rule.pattern.matcher(line)
+                        while (matcher.find()) hits[key] << "${relative}:${lineNumber}".toString()
+                    }
+                }
+                if (text.contains('EventBusSubscriber') && text.contains('Bus.MOD') && !text.contains('Dist.CLIENT')) {
+                    hits[bootRatchetFileRule] << relative
+                }
+            }
+        }
+
+        boolean failed = false
+        def allKeys = keys + (hits.containsKey(bootRatchetFileRule) ? [bootRatchetFileRule] : [])
+        allKeys.sort().each { String key ->
+            Integer max = expected[key]
+            if (max == null) {
+                logger.error("checkBootRatchet: no baseline entry for '${key}'")
+                failed = true
+                return
+            }
+            List found = hits[key] ?: []
+            if (found.size() > max) {
+                failed = true
+                logger.error("checkBootRatchet: ${key} is ${found.size()}, above baseline ${max}")
+                found.each { logger.error("  ${it}") }
+            } else if (found.size() < max) {
+                logger.lifecycle("可将 ${key} 下调到 ${found.size()}")
+            }
+        }
+        if (failed) throw new GradleException('Boot ratchet exceeded; see the counts above.')
+    }
+}
+
+tasks.named('check').configure { dependsOn 'checkBootRatchet' }

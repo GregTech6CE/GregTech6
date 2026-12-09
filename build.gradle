@@ -172,6 +172,7 @@ tasks.register('checkFormat') {
 }
 
 apply from: 'gradle/stonecutter-native.gradle'
+apply from: 'gradle/boot-ratchet.gradle'
 
 if (System.getProperty('idea.sync.active') == 'true') {
     gradle.projectsEvaluated {
