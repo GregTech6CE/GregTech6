@@ -6,6 +6,7 @@ import java.util.List;
 
 public final class BlockPrefixRegistry {
     private static final List<BlockMaterialPrefix> ALL = new ArrayList<>();
+    private static volatile boolean ready;
 
     private BlockPrefixRegistry() {}
 
@@ -19,10 +20,11 @@ public final class BlockPrefixRegistry {
      */
     public static void initialize() {
         gregtech.content.data.MaterialPrefixes.initialize();
+        ready = true;
     }
 
     private static void requireLoaded() {
-        if (gregtech.content.data.MaterialPrefixes.isInitialized()) return;
+        if (ready) return;
         throw new IllegalStateException(
                 "BlockPrefixRegistry read before prefixes were initialized; the boot orchestrator initializes them"
                         + " in DATA, and standalone callers must call BlockPrefixRegistry.initialize() first");

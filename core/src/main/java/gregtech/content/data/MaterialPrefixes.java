@@ -731,11 +731,6 @@ public class MaterialPrefixes {
         defineBlocks();
     }
 
-    /** True once the block prefix definitions exist. */
-    public static boolean isInitialized() {
-        return blocksDefined;
-    }
-
     public static void verify() {
         if (dust == null || blockIngot == null || blockIngot.getBlockDelegate() == null) {
             throw new IllegalStateException("OP registry failed to initialize");
