@@ -27,6 +27,7 @@ public class GregTech {
     private static final SetupOnce SHARED_SETUP = new SetupOnce();
 
     public GregTech(FMLJavaModLoadingContext context) {
+        gregtech.bootstrap.BootDump.install();
         gregtech.engine.addon.AddonCoreServices.bind();
         gregtech.engine.addon.AddonPlatformServices.bind();
         gregtech.engine.addon.AddonLoaderServices.bind();

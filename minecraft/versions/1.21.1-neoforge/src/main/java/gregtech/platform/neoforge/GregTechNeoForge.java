@@ -36,6 +36,7 @@ public final class GregTechNeoForge {
     private static final SetupOnce SHARED_SETUP = new SetupOnce();
 
     public GregTechNeoForge(IEventBus modEventBus, ModContainer modContainer) {
+        gregtech.bootstrap.BootDump.install();
         AddonCoreServices.bind();
         AddonPlatformServices.bind();
         AddonLoaderServices.bind();

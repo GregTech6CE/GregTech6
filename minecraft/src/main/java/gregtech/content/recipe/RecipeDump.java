@@ -170,7 +170,8 @@ public final class RecipeDump {
         return json;
     }
 
-    private static JsonObject recipeJson(Recipe recipe) {
+    /** Canonical row shape shared with {@code BootDump}. */
+    public static JsonObject recipeJson(Recipe recipe) {
         JsonObject json = new JsonObject();
         json.addProperty("euPerTick", recipe.energyPerTick);
         json.addProperty("duration", recipe.durationTicks);
@@ -293,7 +294,8 @@ public final class RecipeDump {
         return array;
     }
 
-    private static String fileName(String mapName) {
+    /** File-safe map name, shared with {@code BootDump}. */
+    public static String fileName(String mapName) {
         return mapName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "_");
     }
 }
