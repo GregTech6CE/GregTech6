@@ -17,6 +17,8 @@ import gregtech.engine.mod.SetupOnce;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.platform.neoforge.registry.NeoContent;
+import java.io.InputStream;
+import java.util.Properties;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -32,6 +34,7 @@ import org.slf4j.Logger;
 public final class GregTechNeoForge {
     public static final String MOD_ID = GregTechIdentity.MOD_ID;
     public static final String NAMESPACE = GregTechIdentity.REGISTRY_NAMESPACE;
+    public static final String API_VERSION;
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final SetupOnce SHARED_SETUP = new SetupOnce();
 
@@ -85,7 +88,7 @@ public final class GregTechNeoForge {
         ExclusiveOutputMaps.audit();
         PlainStructureBlocks.resolve();
         MultiblockRegistration.validate();
-        LOGGER.info("GT addon API ready: {}", GregTechAddons.registeredIds());
+        LOGGER.info("GT addon API {} ready: {}", API_VERSION, GregTechAddons.registeredIds());
         MachineWorkCost.Cost cost = MachineWorkCost.calculate(8, 20, 1, false, 10_000, 8, 32, false);
         if (cost == null || cost.minimumPower() != 8 || cost.totalWork() != 160) {
             throw new IllegalStateException("GT6 shared machine work accounting failed to initialize");
@@ -109,5 +112,16 @@ public final class GregTechNeoForge {
                 GTMaterialRegistry.allMaterials().size(),
                 cost.minimumPower(),
                 cost.totalWork());
+    }
+
+    static {
+        Properties properties = new Properties();
+        try (InputStream stream =
+                GregTechNeoForge.class.getClassLoader().getResourceAsStream("META-INF/gt6ce-api/api-version")) {
+            properties.load(stream);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to load API version", e);
+        }
+        API_VERSION = properties.getProperty("api_version");
     }
 }

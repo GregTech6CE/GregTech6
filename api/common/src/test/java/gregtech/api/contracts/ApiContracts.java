@@ -60,7 +60,6 @@ import java.util.jar.JarFile;
 
 /** Dependency-free consumer of the packaged API; deliberately has no host implementation. */
 public final class ApiContracts {
-    @SuppressWarnings("removal")
     public static void main(String[] args) throws Exception {
         checkJarClosure();
         checkEnergyContracts();

@@ -4,38 +4,6 @@
 
 返回[附属编写指南](README.md)。
 
-## 独立库与 SDK 构建
-
-公共 API 使用 Java 17；Forge 1.20.1 SDK 使用 Java 17，NeoForge 1.21.1 SDK 使用 Java 21。固定目标 Minecraft、加载器和 GT6CE 构建后，再选择 SDK。
-
-所有 API 源码内联自独立仓库 [GregTech6API](https://github.com/GregTech6CE/GregTech6API)（锁定 a9c879176，基线 API 1.2.0）；主库的 `api/` 是直接跟踪的源码，不是 Git 子模块，普通 `git clone` 即可。修改公共签名时直接在本仓库 `api/` 内更新，并在提交信息中记录 API 版本变化；主库构建不自动跟随远程分支。
-
-命令在仓库根执行：
-
-```bash
-./gradlew :api:check :api:assemble
-./gradlew :minecraft:1.20.1-forge:addonSdk
-./gradlew :minecraft:1.21.1-neoforge:addonSdk
-```
-
-构建 SDK 时按目标平台选择一条命令；修改共享 API 源码后的验收按[验证与验收](../development/validation/README.md)执行。Windows 使用 `.\gradlew.bat`。`:api` 使用 Java 17，仅依赖 JDK，不配置 Minecraft、Stonecutter 或模组资源；可通过 `JAVA17_HOME` 提供工具链。
-
-| 产物坐标 | 内容与输出 |
-| --- | --- |
-| `gregtech:gt6ce-api:1.12.0` | Java 17 公共协议、模型、声明和宿主服务接口；`api/common/build/libs/` |
-| `gregtech:gt6ce-addon-sdk-1.20.1-forge:1.12.0` | Java 17、Mojang 名称的 Forge 游戏侧 API；对应节点 `build/addon-sdk/` |
-| `gregtech:gt6ce-addon-sdk-1.21.1-neoforge:1.12.0` | Java 21 的 NeoForge 游戏侧 API；对应节点 `build/addon-sdk/` |
-
-这些是构建配置中的坐标，不表示已发布到公共 Maven 仓库。版本规则见下节[API 版本](#api-版本)。
-
-`addonSdk` 同时构建公共库与目标平台 SDK 的 binary、sources 和 javadoc JAR。平台源码位于 `api/minecraft/src/main/java/`，由独立 `:api-platform:<node>` 项目经 Stonecutter 编译，不复制公共库类，也不包含 core/main 实现。原始产物在 `api/minecraft/versions/<node>/build/libs/`；主库的兼容命令将 SDK 复制到对应模组节点 `build/addon-sdk/`。`addonSdkJar` 仅导出平台编译 JAR。两平台 SDK 不能互换，消费者须配置对应 Minecraft/加载器开发环境。
-
-公共库配置了 `api` Maven publication；独立平台项目配置了 `addonApi` publication，其 POM 仅声明公共 API 库的编译依赖。可用 `:api:generatePomFileForApiPublication` 或 `:api-platform:1.20.1-forge:generatePomFileForAddonApiPublication` 检查元数据，不必实际发布。主库保留同名 POM 生成委托入口。发布仓库需另行配置，发布操作不属于普通构建。
-
-附属通过 Maven 使用平台 SDK 时应选择 `compileOnly`；直接使用本地文件时须同时提供公共 API JAR 和目标平台 SDK JAR。运行时由 GT6CE 模组携带唯一的一份公共及游戏 API，附属不可重新打包这些类。SDK 不能作为独立模组放进 `mods/`。
-
-`AddonRuntime`、`AddonPlatform`、`AddonLoader` 的实现仍由宿主在原有初始化阶段绑定。独立库允许声明和纯模型操作；材料目录、物品与配方查询仍要求宿主就绪。SPI provider 资源留在宿主或附属，不能跟随接口复制进公共库。客户端接口只能由客户端入口加载。
-
 ## API 版本
 
 当前分支使用 API `1.12.0`，版本独立于模组版本，以 [api/common/build.gradle](../../api/common/build.gradle) 为准。`GregTechAddons.apiVersion()`、`API_VERSION`、`apiMajor()`、`apiMinor()` 与 `GregTechAddon.Context.apiVersion()` 已自 `1.12.0` 起标记为 `@Deprecated(forRemoval = true)`；附属应通过加载器依赖范围和配套 SDK 固定版本，不再按运行时整数版本号分支。从旧版升级时，按[旧入口迁移](compatibility.md#旧入口迁移)更新代码，并使用匹配目标加载器和运行时构建的 SDK 重新编译附属。

@@ -10,6 +10,8 @@ import gregtech.bootstrap.registration.MaterialLinkBootstrap;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.SetupOnce;
 import gregtech.network.GTPackets;
+import java.io.InputStream;
+import java.util.Properties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -24,6 +26,7 @@ public class GregTech {
     public static final String MODID = gregtech.engine.mod.GregTechIdentity.MOD_ID;
     public static final String NAMESPACE = gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
     public static final Logger LOGGER = LogUtils.getLogger();
+    public static final String API_VERSION;
     private static final SetupOnce SHARED_SETUP = new SetupOnce();
 
     public GregTech(FMLJavaModLoadingContext context) {
@@ -89,7 +92,7 @@ public class GregTech {
         gregtech.engine.addon.ExclusiveOutputMaps.audit();
         gregtech.content.multiblock.PlainStructureBlocks.resolve();
         gregtech.content.registry.MultiblockRegistration.validate();
-        LOGGER.info("GT addon API ready: {}", gregtech.api.addon.GregTechAddons.registeredIds());
+        LOGGER.info("GT addon API {} ready: {}", API_VERSION, gregtech.api.addon.GregTechAddons.registeredIds());
         // Optimization can drop a row when its inputs and outputs cancel each other out.
         var collapsed = gregtech.engine.recipe.RecipeMap.collapsedSamples();
         LOGGER.info(
@@ -121,5 +124,16 @@ public class GregTech {
 
     private void loadComplete(final net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent event) {
         gregtech.content.recipe.ForgePotionBrewing.probe();
+    }
+
+    static {
+        Properties properties = new Properties();
+        try (InputStream stream =
+                GregTech.class.getClassLoader().getResourceAsStream("META-INF/gt6ce-api/api-version")) {
+            properties.load(stream);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to load API version", e);
+        }
+        API_VERSION = properties.getProperty("api_version");
     }
 }

@@ -11,6 +11,7 @@ dependencies {
     compileOnly 'org.jspecify:jspecify:1.0.0'
     compileOnly 'org.jetbrains:annotations:26.1.0'
     testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation sourceSets.main.output
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -20,13 +21,22 @@ tasks.named('test') {
 }
 
 group = 'gregtech'
-version = '1.12.0'
+version = '1.13.0'
 base { archivesName = 'gt6ce-api' }
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
     withSourcesJar()
     withJavadocJar()
+}
+
+processResources {
+    inputs.property 'api_version', version
+    filesMatching('META-INF/gt6ce-api/api-version') {
+        expand(
+            'api_version': version,
+        )
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -69,6 +79,5 @@ def apiContracts = tasks.register('apiContracts', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'gregtech.api.contracts.ApiContracts'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
-    args project.version.toString()
 }
 tasks.named('check').configure { dependsOn apiContracts }
