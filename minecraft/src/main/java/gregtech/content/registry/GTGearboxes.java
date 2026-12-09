@@ -82,7 +82,7 @@ public final class GTGearboxes {
         ALL_TRANSFORMERS.add(block);
     }
 
-    public static void bootstrap() {
+    public static void verifyQueued() {
         if (TIERS.length == 0 || ALL_GEARBOXES.size() != TIERS.length || ALL_TRANSFORMERS.size() != TIERS.length)
             throw new IllegalStateException("GTGearboxes must register every catalog tier exactly once");
     }

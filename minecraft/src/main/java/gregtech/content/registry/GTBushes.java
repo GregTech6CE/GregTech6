@@ -44,7 +44,6 @@ public final class GTBushes {
     }
 
     public static void registerAll(ContentRegistrar registrar) {
-        if (BUSH != null) return;
         BUSH = register(registrar, "bush", "");
         for (var type : BerryBushCatalog.worldgenTypes())
             register(registrar, BerryBushCatalog.blockPath(type.id()), type.id());

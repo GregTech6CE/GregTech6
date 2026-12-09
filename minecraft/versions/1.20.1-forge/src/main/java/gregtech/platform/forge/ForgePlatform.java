@@ -4,14 +4,14 @@ import gregtech.GregTechConfig;
 import gregtech.bootstrap.BootDump;
 import gregtech.bootstrap.ContentRegistration;
 import gregtech.bootstrap.PlatformBootstrap;
-import gregtech.bootstrap.content.FluidBootstrap;
-import gregtech.bootstrap.content.ToolBootstrap;
+import gregtech.bootstrap.SharedRegisters;
+import gregtech.bootstrap.content.ForgeFluids;
+import gregtech.bootstrap.content.ForgeRecipeSerializers;
 import gregtech.bootstrap.registration.MaterialItemRegistration;
 import gregtech.bootstrap.registration.MaterialLinkBootstrap;
 import gregtech.content.recipe.ForgePotionBrewing;
 import gregtech.content.recipe.GTBumbleBeeRecipes;
 import gregtech.content.registry.*;
-import gregtech.content.worldgen.GTFeatures;
 import gregtech.network.GTPackets;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.config.ModConfig;
@@ -55,7 +55,7 @@ public final class ForgePlatform implements PlatformBootstrap, ContentRegistrati
 
     @Override
     public void queuePlatformRegistries() {
-        new ToolBootstrap().run();
+        ForgeRecipeSerializers.queue();
     }
 
     @Override
@@ -79,53 +79,21 @@ public final class ForgePlatform implements PlatformBootstrap, ContentRegistrati
 
     @Override
     public void blocks(ContentRegistrar registrar) {
-        new FluidBootstrap().run();
-        GTIconSetBlocks.registerAll(registrar);
-        GTBushes.registerAll(registrar);
-        GTSurfaceBlocks.initializeDiggables(registrar);
-        GTSafes.initialize(registrar);
-        GTCraftingTables.initialize(registrar);
-        GTStorageContainers.initialize(registrar);
-        GTRelaysFilters.initialize(registrar);
-        GTMetalChests.initialize(registrar);
-        GTBumbleBlocks.initialize(registrar);
-        GTManualStations.initialize(registrar);
-        GTDecorBlocks.registerAll();
-        GTMiscBlocks.registerAll(registrar);
+        ContentRegistration.family(registrar, "ForgeFluids", ForgeFluids::register);
+        ContentRegistration.family(registrar, "GTIconSetBlocks", GTIconSetBlocks::registerAll);
+        GTDecorBlocks.bindReferences();
+        ContentRegistration.family(registrar, "GTMiscBlocks", GTMiscBlocks::registerAll);
     }
 
     @Override
-    public void machines(ContentRegistrar registrar) {
-        GTFluidPipes.registerAll(registrar);
-        GTTanks.registerAll(registrar);
-        GTBurningBoxes.registerAll(registrar);
-        GTSmeltery.register(registrar);
-        GTHoppers.register(registrar);
-        GTLogisticsWire.register(registrar);
-        AddonSensorRegistration.register(registrar);
-        GTBasicMachines.registerAll(registrar);
-        GTMassStorages.initialize(registrar);
-        GTToolBlocks.registerAll(registrar);
+    public java.util.Set<String> families() {
+        return java.util.Set.of("ForgeFluids", "GTIconSetBlocks", "GTMiscBlocks");
     }
 
     @Override
     public void submit() {
-        GTFluids.FLUID_TYPES.register(bus);
-        GTFluids.FLUIDS.register(bus);
-        GTFluids.registerAddonFluids(bus);
-        ToolBootstrap.submit(bus);
-        GTItems.ITEMS.register(bus);
-        GTItems.registerAddonItems(bus);
-        GTBlocks.BLOCKS.register(bus);
-        GTBlocks.BLOCK_ITEMS.register(bus);
-        GTBlocks.registerAddonBlocks(bus);
-        GTBlockEntities.register(bus);
-        GTCreativeTabs.TABS.register(bus);
-        GTSounds.REGISTRY.register(bus);
-        GTMenuTypes.registerAll();
-        GTMenuTypes.submit(bus);
-        GTProjectiles.register(bus);
-        GTFeatures.register(bus);
+        SharedRegisters.submit(bus);
+        ForgeRecipeSerializers.submit(bus);
         GTEnchantments.register(bus);
     }
 }

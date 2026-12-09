@@ -1,5 +1,7 @@
 package gregtech.content.registry;
 
+import gregtech.bootstrap.BootPhase;
+import gregtech.bootstrap.BootTimeline;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
@@ -44,14 +46,30 @@ public interface ContentRegistrar {
         return block(namespace, path, factory, block -> new BlockItem(block, new Item.Properties()));
     }
 
+    /** Closes the queue once SUBMIT starts; later queue calls fail with the requested id. */
+    void seal();
+
     /** Queues into {@link GTItems} and {@link GTBlocks}, whose deferred registers are loader-specific. */
     final class Shared implements ContentRegistrar {
         private static final Shared INSTANCE = new Shared();
 
+        private boolean sealed;
+
         private Shared() {}
 
         @Override
+        public void seal() {
+            sealed = true;
+        }
+
+        private void requireOpen(String namespace, String path) {
+            if (sealed) throw new IllegalStateException("Content registration is sealed: " + namespace + ":" + path);
+            BootTimeline.instance().require(BootPhase.CONTENT, "Content registration");
+        }
+
+        @Override
         public <T extends Item> RegisteredItem<T> item(String namespace, String path, Supplier<T> factory) {
+            requireOpen(namespace, path);
             return new RegisteredItem<>(
                     ResourceLocation.fromNamespaceAndPath(namespace, path),
                     GTItems.items(namespace).register(path, factory));
@@ -59,6 +77,7 @@ public interface ContentRegistrar {
 
         @Override
         public <T extends Item> RegisteredItem<T> blockItem(String namespace, String path, Supplier<T> factory) {
+            requireOpen(namespace, path);
             return new RegisteredItem<>(
                     ResourceLocation.fromNamespaceAndPath(namespace, path),
                     GTBlocks.blockItems(namespace).register(path, factory));
@@ -67,6 +86,7 @@ public interface ContentRegistrar {
         @Override
         public <T extends Block> RegisteredBlock<T> block(
                 String namespace, String path, Supplier<T> factory, Function<T, ? extends Item> itemFactory) {
+            requireOpen(namespace, path);
             var block = GTBlocks.blocks(namespace).register(path, factory);
             GTBlocks.blockItems(namespace).register(path, () -> itemFactory.apply(block.get()));
             return new RegisteredBlock<>(ResourceLocation.fromNamespaceAndPath(namespace, path), block);
@@ -75,6 +95,7 @@ public interface ContentRegistrar {
         @Override
         public <T extends Block> RegisteredBlock<T> blockWithoutItem(
                 String namespace, String path, Supplier<T> factory) {
+            requireOpen(namespace, path);
             return new RegisteredBlock<>(
                     ResourceLocation.fromNamespaceAndPath(namespace, path),
                     GTBlocks.blocks(namespace).register(path, factory));
@@ -83,6 +104,7 @@ public interface ContentRegistrar {
         @Override
         public <T extends BlockEntity> RegisteredBlockEntity<T> blockEntity(
                 String namespace, String path, Supplier<BlockEntityType<T>> factory) {
+            requireOpen(namespace, path);
             return new RegisteredBlockEntity<>(
                     ResourceLocation.fromNamespaceAndPath(namespace, path),
                     GTBlockEntities.entities(namespace).register(path, factory));

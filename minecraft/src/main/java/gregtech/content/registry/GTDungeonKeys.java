@@ -51,7 +51,7 @@ public final class GTDungeonKeys {
         return item == null ? ItemStack.EMPTY : GTDungeonKeyItem.key(item, keyId, keyIndex);
     }
 
-    public static void registerAll() {
+    public static void bindReferences() {
         if (!ALL.isEmpty()) return;
         for (String material : MATERIALS) ALL.add(RegisteredItem.reference(material + "_key"));
     }

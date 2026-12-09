@@ -39,7 +39,7 @@ public final class GTPumps {
         }
     }
 
-    public static void bootstrap() {
+    public static void verifyQueued() {
         if (ALL.isEmpty()) throw new IllegalStateException("GTPumps failed to initialize");
     }
 }

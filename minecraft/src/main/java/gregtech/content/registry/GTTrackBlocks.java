@@ -66,7 +66,6 @@ public final class GTTrackBlocks {
     private static final List<Track> TRACKS = new ArrayList<>();
 
     private static final Map<String, Track> BY_ID = new LinkedHashMap<>();
-    private static boolean registered;
 
     private GTTrackBlocks() {}
 
@@ -90,10 +89,8 @@ public final class GTTrackBlocks {
         return gregtech.content.transport.TrackCatalog.boosterMaterial(material);
     }
 
-    /** Registers the thirty tracks; idempotent. */
-    public static synchronized void registerAll(ContentRegistrar registrar) {
-        if (registered) return;
-        registered = true;
+    /** Registers the thirty tracks. */
+    public static void registerAll(ContentRegistrar registrar) {
         for (var row : gregtech.content.transport.TrackCatalog.MATERIALS) {
             String material = row.name();
             float speed = row.speed();

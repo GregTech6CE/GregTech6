@@ -2,8 +2,20 @@ package gregtech.bootstrap;
 
 import com.mojang.logging.LogUtils;
 import gregtech.bootstrap.content.BlockBootstrap;
-import gregtech.content.registry.ContentRegistrar;
+import gregtech.content.registry.*;
 import gregtech.content.transport.pipe.item.ItemPipeDefinitions;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.slf4j.Logger;
 
 /**
@@ -22,6 +34,13 @@ import org.slf4j.Logger;
 public final class ContentRegistration {
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /** What one family queued, and whether the platform hook invoked it. */
+    public record FamilyRecord(String name, int items, int blocks, int blockEntities, boolean platform) {
+        public int queued() {
+            return items + blocks + blockEntities;
+        }
+    }
+
     /** Platform-only families, inserted between the shared families of the matching phase. */
     public interface PlatformContent {
         /** Queued after the shared world blocks, before the shared machine families. */
@@ -29,83 +48,249 @@ public final class ContentRegistration {
 
         /** Queued after the shared machine families, before addon structure parts. */
         default void machines(ContentRegistrar registrar) {}
+
+        /** Family names this platform's hooks invoke; the ledger checks every platform call against it. */
+        default Set<String> families() {
+            return Set.of();
+        }
     }
 
     private static final PlatformContent NO_PLATFORM_CONTENT = new PlatformContent() {};
 
+    private static volatile List<FamilyRecord> ledger = List.of();
+    private static volatile Set<String> platformFamilies = Set.of();
+
     private ContentRegistration() {}
+
+    /** Families queued so far, in invocation order. Read-only; populated by {@link #bootstrap}. */
+    public static List<FamilyRecord> ledger() {
+        return ledger;
+    }
+
+    /** Names the current platform declared in {@link PlatformContent#families()}. */
+    public static Set<String> platformFamilies() {
+        return platformFamilies;
+    }
+
+    /** Runs one family through the ledger; platform hooks use this for their own families too. */
+    public static void family(ContentRegistrar registrar, String name, Consumer<ContentRegistrar> action) {
+        if (!(registrar instanceof ContentLedger contentLedger))
+            throw new IllegalStateException("Content family must run through the content ledger: " + name);
+        contentLedger.family(name, action);
+    }
 
     public static void bootstrap(ContentRegistrar registrar) {
         bootstrap(registrar, NO_PLATFORM_CONTENT);
     }
 
     public static void bootstrap(ContentRegistrar registrar, PlatformContent platform) {
-        registerItems(registrar);
-        registerBlocks(registrar);
-        platform.blocks(registrar);
-        registerMachines(registrar);
-        platform.machines(registrar);
-        gregtech.content.registry.GTMultiblocks.registerAddonParts(registrar);
-        registerCreativeTabs(registrar);
+        ContentLedger contentLedger = new ContentLedger(registrar);
+        platformFamilies = Set.copyOf(platform.families());
+
+        registerItems(contentLedger);
+        registerBlocks(contentLedger);
+
+        contentLedger.platformHook(true);
+        platform.blocks(contentLedger);
+        contentLedger.platformHook(false);
+
+        registerMachines(contentLedger);
+
+        contentLedger.platformHook(true);
+        platform.machines(contentLedger);
+        contentLedger.platformHook(false);
+
+        family(contentLedger, "GTMultiblocksAddonParts", GTMultiblocks::registerAddonParts);
+        GTMenuTypes.registerAll();
+        registerCreativeTabs(contentLedger);
+
+        ledger = contentLedger.records();
+        logSummary(ledger);
     }
 
-    private static void registerItems(ContentRegistrar registrar) {
+    private static void registerItems(ContentLedger ledger) {
         // Fuel rods also queue the radiation suit items they share a material family with.
-        gregtech.content.registry.GTFuelRods.register(registrar);
-        gregtech.content.registry.GTColoredBooks.register(registrar);
-        int materialItems = gregtech.content.registry.GTItems.registerAll(registrar);
-        gregtech.content.registry.GTTechnological.register(registrar);
-        gregtech.content.registry.GTMultiItems.register(registrar);
-        gregtech.content.registry.GTDungeonKeys.registerAll();
-        gregtech.content.registry.GTToolItems.register(registrar);
-        gregtech.content.registry.GTElectricItems.register(registrar);
+        family(ledger, "GTFuelRods", GTFuelRods::register);
+        family(ledger, "GTColoredBooks", GTColoredBooks::register);
+        family(ledger, "GTItems", GTItems::registerAll);
+        family(ledger, "GTTechnological", GTTechnological::register);
+        family(ledger, "GTMultiItems", GTMultiItems::register);
+        GTDungeonKeys.bindReferences();
+        family(ledger, "GTToolItems", GTToolItems::register);
+        family(ledger, "GTElectricItems", GTElectricItems::register);
+    }
+
+    private static void registerBlocks(ContentLedger ledger) {
+        family(ledger, "BlockBootstrap", BlockBootstrap::register);
+        family(ledger, "SharedDecorBlocks", SharedDecorBlocks::initialize);
+        family(ledger, "GTWoods", GTWoods::registerAll);
+        family(ledger, "GTTreeHoles", GTTreeHoles::registerAll);
+        family(ledger, "GTFluidSprings", GTFluidSprings::initialize);
+        family(ledger, "GTConstructionBlocks", GTConstructionBlocks::initialize);
+        family(ledger, "GTBars", GTBars::initialize);
+        family(ledger, "GTSpikes", GTSpikes::initialize);
+        family(ledger, "GTMaterialPiles", GTMaterialPiles::initialize);
+        family(ledger, "GTBookShelves", GTBookShelves::initialize);
+        family(ledger, "GTSandwich", GTSandwich::initialize);
+        family(ledger, "GTDungeonBlocks", GTDungeonBlocks::registerAll);
+        family(ledger, "GTLongDistance", GTLongDistance::initialize);
+        family(ledger, "GTTrackBlocks", GTTrackBlocks::registerAll);
+        family(ledger, "GTLootChests", GTLootChests::registerAll);
+        family(ledger, "GTSafes", GTSafes::initialize);
+        family(ledger, "GTCraftingTables", GTCraftingTables::initialize);
+        family(ledger, "GTStorageContainers", GTStorageContainers::initialize);
+        family(ledger, "GTRelaysFilters", GTRelaysFilters::initialize);
+        family(ledger, "GTManualStations", GTManualStations::initialize);
+        family(ledger, "GTMetalChests", GTMetalChests::initialize);
+        family(ledger, "GTBumbleBlocks", GTBumbleBlocks::initialize);
+        family(ledger, "GTSurfaceBlocks", GTSurfaceBlocks::initialize);
+    }
+
+    private static void registerMachines(ContentLedger ledger) {
+        family(ledger, "GTWires", GTWires::registerAll);
+        family(ledger, "GTSignalWires", GTSignalWires::register);
+        family(ledger, "GTChemicalBatteries", GTChemicalBatteries::registerAll);
+        family(ledger, "GTGearboxes", registrar -> {
+            GTGearboxes.registerAll(registrar);
+            GTGearboxes.verifyQueued();
+        });
+        family(ledger, "GTEnergyNodes", GTEnergyNodes::registerAll);
+        family(ledger, "GTAxles", registrar -> {
+            GTAxles.registerAll(registrar);
+            GTAxles.verifyQueued();
+        });
+        family(ledger, "GTEngines", GTEngines::registerAll);
+        family(ledger, "GTBoilers", GTBoilers::registerAll);
+        family(ledger, "GTPumps", registrar -> {
+            GTPumps.registerAll(registrar);
+            GTPumps.verifyQueued();
+        });
+        family(ledger, "GTMultiblocks", GTMultiblocks::registerAll);
+        family(ledger, "GTLasers", GTLasers::registerAll);
+        family(ledger, "GTSensors", GTSensors::registerAll);
+        family(ledger, "ItemPipeDefinitions", ItemPipeDefinitions::register);
+        family(ledger, "GTToolBlocks", GTToolBlocks::registerAll);
+        family(ledger, "AddonSensorRegistration", AddonSensorRegistration::register);
+        family(ledger, "GTMassStorages", GTMassStorages::initialize);
+        family(ledger, "GTLogisticsWire", GTLogisticsWire::register);
+        family(ledger, "GTFluidPipes", GTFluidPipes::registerAll);
+        family(ledger, "GTTanks", GTTanks::registerAll);
+        family(ledger, "GTBasicMachines", GTBasicMachines::registerAll);
+        family(ledger, "GTBurningBoxes", GTBurningBoxes::registerAll);
+        family(ledger, "GTSmeltery", GTSmeltery::register);
+        family(ledger, "GTHoppers", GTHoppers::register);
+    }
+
+    private static void registerCreativeTabs(ContentLedger ledger) {
+        family(ledger, "GTCreativeTabIcons", GTCreativeTabIcons::register);
+        GTCreativeTabs.registerTabs();
+    }
+
+    private static void logSummary(List<FamilyRecord> records) {
+        int items = 0, blocks = 0, blockEntities = 0;
+        for (FamilyRecord record : records) {
+            items += record.items();
+            blocks += record.blocks();
+            blockEntities += record.blockEntities();
+        }
         LOGGER.info(
-                "Queued {} material items, {} technological, {} multi-items, {} tool items",
-                materialItems,
-                gregtech.content.registry.GTTechnological.all().size(),
-                gregtech.content.registry.GTMultiItems.all().size(),
-                gregtech.content.registry.GTToolItems.all().size());
+                "Queued {} content families: {} items, {} blocks, {} block entities",
+                records.size(),
+                items,
+                blocks,
+                blockEntities);
     }
 
-    private static void registerBlocks(ContentRegistrar registrar) {
-        BlockBootstrap.register(registrar);
-        gregtech.content.registry.SharedDecorBlocks.initialize(registrar);
-        gregtech.content.registry.GTWoods.registerAll(registrar);
-        gregtech.content.registry.GTTreeHoles.registerAll(registrar);
-        gregtech.content.registry.GTFluidSprings.initialize(registrar);
-        gregtech.content.registry.GTConstructionBlocks.initialize(registrar);
-        gregtech.content.registry.GTBars.initialize(registrar);
-        gregtech.content.registry.GTSpikes.initialize(registrar);
-        gregtech.content.registry.GTMaterialPiles.initialize(registrar);
-        gregtech.content.registry.GTBookShelves.initialize(registrar);
-        gregtech.content.registry.GTSandwich.initialize(registrar);
-        gregtech.content.registry.GTDungeonBlocks.registerAll(registrar);
-        gregtech.content.registry.GTLongDistance.initialize(registrar);
-        gregtech.content.registry.GTTrackBlocks.registerAll(registrar);
-        gregtech.content.registry.GTLootChests.registerAll(registrar);
-    }
+    /** Counts what each family queues and rejects calls outside a family or after the seal. */
+    private static final class ContentLedger implements ContentRegistrar {
+        private static final class Counts {
+            private final boolean platform;
+            private int items;
+            private int blocks;
+            private int blockEntities;
 
-    private static void registerMachines(ContentRegistrar registrar) {
-        gregtech.content.registry.GTWires.registerAll(registrar);
-        gregtech.content.registry.GTSignalWires.register(registrar);
-        gregtech.content.registry.GTChemicalBatteries.registerAll(registrar);
-        gregtech.content.registry.GTGearboxes.registerAll(registrar);
-        gregtech.content.registry.GTGearboxes.bootstrap();
-        gregtech.content.registry.GTEnergyNodes.registerAll(registrar);
-        gregtech.content.registry.GTAxles.registerAll(registrar);
-        gregtech.content.registry.GTAxles.bootstrap();
-        gregtech.content.registry.GTEngines.registerAll(registrar);
-        gregtech.content.registry.GTBoilers.registerAll(registrar);
-        gregtech.content.registry.GTPumps.registerAll(registrar);
-        gregtech.content.registry.GTPumps.bootstrap();
-        gregtech.content.registry.GTMultiblocks.registerAll(registrar);
-        gregtech.content.registry.GTLasers.registerAll(registrar);
-        gregtech.content.registry.GTSensors.registerAll(registrar);
-        ItemPipeDefinitions.register(registrar);
-    }
+            private Counts(boolean platform) {
+                this.platform = platform;
+            }
+        }
 
-    private static void registerCreativeTabs(ContentRegistrar registrar) {
-        gregtech.content.registry.GTCreativeTabIcons.register(registrar);
-        gregtech.content.registry.GTCreativeTabs.registerTabs();
+        private final ContentRegistrar delegate;
+        private final Map<String, Counts> counts = new LinkedHashMap<>();
+        private boolean platformHook;
+        private String current;
+
+        private ContentLedger(ContentRegistrar delegate) {
+            this.delegate = delegate;
+        }
+
+        private void platformHook(boolean platform) {
+            this.platformHook = platform;
+        }
+
+        private void family(String name, Consumer<ContentRegistrar> action) {
+            if (counts.containsKey(name)) throw new IllegalStateException("Content family invoked twice: " + name);
+            if (platformHook && !platformFamilies.contains(name))
+                throw new IllegalStateException("Platform content family not declared: " + name);
+            counts.put(name, new Counts(platformHook));
+            String previous = current;
+            current = name;
+            try {
+                action.accept(this);
+            } finally {
+                current = previous;
+            }
+        }
+
+        private Counts current() {
+            if (current == null) throw new IllegalStateException("Content queued outside a family");
+            return counts.get(current);
+        }
+
+        private List<FamilyRecord> records() {
+            List<FamilyRecord> records = new ArrayList<>(counts.size());
+            counts.forEach((name, count) -> records.add(
+                    new FamilyRecord(name, count.items, count.blocks, count.blockEntities, count.platform)));
+            return List.copyOf(records);
+        }
+
+        @Override
+        public void seal() {
+            delegate.seal();
+        }
+
+        @Override
+        public <T extends Item> RegisteredItem<T> item(String namespace, String path, Supplier<T> factory) {
+            current().items++;
+            return delegate.item(namespace, path, factory);
+        }
+
+        @Override
+        public <T extends Item> RegisteredItem<T> blockItem(String namespace, String path, Supplier<T> factory) {
+            current().items++;
+            return delegate.blockItem(namespace, path, factory);
+        }
+
+        @Override
+        public <T extends Block> RegisteredBlock<T> block(
+                String namespace, String path, Supplier<T> factory, Function<T, ? extends Item> itemFactory) {
+            Counts current = current();
+            current.blocks++;
+            current.items++;
+            return delegate.block(namespace, path, factory, itemFactory);
+        }
+
+        @Override
+        public <T extends Block> RegisteredBlock<T> blockWithoutItem(
+                String namespace, String path, Supplier<T> factory) {
+            current().blocks++;
+            return delegate.blockWithoutItem(namespace, path, factory);
+        }
+
+        @Override
+        public <T extends BlockEntity> RegisteredBlockEntity<T> blockEntity(
+                String namespace, String path, Supplier<BlockEntityType<T>> factory) {
+            current().blockEntities++;
+            return delegate.blockEntity(namespace, path, factory);
+        }
     }
 }

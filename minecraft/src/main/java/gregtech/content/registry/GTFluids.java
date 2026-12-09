@@ -261,7 +261,7 @@ public final class GTFluids {
      * A registered GT6 fluid as a {@link FluidStack}, or {@code null} when it is not registered.
      * <p>
      * {@code Water} is vanilla water and has no catalog entry; {@code Lava} reuses the vanilla
-     * fluid, so {@link FluidBootstrap} deliberately does not register a still/flowing pair for it
+     * fluid, so {@code ForgeFluids} deliberately does not register a still/flowing pair for it
      * (by registry identity, not texture mode).
      * </p>
      */

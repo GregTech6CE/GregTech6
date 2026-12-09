@@ -24,7 +24,6 @@ public final class GTMultiblocks {
     private static final Map<Integer, RegisteredBlock<Block>> NAMED = new LinkedHashMap<>();
     private static final Map<String, RegisteredBlock<Block>> CONTROLLERS = new LinkedHashMap<>();
     private static final List<AddonPart> ADDON_PARTS = new ArrayList<>();
-    private static boolean addonQueued;
     public record AddonPart(RegisteredBlock<Block> block, String material, String texture) {}
     public static RegisteredBlock<Block> CENTRIFUGE_PART, ELECTROLYZER_PART, HEAT_TRANSMITTER,
             DISTILLATION_TOWER_PART, TANK_WALL, TANK_WALL_DENSE, FIRE_BRICKS,
@@ -57,8 +56,7 @@ public final class GTMultiblocks {
     }
     /** Queues addon casings after the built-in parts. A call before addon machines install does nothing. */
     public static void registerAddonParts(ContentRegistrar registrar) {
-        if (addonQueued || !gregtech.engine.addon.AddonMachines.installed()) return;
-        addonQueued = true;
+        if (!gregtech.engine.addon.AddonMachines.installed()) return;
         for (var part : gregtech.engine.addon.AddonMachines.structureParts()) {
             var declaration = part.declaration();
             float hardness = declaration.hardness();

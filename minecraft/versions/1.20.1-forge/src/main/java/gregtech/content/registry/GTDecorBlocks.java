@@ -59,7 +59,7 @@ public final class GTDecorBlocks {
         return RegistryObject.create(gregtech.GregTech.id(id), net.minecraftforge.registries.ForgeRegistries.BLOCKS);
     }
 
-    public static void registerAll() {
+    public static void bindReferences() {
         ASPHALT = reference(GTConstructionVariants.defaultId("asphalt"));
         CONCRETE = reference(GTConstructionVariants.defaultId("concrete"));
         CONCRETE_REINFORCED = reference(GTConstructionVariants.defaultId("concrete_reinforced"));

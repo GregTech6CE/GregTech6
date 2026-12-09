@@ -38,7 +38,6 @@ public final class GTBurningBoxes {
     }
 
     public static void registerAll(ContentRegistrar registrar) {
-        if (!SOLID.isEmpty() || !FUEL.isEmpty()) return;
         var brick = InitialSmelteryDefinitions.brickBurningBox();
         SOLID.add(registrar.block(
                 REGISTRY_NAMESPACE,

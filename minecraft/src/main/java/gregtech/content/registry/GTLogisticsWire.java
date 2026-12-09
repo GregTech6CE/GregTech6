@@ -15,7 +15,6 @@ public final class GTLogisticsWire {
     public static RegisteredBlock<LogisticsWireBlock> WIRE;
 
     public static void register(ContentRegistrar registrar) {
-        if (WIRE != null) return;
         WIRE = registrar.block(
                 REGISTRY_NAMESPACE,
                 "logistics_wire",

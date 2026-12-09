@@ -56,7 +56,7 @@ public final class GTAxles {
                         .build(null));
     }
 
-    public static void bootstrap() {
+    public static void verifyQueued() {
         if (ALL.isEmpty()) throw new IllegalStateException("GTAxles failed to initialize");
     }
 }

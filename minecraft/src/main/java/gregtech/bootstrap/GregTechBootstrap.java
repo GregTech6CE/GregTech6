@@ -57,7 +57,10 @@ public final class GregTechBootstrap {
                         "content registration",
                         () -> ContentRegistration.bootstrap(ContentRegistrar.shared(), platform.content())),
                 runner.step("platform registries", platform::queuePlatformRegistries));
-        runner.phase(BootPhase.SUBMIT, runner.step("submit", platform::submit));
+        runner.phase(
+                BootPhase.SUBMIT,
+                runner.step("submit", platform::submit),
+                runner.step("seal content", ContentRegistrar.shared()::seal));
     }
 
     public static void commonSetup(PlatformBootstrap platform, Consumer<Runnable> mainThread) {

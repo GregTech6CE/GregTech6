@@ -37,7 +37,6 @@ public final class GTBumbleBlocks {
     }
 
     public static void initializeApiaries(ContentRegistrar registrar) {
-        if (BUMBLIARY != null) return;
         BUMBLIARY = apiary(registrar, "bumbliary", false, MapColor.WOOD, 5);
         ADVANCED_BUMBLIARY = apiary(registrar, "advanced_bumbliary", true, MapColor.METAL, 6);
     }

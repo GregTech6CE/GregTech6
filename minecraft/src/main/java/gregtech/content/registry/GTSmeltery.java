@@ -57,7 +57,6 @@ public final class GTSmeltery {
     }
 
     public static void register(ContentRegistrar registrar) {
-        if (!CRUCIBLES.isEmpty()) return;
         CERAMIC_CRUCIBLE = crucible(registrar, InitialSmelteryDefinitions.ceramicCrucible());
         CERAMIC_MOLD = mold(registrar, InitialSmelteryDefinitions.ceramicCrucible());
         registrar.blockItem(

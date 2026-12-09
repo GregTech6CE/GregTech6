@@ -24,7 +24,6 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -112,12 +111,6 @@ public final class FluidRegistries {
         ALL_ITEMS.add(genericItem);
         GTFluidItems.registerGeneric(genericItem);
         RegisteredFluids.closeDefinitions();
-    }
-
-    public static void submit(IEventBus bus) {
-        GTFluids.FLUID_TYPES.register(bus);
-        GTFluids.FLUIDS.register(bus);
-        GTFluids.registerAddonFluids(bus);
     }
 
     private static BaseFlowingFluid.Properties properties(

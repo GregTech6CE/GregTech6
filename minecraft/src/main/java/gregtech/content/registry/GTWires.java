@@ -39,7 +39,6 @@ public final class GTWires {
                     spec.lossPerBlock(),
                     spec.insulated(),
                     spec.contactDamage());
-        bootstrap();
         ELECTRIC_WIRE = registrar.blockEntity(
                 gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE,
                 "electric_wire",
@@ -104,10 +103,6 @@ public final class GTWires {
     /** All wire + cable blocks in registration order. */
     public static List<RegisteredBlock<ElectricWireBlock>> all() {
         return Collections.unmodifiableList(ALL);
-    }
-
-    public static void bootstrap() {
-        if (ALL_WIRES.isEmpty()) throw new IllegalStateException("GTWires failed to initialize");
     }
 
     /** Registers bare conductors before insulated compositions are derived from recipes. */

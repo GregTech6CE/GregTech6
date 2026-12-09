@@ -5,16 +5,16 @@ import gregtech.GregTechConfig;
 import gregtech.bootstrap.BootDump;
 import gregtech.bootstrap.ContentRegistration;
 import gregtech.bootstrap.PlatformBootstrap;
+import gregtech.bootstrap.SharedRegisters;
 import gregtech.content.data.*;
 import gregtech.content.material.MaterialItemCompositions;
 import gregtech.content.recipe.GTBumbleBeeRecipes;
+import gregtech.content.recipe.NeoRecipeSerializers;
 import gregtech.content.registry.*;
-import gregtech.content.worldgen.GTFeatures;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
-import gregtech.platform.neoforge.machine.AddonSensorRegistration;
 import gregtech.platform.neoforge.machine.BasicMachineRegistries;
 import gregtech.platform.neoforge.smeltery.SmelteryRegistries;
 import net.neoforged.bus.api.IEventBus;
@@ -61,7 +61,9 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
     }
 
     @Override
-    public void queuePlatformRegistries() {}
+    public void queuePlatformRegistries() {
+        NeoRecipeSerializers.queue();
+    }
 
     @Override
     public void linkMaterials() {
@@ -89,59 +91,38 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
 
     @Override
     public void blocks(ContentRegistrar registrar) {
-        FluidRegistries.register(registrar);
-        GTSpecialOreBlocks.registerAll(registrar);
-        GTPlants.registerAll(registrar);
-        GTBlackSands.initialize(registrar);
-        GTGrassSoils.initialize(registrar);
-        GTSafes.initialize(registrar);
-        GTCraftingTables.initialize(registrar);
-        GTStorageContainers.initialize(registrar);
-        GTRelaysFilters.initialize(registrar);
-        GTManualStations.initialize(registrar);
-        GTRemainingDecor.initialize(registrar);
-        GTMetalChests.initialize(registrar);
-        GTBumbleBlocks.initialize(registrar);
-        GTSurfaceBlocks.initialize(registrar);
+        ContentRegistration.family(registrar, "FluidRegistries", FluidRegistries::register);
+        ContentRegistration.family(registrar, "GTSpecialOreBlocks", GTSpecialOreBlocks::registerAll);
+        ContentRegistration.family(registrar, "GTPlants", GTPlants::registerAll);
+        ContentRegistration.family(registrar, "GTBlackSands", GTBlackSands::initialize);
+        ContentRegistration.family(registrar, "GTGrassSoils", GTGrassSoils::initialize);
+        ContentRegistration.family(registrar, "GTRemainingDecor", GTRemainingDecor::initialize);
     }
 
     @Override
     public void machines(ContentRegistrar registrar) {
-        GTToolBlocks.registerAll(registrar);
-        AddonSensorRegistration.register(registrar);
-        GTMassStorages.initialize(registrar);
-        GTLogisticsWire.register(registrar);
-        GTFluidPipes.registerAll(registrar);
-        GTTanks.registerAll(registrar);
-        GTBasicMachines.registerAll(registrar);
-        SmelteryRegistries.register(registrar);
-        GTHoppers.register(registrar);
         // Last: fills the icon ids no earlier family claimed, so it must follow every block family.
-        GTRemainingIconBlocks.initialize(registrar);
+        ContentRegistration.family(registrar, "GTRemainingIconBlocks", GTRemainingIconBlocks::initialize);
+    }
+
+    @Override
+    public java.util.Set<String> families() {
+        return java.util.Set.of(
+                "FluidRegistries",
+                "GTSpecialOreBlocks",
+                "GTPlants",
+                "GTBlackSands",
+                "GTGrassSoils",
+                "GTRemainingDecor",
+                "GTRemainingIconBlocks");
     }
 
     @Override
     public void submit() {
-        FluidRegistries.submit(bus);
-        GTSounds.REGISTRY.register(bus);
+        SharedRegisters.submit(bus);
+        NeoRecipeSerializers.submit(bus);
+        GTEnchantmentEffectTypes.submit(bus);
         BasicMachineRegistries.submit(bus);
         SmelteryRegistries.submit(bus);
-        GTEnchantmentEffectTypes.submit(bus);
-        GTItems.ITEMS.register(bus);
-        GTItems.registerAddonItems(bus);
-        GTBlocks.BLOCKS.register(bus);
-        GTBlocks.BLOCK_ITEMS.register(bus);
-        GTBlocks.registerAddonBlocks(bus);
-        GTBlockEntities.register(bus);
-        GTMenuTypes.registerAll();
-        GTMenuTypes.submit(bus);
-        GTToolBlocks.submit(bus);
-        GTEnergyNodes.submit(bus);
-        GTItemPipes.submit(bus);
-        GTRadiationProtection.MATERIALS.register(bus);
-        GTCreativeTabs.TABS.register(bus);
-        GTProjectiles.register(bus);
-        GTFeatures.register(bus);
-        gregtech.content.recipe.NeoRecipeSerializers.register(bus);
     }
 }

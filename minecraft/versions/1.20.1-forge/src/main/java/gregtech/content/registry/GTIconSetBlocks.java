@@ -50,6 +50,8 @@ public final class GTIconSetBlocks {
         skip.add("long_dist_wire");
         // GTLogisticsWire owns the logistics wire block and item.
         skip.add("logistics_wire");
+        // GTSurfaceBlocks owns the four fallen logs on both loaders.
+        skip.addAll(Set.of("log_dry", "log_rotten", "log_mossy", "log_frozen"));
         for (var spec : gregtech.content.logistics.LongDistanceCatalog.ALL) skip.add(spec.id());
         // GTWoods species — skip log/planks/leaves/beam/sapling for each
         for (String species : Set.of(

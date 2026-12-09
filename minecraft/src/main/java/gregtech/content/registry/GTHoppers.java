@@ -37,7 +37,6 @@ public final class GTHoppers {
     }
 
     public static void register(ContentRegistrar registrar) {
-        if (!HOPPERS.isEmpty() || !QUEUES.isEmpty()) return;
         for (var row : HopperCatalog.ALL) {
             var spec = row.spec();
             if (row.queue()) {

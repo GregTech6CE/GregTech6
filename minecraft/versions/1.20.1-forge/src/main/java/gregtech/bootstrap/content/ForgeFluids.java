@@ -1,7 +1,6 @@
 package gregtech.bootstrap.content;
 
 import gregtech.GregTech;
-import gregtech.bootstrap.InitializationStep;
 import gregtech.content.block.GTWorldFluidBlock;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.fluid.FluidDefinitions;
@@ -30,7 +29,9 @@ import net.minecraftforge.registries.RegistryObject;
  * Registers GT6 fluids and fluid container items.
  * Forge registration adapter; definitions are prepared by content.fluid.FluidDefinitions.
  */
-public record FluidBootstrap() implements InitializationStep {
+public final class ForgeFluids {
+    private ForgeFluids() {}
+
     /**
      * Fluids that also exist as world blocks. GT6's fluid springs ({@code WorldgenFluidSpring},
      * Loader_Worldgen) place oil and natural gas into the world, so those need a
@@ -51,10 +52,8 @@ public record FluidBootstrap() implements InitializationStep {
         return properties;
     }
 
-    @Override
-    public void run() {
+    public static void register(ContentRegistrar registrar) {
         FluidDefinitions.prepare();
-        var registrar = ContentRegistrar.shared();
 
         java.util.Set<String> seenPaths = new java.util.HashSet<>();
         java.util.Set<String> seenItemPaths = new java.util.HashSet<>();

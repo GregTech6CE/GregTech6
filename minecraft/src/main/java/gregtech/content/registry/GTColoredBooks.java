@@ -15,7 +15,6 @@ public final class GTColoredBooks {
     private static final Map<String, RegisteredItem<Item>> BOOKS = new LinkedHashMap<>();
 
     public static void register(ContentRegistrar registrar) {
-        if (!BOOKS.isEmpty()) return;
         for (var spec : ColoredBookRules.VARIANTS)
             BOOKS.put(
                     spec.path(),

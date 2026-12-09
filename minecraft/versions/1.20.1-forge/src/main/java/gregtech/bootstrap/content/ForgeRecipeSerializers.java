@@ -1,7 +1,6 @@
 package gregtech.bootstrap.content;
 
 import gregtech.GregTech;
-import gregtech.bootstrap.InitializationStep;
 import gregtech.content.recipe.GTToolAssemblyRecipe;
 import gregtech.content.recipe.GTToolHeadRecipe;
 import gregtech.content.recipe.GTToolPatternRecipe;
@@ -15,7 +14,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /** Queues GT6 tools and the tool crafting recipe serializers; the platform entry submits them. */
-public record ToolBootstrap() implements InitializationStep {
+public final class ForgeRecipeSerializers {
+    private ForgeRecipeSerializers() {}
 
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, GregTech.NAMESPACE);
@@ -55,8 +55,7 @@ public record ToolBootstrap() implements InitializationStep {
             FINITE_BOTTLE_FILLING = RECIPE_SERIALIZERS.register(
                     "finite_bottle_filling", () -> gregtech.content.recipe.FiniteBottleFillingRecipe.SERIALIZER);
 
-    @Override
-    public void run() {
+    public static void queue() {
         gregtech.content.recipe.CreosoteAxleRecipe.registerIngredient();
         gregtech.content.recipe.FiniteBottleFillingRecipe.registerIngredient();
         gregtech.content.recipe.BlockTagCraftingIngredient.registerIngredient();

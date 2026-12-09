@@ -89,7 +89,6 @@ public final class GTDungeonBlocks {
     }
 
     public static void registerAll(ContentRegistrar registrar) {
-        if (!ALL.isEmpty()) return;
         PORTAL_NETHER = reg(registrar, "dungeon_portal_nether",
                 () -> new DungeonPortalBlock(DungeonPortalBlock.Target.NETHER, properties(50.0F, 1200.0F)));
         PORTAL_END = reg(registrar, "dungeon_portal_end",
