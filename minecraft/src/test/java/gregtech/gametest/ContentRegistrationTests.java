@@ -20,9 +20,8 @@ import net.minecraft.world.item.Items;
 @PrefixGameTestTemplate(false)
 public final class ContentRegistrationTests {
     private static final String BATCH = "content_registration";
-    /** Families whose content comes only from installed addons; zero queued is valid without any. */
-    private static final Set<String> ADDON_ONLY =
-            Set.of("AddonSensorRegistration", "GTMultiblocksAddonParts");
+    /** Families whose content comes only from installed addons; zero is valid when none contributed. */
+    private static final Set<String> ADDON_ONLY = Set.of("AddonSensorRegistration");
 
     private ContentRegistrationTests() {}
 
@@ -37,7 +36,7 @@ public final class ContentRegistrationTests {
 
         for (var record : records)
             helper.assertTrue(
-                    record.queued() > 0 || ADDON_ONLY.contains(record.name()),
+                    record.queued() > 0 || mayBeEmptyAddonFamily(record.name()),
                     "content family queued nothing: " + record.name());
 
         Set<String> executedPlatform = new HashSet<>();
@@ -48,6 +47,12 @@ public final class ContentRegistrationTests {
                 "platform families declared=" + ContentRegistration.platformFamilies() + " executed=" + executedPlatform);
 
         helper.succeed();
+    }
+
+    private static boolean mayBeEmptyAddonFamily(String name) {
+        if (ADDON_ONLY.contains(name)) return true;
+        return name.equals("GTMultiblocksAddonParts")
+                && gregtech.engine.addon.AddonMachines.structureParts().isEmpty();
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)

@@ -54,9 +54,10 @@ public final class GTMultiblocks {
         HEAT_EXCHANGER_MAIN = controller(registrar, "heat_exchanger_main", () -> new LargeHeatExchangerControllerBlock(properties(6)), ControllerDeclarations.HEAT_EXCHANGER);
         LOGISTICS_CORE = controller(registrar, "logistics_core", () -> new LogisticsCoreControllerBlock(properties(6)), ControllerDeclarations.LOGISTICS);
     }
-    /** Queues addon casings after the built-in parts. A call before addon machines install does nothing. */
+    /** Queues addon casings after the built-in parts; addon machine installation must already have run. */
     public static void registerAddonParts(ContentRegistrar registrar) {
-        if (!gregtech.engine.addon.AddonMachines.installed()) return;
+        if (!gregtech.engine.addon.AddonMachines.installed())
+            throw new IllegalStateException("Addon structure parts queued before addon machine installation");
         for (var part : gregtech.engine.addon.AddonMachines.structureParts()) {
             var declaration = part.declaration();
             float hardness = declaration.hardness();
