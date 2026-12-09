@@ -42,4 +42,13 @@ public final class BootTimeline {
                     what + " requires phase " + minimum + " or later, but the boot is at " + current);
         }
     }
+
+    /** Asserts that the orchestrator has not reached {@code limit}; a no-op before orchestration. */
+    public void requireBefore(BootPhase limit, String what) {
+        if (!orchestrating) return;
+        if (current.ordinal() >= limit.ordinal()) {
+            throw new IllegalStateException(
+                    what + " must run before phase " + limit + ", but the boot is at " + current);
+        }
+    }
 }

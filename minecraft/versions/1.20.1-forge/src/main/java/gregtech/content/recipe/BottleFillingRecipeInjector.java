@@ -53,8 +53,7 @@ public final class BottleFillingRecipeInjector {
 
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
-        if (apply(recipes, access) > 0)
-            gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+        if (apply(recipes, access) > 0) RecipePublication.replaceGenerated(manager, recipes);
     }
 
     static int apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {

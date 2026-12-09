@@ -32,7 +32,7 @@ public final class ToolCraftingRecipeInjector {
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
         apply(recipes, access);
-        gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+        RecipePublication.replaceGenerated(manager, recipes);
     }
 
     static void apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {

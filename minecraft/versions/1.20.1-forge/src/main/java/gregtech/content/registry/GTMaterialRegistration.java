@@ -13,7 +13,6 @@ public final class GTMaterialRegistration {
     /** Runs after block items exist and after the platform-neutral composition submissions. */
     public static void registerAll() {
         GregTech.LOGGER.info("[{}] Registering GT platform block item materials", GregTech.NAMESPACE);
-        MaterialItemCompositions.registerCommon();
         int count = registerIconSetOres();
         count += registerGlowtus();
         GregTech.LOGGER.info("[{}] Registered {} Forge-specific block item compositions", GregTech.NAMESPACE, count);

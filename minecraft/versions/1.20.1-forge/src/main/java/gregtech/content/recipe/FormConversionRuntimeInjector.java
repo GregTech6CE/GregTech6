@@ -16,7 +16,7 @@ final class FormConversionRuntimeInjector {
     static void apply(RecipeManager manager, RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
         apply(recipes, access);
-        RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+        RecipePublication.replaceGenerated(manager, recipes);
     }
 
     static void apply(List<Recipe<?>> recipes, RegistryAccess access) {

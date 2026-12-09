@@ -7,10 +7,9 @@ import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.bootstrap.SharedRegisters;
 import gregtech.bootstrap.content.ForgeFluids;
 import gregtech.bootstrap.content.ForgeRecipeSerializers;
-import gregtech.bootstrap.registration.MaterialItemRegistration;
-import gregtech.bootstrap.registration.MaterialLinkBootstrap;
 import gregtech.content.recipe.ForgePotionBrewing;
-import gregtech.content.recipe.GTBumbleBeeRecipes;
+import gregtech.content.recipe.RecipePublication;
+import gregtech.content.recipe.RuntimeCraftingContributions;
 import gregtech.content.registry.*;
 import gregtech.network.GTPackets;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -59,12 +58,13 @@ public final class ForgePlatform implements PlatformBootstrap, ContentRegistrati
     }
 
     @Override
-    public void linkMaterials() {
-        new MaterialLinkBootstrap().run();
-        new MaterialItemRegistration().run();
-        gregtech.engine.material.MaterialFormContent.publish();
-        GTBumbleBeeRecipes.register();
-        GTBumbleBeeRecipes.registerDisplayRows();
+    public void registerPlatformCompositions() {
+        GTMaterialRegistration.registerAll();
+    }
+
+    @Override
+    public RecipePublication.Contribution runtimeCrafting() {
+        return RuntimeCraftingContributions.contribution();
     }
 
     @Override

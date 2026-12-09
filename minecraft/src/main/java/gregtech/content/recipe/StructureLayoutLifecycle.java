@@ -2,7 +2,6 @@ package gregtech.content.recipe;
 
 import gregtech.content.multiblock.StructureLayoutOverlayRuntime;
 import gregtech.network.PacketSyncStructureLayouts;
-import net.minecraft.server.level.ServerPlayer;
 
 //? if >=1.21.1 {
 /*import net.neoforged.bus.api.EventPriority;
@@ -10,13 +9,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 *///?} else {
 import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -49,6 +46,10 @@ public final class StructureLayoutLifecycle {
         gregtech.engine.multiblock.tracking.StructureEpoch.bump(StructureLayoutOverlayRuntime.lastAffected());
     }
 
+    /**
+     * A joining player triggers this before receiving the recipe packet, so no separate login
+     * handler is needed; a reload without a player re-sends to every connected client.
+     */
     @SubscribeEvent
     public static void sync(OnDatapackSyncEvent event) {
         var player = event.getPlayer();
@@ -58,10 +59,5 @@ public final class StructureLayoutLifecycle {
         }
         var players = event.getPlayerList();
         if (!players.getPlayers().isEmpty()) PacketSyncStructureLayouts.send(players.getServer());
-    }
-
-    @SubscribeEvent
-    public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) PacketSyncStructureLayouts.send(player);
     }
 }

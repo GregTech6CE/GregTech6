@@ -5,26 +5,22 @@ import gregtech.bootstrap.InitializationStep;
 import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.nuclear.ReactorRodRecipes;
 import gregtech.content.tool.AnvilRecipeDefinitions;
-import gregtech.engine.mod.SetupOnce;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntSupplier;
 import org.slf4j.Logger;
 
 /**
  * Ordered machine-recipe initialization shared by both loaders.
- * Run after material bindings; addon recipes-ready callbacks run after this completes.
- * The two conditional steps preserve the platforms' established initialization order.
+ * Run after material bindings and forms; addon recipes-ready callbacks run after this completes.
  */
 public final class MachineRecipeBootstrap {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final SetupOnce SETUP = new SetupOnce();
+    private static final List<String> EXECUTED_STEPS = new ArrayList<>();
 
     private MachineRecipeBootstrap() {}
 
     public static void load() {
-        SETUP.run(MachineRecipeBootstrap::loadRecipes);
-    }
-
-    private static void loadRecipes() {
         gregtech.content.material.MeatItemMaterials.register();
         register("VanillaMaterialUnificationRecipes", VanillaMaterialUnificationRecipes::register);
         runStep("OreProcessingRecipeLoader", new OreProcessingRecipeLoader());
@@ -109,6 +105,7 @@ public final class MachineRecipeBootstrap {
         // Comb and technology rows live inside GT6 item classes, outside the loader tables.
         runStep("GTCombRecipes", gregtech.content.recipe.generated.GTCombRecipes::register);
         runStep("GTTechnologyRecipes", gregtech.content.recipe.generated.GTTechnologyRecipes::register);
+        runStep("BuiltinEventCentrifugeRecipes", BuiltinEventCentrifugeRecipes::register);
         gregtech.engine.material.ItemMaterialRegistry.validateExplicitSnapshot();
         gregtech.engine.recipe.RecipeDiagnostics.report();
         RecipeDump.afterRegistration();
@@ -125,7 +122,13 @@ public final class MachineRecipeBootstrap {
         } catch (RuntimeException failure) {
             throw new IllegalStateException("Machine recipe initialization failed: " + name, failure);
         }
+        EXECUTED_STEPS.add(gregtech.bootstrap.BootTimeline.instance().current() + "/" + name);
         long elapsedMillis = (System.nanoTime() - started) / 1_000_000L;
         if (elapsedMillis >= 100) LOGGER.info("Machine recipe initialization: {} took {} ms", name, elapsedMillis);
+    }
+
+    /** {@code phase/step} entries in execution order; the startup-order tests read this trace. */
+    public static List<String> executedSteps() {
+        return List.copyOf(EXECUTED_STEPS);
     }
 }

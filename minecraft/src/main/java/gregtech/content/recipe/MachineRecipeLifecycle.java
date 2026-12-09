@@ -5,11 +5,13 @@ import net.minecraft.server.MinecraftServer;
 /*import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 *///?} else {
+import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -19,7 +21,23 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.server.ServerLifecycleHooks;
 //?}
 
-/** Applies the machine-recipe overlay after tags bind on the logical server. */
+/**
+ * Applies the machine-recipe overlay after tags bind on the logical server.
+ *
+ * <p>Server publication order, all through {@link RecipePublication#publish}:</p>
+ * <ul>
+ *   <li>{@link #started} runs at {@code HIGHEST}: integrated startup binds tags before the server
+ *       handle exists, so the tag pass is skipped there; the saved world's markers must be on the
+ *       maps before the first player syncs.</li>
+ *   <li>{@link #tags} runs at {@code LOW}: {@code /reload} and tag updates republish the overlay
+ *       after the new static data is available. A client-side tags packet must not mutate the
+ *       static maps shared with the integrated server.</li>
+ *   <li>{@link #syncing} runs at {@code HIGH}: a joining or reloading player receives the recipe
+ *       packet after this event, so the runtime rows are published first. Publication is
+ *       idempotent per {@link RecipeManager}, so overlapping handlers skip an already published
+ *       generation.</li>
+ * </ul>
+ */
 @EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class MachineRecipeLifecycle {
     private MachineRecipeLifecycle() {}
@@ -60,6 +78,15 @@ public final class MachineRecipeLifecycle {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void started(ServerStartedEvent event) {
         RecipePublication.publish(event.getServer());
+    }
+
+    /**
+     * Fires for a joining player before the recipe packet is sent, and once without a player for a
+     * datapack reload of every connected client.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void syncing(OnDatapackSyncEvent event) {
+        RecipePublication.publish(event.getPlayerList().getServer());
     }
 
     @SubscribeEvent

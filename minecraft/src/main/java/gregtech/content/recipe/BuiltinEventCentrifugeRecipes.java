@@ -2,7 +2,6 @@ package gregtech.content.recipe;
 
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.mod.SetupOnce;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,62 +10,51 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 //? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 //?}
 
 /**
  * Built-in Centrifuge events from GT6 ({@code Loader_Recipes_Handlers} / {@code C}) for
- * eggs, vanilla slime balls, and sticky goo. Runs once on load-complete so existing bootstrap
- * and addon rows retain priority.
+ * eggs, vanilla slime balls, and sticky goo. Registered as one step of the built-in machine
+ * recipes, before the explicit composition snapshot is validated.
  */
-@EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class BuiltinEventCentrifugeRecipes {
-    private static final SetupOnce SETUP = new SetupOnce();
+    /**
+     * Every row is a fallback: any row registered at the default priority describes the same
+     * inputs more specifically and must win the lookup.
+     */
+    private static final long FALLBACK_PRIORITY = -1;
 
     private BuiltinEventCentrifugeRecipes() {}
 
-    @SubscribeEvent
-    public static void loadComplete(FMLLoadCompleteEvent event) {
-        java.util.Objects.requireNonNull(event, "load-complete event").enqueueWork(
-                BuiltinEventCentrifugeRecipes::registerAfterNativeLoad);
-    }
+    public static void register() {
+        ItemStack eggWhite = gtItem("egg_white");
+        ItemStack eggYolk = gtItem("egg_yolk");
+        ItemStack boneMeal = new ItemStack(Items.BONE_MEAL);
+        if (!eggWhite.isEmpty() && !eggYolk.isEmpty()) {
+            registerEgg(new ItemStack(Items.EGG), eggWhite, eggYolk, boneMeal);
+            registerEgg(gtItem("egg"), eggWhite, eggYolk, boneMeal);
+        }
 
-    private static void registerAfterNativeLoad() {
-        SETUP.run(() -> {
-            ItemStack eggWhite = gtItem("egg_white");
-            ItemStack eggYolk = gtItem("egg_yolk");
-            ItemStack boneMeal = new ItemStack(Items.BONE_MEAL);
-            if (!eggWhite.isEmpty() && !eggYolk.isEmpty()) {
-                registerEgg(new ItemStack(Items.EGG), eggWhite, eggYolk, boneMeal);
-                registerEgg(gtItem("egg"), eggWhite, eggYolk, boneMeal);
-            }
-
-            FluidStack latex = DyeProcessingRecipes.fluid("Latex", 72);
-            FluidStack glue = DyeProcessingRecipes.fluid("Glue", 250);
-            if (latex != null && !latex.isEmpty() && glue != null && !glue.isEmpty()) {
-                add(RecipeBuilder.of(16, 64)
-                        .optimize(true)
-                        .itemInputs(new ItemStack(Items.SLIME_BALL))
-                        .fluidOutputs(latex, glue)
-                        .build());
-            }
-            ItemStack stickyGoo = gtItem("sticky_goo");
-            if (!stickyGoo.isEmpty() && glue != null && !glue.isEmpty()) {
-                add(RecipeBuilder.of(16, 64)
-                        .optimize(true)
-                        .itemInputs(stickyGoo)
-                        .fluidOutputs(glue.copy())
-                        .build());
-            }
-        });
+        FluidStack latex = DyeProcessingRecipes.fluid("Latex", 72);
+        FluidStack glue = DyeProcessingRecipes.fluid("Glue", 250);
+        if (latex != null && !latex.isEmpty() && glue != null && !glue.isEmpty()) {
+            add(RecipeBuilder.of(16, 64)
+                    .optimize(true)
+                    .itemInputs(new ItemStack(Items.SLIME_BALL))
+                    .fluidOutputs(latex, glue)
+                    .build());
+        }
+        ItemStack stickyGoo = gtItem("sticky_goo");
+        if (!stickyGoo.isEmpty() && glue != null && !glue.isEmpty()) {
+            add(RecipeBuilder.of(16, 64)
+                    .optimize(true)
+                    .itemInputs(stickyGoo)
+                    .fluidOutputs(glue.copy())
+                    .build());
+        }
     }
 
     private static void registerEgg(ItemStack input, ItemStack eggWhite, ItemStack eggYolk, ItemStack boneMeal) {
@@ -80,7 +68,7 @@ public final class BuiltinEventCentrifugeRecipes {
     }
 
     private static void add(Recipe recipe) {
-        if (recipe != null) MachineRecipeMaps.Centrifuge.addRecipe(recipe);
+        if (recipe != null) MachineRecipeMaps.Centrifuge.addRecipe(recipe.withPriority(FALLBACK_PRIORITY));
     }
 
     private static ItemStack gtItem(String path) {

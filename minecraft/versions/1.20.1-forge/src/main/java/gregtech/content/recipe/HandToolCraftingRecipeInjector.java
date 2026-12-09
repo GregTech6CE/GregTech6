@@ -21,7 +21,7 @@ public final class HandToolCraftingRecipeInjector {
     public static void apply(RecipeManager manager, net.minecraft.core.RegistryAccess access) {
         List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
         apply(recipes, access);
-        if (!REGISTERED.isEmpty()) gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+        if (!REGISTERED.isEmpty()) RecipePublication.replaceGenerated(manager, recipes);
     }
 
     static void apply(List<Recipe<?>> recipes, net.minecraft.core.RegistryAccess access) {

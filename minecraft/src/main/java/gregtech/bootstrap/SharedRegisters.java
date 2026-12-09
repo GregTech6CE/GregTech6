@@ -37,8 +37,6 @@ public final class SharedRegisters {
         //? if >=1.21.1 {
         /*gregtech.content.registry.GTRadiationProtection.MATERIALS.register(bus);
         gregtech.content.registry.GTToolBlocks.submit(bus);
-        gregtech.content.registry.GTEnergyNodes.submit(bus);
-        gregtech.content.registry.GTItemPipes.submit(bus);
         *///?}
     }
 }

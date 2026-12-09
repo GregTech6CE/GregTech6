@@ -112,12 +112,19 @@ public final class GTBumbleBeeRecipes {
 
     private GTBumbleBeeRecipes() {}
 
+    /** Installs the provider and its display rows as one recipe step; returns the display row count. */
+    public static int registerAll() {
+        register();
+        int rows = registerDisplayRows();
+        com.mojang.logging.LogUtils.getLogger().info("[gregtech] Native bumblebee scanning display rows: {}", rows);
+        return rows;
+    }
+
     /**
      * Installs the provider on the Bumblelyzer map; idempotent. Returns 1 once it is in place.
      *
-     * <p>Only the provider is installed here: it needs nothing but the map itself, so each node calls
-     * this from common setup right before {@link #registerDisplayRows()}. The display rows need real
-     * bee items and a honey fluid, which exist by then.</p>
+     * <p>Only the provider is installed here: it needs nothing but the map itself. The display rows
+     * need real bee items and a honey fluid, so they follow in {@link #registerDisplayRows()}.</p>
      */
     public static synchronized int register() {
         if (registered) return 0;

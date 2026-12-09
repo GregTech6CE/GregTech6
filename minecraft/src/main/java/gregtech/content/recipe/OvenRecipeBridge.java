@@ -143,13 +143,11 @@ public final class OvenRecipeBridge {
 
 //? if >=1.21.1 {
         /*int fuelled = mirrorIntoFurnace(rewritten, access);
-        var unique = new java.util.LinkedHashMap<net.minecraft.resources.ResourceLocation, RecipeHolder<?>>();
-        for (var holder : rewritten) unique.putIfAbsent(holder.id(), holder);
-        manager.replaceRecipes(unique.values());
+        RecipePublication.replaceGenerated(manager, rewritten);
         com.mojang.logging.LogUtils.getLogger().info("Converted {} vanilla smelting recipes to GT6 oven recipes; {} un-smelted"
 *///?} else {
         int fuelled = mirrorIntoFurnace(rewritten, access);
-        gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, rewritten);
+        RecipePublication.replaceGenerated(manager, rewritten);
         GregTech.LOGGER.info("Converted {} vanilla smelting recipes to GT6 oven recipes; {} un-smelted"
 //?}
                 + " (NEVER_FURNACE materials yield scrap instead); {} material rows dropped; {} GT"

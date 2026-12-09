@@ -244,7 +244,7 @@ public final class GeneratedCraftingSink {
     }
 
     public void commit() {
-        if (manager != null) RuntimeRecipeLifecycle.replaceGenerated(manager, recipes);
+        if (manager != null) RecipePublication.replaceGenerated(manager, recipes);
     }
 //?}
 

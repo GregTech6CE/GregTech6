@@ -1,5 +1,6 @@
 package gregtech.bootstrap;
 
+import gregtech.content.recipe.RecipePublication;
 import java.nio.file.Path;
 
 /**
@@ -23,10 +24,11 @@ public interface PlatformBootstrap {
 
     void submit();
 
-    /** Transitional: every step before {@code MachineRecipeBootstrap.load()}; removed in a later pass. */
-    void linkMaterials();
+    /** Loader-specific item and block compositions, after the shared submissions. */
+    void registerPlatformCompositions();
 
-    default void verify() {}
+    /** The node's runtime crafting contribution, registered while CONTENT is still open. */
+    RecipePublication.Contribution runtimeCrafting();
 
     default void mainThreadSetup() {}
 

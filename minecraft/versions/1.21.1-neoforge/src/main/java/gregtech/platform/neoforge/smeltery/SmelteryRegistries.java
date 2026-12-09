@@ -1,17 +1,12 @@
 package gregtech.platform.neoforge.smeltery;
 
 import gregtech.content.registry.GTBlockEntities;
-import net.neoforged.bus.api.IEventBus;
 
 /** NeoForge capabilities for the shared smeltery catalogs. */
 public final class SmelteryRegistries {
     private SmelteryRegistries() {}
 
-    public static void submit(IEventBus bus) {
-        bus.addListener(SmelteryRegistries::capabilities);
-    }
-
-    private static void capabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+    public static void capabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
                 net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                 GTBlockEntities.SOLID_BURNING_BOX.get(),

@@ -4,8 +4,11 @@ import com.mojang.logging.LogUtils;
 import gregtech.GregTechConfig;
 import gregtech.api.addon.GregTechAddons;
 import gregtech.api.mod.ModData;
+import gregtech.content.material.MaterialItemCompositions;
 import gregtech.content.multiblock.PlainStructureBlocks;
+import gregtech.content.recipe.GTBumbleBeeRecipes;
 import gregtech.content.recipe.MachineRecipeBootstrap;
+import gregtech.content.recipe.RecipePublication;
 import gregtech.content.registry.ContentRegistrar;
 import gregtech.content.registry.GTDungeonBlocks;
 import gregtech.content.registry.GTProjectiles;
@@ -15,6 +18,7 @@ import gregtech.engine.addon.AddonLoaderServices;
 import gregtech.engine.addon.AddonPlatformServices;
 import gregtech.engine.addon.ExclusiveOutputMaps;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialFormContent;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.mod.SetupOnce;
 import gregtech.platform.LoaderHooks;
@@ -56,7 +60,8 @@ public final class GregTechBootstrap {
                 runner.step(
                         "content registration",
                         () -> ContentRegistration.bootstrap(ContentRegistrar.shared(), platform.content())),
-                runner.step("platform registries", platform::queuePlatformRegistries));
+                runner.step("platform registries", platform::queuePlatformRegistries),
+                runner.step("runtime crafting", () -> RecipePublication.register(platform.runtimeCrafting())));
         runner.phase(
                 BootPhase.SUBMIT,
                 runner.step("submit", platform::submit),
@@ -66,8 +71,16 @@ public final class GregTechBootstrap {
     public static void commonSetup(PlatformBootstrap platform, Consumer<Runnable> mainThread) {
         BootRunner runner = BootRunner.instance();
         COMMON_SETUP.run(() -> {
-            runner.phase(BootPhase.COMPOSITIONS, runner.step("link materials", platform::linkMaterials));
-            runner.phase(BootPhase.RECIPES, runner.step("machine recipes", MachineRecipeBootstrap::load));
+            runner.phase(
+                    BootPhase.COMPOSITIONS,
+                    runner.step("vanilla bindings", MaterialItemCompositions::registerVanillaBindings),
+                    runner.step("shared compositions", MaterialItemCompositions::registerCommon),
+                    runner.step("platform compositions", platform::registerPlatformCompositions));
+            runner.phase(BootPhase.FORMS, runner.step("form content", MaterialFormContent::publish));
+            runner.phase(
+                    BootPhase.RECIPES,
+                    runner.step("bumblebee recipes", GTBumbleBeeRecipes::registerAll),
+                    runner.step("machine recipes", MachineRecipeBootstrap::load));
             runner.phase(
                     BootPhase.ADDONS,
                     runner.step(
@@ -79,7 +92,6 @@ public final class GregTechBootstrap {
                     runner.step("exclusive outputs", ExclusiveOutputMaps::audit),
                     runner.step("structure blocks", PlainStructureBlocks::resolve),
                     runner.step("multiblocks", MultiblockRegistration::validate),
-                    runner.step("platform verify", platform::verify),
                     runner.step("boot report", BootReport::log));
         });
         mainThread.accept(() -> runner.phase(

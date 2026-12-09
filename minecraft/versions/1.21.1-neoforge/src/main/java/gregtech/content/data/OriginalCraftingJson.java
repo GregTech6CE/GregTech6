@@ -192,7 +192,7 @@ public final class OriginalCraftingJson {
     private static void put(Map<ResourceLocation, byte[]> data, ResourceLocation recipeId, JsonObject json) {
         var location = ResourceLocation.fromNamespaceAndPath(
                 recipeId.getNamespace(), "recipe/" + recipeId.getPath() + ".json");
-        // Original RuntimeRecipeLifecycle replaces generated ids with first-entry precedence.
+        // RecipePublication.replaceGenerated keeps the first entry for a generated id.
         data.putIfAbsent(location, json.toString().getBytes(StandardCharsets.UTF_8));
     }
 }

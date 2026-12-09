@@ -1,35 +1,27 @@
 package gregtech.platform.neoforge;
 
-import com.mojang.logging.LogUtils;
 import gregtech.GregTechConfig;
 import gregtech.bootstrap.BootDump;
 import gregtech.bootstrap.ContentRegistration;
 import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.bootstrap.SharedRegisters;
 import gregtech.content.data.*;
-import gregtech.content.material.MaterialItemCompositions;
-import gregtech.content.recipe.GTBumbleBeeRecipes;
 import gregtech.content.recipe.NeoRecipeSerializers;
+import gregtech.content.recipe.RecipePublication;
+import gregtech.content.recipe.RuntimeCraftingContributions;
 import gregtech.content.registry.*;
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
-import gregtech.platform.neoforge.machine.BasicMachineRegistries;
-import gregtech.platform.neoforge.smeltery.SmelteryRegistries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLPaths;
-import org.slf4j.Logger;
 
 /**
  * NeoForge startup adapter: the NeoForge-only content families, the one register submission point,
  * and the loader steps the shared orchestrator calls.
  */
 public final class NeoPlatform implements PlatformBootstrap, ContentRegistration.PlatformContent {
-    private static final Logger LOGGER = LogUtils.getLogger();
-
     private final IEventBus bus;
     private final ModContainer modContainer;
 
@@ -66,27 +58,14 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
     }
 
     @Override
-    public void linkMaterials() {
+    public void registerPlatformCompositions() {
         GTSpecialOreBlocks.registerCompositions();
         GTBlackSands.registerCompositions();
-        MaterialItemCompositions.registerVanillaBindings();
-        MaterialItemCompositions.registerCommon();
-        gregtech.engine.material.MaterialFormContent.publish();
-        GTBumbleBeeRecipes.register();
-        LOGGER.info("[gregtech] Native bumblebee scanning display rows: {}", GTBumbleBeeRecipes.registerDisplayRows());
-        GTMaterialRegistry.postInit();
     }
 
     @Override
-    public void verify() {
-        MachineWorkCost.Cost cost = MachineWorkCost.calculate(8, 20, 1, false, 10_000, 8, 32, false);
-        if (cost == null || cost.minimumPower() != 8 || cost.totalWork() != 160) {
-            throw new IllegalStateException("GT6 shared machine work accounting failed to initialize");
-        }
-        LOGGER.info(
-                "GregTech shared core initialized: minimumPower={}, totalWork={}",
-                cost.minimumPower(),
-                cost.totalWork());
+    public RecipePublication.Contribution runtimeCrafting() {
+        return RuntimeCraftingContributions.contribution();
     }
 
     @Override
@@ -122,7 +101,6 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
         SharedRegisters.submit(bus);
         NeoRecipeSerializers.submit(bus);
         GTEnchantmentEffectTypes.submit(bus);
-        BasicMachineRegistries.submit(bus);
-        SmelteryRegistries.submit(bus);
+        NeoCapabilities.register(bus);
     }
 }

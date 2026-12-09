@@ -256,11 +256,4 @@ public final class GTMaterialRegistry {
         }
         logSink.accept(false, "[gregtech] Registered " + STATE.materials.size() + " materials");
     }
-
-    /** Compatibility bootstrap hook. All static fuel, acid and processing facts now link before READY. */
-    public static void postInit() {
-        rejectFailed();
-        if (phase != RegistrationPhase.READY)
-            throw new IllegalStateException("Materials are not ready (" + phase + ")");
-    }
 }

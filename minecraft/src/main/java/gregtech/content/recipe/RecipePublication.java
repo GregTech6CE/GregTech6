@@ -1,15 +1,24 @@
 package gregtech.content.recipe;
 
+import gregtech.bootstrap.BootPhase;
+import gregtech.bootstrap.BootTimeline;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.crafting.RecipeManager;
+//? if >=1.21.1 {
+/*import net.minecraft.world.item.crafting.RecipeHolder;
+*///?} else {
+import net.minecraft.world.item.crafting.Recipe;
+//?}
 
 /**
  * The one ordered publication of generated crafting and furnace rows.
@@ -31,8 +40,24 @@ public final class RecipePublication {
 
     /** Registers a platform injector list; called once while the node initializes. */
     public static void register(Contribution contribution) {
+        BootTimeline.instance().requireBefore(BootPhase.SUBMIT, "RecipePublication.register");
         CONTRIBUTIONS.add(contribution);
     }
+
+    /** Input rows precede generated rows. Existing data-pack IDs win instead of throwing duplicates. */
+    //? if >=1.21.1 {
+    /*public static void replaceGenerated(RecipeManager manager, Collection<RecipeHolder<?>> recipes) {
+        Map<ResourceLocation, RecipeHolder<?>> unique = new LinkedHashMap<>(recipes.size());
+        for (var holder : recipes) unique.putIfAbsent(holder.id(), holder);
+        manager.replaceRecipes(unique.values());
+    }
+    *///?} else {
+    public static void replaceGenerated(RecipeManager manager, Collection<Recipe<?>> recipes) {
+        Map<ResourceLocation, Recipe<?>> unique = new LinkedHashMap<>(recipes.size());
+        for (var recipe : recipes) unique.putIfAbsent(recipe.getId(), recipe);
+        manager.replaceRecipes(unique.values());
+    }
+    //?}
 
     /** Publishes the current generation unless the manager already holds exactly these rows. */
     public static void publish(MinecraftServer server) {
