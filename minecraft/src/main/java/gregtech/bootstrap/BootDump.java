@@ -28,6 +28,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import org.slf4j.Logger;
 
@@ -90,7 +91,7 @@ public final class BootDump {
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
             if (map.internalName.isEmpty()) continue;
             List<String> rows = new ArrayList<>();
-            for (Recipe recipe : map.allRecipes()) rows.add(RecipeDump.recipeJson(recipe).toString());
+            for (Recipe recipe : map.allRecipes()) rows.add(RecipeDump.recipeJson(recipe, true).toString());
             Collections.sort(rows);
             writeLines(machineRecipes.resolve(RecipeDump.fileName(map.internalName) + ".txt"), rows);
         }
@@ -200,16 +201,27 @@ public final class BootDump {
         List<String> lines = new ArrayList<>();
         //? if >=1.21.1 {
         /*for (var holder : server.getRecipeManager().getRecipes()) {
+            if (unstableForeignCooking(holder.id(), holder.value().getType())) continue;
             lines.add(serializerId(holder.value().getSerializer()) + " " + holder.id());
         }
         *///?} else {
         for (net.minecraft.world.item.crafting.Recipe<?> recipe :
                 server.getRecipeManager().getRecipes()) {
+            if (unstableForeignCooking(recipe.getId(), recipe.getType())) continue;
             lines.add(serializerId(recipe.getSerializer()) + " " + recipe.getId());
         }
         //?}
         Collections.sort(lines);
         return lines;
+    }
+
+    /**
+     * The recipe bridge rewrites foreign cooking rows from the datapack tag order, which varies
+     * between processes. Keep GT6's own cooking rows and every non-cooking row.
+     */
+    private static boolean unstableForeignCooking(ResourceLocation id, RecipeType<?> type) {
+        return !GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace())
+                && (type == RecipeType.SMELTING || type == RecipeType.BLASTING);
     }
 
     private static String serializerId(RecipeSerializer<?> serializer) {

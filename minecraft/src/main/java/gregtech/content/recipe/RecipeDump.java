@@ -172,6 +172,15 @@ public final class RecipeDump {
 
     /** Canonical row shape shared with {@code BootDump}. */
     public static JsonObject recipeJson(Recipe recipe) {
+        return recipeJson(recipe, false);
+    }
+
+    /**
+     * Canonical row shape. With {@code taggedInputs}, an input slot that carries a semantic group is
+     * written as the tag and its sorted member ids instead of the representative stack, so the row
+     * does not depend on the group's iteration order.
+     */
+    public static JsonObject recipeJson(Recipe recipe, boolean taggedInputs) {
         JsonObject json = new JsonObject();
         json.addProperty("euPerTick", recipe.energyPerTick);
         json.addProperty("duration", recipe.durationTicks);
@@ -183,22 +192,56 @@ public final class RecipeDump {
         json.addProperty("fake", recipe.fakeRecipe);
         json.addProperty("canBeBuffered", recipe.canBeBuffered);
         json.addProperty("needsEmptyOutput", recipe.needsEmptyOutput);
-        json.add("inputs", itemArray(recipe.itemInputs));
-        json.add("outputs", itemArray(recipe.itemOutputs));
-        json.add("fluidInputs", fluidArray(recipe.fluidInputs));
-        json.add("fluidOutputs", fluidArray(recipe.fluidOutputs));
+        json.add("inputs", itemArray(recipe, recipe.itemInputs, taggedInputs));
+        json.add("outputs", itemArray(recipe, recipe.itemOutputs, false));
+        json.add("fluidInputs", fluidArray(recipe, recipe.fluidInputs, taggedInputs));
+        json.add("fluidOutputs", fluidArray(recipe, recipe.fluidOutputs, false));
         json.add("chances", longArray(recipe.outputChances));
         json.add("maxChances", longArray(recipe.maxOutputChances));
         return json;
     }
 
-    private static JsonArray itemArray(ItemStack[] stacks) {
+    private static JsonArray itemArray(Recipe recipe, ItemStack[] stacks, boolean taggedInputs) {
         JsonArray array = new JsonArray();
-        for (ItemStack stack : stacks) {
+        for (int slot = 0; slot < stacks.length; slot++) {
+            if (taggedInputs) {
+                var tag = recipe.itemTag(slot);
+                if (tag != null) {
+                    array.add(tagJson(tag.location().toString(), RecipeInputGroups.itemMembers(tag.location())));
+                    continue;
+                }
+            }
+            ItemStack stack = stacks[slot];
             if (stack == null || stack.isEmpty()) continue;
             array.add(itemJson(stack));
         }
         return array;
+    }
+
+    private static JsonArray fluidArray(Recipe recipe, FluidStack[] stacks, boolean taggedInputs) {
+        JsonArray array = new JsonArray();
+        for (int slot = 0; slot < stacks.length; slot++) {
+            if (taggedInputs) {
+                var tag = recipe.fluidTag(slot);
+                if (tag != null) {
+                    array.add(tagJson(tag.location().toString(), RecipeInputGroups.fluidMembers(tag.location())));
+                    continue;
+                }
+            }
+            FluidStack stack = stacks[slot];
+            if (stack == null || stack.isEmpty()) continue;
+            array.add(fluidJson(stack));
+        }
+        return array;
+    }
+
+    private static JsonObject tagJson(String tag, java.util.List<String> members) {
+        JsonObject json = new JsonObject();
+        json.addProperty("tag", tag);
+        JsonArray array = new JsonArray();
+        for (String member : members) array.add(member);
+        json.add("members", array);
+        return json;
     }
 
     private static JsonObject itemJson(ItemStack stack) {
@@ -266,15 +309,6 @@ public final class RecipeDump {
             return new String[] {name.toString(), Integer.toString(spec.material().getId())};
         }
         return null;
-    }
-
-    private static JsonArray fluidArray(FluidStack[] stacks) {
-        JsonArray array = new JsonArray();
-        for (FluidStack stack : stacks) {
-            if (stack == null || stack.isEmpty()) continue;
-            array.add(fluidJson(stack));
-        }
-        return array;
     }
 
     private static JsonObject fluidJson(FluidStack stack) {

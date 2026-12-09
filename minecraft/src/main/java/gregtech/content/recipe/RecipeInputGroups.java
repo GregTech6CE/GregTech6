@@ -98,6 +98,20 @@ public final class RecipeInputGroups {
         return ResourceLocation.fromNamespaceAndPath("gt6ce", path);
     }
 
+    /** Sorted member ids of a registered group; the stored set is order-free. */
+    public static synchronized List<String> itemMembers(ResourceLocation tag) {
+        return sortedMembers(ITEMS, tag);
+    }
+
+    public static synchronized List<String> fluidMembers(ResourceLocation tag) {
+        return sortedMembers(FLUIDS, tag);
+    }
+
+    private static List<String> sortedMembers(Map<String, Set<String>> catalog, ResourceLocation tag) {
+        Set<String> members = catalog.get(tag.getPath());
+        return members == null ? List.of() : members.stream().sorted().toList();
+    }
+
     public static synchronized void tags(BiConsumer<String, String> items, BiConsumer<String, String> fluids) {
         ITEMS.forEach((path, members) -> members.forEach(id -> items.accept(path, id)));
         FLUIDS.forEach((path, members) -> members.forEach(id -> fluids.accept(path, id)));
