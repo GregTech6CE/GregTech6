@@ -10,10 +10,10 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 
 | 包/入口 | 职责 | 对应 NeoForge 入口 |
 | --- | --- | --- |
-| `GregTech.java` | Forge 模组入口 | `platform.neoforge.GregTechNeoForge` |
-| `platform.forge.ForgeContent` | Forge 内容注册适配 | `platform.neoforge.registry.NeoContent` |
+| `GregTech.java` | Forge 模组入口：构造适配器、交给共享编排器、转发生命周期 | `platform.neoforge.GregTechNeoForge` |
+| `platform.forge.ForgePlatform` | Forge 启动适配：平台专属内容家族与加载器步骤 | `platform.neoforge.NeoPlatform` |
 | `platform.forge.transport` | Forge 原生运输能力/接入 | `platform.neoforge.transport` |
-| `bootstrap` | Forge 生命周期与注册入口 | `platform.neoforge.GregTechNeoForge` 及节点入口 |
+| `bootstrap` | Forge 侧的注册步骤与装配辅助（流体、工具、材料链接） | 节点 `bootstrap` 及共享 `bootstrap` |
 | `content` | 内容物化与节点补充 | NeoForge 节点 `content` |
 | `engine` | 执行机制的节点补充 | NeoForge 节点 `engine` |
 | `client` | 客户端渲染、模型、事件 | NeoForge 节点 `client` |
@@ -23,6 +23,8 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 | `compat.kubejs` | KubeJS 兼容 | NeoForge 节点 `compat.kubejs` |
 
 表中只表示职责对应，不表示文件一一对应。Forge 的原生实现还分布在节点其他包，见[平台边界](../platforms.md)。
+
+启动顺序只在共享 `bootstrap.GregTechBootstrap` 定义；`GregTech.java` 不再列出步骤，`ForgePlatform` 只提供 Forge 的配置、网络、数据持有、内容 hook、提交与材料链接差异。
 
 ## 设计准则
 

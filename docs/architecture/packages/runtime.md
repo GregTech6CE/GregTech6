@@ -9,9 +9,13 @@
 | `gregtech.GregTechConfig` | 配置规格、目录准备与参数访问 | 动态修改注册表的通用入口 |
 | Forge 的 `gregtech.GregTech` | Forge 模组入口、绑定与阶段装配 | 具体机器每 tick 的执行器 |
 | NeoForge 的 `platform.neoforge.GregTechNeoForge` | NeoForge 模组入口与原生装配 | 从共享代码直接调用的跨平台门面 |
-| `bootstrap` | core 的 `InitializationStep` 初始化步骤契约 | 与加载器耦合的 API |
+| `bootstrap` | core 的 `InitializationStep`、`BootPhase` 与 `BootTimeline` 契约 | 与加载器耦合的 API |
+| `bootstrap.GregTechBootstrap` | 两端唯一的启动阶段顺序与共享步骤 | 平台专属注册细节 |
+| `bootstrap.BootRunner` | 按阶段执行命名步骤、逐步计时并记录启动轨迹 | 具体业务初始化逻辑 |
+| `bootstrap.PlatformBootstrap` | 加载器启动步骤契约：配置、网络、数据持有、内容 hook、提交与材料链接 | 在共享代码中引用加载器类型 |
+| `bootstrap.BootDump` | 开发期启动快照，由 `-Dgt6ce.bootDump` 或 `GT6CE_BOOT_DUMP` 启用 | 运行时业务入口 |
 | `bootstrap.ContentRegistration` | 共享内容家族的固定顺序与平台专属 hook | 直接持有加载器注册类型 |
-| `bootstrap.content` | 内容初始化装配，如 `DataBootstrap`、`MaterialBootstrap`、`BlockBootstrap` | 新的内容目录副本 |
+| `bootstrap.content` | 内容初始化装配，如 `BlockBootstrap`、`FluidBootstrap`、`ToolBootstrap` | 新的内容目录副本 |
 | `bootstrap.registration` | 创造栏内容分类、原始顺序与材料链接等装配辅助 | 在任意时刻可重复调用的注册工具 |
 | `client` | 模型、渲染、颜色、tooltip、预览及客户端同步消费 | 服务端规则与权威库存状态 |
 | `client.gui` | Screen、控件，以及既有 Menu、Slot 和转移逻辑 | 直接批准客户端请求的业务控制器 |
@@ -26,7 +30,7 @@
 
 ## 装配顺序
 
-先绑定平台服务与模组存在性，再加载依赖这些能力的材料和内容；注册依赖对象后在正确生命周期装配配方与附属回调。Forge 入口已有按阶段执行的步骤，NeoForge 入口包含原生注册序列。调整任何步骤都应读完对应入口的上下文，不凭方法名排序。
+先绑定平台服务与模组存在性，再加载依赖这些能力的材料和内容；注册依赖对象后在正确生命周期装配配方与附属回调。两端入口只构造各自的 `PlatformBootstrap` 实现（`ForgePlatform` / `NeoPlatform`）并挂生命周期监听，顺序和共享步骤集中在 `GregTechBootstrap`；调整顺序改编排器，加载器差异放进适配器。`BootRunner` 记录阶段、步骤、线程与耗时，`boot-trace.txt` 只供阅读，不参与快照比对。
 
 `SetupOnce` 之类控制的是执行次数，不是所有初始化天然可交换的证明；静态字段首次访问也可能触发加载。重构时核对材料、前缀、流体、物品、机器和配方的依赖链。
 
@@ -34,7 +38,7 @@
 
 `bootstrap.ContentRegistration` 是共享内容家族的唯一顺序：物品 → 方块 → 平台 `blocks` hook → 机器家族 → 平台 `machines` hook → 附属多方块部件 → 创造栏。物品和方块家族只提供一个共享入口（通常是 `register(ContentRegistrar)`），通过 `RegisteredItem` / `RegisteredBlock` / `RegisteredBlockEntity` 句柄取结果，不直接声明物品或方块 `DeferredRegister`，也不接收 `IEventBus`；创造栏、声音、流体和结构等非物品注册仍由各自的共享注册表持有。
 
-`ContentRegistrar.shared()` 是唯一的适配器实现：内置命名空间落到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 和 `GTBlocks.BLOCK_ITEMS`，附属命名空间按 namespace 取独立注册表，不并入 `gt6ce`。平台入口只做三件事：绑定平台服务与前置数据、通过 `ContentRegistration.PlatformContent` 的 `blocks` / `machines` 位置追加平台专属家族、在最后调用一次 `submit()` 提交所有延迟注册表。`submit()` 是唯一的提交点；家族方法只排队，需要额外提交的家族提供 `submit(IEventBus)`，但不在 `register(ContentRegistrar)` 内提交。附属命名空间的方块实体表通过共享 `GTBlockEntities.entities(namespace)` 排队；Menu、能力、网络和其他原生注册仍由节点入口在同一个 `submit()` 中集中提交。
+`ContentRegistrar.shared()` 是唯一的适配器实现：内置命名空间落到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 和 `GTBlocks.BLOCK_ITEMS`，附属命名空间按 namespace 取独立注册表，不并入 `gt6ce`。平台适配器通过 `PlatformBootstrap` 提供前置数据与加载器步骤，通过 `ContentRegistration.PlatformContent` 的 `blocks` / `machines` 位置追加平台专属家族，并在 `submit()` 中提交所有延迟注册表；入口类不再直接排列这些步骤。`submit()` 是唯一的提交点；家族方法只排队，需要额外提交的家族提供 `submit(IEventBus)`，但不在 `register(ContentRegistrar)` 内提交。附属命名空间的方块实体表通过共享 `GTBlockEntities.entities(namespace)` 排队；Menu、能力、网络和其他原生注册仍由节点入口在同一个 `submit()` 中集中提交。
 
 共享注册表（`GTBlockEntities`、`GTFluids`，内部按版本分支）与节点适配器（NeoForge 的 `SmelteryItemCapabilities`、`BasicMachineRegistries` 等能力与菜单注册）仍需使用平台注册类型，它们属于注册适配代码，不受“内容家族只使用 `ContentRegistrar`”约束；共享内容家族不得绕过适配器直接写 `GTBlocks` / `GTItems`。
 

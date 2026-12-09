@@ -60,7 +60,7 @@ GTMassStorages.initialize(registrar);
 ### 为什么这么修复
 
 - 方块目录只依赖共享类，可以整体移到共享源码集；BE 类型统一进 `GTBlockEntities` 的共享段，两个节点共用同一个 `DeferredRegister`。
-- 节点类不再需要 `TYPES` 和 `submit`，`NeoContent` 少一个提交点，1.20.1 也不需要另写一份 BE 类型。
+- 节点类不再需要 `TYPES` 和 `submit`，`NeoPlatform` 少一个提交点，1.20.1 也不需要另写一份 BE 类型。
 - 拆分按生命周期而不是按内容家族：方块走 `ContentRegistrar`，BE 类型走 `BLOCK_ENTITIES`，与 [catalog-split.md](catalog-split.md) 的家族拆分互补。
 
 ### 其他可能的修复方式

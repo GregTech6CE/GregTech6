@@ -10,17 +10,17 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 
 | 包/入口 | 职责 |
 | --- | --- |
-| `platform.neoforge` | `GregTechNeoForge` 生命周期入口、`StackCustomData` 数据适配 |
+| `platform.neoforge` | `GregTechNeoForge` 生命周期入口、`NeoPlatform` 启动适配、`StackCustomData` 数据适配 |
 | `platform.neoforge.energy` | 引擎、轴、激光、电线的能力与工具接入 |
 | `platform.neoforge.fluid` | 原生流体注册、能力、流体展示物品 |
 | `platform.neoforge.logistics` | 书架、存储、合成台、长距物流能力与原生注册 |
 | `platform.neoforge.machine` | 基础/行为机器、附属传感器、压缩气罐注册与原生物品接入 |
 | `platform.neoforge.smeltery` | 原生冶炼方块、实体、模具和物品能力 |
 | `platform.neoforge.transport` | 流体管环境、工具操作与容器交互 |
-| `platform.neoforge.registry` | `NeoContent`、`RetiredStoneAliases` 等注册入口 |
+| `platform.neoforge.registry` | 平台专属内容家族与 `RetiredStoneAliases` 等注册入口；`NeoPlatform` 调用这些家族 |
 | `platform.neoforge.enchantment` | `GTEnchantmentEffectTypes` 等附魔效果类型 |
 
-共享门面契约见[共享门面](facade.md)；表中是代表入口，完整包列表以源码为准。工具判定与损耗统一走 `GTToolHelper`，节点侧不再保留转发层；共享输入不得直接引用节点类，按[跨版本指南](../../versions.md)的“已知需要单独检查的边界”处理。
+共享门面契约见[共享门面](facade.md)；表中是代表入口，完整包列表以源码为准。`GregTechNeoForge` 只构造 `NeoPlatform` 并转发 `commonSetup`/`loadComplete`，启动阶段顺序由共享 `bootstrap.GregTechBootstrap` 定义。工具判定与损耗统一走 `GTToolHelper`，节点侧不再保留转发层；共享输入不得直接引用节点类，按[跨版本指南](../../versions.md)的“已知需要单独检查的边界”处理。
 
 ## 设计准则
 

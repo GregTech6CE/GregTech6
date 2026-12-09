@@ -19,11 +19,14 @@
 | `HandlerNbt` | `engine.stack` | `ItemStackHandler` NBT | provider 签名 |
 | `CoverStackData` | `content.cover` | 覆盖板栈数据读写 | NBT 与数据组件 |
 | `ContentRegistrar` | `content.registry` | 加载器中立的物品/方块/方块实体注册视图 | 注册 API、BE 注册表归属 |
+| `PlatformBootstrap` | `bootstrap` | 加载器启动步骤契约：配置、网络、数据持有、内容 hook、提交与材料链接 | 配置/网络/注册表/生命周期步骤归属 |
 | `GTEngines` / `GTBasicMachines` / `GTBurningBoxes` / `GTSmeltery` / `GTHoppers` | `content.registry` | 机器、燃烧箱、熔炉与 hopper 家族目录 | 注册归属、holder 类型 |
 
 表中是代表入口；完整判断标准见[Stonecutter 设计](../../stonecutter/design.md#判断准则)，完整清单与归属见[共享门面](../../stonecutter/design.md#共享门面)。
 
 共享 BE 类型通过 `ContentRegistrar.blockEntity` 排队；节点专属 BE 类型留在节点类。
+
+`PlatformBootstrap` 由各节点的 `ForgePlatform` / `NeoPlatform` 实现；共享 `GregTechBootstrap` 只通过该契约调用加载器步骤，事件总线和 `ModContainer` 由实现自己持有。
 
 `Mc` 是平台 shim；共享代码使用其 `logger()` 和物品/方块/流体注册表辅助方法。
 

@@ -27,10 +27,10 @@ minecraft/src/main/java/gregtech/content/registry/GTManualStations.java
 两个节点的内容入口都调用同一个目录：
 
 ```java
-// ForgeContent.blocks
+// ForgePlatform.blocks
 GTManualStations.initialize(registrar);
 
-// NeoContent.blocks
+// NeoPlatform.blocks
 GTManualStations.initialize(registrar);
 ```
 
