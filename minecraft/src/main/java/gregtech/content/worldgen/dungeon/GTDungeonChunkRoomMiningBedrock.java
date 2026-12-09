@@ -27,7 +27,7 @@ public class GTDungeonChunkRoomMiningBedrock extends GTDungeonChunkRoomEmpty {
      */
     public static GTMaterial materialAt(long seed, int x, int y, int z) {
         var rolls = SpecialOreDeposits.DUNGEON_ROLLS;
-        return rolls.get(GTDungeonData.wandering(seed, x, y, z).nextInt(rolls.size()));
+        return rolls.get(GTDungeonLayout.wandering(seed, x, y, z).nextInt(rolls.size()));
     }
 
     @Override

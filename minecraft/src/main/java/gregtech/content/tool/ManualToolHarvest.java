@@ -59,14 +59,7 @@ public final class ManualToolHarvest {
             case BRANCH_CUTTER -> isFoliage(state);
             case PLOW -> state.is(BlockTags.SNOW) || state.is(BlockTags.FIRE);
             case SHOVEL, SPADE -> state.is(BlockTags.FIRE);
-            case CHISEL ->
-                state.is(Blocks.STONE)
-                        || state.is(Blocks.STONE_BRICKS)
-                        || state.is(Blocks.MOSSY_STONE_BRICKS)
-                        || state.is(Blocks.CRACKED_STONE_BRICKS)
-                        || state.is(Blocks.CHISELED_STONE_BRICKS)
-                        || block instanceof InfestedBlock
-                        || block instanceof GTStoneBlock;
+            case CHISEL -> isChiselTarget(state);
             case PICKAXE, GEM_PICK, CONSTRUCTION_PICK -> isGlassOrIce(state) || block instanceof FlowerPotBlock;
             case HARD_HAMMER, CLUB -> isGlassOrIce(state) || state.is(Blocks.SPAWNER);
             case SCOOP -> block instanceof BumbleHiveBlock;
@@ -113,6 +106,26 @@ public final class ManualToolHarvest {
 
     private static boolean isBars(BlockState state) {
         return state.is(Blocks.IRON_BARS) || state.getBlock() instanceof BarsBlock;
+    }
+
+    private static boolean isChiselTarget(BlockState state) {
+        Block block = state.getBlock();
+        return state.is(Blocks.STONE)
+                || state.is(Blocks.STONE_BRICKS)
+                || state.is(Blocks.MOSSY_STONE_BRICKS)
+                || state.is(Blocks.CRACKED_STONE_BRICKS)
+                || state.is(Blocks.CHISELED_STONE_BRICKS)
+                || state.is(Blocks.GRANITE)
+                || state.is(Blocks.POLISHED_GRANITE)
+                || state.is(Blocks.DIORITE)
+                || state.is(Blocks.POLISHED_DIORITE)
+                || state.is(Blocks.ANDESITE)
+                || state.is(Blocks.POLISHED_ANDESITE)
+                || state.is(Blocks.BASALT)
+                || state.is(Blocks.POLISHED_BASALT)
+                || state.is(Blocks.SMOOTH_BASALT)
+                || block instanceof InfestedBlock
+                || block instanceof GTStoneBlock;
     }
 
     private static boolean isGlassOrIce(BlockState state) {

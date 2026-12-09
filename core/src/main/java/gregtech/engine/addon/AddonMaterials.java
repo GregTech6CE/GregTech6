@@ -5,6 +5,7 @@ import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.material.*;
 import gregtech.api.addon.recipe.CrucibleReactionDeclaration;
 import gregtech.api.addon.recipe.CrucibleReactionRemoval;
+import gregtech.api.addon.worldgen.BedrockOreDeclaration;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
 import gregtech.api.material.GTMaterial;
@@ -95,6 +96,7 @@ public final class AddonMaterials {
             List<OreDeclaration> ores,
             List<OreVeinDeclaration> veins,
             List<SmallOreDeclaration> smallOres,
+            List<BedrockOreDeclaration> bedrockOres,
             List<FormTag> formTags) {}
 
     private record OreDeclaration(String materialName, List<String> byproducts) {}
@@ -139,6 +141,7 @@ public final class AddonMaterials {
                         oreDeclarations(declarations),
                         contributor.oreVeins(),
                         contributor.smallOres(),
+                        contributor.bedrockOres(),
                         formTags(declarations));
             } catch (RuntimeException | Error failure) {
                 throw AddonFailures.of(
@@ -199,6 +202,7 @@ public final class AddonMaterials {
             List<OreDeclaration> ores,
             List<OreVeinDeclaration> veins,
             List<SmallOreDeclaration> smallOres,
+            List<BedrockOreDeclaration> bedrockOres,
             List<FormTag> formTags) {
         if (closed) throw new IllegalStateException("Addon material queue is closed: " + addonId);
         AddonNames.requireAddonId(addonId);
@@ -222,6 +226,7 @@ public final class AddonMaterials {
                         List.copyOf(Objects.requireNonNull(ores, "ores")),
                         List.copyOf(Objects.requireNonNull(veins, "veins")),
                         List.copyOf(Objects.requireNonNull(smallOres, "smallOres")),
+                        List.copyOf(Objects.requireNonNull(bedrockOres, "bedrockOres")),
                         List.copyOf(Objects.requireNonNull(formTags, "formTags"))));
     }
 
@@ -387,7 +392,8 @@ public final class AddonMaterials {
     public static void publishOreVeins() {
         var queued = new ArrayList<AddonOreVeins.Submission>();
         for (Submission submission : snapshot()) {
-            queued.add(new AddonOreVeins.Submission(submission.addonId, submission.veins, submission.smallOres));
+            queued.add(new AddonOreVeins.Submission(
+                    submission.addonId, submission.veins, submission.smallOres, submission.bedrockOres));
         }
         AddonOreVeins.publish(queued, GTMaterialRegistry::get, ORE_FORMS);
     }

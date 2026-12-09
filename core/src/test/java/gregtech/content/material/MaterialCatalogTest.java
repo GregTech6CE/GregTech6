@@ -10,6 +10,7 @@ import gregtech.api.addon.material.OreProcessingRule;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.CrushingMaterialHelper;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.OreProcessingMaterialHelper;
 import gregtech.api.material.PulverizationMaterialHelper;
 import gregtech.content.data.MaterialPrefix;
@@ -61,6 +62,95 @@ class MaterialCatalogTest {
         assertFalse(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Fluorine")));
         assertTrue(MaterialPrefix.dust.isValidFor(GTMaterialRegistry.get("Iron")));
         assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+    }
+
+    @Test
+    void obsidianKeepsStoneFormsWithoutOreProcessing() {
+        MaterialTestFixture.ensureInitialized();
+        var obsidian = GTMaterialRegistry.get("Obsidian");
+        assertTrue(obsidian.isValid());
+        assertTrue(obsidian.has(MaterialProperty.STONE));
+        assertFalse(MaterialPrefix.crushed.isValidFor(obsidian));
+        assertFalse(MaterialPrefix.rawOreChunk.isValidFor(obsidian));
+        assertFalse(MaterialPrefix.lens.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.rockGt.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.dust.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.plate.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.stick.isValidFor(obsidian));
+        assertTrue(MaterialPrefix.toolHeadPickaxe.isValidFor(obsidian));
+    }
+
+    @Test
+    void tungstenSinteredPulverizesToTungsten() {
+        MaterialTestFixture.ensureInitialized();
+        var sintered = GTMaterialRegistry.get("TungstenSintered");
+        assertTrue(sintered.isValid());
+        assertFalse(MaterialPrefix.dust.isValidFor(sintered));
+        assertEquals(
+                new MaterialTarget(new MaterialKey("Tungsten"), GTValues.U),
+                PulverizationMaterialHelper.target(new MaterialKey("TungstenSintered"))
+                        .orElseThrow());
+    }
+
+    @Test
+    void magneticMetalsDoNotGenerateOreProcessingForms() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of("IronMagnetic", "SteelMagnetic", "NeodymiumMagnetic")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertFalse(MaterialPrefix.crushed.isValidFor(material), name);
+            assertFalse(MaterialPrefix.crushedPurified.isValidFor(material), name);
+            assertFalse(MaterialPrefix.crushedCentrifuged.isValidFor(material), name);
+            assertFalse(MaterialPrefix.oreRaw.isValidFor(material), name);
+            assertFalse(MaterialPrefix.rockGt.isValidFor(material), name);
+            assertTrue(MaterialPrefix.ingot.isValidFor(material), name);
+        }
+        assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+    }
+
+    @Test
+    void sourceStoneFamilyIsBrittleButGypsumIsNot() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "Stone",
+                "Concrete",
+                "Netherrack",
+                "NetherBrick",
+                "Endstone",
+                "Prismarine",
+                "PrismarineDark",
+                "Bluestone",
+                "MarsSand",
+                "SkyStone",
+                "Livingrock",
+                "Shale",
+                "Komatiite",
+                "Pumice",
+                "Basalt",
+                "Marble",
+                "Limestone",
+                "Greenschist",
+                "Blueschist",
+                "Kimberlite",
+                "Quartzite",
+                "Andesite",
+                "Diorite",
+                "Chert",
+                "Dacite",
+                "Slate",
+                "Deepslate",
+                "TitanRock",
+                "Granite",
+                "GraniteBlack",
+                "GraniteRed",
+                "Blackstone",
+                "Salt")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.BRITTLE), name);
+        }
+        assertFalse(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Gypsum"), MaterialProcessingFlag.BRITTLE));
     }
 
     @Test
@@ -143,6 +233,12 @@ class MaterialCatalogTest {
                 GTMaterialRegistry.get("Ice"), MaterialProcessingFlag.NO_COMPRESSOR_GEM_PLATE));
         assertTrue(
                 MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Coal"), MaterialProcessingFlag.BRITTLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Granite"), MaterialProcessingFlag.BRITTLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("GraniteBlack"), MaterialProcessingFlag.BRITTLE));
+        assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("GraniteRed"), MaterialProcessingFlag.BRITTLE));
         assertFalse(
                 MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get("Iron"), MaterialProcessingFlag.BRITTLE));
         assertTrue(

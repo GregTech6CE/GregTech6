@@ -36,11 +36,11 @@ public final class StoneLayerField {
         METAMORPHIC
     }
 
-    private record Palette(int[] shallow, int[] deep) {}
+    record Palette(int[] shallow, int[] deep) {}
 
     private static final Province[] PROVINCES = Province.values();
 
-    private static final class Palettes {
+    static final class Palettes {
         static final Palette[] BY_PROVINCE = palettes();
     }
 
@@ -509,35 +509,28 @@ public final class StoneLayerField {
 
     private static boolean matches(GTStoneLayersGen.LayerDef layer, Province province) {
         if (layer.isOreSeam()) return province == Province.SEDIMENTARY;
-        if (layer.stoneType() == null) {
-            return switch (layer.surfaceMaterial()) {
-                case "Chert" -> province == Province.SEDIMENTARY;
-                case "Pumice", "Dacite" -> province == Province.IGNEOUS;
-                default -> true;
-            };
-        }
-        return switch (layer.stoneType()) {
-            case "BASALT",
-                    "KOMATIITE",
-                    "KIMBERLITE",
-                    "ANDESITE",
-                    "DIORITE",
-                    "GRANITE",
-                    "GRANITE_BLACK",
-                    "GRANITE_RED" -> province == Province.IGNEOUS;
-            case "LIMESTONE", "SHALE" -> province == Province.SEDIMENTARY;
-            case "MARBLE", "GREENSCHIST", "BLUESCHIST", "SLATE", "QUARTZITE" -> province == Province.METAMORPHIC;
+        return switch (layer.material()) {
+            case "Basalt", "Komatiite", "Kimberlite", "Andesite", "Diorite", "Granite", "GraniteBlack", "GraniteRed" ->
+                province == Province.IGNEOUS;
+            case "Limestone", "Shale" -> province == Province.SEDIMENTARY;
+            case "Marble", "Greenschist", "Blueschist", "Slate", "Quartzite" -> province == Province.METAMORPHIC;
+            case "Stone" ->
+                switch (layer.surfaceMaterial()) {
+                    case "Chert" -> province == Province.SEDIMENTARY;
+                    case "Pumice", "Dacite" -> province == Province.IGNEOUS;
+                    default -> true;
+                };
             default -> true;
         };
     }
 
     private static boolean deepRock(GTStoneLayersGen.LayerDef layer) {
         if (layer.noDeep()) return false;
-        if (layer.stoneType() == null) return !layer.ores().isEmpty();
-        return switch (layer.stoneType()) {
-            case "LIMESTONE" ->
+        return switch (layer.material()) {
+            case "Stone" -> !layer.ores().isEmpty();
+            case "Limestone" ->
                 layer.ores().stream().anyMatch(ore -> WorldgenHeights.stratumOreMaxY(ore) < DEEP_TRANSITION_Y);
-            case "SHALE" -> false;
+            case "Shale" -> false;
             default -> true;
         };
     }

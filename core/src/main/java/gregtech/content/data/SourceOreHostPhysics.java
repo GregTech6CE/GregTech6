@@ -25,19 +25,13 @@ public final class SourceOreHostPhysics {
             // Loader_Rocks
             Map.entry("stone_granite_black", new Tuple(3.0F, 6.0F, 3, "PICKAXE")),
             Map.entry("stone_granite_red", new Tuple(3.0F, 6.0F, 3, "PICKAXE")),
-            Map.entry("stone_basalt", new Tuple(2.0F, 3.0F, 2, "PICKAXE")),
             Map.entry("stone_marble", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
             Map.entry("stone_limestone", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
-            Map.entry("stone_granite", new Tuple(1.0F, 1.5F, 1, "PICKAXE")),
-            Map.entry("stone_diorite", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
-            Map.entry("stone_andesite", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
             Map.entry("stone_komatiite", new Tuple(2.0F, 3.0F, 2, "PICKAXE")),
             Map.entry("stone_greenschist", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
             Map.entry("stone_blueschist", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
             Map.entry("stone_kimberlite", new Tuple(2.0F, 3.0F, 2, "PICKAXE")),
             Map.entry("stone_quartzite", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
-            Map.entry("stone_prismarine_light", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
-            Map.entry("stone_prismarine_dark", new Tuple(0.5F, 0.75F, 1, "PICKAXE")),
             Map.entry("stone_slate", new Tuple(0.5F, 0.75F, 1, "PICKAXE")),
             Map.entry("stone_shale", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
             // Loader_Ores direct
@@ -51,7 +45,8 @@ public final class SourceOreHostPhysics {
             Map.entry("mud", new Tuple(0.3F, 0.5F, 0, "SHOVEL")),
             Map.entry("granite", new Tuple(1F, 1F, 0, "PICKAXE")),
             Map.entry("diorite", new Tuple(1F, 1F, 0, "PICKAXE")),
-            Map.entry("andesite", new Tuple(1F, 1F, 0, "PICKAXE")));
+            Map.entry("andesite", new Tuple(1F, 1F, 0, "PICKAXE")),
+            Map.entry("basalt", new Tuple(1F, 1F, 0, "PICKAXE")));
 
     public static Optional<Params> lookup(String host, Mode mode, int quality) {
         if (host == null || mode == null) return Optional.empty();

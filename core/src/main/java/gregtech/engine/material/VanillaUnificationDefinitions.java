@@ -142,7 +142,7 @@ public final class VanillaUnificationDefinitions {
                 new Entry("andesite", null, "Andesite", 9L * GTValues.U),
                 new Entry("deepslate", null, "Deepslate", 9L * GTValues.U),
                 new Entry("cobbled_deepslate", null, "Deepslate", 9L * GTValues.U),
-                new Entry("basalt", null, "Basalt", GTValues.U),
+                new Entry("basalt", null, "Basalt", 9L * GTValues.U),
                 new Entry("blackstone", null, "Blackstone", GTValues.U),
                 new Entry("calcite", null, "Calcite", GTValues.U),
                 new Entry("tuff", null, "Tuff", 9L * GTValues.U),

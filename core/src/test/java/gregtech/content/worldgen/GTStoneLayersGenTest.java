@@ -23,9 +23,9 @@ class GTStoneLayersGenTest {
 
     @Test
     void chromiteUsesTheDeclaredHeightOfEachLayer() {
-        for (var host : List.of("BASALT", "GREENSCHIST")) {
+        for (var host : List.of("Basalt", "Greenschist")) {
             assertTrue(GTStoneLayersGen.LAYERS.stream()
-                    .filter(layer -> host.equals(layer.stoneType()))
+                    .filter(layer -> host.equals(layer.material()))
                     .flatMap(layer -> layer.ores().stream())
                     .anyMatch(ore -> ore.material().equals("Chromite") && WorldgenHeights.stratumOreMinY(ore) == -16));
         }

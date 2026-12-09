@@ -3,6 +3,7 @@ package gregtech.content.tool;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.content.data.MaterialGroups;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
@@ -29,11 +30,11 @@ public final class OriginalToolMaterials {
     private static final Set<String> MAGIC_WOODS =
             Set.of("Greatwood", "Silverwood", "Livingwood", "Dreamwood", "Rainbowood");
     private static final Set<String> MAGIC_IRONS = Set.of("Manasteel", "Thaumium", "FierySteel");
-    /** Oil shale gains STONE for its placed block, but MT.oredustcent never adds it to ANY.Stone. */
+    /** Only GT6's {@code ANY.Stone} members get the early stone tool rows; a placed-block STONE role alone is broader. */
     public static boolean earlyStone(GTMaterial material) {
-        if (material == null || !material.has(MaterialProperty.STONE)) return false;
-        return material != gregtech.content.material.generated.OreMaterials.OilShale
-                || gregtech.content.data.MaterialGroups.contains(gregtech.content.data.MaterialGroups.Stone, material);
+        return material != null
+                && material.has(MaterialProperty.STONE)
+                && MaterialGroups.contains(MaterialGroups.Stone, material);
     }
 
     private static String name(GTMaterial material) {

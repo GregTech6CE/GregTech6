@@ -95,18 +95,31 @@ public final class SourceOreMagneticRules {
         }
     }
 
-    private static final List<BlockRow> BLOCK_ROWS = List.of(new BlockRow(
-            "SluiceSand",
-            1296,
-            16,
-            List.of(
-                    new Output("Stone", MaterialPrefix.dust, 9),
-                    new Output("Iron", MaterialPrefix.dustTiny, 2),
-                    new Output("Neodymium", MaterialPrefix.dustTiny, 1),
-                    new Output("Nickel", MaterialPrefix.dustTiny, 1),
-                    new Output("Cobalt", MaterialPrefix.dustTiny, 1),
-                    new Output("Manganese", MaterialPrefix.dustTiny, 1)),
-            List.of(9640L, 5832L, 5832L, 5832L, 5832L, 5832L)));
+    private static final List<BlockRow> BLOCK_ROWS = List.of(
+            new BlockRow(
+                    "SluiceSand",
+                    1296,
+                    16,
+                    List.of(
+                            new Output("Stone", MaterialPrefix.dust, 9),
+                            new Output("Iron", MaterialPrefix.dustTiny, 2),
+                            new Output("Neodymium", MaterialPrefix.dustTiny, 1),
+                            new Output("Nickel", MaterialPrefix.dustTiny, 1),
+                            new Output("Cobalt", MaterialPrefix.dustTiny, 1),
+                            new Output("Manganese", MaterialPrefix.dustTiny, 1)),
+                    List.of(9640L, 5832L, 5832L, 5832L, 5832L, 5832L)),
+            // Original GT6 Loader_Recipes_Ores bedrock blockDust row (retired Metallurgy Atlarus omitted).
+            new BlockRow(
+                    "Bedrock",
+                    1296,
+                    64,
+                    List.of(
+                            new Output("Deepslate", MaterialPrefix.dust, 9),
+                            new Output("Adamantine", MaterialPrefix.dustTiny, 9),
+                            new Output("RareEarth", MaterialPrefix.dustTiny, 18),
+                            new Output("Neodymium", MaterialPrefix.dustTiny, 27),
+                            new Output("VanadiumPentoxide", MaterialPrefix.dustTiny, 27)),
+                    List.of(7000L, 3000L, 3000L, 3000L, 3000L)));
 
     public static List<BlockRow> blockRows() {
         return BLOCK_ROWS;

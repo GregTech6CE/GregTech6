@@ -20,6 +20,11 @@ import org.jetbrains.annotations.Nullable;
 final class BedrockIndicatorPlacement {
     private BedrockIndicatorPlacement() {}
 
+    static @Nullable ResourceLocation flowerBlockId(@Nullable String flowerId) {
+        if (flowerId == null || flowerId.isEmpty()) return null;
+        return ResourceLocation.tryParse(flowerId.contains(":") ? flowerId : "gt6ce:" + flowerId);
+    }
+
     static int place(
             WorldGenLevel level,
             ChunkPos origin,
@@ -29,7 +34,8 @@ final class BedrockIndicatorPlacement {
             SurfaceIndicatorSettings indicators,
             int terrainTop,
             boolean underRoof) {
-        Block flower = ore.flowerId() == null ? null : Mc.block(Mc.gregtechId(ore.flowerId()));
+        ResourceLocation flowerId = flowerBlockId(ore.flowerId());
+        Block flower = flowerId == null ? null : Mc.block(flowerId);
         BlockState flowerState = flower == null || flower == Blocks.AIR ? null : flower.defaultBlockState();
         GTMaterial material = ore.material().resolve();
         var raw = MaterialStackItemHelper.mat(MaterialPrefix.oreRaw, material, 1);

@@ -29,6 +29,7 @@ public final class UtilityProcessingRecipes extends OriginalRecipeBatch {
                     continue;
                 }
                 String name = color.getKey()
+                        .replaceFirst("^Dye", "")
                         .replace("Gray2", "Gray")
                         .replace("LightBlue", "light_blue")
                         .replace("LightGray", "light_gray")

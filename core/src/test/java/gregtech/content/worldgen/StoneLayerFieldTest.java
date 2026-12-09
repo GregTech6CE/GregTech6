@@ -1,10 +1,56 @@
 package gregtech.content.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class StoneLayerFieldTest {
+    @Test
+    void vanillaIgneousBlockLayersStayInIgneousAndPureStrataEnterDeepPalette() {
+        var layers = StoneLayerField.layers();
+        var vanillaIgneous = Set.of("Basalt", "Granite", "Diorite", "Andesite");
+
+        var igneousDeep = Arrays.stream(
+                        StoneLayerField.Palettes.BY_PROVINCE[StoneLayerField.Province.IGNEOUS.ordinal()].deep())
+                .mapToObj(layers::get)
+                .collect(Collectors.toSet());
+        for (String rock : List.of("Basalt", "Andesite", "Diorite")) {
+            assertTrue(
+                    igneousDeep.stream()
+                            .anyMatch(l -> rock.equals(l.material()) && l.ores().isEmpty()),
+                    "IGNEOUS deep palette should include pure non-ore " + rock);
+        }
+        assertFalse(
+                igneousDeep.stream()
+                        .anyMatch(l -> "Stone".equals(l.material()) && l.ores().isEmpty()),
+                "IGNEOUS deep palette should exclude pure non-ore Stone/Pumice/Dacite");
+        assertFalse(
+                igneousDeep.stream().anyMatch(GTStoneLayersGen.LayerDef::noDeep),
+                "IGNEOUS deep palette should exclude noDeep layers");
+
+        for (var province : List.of(StoneLayerField.Province.SEDIMENTARY, StoneLayerField.Province.METAMORPHIC)) {
+            var palette = StoneLayerField.Palettes.BY_PROVINCE[province.ordinal()];
+            for (int idx : palette.shallow()) {
+                assertFalse(
+                        vanillaIgneous.contains(layers.get(idx).material()),
+                        province + " shallow palette must not contain "
+                                + layers.get(idx).material());
+            }
+            for (int idx : palette.deep()) {
+                assertFalse(
+                        vanillaIgneous.contains(layers.get(idx).material()),
+                        province + " deep palette must not contain "
+                                + layers.get(idx).material());
+            }
+        }
+    }
+
     @Test
     void maxScanYIncludesSectionBoundarySurfaceAndClampsToBuildHeight() {
         // Empty chunk (-1) scans nothing.

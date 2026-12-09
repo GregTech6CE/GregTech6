@@ -26,6 +26,7 @@ public enum OreHostStone implements StringRepresentable {
     GRANITE("granite", "Granite", "oreVanillagranite", "material.gt6ce.granite"),
     DIORITE("diorite", "Diorite", "oreDiorite", "material.gt6ce.diorite"),
     ANDESITE("andesite", "Andesite", "oreAndesite", "material.gt6ce.andesite"),
+    BASALT("basalt", "Basalt", "oreBasalt", "material.gt6ce.basalt"),
     DEEPSLATE("deepslate", "Deepslate", "oreDeepslate", "material.gt6ce.deepslate"),
     TUFF("tuff", "Tuff", "oreTuff", "material.gt6ce.tuff"),
     /** GT6 {@code ore.normal.sandstone}: sandstone-hosted ores carry no gangue output. */
@@ -41,22 +42,16 @@ public enum OreHostStone implements StringRepresentable {
     GRAVEL("gravel", "Stone", "oreGravel", "block.minecraft.gravel"),
     /** GT6 {@code oreMud}/{@code oreSmallMud}: the mud ore has no secondary drop. */
     MUD("mud", null, "oreMud", "material.gt6ce.mud"),
-    // --- GT6's own rocks (StoneType.registryId(), e.g. stone_basalt) ---
+    // --- GT6's own rocks (StoneType.registryId(), e.g. stone_granite_black) ---
     GRANITE_BLACK("stone_granite_black", "GraniteBlack", "oreBlackgranite", "material.gt6ce.graniteblack"),
     GRANITE_RED("stone_granite_red", "GraniteRed", "oreRedgranite", "material.gt6ce.granitered"),
-    BASALT("stone_basalt", "Basalt", "oreBasalt", "material.gt6ce.basalt"),
     MARBLE("stone_marble", "Marble", "oreMarble", "material.gt6ce.marble"),
     LIMESTONE("stone_limestone", "Limestone", "oreLimestone", "material.gt6ce.limestone"),
-    GT_GRANITE("stone_granite", "Granite", "oreVanillagranite", "material.gt6ce.granite"),
-    GT_DIORITE("stone_diorite", "Diorite", "oreDiorite", "material.gt6ce.diorite"),
-    GT_ANDESITE("stone_andesite", "Andesite", "oreAndesite", "material.gt6ce.andesite"),
     KOMATIITE("stone_komatiite", "Komatiite", "oreKomatiite", "material.gt6ce.komatiite"),
     GREENSCHIST("stone_greenschist", "Greenschist", "oreGreenschist", "material.gt6ce.greenschist"),
     BLUESCHIST("stone_blueschist", "Blueschist", "oreBlueschist", "material.gt6ce.blueschist"),
     KIMBERLITE("stone_kimberlite", "Kimberlite", "oreKimberlite", "material.gt6ce.kimberlite"),
     QUARTZITE("stone_quartzite", "Quartzite", "oreQuartzite", "material.gt6ce.quartzite"),
-    PRISMARINE_LIGHT("stone_prismarine_light", "Prismarine", "oreLightprismarine", "material.gt6ce.prismarine"),
-    PRISMARINE_DARK("stone_prismarine_dark", "PrismarineDark", "oreDarkprismarine", "material.gt6ce.prismarinedark"),
     SLATE("stone_slate", "Slate", "oreSlate", "material.gt6ce.slate"),
     SHALE("stone_shale", "Shale", "oreShale", "material.gt6ce.shale"),
     GYPSUM("stone_gypsum", "Gypsum", "oreGypsum", "material.gt6ce.gypsum"),
@@ -121,19 +116,13 @@ public enum OreHostStone implements StringRepresentable {
         return switch (this) {
             case GRANITE_BLACK -> StoneType.GRANITE_BLACK;
             case GRANITE_RED -> StoneType.GRANITE_RED;
-            case BASALT -> StoneType.BASALT;
             case MARBLE -> StoneType.MARBLE;
             case LIMESTONE -> StoneType.LIMESTONE;
-            case GT_GRANITE -> StoneType.GRANITE;
-            case GT_DIORITE -> StoneType.DIORITE;
-            case GT_ANDESITE -> StoneType.ANDESITE;
             case KOMATIITE -> StoneType.KOMATIITE;
             case GREENSCHIST -> StoneType.GREENSCHIST;
             case BLUESCHIST -> StoneType.BLUESCHIST;
             case KIMBERLITE -> StoneType.KIMBERLITE;
             case QUARTZITE -> StoneType.QUARTZITE;
-            case PRISMARINE_LIGHT -> StoneType.PRISMARINE_LIGHT;
-            case PRISMARINE_DARK -> StoneType.PRISMARINE_DARK;
             case SLATE -> StoneType.SLATE;
             case SHALE -> StoneType.SHALE;
             case GYPSUM -> StoneType.GYPSUM;
@@ -157,20 +146,30 @@ public enum OreHostStone implements StringRepresentable {
         return id;
     }
 
-    /** The host of a GT6 {@link StoneType}, by its registry id ({@code stone_basalt} → {@link #BASALT}). */
+    /** The host of a GT6 {@link StoneType}, by its registry id ({@code stone_granite_black} → {@link #GRANITE_BLACK}). */
     public static OreHostStone of(@Nullable StoneType type) {
         if (type == null) return STONE;
         OreHostStone stone = BY_ID.get(type.registryId());
         return stone == null ? STONE : stone;
     }
 
-    /** Parse an id; unknown ids (other mods' stones, leftovers) fall back to {@link #STONE}. */
+    /** Parse an id; retired host ids decode to their replacement host, unknown ids fall back to {@link #STONE}. */
     public static OreHostStone byId(String id) {
         if (id == null || id.isEmpty()) {
             return STONE;
         }
         OreHostStone stone = BY_ID.get(id);
-        return stone == null ? STONE : stone;
+        if (stone != null) {
+            return stone;
+        }
+        String retired = gregtech.content.block.stone.RetiredStoneIds.hostTarget(id);
+        if (retired != null) {
+            OreHostStone replacement = BY_ID.get(retired);
+            if (replacement != null) {
+                return replacement;
+            }
+        }
+        return STONE;
     }
 
     /** Decode retired ore backgrounds while keeping the ore block and every other state property. */
@@ -179,9 +178,8 @@ public enum OreHostStone implements StringRepresentable {
                 "stone", OreHostStone.class, java.util.List.of(values())) {
             @Override
             public java.util.Optional<OreHostStone> getValue(String name) {
-                return gregtech.content.block.stone.RetiredStoneIds.isHost(name)
-                        ? java.util.Optional.of(STONE)
-                        : super.getValue(name);
+                String retired = gregtech.content.block.stone.RetiredStoneIds.hostTarget(name);
+                return retired != null ? java.util.Optional.of(byId(retired)) : super.getValue(name);
             }
         };
     }

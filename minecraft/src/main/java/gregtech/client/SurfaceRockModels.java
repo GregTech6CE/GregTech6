@@ -122,6 +122,10 @@ public final class SurfaceRockModels {
             this.flint = new Skin(flint);
             this.raw = raw;
             rocks.put("Stone", Blocks.STONE);
+            rocks.put("Granite", Blocks.GRANITE);
+            rocks.put("Diorite", Blocks.DIORITE);
+            rocks.put("Andesite", Blocks.ANDESITE);
+            rocks.put("Basalt", Blocks.BASALT);
             rocks.put("Deepslate", Blocks.DEEPSLATE);
             rocks.put("Tuff", Blocks.TUFF);
             rocks.put("Calcite", Blocks.CALCITE);

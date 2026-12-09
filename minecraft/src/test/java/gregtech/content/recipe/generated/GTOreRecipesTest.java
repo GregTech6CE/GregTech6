@@ -2,6 +2,7 @@ package gregtech.content.recipe.generated;
 
 import static gregtech.content.recipe.generated.GeneratedRows.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -95,6 +96,27 @@ class GTOreRecipesTest {
         assertEquals(
                 find(rows, "Centrifuge", vanilla("soul_sand", 1)).outputs(),
                 find(rows, "Centrifuge", vanilla("soul_soil", 1)).outputs());
+    }
+
+    @Test
+    void restoresBedrockDustMagneticSeparatorRow() {
+        ChemRecipe bedrock = find(GTOreRecipes.definitions(), "MagneticSeparator", form("dust", "Bedrock", 1));
+        assertTrue(bedrock.optimize());
+        assertEquals(64L, bedrock.eut());
+        assertEquals(144L, bedrock.ticks());
+        assertEquals(
+                List.of(
+                        new ChemOutput(form("dust", "Deepslate", 1), 7000),
+                        new ChemOutput(form("dustTiny", "Adamantine", 1), 3000),
+                        new ChemOutput(form("dustTiny", "RareEarth", 2), 3000),
+                        new ChemOutput(form("dustTiny", "Nd", 3), 3000),
+                        new ChemOutput(form("dustTiny", "V2O5", 3), 3000)),
+                bedrock.outputs());
+        assertFalse(bedrock.outputs().stream()
+                .map(ChemOutput::ingredient)
+                .filter(ChemIngredient.ItemForm.class::isInstance)
+                .map(ChemIngredient.ItemForm.class::cast)
+                .anyMatch(item -> "Atlarus".equals(item.material()) || "Atl".equals(item.material())));
     }
 
     @Test

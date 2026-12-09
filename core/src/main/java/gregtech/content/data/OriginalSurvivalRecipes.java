@@ -50,13 +50,7 @@ public final class OriginalSurvivalRecipes {
                     1,
                     ImportedMaterialData.STONES.Basalt,
                     "h y|B B| B ",
-                    Map.of(
-                            'B',
-                            "item:gt6ce:stone_basalt_stone",
-                            'h',
-                            "item:gt6ce:tool_hammer",
-                            'y',
-                            "item:gt6ce:tool_chisel")),
+                    Map.of('B', "item:minecraft:basalt", 'h', "item:gt6ce:tool_hammer", 'y', "item:gt6ce:tool_chisel")),
             new Row(
                     "crucible_faucet_granite_black",
                     1,
@@ -248,13 +242,7 @@ public final class OriginalSurvivalRecipes {
                     1,
                     ImportedMaterialData.STONES.Basalt,
                     "h y|B B|BBB",
-                    Map.of(
-                            'B',
-                            "item:gt6ce:stone_basalt_stone",
-                            'h',
-                            "item:gt6ce:tool_hammer",
-                            'y',
-                            "item:gt6ce:tool_chisel")),
+                    Map.of('B', "item:minecraft:basalt", 'h', "item:gt6ce:tool_hammer", 'y', "item:gt6ce:tool_chisel")),
             new Row(
                     "mold_granite_black",
                     1,
@@ -446,13 +434,7 @@ public final class OriginalSurvivalRecipes {
                     1,
                     ImportedMaterialData.STONES.Basalt,
                     "BhB|ByB| B ",
-                    Map.of(
-                            'B',
-                            "item:gt6ce:stone_basalt_stone",
-                            'h',
-                            "item:gt6ce:tool_hammer",
-                            'y',
-                            "item:gt6ce:tool_chisel")),
+                    Map.of('B', "item:minecraft:basalt", 'h', "item:gt6ce:tool_hammer", 'y', "item:gt6ce:tool_chisel")),
             new Row(
                     "mold_basin_granite_black",
                     1,
@@ -644,13 +626,7 @@ public final class OriginalSurvivalRecipes {
                     1,
                     ImportedMaterialData.STONES.Basalt,
                     "hBy|BBB| B ",
-                    Map.of(
-                            'B',
-                            "item:gt6ce:stone_basalt_stone",
-                            'h',
-                            "item:gt6ce:tool_hammer",
-                            'y',
-                            "item:gt6ce:tool_chisel")),
+                    Map.of('B', "item:minecraft:basalt", 'h', "item:gt6ce:tool_hammer", 'y', "item:gt6ce:tool_chisel")),
             new Row(
                     "crucible_crossing_granite_black",
                     1,

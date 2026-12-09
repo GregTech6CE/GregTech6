@@ -28,17 +28,18 @@ public final class GTBedrockOreFeature extends Feature<NoneFeatureConfiguration>
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         var dimension = level.getLevel().dimension();
-        var ordinary = dimension == Level.OVERWORLD
-                ? OreGenerationSummary.ordinarySources(level, context.chunkGenerator())
-                : null;
         String dimensionId = dimension.location().toString();
+        var ordinary = dimension == Level.OVERWORLD
+                ? OreGenerationSummary.ordinarySources(dimensionId, level, context.chunkGenerator())
+                : null;
         var generation = GTBedrockOreDimensions.generation(dimensionId, ordinary);
         var ores = generation.ores();
         if (ores.isEmpty()) return false;
         var chunk = new ChunkPos(context.origin());
         long seed = BedrockDepositLayout.dimensionSeed(level.getSeed(), dimensionId);
         var indicators = GregTechConfig.surfaceIndicators();
-        boolean underRoof = dimension == Level.NETHER;
+        boolean underRoof = dimension == Level.NETHER
+                || (level.dimensionType() != null && level.dimensionType().hasCeiling());
         int terrainTop = level.getMaxBuildHeight() - 1;
         if (underRoof && context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)
             terrainTop = Math.min(terrainTop, generator.getMinY() + generator.getGenDepth() - 1);
@@ -92,8 +93,8 @@ public final class GTBedrockOreFeature extends Feature<NoneFeatureConfiguration>
     /** When both features roll in this chunk, reserve the floor for the deposit and its markers. */
     static boolean reservesSpringSite(WorldGenLevel level, ChunkGenerator generator, ChunkPos chunk) {
         String dimension = level.getLevel().dimension().location().toString();
-        var generation =
-                GTBedrockOreDimensions.generation(dimension, OreGenerationSummary.ordinarySources(level, generator));
+        var generation = GTBedrockOreDimensions.generation(
+                dimension, OreGenerationSummary.ordinarySources(dimension, level, generator));
         long seed = BedrockDepositLayout.dimensionSeed(level.getSeed(), dimension);
         for (var ore : generation.ores())
             if (BedrockDepositLayout.hits(seed, chunk.x, chunk.z, ore.name(), ore.chance(), generation.density()))

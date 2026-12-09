@@ -55,12 +55,14 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 public class GTDungeonChunkBarracks extends GTDungeonChunkRoomEmpty {
 
     /** Vanilla's sixteen carpets in GT6's dye order (white..black), for GT6's {@code Blocks.carpet} meta. */
-    private static final Block[] CARPET = {
-        Blocks.WHITE_CARPET, Blocks.ORANGE_CARPET, Blocks.MAGENTA_CARPET, Blocks.LIGHT_BLUE_CARPET,
-        Blocks.YELLOW_CARPET, Blocks.LIME_CARPET, Blocks.PINK_CARPET, Blocks.GRAY_CARPET,
-        Blocks.LIGHT_GRAY_CARPET, Blocks.CYAN_CARPET, Blocks.PURPLE_CARPET, Blocks.BLUE_CARPET,
-        Blocks.BROWN_CARPET, Blocks.GREEN_CARPET, Blocks.RED_CARPET, Blocks.BLACK_CARPET
-    };
+    private static final class VanillaBlocks {
+        static final Block[] CARPET = {
+            Blocks.WHITE_CARPET, Blocks.ORANGE_CARPET, Blocks.MAGENTA_CARPET, Blocks.LIGHT_BLUE_CARPET,
+            Blocks.YELLOW_CARPET, Blocks.LIME_CARPET, Blocks.PINK_CARPET, Blocks.GRAY_CARPET,
+            Blocks.LIGHT_GRAY_CARPET, Blocks.CYAN_CARPET, Blocks.PURPLE_CARPET, Blocks.BLUE_CARPET,
+            Blocks.BROWN_CARPET, Blocks.GREEN_CARPET, Blocks.RED_CARPET, Blocks.BLACK_CARPET
+        };
+    }
 
     /**
      * GT6's {@code tLoots} as 1.20.1 loot tables, in GT6's own order: stronghold library, stronghold
@@ -82,7 +84,7 @@ public class GTDungeonChunkBarracks extends GTDungeonChunkRoomEmpty {
         for (int tX = 1; tX <= 14; tX++) {
             for (int tZ = 1; tZ <= 14; tZ++) {
                 if ((tX <= 4 || tX >= 11) && (tZ <= 4 || tZ >= 11)) {
-                    data.set(tX, 1, tZ, CARPET[data.colorInversed].defaultBlockState());
+                    data.set(tX, 1, tZ, VanillaBlocks.CARPET[data.colorInversed].defaultBlockState());
                 }
             }
         }

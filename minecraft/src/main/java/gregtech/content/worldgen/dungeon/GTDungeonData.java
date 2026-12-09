@@ -429,11 +429,7 @@ public final class GTDungeonData {
      * keeps it apart from any other position-seeded stream.
      */
     static RandomSource wandering(long seed, int x, int y, int z) {
-        return RandomSource.create(seed
-                ^ ((long) x * 341873128712L)
-                ^ ((long) z * 132897987541L)
-                ^ (long) y * 42317861L
-                ^ 0x5DEECE66DL);
+        return GTDungeonLayout.wandering(seed, x, y, z);
     }
 
     /**

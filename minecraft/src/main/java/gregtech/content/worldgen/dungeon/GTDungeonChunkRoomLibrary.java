@@ -61,25 +61,27 @@ public class GTDungeonChunkRoomLibrary extends GTDungeonChunkRoomEmpty {
     /** GT6's default shelf table ({@code ChestGenHooks.STRONGHOLD_LIBRARY}). */
     protected static final String SHELF_LOOT = "stronghold_library";
 
-    /** GT6's {@code Blocks.planks} metas 0..5, in GT6's order (the six vanilla woods). */
-    private static final Block[] PLANKS = {
-        Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.BIRCH_PLANKS,
-        Blocks.JUNGLE_PLANKS, Blocks.ACACIA_PLANKS, Blocks.DARK_OAK_PLANKS
-    };
+    private static final class VanillaBlocks {
+        /** GT6's {@code Blocks.planks} metas 0..5, in GT6's order (the six vanilla woods). */
+        static final Block[] PLANKS = {
+            Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.BIRCH_PLANKS,
+            Blocks.JUNGLE_PLANKS, Blocks.ACACIA_PLANKS, Blocks.DARK_OAK_PLANKS
+        };
 
-    /** The same six woods as slabs; GT6 uses them upside down ({@code tSlab = tPlank + 8}). */
-    private static final Block[] SLABS = {
-        Blocks.OAK_SLAB, Blocks.SPRUCE_SLAB, Blocks.BIRCH_SLAB,
-        Blocks.JUNGLE_SLAB, Blocks.ACACIA_SLAB, Blocks.DARK_OAK_SLAB
-    };
+        /** The same six woods as slabs; GT6 uses them upside down ({@code tSlab = tPlank + 8}). */
+        static final Block[] SLABS = {
+            Blocks.OAK_SLAB, Blocks.SPRUCE_SLAB, Blocks.BIRCH_SLAB,
+            Blocks.JUNGLE_SLAB, Blocks.ACACIA_SLAB, Blocks.DARK_OAK_SLAB
+        };
 
-    /** Vanilla's sixteen carpets in GT6's dye order (GT6 uses {@code Blocks.carpet} meta mColorInversed). */
-    private static final Block[] CARPETS = {
-        Blocks.WHITE_CARPET, Blocks.ORANGE_CARPET, Blocks.MAGENTA_CARPET, Blocks.LIGHT_BLUE_CARPET,
-        Blocks.YELLOW_CARPET, Blocks.LIME_CARPET, Blocks.PINK_CARPET, Blocks.GRAY_CARPET,
-        Blocks.LIGHT_GRAY_CARPET, Blocks.CYAN_CARPET, Blocks.PURPLE_CARPET, Blocks.BLUE_CARPET,
-        Blocks.BROWN_CARPET, Blocks.GREEN_CARPET, Blocks.RED_CARPET, Blocks.BLACK_CARPET
-    };
+        /** Vanilla's sixteen carpets in GT6's dye order (GT6 uses {@code Blocks.carpet} meta mColorInversed). */
+        static final Block[] CARPETS = {
+            Blocks.WHITE_CARPET, Blocks.ORANGE_CARPET, Blocks.MAGENTA_CARPET, Blocks.LIGHT_BLUE_CARPET,
+            Blocks.YELLOW_CARPET, Blocks.LIME_CARPET, Blocks.PINK_CARPET, Blocks.GRAY_CARPET,
+            Blocks.LIGHT_GRAY_CARPET, Blocks.CYAN_CARPET, Blocks.PURPLE_CARPET, Blocks.BLUE_CARPET,
+            Blocks.BROWN_CARPET, Blocks.GREEN_CARPET, Blocks.RED_CARPET, Blocks.BLACK_CARPET
+        };
+    }
 
     /**
      * The 24 shelves of a shelf row in GT6's write order, as {x, z} pairs. GT6 walks
@@ -101,11 +103,11 @@ public class GTDungeonChunkRoomLibrary extends GTDungeonChunkRoomEmpty {
         // the wood of the whole interior - its planks and its upside down slabs. GT6's bookshelf
         // multi-tile id (tShelf = 7000 + tPlank) has no equivalent in the port, which has one bookshelf.
         int plank = data.next(6);
-        BlockState planks = PLANKS[plank].defaultBlockState();
-        BlockState topSlab = SLABS[plank].defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+        BlockState planks = VanillaBlocks.PLANKS[plank].defaultBlockState();
+        BlockState topSlab = VanillaBlocks.SLABS[plank].defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
 
         // the carpet of the reading hall, painted with the inversed dungeon colour.
-        BlockState carpet = CARPETS[data.colorInversed].defaultBlockState();
+        BlockState carpet = VanillaBlocks.CARPETS[data.colorInversed].defaultBlockState();
         for (int tX = 2; tX <= 13; tX++) {
             for (int tZ = 2; tZ <= 13; tZ++) data.set(tX, 1, tZ, carpet);
         }
@@ -118,7 +120,7 @@ public class GTDungeonChunkRoomLibrary extends GTDungeonChunkRoomEmpty {
         for (int tX = 1; tX <= 14; tX++) {
             for (int tZ = 1; tZ <= 14; tZ++) {
                 data.set(tX, GTDungeonData.ROOM_CEILING_Y, tZ, planks);
-                data.set(tX, GTDungeonData.ROOM_SKIN_Y, tZ, SLABS[plank].defaultBlockState());
+                data.set(tX, GTDungeonData.ROOM_SKIN_Y, tZ, VanillaBlocks.SLABS[plank].defaultBlockState());
                 if (tX == 1 || tX == 14 || tZ == 1 || tZ == 14) {
                     data.set(tX, 6, tZ, planks);
                     data.set(tX, 5, tZ, topSlab);

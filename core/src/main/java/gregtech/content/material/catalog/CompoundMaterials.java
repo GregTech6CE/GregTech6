@@ -508,7 +508,6 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ELEMENT,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,
@@ -638,17 +637,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(HNO₃)(HCl)₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Aqua Regia")
                 .source("factorization", "Factorization")
@@ -1357,18 +1346,8 @@ public final class CompoundMaterials {
                 .chemicalFormula("FeS")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .liquid()
                 .localName("Black Vitriol")
                 .composition(
                         2L,
@@ -1812,12 +1791,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CuSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("RomanVitriol")
                 .composition(
@@ -2188,9 +2162,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,
@@ -2491,12 +2463,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("AuCl₄H")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Chloroauric Acid")
                 .composition(
@@ -2516,12 +2483,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("PtCl₆H₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Chloroplatinic Acid")
                 .composition(
@@ -3191,12 +3153,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NiSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("SolutionNickelSulfate")
                 .composition(
@@ -3393,12 +3350,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂S₂O₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Disulfuric Acid")
                 .composition(
@@ -5208,17 +5160,9 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -5241,17 +5185,9 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -5274,17 +5210,9 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
@@ -5351,12 +5279,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("MnSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Gray Vitriol")
                 .composition(
@@ -5533,12 +5456,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("FeSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Green Vitriol")
                 .composition(
@@ -5755,18 +5673,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂SiF₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .liquid()
                 .localName("Hexafluorosilicic Acid")
                 .composition(
@@ -6238,13 +6145,11 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ELEMENT,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,
                         MaterialProperty.GENERATE_MULTIPLATE,
                         MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PARTS,
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
@@ -7389,13 +7294,11 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ELEMENT,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,
                         MaterialProperty.GENERATE_MULTIPLATE,
                         MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PARTS,
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
@@ -7829,12 +7732,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("HNO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Nitric Acid")
                 .composition(
@@ -7855,17 +7753,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NC")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Nitro Carbon")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .composition(
@@ -7958,16 +7846,10 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GEM,
                         MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MAGICAL,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.STONE)
                 .localName("Obsidian")
                 .source("minecraft", "Minecraft")
                 .tools(1, 3.0F, 32L, 3)
@@ -8543,12 +8425,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("MgSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Pink Vitriol")
                 .composition(
@@ -9518,12 +9395,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CoSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Red Vitriol")
                 .composition(
@@ -10501,12 +10373,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("SnCl₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Stannic Chloride")
                 .composition(
@@ -10717,13 +10584,11 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ELEMENT,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,
                         MaterialProperty.GENERATE_MULTIPLATE,
                         MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PARTS,
                         MaterialProperty.GENERATE_PLATE,
                         MaterialProperty.GENERATE_PROJECTILE,
@@ -10861,12 +10726,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂SO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("SulphuricAcid")
                 .source("factorization", "Factorization")
@@ -11383,12 +11243,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("TiCl₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Titanium Tetrachloride")
                 .composition(
@@ -11686,9 +11541,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,
@@ -11710,6 +11563,7 @@ public final class CompoundMaterials {
                 .tools(3, 8.0F, 5120L, 3)
                 .composition(1L, new MaterialInfoDefinition.Part("Tungsten", 648648000L))
                 .smelting("Tungsten", 648648000L)
+                .pulverizing("Tungsten", 648648000L)
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",
@@ -12366,12 +12220,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)S₃O₉")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Vitriol Of Clay")
                 .composition(
@@ -12616,12 +12465,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("ZnSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("White Vitriol")
                 .composition(

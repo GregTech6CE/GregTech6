@@ -135,20 +135,20 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 2. **倾角夹紧与 3×3 邻域精确性**：
    - 3×3 邻域内 9 个中心按 `score = dx² + dz² + clamp(y - 32, -320, 320) * dip` 竞争，其中 `REGION_DATUM_Y = 32`、`MAX_REGION_DEPTH = 320`、`dip ∈ [-84.0, +84.0]`（`REGION_DIP = 84.0`）。
    - 因深度差被夹紧至 `±320`、倾角最大 `84`，最大深度偏置差绝对不会弥补 3×3 邻域之外的 $\frac{7}{16} \times 384^2$ 距离鸿沟，**严格保障 3×3 邻域即为全局精确最近解**；同时评分是深度的仿射函数，每个中心在单列上最多连续胜出一段，`Column#fill` 据此用二分查找（`firstDifferentRegion`）分段批量填充。
-3. **三大地质省（`StoneLayerField.Province`）岩种归属（`matches`）**：
-   - `IGNEOUS`（火成）：`BASALT`、`KOMATIITE`、`KIMBERLITE`、`ANDESITE`、`DIORITE`、`GRANITE`、`GRANITE_BLACK`、`GRANITE_RED`，以及 `stoneType == null` 且 `surfaceMaterial` 为 `Pumice` / `Dacite` 的保留宿主层。
-   - `SEDIMENTARY`（沉积）：`LIMESTONE`、`SHALE`、所有整块矿层 `isOreSeam()`，以及 `stoneType == null` 且 `surfaceMaterial` 为 `Chert` 的保留宿主层。
-   - `METAMORPHIC`（变质）：`MARBLE`、`GREENSCHIST`、`BLUESCHIST`、`SLATE`、`QUARTZITE`。
+3. **三大地质省（`StoneLayerField.Province`）岩种归属（`matches`）**：按 `layer.material()` 归类（整块矿层 `isOreSeam()` 优先归入沉积省）：
+   - `IGNEOUS`（火成）：`Basalt`、`Komatiite`、`Kimberlite`、`Andesite`、`Diorite`、`Granite`、`GraniteBlack`、`GraniteRed`，以及 `layer.material()` 为 `Stone` 且 `surfaceMaterial` 为 `Pumice` / `Dacite` 的保留宿主层。
+   - `SEDIMENTARY`（沉积）：`Limestone`、`Shale`、所有整块矿层 `isOreSeam()`，以及 `layer.material()` 为 `Stone` 且 `surfaceMaterial` 为 `Chert` 的保留宿主层。
+   - `METAMORPHIC`（变质）：`Marble`、`Greenschist`、`Blueschist`、`Slate`、`Quartzite`。
    - 其余未限定层（如普通 `Stone` 层）三省共享。
 
 ### 层带、深层调色板与沉积薄煤层
 
 - **层带划分**：按 `BAND_THICKNESS = 12` 格在变换高度上取 `band = floor(warpedHeight / 12)`。
 - **深浅调色板切换**：当 `band * 12 < DEEP_TRANSITION_Y`（`-22`）时选用该省的 `deep` 调色板，否则选用 `shallow` 调色板。
-- **`deep` 调色板过滤（`StoneLayerField#deepRock`）**：
-  - 排除所有 `noDeep == true` 的层以及 `SHALE`（页岩）；
-  - `stoneType == null` 的普通层仅保留含伴生矿的条目（`!layer.ores().isEmpty()`）；
-  - **`LIMESTONE` 深层特例**：仅保留至少有一条伴生矿满足 `WorldgenHeights#stratumOreMaxY(ore) < -22` 的石灰岩变体（即含白钨矿 `Scheelite` 与钨酸盐 `Tungstate`、旧高度 `0..16` → 现代 `-64..-38` 的石灰岩层）；
+- **`deep` 调色板过滤（`StoneLayerField#deepRock`）**：按 `layer.material()` 过滤：
+  - 排除所有 `noDeep == true` 的层以及 `Shale`（页岩）；
+  - `Stone` 普通层仅保留含伴生矿的条目（`!layer.ores().isEmpty()`）；
+  - **`Limestone` 深层特例**：仅保留至少有一条伴生矿满足 `WorldgenHeights#stratumOreMaxY(ore) < -22` 的石灰岩变体（即含白钨矿 `Scheelite` 与钨酸盐 `Tungstate`、旧高度 `0..16` → 现代 `-64..-38` 的石灰岩层）；
   - 每个地质省的 `deep` 调色板末尾统一追加 **2 份 `minecraft:deepslate` + 1 份 `minecraft:tuff`**（`GTStoneLayersGen.DEEP_LAYERS`，其中凝灰岩携带 `Alunite` 明矾石）。
 - **浅层硬门槛 `SHALLOW_LAYER_MIN_Y = -7`**：即使当前层带落在 `shallow` 调色板，只要实际方块 `y < -7` 且选中层标记为 `noDeep`（8 种整块矿层与 3 种浅层特殊表面花岗岩），即强制替换为 `DEEPSLATE`。
 - **沉积省薄煤层**：`ANTHRACITE`（`block_ore_anthracite`）与 `LIGNITE`（`block_ore_lignite`）不进入常规调色板池，而是在每个 `SEDIMENTARY` 区域内按 `fuelHorizon ∈ [18, 23]` 选定层位，在变换高度 `[horizon, horizon + 1.5)` 放置无烟煤、在 `[horizon + 8, horizon + 9.5)` 放置褐煤（`FUEL_SEAM_THICKNESS = 1.5`、`LIGNITE_SEAM_OFFSET = 8`）。
@@ -219,6 +219,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 - **主世界候选并集**：`OreSourceCatalog.Builder#deriveOverworldBedrock` 将**主世界全部大矿脉（含附属）的上层 `top` 与下层 `bottom` 主矿集合**，与 **`GTBedrockOres.historicalMaterials()`（`OVERRIDES` 中 32 种历史材料 / 33 条矿床，其中 `Gold` 对应 `gold_a` 与 `gold_b` 两朵指示花）**取并集并按材料名排序生成。
 - **基准分母与指示花**：命中 `OVERRIDES` 的材料沿用历史矿床名、基准分母与指示花 ID；未命中且主矿最大权重 `primaryVeinWeight > 0`（且小写名不与 `HISTORICAL_NAMES` 冲突）的材料自动派生，基准分母取 `max(8000, 1_600_000 / primaryVeinWeight)`，无指示花（`flowerId = null`）。
 - **下界基岩矿**：`GTBedrockOres#registerNether` 固定注册 5 种（无指示花）：`glowstone`（4000）、`netherquartz`（2000）、`ancientdebris`（4000）、`efrine`（2000）、`firestone`（8000）。
+- **附属自定义维度基岩矿（API 1.13）**：附属可通过 `AddonMaterialContributor#bedrockOres()` 提交 `BedrockOreDeclaration`，由 `AddonOreVeins` 解析后写入 `OreSourceCatalog`。非主世界自定义维度直接使用声明的 `chanceDivisor`（不做主世界深度平衡修正），按目标维度的 `Level#getMinBuildHeight()` 探测基岩底板，并支持完整 `namespace:path` 指示花方块 ID（方块缺失时自动退回粗矿石子）。
 
 ### 深度平衡修正（`OreSourceCatalog#applyDepth`）
 
@@ -232,18 +233,19 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
   - `depthBalance < 0` → `Depth.DEEP`，分母乘 **`3 / 4`**（提高深层稀有矿在基岩层的频次）；
   - `depthBalance == 0` → `Depth.NEUTRAL`，分母不变。
 
-### 五级配置优先级（`GTBedrockOreDimensions`）
+### 六级配置优先级（`GTBedrockOreDimensions`）
 
 自然基岩矿按以下固定顺序逐级生效：
 
 1. **`worldgen.bedrock_ores`（`BEDROCK_ORES`）**：总开关，关闭则自然基岩矿与特殊基岩矿全部停用；
 2. **`worldgen.bedrock.DensityPercent`**：默认 `100`（范围 `0..400`），设为 `0` 即关闭全部随机自然基岩矿；单区块命中公式为 `SplittableRandom#nextLong(divisor * 100L) < densityPercent`（`BedrockDepositLayout#hits`）；
-3. **`worldgen.bedrock.DisabledOres`**：按矿床名或材料名（大小写不敏感）禁用，支持通配符 `*` 禁用全部自然基岩矿；
-4. **`worldgen.bedrock.DisabledDepths`**：按深度分组名（`shallow` / `deep` / `neutral`）整体禁用；
-5. **`worldgen.bedrock.ChanceOverrides`**：`deposit_name=divisor` 或 `material=divisor`（矿床名优先于材料名，例如 `gold_b=16000` 覆盖 `gold=32000`），替换深度修正后的分母，再交由第 2 级的 `DensityPercent` 缩放。
+3. **`worldgen.bedrock.DisabledDimensions`**：按维度 ID（大小写不敏感，如 `minecraft:the_nether`，支持 `*`）关闭该维度的自然基岩矿；
+4. **`worldgen.bedrock.DisabledOres`**：按矿床名或材料名（大小写不敏感）禁用，支持通配符 `*` 禁用全部自然基岩矿；
+5. **`worldgen.bedrock.DisabledDepths`**：按深度分组名（`shallow` / `deep` / `neutral`）整体禁用；
+6. **`worldgen.bedrock.ChanceOverrides`**：`deposit_name=divisor` 或 `material=divisor`（矿床名优先于材料名，例如 `gold_b=16000` 覆盖 `gold=32000`），替换深度修正后的分母，再交由第 2 级的 `DensityPercent` 缩放。
 
 > [!IMPORTANT]
-> **特殊基岩矿不受自然基岩矿调参影响**：钶钽中心基岩核心（`GTColtanFeature`）与地牢基岩矿房（`GTDungeonChunkRoomMiningBedrock`）直接调用 `GTBedrockOreFeature#placeVein`，仅受 `worldgen.bedrock_ores` 总开关及各自所属特性开关（`worldgen.geology` 或 `worldgen.dungeons` + `worldgen.dungeon.Room.Mining_Bedrock`）控制，不受 `DensityPercent`、`DisabledOres`、`DisabledDepths`、`ChanceOverrides` 限制。
+> **特殊基岩矿不受自然基岩矿调参影响**：钶钽中心基岩核心（`GTColtanFeature`）与地牢基岩矿房（`GTDungeonChunkRoomMiningBedrock`）直接调用 `GTBedrockOreFeature#placeVein`，仅受 `worldgen.bedrock_ores` 总开关及各自所属特性开关（`worldgen.geology` 或 `worldgen.dungeons` + `worldgen.dungeon.Room.Mining_Bedrock`）控制，不受 `DensityPercent`、`DisabledDimensions`、`DisabledOres`、`DisabledDepths`、`ChanceOverrides` 限制。
 
 ---
 
@@ -277,10 +279,10 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 ### 无方块实体状态设计（`OreBlock` / `OreHostStone`）
 
 - `OreBlock` 刻意**不实现 `EntityBlock`**，避免每区块约 ~497 个矿石各自创建方块实体和 `WorldGenRegion` 的 `DUMMY` 占位标签开销。
-- 所有背景宿主通过方块状态属性 `OreBlock.STONE`（`EnumProperty<OreHostStone>`）直接存储，共 **33 种 `OreHostStone`**：
-  - **10 种原版与特殊宿主**：`STONE`、`GRANITE`、`DIORITE`、`ANDESITE`、`DEEPSLATE`、`TUFF`、`SANDSTONE`、`NETHERRACK`、`END_STONE`、`BEDROCK`；
+- 所有背景宿主通过方块状态属性 `OreBlock.STONE`（`EnumProperty<OreHostStone>`）直接存储，共 **28 种 `OreHostStone`**（移除与原版重复的 GT 花岗岩/闪长岩/安山岩/玄武岩与 GT 海晶石宿主后）：
+  - **11 种原版与特殊宿主**：`STONE`、`GRANITE`、`DIORITE`、`ANDESITE`、`BASALT`、`DEEPSLATE`、`TUFF`、`SANDSTONE`、`NETHERRACK`、`END_STONE`、`BEDROCK`（其中花岗岩、闪长岩、安山岩、玄武岩地层均直接使用原版方块 `minecraft:granite`/`diorite`/`andesite`/`basalt`）；
   - **4 种松散沉积矿砂宿主（`isSediment() == true`）**：`SAND`、`RED_SAND`、`GRAVEL`、`MUD`（对应 GT6 `DUST_ORE`）；
-  - **19 种 GT6 原生岩石**：`GRANITE_BLACK`、`GRANITE_RED`、`BASALT`、`MARBLE`、`LIMESTONE`、`GT_GRANITE`、`GT_DIORITE`、`GT_ANDESITE`、`KOMATIITE`、`GREENSCHIST`、`BLUESCHIST`、`KIMBERLITE`、`QUARTZITE`、`PRISMARINE_LIGHT`、`PRISMARINE_DARK`、`SLATE`、`SHALE`、`GYPSUM`、`SALT`。
+  - **13 种 GT6 原生岩石**：`GRANITE_BLACK`、`GRANITE_RED`、`MARBLE`、`LIMESTONE`、`KOMATIITE`、`GREENSCHIST`、`BLUESCHIST`、`KIMBERLITE`、`QUARTZITE`、`SLATE`、`SHALE`、`GYPSUM`、`SALT`。
 - 物品形态的宿主通过 `OreBlock#withStone` 仅写入 `BlockStateTag`（1.20.1）/ `DataComponents.BLOCK_STATE`（1.21.1），不再写入 `BlockEntityTag`（确保无方块实体的矿石物品正常参与材料回收）；`OreBlock#stoneOfStack` 优先读状态组件并保留旧存档 `BlockEntityTag` 的只读兼容。
 
 ### 宿主解析分层与快路径边界（`GTOreBlockResolver`）
@@ -294,7 +296,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 退役宿主状态解码
 
-`OreHostStone#property()` 覆写 `EnumProperty#getValue`，对 `RetiredStoneIds#isHost` 列出的 8 种已退役岩石宿主（`stone_chalk`、`stone_dolomite`、`stone_gabbro`、`stone_gneiss`、`stone_sylvite`、`stone_rhyolite`、`stone_talc`、`stone_oilshale`）统一平滑解码为 `OreHostStone.STONE`，确保旧存档加载时保留矿石方块与其余状态属性。
+`OreHostStone#property()` 覆写 `EnumProperty#getValue`，`OreHostStone#byId` 同步查 `RetiredStoneIds#hostTarget`：对已统一为原版岩石的 4 种旧宿主（`stone_granite`、`stone_diorite`、`stone_andesite`、`stone_basalt`）分别平滑解码为原版 `GRANITE`、`DIORITE`、`ANDESITE`、`BASALT`；对 8 种已退役兼容岩石宿主（`stone_chalk`、`stone_dolomite`、`stone_gabbro`、`stone_gneiss`、`stone_sylvite`、`stone_rhyolite`、`stone_talc`、`stone_oilshale`）统一解码为 `OreHostStone.STONE`，确保旧存档加载时保留矿石方块与其余状态属性。`stone_prismarine_light` 与 `stone_prismarine_dark` 不保留旧存档映射。
 
 ---
 
@@ -348,6 +350,8 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | `worldgen.indicators.vein.MaxHeightAbove`、`MaxDepthBelow` | `25`（`0..384`）、`10`（`0..384`） | 大矿脉地表指示石允许出现的纵向邻近窗口 `[veinMinY - MaxDepthBelow, min(surfaceY, veinMaxY + MaxHeightAbove)]`。 |
 | `worldgen.indicators.bedrock.AttemptsScalePercent` | `100`（`0..200`） | 基岩矿三环指示物投点次数的百分比缩放（设为 `0` 关闭）。 |
 | `worldgen.indicators.bedrock.FlowerChancePercent` | `75`（`0..100`） | 具备指示花的基岩矿优先尝试放花（失败后回退粗矿石子）的百分比概率。 |
+| `worldgen.veins.Enabled` | `true` | 大矿脉独立开关（仍需开启 `worldgen.geology`）；关闭后停用所有维度的大矿脉并从图鉴与 `/locate gt6ce vein` 中隐藏，但不影响岩层与散矿。 |
+| `worldgen.veins.DisabledDimensions` | `[]` | 按维度 ID 禁用大矿脉（如 `minecraft:overworld`，支持 `*`）；被禁维度仍保留岩层与散矿，其余维度大矿脉正常生成。 |
 | `worldgen.veins.HostMatchingEnabled` | `true` | 启用大矿脉宿主岩石软匹配（精确宿主 → 同地质省 → 保底侵入围岩包壳；额外加权矿脉无自然宿主时跳过）。 |
 | `worldgen.veins.IntrusionHaloThickness` | `3`（`0..6`） | 保底矿脉回退侵入围岩包壳的目标厚度（实际平滑起伏为 `t - 1..t + 1`，默认 2～4 格；设为 `0` 关闭包壳）。 |
 | `worldgen.veins.BonusCellChance` | `8`（`0..1000`） | 区域大矿脉空槽触发额外权重抽签的概率分母（`1/N`，设为 `0` 关闭额外矿脉）。 |
@@ -357,6 +361,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | `worldgen.dungeon.Room.Mining_Bedrock` | `true` | 开启地牢基岩矿房；实际生效还需同时开启 `worldgen.dungeons` 与 `worldgen.bedrock_ores`。 |
 | `worldgen.geology_settings.BoundaryGemProbability` | `100`（`1..1,000,000`） | 岩层交界第 1 格随机小宝石概率分母（`1/N`）。 |
 | `worldgen.bedrock.DensityPercent` | `100`（`0..400`） | 自然基岩矿整体密度百分比；设为 `0` 关闭全部随机自然基岩矿（不影响钶钽/地牢基岩核心）。 |
+| `worldgen.bedrock.DisabledDimensions` | `[]` | 按维度 ID 禁用自然基岩矿（如 `minecraft:the_nether`，支持 `*`），不影响钶钽/地牢基岩核心。 |
 | `worldgen.bedrock.DisabledOres` | `[]` | 按矿床名或材料名禁用自然基岩矿，支持 `*` 禁用全部自然矿床。 |
 | `worldgen.bedrock.DisabledDepths` | `[]` | 按深度分组禁用自然基岩矿，接受 `shallow`、`deep`、`neutral`。 |
 | `worldgen.bedrock.ChanceOverrides` | `[]` | 覆盖深度平衡后的自然基岩矿分母（格式 `name=divisor` 或 `material=divisor`，如 `gold_b=16000`），随后再应用 `DensityPercent`。 |

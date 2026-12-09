@@ -35,7 +35,7 @@ public final class HammerProspecting {
         }
         if (!(clicked.getBlock() instanceof GTStoneBlock)
                 && !clicked.is(BlockTags.BASE_STONE_OVERWORLD)
-                && !clicked.is(Blocks.NETHERRACK)
+                && !clicked.is(BlockTags.BASE_STONE_NETHER)
                 && !clicked.is(Blocks.END_STONE)) return InteractionResult.PASS;
         int quality = Math.max(1, Math.min(20, GTToolHelper.getHarvestLevel(context.getItemInHand()) + 4));
         var cursor = pos.mutable();

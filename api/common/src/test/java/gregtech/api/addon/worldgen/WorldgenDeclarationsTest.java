@@ -6,6 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -58,6 +59,33 @@ class WorldgenDeclarationsTest {
         assertThrows(IllegalArgumentException.class, () -> plain.withHostRocks("bad rock!"));
         assertThrows(IllegalArgumentException.class, () -> plain.withHostRocks(""));
         assertThrows(NullPointerException.class, () -> plain.withHostRocks((List<String>) null));
+    }
+
+    @Test
+    void bedrockOreDeclarationsValidateDimensionDivisorAndFlowerId() {
+        var plain = new BedrockOreDeclaration("adamantine", "planets:mars", "Adamantine", 8000);
+        assertEquals("planets:mars", plain.dimension());
+        assertEquals(8000, plain.chanceDivisor());
+        assertNull(plain.indicatorFlower());
+
+        var bareFlower = new BedrockOreDeclaration(
+                "mars_iron", "planets:mars", "Iron", 4000, "flower_orechid");
+        assertEquals("gt6ce:flower_orechid", bareFlower.indicatorFlower());
+
+        var externalFlower = new BedrockOreDeclaration(
+                "mars_gold", "planets:mars", "Gold", 16000, "planets:martian_lily");
+        assertEquals("planets:martian_lily", externalFlower.indicatorFlower());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new BedrockOreDeclaration("bad_div", "planets:mars", "Adamantine", 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new BedrockOreDeclaration("bad_dim", "mars", "Adamantine", 4000));
+        assertThrows(IllegalArgumentException.class,
+                () -> new BedrockOreDeclaration("bad_flower", "planets:mars", "Adamantine", 4000, "Bad Flower!"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new BedrockOreDeclaration("bad_flower", "planets:mars", "Adamantine", 4000, ""));
+        assertThrows(IllegalArgumentException.class,
+                () -> new BedrockOreDeclaration("bad_flower", "planets:mars", "Adamantine", 4000, "a:b:c"));
     }
 
     private static OreVeinDeclaration vein(String dimension, int minY, int maxY) {

@@ -88,6 +88,21 @@ public final class RecoveryRecipePublisherTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void sinteredTungstenIngotShredsIntoTungstenDust(GameTestHelper helper) {
+        var input = GTItems.getStack(MaterialPrefix.ingot, GTMaterialRegistry.get("TungstenSintered"), 1);
+        var dust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Tungsten"), 1);
+        helper.assertTrue(!input.isEmpty() && !dust.isEmpty(), "sintered tungsten and tungsten dust are registered");
+        helper.assertTrue(
+                MachineRecipeMaps.Shredder.recipeRows.stream()
+                        .anyMatch(row -> row.itemInputs.length == 1
+                                && ItemStack.matches(row.itemInputs[0], input)
+                                && row.itemOutputs.length >= 1
+                                && ItemStack.matches(row.itemOutputs[0], dust)),
+                "sintered tungsten ingot shreds into tungsten dust");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void genericRecoveryConflictsAreExplicitAndSpecificWins(GameTestHelper helper) {
         var input = new ItemStack(Items.DRAGON_EGG);
         Recipe generic = generic(row(input, new ItemStack(Items.ARROW), "test:fallback"));

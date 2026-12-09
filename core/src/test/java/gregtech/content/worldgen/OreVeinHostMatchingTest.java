@@ -30,8 +30,15 @@ class OreVeinHostMatchingTest {
     void provincesForHostRocksDerivesProvinceFromRockMaterials() {
         assertEquals(
                 Set.of(Province.IGNEOUS), StoneLayerField.provincesForHostRocks(List.of("Kimberlite", "GraniteBlack")));
+        for (String vanillaIgneous : List.of("Basalt", "Granite", "Diorite", "Andesite")) {
+            assertEquals(
+                    Set.of(Province.IGNEOUS),
+                    StoneLayerField.provincesForHostRocks(List.of(vanillaIgneous)),
+                    vanillaIgneous + " should belong exclusively to IGNEOUS");
+        }
         assertEquals(
                 Set.of(Province.SEDIMENTARY), StoneLayerField.provincesForHostRocks(List.of("Limestone", "Shale")));
+        assertEquals(Set.of(Province.METAMORPHIC), StoneLayerField.provincesForHostRocks(List.of("Marble", "Slate")));
     }
 
     @Test

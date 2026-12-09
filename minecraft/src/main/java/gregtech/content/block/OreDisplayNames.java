@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Plain {@link OreHostStone#STONE} shows no host prefix. Non-{@code STONE} normal ores prefer
  * existing {@code oredict.ore<Host><Material>} / {@code OriginalMaterialNameRules} names (keeping
- * original GT6 English rock-family prefixes such as {@code Granite}/{@code Schist}/{@code Prismarine},
+ * original GT6 English rock-family prefixes such as {@code Granite}/{@code Schist},
  * while distinguishing {@code Red Sand} because both sand hosts are visible in the catalog) and fall
  * back to {@code block.gt6ce.ore_hosted}; non-{@code STONE} small ores compose via
  * {@code block.gt6ce.ore_hosted}.</p>

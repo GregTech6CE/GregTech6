@@ -58,6 +58,8 @@ public final class GTOreRecipes {
 
     /** Portable ore-processing rows outside the sluice loop. */
     private static void sourceRows(List<ChemRecipe> rows) {
+        // Original GT6 Loader_Recipes_Ores bedrock dust row (retired Metallurgy Atlarus omitted; blockDust row lives in SourceOreMagneticRules).
+        row(SOURCE, "MagneticSeparator", true, 64, 144, "58/bedrock").item(form("dust", "Bedrock", 1)).out(form("dust", "Deepslate", 1), 7000).out(form("dustTiny", "Adamantine", 1), 3000).out(form("dustTiny", "RareEarth", 2), 3000).out(form("dustTiny", "Nd", 3), 3000).out(form("dustTiny", "V2O5", 3), 3000).add(rows);
         row(SOURCE, "Drying", 16, 2592, 12).item(form("crushedPurified", "Biotite", 1)).out(form("crushedCentrifuged", "Biotite", 1)).out(gas("Ar", thousandths(90), CEIL)).add(rows);
         row(SOURCE, "Drying", 16, 288, 13).item(form("crushedPurifiedTiny", "Biotite", 1)).out(form("crushedCentrifugedTiny", "Biotite", 1)).out(gas("Ar", thousandths(10), CEIL)).add(rows);
         row(SOURCE, "Centrifuge", 64, 16, 14).item(form("dustTiny", "RareEarth", 1)).out(form("dustTiny", "Nd", 8), 72).out(form("dustTiny", "Y", 8), 72).out(form("dustTiny", "La", 8), 72).out(form("dustTiny", "Ce", 8), 72).out(form("dustTiny", "Cd", 8), 72).out(form("dustTiny", "Cs", 8), 72).add(rows);

@@ -25,9 +25,9 @@
 
 ## API 版本
 
-当前分支使用 API `1.13.0`，版本独立于模组版本，以 [api/common/build.gradle](../api/common/build.gradle) 为准。
+当前分支使用 API `1.13.0`，版本独立于模组版本，以 [api/common/build.gradle](../api/common/build.gradle) 为准。API `1.13.0` 
 
-API `1.13.0` 彻底移除` GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()` 。并将API版本由硬编码改为读取 `META-INF/gt6ce-api/api-version` 文件。
+API `1.13.0` 彻底移除` GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()` 。并将API版本由硬编码改为读取 `META-INF/gt6ce-api/api-version` 文件。同时在 `gregtech.api.addon.worldgen` 新增 `BedrockOreDeclaration`，在 `AddonMaterialContributor` 新增默认方法 `bedrockOres()`，允许附属为主世界、下界或自定义维度声明自然基岩矿及可选指示花。
 
 API `1.12.0` 在 `AddonFluids` 新增只读查询 `simple(FluidStack)` / `simple(Fluid)`（与 `gas`、`acid`、`plasma`、`magic` 对齐，用于判断流体是否属于 GT6 `SIMPLE` 流体）；同时将 `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()` 标记为 `@Deprecated(forRemoval = true)`。旧材料句柄、材料注册和模具浇铸接口的升级方式见[旧入口迁移](addon/compatibility.md#旧入口迁移)。
 
@@ -60,7 +60,22 @@ API 1.12 在 `OreVeinDeclaration` 末尾新增 `List<String> hostRocks` 组件�
 - 在启用地质岩层与 `worldgen.veins.HostMatchingEnabled` 的维度中，规划器优先匹配精确宿主岩层（`EXACT`），其次匹配同地质省岩层（`PROVINCE`）；保底矿脉在全区均无匹配时以首项 `hostRocks.get(0)` 生成不规则侵入围岩包壳（仅替换普通自然岩石），非保底额外矿脉在无自然匹配时跳过。
 - 宿主岩石列表也会同步展示在 JEI / EMI 大矿脉图鉴页的宿主槽位与文字提示中。
 
-内置数据包为主世界、末地挂载矿脉，为主世界、下界、末地挂载散矿。给其他维度添加声明时，用目标加载器的 biome modifier 挂载对应的 `gt6ce:gt_ore_veins` 或 `gt6ce:gt_small_ores` placed feature。
+### 附属基岩矿声明（API 1.13）
+
+API 1.13 新增 `gregtech.api.addon.worldgen.BedrockOreDeclaration(name, dimension, material, chanceDivisor, indicatorFlower)`（另提供省略 `indicatorFlower` 的 4 参数构造器，默认为 `null`），并在 `AddonMaterialContributor` 新增 `default List<BedrockOreDeclaration> bedrockOres()`：
+
+```java
+// 例：行星附属在自定义火星维度为血石声明基岩矿
+new BedrockOreDeclaration("adamantine", "planets:mars", "Adamantine", 8000, "planets:martian_lily")
+```
+
+- `name` 采用内置小写名称风格，同一维度内与内置基岩矿或其他附属重名时在启动阶段直接报错；`dimension` 接受任意合法 `namespace:path`。
+- `material` 支持本附属声明了 `ores()` 的材料，也支持内置带有 `GENERATE_ORE` 或 `ORES` 形态标记的材料（如 `Adamantine`）；宿主会在注册阶段自动为这些材料补齐矿石方块形态。
+- `chanceDivisor` 必须为正整数，表示 100% 密度下的基准每区块概率分母（`1 / chanceDivisor`）。在非主世界的自定义维度中直接使用声明分母（不做主世界地层深度修正），并同样遵循 `worldgen.bedrock.DensityPercent`、`DisabledDimensions`、`DisabledOres`、`ChanceOverrides` 配置；生成高度自动跟随目标维度的 `Level#getMinBuildHeight()` 基岩底板。
+- `indicatorFlower` 可为 `null`（仅放粗矿石子）、省略命名空间的 GT6CE 指示花名（如 `"flower_orechid"`，自动规范化为 `"gt6ce:flower_orechid"`），或完整的 `namespace:path` 外部方块 ID（如 `"planets:martian_lily"`）。若运行期目标方块未注册，地表指示物放置会自动退回为粗矿石子。
+- 内置数据包已为主世界和下界挂载 `gt6ce:gt_bedrock_ores`；为自定义维度声明基岩矿时，需由附属通过目标加载器的 biome modifier 为对应群系挂载 `gt6ce:gt_bedrock_ores`。声明后的基岩矿会自动进入 JEI / EMI 基岩矿图鉴、服务端快照同步与 `/locate gt6ce bedrock_ore` 找矿定位。
+
+内置数据包为主世界、末地挂载矿脉，为主世界、下界、末地挂载散矿，为主世界、下界挂载基岩矿。给其他维度添加声明时，用目标加载器的 biome modifier 挂载对应的 `gt6ce:gt_ore_veins`、`gt6ce:gt_small_ores` 或 `gt6ce:gt_bedrock_ores` placed feature。
 
 主世界附属大矿脉先使用内置矿脉保底网格的空格。其余声明共用独立的保底网格，网格边长随声明数量调整。两组附属都参与主世界额外矿脉的权重抽签，保底候选仍要求存在声明高度内的可用岩石。
 

@@ -10,6 +10,7 @@ import gregtech.content.material.MaterialDefinitions;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.MaterialInfoRegistry;
+import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -103,6 +104,78 @@ class MaterialDecompositionPlannerTest {
                         shared.referenceUnits(),
                         shared.referenceMillibuckets())));
         assertEquals(144, UnitConversion.fluidAmount(GTValues.U, 144, GTValues.U, false));
+    }
+
+    @Test
+    void hexafluorosilicicAcidElectrolysisRestoresSourceLiquidInput() {
+        var material = gregtech.engine.material.GTMaterialRegistry.get("HexafluorosilicicAcid");
+        var rule = MaterialInfoRegistry.processes(new MaterialKey("HexafluorosilicicAcid"))
+                .findSingle(MaterialProcessKeys.DECOMPOSITION)
+                .orElseThrow()
+                .value();
+        assertTrue(rule.fluids()
+                .contains(new MaterialDecompositionRule.FluidBinding(
+                        MaterialDecompositionRule.Phase.LIQUID, "hexafluorosilicicacid", GTValues.U, 1000)));
+        var result =
+                MaterialDecompositionPlanner.plan(material, rule, MaterialDecompositionRule.Route.ELECTROLYSER, 6, 2);
+        assertTrue(result.planned(), result.status() + ": " + result.reason());
+        var plan = result.plan();
+        assertEquals(9L, plan.divider());
+        assertEquals(
+                List.of(new MaterialDecompositionPlanner.FluidInput(
+                        MaterialDecompositionRule.Phase.LIQUID, "hexafluorosilicicacid", 9000, true)),
+                plan.fluidInputs());
+        assertEquals(
+                List.of(new MaterialDecompositionPlanner.DustOutput(new MaterialKey("Silicon"), GTValues.U)),
+                plan.itemOutputs());
+        assertEquals(
+                List.of(
+                        new MaterialDecompositionPlanner.FluidOutput(
+                                new MaterialKey("Hydrogen"),
+                                MaterialDecompositionRule.Phase.GAS,
+                                "Hydrogen",
+                                2000,
+                                false),
+                        new MaterialDecompositionPlanner.FluidOutput(
+                                new MaterialKey("Fluorine"),
+                                MaterialDecompositionRule.Phase.GAS,
+                                "Fluorine",
+                                6000,
+                                false)),
+                plan.fluidOutputs());
+        assertEquals(126L, plan.eut());
+        assertEquals(2628L, plan.duration());
+        assertTrue(plan.electrolyserCatalyst());
+    }
+
+    @Test
+    void blackVitriolElectrolysisRestoresSourceLiquidInput() {
+        var material = gregtech.engine.material.GTMaterialRegistry.get("BlackVitriol");
+        var rule = MaterialInfoRegistry.processes(new MaterialKey("BlackVitriol"))
+                .findSingle(MaterialProcessKeys.DECOMPOSITION)
+                .orElseThrow()
+                .value();
+        assertTrue(rule.fluids()
+                .contains(new MaterialDecompositionRule.FluidBinding(
+                        MaterialDecompositionRule.Phase.LIQUID, "blackvitriol", GTValues.U, 1000)));
+        var result =
+                MaterialDecompositionPlanner.plan(material, rule, MaterialDecompositionRule.Route.ELECTROLYSER, 6, 2);
+        assertTrue(result.planned(), result.status() + ": " + result.reason());
+        var plan = result.plan();
+        assertEquals(2L, plan.divider());
+        assertEquals(
+                List.of(new MaterialDecompositionPlanner.FluidInput(
+                        MaterialDecompositionRule.Phase.LIQUID, "blackvitriol", 2000, true)),
+                plan.fluidInputs());
+        assertEquals(
+                List.of(
+                        new MaterialDecompositionPlanner.DustOutput(new MaterialKey("Iron"), GTValues.U),
+                        new MaterialDecompositionPlanner.DustOutput(new MaterialKey("Sulfur"), GTValues.U)),
+                plan.itemOutputs());
+        assertTrue(plan.fluidOutputs().isEmpty());
+        assertEquals(28L, plan.eut());
+        assertEquals(584L, plan.duration());
+        assertTrue(plan.electrolyserCatalyst());
     }
 
     @Test

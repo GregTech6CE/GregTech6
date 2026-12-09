@@ -4,6 +4,7 @@ package gregtech.api.addon.material;
 
 import gregtech.api.addon.recipe.CrucibleReactionDeclaration;
 import gregtech.api.addon.recipe.CrucibleReactionRemoval;
+import gregtech.api.addon.worldgen.BedrockOreDeclaration;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
 import java.util.List;
@@ -70,6 +71,14 @@ public interface AddonMaterialContributor {
      * A name that already exists in that dimension fails startup. Return pure data.
      */
     default List<SmallOreDeclaration> smallOres() {
+        return List.of();
+    }
+
+    /**
+     * Natural bedrock ore deposits. GregTech appends them after the built-in bedrock ores of the
+     * same dimension. A name that already exists in that dimension fails startup. Return pure data.
+     */
+    default List<BedrockOreDeclaration> bedrockOres() {
         return List.of();
     }
 

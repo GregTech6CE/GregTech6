@@ -33,10 +33,10 @@ import net.minecraft.world.level.chunk.ChunkAccess;
  * <p>The host stone is part of the state the placement writes, so no block entity is involved.
  *
  * <p>Hosts are the {@link OreHostStone} values: the vanilla rocks ({@code stone}, {@code granite},
- * {@code diorite}, {@code andesite}, {@code deepslate}, {@code tuff}, {@code netherrack},
+ * {@code diorite}, {@code andesite}, {@code basalt}, {@code deepslate}, {@code tuff}, {@code netherrack},
  * {@code end_stone}), {@code bedrock}, the loose sediments ({@code sand}, {@code red_sand},
  * {@code gravel}, {@code mud} — GT6's DUST_ORE hosts) and GT's own rocks via
- * {@link gregtech.content.block.stone.StoneType#registryId()} ({@code stone_basalt}, ...).</p>
+ * {@link gregtech.content.block.stone.StoneType#registryId()} ({@code stone_granite_black}, ...).</p>
  */
 public final class GTOreBlockResolver {
     private record OreKey(GTMaterial material, boolean small) {}
@@ -106,6 +106,10 @@ public final class GTOreBlockResolver {
         }
         return switch (materialName) {
             case "Stone" -> new IntrusionStone(Blocks.STONE.defaultBlockState(), OreHostStone.STONE);
+            case "Granite" -> new IntrusionStone(Blocks.GRANITE.defaultBlockState(), OreHostStone.GRANITE);
+            case "Diorite" -> new IntrusionStone(Blocks.DIORITE.defaultBlockState(), OreHostStone.DIORITE);
+            case "Andesite" -> new IntrusionStone(Blocks.ANDESITE.defaultBlockState(), OreHostStone.ANDESITE);
+            case "Basalt" -> new IntrusionStone(Blocks.BASALT.defaultBlockState(), OreHostStone.BASALT);
             case "Deepslate" -> new IntrusionStone(Blocks.DEEPSLATE.defaultBlockState(), OreHostStone.DEEPSLATE);
             case "Tuff" -> new IntrusionStone(Blocks.TUFF.defaultBlockState(), OreHostStone.TUFF);
             case "Netherrack" -> new IntrusionStone(Blocks.NETHERRACK.defaultBlockState(), OreHostStone.NETHERRACK);
@@ -202,9 +206,11 @@ public final class GTOreBlockResolver {
     public static OreHostStone stoneOf(BlockState host) {
         if (host.hasBlockEntity() || host.getBlock() instanceof OreBlock) return null;
         if (host.is(Blocks.STONE)) return OreHostStone.STONE;
-        if (host.is(Blocks.GRANITE)) return OreHostStone.GRANITE;
-        if (host.is(Blocks.DIORITE)) return OreHostStone.DIORITE;
-        if (host.is(Blocks.ANDESITE)) return OreHostStone.ANDESITE;
+        if (host.is(Blocks.GRANITE) || host.is(Blocks.POLISHED_GRANITE)) return OreHostStone.GRANITE;
+        if (host.is(Blocks.DIORITE) || host.is(Blocks.POLISHED_DIORITE)) return OreHostStone.DIORITE;
+        if (host.is(Blocks.ANDESITE) || host.is(Blocks.POLISHED_ANDESITE)) return OreHostStone.ANDESITE;
+        if (host.is(Blocks.BASALT) || host.is(Blocks.SMOOTH_BASALT) || host.is(Blocks.POLISHED_BASALT))
+            return OreHostStone.BASALT;
         if (host.is(Blocks.DEEPSLATE)) return OreHostStone.DEEPSLATE;
         if (host.is(Blocks.INFESTED_DEEPSLATE)) return OreHostStone.DEEPSLATE;
         if (host.is(Blocks.TUFF)) return OreHostStone.TUFF;

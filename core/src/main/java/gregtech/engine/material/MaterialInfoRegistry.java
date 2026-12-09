@@ -27,7 +27,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
     private static final List<ProcessSubmission> ADDON_PROCESSES = new ArrayList<>();
     private static final List<SpecialProcessSubmission> ADDON_SPECIAL_PROCESSES = new ArrayList<>();
     private static final Map<DataKey, SpecialProcessMethod> SPECIAL_PROCESSES = new LinkedHashMap<>();
-    private static boolean registrationsClosed;
+    private static volatile boolean registrationsClosed;
     private static volatile Snapshot snapshot;
 
     public static MaterialInfoTool.Host host() {
@@ -569,8 +569,15 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
 
     static MaterialInfoDefinition.Relations relationsForPublication(String name) {
         var ready = snapshot;
-        if (ready == null) return emptyRelations();
         var key = safeMaterialKey(name);
+        if (ready == null) {
+            if (!registrationsClosed) return emptyRelations();
+            if (key != null) {
+                var pending = MATERIALS.get(key);
+                if (pending != null) return pending.relations;
+            }
+            return GROUP_RELATIONS.getOrDefault(name, emptyRelations());
+        }
         if (key != null) {
             var published = ready.materials().get(key);
             if (published != null) return published.definition().relations();

@@ -102,6 +102,10 @@ public final class StoneAndToolSurvivalRecipes {
             if (stone.variant() != StoneVariant.SMOOTH) continue;
             result.putIfAbsent(stone.stoneMaterial(), new ItemStack(stone));
         }
+        result.putIfAbsent(GTMaterialRegistry.get("Granite"), new ItemStack(Items.POLISHED_GRANITE));
+        result.putIfAbsent(GTMaterialRegistry.get("Diorite"), new ItemStack(Items.POLISHED_DIORITE));
+        result.putIfAbsent(GTMaterialRegistry.get("Andesite"), new ItemStack(Items.POLISHED_ANDESITE));
+        result.putIfAbsent(GTMaterialRegistry.get("Basalt"), new ItemStack(Items.SMOOTH_BASALT));
         return SMOOTH_BLOCKS = result;
     }
 

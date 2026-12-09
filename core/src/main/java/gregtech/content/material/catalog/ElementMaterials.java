@@ -2598,7 +2598,7 @@ public final class ElementMaterials {
                 .chemicalFormula("Gt")
                 .atomicProperties(372, 372, 1330, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.UUM)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.UUM)
                 .localName("Gt")
                 .forms("CONTAINERS", "PLANTS")
                 .aliases("Gt")
@@ -6620,7 +6620,6 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.ELEMENT,
                         MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_INGOT,
                         MaterialProperty.GENERATE_MULTIINGOT,

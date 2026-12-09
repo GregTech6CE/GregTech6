@@ -145,7 +145,9 @@ public final class SharedOreCrushingRows {
     static String hostId(Map<String, String> properties, CompoundTag tag) {
         String host = properties == null ? null : properties.get("stone");
         if (host == null && tag != null) host = legacyHost(tag);
-        return host == null ? "stone" : host;
+        if (host == null) return "stone";
+        String retired = gregtech.content.block.stone.RetiredStoneIds.hostTarget(host);
+        return retired != null ? retired : host;
     }
 
     private static String legacyHost(CompoundTag tag) {

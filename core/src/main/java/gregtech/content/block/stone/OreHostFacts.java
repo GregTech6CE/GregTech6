@@ -31,24 +31,22 @@ public final class OreHostFacts {
     private static Map<String, HostProfile> createHosts() {
         var result = new LinkedHashMap<String, HostProfile>();
         host(result, "oreVanillastone", "Stone", false, "stone");
-        host(result, "oreVanillagranite", "Granite", false, "granite", "stone_granite");
-        host(result, "oreDiorite", "Diorite", false, "diorite", "stone_diorite");
-        host(result, "oreAndesite", "Andesite", false, "andesite", "stone_andesite");
+        host(result, "oreVanillagranite", "Granite", false, "granite");
+        host(result, "oreDiorite", "Diorite", false, "diorite");
+        host(result, "oreAndesite", "Andesite", false, "andesite");
+        host(result, "oreBasalt", "Basalt", true, "basalt");
         host(result, "oreDeepslate", "Deepslate", true, "deepslate");
         host(result, "oreNetherrack", "Netherrack", true, "netherrack");
         host(result, "oreEndstone", "Endstone", false, "end_stone");
         host(result, "oreBlackgranite", "GraniteBlack", false, "stone_granite_black");
         host(result, "oreRedgranite", "GraniteRed", false, "stone_granite_red");
         host(result, "oreKomatiite", "Komatiite", true, "stone_komatiite");
-        host(result, "oreBasalt", "Basalt", true, "stone_basalt");
         host(result, "oreMarble", "Marble", false, "stone_marble");
         host(result, "oreLimestone", "Limestone", false, "stone_limestone");
         host(result, "oreShale", "Shale", false, "stone_shale");
         host(result, "oreSlate", "Slate", false, "stone_slate");
         host(result, "oreGreenschist", "Greenschist", false, "stone_greenschist");
         host(result, "oreBlueschist", "Blueschist", false, "stone_blueschist");
-        host(result, "oreLightprismarine", "Prismarine", false, "stone_prismarine_light");
-        host(result, "oreDarkprismarine", "PrismarineDark", false, "stone_prismarine_dark");
         host(result, "oreKimberlite", "Kimberlite", false, "stone_kimberlite");
         host(result, "oreQuartzite", "Quartzite", false, "stone_quartzite");
         if (result.put("sandstone", new HostProfile("oreSandstone", null, 0, false)) != null)

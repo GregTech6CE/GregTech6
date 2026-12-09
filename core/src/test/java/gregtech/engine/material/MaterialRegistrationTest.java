@@ -284,6 +284,7 @@ class MaterialRegistrationTest {
         assertTrue(MaterialDefinitions.find("Mercury").properties().contains(MaterialProperty.LIQUID));
         assertTrue(MaterialDefinitions.find("Carbon").properties().contains(MaterialProperty.MOLTEN));
         assertTrue(MaterialDefinitions.find("NitricAcid").properties().contains(MaterialProperty.LIQUID));
+        assertTrue(MaterialDefinitions.find("BlackVitriol").properties().contains(MaterialProperty.LIQUID));
         assertTrue(MaterialDefinitions.find("Alumina").properties().contains(MaterialProperty.MOLTEN));
         assertTrue(MaterialDefinitions.find("Sulfur").properties().contains(MaterialProperty.MOLTEN));
         assertTrue(MaterialDefinitions.find("HydrochloricAcid").properties().contains(MaterialProperty.GAS));

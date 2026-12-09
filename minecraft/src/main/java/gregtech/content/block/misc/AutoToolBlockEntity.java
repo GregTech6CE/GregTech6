@@ -7,6 +7,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -46,6 +47,25 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity {
 
     public long storedEnergy() {
         return energy;
+    }
+
+    /** Short name of the accepted energy type, e.g. {@code EU} or {@code KU}. */
+    public String energyUnit() {
+        return energyType().getShortName();
+    }
+
+    /** True while the tool is visibly working; drives the shared three-state row. */
+    public abstract boolean isActive();
+
+    /** Same state and stored readout as Jade, reused by the magnifying glass. */
+    public Component statusDescription() {
+        return Component.translatable("jade.gt6ce.omni.state", stateLabel())
+                .append("  ")
+                .append(Component.translatable("jade.gt6ce.omni.stored", storedEnergy(), energyUnit()));
+    }
+
+    private Component stateLabel() {
+        return Component.translatable("jade.gt6ce.omni." + (stopped ? "disabled" : isActive() ? "working" : "waiting"));
     }
 
     @Override

@@ -137,6 +137,8 @@ public final class DecompositionMaterials {
         map.put("Tritanium", PhaseBinding.liquid(new Binding("molten_tritanium", GTValues.U, 144)));
         map.put("Chocolate", PhaseBinding.liquid(shared("Chocolate", "liquid")));
         map.put("AquaRegia", PhaseBinding.liquid(new Binding("aquaregia", GTValues.U, 1000)));
+        map.put("HexafluorosilicicAcid", PhaseBinding.liquid(new Binding("hexafluorosilicicacid", GTValues.U, 1000)));
+        map.put("BlackVitriol", PhaseBinding.liquid(new Binding("blackvitriol", GTValues.U, 1000)));
         map.put("HeliumNeon", PhaseBinding.gas(new Binding("heliumneon", GTValues.U, 1000)));
         // Ambient liquid/gas phase bindings used for decomposition inputs and outputs.
         map.put("Argon", PhaseBinding.gas(new Binding("argon", GTValues.U, 1000)));

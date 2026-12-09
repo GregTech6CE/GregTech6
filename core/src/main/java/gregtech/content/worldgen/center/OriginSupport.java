@@ -87,7 +87,7 @@ public final class OriginSupport {
                 GraniteRed = new OriginWorld.Block("gt6ce:stone_granite_red"),
                 GraniteBlack = new OriginWorld.Block("gt6ce:stone_granite_black"),
                 Komatiite = new OriginWorld.Block("gt6ce:stone_komatiite"),
-                Basalt = new OriginWorld.Block("gt6ce:stone_basalt");
+                Basalt = new OriginWorld.Block("minecraft:basalt");
         public static final OriginWorld.Block[] GLOW_GLASS_SLABS = {
             GlowGlass.slab(0),
             GlowGlass.slab(1),
@@ -102,19 +102,13 @@ public final class OriginSupport {
         public static final OriginWorld.Block[] stones = java.util.Arrays.stream(new String[] {
                     "granite_black",
                     "granite_red",
-                    "basalt",
                     "marble",
                     "limestone",
-                    "granite",
-                    "diorite",
-                    "andesite",
                     "komatiite",
                     "greenschist",
                     "blueschist",
                     "kimberlite",
                     "quartzite",
-                    "prismarine_light",
-                    "prismarine_dark",
                     "slate",
                     "shale"
                 })

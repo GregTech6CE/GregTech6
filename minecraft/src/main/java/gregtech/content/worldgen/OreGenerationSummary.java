@@ -85,8 +85,8 @@ public record OreGenerationSummary(
             return new Features(veins, smallOres, strata, bedrock, coltan, blackSand, netherDeposits);
         }
 
-        private Dimension ordinary(HeightRange heights, boolean geology) {
-            return new Dimension(heights, geology && veins, geology && smallOres, geology && strata);
+        private Dimension ordinary(HeightRange heights, boolean geology, boolean veinsEnabled) {
+            return new Dimension(heights, geology && veinsEnabled && veins, geology && smallOres, geology && strata);
         }
     }
 
@@ -109,9 +109,10 @@ public record OreGenerationSummary(
         return build.intersect(new HeightRange(floor, floor + generator.getGenDepth() - 1));
     }
 
-    static Dimension ordinarySources(LevelHeightAccessor level, ChunkGenerator generator) {
+    static Dimension ordinarySources(String dimension, LevelHeightAccessor level, ChunkGenerator generator) {
         if (!GregTechConfig.Worldgen.GEOLOGY.enabled()) return null;
-        return FEATURES.computeIfAbsent(generator, Features::read).ordinary(terrainHeights(level, generator), true);
+        return FEATURES.computeIfAbsent(generator, Features::read)
+                .ordinary(terrainHeights(level, generator), true, GregTechConfig.veinsEnabledIn(dimension));
     }
 
     public static OreGenerationSummary capture(MinecraftServer server) {
@@ -130,7 +131,7 @@ public record OreGenerationSummary(
             var heights = terrainHeights(level, generator);
             if (heights.isEmpty()) continue;
             var features = FEATURES.computeIfAbsent(generator, Features::read);
-            var ordinary = features.ordinary(heights, geology);
+            var ordinary = features.ordinary(heights, geology, GregTechConfig.veinsEnabledIn(name));
             if (ordinary.hasSources()) dimensions.put(name, ordinary);
             int floor = level.getMinBuildHeight();
             if (features.bedrock() && heights.min() == floor) {
@@ -240,13 +241,13 @@ public record OreGenerationSummary(
         var dimensions = new LinkedHashMap<String, Dimension>();
         if (geology) {
             for (String name : names) {
-                dimensions.put(
-                        name,
-                        new Dimension(
-                                OreSourceCatalog.defaultTerrain(name),
-                                catalog.veinDimensions().contains(name),
-                                catalog.smallOreDimensions().contains(name),
-                                OreVeinDeclaration.OVERWORLD.equals(name)));
+                var dimension = new Dimension(
+                        OreSourceCatalog.defaultTerrain(name),
+                        GregTechConfig.veinsEnabledIn(name)
+                                && catalog.veinDimensions().contains(name),
+                        catalog.smallOreDimensions().contains(name),
+                        OreVeinDeclaration.OVERWORLD.equals(name));
+                if (dimension.hasSources()) dimensions.put(name, dimension);
             }
         }
         var bedrock = new LinkedHashMap<String, BedrockTable>();
@@ -254,9 +255,7 @@ public record OreGenerationSummary(
         for (String name : catalog.bedrockDimensions()) {
             var generation = GTBedrockOreDimensions.generation(name, dimensions.get(name));
             if (!generation.ores().isEmpty()) {
-                bedrock.put(
-                        name,
-                        BedrockTable.from(OreSourceCatalog.defaultTerrain(name).min(), generation.ores()));
+                bedrock.put(name, BedrockTable.from(OreSourceCatalog.defaultBedrockFloor(name), generation.ores()));
                 density = generation.density();
             }
         }

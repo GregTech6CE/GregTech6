@@ -30,12 +30,13 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
-        if (!GregTechConfig.Worldgen.GEOLOGY.enabled()) return false;
+        if (!GregTechConfig.Worldgen.GEOLOGY.enabled() || !GregTechConfig.Rule.VEINS_ENABLED.enabled()) return false;
         WorldGenLevel level = context.level();
+        String dimension = level.getLevel().dimension().location().toString();
+        if (!GregTechConfig.veinsEnabledIn(dimension)) return false;
         ChunkPos chunkPos = new ChunkPos(context.origin());
         ChunkAccess chunk = level.getChunk(chunkPos.x, chunkPos.z);
         ChunkGenerator chunkGenerator = context.chunkGenerator();
-        String dimension = level.getLevel().dimension().location().toString();
         var catalog = OreSourceCatalog.current();
         var veins = catalog.veins(dimension);
         if (veins.isEmpty()) return false;
