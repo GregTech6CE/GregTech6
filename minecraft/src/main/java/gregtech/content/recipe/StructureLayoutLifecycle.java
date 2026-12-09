@@ -36,7 +36,6 @@ public final class StructureLayoutLifecycle {
         if (server == null) return;
         StructureLayoutOverlayRuntime.apply(server);
         gregtech.engine.multiblock.tracking.StructureEpoch.bump(StructureLayoutOverlayRuntime.lastAffected());
-        PacketSyncStructureLayouts.send(server);
     }
 
     /** Integrated startup binds tags before the server handle exists. {@code /reload} uses {@link #tags}. */

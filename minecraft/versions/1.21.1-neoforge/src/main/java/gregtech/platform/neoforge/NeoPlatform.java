@@ -1,7 +1,6 @@
 package gregtech.platform.neoforge;
 
 import gregtech.GregTechConfig;
-import gregtech.bootstrap.BootDump;
 import gregtech.bootstrap.ContentRegistration;
 import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.bootstrap.SharedRegisters;
@@ -28,7 +27,6 @@ public final class NeoPlatform implements PlatformBootstrap, ContentRegistration
     public NeoPlatform(IEventBus bus, ModContainer modContainer) {
         this.bus = bus;
         this.modContainer = modContainer;
-        BootDump.install();
     }
 
     @Override

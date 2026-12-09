@@ -1,7 +1,6 @@
 package gregtech.platform.forge;
 
 import gregtech.GregTechConfig;
-import gregtech.bootstrap.BootDump;
 import gregtech.bootstrap.ContentRegistration;
 import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.bootstrap.SharedRegisters;
@@ -28,7 +27,6 @@ public final class ForgePlatform implements PlatformBootstrap, ContentRegistrati
     public ForgePlatform(FMLJavaModLoadingContext context) {
         this.context = context;
         this.bus = context.getModEventBus();
-        BootDump.install();
     }
 
     @Override

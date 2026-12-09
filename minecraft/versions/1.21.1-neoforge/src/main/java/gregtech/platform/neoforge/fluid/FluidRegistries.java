@@ -11,9 +11,7 @@ import gregtech.content.registry.GTGasFluid;
 import gregtech.content.registry.RegisteredBlock;
 import gregtech.content.registry.RegisteredItem;
 import gregtech.engine.fluid.FluidPhysicalProperties;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -30,12 +28,10 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** Saltnya full fluid table and IDs with masson's Neo BaseFlowingFluid registration boundary. */
 public final class FluidRegistries {
-    private static final List<RegisteredItem<? extends Item>> ALL_ITEMS = new ArrayList<>();
-
     private FluidRegistries() {}
 
     public static java.util.stream.Stream<RegisteredItem<? extends Item>> allItems() {
-        return ALL_ITEMS.stream();
+        return GTFluidItems.allEntries().stream();
     }
 
     public static void register(ContentRegistrar registrar) {
@@ -51,7 +47,6 @@ public final class FluidRegistries {
                             REGISTRY_NAMESPACE,
                             "fluid_item_" + displayPath,
                             () -> new FluidDisplayItem(entry, new Item.Properties()));
-                    ALL_ITEMS.add(item);
                     GTFluidItems.registerEntry(item);
                 }
                 continue;
@@ -98,7 +93,6 @@ public final class FluidRegistries {
             GTFluids.bindFluid(field, still, flowing, ResourceLocation.fromNamespaceAndPath(namespace, path), entry);
             var item = registrar.item(
                     namespace, "fluid_item_" + path, () -> new FluidDisplayItem(entry, new Item.Properties()));
-            ALL_ITEMS.add(item);
             GTFluidItems.registerEntry(item);
         }
         // Generic carrier for fluids without a dedicated item (vanilla and third-party alike). The
@@ -108,7 +102,6 @@ public final class FluidRegistries {
                 REGISTRY_NAMESPACE,
                 "fluid_display",
                 () -> new FluidDisplayItem(new RegisteredFluids.FluidEntry("fluid_display"), new Item.Properties()));
-        ALL_ITEMS.add(genericItem);
         GTFluidItems.registerGeneric(genericItem);
         RegisteredFluids.closeDefinitions();
     }

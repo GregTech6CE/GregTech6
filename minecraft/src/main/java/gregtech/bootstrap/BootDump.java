@@ -66,7 +66,7 @@ public final class BootDump {
         BOOT_TRACE.add(line);
     }
 
-    /** Hooks the dump onto the game bus; the platform entry calls this once. */
+    /** Hooks the dump onto the game bus when a dump was requested. */
     public static void install() {
         if (TARGET == null) return;
         //? if >=1.21.1 {

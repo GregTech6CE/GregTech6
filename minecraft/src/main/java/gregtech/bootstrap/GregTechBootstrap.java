@@ -36,6 +36,7 @@ public final class GregTechBootstrap {
     private GregTechBootstrap() {}
 
     public static void construct(PlatformBootstrap platform) {
+        BootDump.install();
         BootRunner runner = BootRunner.instance();
         runner.phase(
                 BootPhase.BIND,

@@ -66,13 +66,13 @@ public final class RecipePublication {
 
     static void publish(MinecraftServer server, boolean tagsUpdated) {
         RecipeManager manager = server.getRecipeManager();
-        Collection<?> current = manager.getRecipes();
+        var current = manager.getRecipes();
         var applied = APPLIED.get(manager);
         boolean alreadyPublished = applied != null && applied.size() == current.size() && applied.containsAll(current);
         if (alreadyPublished && !tagsUpdated) return;
         RegistryAccess access = server.registryAccess();
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
-        working.replaceRecipes(manager.getRecipes());
+        working.replaceRecipes(current);
         if (!alreadyPublished) {
             for (var contribution : CONTRIBUTIONS) contribution.apply(working, access);
             dedup(working, access);
