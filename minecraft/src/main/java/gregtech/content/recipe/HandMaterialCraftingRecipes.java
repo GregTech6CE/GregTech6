@@ -68,7 +68,7 @@ public final class HandMaterialCraftingRecipes {
             if (bolt.isEmpty() || screw.isEmpty()) continue;
             // Loader_OreProcessing:165 bolt -> screw.
             put(rows, "craft/screw/" + slug(material), List.of("fX", "X "),
-                    Map.of("f", FILE, "X", form("bolt", material, bolt)), copy(screw, 1));
+                    Map.of("f", FILE, "X", form("bolt", material)), copy(screw, 1));
         }
         cables(rows);
         signalWires(rows);
@@ -107,7 +107,7 @@ public final class HandMaterialCraftingRecipes {
                 cutting.add(SAW);
                 cutting.add(tag("forge:tools/axe"));
                 put(rows, "craft/wooden_hammer_head/" + m, List.of("PP ", "PPg", "PPv"),
-                        Map.of("P", form("plate", material, plate), "g", tag("forge:tools/hand_drill"), "v", cutting), head);
+                        Map.of("P", form("plate", material), "g", tag("forge:tools/hand_drill"), "v", cutting), head);
             }
         }
         var rotor = mat("rotor", material);
@@ -116,9 +116,9 @@ public final class HandMaterialCraftingRecipes {
         var rotorScrew = mat("screw", material);
         if (material.has(MaterialProperty.SMITHABLE) && !rotor.isEmpty() && !curved.isEmpty() && !rotorRing.isEmpty() && !rotorScrew.isEmpty())
             put(rows, "craft/rotor/" + m, List.of("YhY", "TXf", "YdY"),
-                    Map.of("Y", form("plateCurved", material, curved), "X", form("ring", material, rotorRing),
+                    Map.of("Y", form("plateCurved", material), "X", form("ring", material),
                             "h", HAMMER, "f", FILE, "d", tag("forge:tools/screwdriver"),
-                            "T", form("screw", material, rotorScrew)), copy(rotor, 1));
+                            "T", form("screw", material)), copy(rotor, 1));
         var stick = mat("stick", material);
         var stickLong = mat("stickLong", material);
         var gem = mat("gem", material);
@@ -127,8 +127,8 @@ public final class HandMaterialCraftingRecipes {
         var gear = mat("gearGt", material);
         if (material.has(MaterialProperty.SMITHABLE) && !gear.isEmpty() && !plate.isEmpty() && !stick.isEmpty())
             put(rows, "craft/gear/" + m, List.of("XYX", "YwY", "XYX"),
-                    Map.of("X", form("stick", material, stick),
-                            "Y", form("plate", material, plate),
+                    Map.of("X", form("stick", material),
+                            "Y", form("plate", material),
                             "w", WRENCH), copy(gear, 1));
 
         // GT6's CraftFrom rows give stone materials a gear from four rocks or four sticks around
@@ -141,12 +141,12 @@ public final class HandMaterialCraftingRecipes {
                 var rock = mat("rockGt", material);
                 if (!rock.isEmpty())
                     put(rows, "craft/gear_stone_rock/" + m, List.of("XYX", "YfY", "XYX"),
-                            Map.of("X", form("rockGt", material, rock),
+                            Map.of("X", form("rockGt", material),
                                     "Y", item(stone),
                                     "f", FILE), copy(gear, 1));
                 if (!stick.isEmpty())
                     put(rows, "craft/gear_stone_stick/" + m, List.of("XYX", "YfY", "XYX"),
-                            Map.of("X", form("stick", material, stick),
+                            Map.of("X", form("stick", material),
                                     "Y", item(stone),
                                     "f", FILE), copy(gear, 1));
             }
@@ -158,34 +158,34 @@ public final class HandMaterialCraftingRecipes {
         var bolt = mat("bolt", material);
         if (!material.has(MaterialProperty.WOOD) && !bolt.isEmpty() && !stick.isEmpty())
             put(rows, "craft/bolt/" + m, List.of("s ", " S"),
-                    Map.of("s", SAW, "S", form("stick", material, stick)), copy(bolt, 2));
+                    Map.of("s", SAW, "S", form("stick", material)), copy(bolt, 2));
 
         // gem -> ring, chunk -> round, foil -> fine wire, plate -> thin wire.
         var ring = mat("ring", material);
         if (!ring.isEmpty() && !gem.isEmpty())
             put(rows, "craft/ring/" + m, List.of("f ", " X"),
-                    Map.of("f", FILE, "X", form("gem", material, gem)), copy(ring, 1));
+                    Map.of("f", FILE, "X", form("gem", material)), copy(ring, 1));
         var chunk = mat("chunkGt", material);
         var round = mat("round", material);
         if (!round.isEmpty() && !chunk.isEmpty())
             put(rows, "craft/round/" + m, List.of("f ", " X"),
-                    Map.of("f", FILE, "X", form("chunkGt", material, chunk)), copy(round, 1));
+                    Map.of("f", FILE, "X", form("chunkGt", material)), copy(round, 1));
         var foil = mat("foil", material);
         var wireFine = mat("wireFine", material);
         if (!wireFine.isEmpty() && !foil.isEmpty())
             put(rows, "craft/wire_fine/" + m, List.of("Xx"),
-                    Map.of("X", form("foil", material, foil), "x", WIRE_CUTTER), copy(wireFine, 1));
+                    Map.of("X", form("foil", material), "x", WIRE_CUTTER), copy(wireFine, 1));
         var wire = mat("wireGt01", material);
         if (!wire.isEmpty() && !plate.isEmpty())
             put(rows, "craft/wire/" + m, List.of("Px"),
-                    Map.of("P", form("plate", material, plate), "x", WIRE_CUTTER), copy(wire, 1));
+                    Map.of("P", form("plate", material), "x", WIRE_CUTTER), copy(wire, 1));
 
         // eight tiny plates from one plate; paper and wood use their own forms.
         var plateTiny = mat("plateTiny", material);
         if (!plateTiny.isEmpty() && !plate.isEmpty()
                 && !material.getName().equals("Paper") && !material.has(MaterialProperty.WOOD))
             put(rows, "craft/plate_tiny/" + m, List.of("s ", " P"),
-                    Map.of("s", SAW, "P", form("plate", material, plate)), copy(plateTiny, 8));
+                    Map.of("s", SAW, "P", form("plate", material)), copy(plateTiny, 8));
 
         // 175-178 gem plates and tiny gem plates.
         var plateGem = mat("plateGem", material);
@@ -193,7 +193,7 @@ public final class HandMaterialCraftingRecipes {
         if (!plateGem.isEmpty()) {
             if (!plateGemTiny.isEmpty())
                 put(rows, "craft/plate_gem_tiny/" + m, List.of("s ", " C"),
-                        Map.of("s", SAW, "C", form("plateGem", material, plateGem)), copy(plateGemTiny, 8));
+                        Map.of("s", SAW, "C", form("plateGem", material)), copy(plateGemTiny, 8));
             gemPlate(rows, material, "gemChipped", 2, plateGemTiny);
             gemPlate(rows, material, "gemFlawed", 4, plateGemTiny);
             gemPlate(rows, material, "gem", 8, plateGemTiny);
@@ -209,7 +209,7 @@ public final class HandMaterialCraftingRecipes {
         gemStick(rows, material, "stick_long", "gemLegendary", 4, stickLong, new String[] {"sf", " X"});
         if (!stick.isEmpty() && !stickLong.isEmpty())
             put(rows, "craft/stick_long_from_long/" + m, List.of("s ", " X"),
-                    Map.of("s", SAW, "X", form("stickLong", material, stickLong)), copy(stick, 2));
+                    Map.of("s", SAW, "X", form("stickLong", material)), copy(stick, 2));
 
         // gems cut and filed into sticks.
         gemStick(rows, material, "stick", "gem", 1, stick, new String[] {"s ", "fX"});
@@ -221,33 +221,33 @@ public final class HandMaterialCraftingRecipes {
         var lens = mat("lens", material);
         if (!lens.isEmpty() && !plateGem.isEmpty())
             put(rows, "craft/lens/" + m, List.of("X ", " f"),
-                    Map.of("X", form("plateGem", material, plateGem), "f", FILE), copy(lens, 1));
+                    Map.of("X", form("plateGem", material), "f", FILE), copy(lens, 1));
         var ingot = mat("ingot", material);
         if (!stick.isEmpty() && !ingot.isEmpty())
             put(rows, "craft/stick_ingot/" + m, List.of("X ", " f"),
-                    Map.of("X", form("ingot", material, ingot), "f", FILE), copy(stick, 1));
+                    Map.of("X", form("ingot", material), "f", FILE), copy(stick, 1));
         var billet = mat("billet", material);
         if (!stick.isEmpty() && !billet.isEmpty())
             put(rows, "craft/stick_billet/" + m, List.of("X ", " f"),
-                    Map.of("X", form("billet", material, billet), "f", FILE), copy(stick, 1));
+                    Map.of("X", form("billet", material), "f", FILE), copy(stick, 1));
         var arrowHead = mat("toolHeadArrow", material);
         if (!arrowHead.isEmpty()) {
             var chips = mat("gemChipped", material);
             if (!chips.isEmpty())
                 put(rows, "craft/arrow_head_chipped/" + m, List.of("X ", " f"),
-                        Map.of("X", form("gemChipped", material, chips), "f", FILE), copy(arrowHead, 2));
+                        Map.of("X", form("gemChipped", material), "f", FILE), copy(arrowHead, 2));
             var arrowRock = mat("rockGt", material);
             if (material.has(MaterialProperty.STONE) && !arrowRock.isEmpty())
                 put(rows, "craft/arrow_head_rock/" + m, List.of("X ", " f"),
-                        Map.of("X", form("rockGt", material, arrowRock), "f", FILE), copy(arrowHead, 8));
+                        Map.of("X", form("rockGt", material), "f", FILE), copy(arrowHead, 8));
         }
 
         // cart wheels: two rings around a stick, hammered and wrenched.
         var wheels = mat("minecartWheels", material);
         if (!wheels.isEmpty() && !ring.isEmpty() && !stick.isEmpty())
             put(rows, "craft/minecart_wheels/" + m, List.of(" h ", "XSX", " w "),
-                    Map.of("X", form("ring", material, ring),
-                            "S", form("stick", material, stick),
+                    Map.of("X", form("ring", material),
+                            "S", form("stick", material),
                             "h", HAMMER,
                             "w", WRENCH), copy(wheels, 1));
     }
@@ -271,8 +271,8 @@ public final class HandMaterialCraftingRecipes {
             if (plates.isEmpty() || output.isEmpty()) continue;
             put(rows, "craft/casing_machine/" + MaterialPrefix.camelToSnake(grade.getKey()) + "/" + m,
                     List.of("YXX", "XwX", "XXY"),
-                    Map.of("X", form(grade.getKey(), material, plates),
-                            "Y", form("stickLong", material, rods),
+                    Map.of("X", form(grade.getKey(), material),
+                            "Y", form("stickLong", material),
                             "w", WRENCH),
                     copy(output, 1));
         }
@@ -292,12 +292,12 @@ public final class HandMaterialCraftingRecipes {
         var woodArrow = mat("arrowGtWood", material);
         if (!arrowHead.isEmpty() && !woodShaft.isEmpty() && !woodArrow.isEmpty())
             putShapeless(rows, "shapeless/arrow_wood/" + m,
-                    List.of(form("toolHeadArrow", material, arrowHead), item(woodShaft)), copy(woodArrow, 1));
+                    List.of(form("toolHeadArrow", material), item(woodShaft)), copy(woodArrow, 1));
         var plasticShaft = mat("arrowGtPlastic", empty);
         var plasticArrow = mat("arrowGtPlastic", material);
         if (!arrowHead.isEmpty() && !plasticShaft.isEmpty() && !plasticArrow.isEmpty())
             putShapeless(rows, "shapeless/arrow_plastic/" + m,
-                    List.of(form("toolHeadArrow", material, arrowHead), item(plasticShaft)), copy(plasticArrow, 1));
+                    List.of(form("toolHeadArrow", material), item(plasticShaft)), copy(plasticArrow, 1));
 
         // shovel or spade head, filed and sawn, becomes the raw universal spade head.
         var rawUniversalSpade = mat("toolHeadRawUniversalSpade", material);
@@ -307,7 +307,7 @@ public final class HandMaterialCraftingRecipes {
                 if (head.isEmpty()) continue;
                 putShapeless(rows, "shapeless/raw_universal_spade/"
                                 + MaterialPrefix.camelToSnake(source) + "/" + m,
-                        List.of(form(source, material, head), FILE, SAW), copy(rawUniversalSpade, 1));
+                        List.of(form(source, material), FILE, SAW), copy(rawUniversalSpade, 1));
             }
         }
 
@@ -316,14 +316,14 @@ public final class HandMaterialCraftingRecipes {
         var rawPickaxe = mat("toolHeadRawPickaxe", material);
         if (!coated(material) && !constructionPickaxe.isEmpty() && !rawPickaxe.isEmpty())
             putShapeless(rows, "shapeless/construction_pickaxe/" + m,
-                    List.of(form("toolHeadRawPickaxe", material, rawPickaxe), FILE, HAMMER),
+                    List.of(form("toolHeadRawPickaxe", material), FILE, HAMMER),
                     copy(constructionPickaxe, 1));
 
         // an any-iron pickaxe head plus two flawed gems of this material.
         var gemHead = mat("toolHeadPickaxeGem", material);
         var flawedGem = mat("gemFlawed", material);
         if (!gemHead.isEmpty() && !flawedGem.isEmpty()) {
-            var gems = List.of(form("gemFlawed", material, flawedGem), form("gemFlawed", material, flawedGem));
+            var gems = List.of(form("gemFlawed", material), form("gemFlawed", material));
             var emptyGemHead = mat("toolHeadPickaxeGem", empty);
             List<JsonElement> raw = new java.util.ArrayList<>(gems);
             raw.addAll(List.of(tag("gt6ce:technology/any_iron_raw_pickaxe_head"), FILE, HAMMER, SAW));
@@ -369,7 +369,7 @@ public final class HandMaterialCraftingRecipes {
             var plate = mat("plate", wire.material());
             if (plate.isEmpty()) continue;
             put(rows, "craft/signal_wire/" + slug(wire.material()), List.of("Px"),
-                    Map.of("P", form("plate", wire.material(), plate), "x", WIRE_CUTTER), new ItemStack(wire));
+                    Map.of("P", form("plate", wire.material()), "x", WIRE_CUTTER), new ItemStack(wire));
             var cable = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce",
                     BuiltInRegistries.BLOCK.getKey(wire).getPath().replace("wire_01_", "cable_01_")));
             if (cable != Items.AIR)
@@ -391,7 +391,7 @@ public final class HandMaterialCraftingRecipes {
         boolean stone = material.has(MaterialProperty.STONE);
         // Tool tags also accept the single-use forms and every tool with that GT6 identity.
         put(rows, "craft/gear_small/" + slug(material), List.of("P ", stone ? " f" : " h"),
-                Map.of("P", form("plate", material, plate),
+                Map.of("P", form("plate", material),
                         stone ? "f" : "h", stone ? FILE : HAMMER), copy(gear, 1));
     }
 
@@ -401,7 +401,7 @@ public final class HandMaterialCraftingRecipes {
         if (output.isEmpty() || input.isEmpty()) return;
         put(rows, "craft/plate_gem/" + gemPrefix.toLowerCase(Locale.ROOT) + "/" + slug(material),
                 List.of("s ", " X"),
-                Map.of("s", SAW, "X", form(gemPrefix, material, input)), copy(output, count));
+                Map.of("s", SAW, "X", form(gemPrefix, material)), copy(output, count));
     }
 
     private static void gemStick(Map<ResourceLocation, JsonObject> rows, GTMaterial material, String idPrefix,
@@ -410,7 +410,7 @@ public final class HandMaterialCraftingRecipes {
         if (output.isEmpty() || input.isEmpty()) return;
         put(rows, "craft/" + idPrefix + "/" + gemPrefix.toLowerCase(Locale.ROOT) + "/" + slug(material),
                 List.of(pattern),
-                Map.of("s", SAW, "f", FILE, "X", form(gemPrefix, material, input)), copy(output, count));
+                Map.of("s", SAW, "f", FILE, "X", form(gemPrefix, material)), copy(output, count));
     }
 
     private static void rocks(Map<ResourceLocation, JsonObject> rows, GTMaterial material, ItemStack output) {
@@ -418,7 +418,7 @@ public final class HandMaterialCraftingRecipes {
         var rock = mat("rockGt", material);
         if (rock.isEmpty()) return;
         put(rows, "rocks/" + slug(material), List.of("XX", "XX"),
-                Map.of("X", form("rock_gt", material, rock)), output);
+                Map.of("X", form("rock_gt", material)), output);
     }
 
     private static ItemStack mat(String prefix, GTMaterial material) {
@@ -436,14 +436,8 @@ public final class HandMaterialCraftingRecipes {
         return material.getName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
     }
 
-    private static JsonElement form(String prefix, GTMaterial material, ItemStack stack) {
-        var choices = new JsonArray();
-        choices.add(item(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
-        var tag = new JsonObject();
-        tag.addProperty("tag", "gt6ce:" + MaterialPrefix.camelToSnake(prefix) + "/"
-                + MaterialEquivalence.materialName(material));
-        choices.add(tag);
-        return choices;
+    private static JsonElement form(String prefix, GTMaterial material) {
+        return tag("gt6ce:" + MaterialPrefix.camelToSnake(prefix) + "/" + MaterialEquivalence.materialName(material));
     }
 
     private static JsonObject item(String id) {

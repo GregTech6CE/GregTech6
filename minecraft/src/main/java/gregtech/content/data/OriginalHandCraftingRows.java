@@ -965,9 +965,10 @@ public final class OriginalHandCraftingRows {
                 var stack = gregtech.content.registry.GTItems.getStack(form, spec.material(), 1);
                 Object piece = itemIngredient(stack);
                 if (form == MaterialPrefix.stick || form == MaterialPrefix.stickLong) {
-                    var tag = (form == MaterialPrefix.stick ? "rods/" : "long_rods/")
-                            + gregtech.engine.material.MaterialEquivalence.materialName(spec.material());
-                    piece = List.of(piece, Map.of("tag", "forge:" + tag), Map.of("tag", "c:" + tag));
+                    piece = Map.of(
+                            "tag",
+                            "gt6ce:" + form.getRegistryName() + "/"
+                                    + gregtech.engine.material.MaterialEquivalence.materialName(spec.material()));
                 }
                 keys.put("S", piece);
                 pattern = wood && spec.size() == 3 ? new String[]{"  S", "SrS", "S f"}

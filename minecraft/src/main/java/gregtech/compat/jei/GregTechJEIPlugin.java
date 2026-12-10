@@ -202,6 +202,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
             registration.addTypedRecipeManagerPlugin(
                     AtlasCategory.type(kind), new AtlasVariantLookup(kind, () -> atlas));
         }
+        WireSizeJeiPlugin.registerPlugin(registration);
     }
 
     private final java.util.Set<MaterialAtlas.Page> knownOrePages = new java.util.LinkedHashSet<>();

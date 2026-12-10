@@ -1,112 +1,152 @@
 package gregtech.content.recipe;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.JsonArray;
-import java.util.ArrayList;
+import gregtech.content.data.MaterialTagPack;
+import gregtech.engine.material.MaterialTagAliases;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
-/** Unit tests for cross-source item/tag deduplication in {@link CraftingMaterialForms#buildChoices}. */
+/** Unit tests for single-tag ingredient resolution and {@link MaterialTagPack} common-tag bridging. */
 class CraftingMaterialFormsTest {
     private static ResourceLocation id(String raw) {
         return ResourceLocation.tryParse(raw);
     }
 
-    private static List<String> entries(JsonArray choices) {
-        var result = new ArrayList<String>(choices.size());
-        for (var element : choices) {
-            var obj = element.getAsJsonObject();
-            if (obj.has("tag")) result.add("#" + obj.get("tag").getAsString());
-            else if (obj.has("item")) result.add(obj.get("item").getAsString());
-        }
-        return result;
-    }
-
     @Test
-    void omitsExplicitWireItemWhenCoveredByGtFormTag() {
-        var wire = id("gt6ce:wire_03_aluminium");
-        var tags = Map.of("gt6ce:wire_gt03/aluminium", List.of(wire));
-
-        var choices = CraftingMaterialForms.buildChoices(
-                List.of(wire), List.of("gt6ce:wire_gt03/aluminium"), tag -> tags.getOrDefault(tag, List.of()));
-
-        assertEquals(List.of("#gt6ce:wire_gt03/aluminium"), entries(choices));
-    }
-
-    @Test
-    void collapsesIdenticalOverlappingTagsToFirstPriorityTag() {
-        var plate = id("gt6ce:plate_steel");
-        var tags = Map.of(
-                "gt6ce:plate/steel", List.of(plate),
-                "forge:plates/steel", List.of(plate),
-                "c:plates/steel", List.of(plate));
-
-        var choices = CraftingMaterialForms.buildChoices(
-                List.of(plate),
-                List.of("gt6ce:plate/steel", "forge:plates/steel", "c:plates/steel"),
-                tag -> tags.getOrDefault(tag, List.of()));
-
-        assertEquals(List.of("#gt6ce:plate/steel"), entries(choices));
-    }
-
-    @Test
-    void prefersSupersetCommonTagWhenExternalModAddsItem() {
+    void picksPrimaryGtTagWhenTagsAreBound() {
         var gtPlate = id("gt6ce:plate_steel");
-        var extPlate = id("othermod:steel_plate");
-        var tags = Map.of(
-                "gt6ce:plate/steel", List.of(gtPlate),
-                "forge:plates/steel", List.of(gtPlate, extPlate),
-                "c:plates/steel", List.of(gtPlate, extPlate));
+        var gtTag = id("gt6ce:plate/steel");
+        var forgeTag = id("forge:plates/steel");
+        var commonTag = id("c:plates/steel");
 
-        var choices = CraftingMaterialForms.buildChoices(
+        var choice = CraftingMaterialForms.resolveChoice(
                 List.of(gtPlate),
-                List.of("gt6ce:plate/steel", "forge:plates/steel", "c:plates/steel"),
-                tag -> tags.getOrDefault(tag, List.of()));
+                List.of(gtTag, forgeTag, commonTag),
+                true,
+                tag -> Set.of(gtPlate));
 
-        assertEquals(List.of("#forge:plates/steel"), entries(choices));
+        assertEquals(gtTag, choice.tag());
+        assertTrue(choice.items().isEmpty());
     }
 
     @Test
-    void splitsPartiallyOverlappingTagsWithoutDuplicatingSharedMember() {
-        var itemA = id("gt6ce:plate_steel");
-        var itemB = id("mod_a:steel_plate");
-        var itemC = id("mod_b:steel_plate");
-        var tags = Map.of(
-                "gt6ce:plate/steel", List.of(itemA, itemB),
-                "forge:plates/steel", List.of(itemB, itemC));
+    void keepsPrimaryTagWhenTagsAreNotBoundYet() {
+        var gtPlate = id("gt6ce:plate_steel");
+        var gtTag = id("gt6ce:plate/steel");
 
-        var choices = CraftingMaterialForms.buildChoices(
-                List.of(itemA),
-                List.of("gt6ce:plate/steel", "forge:plates/steel"),
-                tag -> tags.getOrDefault(tag, List.of()));
+        var choice = CraftingMaterialForms.resolveChoice(
+                List.of(gtPlate), List.of(gtTag, id("forge:plates/steel")), false, tag -> Set.of());
 
-        assertEquals(List.of("#gt6ce:plate/steel", "mod_b:steel_plate"), entries(choices));
+        assertEquals(gtTag, choice.tag());
+        assertTrue(choice.items().isEmpty());
     }
 
     @Test
-    void keepsUncoveredExplicitItemsAndSkipsEmptyTags() {
-        var wire = id("gt6ce:wire_03_aluminium");
-        var extra = id("othermod:custom_wire");
-        var tags = Map.of("gt6ce:wire_gt03/aluminium", List.of(wire));
+    void keepsExplicitItemNotCoveredByChosenTag() {
+        var gtPlate = id("gt6ce:plate_steel");
+        var untaggedAlias = id("othermod:untagged_steel_plate");
+        var gtTag = id("gt6ce:plate/steel");
 
-        var choices = CraftingMaterialForms.buildChoices(
-                List.of(wire, extra, extra),
-                List.of("gt6ce:wire_gt03/aluminium", "forge:wires/aluminium"),
-                tag -> tags.getOrDefault(tag, List.of()));
+        var choice = CraftingMaterialForms.resolveChoice(
+                List.of(gtPlate, untaggedAlias, untaggedAlias),
+                List.of(gtTag, id("forge:plates/steel")),
+                true,
+                tag -> tag.equals(gtTag) ? Set.of(gtPlate) : Set.of());
 
-        assertEquals(List.of("#gt6ce:wire_gt03/aluminium", "othermod:custom_wire"), entries(choices));
+        assertEquals(gtTag, choice.tag());
+        assertEquals(List.of(untaggedAlias), choice.items());
     }
 
     @Test
-    void fallsBackToExplicitItemWhenNoTagsAreBound() {
-        var wire = id("gt6ce:wire_03_aluminium");
+    void fallsBackToCommonTagWhenPrimaryGtTagHasNoBoundMembers() {
+        var externalPlate = id("othermod:custom_plate");
+        var gtTag = id("gt6ce:plate/custom");
+        var forgeTag = id("forge:plates/custom");
 
-        var choices = CraftingMaterialForms.buildChoices(
-                List.of(wire, wire), List.of("gt6ce:wire_gt03/aluminium"), tag -> List.of());
+        var choice = CraftingMaterialForms.resolveChoice(
+                List.of(externalPlate),
+                List.of(gtTag, forgeTag),
+                true,
+                tag -> tag.equals(forgeTag) ? Set.of(externalPlate) : Set.of());
 
-        assertEquals(List.of("gt6ce:wire_03_aluminium"), entries(choices));
+        assertEquals(forgeTag, choice.tag());
+        assertTrue(choice.items().isEmpty());
+    }
+
+    @Test
+    void fallsBackToDeduplicatedExplicitItemsOnlyWhenBoundTagsHaveNoMatch() {
+        var customItem = id("othermod:unique_form");
+
+        var choice = CraftingMaterialForms.resolveChoice(
+                List.of(customItem, customItem),
+                List.of(id("gt6ce:plate/unique")),
+                true,
+                tag -> Set.of());
+
+        assertNull(choice.tag());
+        assertEquals(List.of(customItem), choice.items());
+    }
+
+    @Test
+    void materialTagPackBridgesForgeCommonAndAliasesIntoGtFormTags() {
+        var path =
+//? if >=1.21.1 {
+                /*"gt6ce:tags/item/plate/aluminium.json";
+*///?} else {
+                "gt6ce:tags/items/plate/aluminium.json";
+//?}
+        var values = MaterialTagPack.compatibleValues(
+                path, Set.of("gt6ce:plate_aluminium"), MaterialTagAliases.ALTERNATE_SPELLINGS);
+
+        assertEquals("gt6ce:plate_aluminium", values.get(0));
+        assertTrue(values.contains(Map.of("id", "#forge:plates/aluminium", "required", false)));
+        assertTrue(values.contains(Map.of("id", "#c:plates/aluminium", "required", false)));
+        assertTrue(values.contains(Map.of("id", "#forge:plates/aluminum", "required", false)));
+        assertTrue(values.contains(Map.of("id", "#c:plates/aluminum", "required", false)));
+    }
+
+    @Test
+    void materialTagPackSkipsAggregateAnyTagsWhenBridgingCommonTags() {
+        var path =
+//? if >=1.21.1 {
+                /*"gt6ce:tags/item/plate/any_iron_or_steel.json";
+*///?} else {
+                "gt6ce:tags/items/plate/any_iron_or_steel.json";
+//?}
+        var values = MaterialTagPack.compatibleValues(
+                path, Set.of("#gt6ce:plate/iron"), MaterialTagAliases.ALTERNATE_SPELLINGS);
+
+        assertEquals(List.of("#gt6ce:plate/iron"), values);
+    }
+
+    @Test
+    void materialTagPackSkipsOreAndOreRawWhenBridgingCommonTags() {
+        var orePath =
+//? if >=1.21.1 {
+                /*"gt6ce:tags/item/ore/iron.json";
+*///?} else {
+                "gt6ce:tags/items/ore/iron.json";
+//?}
+        var oreRawPath =
+//? if >=1.21.1 {
+                /*"gt6ce:tags/item/ore_raw/iron.json";
+*///?} else {
+                "gt6ce:tags/items/ore_raw/iron.json";
+//?}
+
+        assertEquals(
+                List.of("gt6ce:ore_iron"),
+                MaterialTagPack.compatibleValues(
+                        orePath, Set.of("gt6ce:ore_iron"), MaterialTagAliases.ALTERNATE_SPELLINGS));
+        assertEquals(
+                List.of("gt6ce:ore_raw_iron"),
+                MaterialTagPack.compatibleValues(
+                        oreRawPath, Set.of("gt6ce:ore_raw_iron"), MaterialTagAliases.ALTERNATE_SPELLINGS));
     }
 }

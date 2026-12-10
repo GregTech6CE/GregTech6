@@ -78,9 +78,24 @@ public final class MaterialEquivalence {
         return forms(f).path();
     }
 
+    private static final Map<String, String> COMMON_BY_SNAKE = buildCommonBySnake();
+
+    private static Map<String, String> buildCommonBySnake() {
+        var map = new LinkedHashMap<String, String>(COMMON.size());
+        for (var entry : COMMON.entrySet()) {
+            map.put(MaterialPrefix.camelToSnake(entry.getKey()), entry.getValue());
+        }
+        return Map.copyOf(map);
+    }
+
     /** Canonical common tag group for a material prefix, or null when no common group is defined. */
     public static String commonGroup(String prefix) {
         return COMMON.get(prefix);
+    }
+
+    /** Canonical common tag group for a snake_case prefix registry name (e.g. {@code stick_long -> long_rods}). */
+    public static String commonGroupForSnake(String prefixSnake) {
+        return COMMON_BY_SNAKE.get(prefixSnake);
     }
 
     /** Reverse lookup used when reading a common tag group back into a prefix identity. */
