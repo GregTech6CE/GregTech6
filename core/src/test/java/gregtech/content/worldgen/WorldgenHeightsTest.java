@@ -19,15 +19,9 @@ class WorldgenHeightsTest {
 
     @Test
     void overworldHeightProjectsZeroToExplicitFloor() {
-        assertEquals(-64, WorldgenHeights.overworldHeight(0, WorldgenHeights.STRATUM_ORE_FLOOR));
+        assertEquals(-64, WorldgenHeights.overworldHeight(0, -64));
         assertEquals(-48, WorldgenHeights.overworldHeight(0, WorldgenHeights.LEGACY_ORE_FLOOR));
-        assertEquals(40, WorldgenHeights.overworldHeight(40, WorldgenHeights.STRATUM_ORE_FLOOR));
-    }
-
-    @Test
-    void stratumOreRangeUsesStratumFloorForBothBounds() {
-        var ore = new GTStoneLayersGen.OreDef("Alunite", true, 16, 0, 40);
-        assertEquals(new GTOreVeins.HeightRange(-64, 40), WorldgenHeights.stratumOreRange(ore));
+        assertEquals(40, WorldgenHeights.overworldHeight(40, -64));
     }
 
     @Test

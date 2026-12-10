@@ -5,11 +5,13 @@ import java.util.List;
 
 /**
  * Vein-global deterministic surface indicator planner.
- * Plans a small fixed budget of markers over the vein's horizontal footprint using the GT6
- * {@code {TOP, TOP, BOTTOM, BETWEEN, SPREAD}} role pool and clips placement strictly per chunk.
+ * Plans a small fixed budget of striped ore markers over the vein's horizontal footprint using the GT6
+ * {@code {TOP, TOP, BOTTOM, BETWEEN, SPREAD}} role pool and, for intrusive wall-rock veins, a small
+ * set of plain wall-rock pebbles clipped strictly per chunk.
  */
 public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinIndicatorPlanner.VeinMarker> {
     private static final WorldgenRandom.Domain MARKERS_DOMAIN = WorldgenRandom.domain("vein.markers");
+    private static final WorldgenRandom.Domain HOST_PEBBLES_DOMAIN = WorldgenRandom.domain("vein.host_pebbles");
     private static final OreVeinLayout.Role[] ROLE_POOL = {
         OreVeinLayout.Role.TOP,
         OreVeinLayout.Role.TOP,
@@ -19,6 +21,8 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
     };
 
     public record VeinMarker(int x, int z, OreVeinLayout.Role role) implements Marker {}
+
+    public record HostPebble(int x, int z, String hostRock) implements Marker {}
 
     private final OreVeinLayout.Body body;
     private final SurfaceIndicatorSettings settings;
@@ -59,5 +63,35 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
             markers.add(new VeinMarker(x, z, ROLE_POOL[rng.nextInt(ROLE_POOL.length)]));
         }
         return List.copyOf(markers);
+    }
+
+    /** Plans 2..4 deterministic plain wall-rock pebbles over an intrusive vein's envelope footprint. */
+    public List<HostPebble> planHostPebbles() {
+        if (!body.isIntrusive()) return List.of();
+        var rng = HOST_PEBBLES_DOMAIN.rng(body.center().seed());
+        int count = 2 + rng.nextInt(3);
+        int span = Math.max(2, body.reach() * 2 / 3);
+        int cx = body.center().x();
+        int cz = body.center().z();
+        String host = body.intrusionHost();
+        var pebbles = new ArrayList<HostPebble>(count);
+        for (int i = 0; i < count; i++) {
+            int px = cx + rng.nextInt(2 * span + 1) - span;
+            int pz = cz + rng.nextInt(2 * span + 1) - span;
+            pebbles.add(new HostPebble(px, pz, host));
+        }
+        return List.copyOf(pebbles);
+    }
+
+    /** Places only plain wall-rock pebbles falling inside {@code (chunkX, chunkZ)}. */
+    public int placeHostPebblesInChunk(
+            int chunkX, int chunkZ, java.util.function.Predicate<HostPebble> placer) {
+        int placed = 0;
+        for (HostPebble pebble : planHostPebbles()) {
+            if ((pebble.x() >> 4) == chunkX && (pebble.z() >> 4) == chunkZ && placer.test(pebble)) {
+                placed++;
+            }
+        }
+        return placed;
     }
 }

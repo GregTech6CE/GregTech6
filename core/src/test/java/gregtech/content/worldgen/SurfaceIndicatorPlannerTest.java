@@ -27,16 +27,15 @@ class SurfaceIndicatorPlannerTest {
             DUMMY_MATERIAL,
             DUMMY_MATERIAL,
             HeightCoordinates.ABSOLUTE,
-            false,
-            List.of());
+            List.of("Marble"));
 
     @Test
     void settingsClampVeinMinMarkersToVeinMaxMarkersIncludingZeroDisable() {
-        var disabledByMax = new SurfaceIndicatorSettings(128, 16, true, 1, 0, 25, 10, 100, 75);
+        var disabledByMax = new SurfaceIndicatorSettings(1, 0, 25, 10, 100, 75);
         assertEquals(0, disabledByMax.veinMaxMarkers());
         assertEquals(0, disabledByMax.veinMinMarkers());
 
-        var clampedMin = new SurfaceIndicatorSettings(128, 16, true, 5, 2, 25, 10, 100, 75);
+        var clampedMin = new SurfaceIndicatorSettings(5, 2, 25, 10, 100, 75);
         assertEquals(2, clampedMin.veinMinMarkers());
         assertEquals(2, clampedMin.veinMaxMarkers());
     }
@@ -59,10 +58,10 @@ class SurfaceIndicatorPlannerTest {
                         .plan()
                         .size());
 
-        var disabled = new SurfaceIndicatorSettings(128, 16, true, 1, 3, 25, 10, 0, 75);
+        var disabled = new SurfaceIndicatorSettings(1, 3, 25, 10, 0, 75);
         assertTrue(new BedrockIndicatorPlanner(0, 0, seed, disabled).plan().isEmpty());
 
-        var allFlowers = new SurfaceIndicatorSettings(128, 16, true, 1, 3, 25, 10, 100, 100);
+        var allFlowers = new SurfaceIndicatorSettings(1, 3, 25, 10, 100, 100);
         assertTrue(new BedrockIndicatorPlanner(0, 0, seed, allFlowers)
                 .plan().stream().allMatch(BedrockIndicatorPlanner.BedrockMarker::preferFlower));
     }
@@ -108,9 +107,21 @@ class SurfaceIndicatorPlannerTest {
     }
 
     @Test
+    void veinPlannerGeneratesHostPebblesOnlyForIntrusiveBodies() {
+        var center = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true);
+        var unrestricted = center.body(new HeightRange(10, 50));
+        assertTrue(new VeinIndicatorPlanner(unrestricted).planHostPebbles().isEmpty());
+
+        var intrusive = unrestricted.withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Marble", 3);
+        var pebbles = new VeinIndicatorPlanner(intrusive).planHostPebbles();
+        assertTrue(pebbles.size() >= 2 && pebbles.size() <= 4);
+        assertTrue(pebbles.stream().allMatch(p -> p.hostRock().equals("Marble")));
+    }
+
+    @Test
     void veinPlannerPlanReturnsEmptyWhenMaxMarkersZero() {
         var body = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true).body(new HeightRange(10, 50));
-        var disabledByMaxOnly = new SurfaceIndicatorSettings(128, 16, true, 1, 0, 25, 10, 100, 75);
+        var disabledByMaxOnly = new SurfaceIndicatorSettings(1, 0, 25, 10, 100, 75);
         assertTrue(new VeinIndicatorPlanner(body, disabledByMaxOnly).plan().isEmpty());
     }
 }

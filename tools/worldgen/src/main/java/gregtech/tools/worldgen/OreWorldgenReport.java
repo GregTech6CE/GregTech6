@@ -9,6 +9,7 @@ import gregtech.content.worldgen.BedrockDepositLayout;
 import gregtech.content.worldgen.GTOreVeins;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.OreVeinLayout;
+import gregtech.content.worldgen.OreVeinSettings;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.tools.worldgen.WorldgenSampler.Area;
 import gregtech.tools.worldgen.WorldgenSampler.Axis;
@@ -49,46 +50,36 @@ final class OreWorldgenReport {
         if (mineral != null && !mineral.isValid())
             throw new IllegalArgumentException("Unknown material: " + selectedName);
         var projection = mineral == null ? null : new MineralProjection(mineral, area);
-        var plans = catalog.regionalPlans(DIMENSION);
+        var veins = catalog.veins(DIMENSION);
         var centers = new LinkedHashMap<String, List<OreVeinLayout.Center>>();
         var pointCsv = new StringBuilder("vein,shape,x,y,z,regional\n");
         int minX = area.minX(), maxX = area.maxX();
         int minZ = area.minZ(), maxZ = area.maxZ();
+        int distMargin = 400;
         long start = System.nanoTime();
-        for (var plan : plans) {
-            int region = plan.cells() * OreVeinLayout.CELL_SIZE;
-            for (int rx = Math.floorDiv(minX - region * 2, region);
-                    rx <= Math.floorDiv(maxX + region * 2, region);
-                    rx++) {
-                for (int rz = Math.floorDiv(minZ - region * 2, region);
-                        rz <= Math.floorDiv(maxZ + region * 2, region);
-                        rz++) {
-                    for (var center : plan.centers(seed, rx, rz)) {
-                        var vein = center.vein();
-                        centers.computeIfAbsent(vein.name(), key -> new ArrayList<>())
-                                .add(center);
-                        if (center.x() < minX - OreVeinLayout.MAX_REACH
-                                || center.x() > maxX + OreVeinLayout.MAX_REACH
-                                || center.z() < minZ - OreVeinLayout.MAX_REACH
-                                || center.z() > maxZ + OreVeinLayout.MAX_REACH) continue;
-                        var heights = vein.heights(DIMENSION);
-                        var body = center.body(heights.intersect(new GTOreVeins.HeightRange(BOTTOM, TOP)));
-                        if (body == null) continue;
-                        pointCsv.append("%s,%s,%d,%d,%d,%s%n"
-                                .formatted(
-                                        vein.name(),
-                                        body.shape(),
-                                        center.x(),
-                                        body.centerY(),
-                                        center.z(),
-                                        center.guaranteed()));
-                        overlayHorizontal(body, area, horizontal);
-                        overlayVertical(body, area, Axis.X, xy);
-                        overlayVertical(body, area, Axis.Z, zy);
-                        if (projection != null) projection.add(body);
-                    }
-                }
-            }
+        for (var center : OreVeinLayout.overworldCentersInArea(
+                seed, veins, OreVeinSettings.DEFAULTS, minX - distMargin, minZ - distMargin, maxX + distMargin, maxZ + distMargin)) {
+            var vein = center.vein();
+            centers.computeIfAbsent(vein.name(), key -> new ArrayList<>()).add(center);
+            if (center.x() < minX - OreVeinLayout.MAX_REACH
+                    || center.x() > maxX + OreVeinLayout.MAX_REACH
+                    || center.z() < minZ - OreVeinLayout.MAX_REACH
+                    || center.z() > maxZ + OreVeinLayout.MAX_REACH) continue;
+            var heights = vein.heights(DIMENSION);
+            var body = center.body(heights.intersect(new GTOreVeins.HeightRange(BOTTOM, TOP)));
+            if (body == null) continue;
+            pointCsv.append("%s,%s,%d,%d,%d,%s%n"
+                    .formatted(
+                            vein.name(),
+                            body.shape(),
+                            center.x(),
+                            body.centerY(),
+                            center.z(),
+                            center.guaranteed()));
+            overlayHorizontal(body, area, horizontal);
+            overlayVertical(body, area, Axis.X, xy);
+            overlayVertical(body, area, Axis.Z, zy);
+            if (projection != null) projection.add(body);
         }
         Files.writeString(output.resolve("vein-centers.csv"), pointCsv);
         Files.writeString(output.resolve("vein-distances.csv"), distances(centers, minX, minZ, area.width()));
@@ -96,11 +87,7 @@ final class OreWorldgenReport {
         ImageIO.write(xy, "png", output.resolve("ore-vertical.png").toFile());
         ImageIO.write(zy, "png", output.resolve("ore-vertical-zy.png").toFile());
         if (projection != null) projection.write(output);
-        int[] regions = plans.stream()
-                .mapToInt(plan -> plan.cells() * OreVeinLayout.CELL_SIZE)
-                .distinct()
-                .toArray();
-        int chunks = writePlan(output, seed, area, regions, horizontal, centers);
+        int chunks = writePlan(output, seed, area, new int[0], horizontal, centers);
         System.out.printf(
                 Locale.ROOT,
                 "Mineral plans in %.0f ms, %d chunks sampled for bedrock ores%n",
@@ -122,10 +109,7 @@ final class OreWorldgenReport {
         private void add(OreVeinLayout.Body body) {
             var center = body.center();
             var vein = center.vein();
-            if (vein.top().resolve() != material
-                    && vein.bottom().resolve() != material
-                    && vein.between().resolve() != material
-                    && vein.spread().resolve() != material) return;
+            if (vein.allMaterials().stream().noneMatch(m -> m.resolve() == material)) return;
             int r = body.radius();
             for (int x = Math.max(area.minX(), center.x() - r); x <= Math.min(area.maxX(), center.x() + r); x++) {
                 for (int z = Math.max(area.minZ(), center.z() - r); z <= Math.min(area.maxZ(), center.z() + r); z++) {
@@ -133,7 +117,7 @@ final class OreWorldgenReport {
                     if (column == null) continue;
                     for (int y = body.minY(); y <= body.maxY(); y++) {
                         var sample = column.sample(y);
-                        if (sample != null && sample.role().material(vein).resolve() == material)
+                        if (sample != null && column.material(y, sample) == material)
                             columns[x - area.minX() + (z - area.minZ()) * area.width()]++;
                     }
                 }

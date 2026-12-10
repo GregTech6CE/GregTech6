@@ -25,11 +25,7 @@ import java.util.function.Predicate;
 public final class OreSourceCatalog {
     public enum Kind {
         VEIN,
-        LAYER,
-        CONTACT,
-        SEAM,
         SMALL_ORE,
-        BOUNDARY_GEM,
         BEDROCK,
         COLTAN_FIELD,
         COLTAN_BEDROCK,
@@ -47,7 +43,7 @@ public final class OreSourceCatalog {
 
         boolean standaloneBlock() {
             return switch (this) {
-                case SEAM, BLACK_SAND, NETHER_QUARTZ, NETHER_CRYSTALS -> true;
+                case BLACK_SAND, NETHER_QUARTZ, NETHER_CRYSTALS -> true;
                 default -> false;
             };
         }
@@ -99,7 +95,6 @@ public final class OreSourceCatalog {
 
     private static volatile OreSourceCatalog linked;
 
-    final StratumOreSampler.Table strata;
     private final Set<GTMaterial> oreForms;
     private final Map<GTMaterial, Set<Source>> sources;
     private final Map<String, List<BedrockOre>> bedrock;
@@ -107,8 +102,7 @@ public final class OreSourceCatalog {
     private final Map<String, List<RegionalPlan>> regionalPlans;
     private final Map<String, List<SmallOre>> smallOres;
 
-    private OreSourceCatalog(Builder builder, Map<String, List<OreVein>> addonVeins, StratumOreSampler.Table strata) {
-        this.strata = strata;
+    private OreSourceCatalog(Builder builder, Map<String, List<OreVein>> addonVeins) {
         veins = freeze(builder.veins);
         var plans = new LinkedHashMap<String, List<RegionalPlan>>();
         veins.forEach((dimension, entries) -> plans.put(
@@ -131,7 +125,7 @@ public final class OreSourceCatalog {
 
     static OreSourceCatalog installBuiltins() {
         GTMaterialRegistry.requireCatalogInstalled();
-        var builtins = build(Map.of(), Map.of(), Map.of(), new StratumOreSampler.Table());
+        var builtins = build(Map.of(), Map.of(), Map.of());
         if (linked == null) linked = builtins;
         return builtins;
     }
@@ -148,7 +142,7 @@ public final class OreSourceCatalog {
             Map<String, List<BedrockOre>> bedrockOres) {
         linked = veins.isEmpty() && smallOres.isEmpty() && bedrockOres.isEmpty()
                 ? builtins
-                : build(veins, smallOres, bedrockOres, builtins.strata);
+                : build(veins, smallOres, bedrockOres);
     }
 
     /** Creates an isolated catalog snapshot with extra addon entries for tests without mutating {@link #current()}. */
@@ -156,7 +150,7 @@ public final class OreSourceCatalog {
             Map<String, List<OreVein>> addonVeins,
             Map<String, List<SmallOre>> addonSmallOres,
             Map<String, List<BedrockOre>> addonBedrockOres) {
-        return build(addonVeins, addonSmallOres, addonBedrockOres, current().strata);
+        return build(addonVeins, addonSmallOres, addonBedrockOres);
     }
 
     boolean hasOreForm(GTMaterial material) {
@@ -236,13 +230,12 @@ public final class OreSourceCatalog {
         for (Source source : ordinarySources) {
             if (!source.dimension().equals(OVERWORLD)
                     || !source.enabled(geology)
-                    || source.kind() == Kind.BOUNDARY_GEM
                     || source.kind() == Kind.BEDROCK
                     || source.kind().specialDeposit()
                     || !active.test(source)) continue;
             var heights = source.availableHeights(terrain);
             if (heights.isEmpty()) continue;
-            int minY = source.kind() == Kind.SEAM ? WorldgenHeights.HEIGHT_ANCHOR_Y : heights.min();
+            int minY = heights.min();
             if (minY < 0) depthBalance--;
             else if (minY >= WorldgenHeights.HEIGHT_ANCHOR_Y) depthBalance++;
         }
@@ -258,8 +251,7 @@ public final class OreSourceCatalog {
     private static OreSourceCatalog build(
             Map<String, List<OreVein>> addonVeins,
             Map<String, List<SmallOre>> addonSmallOres,
-            Map<String, List<BedrockOre>> addonBedrockOres,
-            StratumOreSampler.Table strata) {
+            Map<String, List<BedrockOre>> addonBedrockOres) {
         var builder = new Builder();
         for (OreVein vein : GTOreVeins.OVERWORLD_VEINS) builder.vein(OVERWORLD, vein);
         for (OreVein vein : GTOreVeins.END_VEINS) builder.vein(END, vein);
@@ -269,28 +261,12 @@ public final class OreSourceCatalog {
         GTOreVeins.END_SMALL_ORES.forEach(ore -> builder.smallOre(END, ore));
         addonSmallOres.forEach((dimension, rows) -> rows.forEach(ore -> builder.smallOre(dimension, ore)));
 
-        for (var layer : StoneLayerField.layers()) {
-            if (layer.isOreSeam()) {
-                int minY = layer.noDeep() ? StoneLayerField.SHALLOW_LAYER_MIN_Y : -64;
-                builder.source(
-                        GTMaterialRegistry.get(layer.material()),
-                        new Source(
-                                OVERWORLD, Kind.SEAM, layer.material(), new HeightRange(minY, 319), layer.blockId()));
-            }
-            for (var ore : layer.ores()) builder.stratum(Kind.LAYER, layer.material(), ore, layer.noDeep());
-        }
-        for (var contact : GTStoneLayersGen.CONTACTS) {
-            String name = contact.materialA() + "/" + contact.materialB();
-            for (var ore : contact.ores()) builder.stratum(Kind.CONTACT, name, ore, false);
-        }
-        var gems = new Source(OVERWORLD, Kind.BOUNDARY_GEM, "boundary_gems", new HeightRange(-64, 319), "");
-        BoundaryGemOres.MATERIALS.forEach(material -> builder.source(material, gems));
         builder.deriveOverworldBedrock();
         GTBedrockOres.registerNether(builder);
         addonBedrockOres.forEach((dimension, rows) -> rows.forEach(
                 ore -> builder.bedrock(dimension, ore.name(), ore.material(), ore.chance(), ore.flowerId())));
         builder.specialDeposits();
-        return new OreSourceCatalog(builder, addonVeins, strata);
+        return new OreSourceCatalog(builder, addonVeins);
     }
 
     static final class Builder {
@@ -321,7 +297,7 @@ public final class OreSourceCatalog {
             }
             var heights = vein.heights(dimension);
             var source = new Source(dimension, Kind.VEIN, vein.name(), heights, "");
-            for (GTMaterial material : List.of(vein.top(), vein.bottom(), vein.between(), vein.spread())) {
+            for (GTMaterial material : vein.allMaterials()) {
                 source(material, source);
             }
         }
@@ -330,17 +306,6 @@ public final class OreSourceCatalog {
             smallOres.computeIfAbsent(dimension, key -> new ArrayList<>()).add(ore);
             var heights = ore.heights(dimension, Integer.MIN_VALUE, Integer.MAX_VALUE);
             source(ore.material(), new Source(dimension, Kind.SMALL_ORE, ore.name(), heights, ""));
-        }
-
-        private void stratum(Kind kind, String host, GTStoneLayersGen.OreDef ore, boolean shallow) {
-            if (!ore.providesOre()) return;
-            int min = WorldgenHeights.stratumOreMinY(ore);
-            if (shallow) min = Math.max(min, StoneLayerField.SHALLOW_LAYER_MIN_Y);
-            var heights = new HeightRange(min, WorldgenHeights.stratumOreMaxY(ore));
-            if (heights.isEmpty() || ore.chanceDiv() <= 0) {
-                throw new IllegalStateException("Invalid stratum ore range or chance: " + host + "/" + ore.material());
-            }
-            source(GTMaterialRegistry.get(ore.material()), new Source(OVERWORLD, kind, host, heights, ore.blockId()));
         }
 
         private void specialDeposits() {

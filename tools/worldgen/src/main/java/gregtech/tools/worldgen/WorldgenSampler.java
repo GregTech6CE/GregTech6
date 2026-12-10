@@ -1,21 +1,23 @@
 package gregtech.tools.worldgen;
 
 import gregtech.api.mod.ModData;
+import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreSourceCatalog;
-import gregtech.content.worldgen.StoneLayerField;
+import gregtech.content.worldgen.RockPocketLayout;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import javax.imageio.ImageIO;
 
-/** Plots the Overworld rock field in three planes through the selected coordinates. */
+/** Plots Overworld pure rock pockets and large ore veins (or historical legacy strata) in three planes. */
 public final class WorldgenSampler {
     static final int BOTTOM = -64;
     static final int TOP = 319;
@@ -101,23 +103,18 @@ public final class WorldgenSampler {
             throw new IllegalArgumentException("Width must be 1..4096 and sliceY must be -64..319");
         }
 
-        var field = new StoneLayerField(seed);
         var oldField = legacy ? new LegacyStrata(seed, args.length == 8 ? Path.of(args[7].substring(10)) : null) : null;
         var layers = legacy
                 ? oldField.layers()
-                : StoneLayerField.layers().stream()
-                        .map(layer -> new Layer(
-                                layer.stoneType() == null && layer.blockId() == null
-                                        ? layer.surfaceMaterial()
-                                        : layer.material(),
-                                layer.noDeep(),
-                                layer.isOreSeam() || !layer.ores().isEmpty()))
+                : RockPocketLayout.SPECS.stream()
+                        .map(spec -> new Layer(spec.materialName(), false, false))
                         .toList();
         int[] palette = new int[layers.size() + 1];
         palette[0] = color("Host");
         for (int i = 0; i < layers.size(); i++)
             palette[i + 1] = color(layers.get(i).material());
 
+        var pockets = legacy ? List.<RockPocketLayout.Body>of() : fitPockets(seed, area);
         long start = System.nanoTime();
         Files.createDirectories(output);
         var horizontal = new LayerImage("horizontal", width, width, palette);
@@ -125,14 +122,12 @@ public final class WorldgenSampler {
             int x = area.minX() + dx;
             for (int dz = 0; dz < width; dz++) {
                 int z = area.minZ() + dz;
-                int layer = legacy
-                        ? oldField.index(x, sliceY, z)
-                        : field.column(x, z).layerIndex(sliceY);
+                int layer = legacy ? oldField.index(x, sliceY, z) : pocketIndex(pockets, x, sliceY, z);
                 horizontal.put(dx, dz, layer);
             }
         }
-        var xy = vertical(output, area, Axis.X, field, oldField, palette);
-        var zy = vertical(output, area, Axis.Z, field, oldField, palette);
+        var xy = vertical(area, Axis.X, oldField, pockets, palette);
+        var zy = vertical(area, Axis.Z, oldField, pockets, palette);
         writeLayers(output, layers, List.of(horizontal, xy, zy));
         System.out.printf(
                 Locale.ROOT,
@@ -146,42 +141,34 @@ public final class WorldgenSampler {
         }
     }
 
+    private static List<RockPocketLayout.Body> fitPockets(long seed, Area area) {
+        var terrain = new HeightRange(BOTTOM + 1, 72);
+        var fitted = new ArrayList<RockPocketLayout.Body>();
+        for (var center : RockPocketLayout.centersInArea(seed, area.minX(), area.minZ(), area.maxX(), area.maxZ())) {
+            var body = RockPocketLayout.fit(center, terrain, 72);
+            if (body != null) fitted.add(body);
+        }
+        return fitted;
+    }
+
+    private static int pocketIndex(List<RockPocketLayout.Body> pockets, int x, int y, int z) {
+        for (var body : pockets) {
+            if (body.contains(x, y, z)) return body.center().spec().stone().ordinal();
+        }
+        return -1;
+    }
+
     private static LayerImage vertical(
-            Path output, Area area, Axis axis, StoneLayerField field, LegacyStrata oldField, int[] palette)
-            throws IOException {
+            Area area, Axis axis, LegacyStrata oldField, List<RockPocketLayout.Body> pockets, int[] palette) {
         int width = area.width();
         var section = new LayerImage(axis.file, width, TOP - BOTTOM + 1, palette);
-        var samples = oldField != null
-                ? null
-                : axis == Axis.X
-                        ? field.sample(area.minX(), area.centerZ(), width, 1, BOTTOM, TOP)
-                        : field.sample(area.centerX(), area.minZ(), 1, width, BOTTOM, TOP);
-        var contactImage =
-                samples == null ? null : new BufferedImage(width, TOP - BOTTOM + 1, BufferedImage.TYPE_INT_RGB);
-        var contacts = new StoneLayerField.Contacts();
         for (int offset = 0; offset < width; offset++) {
             int x = axis.x(area, offset);
             int z = axis.z(area, offset);
             for (int y = BOTTOM; y <= TOP; y++) {
-                int layer = samples == null ? oldField.index(x, y, z) : samples.layerIndex(x, y, z);
+                int layer = oldField != null ? oldField.index(x, y, z) : pocketIndex(pockets, x, y, z);
                 section.put(offset, TOP - y, layer);
-                if (samples != null) {
-                    samples.contacts(x, y, z, contacts);
-                    int distance = contacts.nearest();
-                    int color = distance == 1
-                            ? 0xFF8A50
-                            : distance <= StoneLayerField.CONTACT_DEPTH
-                                    ? 0xFFD38A
-                                    : (palette[layer + 1] & 0xFEFEFE) >>> 1;
-                    contactImage.setRGB(offset, TOP - y, color);
-                }
             }
-        }
-        if (contactImage != null) {
-            ImageIO.write(
-                    contactImage,
-                    "png",
-                    output.resolve("contact-" + axis.file + ".png").toFile());
         }
         return section;
     }

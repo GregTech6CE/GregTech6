@@ -2,23 +2,34 @@ package gregtech.content.worldgen;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
+import gregtech.content.worldgen.GTOreVeins.Distribution;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.GTOreVeins.OreVein;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntPredicate;
 
-/** Plans centers, host-rock bands, intrusion envelopes and ore voxels by world coordinates. */
+/**
+ * Plans large-vein centers, 3D geometries, eccentric wall-rock envelopes and ore voxels by world coordinates.
+ *
+ * <p>Overworld veins use independent per-vein 3D stratified spacing with deterministic random phase
+ * offsets, triangular Y sampling and natural 3D intersections. End veins keep weighted cells and
+ * addon regional reservations.
+ */
 public final class OreVeinLayout {
     public static final int CELL_SIZE = 48;
     public static final int MAX_RADIUS = 34;
-    /** Maximum horizontal block reach from a vein center including the irregular intrusion halo. */
-    public static final int MAX_REACH = MAX_RADIUS + OreVeinSettings.MAX_INTRUSION_HALO + 1;
+    /** Maximum horizontal block reach from a vein center including the eccentric intrusion envelope. */
+    public static final int MAX_REACH = MAX_RADIUS + 2 * OreVeinSettings.MAX_INTRUSION_HALO + 3;
 
-    public static final int BONUS_CELL_CHANCE = OreVeinSettings.DEFAULTS.bonusCellChance();
     private static final int CENTER_MARGIN = 7;
     private static final int INTRUSION_NOISE_SCALE = 4;
-    private static final WorldgenRandom.Domain ADDON_RESERVE_DOMAIN = WorldgenRandom.domain("vein.addon_reserve");
+    private static final double ECCENTRICITY_RATIO = 0.65;
+    private static final WorldgenRandom.Domain PHASE_DOMAIN = WorldgenRandom.domain("vein.phase");
+    private static final WorldgenRandom.Domain STRATIFIED_CELL_DOMAIN = WorldgenRandom.domain("vein.stratified_cell");
+    private static final WorldgenRandom.Domain HOST_DOMAIN = WorldgenRandom.domain("vein.host");
+    private static final WorldgenRandom.Domain HALO_OFFSET_DOMAIN = WorldgenRandom.domain("vein.halo_offset");
+    private static final WorldgenRandom.Domain SPREAD_DOMAIN = WorldgenRandom.domain("vein.spread_pool");
     private static final WorldgenRandom.Domain REGION_DOMAIN = WorldgenRandom.domain("vein.region");
     private static final WorldgenRandom.Domain CELL_DOMAIN = WorldgenRandom.domain("vein.cell");
     private static final WorldgenRandom.Domain CENTER_DOMAIN = WorldgenRandom.domain("vein.center");
@@ -27,11 +38,9 @@ public final class OreVeinLayout {
 
     private OreVeinLayout() {}
 
-    /** How a fitted vein matched its declared preferred host rocks. */
+    /** How a fitted vein binds to surrounding stone. */
     public enum HostMatch {
         UNRESTRICTED,
-        EXACT,
-        PROVINCE,
         INTRUSION
     }
 
@@ -45,11 +54,25 @@ public final class OreVeinLayout {
 
         public static Shape forVein(String name) {
             return switch (name) {
-                case "iron", "copper", "redstone", "tetrahedrite", "gold" -> VEINED;
+                case "iron", "copper", "redstone", "tetrahedrite", "gold", "sphalerite" -> VEINED;
                 case "titanium", "tungstate", "nickel", "pitchblende", "monazite", "tantalum", "gt6ce:chromite" -> DIKE;
-                case "platinum", "molybdenum", "diamond", "garnet", "peridot", "sapphire", "sapphire2", "trinium" ->
-                    CLUSTER;
-                case "apatite",
+                case "platinum",
+                        "molybdenum",
+                        "diamond",
+                        "garnet",
+                        "peridot",
+                        "sapphire",
+                        "sapphire2",
+                        "sulfur_volcanic",
+                        "topaz_gem",
+                        "jasper",
+                        "tigereye",
+                        "trinium" -> CLUSTER;
+                case "coal",
+                        "oilshale",
+                        "fluorite",
+                        "mica_pegmatite",
+                        "apatite",
                         "lapis",
                         "bauxite",
                         "iodinesalt",
@@ -77,10 +100,7 @@ public final class OreVeinLayout {
         return null;
     }
 
-    /**
-     * Splits {@code rockBands} into contiguous sub-intervals where {@code predicate.test(y - bottomY)} holds.
-     * Used by terrain fitting and offline surveys to extract exact-rock or province-matching bands.
-     */
+    /** Splits {@code rockBands} into contiguous sub-intervals where {@code predicate.test(y - bottomY)} holds. */
     public static List<HeightRange> subBands(List<HeightRange> rockBands, int bottomY, IntPredicate predicate) {
         if (rockBands.isEmpty()) return List.of();
         var filtered = new ArrayList<HeightRange>();
@@ -99,37 +119,84 @@ public final class OreVeinLayout {
         return filtered;
     }
 
-    public static int regionCells(List<OreVein> veins) {
-        int subregional = 0;
-        int shared = 0;
+    // ── Overworld independent per-vein 3D stratified placement ──
+
+    /** Deterministic per-vein phase offset in {@code [0, spacing)} breaking grid alignment across vein types. */
+    public record Phase(int x, int z) {}
+
+    public static Phase phase(long worldSeed, String veinName, int spacing) {
+        var rng = WorldgenRandom.of(WorldgenRandom.named(PHASE_DOMAIN.seed(worldSeed), veinName));
+        return new Phase(rng.nextInt(spacing), rng.nextInt(spacing));
+    }
+
+    /** Single deterministic center for {@code vein} inside its own stratified cell {@code (cellX, cellZ)}. */
+    public static Center stratifiedCenter(long worldSeed, OreVein vein, int spacing, Phase phase, int cellX, int cellZ) {
+        int margin = Math.max(8, spacing / 8);
+        int span = Math.max(1, spacing - 2 * margin);
+        long veinSeed = WorldgenRandom.named(STRATIFIED_CELL_DOMAIN.seed(worldSeed), vein.name());
+        long seed = WorldgenRandom.at(veinSeed, cellX, cellZ);
+        var rng = CENTER_DOMAIN.rng(seed);
+        int x = cellX * spacing + phase.x() + margin + rng.nextInt(span);
+        int z = cellZ * spacing + phase.z() + margin + rng.nextInt(span);
+        return new Center(vein, x, z, seed, true);
+    }
+
+    /**
+     * All Overworld vein centers whose maximum reach can intersect the inclusive block rectangle
+     * {@code [minX..maxX] × [minZ..maxZ]}, returned in fixed vein declaration order so 3D overlaps
+     * remain strictly chunk-order-independent.
+     */
+    public static List<Center> overworldCentersInArea(
+            long worldSeed, List<OreVein> veins, OreVeinSettings settings, int minX, int minZ, int maxX, int maxZ) {
+        var centers = new ArrayList<Center>();
+        int pad = MAX_REACH;
         for (OreVein vein : veins) {
-            if (vein.subregional()) subregional++;
-            if (!vein.subregional() || vein.weight() > 0) shared++;
+            int spacing = vein.effectiveSpacing(settings);
+            Phase phase = phase(worldSeed, vein.name(), spacing);
+            int minCellX = Math.floorDiv(minX - pad - phase.x(), spacing);
+            int maxCellX = Math.floorDiv(maxX + pad - phase.x(), spacing);
+            int minCellZ = Math.floorDiv(minZ - pad - phase.z(), spacing);
+            int maxCellZ = Math.floorDiv(maxZ + pad - phase.z(), spacing);
+            for (int gx = minCellX; gx <= maxCellX; gx++) {
+                for (int gz = minCellZ; gz <= maxCellZ; gz++) {
+                    Center center = stratifiedCenter(worldSeed, vein, spacing, phase, gx, gz);
+                    if (center.x() + pad >= minX
+                            && center.x() - pad <= maxX
+                            && center.z() + pad >= minZ
+                            && center.z() - pad <= maxZ) {
+                        centers.add(center);
+                    }
+                }
+            }
         }
-        int region = (int) Math.ceil(Math.sqrt(Math.max(2.0 * shared, veins.size() + 3.0 * subregional)));
-        int quadrants = 2 * (int) Math.ceil(Math.sqrt(subregional));
-        return Math.max(8, Math.max(region, quadrants));
+        return centers;
+    }
+
+    /** Deterministically picks one envelope wall rock from the vein's {@code hostRocks}, or null if unrestricted. */
+    public static String chooseHostRock(Center center) {
+        var hosts = center.vein().hostRocks();
+        if (hosts.isEmpty()) return null;
+        if (hosts.size() == 1) return hosts.get(0);
+        return hosts.get(HOST_DOMAIN.rng(center.seed()).nextInt(hosts.size()));
+    }
+
+    // ── End / custom-dimension regional reservation plans ──
+
+    public static int regionCells(List<OreVein> veins) {
+        int region = (int) Math.ceil(Math.sqrt(Math.max(2.0 * veins.size(), veins.size())));
+        return Math.max(8, region);
     }
 
     public static final class RegionalPlan {
         private final List<OreVein> primary;
-        private final List<OreVein> additions;
         private final List<OreVein> weighted;
         private final int totalWeight;
-        private final WorldgenRandom.Domain domain;
         private final int cells;
 
-        private RegionalPlan(
-                List<OreVein> primary,
-                List<OreVein> additions,
-                List<OreVein> weighted,
-                int totalWeight,
-                WorldgenRandom.Domain domain) {
+        private RegionalPlan(List<OreVein> primary, List<OreVein> weighted, int totalWeight) {
             this.primary = List.copyOf(primary);
-            this.additions = List.copyOf(additions);
             this.weighted = List.copyOf(weighted);
             this.totalWeight = totalWeight;
-            this.domain = domain;
             cells = regionCells(primary);
         }
 
@@ -138,48 +205,22 @@ public final class OreVeinLayout {
         }
 
         public boolean includes(String name) {
-            return primary.stream().anyMatch(vein -> vein.name().equals(name))
-                    || additions.stream().anyMatch(vein -> vein.name().equals(name));
+            return primary.stream().anyMatch(vein -> vein.name().equals(name));
         }
 
         public List<Center> centers(long worldSeed, int regionX, int regionZ) {
-            return centers(worldSeed, regionX, regionZ, OreVeinSettings.DEFAULTS);
-        }
-
-        public List<Center> centers(long worldSeed, int regionX, int regionZ, OreVeinSettings settings) {
-            return regionalCenters(
-                    domain == null ? worldSeed : domain.seed(worldSeed),
-                    regionX,
-                    regionZ,
-                    cells,
-                    primary,
-                    additions,
-                    weighted,
-                    totalWeight,
-                    settings.bonusCellChance());
+            return regionalCenters(worldSeed, regionX, regionZ, cells, primary, weighted, totalWeight);
         }
     }
 
+    /** Regional plans are retained for End and non-Overworld addon dimensions; Overworld uses stratified spacing. */
     static List<RegionalPlan> regionalPlans(String dimension, List<OreVein> veins, List<OreVein> addons) {
+        if (OreVeinDeclaration.OVERWORLD.equals(dimension)) return List.of();
         if (OreVeinDeclaration.END.equals(dimension)) {
-            return addons.isEmpty() ? List.of() : List.of(new RegionalPlan(addons, List.of(), List.of(), 0, null));
+            return addons.isEmpty() ? List.of() : List.of(new RegionalPlan(addons, List.of(), 0));
         }
         int totalWeight = GTOreVeins.selectionWeight(dimension, veins);
-        if (!OreVeinDeclaration.OVERWORLD.equals(dimension) || addons.isEmpty()) {
-            return List.of(new RegionalPlan(veins, List.of(), veins, totalWeight, null));
-        }
-
-        var builtins = veins.subList(0, veins.size() - addons.size());
-        int side = regionCells(builtins);
-        int reserved =
-                builtins.stream().mapToInt(vein -> vein.subregional() ? 4 : 1).sum();
-        // Leave an empty slot for the ordinary weighted draw even when addons fill most of the grid.
-        int fit = Math.min(addons.size(), Math.max(0, side * side - reserved - 1));
-        var primary = new RegionalPlan(builtins, addons.subList(0, fit), veins, totalWeight, null);
-        if (fit == addons.size()) return List.of(primary);
-        var overflow =
-                new RegionalPlan(addons.subList(fit, addons.size()), List.of(), List.of(), 0, ADDON_RESERVE_DOMAIN);
-        return List.of(primary, overflow);
+        return List.of(new RegionalPlan(veins, veins, totalWeight));
     }
 
     private static int[] cellOrder(long seed, int side) {
@@ -196,41 +237,22 @@ public final class OreVeinLayout {
         return order;
     }
 
-    /** Each regional vein gets a slot. Subregional veins get one slot in each quadrant. */
     private static List<Center> regionalCenters(
             long worldSeed,
             int regionX,
             int regionZ,
             int side,
             List<OreVein> veins,
-            List<OreVein> additions,
             List<OreVein> weighted,
-            int totalWeight,
-            int bonusCellChance) {
+            int totalWeight) {
         long regionSeed = WorldgenRandom.at(REGION_DOMAIN.seed(worldSeed), regionX, regionZ);
         var guaranteed = new OreVein[side * side];
         int[] order = cellOrder(regionSeed, side);
-        int[] edges = {0, side / 2, side};
-        for (OreVein vein : veins) {
-            if (!vein.subregional()) continue;
-            long seed = WorldgenRandom.named(regionSeed, vein.name());
-            for (int x = 0; x < 2; x++) {
-                for (int z = 0; z < 2; z++) {
-                    int cell = subregionCell(guaranteed, seed, side, edges[x], edges[x + 1], edges[z], edges[z + 1]);
-                    guaranteed[cell] = vein;
-                }
-            }
-        }
-
         int slot = 0;
-        for (var group : List.of(veins, additions)) {
-            for (OreVein vein : group) {
-                if (vein.subregional()) continue;
-                while (guaranteed[order[slot]] != null) slot++;
-                guaranteed[order[slot++]] = vein;
-            }
+        for (OreVein vein : veins) {
+            if (slot >= guaranteed.length) break;
+            guaranteed[order[slot++]] = vein;
         }
-
         var centers = new ArrayList<Center>();
         for (int cell = 0; cell < guaranteed.length; cell++) {
             int x = regionX * side + cell / side;
@@ -239,9 +261,9 @@ public final class OreVeinLayout {
             OreVein vein = guaranteed[cell];
             if (vein != null) {
                 centers.add(center(vein, x, z, seed, true));
-            } else if (totalWeight > 0 && bonusCellChance > 0) {
+            } else if (totalWeight > 0) {
                 var rng = WorldgenRandom.of(seed);
-                if (rng.nextInt(bonusCellChance) == 0) {
+                if (rng.nextInt(8) == 0) {
                     vein = selectVein(weighted, rng.nextInt(totalWeight));
                     if (vein != null) centers.add(center(vein, x, z, seed, false));
                 }
@@ -250,26 +272,7 @@ public final class OreVeinLayout {
         return centers;
     }
 
-    private static int subregionCell(OreVein[] planned, long seed, int side, int minX, int maxX, int minZ, int maxZ) {
-        int best = -1;
-        long bestScore = Long.MAX_VALUE;
-        for (int x = minX; x < maxX; x++) {
-            for (int z = minZ; z < maxZ; z++) {
-                int cell = x * side + z;
-                if (planned[cell] != null) continue;
-                long dx = 2L * x - minX - maxX + 1;
-                long dz = 2L * z - minZ - maxZ + 1;
-                long score =
-                        (dx * dx + dz * dz) * 8 + WorldgenRandom.of(seed, x, z).nextInt(32);
-                if (score >= bestScore) continue;
-                best = cell;
-                bestScore = score;
-            }
-        }
-        return best;
-    }
-
-    /** Weighted draw for a single cell in dimensions without regional placement. */
+    /** Weighted draw for a single cell in dimensions without regional or stratified placement (The End). */
     public static Center weightedCenter(long worldSeed, int x, int z, List<OreVein> veins, int totalWeight) {
         if (totalWeight <= 0) return null;
         long seed = WorldgenRandom.at(CELL_DOMAIN.seed(worldSeed), x, z);
@@ -299,7 +302,7 @@ public final class OreVeinLayout {
 
         /**
          * Largest continuous usable band in {@code bands} using the column's actual terrain {@code surfaceY},
-         * recording how the vein matched its preferred host rocks.
+         * applying either unrestricted placement or an eccentric wall-rock envelope.
          */
         public Body fit(
                 int x,
@@ -334,14 +337,14 @@ public final class OreVeinLayout {
             int high = band.max();
             Shape shape = Shape.forVein(vein.name());
             int maxHalfHeight = switch (shape) {
-                case VEINED -> 9;
-                case LAYERED -> 7;
+                case VEINED -> 11;
+                case LAYERED -> 10;
                 case DIKE -> 18;
                 case CLUSTER -> 11;
             };
             int halfHeight = Math.min(maxHalfHeight, (high - low) / 2);
             var rng = BODY_DOMAIN.rng(seed);
-            int y = low + halfHeight + rng.nextInt(high - low - 2 * halfHeight + 1);
+            int y = Distribution.TRIANGLE.sample(low + halfHeight, high - halfHeight, rng::nextInt);
             double yaw = Math.toRadians(rng.nextInt(360));
             return new Body(this, shape, radius(), y, halfHeight, Math.cos(yaw), Math.sin(yaw));
         }
@@ -357,9 +360,12 @@ public final class OreVeinLayout {
             double sin,
             HostMatch hostMatch,
             String intrusionHost,
-            int intrusionThickness) {
+            int intrusionThickness,
+            double haloEccX,
+            double haloEccY,
+            double haloEccZ) {
         public Body(Center center, Shape shape, int radius, int centerY, int halfHeight, double cos, double sin) {
-            this(center, shape, radius, centerY, halfHeight, cos, sin, HostMatch.UNRESTRICTED, null, 0);
+            this(center, shape, radius, centerY, halfHeight, cos, sin, HostMatch.UNRESTRICTED, null, 0, 0.0, 0.0, 0.0);
         }
 
         public Body withHostMatch(HostMatch match, String host, int thickness) {
@@ -367,19 +373,36 @@ public final class OreVeinLayout {
                     ? Math.max(0, Math.min(OreVeinSettings.MAX_INTRUSION_HALO, thickness))
                     : 0;
             String effectiveHost = clamped > 0 ? host : null;
-            return new Body(center, shape, radius, centerY, halfHeight, cos, sin, match, effectiveHost, clamped);
+            double eccX = 0.0;
+            double eccY = 0.0;
+            double eccZ = 0.0;
+            if (effectiveHost != null) {
+                var rng = HALO_OFFSET_DOMAIN.rng(center.seed());
+                double eccH = ECCENTRICITY_RATIO * clamped;
+                double phi = rng.nextDouble() * (2.0 * Math.PI);
+                eccX = eccH * Math.cos(phi);
+                eccZ = eccH * Math.sin(phi);
+                eccY = (rng.nextDouble() * 2.0 - 1.0) * Math.min(1.5, 0.45 * clamped);
+            }
+            return new Body(
+                    center, shape, radius, centerY, halfHeight, cos, sin, match, effectiveHost, clamped, eccX, eccY,
+                    eccZ);
         }
 
         public boolean isIntrusive() {
             return hostMatch == HostMatch.INTRUSION && intrusionHost != null && intrusionThickness > 0;
         }
 
-        /** Maximum block padding beyond the vein shape needed to contain the irregular intrusion halo. */
+        /** Maximum block padding beyond the ore shape needed to contain the eccentric intrusion halo. */
         public int haloMargin() {
-            return isIntrusive() ? intrusionThickness + 1 : 0;
+            if (!isIntrusive()) return 0;
+            double eccH = Math.hypot(haloEccX, haloEccZ);
+            double maxHoriz = intrusionThickness + 1.0 + Math.min(1.0, 0.4 * intrusionThickness) + eccH;
+            double maxVert = intrusionThickness + 1.0 + Math.min(1.0, 0.4 * intrusionThickness) + Math.abs(haloEccY);
+            return (int) Math.ceil(Math.max(maxHoriz, maxVert));
         }
 
-        /** Maximum horizontal reach from {@code center} (ore body plus any intrusion wall-rock envelope). */
+        /** Maximum horizontal reach from {@code center} (ore body plus any eccentric wall-rock envelope). */
         public int reach() {
             return radius + haloMargin();
         }
@@ -401,10 +424,9 @@ public final class OreVeinLayout {
         }
 
         /**
-         * Whether {@code (x, y, z)} lies inside this vein's irregular intrusive wall-rock envelope.
-         * Thickness varies smoothly in {@code [t - 1, t + 1]} (2..4 blocks for default {@code t = 3})
-         * around every axis of the ore body and is strictly contained within {@link #reach()} and
-         * {@code [haloMinY(), haloMaxY()]}.
+         * Whether {@code (x, y, z)} lies inside this vein's eccentric wall-rock envelope.
+         * At default thickness {@code t = 3}, one side averages ~1.5..2.5 blocks while the opposite
+         * side extends ~5..6.5 blocks, always enclosing the ore body and guaranteed core.
          */
         public boolean containsIntrusion(int x, int y, int z) {
             if (!isIntrusive()) return false;
@@ -416,56 +438,65 @@ public final class OreVeinLayout {
             if (dxBlocks * dxBlocks + dzBlocks * dzBlocks > reach * reach) return false;
             double localT = localIntrusionThickness(x, y, z);
             if (center.guaranteed()) {
-                double coreLimit = 1.0 + localT;
+                double coreLimit = 1.0 + Math.max(1.0, localT - Math.hypot(haloEccX, haloEccZ));
                 if (Math.abs(dxBlocks) <= coreLimit
                         && Math.abs(dzBlocks) <= coreLimit
                         && Math.abs(y - centerY) <= coreLimit) {
                     return true;
                 }
             }
+            // Eccentric shifted shell (thin on one side, thicker on the opposite side).
+            if (inExpandedShape(dxBlocks - haloEccX, y - centerY - haloEccY, dzBlocks - haloEccZ, localT)) {
+                return true;
+            }
+            // Minimum 1-block protective wrap directly around the ore body so no ore block protrudes bare.
+            double minWrap = Math.max(1.0, localT - Math.hypot(haloEccX, haloEccZ));
+            return inExpandedShape(dxBlocks, y - centerY, dzBlocks, minWrap);
+        }
+
+        private boolean inExpandedShape(double dxBlocks, double dy, double dzBlocks, double expand) {
             double uBlocks = dxBlocks * cos + dzBlocks * sin;
             double wBlocks = dzBlocks * cos - dxBlocks * sin;
             double uc = Math.max(-1.0, Math.min(1.0, uBlocks / radius));
             double wc = Math.max(-1.0, Math.min(1.0, wBlocks / radius));
             double hh = Math.max(1, halfHeight);
-            double dy = y - centerY;
             return switch (shape) {
                 case VEINED -> {
                     double wiggle = 0.17 * Math.sin(4.0 * uc) * radius;
                     double shift = 0.32 * Math.sin(3.7 * uc) * hh;
-                    double p = sq(uBlocks / (radius + localT))
-                            + sq((wBlocks - wiggle) / (0.24 * radius + localT))
-                            + sq((dy - shift) / (0.62 * hh + localT));
-                    double s = sq(uBlocks / (0.85 * radius + localT))
-                            + sq((wBlocks + wiggle + 0.18 * uBlocks) / (0.19 * radius + localT))
-                            + sq((dy - shift + 0.16 * hh) / (0.53 * hh + localT));
+                    double p = sq(uBlocks / (radius + expand))
+                            + sq((wBlocks - wiggle) / (0.24 * radius + expand))
+                            + sq((dy - shift) / (0.62 * hh + expand));
+                    double s = sq(uBlocks / (0.85 * radius + expand))
+                            + sq((wBlocks + wiggle + 0.18 * uBlocks) / (0.19 * radius + expand))
+                            + sq((dy - shift + 0.16 * hh) / (0.53 * hh + expand));
                     yield Math.min(p, s) <= 1.0;
                 }
                 case LAYERED -> {
                     double shift = 0.42 * uc * hh;
-                    yield sq(uBlocks / (radius + localT))
-                                    + sq(wBlocks / (0.71 * radius + localT))
-                                    + sq((dy - shift) / (0.57 * hh + localT))
+                    yield sq(uBlocks / (radius + expand))
+                                    + sq(wBlocks / (0.71 * radius + expand))
+                                    + sq((dy - shift) / (0.57 * hh + expand))
                             <= 1.0;
                 }
                 case DIKE -> {
                     double shift = 0.21 * wc * hh;
-                    yield sq(uBlocks / (0.23 * radius + localT))
-                                    + sq(wBlocks / (0.88 * radius + localT))
-                                    + sq((dy - shift) / (0.90 * hh + localT))
+                    yield sq(uBlocks / (0.23 * radius + expand))
+                                    + sq(wBlocks / (0.88 * radius + expand))
+                                    + sq((dy - shift) / (0.90 * hh + expand))
                             <= 1.0;
                 }
                 case CLUSTER -> {
                     double shift = 0.18 * uc * hh;
-                    double p = sq((uBlocks + 0.34 * radius) / (0.57 * radius + localT))
-                            + sq((wBlocks + 0.13 * radius) / (0.53 * radius + localT))
-                            + sq((dy - shift + 0.19 * hh) / (0.76 * hh + localT));
-                    double s1 = sq((uBlocks - 0.28 * radius) / (0.59 * radius + localT))
-                            + sq((wBlocks - 0.16 * radius) / (0.56 * radius + localT))
-                            + sq((dy - shift - 0.24 * hh) / (0.68 * hh + localT));
-                    double s2 = sq(uBlocks / (0.47 * radius + localT))
-                            + sq((wBlocks + 0.27 * radius) / (0.46 * radius + localT))
-                            + sq((dy - shift - 0.24 * hh) / (0.68 * hh + localT));
+                    double p = sq((uBlocks + 0.34 * radius) / (0.57 * radius + expand))
+                            + sq((wBlocks + 0.13 * radius) / (0.53 * radius + expand))
+                            + sq((dy - shift + 0.19 * hh) / (0.76 * hh + expand));
+                    double s1 = sq((uBlocks - 0.28 * radius) / (0.59 * radius + expand))
+                            + sq((wBlocks - 0.16 * radius) / (0.56 * radius + expand))
+                            + sq((dy - shift - 0.24 * hh) / (0.68 * hh + expand));
+                    double s2 = sq(uBlocks / (0.47 * radius + expand))
+                            + sq((wBlocks + 0.27 * radius) / (0.46 * radius + expand))
+                            + sq((dy - shift - 0.24 * hh) / (0.68 * hh + expand));
                     yield Math.min(p, Math.min(s1, s2)) <= 1.0;
                 }
             };
@@ -494,8 +525,8 @@ public final class OreVeinLayout {
             double near = lerp(lerp(c000, c100, fx), lerp(c010, c110, fx), fy);
             double far = lerp(lerp(c001, c101, fx), lerp(c011, c111, fx), fy);
             double jitter = 2.0 * lerp(near, far, fz) - 1.0;
-            double spread = Math.min(1.0, intrusionThickness * 0.5);
-            return intrusionThickness + jitter * spread;
+            double spread = Math.min(1.0, intrusionThickness * 0.4);
+            return intrusionThickness + 1.0 + jitter * spread;
         }
 
         public Column column(int x, int z) {
@@ -564,6 +595,14 @@ public final class OreVeinLayout {
                 case SPREAD -> vein.spread();
             };
         }
+
+        /** Position-deterministic material selection supporting multi-mineral {@code spreadPool} veins. */
+        public GTMaterial material(OreVein vein, long positionSeed) {
+            if (this != SPREAD) return material(vein);
+            var pool = vein.spreadPool();
+            if (pool.size() <= 1) return vein.spread();
+            return pool.get(SPREAD_DOMAIN.rng(positionSeed).nextInt(pool.size()));
+        }
     }
 
     private static final Role[] ROLES = Role.values();
@@ -602,6 +641,11 @@ public final class OreVeinLayout {
             else if (v > 0.18) role = Role.TOP;
             else role = Role.BETWEEN;
             return (distance >= 0.68 ? FRINGE : CORE)[role.ordinal()];
+        }
+
+        /** Resolves the ore material for {@code sample} at block height {@code y}. */
+        public GTMaterial material(int y, Sample sample) {
+            return sample.role().material(body.center().vein(), WorldgenRandom.atY(seed, y)).resolve();
         }
     }
 

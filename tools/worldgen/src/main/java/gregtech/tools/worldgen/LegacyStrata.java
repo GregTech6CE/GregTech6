@@ -1,7 +1,6 @@
 package gregtech.tools.worldgen;
 
 import gregtech.content.worldgen.GTCellNoise;
-import gregtech.content.worldgen.StoneLayerField;
 import gregtech.tools.worldgen.WorldgenSampler.Layer;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -48,7 +47,7 @@ final class LegacyStrata {
                 var cols = line.split(",");
                 if (cols.length != 3) throw new IOException("Invalid height row " + line);
                 int sectionY = Integer.parseInt(cols[2]);
-                int top = StoneLayerField.maxScanY(-64, 320, sectionY + 4);
+                int top = Math.min(319, Math.max(-64, -64 + ((sectionY + 4) << 4) + 15));
                 result.put(chunkKey(Integer.parseInt(cols[0]), Integer.parseInt(cols[1])), top);
             }
         }

@@ -7,35 +7,65 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.worldgen.BedrockDepositLayout;
 import gregtech.content.worldgen.BedrockIndicatorPlanner;
-import gregtech.content.worldgen.BoundaryGemOres;
 import gregtech.content.worldgen.GTBedrockOres.BedrockOre;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.GTOreVeins.SmallOre;
 import gregtech.content.worldgen.OrePlacementSink;
 import gregtech.content.worldgen.OreVeinLayout.Body;
+import gregtech.content.worldgen.RockPocketLayout;
 import gregtech.content.worldgen.SpecialOreDeposits;
-import gregtech.content.worldgen.StoneLayerField;
-import gregtech.content.worldgen.StratumOreSampler;
 import gregtech.content.worldgen.SurfaceIndicatorSettings;
-import gregtech.content.worldgen.SurfaceRockColumn;
 import gregtech.content.worldgen.VeinIndicatorPlanner;
 import gregtech.content.worldgen.WorldgenRandom;
-import gregtech.engine.material.GTMaterialRegistry;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.IntUnaryOperator;
 
-/** One synthetic Overworld column of rock, reused for each chunk in the survey. */
-final class OreSurveyChunk implements StratumOreSampler.OreSink, BedrockDepositLayout.VeinSink {
+/** One synthetic Overworld column of vanilla stone/deepslate, reused for each chunk in the survey. */
+final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
     static final String DIMENSION = OreVeinDeclaration.OVERWORLD;
     static final byte NORMAL = 1, POOR = 2, SEAM = 3, BEDROCK = 4, BEDROCK_SMALL = 5;
+    static final byte ROCK_VANILLA = 0, ROCK_VEIN_ORE = 1, ROCK_VEIN_HALO = 2, ROCK_POCKET = 3;
 
     static final class MarkerTotals {
-        long stratumRocks;
-        long stratumIndicators;
         long veinIndicators;
+        long veinHostPebbles;
+        long rockPocketPebbles;
         long bedrockFlowers;
         long bedrockRawPebbles;
+    }
+
+    static final class RockVolumeTotals {
+        long vanillaBase;
+        long veinOre;
+        long veinHalo;
+        long purePocket;
+        final Map<String, long[]> byRock = new TreeMap<>();
+
+        void record(byte kind, String rock) {
+            switch (kind) {
+                case ROCK_VANILLA -> vanillaBase++;
+                case ROCK_VEIN_ORE -> {
+                    veinOre++;
+                    if (rock != null) byRock.computeIfAbsent(rock, k -> new long[3])[0]++;
+                }
+                case ROCK_VEIN_HALO -> {
+                    veinHalo++;
+                    if (rock != null) byRock.computeIfAbsent(rock, k -> new long[3])[1]++;
+                }
+                case ROCK_POCKET -> {
+                    purePocket++;
+                    if (rock != null) byRock.computeIfAbsent(rock, k -> new long[3])[2]++;
+                }
+                default -> throw new IllegalArgumentException("Unknown rock kind: " + kind);
+            }
+        }
+
+        long total() {
+            return vanillaBase + veinOre + veinHalo + purePocket;
+        }
     }
 
     private final long seed;
@@ -43,29 +73,22 @@ final class OreSurveyChunk implements StratumOreSampler.OreSink, BedrockDepositL
     private final int height;
     private final long bedrockSeed;
     private final SpecialOreDeposits.ColtanCenter coltan;
-    private final StoneLayerField.Contacts contacts = new StoneLayerField.Contacts();
-    private final SurfaceRockColumn surfaceColumn = new SurfaceRockColumn();
-    private final GTMaterial[] seamMaterials;
-    private final String[] surfaceMaterials;
     private final SurfaceIndicatorSettings indicators;
     final GTMaterial[] minerals;
     final byte[] forms;
-    private int cursor;
-    private int currentLayer;
+    private final byte[] rockKind;
+    private final String[] rockName;
     private GTMaterial bedrockMaterial;
 
-    OreSurveyChunk(long seed, int top, GTMaterial[] seamMaterials) {
+    OreSurveyChunk(long seed, int top) {
         this.seed = seed;
         this.top = top;
-        this.seamMaterials = seamMaterials;
-        var layers = StoneLayerField.layers();
-        surfaceMaterials = new String[layers.size()];
-        for (int i = 0; i < layers.size(); i++)
-            surfaceMaterials[i] = layers.get(i).surfaceMaterial();
         indicators = SurfaceIndicatorSettings.DEFAULTS;
         height = top - BOTTOM + 1;
         minerals = new GTMaterial[256 * height];
         forms = new byte[minerals.length];
+        rockKind = new byte[minerals.length];
+        rockName = new String[minerals.length];
         bedrockSeed = BedrockDepositLayout.dimensionSeed(seed, DIMENSION);
         coltan = SpecialOreDeposits.coltanCenter(seed);
     }
@@ -73,23 +96,49 @@ final class OreSurveyChunk implements StratumOreSampler.OreSink, BedrockDepositL
     void generate(
             int chunkX,
             int chunkZ,
-            StoneLayerField.Samples field,
-            WorldgenSurvey.LayerVolumes layerVolumes,
             List<Body> veins,
+            List<RockPocketLayout.Body> pockets,
             List<SmallOre> smallOres,
             List<BedrockOre> bedrock,
-            MarkerTotals markers) {
+            MarkerTotals markers,
+            RockVolumeTotals volumes) {
         Arrays.fill(minerals, null);
+        Arrays.fill(rockKind, ROCK_VANILLA);
+        Arrays.fill(rockName, null);
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
-        strata(field, minX, minZ, layerVolumes, markers);
+
         for (var body : veins) {
             if (vein(body, minX, minZ)) {
-                markers.veinIndicators += new VeinIndicatorPlanner(body, indicators)
-                        .placeInChunk(
-                                chunkX, chunkZ, marker -> indicators.allowsVeinMarkerAt(top, body.minY(), body.maxY()));
+                var planner = new VeinIndicatorPlanner(body, indicators);
+                markers.veinIndicators += planner.placeInChunk(
+                        chunkX, chunkZ, marker -> indicators.allowsVeinMarkerAt(top, body.minY(), body.maxY()));
+                markers.veinHostPebbles += planner.placeHostPebblesInChunk(
+                        chunkX, chunkZ, pebble -> indicators.allowsVeinMarkerAt(top, body.haloMinY(), body.haloMaxY()));
             }
         }
+
+        for (var pocket : pockets) {
+            if (pocket(pocket, minX, minZ) && indicators.allowsVeinMarkerAt(top, pocket.minY(), pocket.maxY())) {
+                for (var pebble : pocket.surfacePebbles()) {
+                    if ((pebble.x() >> 4) == chunkX && (pebble.z() >> 4) == chunkZ) {
+                        markers.rockPocketPebbles++;
+                    }
+                }
+            }
+        }
+
+        // Record stone volume occupancy across [BOTTOM + 1 .. top] (above bedrock floor).
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                int base = (dx * 16 + dz) * height;
+                for (int y = BOTTOM + 1; y <= top; y++) {
+                    int pos = base + (y - BOTTOM);
+                    volumes.record(rockKind[pos], rockName[pos]);
+                }
+            }
+        }
+
         var terrain = new HeightRange(BOTTOM + 1, top);
         OrePlacementSink sink = (x, y, z, material, small) -> scatter(x, y, z, material, small ? POOR : NORMAL);
         for (var ore : smallOres) ore.scatter(seed, DIMENSION, minX, minZ, terrain, sink);
@@ -122,84 +171,61 @@ final class OreSurveyChunk implements StratumOreSampler.OreSink, BedrockDepositL
         }
     }
 
-    private void strata(
-            StoneLayerField.Samples field,
-            int minX,
-            int minZ,
-            WorldgenSurvey.LayerVolumes volumes,
-            MarkerTotals markers) {
-        for (int dx = 0; dx < 16; dx++) {
-            int x = minX + dx;
-            for (int dz = 0; dz < 16; dz++) {
-                int z = minZ + dz;
-                long columnSeed = WorldgenRandom.at(seed, x, z);
-                cursor = index(x, BOTTOM + 1, z);
-                surfaceColumn.gap();
-                for (int y = BOTTOM + 1; y <= top; y++, cursor++) {
-                    int layer = field.layerIndex(x, y, z);
-                    currentLayer = layer;
-                    field.contacts(x, y, z, contacts);
-                    int nearest = contacts.nearest();
-                    volumes.record(layer, y, nearest);
-                    long positionSeed = WorldgenRandom.atY(columnSeed, y);
-                    var ore = StratumOreSampler.sample(layer, y, contacts, positionSeed, this);
+    private boolean vein(Body body, int minX, int minZ) {
+        var center = body.center();
+        boolean intrusive = body.isIntrusive();
+        String host = intrusive ? body.intrusionHost() : null;
+        int reach = intrusive ? body.reach() : body.radius();
+        int loY = Math.max(BOTTOM + 1, intrusive ? body.haloMinY() : body.minY());
+        int hiY = Math.min(top, intrusive ? body.haloMaxY() : body.maxY());
+        if (loY > hiY) return false;
+        boolean placed = false;
+        for (int x = Math.max(minX, center.x() - reach); x <= Math.min(minX + 15, center.x() + reach); x++) {
+            for (int z = Math.max(minZ, center.z() - reach); z <= Math.min(minZ + 15, center.z() + reach); z++) {
+                var column = body.column(x, z);
+                if (!intrusive && column == null) continue;
+                int position = index(x, loY, z);
+                for (int y = loY; y <= hiY; y++, position++) {
+                    var ore = column != null ? column.sample(y) : null;
                     if (ore != null) {
-                        surfaceColumn.replaced(surfaceMaterials[layer]);
-                        surfaceColumn.ore(ore.material().getName(), ore.indicators(), y);
+                        var material = column.material(y, ore);
+                        if (minerals[position] == null
+                                || (!ore.small() && minerals[position] == material && forms[position] == POOR)) {
+                            put(position, material, ore.small() ? POOR : NORMAL);
+                            rockKind[position] = ROCK_VEIN_ORE;
+                            rockName[position] = host;
+                            placed = true;
+                        }
                         continue;
                     }
-                    surfaceColumn.replaced(surfaceMaterials[layer]);
-                    GTMaterial seam = seamMaterials[layer];
-                    if (seam != null) {
-                        put(cursor, seam, SEAM);
-                    } else if (nearest == 1) {
-                        var gem = BoundaryGemOres.choose(positionSeed, BoundaryGemOres.CHANCE_DIVISOR);
-                        if (gem != null) put(cursor, gem, POOR);
+                    if (intrusive && minerals[position] == null && body.containsIntrusion(x, y, z)) {
+                        if (rockKind[position] == ROCK_VANILLA) {
+                            rockKind[position] = ROCK_VEIN_HALO;
+                            rockName[position] = host;
+                        }
                     }
-                }
-                var pebble = surfaceColumn.trySample(
-                        top + 1, WorldgenRandom.atY(columnSeed, top + 1), indicators, OreSurveyChunk::crushingMaterial);
-                if (pebble != null) {
-                    if (pebble.indicator()) markers.stratumIndicators++;
-                    else markers.stratumRocks++;
                 }
             }
         }
+        return placed;
     }
 
-    private static String crushingMaterial(String name) {
-        var material = GTMaterialRegistry.get(name);
-        return material.isValid() ? material.getTargetCrushingMaterial().getName() : name;
-    }
-
-    @Override
-    public boolean place(StratumOreSampler.Ore ore, boolean small) {
-        if (WorldgenSurvey.disabledVanillaOre(ore.blockId())) return false;
-        if (ore.blockId().isEmpty()) {
-            // Whole-rock ore seams are not natural stone hosts for contact or companion GT ores.
-            if (seamMaterials[currentLayer] != null) return false;
-            put(cursor, ore.material(), small ? POOR : NORMAL);
-        }
-        // Explicit non-ore decoration consumes its roll and remains available as stone.
-        return true;
-    }
-
-    private boolean vein(Body body, int minX, int minZ) {
+    private boolean pocket(RockPocketLayout.Body body, int minX, int minZ) {
         var center = body.center();
-        int radius = body.radius();
+        int reach = body.reach();
+        int loY = Math.max(BOTTOM + 1, body.minY());
+        int hiY = Math.min(top, body.maxY());
+        if (loY > hiY) return false;
+        String stone = center.spec().materialName();
         boolean placed = false;
-        for (int x = Math.max(minX, center.x() - radius); x <= Math.min(minX + 15, center.x() + radius); x++) {
-            for (int z = Math.max(minZ, center.z() - radius); z <= Math.min(minZ + 15, center.z() + radius); z++) {
-                var column = body.column(x, z);
-                if (column == null) continue;
-                int position = index(x, body.minY(), z);
-                for (int y = body.minY(); y <= body.maxY(); y++, position++) {
-                    var ore = column.sample(y);
-                    if (ore == null) continue;
-                    var material = ore.role().material(center.vein()).resolve();
-                    if (minerals[position] == null
-                            || !ore.small() && minerals[position] == material && forms[position] == POOR) {
-                        put(position, material, ore.small() ? POOR : NORMAL);
+        for (int x = Math.max(minX, center.x() - reach); x <= Math.min(minX + 15, center.x() + reach); x++) {
+            for (int z = Math.max(minZ, center.z() - reach); z <= Math.min(minZ + 15, center.z() + reach); z++) {
+                int position = index(x, loY, z);
+                for (int y = loY; y <= hiY; y++, position++) {
+                    // Pure rock pockets only replace untouched vanilla base rock — never veins or halos.
+                    if (rockKind[position] == ROCK_VANILLA && minerals[position] == null && body.contains(x, y, z)) {
+                        rockKind[position] = ROCK_POCKET;
+                        rockName[position] = stone;
                         placed = true;
                     }
                 }
@@ -219,14 +245,10 @@ final class OreSurveyChunk implements StratumOreSampler.OreSink, BedrockDepositL
     }
 
     @Override
-    public void prepareDrillPad(int x, int y, int z) {
-        // The synthetic bedrock occupies only the bottom layer.
-    }
+    public void prepareDrillPad(int x, int y, int z) {}
 
     @Override
-    public void prepareStone(int x, int y, int z) {
-        // Unoccupied positions above bedrock already provide a valid host.
-    }
+    public void prepareStone(int x, int y, int z) {}
 
     @Override
     public boolean bedrock(int x, int y, int z, boolean small) {
