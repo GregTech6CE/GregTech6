@@ -312,6 +312,12 @@ public class FluidCatalog {
         definitionsClosed = true;
     }
 
+    /** Final directory including generated fluids, for consumers that cache it. */
+    public static Map<String, FluidEntry> submittedDefinitions() {
+        if (!definitionsClosed) throw new IllegalStateException("Fluid definitions have not been submitted");
+        return all();
+    }
+
     public static String sanitizeTextureId(String registryName) {
         return registryName.toLowerCase(Locale.ROOT).replace(' ', '_');
     }

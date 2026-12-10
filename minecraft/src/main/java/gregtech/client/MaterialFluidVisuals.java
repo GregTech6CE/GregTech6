@@ -34,8 +34,7 @@ public final class MaterialFluidVisuals {
         if (indexed) {
             return;
         }
-        indexed = true;
-        for (RegisteredFluids.FluidEntry entry : RegisteredFluids.all().values()) {
+        for (var entry : RegisteredFluids.submittedDefinitions().values()) {
             BY_REGISTRY.put(entry.registryName(), entry);
             if (entry.materialKey() != null) {
                 BY_MATERIAL.put(GTMaterial.sanitize(entry.materialKey()), entry);
@@ -47,6 +46,7 @@ public final class MaterialFluidVisuals {
         }
         BY_MATERIAL.put(Materials.Milk.getName(), RegisteredFluids.Milk);
         BY_MATERIAL.put(Materials.Honey.getName(), RegisteredFluids.Honey);
+        indexed = true;
     }
 
     public static Appearance forMaterial(GTMaterial material) {
