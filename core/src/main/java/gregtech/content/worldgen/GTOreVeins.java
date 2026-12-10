@@ -29,7 +29,7 @@ public final class GTOreVeins {
     public static final int MAX_AUTO_SPACING = 384;
     public static final int MIN_EFFECTIVE_SPACING = 64;
     public static final int MAX_EFFECTIVE_SPACING = 768;
-    public static final int MIN_SMALL_SPACING = 56;
+    public static final int MIN_SMALL_SPACING = 40;
     public static final int MAX_LARGE_SPACING = 1152;
 
     private GTOreVeins() {}
@@ -222,7 +222,7 @@ public final class GTOreVeins {
             int base = effectiveSpacing(settings);
             return switch (scale) {
                 case SMALL -> {
-                    double factor = isDeepOverworld() ? 0.50 : 0.56;
+                    double factor = isDeepOverworld() ? 0.34 : 0.38;
                     int scaled = (int) Math.round(base * factor);
                     yield Math.max(MIN_SMALL_SPACING, Math.min(MAX_EFFECTIVE_SPACING, scaled));
                 }
@@ -265,9 +265,23 @@ public final class GTOreVeins {
     }
 
     public record SmallOre(
-            String name, int minY, int maxY, int amount, GTMaterial material, Distribution distribution) {
+            String name,
+            int minY,
+            int maxY,
+            int amount,
+            GTMaterial material,
+            Distribution distribution,
+            int chunkChanceDivisor) {
+        public SmallOre {
+            chunkChanceDivisor = Math.max(1, chunkChanceDivisor);
+        }
+
         public SmallOre(String name, int minY, int maxY, int amount, GTMaterial material) {
-            this(name, minY, maxY, amount, material, Distribution.UNIFORM);
+            this(name, minY, maxY, amount, material, Distribution.UNIFORM, 1);
+        }
+
+        public SmallOre(String name, int minY, int maxY, int amount, GTMaterial material, Distribution distribution) {
+            this(name, minY, maxY, amount, material, distribution, 1);
         }
 
         public static int attempts(int amount, IntUnaryOperator random) {
@@ -290,6 +304,7 @@ public final class GTOreVeins {
             if (range.intersect(terrain).isEmpty()) return false;
             var rng = WorldgenRandom.of(
                     WorldgenRandom.named(WorldgenRandom.named(worldSeed, dimension), name), minX, minZ);
+            if (chunkChanceDivisor > 1 && rng.nextInt(chunkChanceDivisor) != 0) return false;
             IntUnaryOperator roll = rng::nextInt;
             int count = attempts(amount, roll);
             boolean placed = false;
@@ -901,47 +916,47 @@ public final class GTOreVeins {
      * (Thaumcraft/AE2/IHL/HEX/...) are omitted.
      */
     public static final List<SmallOre> OVERWORLD_SMALL_ORES = List.of(
-            //           name            minY maxY amt  material
-            new SmallOre("copper", 60, 120, 4, Materials.Copper),
-            new SmallOre("chalcopyrite", 60, 120, 4, OreMaterials.Chalcopyrite),
-            new SmallOre("malachite", 40, 70, 2, OreMaterials.Malachite),
-            new SmallOre("tin", 60, 120, 4, Materials.Tin),
-            new SmallOre("cassiterite", 60, 120, 4, OreMaterials.Cassiterite),
-            new SmallOre("zinc", 40, 70, 1, Materials.Zinc),
-            new SmallOre("sphalerite", 30, 60, 3, OreMaterials.Sphalerite),
-            new SmallOre("smithsonite", 30, 60, 1, OreMaterials.Smithsonite),
-            new SmallOre("stibnite", 20, 40, 1, OreMaterials.Stibnite),
-            new SmallOre("bismuth", 80, 120, 2, Materials.Bismuth),
-            new SmallOre("lead", 40, 80, 4, Materials.Lead),
-            new SmallOre("galena", 40, 80, 4, OreMaterials.Galena),
-            new SmallOre("silver", -40, 42, 1, Materials.Silver, Distribution.TRIANGLE),
-            new SmallOre("gold", -60, 30, 1, Materials.Gold, Distribution.TRIANGLE),
-            new SmallOre("pyrite", -56, 48, 1, Materials.Pyrite, Distribution.TRIANGLE),
-            new SmallOre("hematite", 40, 80, 6, Materials.Hematite),
-            new SmallOre("pyrolusite", -36, 46, 1, Materials.Pyrolusite, Distribution.TRIANGLE),
-            new SmallOre("garnierite", -38, 44, 1, OreMaterials.Garnierite, Distribution.TRIANGLE),
-            new SmallOre("pentlandite", -56, 36, 1, OreMaterials.Pentlandite, Distribution.TRIANGLE),
-            new SmallOre("scheelite", -64, 16, 1, OreMaterials.Scheelite, Distribution.TRIANGLE),
-            new SmallOre("tungstate", -56, 8, 1, OreMaterials.Tungstate, Distribution.TRIANGLE),
-            new SmallOre("uraninite", -64, -20, 1, OreMaterials.Uraninite, Distribution.TRIANGLE),
-            new SmallOre("tantalite", -48, -10, 1, OreMaterials.Tantalite, Distribution.TRIANGLE),
-            new SmallOre("chromite", -64, 4, 1, OreMaterials.Chromite, Distribution.TRIANGLE),
-            new SmallOre("salt", 40, 80, 2, Materials.Salt),
-            new SmallOre("rocksalt", 40, 80, 2, Materials.Sylvite),
-            new SmallOre("borax", -32, 44, 1, OreMaterials.Borax),
-            new SmallOre("asbestos", -30, 46, 2, Materials.Asbestos),
-            new SmallOre("diamond", -64, -24, 1, Materials.Diamond, Distribution.TRIANGLE),
-            new SmallOre("amber", -20, 70, 1, Materials.Amber),
-            new SmallOre("craponite", -44, 250, 1, Materials.Craponite),
-            new SmallOre("redstone", -64, 10, 4, Materials.Redstone, Distribution.TRIANGLE),
-            new SmallOre("lapis", -38, 42, 2, Materials.Lapis, Distribution.TRIANGLE),
-            new SmallOre("eudialyte", -44, 40, 1, CompoundMaterials.Eudialyte),
-            new SmallOre("azurite", -18, 42, 1, Materials.Azurite),
-            new SmallOre("coal", 40, 100, 10, Materials.Coal),
-            new SmallOre("graphite", -64, -20, 1, Materials.Graphite, Distribution.TRIANGLE),
-            new SmallOre("pollucite", -55, 250, 1, OreMaterials.Pollucite),
-            new SmallOre("zeolite", -52, 250, 1, OreMaterials.Zeolite),
-            new SmallOre("sulfur", -60, -8, 2, Materials.Sulfur));
+            //           name            minY maxY amt  material                  dist                    1/N chunks
+            new SmallOre("copper", 60, 120, 2, Materials.Copper, Distribution.UNIFORM, 2),
+            new SmallOre("chalcopyrite", 60, 120, 2, OreMaterials.Chalcopyrite, Distribution.UNIFORM, 2),
+            new SmallOre("malachite", 40, 70, 1, OreMaterials.Malachite, Distribution.UNIFORM, 4),
+            new SmallOre("tin", 60, 120, 2, Materials.Tin, Distribution.UNIFORM, 2),
+            new SmallOre("cassiterite", 60, 120, 2, OreMaterials.Cassiterite, Distribution.UNIFORM, 2),
+            new SmallOre("zinc", 40, 70, 1, Materials.Zinc, Distribution.UNIFORM, 4),
+            new SmallOre("sphalerite", 30, 60, 1, OreMaterials.Sphalerite, Distribution.UNIFORM, 2),
+            new SmallOre("smithsonite", 30, 60, 1, OreMaterials.Smithsonite, Distribution.UNIFORM, 4),
+            new SmallOre("stibnite", 20, 40, 1, OreMaterials.Stibnite, Distribution.UNIFORM, 4),
+            new SmallOre("bismuth", 80, 120, 1, Materials.Bismuth, Distribution.UNIFORM, 4),
+            new SmallOre("lead", 40, 80, 2, Materials.Lead, Distribution.UNIFORM, 2),
+            new SmallOre("galena", 40, 80, 2, OreMaterials.Galena, Distribution.UNIFORM, 2),
+            new SmallOre("silver", -40, 42, 1, Materials.Silver, Distribution.TRIANGLE, 4),
+            new SmallOre("gold", -60, 30, 1, Materials.Gold, Distribution.TRIANGLE, 4),
+            new SmallOre("pyrite", -56, 48, 1, Materials.Pyrite, Distribution.TRIANGLE, 4),
+            new SmallOre("hematite", 40, 80, 3, Materials.Hematite, Distribution.UNIFORM, 2),
+            new SmallOre("pyrolusite", -36, 46, 1, Materials.Pyrolusite, Distribution.TRIANGLE, 4),
+            new SmallOre("garnierite", -38, 44, 1, OreMaterials.Garnierite, Distribution.TRIANGLE, 4),
+            new SmallOre("pentlandite", -56, 36, 1, OreMaterials.Pentlandite, Distribution.TRIANGLE, 4),
+            new SmallOre("scheelite", -64, 16, 1, OreMaterials.Scheelite, Distribution.TRIANGLE, 4),
+            new SmallOre("tungstate", -56, 8, 1, OreMaterials.Tungstate, Distribution.TRIANGLE, 4),
+            new SmallOre("uraninite", -64, -20, 1, OreMaterials.Uraninite, Distribution.TRIANGLE, 4),
+            new SmallOre("tantalite", -48, -10, 1, OreMaterials.Tantalite, Distribution.TRIANGLE, 4),
+            new SmallOre("chromite", -64, 4, 1, OreMaterials.Chromite, Distribution.TRIANGLE, 4),
+            new SmallOre("salt", 40, 80, 1, Materials.Salt, Distribution.UNIFORM, 4),
+            new SmallOre("rocksalt", 40, 80, 1, Materials.Sylvite, Distribution.UNIFORM, 4),
+            new SmallOre("borax", -32, 44, 1, OreMaterials.Borax, Distribution.UNIFORM, 4),
+            new SmallOre("asbestos", -30, 46, 1, Materials.Asbestos, Distribution.UNIFORM, 4),
+            new SmallOre("diamond", -64, -24, 1, Materials.Diamond, Distribution.TRIANGLE, 4),
+            new SmallOre("amber", -20, 70, 1, Materials.Amber, Distribution.UNIFORM, 4),
+            new SmallOre("craponite", -44, 250, 1, Materials.Craponite, Distribution.UNIFORM, 4),
+            new SmallOre("redstone", -64, 10, 2, Materials.Redstone, Distribution.TRIANGLE, 2),
+            new SmallOre("lapis", -38, 42, 1, Materials.Lapis, Distribution.TRIANGLE, 4),
+            new SmallOre("eudialyte", -44, 40, 1, CompoundMaterials.Eudialyte, Distribution.UNIFORM, 4),
+            new SmallOre("azurite", -18, 42, 1, Materials.Azurite, Distribution.UNIFORM, 4),
+            new SmallOre("coal", 40, 100, 3, Materials.Coal, Distribution.UNIFORM, 2),
+            new SmallOre("graphite", -64, -20, 1, Materials.Graphite, Distribution.TRIANGLE, 4),
+            new SmallOre("pollucite", -55, 250, 1, OreMaterials.Pollucite, Distribution.UNIFORM, 4),
+            new SmallOre("zeolite", -52, 250, 1, OreMaterials.Zeolite, Distribution.UNIFORM, 4),
+            new SmallOre("sulfur", -60, -8, 1, Materials.Sulfur, Distribution.UNIFORM, 4));
 
     // ── The End (GT6 ORE_END large veins; platinum/molybdenum/cassiterite are shared with the
     //    overworld, naquadah/trinium are End-exclusive) ──

@@ -753,7 +753,7 @@ public final class OreVeinLayout {
             else if (v < -0.18) role = Role.BOTTOM;
             else if (v > 0.18) role = Role.TOP;
             else role = Role.BETWEEN;
-            double fringeThreshold = body.center().scale() == Scale.SMALL ? 0.80 : 0.75;
+            double fringeThreshold = body.center().scale() == Scale.SMALL ? 0.85 : 0.80;
             return (distance >= fringeThreshold ? FRINGE : CORE)[role.ordinal()];
         }
 

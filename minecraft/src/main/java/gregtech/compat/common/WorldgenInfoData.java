@@ -645,7 +645,7 @@ public class WorldgenInfoData {
                 if (heights.isEmpty()) continue;
                 var stack = smallOreStack(ore.material());
                 if (stack.isEmpty()) continue;
-                int min = GTOreVeins.SmallOre.attempts(ore.amount(), bound -> 0);
+                int min = ore.chunkChanceDivisor() > 1 ? 0 : GTOreVeins.SmallOre.attempts(ore.amount(), bound -> 0);
                 int max = GTOreVeins.SmallOre.attempts(ore.amount(), bound -> bound - 1);
                 String attempts = min == max ? Integer.toString(min) : min + "–" + max;
                 String curve = ore.distribution() == GTOreVeins.Distribution.TRIANGLE ? "triangular" : "uniform";

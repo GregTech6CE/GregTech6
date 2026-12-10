@@ -132,7 +132,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 大矿脉贫瘠矿边缘与保底核心
 
-- 在 `OreVeinLayout.Body#column` / `Column#sample` 中，归一化形状距离达到边缘阈值（`MEDIUM` / `LARGE` 为 `distance >= 0.75`，`SMALL` 为 `distance >= 0.80`）输出 `FRINGE`（贫瘠矿 `oreSmall`），其余输出 `CORE`（标准矿 `ore`，其中 8 种原版岩矿材料在主世界输出对应整块 `block_ore_*`）。
+- 在 `OreVeinLayout.Body#column` / `Column#sample` 中，归一化形状距离达到边缘阈值（`MEDIUM` / `LARGE` 为 `distance >= 0.80`，`SMALL` 为 `distance >= 0.85`）输出 `FRINGE`（贫瘠矿 `oreSmall`），其余输出 `CORE`（标准矿 `ore`，其中 8 种原版岩矿材料在主世界输出对应整块 `block_ore_*`）。
 - 保底矿脉（`center.guaranteed()`）在中心 `3×3×3` 盒内（`|x - cx| <= 1 && |z - cz| <= 1 && |y - cy| <= 1`）无条件输出标准矿 `CORE`，按 `((x - cx) & 1) + 2 * ((z - cz) & 1)` 循环分配 `BOTTOM` / `BETWEEN` / `TOP` / `SPREAD` 四角色；若矿脉声明了多伴生 `spreadPool`，`Column#material(y, sample)` 按坐标种子确定性选取对应矿物。
 
 ---
@@ -144,7 +144,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 - **三档独立分层叠加（`OreVeinLayout.Scale`）**：主世界不再使用 8×8 魔方大区或四象限占位。40 条内置主世界矿脉各自声明基准间距 `spacing`（`144..336` 格，按 `worldgen.veins.SpacingScalePercent` 缩放并夹紧至 `[64, 768]`），附属矿脉由 `GTOreVeins#spacingFromWeight`（$\sqrt{2.6 \times 10^6 / \text{weight}}$，夹紧至 `[128, 384]`）单调映射。每条主世界矿脉按固定顺序独立展开为三个尺寸档位（各自拥有独立相位偏移）：
   - **`LARGE`（低频富集大矿体）**：间距为基准的 `2.55×`（深层 `-Y` 矿脉为 `2.20×`，面积频次为中型的约一半），半径约 `1.45×` 中型（上限 `MAX_RADIUS = 34`），垂直半高 `14..24` 格，填充率 `+8%`，围岩厚度 `+1` 格，**生成地表指示物**（矿石指示石 `+1` 颗、素色围岩石子 `3..5` 颗）；
   - **`MEDIUM`（中型主矿脉）**：间距为基准的 `1.80×`（深层 `-Y` 矿脉为 `1.55×`），半径 `15..21` 格、垂直半高 `10..18` 格与默认围岩厚度，**生成地表指示物**（矿石指示石 `1..3` 颗、素色围岩石子 `2..4` 颗）；
-  - **`SMALL`（高频紧凑小矿包）**：间距为基准的 `0.56×`（深层 `-Y` 矿脉为 `0.50×`），半径收束至 **`6..8` 格**、垂直半高 `4..7` 格，填充率 `+6%`，围岩收薄至 `1..2` 格，**不生成地表指示物**。
+  - **`SMALL`（高频紧凑小矿包）**：间距为基准的 `0.38×`（深层 `-Y` 矿脉为 `0.34×`，下限 `40` 格），半径收束至 **`6..8` 格**、垂直半高 `4..7` 格，填充率 `+6%`，围岩收薄至 `1..2` 格，**不生成地表指示物**。
 - **深层 `-Y` 倾斜与相位错开**：深层矿脉（`OreVein#isDeepOverworld`，中心低于 `Y = 0`）收紧基准间距并将高度窗口锚定至深板岩层，使 `-Y` 区间单位体积矿石密度显著高于表层以鼓励纵深探索。每个 `(vein, scale)` 层以 `WorldgenRandom` 派生独立随机相位 `(phaseX, phaseZ) ∈ [0, spacing)²`，在每个 `spacing × spacing` 单元内留出 `margin = max(8, spacing / 8)` 边界后确定性落点；矿脉垂直中心在可用岩带内采用**三角分布**（`Distribution.TRIANGLE`），允许不同矿脉在三维空间自然交叠。
 - **偏心围岩包壳（`HostMatch.INTRUSION`）**：
   - 声明了 `hostRocks` 的主世界矿脉（除无限制的通用 `iron`、`copper` 外）按矿脉种子经 `OreVeinLayout#chooseHostRock` 从 `hostRocks` 中确定性选定 1 种岩石；
