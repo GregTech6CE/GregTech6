@@ -11,9 +11,11 @@ import gregtech.engine.material.MaterialTagAliases;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
+import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
@@ -41,39 +43,114 @@ public final class CraftingMaterialForms {
     static Ingredient ingredient(ItemStack input, Map<ItemMaterialForm, List<Item>> aliases) {
         var expected = ItemMaterialForms.form(input);
         if (expected == null) return Ingredient.of(input);
-        var choices = new JsonArray();
-        var seen = new HashSet<ResourceLocation>();
+        var explicitItems = new ArrayList<ResourceLocation>();
         for (var item : aliases.getOrDefault(expected, List.of(input.getItem()))) {
             // Runtime rebinding bypasses the JSON recipe rewrite. Do not reintroduce the
             // hidden GT copies through explicit alternatives after tags were unified.
             var canonical = MaterialUnification.canonical(new ItemStack(item));
-            var id = BuiltInRegistries.ITEM.getKey(canonical.getItem());
-            if (!seen.add(id)) continue;
-            var value = new JsonObject(); value.addProperty("item", id.toString()); choices.add(value);
+            explicitItems.add(BuiltInRegistries.ITEM.getKey(canonical.getItem()));
         }
+        var candidateTags = new ArrayList<String>();
         String material = MaterialEquivalence.materialName(GTMaterialRegistry.get(expected.material()));
-        addTag(choices, "gt6ce:" + MaterialPrefix.camelToSnake(expected.prefix()) + "/" + material);
+        candidateTags.add("gt6ce:" + MaterialPrefix.camelToSnake(expected.prefix()) + "/" + material);
         var nativePrefix = PrefixRegistry.byName(expected.prefix());
-        if (nativePrefix != null && !nativePrefix.getName().equals(expected.prefix()))
-            addTag(choices, "gt6ce:" + MaterialPrefix.camelToSnake(nativePrefix.getName()) + "/" + material);
+        if (nativePrefix != null && !nativePrefix.getName().equals(expected.prefix())) {
+            candidateTags.add("gt6ce:" + MaterialPrefix.camelToSnake(nativePrefix.getName()) + "/" + material);
+        }
         String common = MaterialEquivalence.commonGroup(expected.prefix());
         if (common != null) {
-            addTag(choices, "forge:" + common + "/" + material);
-            addTag(choices, "c:" + common + "/" + material);
+            candidateTags.add("forge:" + common + "/" + material);
+            candidateTags.add("c:" + common + "/" + material);
             String alternate = MaterialTagAliases.alternate(material);
             if (alternate != null) {
-                addTag(choices, "forge:" + common + "/" + alternate);
-                addTag(choices, "c:" + common + "/" + alternate);
+                candidateTags.add("forge:" + common + "/" + alternate);
+                candidateTags.add("c:" + common + "/" + alternate);
             }
         }
+        var choices = buildChoices(explicitItems, candidateTags, CraftingMaterialForms::boundTagMembers);
 //? if >=1.21.1 {
         /*return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, choices).getOrThrow();
 *///?} else {
         return Ingredient.fromJson(choices);
 //?}
     }
+
+    private record TagChoice(String tag, Set<ResourceLocation> members) {}
+
+    /**
+     * Builds ingredient JSON choices without repeating an item across explicit item entries and
+     * overlapping bound tags (for example {@code gt6ce:wire_03_aluminium} and {@code gt6ce:wire_gt03/aluminium}).
+     */
+    static JsonArray buildChoices(
+            List<ResourceLocation> explicitItems,
+            List<String> candidateTags,
+            Function<String, List<ResourceLocation>> tagMembers) {
+        var uniqueTags = new LinkedHashSet<>(candidateTags);
+        var nonEmptyTags = new ArrayList<TagChoice>();
+        for (var tag : uniqueTags) {
+            var members = new LinkedHashSet<>(tagMembers.apply(tag));
+            if (!members.isEmpty()) nonEmptyTags.add(new TagChoice(tag, members));
+        }
+
+        // Drop any tag whose bound items are already covered by a strict superset tag, or by an
+        // earlier tag with the exact same member set.
+        var minimalTags = new ArrayList<TagChoice>(nonEmptyTags.size());
+        for (int i = 0; i < nonEmptyTags.size(); i++) {
+            var current = nonEmptyTags.get(i);
+            boolean subsumed = false;
+            for (int j = 0; j < nonEmptyTags.size(); j++) {
+                if (i == j) continue;
+                var other = nonEmptyTags.get(j);
+                if (other.members().containsAll(current.members())
+                        && (other.members().size() > current.members().size() || j < i)) {
+                    subsumed = true;
+                    break;
+                }
+            }
+            if (!subsumed) minimalTags.add(current);
+        }
+
+        var choices = new JsonArray();
+        var covered = new HashSet<ResourceLocation>();
+        for (var entry : minimalTags) {
+            if (Collections.disjoint(covered, entry.members())) {
+                addTag(choices, entry.tag());
+                covered.addAll(entry.members());
+            } else {
+                for (var id : entry.members()) {
+                    if (covered.add(id)) addItem(choices, id);
+                }
+            }
+        }
+        for (var id : explicitItems) {
+            if (covered.add(id)) addItem(choices, id);
+        }
+        if (choices.isEmpty()) {
+            for (var tag : uniqueTags) addTag(choices, tag);
+        }
+        return choices;
+    }
+
+    private static List<ResourceLocation> boundTagMembers(String tag) {
+        var tagId = ResourceLocation.tryParse(tag);
+        if (tagId == null) return List.of();
+        var members = new ArrayList<ResourceLocation>();
+        for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(ItemTags.create(tagId))) {
+            members.add(BuiltInRegistries.ITEM.getKey(holder.value()));
+        }
+        return members;
+    }
+
+    private static void addItem(JsonArray choices, ResourceLocation id) {
+        var value = new JsonObject();
+        value.addProperty("item", id.toString());
+        choices.add(value);
+    }
+
     private static void addTag(JsonArray choices, String tag) {
-        var value = new JsonObject(); value.addProperty("tag", tag); choices.add(value);
+        var value = new JsonObject();
+        value.addProperty("tag", tag);
+        choices.add(value);
     }
     /** Form of the ingredient's first candidate without expanding its tags into item stacks. */
     private static ItemMaterialForm ingredientForm(Ingredient ingredient) {
