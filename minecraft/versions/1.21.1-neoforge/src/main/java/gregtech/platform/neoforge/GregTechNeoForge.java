@@ -85,7 +85,7 @@ public final class GregTechNeoForge {
         ExclusiveOutputMaps.audit();
         PlainStructureBlocks.resolve();
         MultiblockRegistration.validate();
-        LOGGER.info("GT addon API {} ready: {}", GregTechAddons.API_VERSION, GregTechAddons.registeredIds());
+        LOGGER.info("GT addon API {} ready: {}", addonApiVersion(), GregTechAddons.registeredIds());
         MachineWorkCost.Cost cost = MachineWorkCost.calculate(8, 20, 1, false, 10_000, 8, 32, false);
         if (cost == null || cost.minimumPower() != 8 || cost.totalWork() != 160) {
             throw new IllegalStateException("GT6 shared machine work accounting failed to initialize");
@@ -109,5 +109,13 @@ public final class GregTechNeoForge {
                 GTMaterialRegistry.allMaterials().size(),
                 cost.minimumPower(),
                 cost.totalWork());
+    }
+
+    private static String addonApiVersion() {
+        return ModList.get()
+                .getModContainerById(MOD_ID)
+                .map(container -> container.getModInfo().getModProperties().get("apiVersion"))
+                .map(Object::toString)
+                .orElse("unknown");
     }
 }

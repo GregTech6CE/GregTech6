@@ -10,57 +10,6 @@ import java.util.TreeMap;
  * {@link #dispatchRecipesReady} starts, closing machine recipe document type registration as well.
  */
 public final class GregTechAddons {
-    private static final int API_MAJOR = 1;
-    private static final int API_MINOR = 13;
-
-    /**
-     * Monotonic version code of the independent API artifact: {@code major * 1000 + minor}.
-     * Development builds still need a matching SDK and host runtime; this number alone does not
-     * check the installed mod or Minecraft version.
-     *
-     * <p>Not a compile-time constant. A {@code static final} primitive set to a literal is copied into
-     * addon bytecode, so that addon would keep the value it was compiled against. This field is
-     * initialized from {@link #apiVersion()} and is read at runtime.</p>
-     *
-     * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
-     *     branching on this integer version code at runtime.
-     */
-    @Deprecated(since = "1.12.0", forRemoval = true)
-    public static final int API_VERSION = apiVersion();
-
-    /**
-     * Current {@link #API_VERSION}: {@link #apiMajor()} * 1000 + {@link #apiMinor()}.
-     *
-     * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
-     *     branching on this integer version code at runtime.
-     */
-    @Deprecated(since = "1.12.0", forRemoval = true)
-    public static int apiVersion() {
-        return API_MAJOR * 1000 + API_MINOR;
-    }
-
-    /**
-     * Major version of the API artifact.
-     *
-     * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
-     *     querying the API version at runtime.
-     */
-    @Deprecated(since = "1.12.0", forRemoval = true)
-    public static int apiMajor() {
-        return API_MAJOR;
-    }
-
-    /**
-     * Minor version of the API artifact.
-     *
-     * @deprecated Declare loader dependency ranges and compile against the matching SDK instead of
-     *     querying the API version at runtime.
-     */
-    @Deprecated(since = "1.12.0", forRemoval = true)
-    public static int apiMinor() {
-        return API_MINOR;
-    }
-
     private static final TreeMap<String, GregTechAddon> ADDONS = new TreeMap<>();
 
     public enum Phase {

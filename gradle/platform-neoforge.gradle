@@ -159,7 +159,8 @@ def modProperties = [
         mod_version: project.version.toString(),
         mod_license: rootProject.property('mod_license'),
         mod_description: rootProject.property('mod_description'),
-        mod_authors: rootProject.property('mod_authors')
+        mod_authors: rootProject.property('mod_authors'),
+        api_version: project(':api').version.toString()
 ]
 
 // Shared with Forge and core: only changed resources are copied, deletions reach the output,

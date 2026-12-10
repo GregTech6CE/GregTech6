@@ -21,7 +21,7 @@
 
 材料与机器 SPI 分别使用资源文件 `META-INF/services/gregtech.api.addon.material.AddonMaterialContributor`、`META-INF/services/gregtech.api.addon.machine.AddonMachineContributor` 列出实现类。按接口声明提供附属自身 ID 和纯数据；命名、范围与冲突规则以接口和 `AddonNames` 等校验为准。不要新用已标记弃用的 `GregTechMaterialContributor`。
 
-`GregTechAddons` 的生命周期是单次的，重复 ID、迟注册或回调失败会明确报错；附属不调用平台负责的 `dispatchRecipesReady`。需要全新生命周期的测试应使用独立 JVM，不添加生产 reset 入口绕过约束；测试边界见[验证与验收](development/validation/README.md)。API 数字版本不能替代 SDK 与运行时构建匹配。
+`GregTechAddons` 的生命周期是单次的，重复 ID、迟注册或回调失败会明确报错；附属不调用平台负责的 `dispatchRecipesReady`。需要全新生命周期的测试应使用独立 JVM，不添加生产 reset 入口绕过约束；测试边界见[验证与验收](development/validation/README.md)。附属版本约束应通过加载器依赖范围和配套 SDK 固定。
 
 ## 独立库与 SDK 构建
 
@@ -39,9 +39,9 @@
 
 | 产物坐标 | 内容与输出 |
 | --- | --- |
-| `gregtech:gt6ce-api:1.13.0` | Java 17 公共协议、模型、声明和宿主服务接口；`api/common/build/libs/` |
-| `gregtech:gt6ce-addon-sdk-1.20.1-forge:1.13.0` | Java 17、Mojang 名称的 Forge 游戏侧 API；对应节点 `build/addon-sdk/` |
-| `gregtech:gt6ce-addon-sdk-1.21.1-neoforge:1.13.0` | Java 21 的 NeoForge 游戏侧 API；对应节点 `build/addon-sdk/` |
+| `gregtech:gt6ce-api:1.14.0` | Java 17 公共协议、模型、声明和宿主服务接口；`api/common/build/libs/` |
+| `gregtech:gt6ce-addon-sdk-1.20.1-forge:1.14.0` | Java 17、Mojang 名称的 Forge 游戏侧 API；对应节点 `build/addon-sdk/` |
+| `gregtech:gt6ce-addon-sdk-1.21.1-neoforge:1.14.0` | Java 21 的 NeoForge 游戏侧 API；对应节点 `build/addon-sdk/` |
 
 这些是构建配置中的坐标，不表示已发布到公共 Maven 仓库。版本规则见下节[API 版本](#api-版本)。
 
@@ -55,7 +55,7 @@
 
 ## API 版本
 
-当前分支使用 API `1.13.0`，版本独立于模组版本，以 [api/common/build.gradle](../api/common/build.gradle) 为准。API `1.13.0` 在 `gregtech.api.addon.worldgen` 新增 `BedrockOreDeclaration`，并在 `AddonMaterialContributor` 新增默认方法 `bedrockOres()`，允许附属为主世界、下界或自定义维度声明自然基岩矿及可选指示花。API `1.12.0` 在 `AddonFluids` 新增只读查询 `simple(FluidStack)` / `simple(Fluid)`（与 `gas`、`acid`、`plasma`、`magic` 对齐，用于判断流体是否属于 GT6 `SIMPLE` 流体），并将 `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()` 标记为 `@Deprecated(forRemoval = true)`。旧材料句柄、材料注册和模具浇铸接口的升级方式见[旧入口迁移](addon/compatibility.md#旧入口迁移)。
+当前分支使用 API `1.14.0`，版本独立于模组版本，以 [api/common/build.gradle](../api/common/build.gradle) 为准。API `1.14.0` 移除了自 `1.12.0` 起弃用的运行时版本入口 `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()`，不再在 `:api` 中暴露运行时版本号查询。API `1.13.0` 在 `gregtech.api.addon.worldgen` 新增 `BedrockOreDeclaration`，并在 `AddonMaterialContributor` 新增默认方法 `bedrockOres()`，允许附属为主世界、下界或自定义维度声明自然基岩矿及可选指示花。API `1.12.0` 在 `AddonFluids` 新增只读查询 `simple(FluidStack)` / `simple(Fluid)`（与 `gas`、`acid`、`plasma`、`magic` 对齐，用于判断流体是否属于 GT6 `SIMPLE` 流体）。旧材料句柄、材料注册和模具浇铸接口的升级方式见[旧入口迁移](addon/compatibility.md#旧入口迁移)。
 
 API 1.9 新增 `SpecialProcessMethod`、`SpecialProcessValue` 与 `SpecialProcessesView`。附属通过 `MaterialInfoTool.Registrar.registerSpecialProcess(...)` 声明 typed target／reagent 规则，再通过 `MaterialCatalogView.specialProcesses()` 当前发布快照读取；target 和 reagent 必须绑定同一个 `MaterialProcessKey`。
 
@@ -71,7 +71,7 @@ API 1.9 同期将宿主内部的 `SpecialProcessMethods` 移至 `gregtech.conten
 
 API 1.11 为矿脉和小矿增加绝对高度声明。使用新构造器的附属应通过加载器依赖范围和配套 SDK 固定所需的宿主版本。
 
-在 `AddonMaterialContributor.oreVeins()` 和 `smallOres()` 中返回声明。已有构造器继续使用原版 GT6 的 `0..255` 坐标，主世界按旧规则换算。API 1.11（1011）新增 `HeightCoordinates` 枚举，在 `OreVeinDeclaration` 与 `SmallOreDeclaration` 的 record 末尾增加 `coordinates`。原 11 参数和 6 参数构造器仍可供已编译的附属调用，并委托给同一套注册流程。通过反射枚举 record 组件会多出一个字段，按组件构造实例时应读取新签名。选 `ABSOLUTE` 时，两端点均可取 −2032～2031 且包含端点，落矿前按地形裁剪。旧坐标散矿沿用转换后左闭右开的高度区间。
+在 `AddonMaterialContributor.oreVeins()` 和 `smallOres()` 中返回声明。已有构造器继续使用原版 GT6 的 `0..255` 坐标，主世界按旧规则换算。API 1.11 新增 `HeightCoordinates` 枚举，在 `OreVeinDeclaration` 与 `SmallOreDeclaration` 的 record 末尾增加 `coordinates`。原 11 参数和 6 参数构造器仍可供已编译的附属调用，并委托给同一套注册流程。通过反射枚举 record 组件会多出一个字段，按组件构造实例时应读取新签名。选 `ABSOLUTE` 时，两端点均可取 −2032～2031 且包含端点，落矿前按地形裁剪。旧坐标散矿沿用转换后左闭右开的高度区间。
 
 ```java
 new SmallOreDeclaration("deep_iron", SmallOreDeclaration.OVERWORLD,

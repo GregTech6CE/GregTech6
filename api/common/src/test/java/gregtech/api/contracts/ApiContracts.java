@@ -59,16 +59,7 @@ import java.util.jar.JarFile;
 
 /** Dependency-free consumer of the packaged API; deliberately has no host implementation. */
 public final class ApiContracts {
-    @SuppressWarnings("removal")
     public static void main(String[] args) throws Exception {
-        String[] version = args[0].split("\\.");
-        check(
-                GregTechAddons.apiVersion() == Integer.parseInt(version[0]) * 1000 + Integer.parseInt(version[1]),
-                "API version code must match the independently published artifact");
-        check(
-                GregTechAddons.apiMajor() == Integer.parseInt(version[0])
-                        && GregTechAddons.apiMinor() == Integer.parseInt(version[1]),
-                "API major and minor must match the independently published artifact");
         checkJarClosure();
         checkEnergyContracts();
         checkSharedValueContracts();
