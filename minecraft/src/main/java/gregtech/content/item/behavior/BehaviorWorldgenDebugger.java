@@ -2,12 +2,15 @@ package gregtech.content.item.behavior;
 
 import gregtech.content.item.behavior.ItemBehaviors.Outcome;
 import gregtech.content.worldgen.GTOreBlockResolver;
+import gregtech.platform.Mc;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -25,6 +28,21 @@ public final class BehaviorWorldgenDebugger {
 
     /** Last layer swept by the original GT6 tool. */
     public static final int MAX_Y = BehaviorChunkEraser.MAX_Y;
+
+    private static final TagKey<Block> C_ORES = TagKey.create(Registries.BLOCK, Mc.id("c", "ores"));
+    private static final TagKey<Block> FORGE_ORES = TagKey.create(Registries.BLOCK, Mc.id("forge", "ores"));
+    private static final TagKey<Block> C_STONES = TagKey.create(Registries.BLOCK, Mc.id("c", "stones"));
+    private static final TagKey<Block> FORGE_STONE = TagKey.create(Registries.BLOCK, Mc.id("forge", "stone"));
+    private static final List<TagKey<Block>> MODDED_NATURAL_STONES = List.of(
+            C_STONES,
+            FORGE_STONE,
+            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/veridium")),
+            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/asurine")),
+            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/crimsite")),
+            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/limestone")),
+            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/ochrum")),
+            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/scoria")),
+            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/scorchia")));
 
     private BehaviorWorldgenDebugger() {}
 
@@ -76,17 +94,40 @@ public final class BehaviorWorldgenDebugger {
         return false;
     }
 
-    private static boolean isObscuringTerrain(BlockState state) {
+    static boolean isObscuringTerrain(BlockState state) {
         if (state.isAir()
                 || state.hasBlockEntity()
                 || state.is(Blocks.BEDROCK)
-                || GTOreBlockResolver.oreMaterialOf(state.getBlock()) != null) return false;
-        return GTOreBlockResolver.isBaseRock(state)
+                || GTOreBlockResolver.oreMaterialOf(state.getBlock()) != null
+                || state.is(C_ORES)
+                || state.is(FORGE_ORES)) return false;
+        if (GTOreBlockResolver.isBaseRock(state)
                 || state.is(BlockTags.DIRT)
                 || state.is(BlockTags.SAND)
+                || state.is(BlockTags.TERRACOTTA)
+                || state.is(BlockTags.STONE_ORE_REPLACEABLES)
+                || state.is(BlockTags.DEEPSLATE_ORE_REPLACEABLES)
+                || state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)
+                || state.is(BlockTags.SNOW)
+                || state.is(BlockTags.ICE)
                 || state.is(Blocks.GRAVEL)
                 || state.is(Blocks.CLAY)
-                || state.liquid();
+                || state.is(Blocks.MUD)
+                || state.is(Blocks.PACKED_MUD)
+                || state.is(Blocks.MOSS_BLOCK)
+                || state.is(Blocks.SMOOTH_BASALT)
+                || state.is(Blocks.CALCITE)
+                || state.is(Blocks.DRIPSTONE_BLOCK)
+                || state.is(Blocks.POINTED_DRIPSTONE)
+                || state.is(Blocks.BASALT)
+                || state.is(Blocks.BLACKSTONE)
+                || state.is(Blocks.SANDSTONE)
+                || state.is(Blocks.RED_SANDSTONE)
+                || state.liquid()) return true;
+        for (TagKey<Block> tag : MODDED_NATURAL_STONES) {
+            if (state.is(tag)) return true;
+        }
+        return false;
     }
 
     /** Uses the dimension's build limits, leaving its bottom layer in place. */

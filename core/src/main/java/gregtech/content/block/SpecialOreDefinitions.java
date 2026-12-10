@@ -45,4 +45,23 @@ public final class SpecialOreDefinitions {
     public static Map<String, RockSpec> rocks() {
         return ROCKS;
     }
+
+    /**
+     * Registry id of the Overworld whole-rock ore block ({@code block_ore_*}) for a GT material
+     * name, or {@code null} when the material generates as an embedded {@code OreBlock}.
+     */
+    public static String overworldRockOreBlockId(String materialName) {
+        if (materialName == null) return null;
+        return switch (materialName) {
+            case "Coal" -> "block_ore_anthracite";
+            case "Lignite" -> "block_ore_lignite";
+            case "Salt", "NaCl" -> "block_ore_salt";
+            case "Sylvite", "KCl" -> "block_ore_rocksalt";
+            case "Bauxite" -> "block_ore_bauxite";
+            case "OilShale", "Oilshale" -> "block_ore_oil";
+            case "Gypsum" -> "block_ore_gypsum";
+            case "MilkyQuartz" -> "block_ore_milkyquartz";
+            default -> null;
+        };
+    }
 }

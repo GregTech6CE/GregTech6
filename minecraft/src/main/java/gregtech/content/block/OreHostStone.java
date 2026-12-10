@@ -63,6 +63,10 @@ public enum OreHostStone implements StringRepresentable {
     /** Hosts listed in the creative tab and EMI/JEI sidebar when hidden ore hosts stay off. */
     public static final List<OreHostStone> CATALOG_HOSTS = List.of(STONE, SAND, RED_SAND, GRAVEL, MUD);
 
+    /** All mineable ore host rocks (vanilla rocks, sediments, and all 13 GT stones, excluding bedrock). */
+    public static final List<OreHostStone> NON_BEDROCK_HOSTS =
+            java.util.Arrays.stream(values()).filter(host -> !host.isBedrock()).toList();
+
     /** {@code id -> value}, for parsing an id (an old block entity's tag, a block state property value). */
     private static final Map<String, OreHostStone> BY_ID = new LinkedHashMap<>();
 

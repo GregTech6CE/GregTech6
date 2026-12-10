@@ -38,8 +38,11 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
 
     @Override
     public List<VeinMarker> plan() {
-        int min = settings.veinMinMarkers();
-        int max = settings.veinMaxMarkers();
+        var scale = body.center().scale();
+        if (!scale.hasSurfaceIndicators()) return List.of();
+        int extra = scale == OreVeinLayout.Scale.LARGE ? 1 : 0;
+        int min = settings.veinMinMarkers() + extra;
+        int max = settings.veinMaxMarkers() + extra;
         if (max <= 0) return List.of();
         var rng = MARKERS_DOMAIN.rng(body.center().seed());
         int count = min + rng.nextInt(max - min + 1);
@@ -65,11 +68,11 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
         return List.copyOf(markers);
     }
 
-    /** Plans 2..4 deterministic plain wall-rock pebbles over an intrusive vein's envelope footprint. */
+    /** Plans 2..4 deterministic plain wall-rock pebbles over a medium or large intrusive vein's envelope footprint. */
     public List<HostPebble> planHostPebbles() {
-        if (!body.isIntrusive()) return List.of();
+        if (!body.isIntrusive() || !body.center().scale().hasSurfaceIndicators()) return List.of();
         var rng = HOST_PEBBLES_DOMAIN.rng(body.center().seed());
-        int count = 2 + rng.nextInt(3);
+        int count = (body.center().scale() == OreVeinLayout.Scale.LARGE ? 3 : 2) + rng.nextInt(3);
         int span = Math.max(2, body.reach() * 2 / 3);
         int cx = body.center().x();
         int cz = body.center().z();

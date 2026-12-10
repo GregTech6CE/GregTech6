@@ -5,6 +5,7 @@ import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.RockOreBlock;
+import gregtech.content.block.SpecialOreDefinitions;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
@@ -42,6 +43,7 @@ public final class GTOreBlockResolver {
     private record OreKey(GTMaterial material, boolean small) {}
 
     private static final Map<OreKey, OreBlock> CACHE = new ConcurrentHashMap<>();
+    private static final Map<GTMaterial, BlockState> ROCK_ORE_CACHE = new ConcurrentHashMap<>();
     private static final Set<OreKey> MISSING_LOGGED = ConcurrentHashMap.newKeySet();
 
     private GTOreBlockResolver() {}
@@ -146,6 +148,25 @@ public final class GTOreBlockResolver {
         OrePlacement placement = resolve(stone, material, small);
         if (placement == null) return false;
         return level.setBlock(pos, placement.state(), 2);
+    }
+
+    /**
+     * Resolves the Overworld whole-rock ore block ({@code block_ore_*}) for {@code material}, or
+     * {@code null} when the material generates as a standard embedded {@link OreBlock}.
+     */
+    @Nullable
+    public static BlockState resolveOverworldRockOre(@Nullable GTMaterial material) {
+        if (material == null) return null;
+        GTMaterial resolved = material.resolve();
+        String id = SpecialOreDefinitions.overworldRockOreBlockId(resolved.getName());
+        if (id == null) return null;
+        BlockState cached = ROCK_ORE_CACHE.get(resolved);
+        if (cached != null) return cached;
+        Block block = Mc.block(Mc.gregtechId(id));
+        if (block == null || block == Blocks.AIR) return null;
+        BlockState state = block.defaultBlockState();
+        ROCK_ORE_CACHE.put(resolved, state);
+        return state;
     }
 
     /**

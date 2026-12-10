@@ -107,9 +107,12 @@ public final class WorldgenSurvey {
         var markers = new OreSurveyChunk.MarkerTotals();
         var volumes = new OreSurveyChunk.RockVolumeTotals();
         var veinHosts = new TreeMap<String, long[]>();
+        long[] depthShallow = new long[3];
+        long[] depthDeep = new long[3];
         long start = System.nanoTime();
         var bodies = veinBodies(catalog, seed, area, veinHosts);
         var pockets = rockPockets(seed, area);
+        int height = area.top() - BOTTOM + 1;
         for (int dx = 0; dx < area.side(); dx++) {
             for (int dz = 0; dz < area.side(); dz++) {
                 int index = area.chunkIndex(dx, dz);
@@ -124,13 +127,24 @@ public final class WorldgenSurvey {
                         volumes);
                 for (int block = 0; block < chunk.minerals.length; block++) {
                     var material = chunk.minerals[block];
-                    if (material != null) minerals.get(material).add(index, chunk.forms[block]);
+                    if (material != null) {
+                        byte form = chunk.forms[block];
+                        minerals.get(material).add(index, form);
+                        int y = BOTTOM + (block % height);
+                        if (y > BOTTOM) {
+                            long[] bucket = y < 0 ? depthDeep : depthShallow;
+                            if (form == OreSurveyChunk.NORMAL) bucket[0]++;
+                            else if (form == OreSurveyChunk.SEAM) bucket[1]++;
+                            else if (form == OreSurveyChunk.POOR) bucket[2]++;
+                        }
+                    }
                 }
             }
         }
         double ms = (System.nanoTime() - start) / 1_000_000.0;
         writeMinerals(directory, catalog, ores, minerals, area);
         writeRockVolumes(directory, volumes);
+        writeDepthBands(directory, depthShallow, depthDeep, area);
         writeSurfaceMarkers(directory, markers, area);
         writeVeinHosts(directory, veinHosts);
         Files.writeString(
@@ -194,8 +208,9 @@ public final class WorldgenSurvey {
             }
             if (body != null) {
                 fittedBodies.add(body);
-                long[] stats = veinHosts.computeIfAbsent(center.vein().name(), ignored -> new long[3]);
+                long[] stats = veinHosts.computeIfAbsent(center.vein().name(), ignored -> new long[6]);
                 stats[body.hostMatch().ordinal()]++;
+                stats[3 + center.scale().ordinal()]++;
                 addBody(chunks, area, body);
             }
         }
@@ -342,12 +357,36 @@ public final class WorldgenSurvey {
         }
     }
 
+    private static void writeDepthBands(Path directory, long[] shallow, long[] deep, Area area) throws IOException {
+        double chunks = area.size();
+        long shallowLayers = Math.max(1, area.top() + 1L);
+        long deepLayers = Math.max(1, -(BOTTOM + 1L));
+        try (var out = Files.newBufferedWriter(directory.resolve("depth-bands.csv"))) {
+            out.write(
+                    "band,layers,normal_per_chunk,seam_per_chunk,poor_per_chunk,full_per_chunk,full_volume_percent\n");
+            writeDepthRow(out, "shallow_y>=0", shallowLayers, shallow, chunks);
+            writeDepthRow(out, "deep_y<0", deepLayers, deep, chunks);
+        }
+    }
+
+    private static void writeDepthRow(java.io.Writer out, String band, long layers, long[] counts, double chunks)
+            throws IOException {
+        double normal = counts[0] / chunks;
+        double seam = counts[1] / chunks;
+        double poor = counts[2] / chunks;
+        double full = normal + seam;
+        double volPct = 100.0 * full / (256.0 * layers);
+        out.write(String.format(
+                Locale.ROOT, "%s,%d,%.3f,%.3f,%.3f,%.3f,%.4f%n", band, layers, normal, seam, poor, full, volPct));
+    }
+
     private static void writeVeinHosts(Path directory, Map<String, long[]> veinHosts) throws IOException {
         try (var out = Files.newBufferedWriter(directory.resolve("vein-hosts.csv"))) {
-            out.write("vein,unrestricted,intrusion,overlapped_3d\n");
+            out.write("vein,unrestricted,intrusion,overlapped_3d,large,medium,small\n");
             for (var entry : veinHosts.entrySet()) {
                 long[] s = entry.getValue();
-                out.write(String.format(Locale.ROOT, "%s,%d,%d,%d%n", entry.getKey(), s[0], s[1], s[2]));
+                out.write(String.format(
+                        Locale.ROOT, "%s,%d,%d,%d,%d,%d,%d%n", entry.getKey(), s[0], s[1], s[2], s[3], s[4], s[5]));
             }
         }
     }

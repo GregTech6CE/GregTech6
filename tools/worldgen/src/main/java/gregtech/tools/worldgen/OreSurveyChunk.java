@@ -4,6 +4,7 @@ import static gregtech.tools.worldgen.WorldgenSampler.BOTTOM;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
+import gregtech.content.block.SpecialOreDefinitions;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.worldgen.BedrockDepositLayout;
 import gregtech.content.worldgen.BedrockIndicatorPlanner;
@@ -109,7 +110,7 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
         int minZ = chunkZ << 4;
 
         for (var body : veins) {
-            if (vein(body, minX, minZ)) {
+            if (vein(body, minX, minZ) && body.center().scale().hasSurfaceIndicators()) {
                 var planner = new VeinIndicatorPlanner(body, indicators);
                 markers.veinIndicators += planner.placeInChunk(
                         chunkX, chunkZ, marker -> indicators.allowsVeinMarkerAt(top, body.minY(), body.maxY()));
@@ -191,7 +192,12 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
                         var material = column.material(y, ore);
                         if (minerals[position] == null
                                 || (!ore.small() && minerals[position] == material && forms[position] == POOR)) {
-                            put(position, material, ore.small() ? POOR : NORMAL);
+                            byte form = ore.small()
+                                    ? POOR
+                                    : SpecialOreDefinitions.overworldRockOreBlockId(material.getName()) != null
+                                            ? SEAM
+                                            : NORMAL;
+                            put(position, material, form);
                             rockKind[position] = ROCK_VEIN_ORE;
                             rockName[position] = host;
                             placed = true;

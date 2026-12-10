@@ -2,6 +2,7 @@ package gregtech.compat.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -42,6 +43,9 @@ class WorldgenInfoAliasesTest {
                 OreHostStone.CATALOG_HOSTS);
         assertFalse(OreHostStone.CATALOG_HOSTS.contains(OreHostStone.BASALT));
         assertFalse(OreHostStone.CATALOG_HOSTS.contains(OreHostStone.BEDROCK));
+        assertTrue(OreHostStone.NON_BEDROCK_HOSTS.contains(OreHostStone.LIMESTONE));
+        assertTrue(OreHostStone.NON_BEDROCK_HOSTS.contains(OreHostStone.DEEPSLATE));
+        assertFalse(OreHostStone.NON_BEDROCK_HOSTS.contains(OreHostStone.BEDROCK));
     }
 
     @Test
@@ -73,27 +77,44 @@ class WorldgenInfoAliasesTest {
     }
 
     @Test
-    void collectOreAliasesEmitsRawCatalogSmallAndCrushedForOrdinaryOre() {
+    void collectOreAliasesEmitsRawAllRockHostsSmallHostsAndCrushedForOrdinaryOre() {
         GTMaterial tetra = material("Tetrahedrite");
 
         WorldgenInfoData.collectOreAliases(tetra, "", sink, () -> material("Iron"));
 
         verify(sink).addRaw(tetra);
-        verify(sink).addCatalogOres(tetra, OreHostStone.CATALOG_HOSTS);
-        verify(sink).addSmallOre(tetra);
+        verify(sink).addCatalogOres(tetra, OreHostStone.NON_BEDROCK_HOSTS);
+        verify(sink).addSmallOres(tetra, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink).addCrushed(tetra);
         verifyNoMoreInteractions(sink);
     }
 
     @Test
-    void collectOreAliasesSkipsSmallOreForSeamBlocksAndEmitsVanillaBlocksWithoutDuplicates() {
+    void collectOreAliasesEmitsExplicitRockOreBlockAndKeepsFringeSmallHosts() {
+        GTMaterial coal = material("Coal");
+
+        WorldgenInfoData.collectOreAliases(coal, "gt6ce:block_ore_anthracite", sink, () -> material("Iron"));
+
+        verify(sink).addRaw(coal);
+        verify(sink).addCatalogOres(coal, OreHostStone.NON_BEDROCK_HOSTS);
+        verify(sink).addSmallOres(coal, OreHostStone.NON_BEDROCK_HOSTS);
+        verify(sink).addCrushed(coal);
+        verify(sink).addExplicitBlock("gt6ce:block_ore_anthracite");
+        verify(sink).addExplicitBlock("minecraft:coal_ore");
+        verify(sink).addExplicitBlock("minecraft:deepslate_coal_ore");
+        verify(sink).addExplicitBlock("minecraft:coal");
+        verifyNoMoreInteractions(sink);
+    }
+
+    @Test
+    void collectOreAliasesSkipsSmallOreForVanillaBlocksAndEmitsVanillaBlocksWithoutDuplicates() {
         GTMaterial iron = material("Iron");
 
         WorldgenInfoData.collectOreAliases(iron, "minecraft:iron_ore", sink, () -> iron);
 
         verify(sink).addRaw(iron);
-        verify(sink).addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
-        verify(sink, never()).addSmallOre(iron);
+        verify(sink).addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
+        verify(sink, never()).addSmallOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink).addCrushed(iron);
         verify(sink, times(1)).addExplicitBlock("minecraft:iron_ore");
         verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
@@ -108,7 +129,7 @@ class WorldgenInfoAliasesTest {
         WorldgenInfoData.collectOreAliases(custom, "minecraft:gilded_blackstone", sink, () -> material("Iron"));
 
         verify(sink).addExplicitBlock("minecraft:gilded_blackstone");
-        verify(sink, never()).addSmallOre(custom);
+        verify(sink, never()).addSmallOres(custom, OreHostStone.NON_BEDROCK_HOSTS);
     }
 
     @Test
@@ -119,11 +140,11 @@ class WorldgenInfoAliasesTest {
         WorldgenInfoData.collectOreAliases(hematite, "", sink, () -> iron);
 
         verify(sink).addRaw(hematite);
-        verify(sink).addCatalogOres(hematite, OreHostStone.CATALOG_HOSTS);
-        verify(sink).addSmallOre(hematite);
+        verify(sink).addCatalogOres(hematite, OreHostStone.NON_BEDROCK_HOSTS);
+        verify(sink).addSmallOres(hematite, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink).addCrushed(hematite);
         verify(sink).addRaw(iron);
-        verify(sink).addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink).addExplicitBlock("minecraft:iron_ore");
         verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
         verify(sink).addExplicitBlock("minecraft:raw_iron");
@@ -138,14 +159,14 @@ class WorldgenInfoAliasesTest {
 
         WorldgenInfoData.collectSpecialSiteAliases(List.of(coltan, coltan, hematite), sink, () -> iron);
 
-        verify(sink, times(1)).addCatalogOres(coltan, OreHostStone.CATALOG_HOSTS);
+        verify(sink, times(1)).addCatalogOres(coltan, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink, times(1)).addRaw(coltan);
         verify(sink, times(1)).addCrushed(coltan);
-        verify(sink).addCatalogOres(hematite, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addCatalogOres(hematite, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink).addRaw(hematite);
         verify(sink).addCrushed(hematite);
         verify(sink).addRaw(iron);
-        verify(sink).addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink).addExplicitBlock("minecraft:iron_ore");
         verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
         verify(sink).addExplicitBlock("minecraft:raw_iron");
@@ -153,12 +174,13 @@ class WorldgenInfoAliasesTest {
     }
 
     @Test
-    void collectSmallOreAliasesDeduplicatesAndAddsVanillaAliases() {
+    void collectSmallOreAliasesDeduplicatesAndAddsAllHostVariantsAndVanillaAliases() {
         GTMaterial diamond = material("Diamond");
 
         WorldgenInfoData.collectSmallOreAliases(List.of(diamond, diamond), sink, () -> material("Iron"));
 
-        verify(sink, times(1)).addCatalogOres(diamond, OreHostStone.CATALOG_HOSTS);
+        verify(sink, times(1)).addCatalogOres(diamond, OreHostStone.NON_BEDROCK_HOSTS);
+        verify(sink, times(1)).addSmallOres(diamond, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink, times(1)).addRaw(diamond);
         verify(sink, times(1)).addCrushed(diamond);
         verify(sink).addExplicitBlock("minecraft:diamond_ore");
@@ -168,16 +190,16 @@ class WorldgenInfoAliasesTest {
     }
 
     @Test
-    void collectBedrockAliasesEmitsRawCatalogVanillaAndIronBridgeWithoutCrushedOrSmall() {
+    void collectBedrockAliasesEmitsRawAllHostsVanillaAndIronBridgeWithoutCrushedOrSmall() {
         GTMaterial hematite = material("Hematite");
         GTMaterial iron = material("Iron");
 
         WorldgenInfoData.collectBedrockAliases(hematite, sink, () -> iron);
 
         verify(sink).addRaw(hematite);
-        verify(sink).addCatalogOres(hematite, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addCatalogOres(hematite, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink).addRaw(iron);
-        verify(sink).addCatalogOres(iron, OreHostStone.CATALOG_HOSTS);
+        verify(sink).addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
         verify(sink).addExplicitBlock("minecraft:iron_ore");
         verify(sink).addExplicitBlock("minecraft:deepslate_iron_ore");
         verify(sink).addExplicitBlock("minecraft:raw_iron");

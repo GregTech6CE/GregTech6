@@ -3,6 +3,7 @@ package gregtech.content.worldgen;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.BlackSandDefinitions;
+import gregtech.content.block.SpecialOreDefinitions;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.worldgen.GTBedrockOres.BedrockOre;
 import gregtech.content.worldgen.GTBedrockOres.Depth;
@@ -296,9 +297,15 @@ public final class OreSourceCatalog {
                 primaryWeights.merge(vein.bottom().resolve(), vein.weight(), Math::max);
             }
             var heights = vein.heights(dimension);
-            var source = new Source(dimension, Kind.VEIN, vein.name(), heights, "");
+            boolean overworld = OVERWORLD.equals(dimension);
             for (GTMaterial material : vein.allMaterials()) {
-                source(material, source);
+                String blockId = overworld
+                        ? SpecialOreDefinitions.overworldRockOreBlockId(
+                                material.resolve().getName())
+                        : null;
+                source(
+                        material,
+                        new Source(dimension, Kind.VEIN, vein.name(), heights, blockId == null ? "" : blockId));
             }
         }
 

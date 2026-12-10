@@ -3,6 +3,7 @@ package gregtech.content.worldgen;
 import gregtech.GregTechConfig;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
+import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.RockBlock;
 import gregtech.content.blockentity.RockBlockEntity;
@@ -76,7 +77,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         for (var center : centers) {
             var body = VeinTerrain.fitOverworld(level, generator, center, terrain, settings);
             if (body != null && touches(body, pos)) {
-                placed |= placeBody(level, chunk, body, indicators, false);
+                placed |= placeBody(level, chunk, body, indicators, false, true);
             }
         }
         return placed;
@@ -104,7 +105,8 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 if (center == null) continue;
                 var range = center.vein().heights(dimension);
                 var body = center.body(range.intersect(terrain));
-                if (body != null && touches(body, chunkPos)) placed |= placeBody(level, chunk, body, indicators, true);
+                if (body != null && touches(body, chunkPos))
+                    placed |= placeBody(level, chunk, body, indicators, true, false);
             }
         }
         return placed;
@@ -131,7 +133,8 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 var region = VeinTerrain.region(level, plan, bounds, settings, x, z);
                 for (var center : region.centers()) {
                     var body = region.body(level, generator, center);
-                    if (body != null && touches(body, pos)) placed |= placeBody(level, chunk, body, indicators, false);
+                    if (body != null && touches(body, pos))
+                        placed |= placeBody(level, chunk, body, indicators, false, false);
                 }
             }
         }
@@ -152,7 +155,8 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             ChunkAccess chunk,
             OreVeinLayout.Body body,
             SurfaceIndicatorSettings indicators,
-            boolean requireLocalOre) {
+            boolean requireLocalOre,
+            boolean overworld) {
         var center = body.center();
         ChunkPos pos = chunk.getPos();
         IntrusionStone intrusion =
@@ -179,7 +183,14 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                         GTMaterial material = column.material(y, sample);
                         cursor.set(x, y, z);
                         if (placeOre(
-                                level, chunk, cursor, chunk.getBlockState(cursor), material, sample.small(), null)) {
+                                level,
+                                chunk,
+                                cursor,
+                                chunk.getBlockState(cursor),
+                                material,
+                                sample.small(),
+                                null,
+                                overworld)) {
                             placedOre = true;
                             placedAny = true;
                         }
@@ -191,7 +202,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                         var sample = column != null ? column.sample(y) : null;
                         if (sample != null) {
                             GTMaterial material = column.material(y, sample);
-                            if (placeOre(level, chunk, cursor, host, material, sample.small(), intrusion)) {
+                            if (placeOre(level, chunk, cursor, host, material, sample.small(), intrusion, overworld)) {
                                 placedOre = true;
                                 placedAny = true;
                                 if (GTOreBlockResolver.isNaturalIntrusionTarget(host)) {
@@ -211,7 +222,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if (!requireLocalOre || placedOre) {
+        if ((!requireLocalOre || placedOre) && center.scale().hasSurfaceIndicators()) {
             var planner = new VeinIndicatorPlanner(body, indicators);
             placedAny |= planner.placeInChunk(
                             pos.x,
@@ -271,17 +282,28 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             BlockState host,
             GTMaterial material,
             boolean small,
-            @Nullable IntrusionStone intrusion) {
-        GTOreBlockResolver.OrePlacement placement;
+            @Nullable IntrusionStone intrusion,
+            boolean overworld) {
+        if (host.getBlock() instanceof DenseOreBlock dense) {
+            return dense.material().resolve() == material;
+        }
+        BlockState rockOre = !small && overworld ? GTOreBlockResolver.resolveOverworldRockOre(material) : null;
         if (host.getBlock() instanceof OreBlock ore) {
             if (ore.material().resolve() != material || OreBlock.isBedrockOre(host)) return false;
             if (small || !ore.isSmall()) return true;
-            placement = GTOreBlockResolver.resolve(OreBlock.stoneOf(host), material, false);
-        } else if (intrusion != null && GTOreBlockResolver.isNaturalIntrusionTarget(host)) {
-            placement = GTOreBlockResolver.resolve(intrusion.host(), material, small);
-        } else {
-            placement = GTOreBlockResolver.resolve(host, material, small);
+            if (rockOre != null) return GTOreBlockResolver.setInChunk(level, chunk, pos, rockOre);
+            var upgrade = GTOreBlockResolver.resolve(OreBlock.stoneOf(host), material, false);
+            return upgrade != null && GTOreBlockResolver.setInChunk(level, chunk, pos, upgrade.state());
         }
+        if (rockOre != null) {
+            boolean replaceable = (intrusion != null && GTOreBlockResolver.isNaturalIntrusionTarget(host))
+                    || GTOreBlockResolver.oreHost(host) != null;
+            return replaceable && GTOreBlockResolver.setInChunk(level, chunk, pos, rockOre);
+        }
+        GTOreBlockResolver.OrePlacement placement =
+                intrusion != null && GTOreBlockResolver.isNaturalIntrusionTarget(host)
+                        ? GTOreBlockResolver.resolve(intrusion.host(), material, small)
+                        : GTOreBlockResolver.resolve(host, material, small);
         return placement != null && GTOreBlockResolver.setInChunk(level, chunk, pos, placement.state());
     }
 }

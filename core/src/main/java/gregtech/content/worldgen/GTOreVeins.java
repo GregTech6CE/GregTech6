@@ -29,6 +29,8 @@ public final class GTOreVeins {
     public static final int MAX_AUTO_SPACING = 384;
     public static final int MIN_EFFECTIVE_SPACING = 64;
     public static final int MAX_EFFECTIVE_SPACING = 768;
+    public static final int MIN_SMALL_SPACING = 56;
+    public static final int MAX_LARGE_SPACING = 960;
 
     private GTOreVeins() {}
 
@@ -208,6 +210,29 @@ public final class GTOreVeins {
         public int effectiveSpacing(OreVeinSettings settings) {
             int scaled = (int) Math.round(baseSpacing() * (settings.spacingScalePercent() / 100.0));
             return Math.max(MIN_EFFECTIVE_SPACING, Math.min(MAX_EFFECTIVE_SPACING, scaled));
+        }
+
+        /** Whether this Overworld vein's vertical band centers below {@code Y = 0}. */
+        public boolean isDeepOverworld() {
+            return coordinates == HeightCoordinates.ABSOLUTE && (minY + maxY) < 0;
+        }
+
+        /** Effective Overworld spacing for a specific size tier ({@code SMALL}, {@code MEDIUM}, {@code LARGE}). */
+        public int effectiveSpacing(OreVeinSettings settings, OreVeinLayout.Scale scale) {
+            int medium = effectiveSpacing(settings);
+            return switch (scale) {
+                case MEDIUM -> medium;
+                case SMALL -> {
+                    double factor = isDeepOverworld() ? 0.50 : 0.56;
+                    int scaled = (int) Math.round(medium * factor);
+                    yield Math.max(MIN_SMALL_SPACING, Math.min(MAX_EFFECTIVE_SPACING, scaled));
+                }
+                case LARGE -> {
+                    double factor = isDeepOverworld() ? 1.55 : 1.80;
+                    int scaled = (int) Math.round(medium * factor);
+                    yield Math.max(MIN_EFFECTIVE_SPACING, Math.min(MAX_LARGE_SPACING, scaled));
+                }
+            };
         }
 
         /** All distinct materials this vein can generate, in declaration order. */
@@ -401,9 +426,9 @@ public final class GTOreVeins {
                     .withHostRocks("Limestone", "Shale"),
             OreVein.overworld(
                             "redstone",
-                            192,
-                            -48,
-                            20,
+                            160,
+                            -54,
+                            8,
                             60,
                             3,
                             24,
@@ -427,9 +452,9 @@ public final class GTOreVeins {
                     .withHostRocks("Limestone", "Marble"),
             OreVein.overworld(
                             "sulfur_volcanic",
-                            208,
-                            -48,
-                            16,
+                            176,
+                            -54,
+                            8,
                             60,
                             4,
                             20,
@@ -506,12 +531,12 @@ public final class GTOreVeins {
                     .withHostRocks("Quartzite", "Granite"),
             OreVein.overworld(
                             "nickel",
-                            224,
-                            -44,
-                            24,
+                            184,
+                            -52,
+                            10,
                             40,
                             3,
-                            16,
+                            20,
                             OreMaterials.Garnierite,
                             Materials.Nickel,
                             OreMaterials.Cobaltite,
@@ -560,27 +585,27 @@ public final class GTOreVeins {
                     .withHostRocks("Marble", "Limestone"),
             OreVein.overworld(
                             "asbestos",
-                            240,
-                            -36,
-                            32,
+                            208,
+                            -44,
+                            18,
                             30,
                             3,
-                            16,
+                            18,
                             OreMaterials.Chromite,
                             Materials.Talc,
                             Materials.Gypsum,
                             Materials.Asbestos)
                     .withHostRocks("Greenschist", "Basalt", "Komatiite"),
 
-            // ── Tier 3: Progression gates and rare metals (S = 240..352) ──
+            // ── Tier 3: Progression gates and rare metals (deep -Y enriched, S = 192..272) ──
             OreVein.overworld(
                             "titanium",
-                            240,
-                            -44,
-                            24,
+                            192,
+                            -52,
+                            8,
                             40,
                             3,
-                            16,
+                            20,
                             Materials.Rutile,
                             Materials.Rutile,
                             Materials.Zircon,
@@ -588,12 +613,12 @@ public final class GTOreVeins {
                     .withHostRocks("Basalt", "Marble"),
             OreVein.overworld(
                             "gt6ce:chromite",
-                            240,
-                            -44,
-                            18,
+                            192,
+                            -54,
+                            6,
                             40,
                             3,
-                            16,
+                            20,
                             OreMaterials.Chromite,
                             OreMaterials.Chromite,
                             OreMaterials.Chromite,
@@ -601,12 +626,12 @@ public final class GTOreVeins {
                     .withHostRocks("Basalt", "Greenschist", "Komatiite"),
             OreVein.overworld(
                             "manganese",
-                            256,
-                            -32,
-                            16,
+                            208,
+                            -48,
+                            8,
                             20,
                             3,
-                            16,
+                            18,
                             Materials.Grossular,
                             Materials.Spessartine,
                             Materials.Pyrolusite,
@@ -614,12 +639,12 @@ public final class GTOreVeins {
                     .withHostRocks("Basalt", "Limestone"),
             OreVein.overworld(
                             "diamond",
-                            256,
-                            -56,
+                            208,
+                            -58,
                             -12,
                             40,
                             2,
-                            16,
+                            18,
                             Materials.Graphite,
                             Materials.Graphite,
                             Materials.Diamond,
@@ -627,12 +652,12 @@ public final class GTOreVeins {
                     .withHostRocks("Kimberlite", "GraniteBlack"),
             OreVein.overworld(
                             "pitchblende",
-                            272,
-                            -48,
-                            16,
+                            216,
+                            -54,
+                            4,
                             40,
                             3,
-                            16,
+                            20,
                             OreMaterials.Pitchblende,
                             OreMaterials.Pitchblende,
                             OreMaterials.Uraninite,
@@ -640,12 +665,12 @@ public final class GTOreVeins {
                     .withHostRocks("GraniteRed", "GraniteBlack"),
             OreVein.overworld(
                             "monazite",
-                            272,
-                            -32,
-                            24,
+                            216,
+                            -44,
+                            12,
                             30,
                             3,
-                            16,
+                            18,
                             OreMaterials.Bastnasite,
                             OreMaterials.Bastnasite,
                             Materials.Monazite,
@@ -653,12 +678,12 @@ public final class GTOreVeins {
                     .withHostRocks("Basalt", "GraniteRed"),
             OreVein.overworld(
                             "tungstate",
-                            288,
-                            -48,
-                            20,
+                            224,
+                            -54,
+                            4,
                             10,
                             3,
-                            16,
+                            18,
                             OreMaterials.Scheelite,
                             OreMaterials.Russellite,
                             OreMaterials.Tungstate,
@@ -667,12 +692,12 @@ public final class GTOreVeins {
                     .withSpreadPool(OreMaterials.Ferberite, OreMaterials.Wolframite),
             OreVein.overworld(
                             "gold",
-                            288,
-                            -32,
-                            16,
+                            224,
+                            -48,
+                            8,
                             15,
                             3,
-                            16,
+                            18,
                             Materials.Pyrite,
                             OreMaterials.Chalcopyrite,
                             OreMaterials.Arsenopyrite,
@@ -680,12 +705,12 @@ public final class GTOreVeins {
                     .withHostRocks("Andesite", "Slate", "Quartzite"),
             OreVein.overworld(
                             "beryllium",
-                            288,
-                            -52,
-                            12,
+                            240,
+                            -54,
+                            4,
                             15,
                             3,
-                            16,
+                            18,
                             Materials.Aquamarine,
                             Materials.Maxixe,
                             Materials.Emerald,
@@ -693,12 +718,12 @@ public final class GTOreVeins {
                     .withHostRocks("GraniteBlack", "GraniteRed"),
             OreVein.overworld(
                             "beryllium2",
-                            320,
-                            -52,
-                            12,
+                            256,
+                            -54,
+                            4,
                             15,
                             3,
-                            16,
+                            18,
                             Materials.Bixbite,
                             Materials.Goshenite,
                             Materials.Heliodor,
@@ -706,12 +731,12 @@ public final class GTOreVeins {
                     .withHostRocks("GraniteBlack", "GraniteRed"),
             OreVein.overworld(
                             "tantalum",
-                            304,
-                            -52,
-                            4,
+                            240,
+                            -56,
+                            -4,
                             8,
                             3,
-                            16,
+                            18,
                             OreMaterials.Tantalite,
                             OreMaterials.Columbite,
                             OreMaterials.Coltan,
@@ -719,12 +744,12 @@ public final class GTOreVeins {
                     .withHostRocks("GraniteRed", "GraniteBlack"),
             OreVein.overworld(
                             "molybdenum",
-                            336,
-                            -32,
-                            32,
+                            256,
+                            -44,
+                            16,
                             5,
                             3,
-                            16,
+                            18,
                             OreMaterials.Wulfenite,
                             OreMaterials.Molybdenite,
                             Materials.Molybdenum,
@@ -732,27 +757,27 @@ public final class GTOreVeins {
                     .withHostRocks("Limestone", "Granite"),
             OreVein.overworld(
                             "platinum",
-                            352,
-                            -44,
-                            28,
+                            272,
+                            -54,
+                            6,
                             5,
                             3,
-                            16,
+                            18,
                             OreMaterials.Cooperite,
                             Materials.Palladium,
                             OreMaterials.Sperrylite,
                             Materials.Iridium)
                     .withHostRocks("GraniteBlack", "Komatiite"),
 
-            // ── Tier 4: Chemical gemstone and silica families (S = 272..336) ──
+            // ── Tier 4: Chemical gemstone and silica families (S = 224..336) ──
             OreVein.overworld(
                             "garnet",
-                            272,
-                            -36,
-                            28,
+                            224,
+                            -48,
+                            14,
                             40,
                             3,
-                            16,
+                            18,
                             Materials.Almandine,
                             Materials.Pyrope,
                             Materials.Andradite,
@@ -760,12 +785,12 @@ public final class GTOreVeins {
                     .withHostRocks("Slate", "Greenschist", "Basalt"),
             OreVein.overworld(
                             "peridot",
-                            272,
-                            -36,
-                            28,
+                            224,
+                            -48,
+                            14,
                             40,
                             3,
-                            16,
+                            18,
                             OreMaterials.Kyanite,
                             Materials.MagnesiumCarbonate,
                             Materials.Peridot,
@@ -773,12 +798,12 @@ public final class GTOreVeins {
                     .withHostRocks("Basalt", "Komatiite", "Slate"),
             OreVein.overworld(
                             "sapphire",
-                            288,
-                            -36,
-                            28,
+                            240,
+                            -48,
+                            14,
                             30,
                             3,
-                            16,
+                            18,
                             Materials.BlueSapphire,
                             Materials.OrangeSapphire,
                             Materials.YellowSapphire,
@@ -787,12 +812,12 @@ public final class GTOreVeins {
                     .withSpreadPool(Materials.Sapphire),
             OreVein.overworld(
                             "sapphire2",
-                            304,
-                            -36,
-                            28,
+                            256,
+                            -48,
+                            14,
                             25,
                             3,
-                            16,
+                            18,
                             Materials.GreenSapphire,
                             Materials.Spinel,
                             Materials.BalasRuby,
@@ -800,12 +825,12 @@ public final class GTOreVeins {
                     .withHostRocks("Diorite", "Marble"),
             OreVein.overworld(
                             "topaz_gem",
-                            320,
-                            -24,
-                            44,
+                            272,
+                            -36,
+                            28,
                             20,
                             3,
-                            16,
+                            18,
                             Materials.Topaz,
                             Materials.BlueTopaz,
                             Materials.Amethyst,
@@ -873,46 +898,46 @@ public final class GTOreVeins {
      */
     public static final List<SmallOre> OVERWORLD_SMALL_ORES = List.of(
             //           name            minY maxY amt  material
-            new SmallOre("copper", 60, 120, 16, Materials.Copper),
-            new SmallOre("chalcopyrite", 60, 120, 16, OreMaterials.Chalcopyrite),
-            new SmallOre("malachite", 40, 70, 8, OreMaterials.Malachite),
-            new SmallOre("tin", 60, 120, 16, Materials.Tin),
-            new SmallOre("cassiterite", 60, 120, 16, OreMaterials.Cassiterite),
-            new SmallOre("zinc", 40, 70, 4, Materials.Zinc),
-            new SmallOre("sphalerite", 30, 60, 12, OreMaterials.Sphalerite),
-            new SmallOre("smithsonite", 30, 60, 2, OreMaterials.Smithsonite),
-            new SmallOre("stibnite", 20, 40, 2, OreMaterials.Stibnite),
-            new SmallOre("bismuth", 80, 120, 8, Materials.Bismuth),
-            new SmallOre("lead", 40, 80, 16, Materials.Lead),
-            new SmallOre("galena", 40, 80, 16, OreMaterials.Galena),
-            new SmallOre("silver", -40, 42, 4, Materials.Silver, Distribution.TRIANGLE),
-            new SmallOre("gold", -60, 30, 4, Materials.Gold, Distribution.TRIANGLE),
-            new SmallOre("pyrite", -56, 48, 4, Materials.Pyrite, Distribution.TRIANGLE),
-            new SmallOre("hematite", 40, 80, 24, Materials.Hematite),
-            new SmallOre("pyrolusite", -36, 46, 4, Materials.Pyrolusite, Distribution.TRIANGLE),
-            new SmallOre("garnierite", -38, 44, 4, OreMaterials.Garnierite, Distribution.TRIANGLE),
-            new SmallOre("pentlandite", -56, 36, 4, OreMaterials.Pentlandite, Distribution.TRIANGLE),
+            new SmallOre("copper", 60, 120, 4, Materials.Copper),
+            new SmallOre("chalcopyrite", 60, 120, 4, OreMaterials.Chalcopyrite),
+            new SmallOre("malachite", 40, 70, 2, OreMaterials.Malachite),
+            new SmallOre("tin", 60, 120, 4, Materials.Tin),
+            new SmallOre("cassiterite", 60, 120, 4, OreMaterials.Cassiterite),
+            new SmallOre("zinc", 40, 70, 1, Materials.Zinc),
+            new SmallOre("sphalerite", 30, 60, 3, OreMaterials.Sphalerite),
+            new SmallOre("smithsonite", 30, 60, 1, OreMaterials.Smithsonite),
+            new SmallOre("stibnite", 20, 40, 1, OreMaterials.Stibnite),
+            new SmallOre("bismuth", 80, 120, 2, Materials.Bismuth),
+            new SmallOre("lead", 40, 80, 4, Materials.Lead),
+            new SmallOre("galena", 40, 80, 4, OreMaterials.Galena),
+            new SmallOre("silver", -40, 42, 1, Materials.Silver, Distribution.TRIANGLE),
+            new SmallOre("gold", -60, 30, 1, Materials.Gold, Distribution.TRIANGLE),
+            new SmallOre("pyrite", -56, 48, 1, Materials.Pyrite, Distribution.TRIANGLE),
+            new SmallOre("hematite", 40, 80, 6, Materials.Hematite),
+            new SmallOre("pyrolusite", -36, 46, 1, Materials.Pyrolusite, Distribution.TRIANGLE),
+            new SmallOre("garnierite", -38, 44, 1, OreMaterials.Garnierite, Distribution.TRIANGLE),
+            new SmallOre("pentlandite", -56, 36, 1, OreMaterials.Pentlandite, Distribution.TRIANGLE),
             new SmallOre("scheelite", -64, 16, 1, OreMaterials.Scheelite, Distribution.TRIANGLE),
             new SmallOre("tungstate", -56, 8, 1, OreMaterials.Tungstate, Distribution.TRIANGLE),
             new SmallOre("uraninite", -64, -20, 1, OreMaterials.Uraninite, Distribution.TRIANGLE),
             new SmallOre("tantalite", -48, -10, 1, OreMaterials.Tantalite, Distribution.TRIANGLE),
-            new SmallOre("chromite", -64, 4, 2, OreMaterials.Chromite, Distribution.TRIANGLE),
-            new SmallOre("salt", 40, 80, 6, Materials.Salt),
-            new SmallOre("rocksalt", 40, 80, 6, Materials.Sylvite),
-            new SmallOre("borax", -32, 44, 4, OreMaterials.Borax),
-            new SmallOre("asbestos", -30, 46, 8, Materials.Asbestos),
-            new SmallOre("diamond", -64, -24, 2, Materials.Diamond, Distribution.TRIANGLE),
+            new SmallOre("chromite", -64, 4, 1, OreMaterials.Chromite, Distribution.TRIANGLE),
+            new SmallOre("salt", 40, 80, 2, Materials.Salt),
+            new SmallOre("rocksalt", 40, 80, 2, Materials.Sylvite),
+            new SmallOre("borax", -32, 44, 1, OreMaterials.Borax),
+            new SmallOre("asbestos", -30, 46, 2, Materials.Asbestos),
+            new SmallOre("diamond", -64, -24, 1, Materials.Diamond, Distribution.TRIANGLE),
             new SmallOre("amber", -20, 70, 1, Materials.Amber),
-            new SmallOre("craponite", -44, 250, 2, Materials.Craponite),
-            new SmallOre("redstone", -64, 10, 16, Materials.Redstone, Distribution.TRIANGLE),
-            new SmallOre("lapis", -38, 42, 8, Materials.Lapis, Distribution.TRIANGLE),
-            new SmallOre("eudialyte", -44, 40, 4, CompoundMaterials.Eudialyte),
-            new SmallOre("azurite", -18, 42, 4, Materials.Azurite),
-            new SmallOre("coal", 40, 100, 36, Materials.Coal),
-            new SmallOre("graphite", -64, -20, 2, Materials.Graphite, Distribution.TRIANGLE),
+            new SmallOre("craponite", -44, 250, 1, Materials.Craponite),
+            new SmallOre("redstone", -64, 10, 4, Materials.Redstone, Distribution.TRIANGLE),
+            new SmallOre("lapis", -38, 42, 2, Materials.Lapis, Distribution.TRIANGLE),
+            new SmallOre("eudialyte", -44, 40, 1, CompoundMaterials.Eudialyte),
+            new SmallOre("azurite", -18, 42, 1, Materials.Azurite),
+            new SmallOre("coal", 40, 100, 10, Materials.Coal),
+            new SmallOre("graphite", -64, -20, 1, Materials.Graphite, Distribution.TRIANGLE),
             new SmallOre("pollucite", -55, 250, 1, OreMaterials.Pollucite),
             new SmallOre("zeolite", -52, 250, 1, OreMaterials.Zeolite),
-            new SmallOre("sulfur", -60, -8, 8, Materials.Sulfur));
+            new SmallOre("sulfur", -60, -8, 2, Materials.Sulfur));
 
     // ── The End (GT6 ORE_END large veins; platinum/molybdenum/cassiterite are shared with the
     //    overworld, naquadah/trinium are End-exclusive) ──

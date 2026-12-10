@@ -6,6 +6,7 @@ import gregtech.api.addon.worldgen.HeightCoordinates;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.content.block.SpecialOreDefinitions;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.content.material.Materials;
@@ -192,6 +193,71 @@ class OreVeinPlanningTest {
         for (GTMaterial expected : jasper.spreadPool()) {
             assertTrue(seen.contains(expected.resolve()), () -> "Spread pool never selected " + expected.getName());
         }
+    }
+
+    @Test
+    void overworldThreeTierScalesEnforceRadiusAndIndicatorContracts() {
+        var iron = GTOreVeins.OVERWORLD_VEINS.stream()
+                .filter(v -> v.name().equals("iron"))
+                .findFirst()
+                .orElseThrow();
+        var redstone = GTOreVeins.OVERWORLD_VEINS.stream()
+                .filter(v -> v.name().equals("redstone"))
+                .findFirst()
+                .orElseThrow();
+        assertTrue(redstone.isDeepOverworld());
+
+        for (OreVein vein : GTOreVeins.OVERWORLD_VEINS) {
+            int sSmall = vein.effectiveSpacing(OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.SMALL);
+            int sMed = vein.effectiveSpacing(OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.MEDIUM);
+            int sLarge = vein.effectiveSpacing(OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.LARGE);
+            assertTrue(sSmall < sMed && sMed < sLarge, () -> "Invalid tier spacing order for " + vein.name());
+
+            var smallCenter = new Center(vein, 0, 0, 123L, true, OreVeinLayout.Scale.SMALL);
+            var medCenter = new Center(vein, 0, 0, 123L, true, OreVeinLayout.Scale.MEDIUM);
+            var largeCenter = new Center(vein, 0, 0, 123L, true, OreVeinLayout.Scale.LARGE);
+            assertTrue(
+                    smallCenter.radius() >= 6 && smallCenter.radius() <= 8,
+                    () -> "Small vein radius out of 6..8 for " + vein.name() + ": " + smallCenter.radius());
+            assertTrue(medCenter.radius() > smallCenter.radius());
+            assertTrue(largeCenter.radius() > medCenter.radius());
+            assertTrue(largeCenter.radius() <= OreVeinLayout.MAX_RADIUS);
+        }
+
+        var smallBody = new Center(iron, 0, 0, 77L, true, OreVeinLayout.Scale.SMALL)
+                .body(new HeightRange(-40, 48))
+                .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Shale", 2);
+        var medBody = new Center(iron, 0, 0, 77L, true, OreVeinLayout.Scale.MEDIUM)
+                .body(new HeightRange(-40, 48))
+                .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Shale", 3);
+        var largeBody = new Center(iron, 0, 0, 77L, true, OreVeinLayout.Scale.LARGE)
+                .body(new HeightRange(-40, 48))
+                .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Shale", 4);
+        assertTrue(new VeinIndicatorPlanner(smallBody).plan().isEmpty());
+        assertTrue(new VeinIndicatorPlanner(smallBody).planHostPebbles().isEmpty());
+        assertFalse(new VeinIndicatorPlanner(medBody).plan().isEmpty());
+        assertFalse(new VeinIndicatorPlanner(largeBody).plan().isEmpty());
+        assertTrue(new VeinIndicatorPlanner(largeBody).plan().size()
+                >= new VeinIndicatorPlanner(medBody).plan().size());
+    }
+
+    @Test
+    void overworldWholeRockOreMappingCoversAllEightOriginalBlocks() {
+        assertEquals("block_ore_anthracite", SpecialOreDefinitions.overworldRockOreBlockId("Coal"));
+        assertEquals("block_ore_lignite", SpecialOreDefinitions.overworldRockOreBlockId("Lignite"));
+        assertEquals("block_ore_salt", SpecialOreDefinitions.overworldRockOreBlockId("Salt"));
+        assertEquals("block_ore_salt", SpecialOreDefinitions.overworldRockOreBlockId("NaCl"));
+        assertEquals("block_ore_rocksalt", SpecialOreDefinitions.overworldRockOreBlockId("Sylvite"));
+        assertEquals("block_ore_rocksalt", SpecialOreDefinitions.overworldRockOreBlockId("KCl"));
+        assertEquals("block_ore_bauxite", SpecialOreDefinitions.overworldRockOreBlockId("Bauxite"));
+        assertEquals("block_ore_oil", SpecialOreDefinitions.overworldRockOreBlockId("OilShale"));
+        assertEquals("block_ore_oil", SpecialOreDefinitions.overworldRockOreBlockId("Oilshale"));
+        assertEquals("block_ore_gypsum", SpecialOreDefinitions.overworldRockOreBlockId("Gypsum"));
+        assertEquals("block_ore_milkyquartz", SpecialOreDefinitions.overworldRockOreBlockId("MilkyQuartz"));
+        assertNull(SpecialOreDefinitions.overworldRockOreBlockId("NetherQuartz"));
+        assertNull(SpecialOreDefinitions.overworldRockOreBlockId("WhiteFluorite"));
+        assertNull(SpecialOreDefinitions.overworldRockOreBlockId("Diatomite"));
+        assertNull(SpecialOreDefinitions.overworldRockOreBlockId("Hematite"));
     }
 
     private static Set<String> buildValidHosts() {
