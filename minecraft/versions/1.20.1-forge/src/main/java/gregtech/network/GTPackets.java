@@ -12,7 +12,7 @@ public final class GTPackets {
     private static final String PROTOCOL = "5";
     public static final SimpleChannel CHANNEL =
             NetworkRegistry.newSimpleChannel(GregTech.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
-    private static final String ORE_GENERATION_PROTOCOL = "2";
+    private static final String ORE_GENERATION_PROTOCOL = "3";
     public static final SimpleChannel ORE_GENERATION = NetworkRegistry.newSimpleChannel(
             GregTech.id("ore_generation"),
             () -> ORE_GENERATION_PROTOCOL,

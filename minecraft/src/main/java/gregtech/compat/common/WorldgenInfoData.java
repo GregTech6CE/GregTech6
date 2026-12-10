@@ -1,33 +1,27 @@
 package gregtech.compat.common;
 
+import gregtech.GregTechConfig;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.BlackSandDefinitions;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
-import gregtech.content.block.RockOreBlock;
-import gregtech.content.block.stone.StoneType;
-import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.worldgen.BedrockDepositLayout;
-import gregtech.content.worldgen.BoundaryGemOres;
 import gregtech.content.worldgen.GTBlackSandFeature;
 import gregtech.content.worldgen.GTOreBlockResolver;
 import gregtech.content.worldgen.GTOreVeins;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
-import gregtech.content.worldgen.GTStoneLayersGen;
 import gregtech.content.worldgen.NetherDepositRules;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.OreSourceCatalog.Kind;
 import gregtech.content.worldgen.OreVeinLayout;
 import gregtech.content.worldgen.SpecialOreDeposits;
-import gregtech.content.worldgen.StoneLayerField;
-import gregtech.content.worldgen.WorldgenHeights;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -40,7 +34,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -75,10 +68,7 @@ public class WorldgenInfoData {
             Optional<HeightRange> reserve)
             implements VeinInfo {
         private List<GTMaterial> materials() {
-            return List.of(vein.top(), vein.bottom(), vein.between(), vein.spread()).stream()
-                    .map(GTMaterial::resolve)
-                    .distinct()
-                    .toList();
+            return vein.allMaterials();
         }
 
         @Override
@@ -103,9 +93,8 @@ public class WorldgenInfoData {
 
         @Override
         public List<Component> captions() {
-            double percent = 100.0 * vein.weight() / Math.max(1, totalWeight);
+            boolean overworld = OreVeinDeclaration.OVERWORLD.equals(dimension);
             boolean end = OreVeinDeclaration.END.equals(dimension);
-            String label = end ? "chance" : "bonus_vein_share";
             String shape = OreVeinLayout.Shape.forVein(vein.name()).name().toLowerCase(Locale.ROOT);
             var name = Component.translatableWithFallback(
                     "gt6ce.jei.vein." + vein.name(),
@@ -115,29 +104,43 @@ public class WorldgenInfoData {
                     Component.translatable("gt6ce.jei.info.dimension", dimension)));
             if (!heights.isEmpty()) {
                 lines.add(Component.translatable("gt6ce.jei.info.height", heights.min(), heights.max()));
-                if (vein.weight() > 0)
+                if (overworld) {
+                    int spacing = vein.effectiveSpacing(GregTechConfig.oreVeins());
+                    lines.add(Component.translatable("gt6ce.jei.info.vein_spacing", spacing));
+                } else if (vein.weight() > 0) {
+                    double percent = 100.0 * vein.weight() / Math.max(1, totalWeight);
+                    String label = end ? "chance" : "bonus_vein_share";
                     lines.add(Component.translatable(
                             "gt6ce.jei.info." + label, String.format(Locale.ROOT, "%.2f", percent)));
+                }
             }
             lines.add(Component.translatable(
                     "gt6ce.jei.info.vein_shape", Component.translatable("gt6ce.jei.shape." + shape)));
             if (!vein.hostRocks().isEmpty()) {
                 lines.add(Component.translatable("gt6ce.jei.info.vein_host_rocks", formatHostRocks(vein.hostRocks())));
             }
-            var regional = OreSourceCatalog.current().regionalPlans(dimension).stream()
-                    .filter(plan -> plan.includes(vein.name()))
-                    .findFirst()
-                    .orElse(null);
-            if (regional != null) {
-                int cells = regional.cells();
-                String spacing =
-                        end ? "island_regional_vein" : vein.subregional() ? "subregional_vein" : "regional_vein";
-                lines.add(Component.translatable("gt6ce.jei.info." + spacing, cells * OreVeinLayout.CELL_SIZE));
+            if (overworld) {
                 if (reserve.isPresent()) {
                     lines.add(Component.translatable(
                             "gt6ce.jei.info.vein_reserve_height",
                             reserve.get().min(),
                             reserve.get().max()));
+                }
+            } else {
+                var regional = OreSourceCatalog.current().regionalPlans(dimension).stream()
+                        .filter(plan -> plan.includes(vein.name()))
+                        .findFirst()
+                        .orElse(null);
+                if (regional != null) {
+                    int cells = regional.cells();
+                    String spacing = end ? "island_regional_vein" : "regional_vein";
+                    lines.add(Component.translatable("gt6ce.jei.info." + spacing, cells * OreVeinLayout.CELL_SIZE));
+                    if (reserve.isPresent()) {
+                        lines.add(Component.translatable(
+                                "gt6ce.jei.info.vein_reserve_height",
+                                reserve.get().min(),
+                                reserve.get().max()));
+                    }
                 }
             }
             return lines;
@@ -151,9 +154,6 @@ public class WorldgenInfoData {
             return aliases;
         }
     }
-
-    public record LayerInfo(
-            OreGenerationSummary summary, Component host, List<ItemStack> hosts, List<StratumOre> ores) {}
 
     public static ItemStack oreStack(GTMaterial material) {
         return oreStack(material, false);
@@ -187,8 +187,6 @@ public class WorldgenInfoData {
         appendSpecialSites(out, summary);
         return out;
     }
-
-    public record StratumOre(GTMaterial material, int minY, int maxY, int chanceDiv, String blockId) {}
 
     public record OrePreview(ItemStack stack, List<Component> captions, GTMaterial material) {
         public List<Component> tooltip(OreGenerationSummary summary) {
@@ -351,19 +349,6 @@ public class WorldgenInfoData {
                 List.copyOf(captions));
     }
 
-    private static ItemStack layerStone(GTStoneLayersGen.LayerDef layer) {
-        if (layer.stoneType() != null) {
-            var type = StoneType.valueOf(layer.stoneType());
-            return new ItemStack(
-                    GTBlocks.getStoneState(type, StoneVariant.STONE).getBlock());
-        }
-        if (layer.blockId() != null) {
-            Item item = Mc.item(layerBlockId(layer));
-            if (item != Items.AIR) return new ItemStack(item);
-        }
-        return new ItemStack(Items.STONE);
-    }
-
     private static List<ItemStack> veinHostStones(List<String> hostRocks) {
         if (hostRocks.isEmpty()) return List.of();
         var stones = new LinkedHashMap<Item, ItemStack>();
@@ -385,60 +370,9 @@ public class WorldgenInfoData {
         return joined;
     }
 
-    private static List<ItemStack> contactStones(String above, String below) {
-        var stones = new LinkedHashMap<Item, ItemStack>();
-        for (String material : List.of(above, below)) {
-            for (var layer : StoneLayerField.layers()) {
-                if (!layer.material().equals(material)) continue;
-                ItemStack stone = layerStone(layer);
-                stones.putIfAbsent(stone.getItem(), stone);
-            }
-        }
-        return List.copyOf(stones.values());
-    }
-
     private static Component materialName(String name) {
         GTMaterial material = GTMaterialRegistry.get(name).resolve();
         return material.isValid() ? MaterialPresentation.name(material) : Component.literal(name);
-    }
-
-    private static List<StratumOre> stratumOres(
-            GTStoneLayersGen.LayerDef layer,
-            ItemStack stone,
-            boolean includeSeam,
-            OreGenerationSummary summary,
-            HeightRange terrain) {
-        if (includeSeam && stone.getItem() instanceof BlockItem item && item.getBlock() instanceof RockOreBlock seam) {
-            int minY = layer.noDeep() ? StoneLayerField.SHALLOW_LAYER_MIN_Y : -64;
-            var heights = new HeightRange(minY, 319).intersect(terrain);
-            if (heights.isEmpty()) return List.of();
-            return List.of(new StratumOre(
-                    seam.material().resolve(),
-                    heights.min(),
-                    heights.max(),
-                    0,
-                    layerBlockId(layer).toString()));
-        }
-        return stratumOres(layer.ores(), layer.noDeep(), summary, terrain);
-    }
-
-    private static List<StratumOre> stratumOres(
-            List<GTStoneLayersGen.OreDef> definitions,
-            boolean noDeep,
-            OreGenerationSummary summary,
-            HeightRange terrain) {
-        var ores = new ArrayList<StratumOre>();
-        for (var def : definitions) {
-            if (!def.providesOre() || summary.disabledStratumBlocks().contains(def.blockId())) continue;
-            GTMaterial material = GTMaterialRegistry.get(def.material()).resolve();
-            if (!material.isValid()) continue;
-            int min = WorldgenHeights.stratumOreMinY(def);
-            if (noDeep) min = Math.max(min, StoneLayerField.SHALLOW_LAYER_MIN_Y);
-            var heights = new HeightRange(min, WorldgenHeights.stratumOreMaxY(def)).intersect(terrain);
-            if (!heights.isEmpty())
-                ores.add(new StratumOre(material, heights.min(), heights.max(), def.chanceDiv(), def.blockId()));
-        }
-        return List.copyOf(ores);
     }
 
     /** Search aliases, not additional guaranteed products. Small ores use the actual crushing target. */
@@ -447,33 +381,6 @@ public class WorldgenInfoData {
         GTMaterial target = small ? material.getTargetCrushingMaterial().resolve() : material.resolve();
         ItemStack stack = GTItems.getStack(prefix, target);
         return stack.isEmpty() ? List.of() : List.of(stack);
-    }
-
-    public static List<OrePreview> layerPreviews(LayerInfo layer) {
-        return stratumPreviews(layer.ores(), layer.hosts());
-    }
-
-    private static List<OrePreview> stratumPreviews(List<StratumOre> ores, List<ItemStack> hosts) {
-        var grouped = new LinkedHashMap<OreIdentity, List<Component>>();
-        for (var ore : ores) {
-            List<Component> captions =
-                    grouped.computeIfAbsent(new OreIdentity(ore.material(), ore.blockId()), key -> new ArrayList<>());
-            captions.add(Component.translatable("gt6ce.jei.info.height", ore.minY(), ore.maxY()));
-            if (ore.chanceDiv() == 0) captions.add(Component.translatable("gt6ce.jei.info.seam_ore"));
-            else
-                captions.add(Component.translatable(
-                        "gt6ce.jei.info.stratum_roll",
-                        ore.chanceDiv(),
-                        String.format(Locale.ROOT, "%.2f", 100d / ore.chanceDiv())));
-        }
-        var result = new ArrayList<OrePreview>();
-        grouped.forEach((ore, captions) -> {
-            ItemStack stack = ore.blockId().isEmpty()
-                    ? withHost(oreStack(ore.material()), hosts)
-                    : new ItemStack(Mc.block(ResourceLocation.parse(ore.blockId())));
-            if (!stack.isEmpty()) result.add(new OrePreview(stack, List.copyOf(captions), ore.material()));
-        });
-        return result;
     }
 
     public static List<Component> oreSourceCaptions(GTMaterial material, OreGenerationSummary summary) {
@@ -503,14 +410,6 @@ public class WorldgenInfoData {
 
     private static Component sourceName(Kind kind) {
         return Component.translatable("gt6ce.jei.source." + kind.name().toLowerCase(Locale.ROOT));
-    }
-
-    private static ItemStack withHost(ItemStack stack, List<ItemStack> hosts) {
-        if (!(stack.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof OreBlock ore)) return stack;
-        // A contact can generate against either face; keep the generic ore when the host is ambiguous.
-        if (hosts.size() != 1 || !(hosts.get(0).getItem() instanceof BlockItem stone)) return stack;
-        OreHostStone background = GTOreBlockResolver.stoneOf(stone.getBlock().defaultBlockState());
-        return background == null ? stack : OreBlock.withStone(stack, ore.stateFor(background));
     }
 
     /** Catalog-visible {@link OreBlock} host variants ({@code STONE} plus the four loose sediments). */
@@ -694,18 +593,6 @@ public class WorldgenInfoData {
         collectOreAliases(ore.material(), ore.blockId(), itemAliasSink(aliases));
     }
 
-    public static List<ItemStack> layerAliases(LayerInfo layer) {
-        return stratumAliases(List.of(), layer.ores());
-    }
-
-    private static List<ItemStack> stratumAliases(List<ItemStack> hosts, List<StratumOre> ores) {
-        var aliases = new ArrayList<>(hosts);
-        for (var ore : new LinkedHashSet<>(ores.stream()
-                .map(entry -> new OreIdentity(entry.material(), entry.blockId()))
-                .toList())) addOreAliases(aliases, ore);
-        return aliases;
-    }
-
     public static List<SmallOreInfo> buildSmallOres(OreGenerationSummary summary) {
         List<SmallOreInfo> out = new ArrayList<>();
         var catalog = OreSourceCatalog.current();
@@ -732,23 +619,6 @@ public class WorldgenInfoData {
                                 Component.translatable("gt6ce.jei.info.small_ore_attempts", attempts))));
             }
         }
-        summary.dimensions().forEach((dimension, generation) -> {
-            if (!generation.strata()) return;
-            var pool = BoundaryGemOres.MATERIALS;
-            var gems = pool.stream()
-                    .map(gem -> new OrePreview(smallOreStack(gem), List.of(siteMaterialRoll(pool, gem)), gem))
-                    .filter(gem -> !gem.stack().isEmpty())
-                    .toList();
-            if (!gems.isEmpty()) {
-                out.add(new SmallOreInfo(
-                        summary,
-                        gems,
-                        List.of(
-                                sourceName(Kind.BOUNDARY_GEM),
-                                Component.translatable("gt6ce.jei.info.dimension", dimension),
-                                Component.translatable("gt6ce.jei.info.boundary_gem", summary.boundaryGemDivisor()))));
-            }
-        });
         return out;
     }
 
@@ -759,91 +629,12 @@ public class WorldgenInfoData {
         var catalog = OreSourceCatalog.current();
         for (String dimension : catalog.veinDimensions()) {
             for (var vein : catalog.veins(dimension)) {
-                int slots = 4 + vein.hostRocks().size();
+                int slots = vein.allMaterials().size() + vein.hostRocks().size();
                 int rows = Math.max(1, (slots + 7) / 8);
                 height = Math.max(height, 4 + rows * 18 + 8 * 10);
             }
         }
         return height;
-    }
-
-    /** JEI registers its canvas once, before a server can send different geology settings. */
-    protected static int maximumLayerSlots() {
-        var slots = new LinkedHashMap<Item, Set<OreIdentity>>();
-        for (var layer : StoneLayerField.layers()) {
-            ItemStack stone = layerStone(layer);
-            var ores = slots.computeIfAbsent(stone.getItem(), item -> new LinkedHashSet<>());
-            if (stone.getItem() instanceof BlockItem item && item.getBlock() instanceof RockOreBlock seam) {
-                ores.add(new OreIdentity(
-                        seam.material().resolve(), layerBlockId(layer).toString()));
-            }
-            for (var ore : layer.ores()) {
-                ores.add(new OreIdentity(GTMaterialRegistry.get(ore.material()).resolve(), ore.blockId()));
-            }
-        }
-        int max = slots.values().stream().mapToInt(Set::size).max().orElse(0);
-        for (var contactOres : mergedContacts().values()) {
-            var ores = new LinkedHashSet<OreIdentity>();
-            for (var ore : contactOres) {
-                if (ore.providesOre())
-                    ores.add(new OreIdentity(
-                            GTMaterialRegistry.get(ore.material()).resolve(), ore.blockId()));
-            }
-            max = Math.max(max, ores.size());
-        }
-        return max;
-    }
-
-    private record Contact(String first, String second, boolean bothSides) {}
-
-    private static LinkedHashMap<Contact, List<GTStoneLayersGen.OreDef>> mergedContacts() {
-        var contacts = new LinkedHashMap<Contact, List<GTStoneLayersGen.OreDef>>();
-        for (GTStoneLayersGen.ContactDef contact : GTStoneLayersGen.CONTACTS) {
-            String first = contact.materialA();
-            String second = contact.materialB();
-            if (contact.bothSides() && first.compareTo(second) > 0) {
-                first = contact.materialB();
-                second = contact.materialA();
-            }
-            contacts.computeIfAbsent(new Contact(first, second, contact.bothSides()), key -> new ArrayList<>())
-                    .addAll(contact.ores());
-        }
-        return contacts;
-    }
-
-    public static List<LayerInfo> buildLayers(OreGenerationSummary summary) {
-        HeightRange terrain = overworldStrata(summary);
-        if (terrain == null) return List.of();
-        var layers = new LinkedHashMap<Item, LinkedHashSet<StratumOre>>();
-        for (GTStoneLayersGen.LayerDef def : StoneLayerField.layers()) {
-            ItemStack stone = layerStone(def);
-            layers.computeIfAbsent(stone.getItem(), key -> new LinkedHashSet<>())
-                    .addAll(stratumOres(def, stone, true, summary, terrain));
-        }
-        List<LayerInfo> out = new ArrayList<>();
-        layers.forEach((item, ores) -> {
-            var stone = new ItemStack(item);
-            out.add(new LayerInfo(summary, stone.getHoverName(), List.of(stone), List.copyOf(ores)));
-        });
-        mergedContacts().forEach((contact, defs) -> {
-            var ores = new LinkedHashSet<>(stratumOres(defs, false, summary, terrain));
-            if (ores.isEmpty()) return;
-            String contactKey = contact.bothSides() ? "gt6ce.jei.info.contact_both" : "gt6ce.jei.info.contact_ordered";
-            Component host =
-                    Component.translatable(contactKey, materialName(contact.first()), materialName(contact.second()));
-            out.add(new LayerInfo(summary, host, contactStones(contact.first(), contact.second()), List.copyOf(ores)));
-        });
-        return List.copyOf(out);
-    }
-
-    private static HeightRange overworldStrata(OreGenerationSummary summary) {
-        var overworld = summary.dimensions().get(OreVeinDeclaration.OVERWORLD);
-        return overworld != null && overworld.strata() ? overworld.heights() : null;
-    }
-
-    private static ResourceLocation layerBlockId(GTStoneLayersGen.LayerDef def) {
-        String id = def.blockId();
-        return id.contains(":") ? ResourceLocation.parse(id) : Mc.gregtechId(id);
     }
 
     public record BedrockInfo(

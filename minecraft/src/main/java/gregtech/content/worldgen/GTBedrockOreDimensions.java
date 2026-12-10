@@ -61,10 +61,7 @@ public final class GTBedrockOreDimensions {
                 GregTechConfig.bedrockChanceOverrides());
         var previous = CACHE.get(dimension);
         if (previous != null && previous.settings().equals(settings)) return previous.generation();
-        var generated = resolve(
-                dimension,
-                settings,
-                scope != null && scope.strata() ? StoneLayerOrePlacement.disabledOutputs() : Set.of());
+        var generated = resolve(dimension, settings);
         CACHE.put(dimension, new Resolved(settings, generated));
         return generated;
     }
@@ -96,11 +93,10 @@ public final class GTBedrockOreDimensions {
                         disabledDimensions,
                         disabledOres,
                         disabledDepths,
-                        overrides),
-                Set.of());
+                        overrides));
     }
 
-    private static Generation resolve(String dimension, Settings settings, Set<String> disabledBlocks) {
+    private static Generation resolve(String dimension, Settings settings) {
         if (GregTechConfig.containsDimension(settings.disabledDimensions(), dimension)) return EMPTY;
         Set<String> disabledOres = keys(settings.disabledOres());
         if (disabledOres.contains("*")) return EMPTY;
@@ -114,8 +110,7 @@ public final class GTBedrockOreDimensions {
                                 dimension,
                                 settings.geology(),
                                 ordinary.heights(),
-                                source ->
-                                        ordinary.supports(source.kind()) && !disabledBlocks.contains(source.blockId()));
+                                source -> ordinary.supports(source.kind()));
         var ores = new ArrayList<BedrockOre>();
         for (var ore : available) {
             String material = key(ore.material().getName());

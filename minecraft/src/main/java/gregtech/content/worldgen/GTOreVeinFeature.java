@@ -43,10 +43,41 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         var terrain = OreGenerationSummary.terrainHeights(level, chunkGenerator);
         var veinSettings = GregTechConfig.oreVeins();
         var indicators = GregTechConfig.surfaceIndicators();
-        boolean placed = OreVeinDeclaration.END.equals(dimension)
-                && placeWeighted(level, chunk, dimension, veins, terrain, indicators);
+        boolean placed = false;
+        if (OreVeinDeclaration.OVERWORLD.equals(dimension)) {
+            placed = placeOverworld(level, chunk, chunkGenerator, veins, terrain, veinSettings, indicators);
+        } else if (OreVeinDeclaration.END.equals(dimension)) {
+            placed = placeWeighted(level, chunk, dimension, veins, terrain, indicators);
+        }
         for (var plan : catalog.regionalPlans(dimension)) {
             placed |= placeRegionVeins(level, chunk, chunkGenerator, plan, terrain, veinSettings, indicators);
+        }
+        return placed;
+    }
+
+    private static boolean placeOverworld(
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            ChunkGenerator generator,
+            List<OreVein> veins,
+            HeightRange terrain,
+            OreVeinSettings settings,
+            SurfaceIndicatorSettings indicators) {
+        ChunkPos pos = chunk.getPos();
+        var centers = OreVeinLayout.overworldCentersInArea(
+                level.getSeed(),
+                veins,
+                settings,
+                pos.getMinBlockX(),
+                pos.getMinBlockZ(),
+                pos.getMaxBlockX(),
+                pos.getMaxBlockZ());
+        boolean placed = false;
+        for (var center : centers) {
+            var body = VeinTerrain.fitOverworld(level, generator, center, terrain, settings);
+            if (body != null && touches(body, pos)) {
+                placed |= placeBody(level, chunk, body, indicators, false);
+            }
         }
         return placed;
     }
@@ -145,8 +176,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                     for (int y = body.minY(); y <= body.maxY(); y++) {
                         var sample = column.sample(y);
                         if (sample == null) continue;
-                        GTMaterial material =
-                                sample.role().material(center.vein()).resolve();
+                        GTMaterial material = column.material(y, sample);
                         cursor.set(x, y, z);
                         if (placeOre(
                                 level, chunk, cursor, chunk.getBlockState(cursor), material, sample.small(), null)) {
@@ -160,8 +190,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                         BlockState host = chunk.getBlockState(cursor);
                         var sample = column != null ? column.sample(y) : null;
                         if (sample != null) {
-                            GTMaterial material =
-                                    sample.role().material(center.vein()).resolve();
+                            GTMaterial material = column.material(y, sample);
                             if (placeOre(level, chunk, cursor, host, material, sample.small(), intrusion)) {
                                 placedOre = true;
                                 placedAny = true;
@@ -183,20 +212,38 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         if (!requireLocalOre || placedOre) {
-            placedAny |= new VeinIndicatorPlanner(body, indicators)
-                            .placeInChunk(
-                                    pos.x,
-                                    pos.z,
-                                    marker -> GTRockPlacement.placeVeinMarker(
-                                            level,
-                                            chunk,
-                                            marker.x(),
-                                            marker.z(),
-                                            marker.role().material(center.vein()),
-                                            body.minY(),
-                                            body.maxY(),
-                                            indicators))
+            var planner = new VeinIndicatorPlanner(body, indicators);
+            placedAny |= planner.placeInChunk(
+                            pos.x,
+                            pos.z,
+                            marker -> GTRockPlacement.placeVeinMarker(
+                                    level,
+                                    chunk,
+                                    marker.x(),
+                                    marker.z(),
+                                    marker.role()
+                                            .material(
+                                                    center.vein(),
+                                                    WorldgenRandom.at(center.seed(), marker.x(), marker.z())),
+                                    body.minY(),
+                                    body.maxY(),
+                                    indicators))
                     > 0;
+            if (body.isIntrusive()) {
+                placedAny |= planner.placeHostPebblesInChunk(
+                                pos.x,
+                                pos.z,
+                                pebble -> GTRockPlacement.placeHostPebble(
+                                        level,
+                                        chunk,
+                                        pebble.x(),
+                                        pebble.z(),
+                                        pebble.hostRock(),
+                                        body.haloMinY(),
+                                        body.haloMaxY(),
+                                        indicators))
+                        > 0;
+            }
         }
         return placedAny;
     }

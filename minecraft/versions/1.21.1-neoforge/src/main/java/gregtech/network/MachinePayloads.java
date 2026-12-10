@@ -23,7 +23,7 @@ public final class MachinePayloads {
                         PacketSyncStructureLayouts.TYPE,
                         PacketSyncStructureLayouts.STREAM_CODEC,
                         (packet, context) -> context.enqueueWork(packet::apply));
-        event.registrar("2")
+        event.registrar("3")
                 .optional()
                 .playToClient(
                         PacketSyncOreGeneration.TYPE,

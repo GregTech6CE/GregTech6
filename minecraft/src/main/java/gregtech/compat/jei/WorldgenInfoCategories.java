@@ -2,7 +2,6 @@ package gregtech.compat.jei;
 
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorldgenInfoData;
-import gregtech.content.worldgen.BoundaryGemOres;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.ArrayList;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -18,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * JEI categories for vein, small ore, bedrock and stone layer data.
+ * JEI categories for vein, small ore and bedrock deposit data.
  */
 public final class WorldgenInfoCategories extends WorldgenInfoData {
     private WorldgenInfoCategories() {}
@@ -29,8 +28,6 @@ public final class WorldgenInfoCategories extends WorldgenInfoData {
             RecipeType.create(GregTechIdentity.REGISTRY_NAMESPACE, "ore_veins", VeinInfo.class);
     public static final RecipeType<SmallOreInfo> SMALL_ORE_TYPE =
             RecipeType.create(GregTechIdentity.REGISTRY_NAMESPACE, "small_ores_info", SmallOreInfo.class);
-    public static final RecipeType<LayerInfo> LAYER_TYPE =
-            RecipeType.create(GregTechIdentity.REGISTRY_NAMESPACE, "stone_layers_info", LayerInfo.class);
 
     // ── categories ───────────────────────────────────────────────────────────
 
@@ -103,14 +100,12 @@ public final class WorldgenInfoCategories extends WorldgenInfoData {
         }
     }
 
-    /** Scattered ores and the shared boundary gem pool. */
+    /** Scattered small ores. */
     public static final class SmallOreCategory implements IRecipeCategory<SmallOreInfo> {
         private final IDrawable background, icon, slot;
 
         public SmallOreCategory(IGuiHelper gui) {
-            int poolRows = (BoundaryGemOres.MATERIALS.size() + 7) / 8;
-            int height = Math.max(62, 34 + poolRows * 18);
-            this.background = gui.createBlankDrawable(176, height);
+            this.background = gui.createBlankDrawable(176, 62);
             this.slot = gui.getSlotDrawable();
             this.icon = gui.createDrawableItemStack(RecipeViewerIcons.item("ore_small_iridium"));
         }
@@ -157,74 +152,6 @@ public final class WorldgenInfoCategories extends WorldgenInfoData {
                 g.drawString(font, font.plainSubstrByWidth(caption.getString(), 174), 1, y, 0xFF404040, false);
                 y += 10;
             }
-        }
-    }
-
-    /** Stone layers and rock contacts: host stone(s) + their embedded ores. */
-    public static final class LayerCategory implements IRecipeCategory<LayerInfo> {
-        private final IDrawable background, icon, slot;
-
-        public LayerCategory(IGuiHelper gui) {
-            int rows = Math.max(1, (maximumLayerSlots() + 7) / 8);
-            this.background = gui.createBlankDrawable(168, 20 + rows * 18);
-            this.slot = gui.getSlotDrawable();
-            this.icon = gui.createDrawableItemStack(RecipeViewerIcons.item("block_ore_salt"));
-        }
-
-        @Override
-        public RecipeType<LayerInfo> getRecipeType() {
-            return LAYER_TYPE;
-        }
-
-        @Override
-        public Component getTitle() {
-            return Component.translatable("gt6ce.jei.category.stone_layers");
-        }
-
-        @Override
-        public IDrawable getBackground() {
-            return background;
-        }
-
-        @Override
-        public IDrawable getIcon() {
-            return icon;
-        }
-
-        @Override
-        public void setRecipe(IRecipeLayoutBuilder builder, LayerInfo layer, IFocusGroup focuses) {
-            builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(layerAliases(layer));
-            var title = Component.translatable("gt6ce.jei.info.layer_stone", layer.host());
-            var hosts = layer.hosts();
-            for (int i = 0; i < hosts.size(); i++) {
-                builder.addSlot(RecipeIngredientRole.CATALYST, 1 + i * 18, 1)
-                        .setBackground(slot, -1, -1)
-                        .addItemStack(hosts.get(i))
-                        .addTooltipCallback((view, tooltip) -> tooltip.add(title));
-            }
-            int i = 0;
-            for (var ore : layerPreviews(layer)) {
-                var captions = new ArrayList<Component>();
-                captions.add(title);
-                captions.addAll(ore.tooltip(layer.summary()));
-                builder.addSlot(RecipeIngredientRole.OUTPUT, 1 + (i % 8) * 18, 20 + (i / 8) * 18)
-                        .setBackground(slot, -1, -1)
-                        .addItemStack(ore.stack())
-                        .addTooltipCallback((view, tooltip) -> tooltip.addAll(captions));
-                i++;
-            }
-        }
-
-        @Override
-        public void draw(LayerInfo layer, IRecipeSlotsView view, GuiGraphics g, double mx, double my) {
-            var font = Minecraft.getInstance().font;
-            int textX = 4 + layer.hosts().size() * 18;
-            int maxWidth = Math.max(40, 166 - textX);
-            var title = Component.translatable("gt6ce.jei.info.layer_stone", layer.host());
-            g.drawString(font, font.plainSubstrByWidth(title.getString(), maxWidth), textX, 5, 0xFF404040, false);
-            var subtitle = Component.translatable(
-                    layer.ores().isEmpty() ? "gt6ce.jei.info.layer_no_ores" : "gt6ce.jei.info.layer_ores");
-            g.drawString(font, font.plainSubstrByWidth(subtitle.getString(), maxWidth), textX, 14, 0xFF707070, false);
         }
     }
 

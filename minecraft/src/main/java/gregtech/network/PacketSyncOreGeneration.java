@@ -6,7 +6,6 @@ import gregtech.content.worldgen.OreSourceCatalog.Kind;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,7 +57,6 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
     }
 
     public static void encode(PacketSyncOreGeneration packet, FriendlyByteBuf buffer) {
-        buffer.writeVarInt(packet.summary().boundaryGemDivisor());
         buffer.writeVarInt(packet.summary().dimensions().size());
         packet.summary().dimensions().forEach((name, dimension) -> {
             buffer.writeResourceLocation(ResourceLocation.parse(name));
@@ -66,7 +64,6 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
             buffer.writeVarInt(dimension.heights().max());
             buffer.writeBoolean(dimension.veins());
             buffer.writeBoolean(dimension.smallOres());
-            buffer.writeBoolean(dimension.strata());
         });
         buffer.writeVarInt(packet.summary().bedrockDensity());
         buffer.writeVarInt(packet.summary().bedrock().size());
@@ -79,10 +76,6 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
                 buffer.writeVarInt(divisor);
             });
         });
-        buffer.writeVarInt(packet.summary().disabledStratumBlocks().size());
-        for (String block : packet.summary().disabledStratumBlocks()) {
-            buffer.writeResourceLocation(ResourceLocation.parse(block));
-        }
         buffer.writeVarInt(packet.summary().specialDeposits().size());
         packet.summary().specialDeposits().forEach((kind, heights) -> {
             if (!kind.specialDeposit()) throw new IllegalArgumentException("invalid special ore deposit");
@@ -93,15 +86,13 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
     }
 
     public static PacketSyncOreGeneration decode(FriendlyByteBuf buffer) {
-        int divisor = buffer.readVarInt();
-        if (divisor < 1) throw new IllegalArgumentException("ore generation summary");
         int count = readCount(buffer);
         var dimensions = new LinkedHashMap<String, OreGenerationSummary.Dimension>();
         for (int i = 0; i < count; i++) {
             String name = buffer.readResourceLocation().toString();
             var heights = new HeightRange(buffer.readVarInt(), buffer.readVarInt());
             dimensions.put(name, new OreGenerationSummary.Dimension(
-                    heights, buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean()));
+                    heights, buffer.readBoolean(), buffer.readBoolean()));
         }
         int density = buffer.readVarInt();
         if (density < 0) throw new IllegalArgumentException("bedrock density");
@@ -120,11 +111,6 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
             }
             bedrock.put(name, new OreGenerationSummary.BedrockTable(floor, divisors));
         }
-        int disabledCount = readCount(buffer);
-        var disabledBlocks = new LinkedHashSet<String>();
-        for (int i = 0; i < disabledCount; i++) {
-            disabledBlocks.add(buffer.readResourceLocation().toString());
-        }
         int siteCount = readCount(buffer);
         var special = new EnumMap<Kind, HeightRange>(Kind.class);
         for (int i = 0; i < siteCount; i++) {
@@ -139,8 +125,7 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
             if (!kind.specialDeposit() || heights.isEmpty() || special.putIfAbsent(kind, heights) != null)
                 throw new IllegalArgumentException("invalid special ore deposit");
         }
-        return new PacketSyncOreGeneration(
-                new OreGenerationSummary(dimensions, divisor, bedrock, density, disabledBlocks, special));
+        return new PacketSyncOreGeneration(new OreGenerationSummary(dimensions, bedrock, density, special));
     }
 
     private static int readCount(FriendlyByteBuf buffer) {

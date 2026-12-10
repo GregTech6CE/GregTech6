@@ -3,7 +3,6 @@ package gregtech.content.worldgen;
 import gregtech.GregTechConfig;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
-import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreSourceCatalog.Kind;
 import gregtech.content.worldgen.OreVeinLayout.Center;
 import gregtech.content.worldgen.OreVeinLayout.RegionalPlan;
@@ -23,8 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NoiseColumn;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
 /** Samples the installed generation plans without reading or generating chunks. */
@@ -33,7 +30,6 @@ final class WorldgenProspecting {
 
     static BlockPos find(ServerLevel level, OreGenerationSummary summary, Target target, Area area, Set<Long> checked) {
         String dim = level.dimension().location().toString();
-        if (target.kind() == WorldgenLocate.Kind.LAYER) return sample(level, summary, target, area, checked);
         if (target.kind() == WorldgenLocate.Kind.BEDROCK_ORE)
             return bedrock(level, dim, summary, target, area, checked);
         var center = vein(level, dim, summary, target, area, checked);
@@ -65,8 +61,6 @@ final class WorldgenProspecting {
                 .sorted(Comparator.comparingLong(chunk -> horizontalDistance(chunk, area)))
                 .toList();
         var band = summary.specialDeposits().get(Kind.COLTAN_FIELD);
-        var dimension = summary.dimensions().get(level.dimension().location().toString());
-        var strata = dimension != null && dimension.strata() ? new StoneLayerField(seed) : null;
         long bestDistance = best == null ? Long.MAX_VALUE : horizontalDistance(best.getX(), best.getZ(), area);
         var rolls = new LinkedHashMap<BlockPos, GTMaterial>();
         for (var chunk : chunks) {
@@ -85,8 +79,7 @@ final class WorldgenProspecting {
                 if (roll.getValue().resolve() != target.material()) continue;
                 var pos = roll.getKey();
                 long distance = horizontalDistance(pos.getX(), pos.getZ(), area);
-                if (distance < bestDistance
-                        && acceptsOre(level, summary, target, strata, pos.getX(), pos.getY(), pos.getZ())) {
+                if (distance < bestDistance && acceptsOre(level, pos.getX(), pos.getY(), pos.getZ())) {
                     best = pos;
                     bestDistance = distance;
                 }
@@ -212,38 +205,46 @@ final class WorldgenProspecting {
         if (types.isEmpty()) return null;
         var dimension = summary.dimensions().get(dim);
         var terrain = dimension.heights();
-        var strata = dimension.strata() ? new StoneLayerField(level.getSeed()) : null;
         var catalog = OreSourceCatalog.current();
         var regions = catalog.regionalPlans(dim);
         var veins = catalog.veins(dim);
         var veinSettings = GregTechConfig.oreVeins();
         long seed = level.getSeed();
-        int weight = GTOreVeins.selectionWeight(dim, veins);
         int reach = OreVeinLayout.MAX_REACH;
         var sites = new ArrayList<Site>();
-        for (int i = 0; i <= regions.size(); i++) {
-            var plan = i == regions.size() ? null : regions.get(i);
-            if (plan == null && !OreVeinDeclaration.END.equals(dim)) continue;
-            int side = OreVeinLayout.CELL_SIZE * (plan == null ? 1 : plan.cells());
-            for (int rx = Math.floorDiv(area.minX() - reach, side);
-                    rx <= Math.floorDiv(area.maxX() + reach, side);
-                    rx++) {
-                for (int rz = Math.floorDiv(area.minZ() - reach, side);
-                        rz <= Math.floorDiv(area.maxZ() + reach, side);
-                        rz++) {
-                    if (plan == null) {
-                        addSite(
-                                sites,
-                                OreVeinLayout.weightedCenter(seed, rx, rz, veins, weight),
-                                null,
-                                rx,
-                                rz,
-                                types,
-                                area,
-                                reach);
-                    } else {
-                        for (var center : plan.centers(seed, rx, rz, veinSettings))
-                            addSite(sites, center, plan, rx, rz, types, area, reach);
+        boolean overworld = OreVeinDeclaration.OVERWORLD.equals(dim);
+        if (overworld) {
+            var matching = veins.stream().filter(v -> types.contains(v.name())).toList();
+            for (var center : OreVeinLayout.overworldCentersInArea(
+                    seed, matching, veinSettings, area.minX(), area.minZ(), area.maxX(), area.maxZ())) {
+                addSite(sites, center, null, 0, 0, types, area, reach);
+            }
+        } else {
+            int weight = GTOreVeins.selectionWeight(dim, veins);
+            for (int i = 0; i <= regions.size(); i++) {
+                var plan = i == regions.size() ? null : regions.get(i);
+                if (plan == null && !OreVeinDeclaration.END.equals(dim)) continue;
+                int side = OreVeinLayout.CELL_SIZE * (plan == null ? 1 : plan.cells());
+                for (int rx = Math.floorDiv(area.minX() - reach, side);
+                        rx <= Math.floorDiv(area.maxX() + reach, side);
+                        rx++) {
+                    for (int rz = Math.floorDiv(area.minZ() - reach, side);
+                            rz <= Math.floorDiv(area.maxZ() + reach, side);
+                            rz++) {
+                        if (plan == null) {
+                            addSite(
+                                    sites,
+                                    OreVeinLayout.weightedCenter(seed, rx, rz, veins, weight),
+                                    null,
+                                    rx,
+                                    rz,
+                                    types,
+                                    area,
+                                    reach);
+                        } else {
+                            for (var center : plan.centers(seed, rx, rz))
+                                addSite(sites, center, plan, rx, rz, types, area, reach);
+                        }
                     }
                 }
             }
@@ -255,12 +256,15 @@ final class WorldgenProspecting {
             if (best != null && site.minPossibleDistance() >= bestDistance) break;
             var center = site.center();
             var range = center.vein().heights(dim);
-            var body = site.plan() == null
-                    ? center.body(range.intersect(terrain))
-                    : VeinTerrain.region(level, site.plan(), terrain, veinSettings, site.regionX(), site.regionZ())
-                            .body(level, level.getChunkSource().getGenerator(), center);
+            var body = overworld
+                    ? VeinTerrain.fitOverworld(level, level.getChunkSource().getGenerator(), center, terrain, veinSettings)
+                    : site.plan() == null
+                            ? center.body(range.intersect(terrain))
+                            : VeinTerrain.region(
+                                            level, site.plan(), terrain, veinSettings, site.regionX(), site.regionZ())
+                                    .body(level, level.getChunkSource().getGenerator(), center);
             if (body == null) continue;
-            BlockPos candidate = veinOre(level, body, target, area, checked, strata, summary);
+            BlockPos candidate = veinOre(level, body, target, area, checked);
             if (candidate == null) continue;
             long distance = horizontalDistance(candidate.getX(), candidate.getZ(), area);
             if (distance < bestDistance) {
@@ -272,13 +276,7 @@ final class WorldgenProspecting {
     }
 
     private static BlockPos veinOre(
-            ServerLevel level,
-            OreVeinLayout.Body body,
-            Target target,
-            Area area,
-            Set<Long> checked,
-            StoneLayerField strata,
-            OreGenerationSummary summary) {
+            ServerLevel level, OreVeinLayout.Body body, Target target, Area area, Set<Long> checked) {
         var center = body.center();
         var anchor = new BlockPos(center.x(), body.centerY(), center.z());
         for (var pos : BlockPos.spiralAround(anchor, body.radius(), Direction.EAST, Direction.SOUTH)) {
@@ -287,70 +285,18 @@ final class WorldgenProspecting {
             var column = body.column(x, z);
             if (column == null) continue;
             NoiseColumn terrain = null;
-            StoneLayerField.Samples layers = null;
             for (int y = body.minY(); y <= body.maxY(); y++) {
                 var ore = column.sample(y);
-                if (ore == null || ore.role().material(center.vein()).resolve() != target.material()) continue;
+                if (ore == null || column.material(y, ore) != target.material()) continue;
                 if (terrain == null) terrain = terrain(level, x, z);
-                if (strata != null && layers == null) layers = strata.sample(x, z, 1, 1, body.minY(), body.maxY());
-                if (acceptsOre(level, layers, summary, target, terrain.getBlock(y), x, y, z))
-                    return new BlockPos(x, y, z);
+                if (GTOreBlockResolver.oreHost(terrain.getBlock(y)) != null) return new BlockPos(x, y, z);
             }
         }
         return null;
     }
 
-    private static boolean acceptsOre(
-            ServerLevel level,
-            OreGenerationSummary summary,
-            Target target,
-            StoneLayerField field,
-            int x,
-            int y,
-            int z) {
-        var layers = field == null ? null : field.sample(x, z, 1, 1, y, y);
-        return acceptsOre(level, layers, summary, target, terrain(level, x, z).getBlock(y), x, y, z);
-    }
-
-    private static boolean acceptsOre(
-            ServerLevel level,
-            StoneLayerField.Samples layers,
-            OreGenerationSummary summary,
-            Target target,
-            BlockState ground,
-            int x,
-            int y,
-            int z) {
-        if (layers == null || !GTStoneLayerFeature.naturalLayerHost(ground))
-            return GTOreBlockResolver.oreHost(ground) != null;
-        int layer = layers.layerIndex(x, y, z);
-        var background = GTStoneLayerFeature.layerHost(ground, layer);
-        if (GTOreBlockResolver.oreHost(background) == null) return target.test(background);
-        var contacts = new StoneLayerField.Contacts();
-        layers.contacts(x, y, z, contacts);
-        long seed = WorldgenRandom.at(level.getSeed(), x, y, z);
-        var ore = stratumOre(layer, y, contacts, seed, true, summary);
-        if (ore != null) return ore.material() == target.material();
-        if (!contacts.atBoundary()) return true;
-        var gem = BoundaryGemOres.choose(seed, summary.boundaryGemDivisor());
-        return gem == null || gem == target.material();
-    }
-
-    private static StratumOreSampler.Ore stratumOre(
-            int layer,
-            int y,
-            StoneLayerField.Contacts contacts,
-            long seed,
-            boolean host,
-            OreGenerationSummary summary) {
-        return StratumOreSampler.sample(
-                layer,
-                y,
-                contacts,
-                seed,
-                (entry, small) -> entry.blockId().isEmpty()
-                        ? host
-                        : !summary.disabledStratumBlocks().contains(entry.blockId()));
+    private static boolean acceptsOre(ServerLevel level, int x, int y, int z) {
+        return GTOreBlockResolver.oreHost(terrain(level, x, z).getBlock(y)) != null;
     }
 
     private static NoiseColumn terrain(ServerLevel level, int x, int z) {
@@ -381,13 +327,6 @@ final class WorldgenProspecting {
             int boxMinZ = rz * side;
             int boxMaxX = boxMinX + side - 1;
             int boxMaxZ = boxMinZ + side - 1;
-            if (center.vein().subregional()) {
-                int half = plan.cells() / 2 * OreVeinLayout.CELL_SIZE;
-                if (center.x() < boxMinX + half) boxMaxX = boxMinX + half - 1;
-                else boxMinX += half;
-                if (center.z() < boxMinZ + half) boxMaxZ = boxMinZ + half - 1;
-                else boxMinZ += half;
-            }
             minX = boxMinX - reach;
             maxX = boxMaxX + reach;
             minZ = boxMinZ - reach;
@@ -404,12 +343,11 @@ final class WorldgenProspecting {
             ServerLevel level, OreGenerationSummary summary, Target target, Area area, Set<Long> checked) {
         String dimension = level.dimension().location().toString();
         var active = summary.dimensions().get(dimension);
-        if (active == null) return null;
-        var strata = new Strata(level.getSeed(), active.heights(), summary, target);
+        if (active == null || !active.smallOres()) return null;
         var smallOres = OreSourceCatalog.current().smallOres(dimension).stream()
-                .filter(ore -> active.smallOres() && ore.material().resolve() == target.material())
+                .filter(ore -> ore.material().resolve() == target.material())
                 .toList();
-        if (!strata.enabled() && smallOres.isEmpty()) return null;
+        if (smallOres.isEmpty()) return null;
         var center = new ChunkPos(area.origin());
         // Sample every nearby chunk, then spread the remaining columns across the requested radius.
         int farStep = Math.max(1, (area.radius() + 31) / 32);
@@ -424,10 +362,6 @@ final class WorldgenProspecting {
                 int x = Mth.clamp((cx << 4) + 8, area.minX(), area.maxX());
                 int z = Mth.clamp((cz << 4) + 8, area.minZ(), area.maxZ());
                 if ((x >> 4) != cx || (z >> 4) != cz || !area.contains(x, z)) continue;
-                BlockPos hit = strata.enabled()
-                        ? strata.find(level, target, area.origin().getY(), x, z)
-                        : null;
-                if (hit != null) return hit;
                 for (var ore : smallOres) {
                     var found = new BlockPos.MutableBlockPos();
                     if (ore.scatter(
@@ -437,10 +371,7 @@ final class WorldgenProspecting {
                             cz << 4,
                             active.heights(),
                             (bx, y, bz, material, small) -> {
-                                if (!area.contains(bx, bz)) return false;
-                                if (!acceptsOre(
-                                        level, summary, target, active.strata() ? strata.field : null, bx, y, bz))
-                                    return false;
+                                if (!area.contains(bx, bz) || !acceptsOre(level, bx, y, bz)) return false;
                                 found.set(bx, y, bz);
                                 return true;
                             })) return found.immutable();
@@ -448,89 +379,6 @@ final class WorldgenProspecting {
             }
         }
         return null;
-    }
-
-    private static final class Strata {
-        private final StoneLayerField field;
-        private final HeightRange heights;
-        private final boolean[] layers = new boolean[StoneLayerField.layers().size()];
-        private final int[] column;
-        private final OreGenerationSummary summary;
-        private final boolean gems;
-
-        Strata(long seed, HeightRange terrain, OreGenerationSummary summary, Target target) {
-            this.summary = summary;
-            field = new StoneLayerField(seed);
-            int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
-            boolean boundary = false;
-            for (var source : target.sources()) {
-                switch (source.kind()) {
-                    case LAYER, CONTACT, SEAM, BOUNDARY_GEM -> {
-                        low = Math.min(low, source.heights().min());
-                        high = Math.max(high, source.heights().max());
-                        boundary |= source.kind() == Kind.BOUNDARY_GEM;
-                    }
-                    default -> {}
-                }
-            }
-            gems = boundary;
-            heights = target.kind() == WorldgenLocate.Kind.LAYER
-                    ? terrain
-                    : terrain.intersect(new HeightRange(low, high));
-            column = new int[heights.isEmpty() ? 0 : heights.max() - heights.min() + 1];
-            if (!enabled()) return;
-            for (int i = 0; i < layers.length; i++) {
-                var stone = GTStoneLayerFeature.layerStone(i);
-                if (target.kind() == WorldgenLocate.Kind.LAYER)
-                    layers[i] = stone == null
-                            ? target.blocks().contains(Blocks.STONE)
-                                    || target.blocks().contains(Blocks.DEEPSLATE)
-                            : target.test(stone);
-                else
-                    layers[i] = gems
-                            || stone != null && target.test(stone)
-                            || StratumOreSampler.canProvide(i, target.material());
-            }
-        }
-
-        boolean enabled() {
-            return column.length > 0;
-        }
-
-        private BlockPos find(ServerLevel level, Target target, int originY, int x, int z) {
-            field.column(x, z).fill(heights.min(), column, column.length);
-            StoneLayerField.Samples samples = null;
-            var contacts = new StoneLayerField.Contacts();
-            NoiseColumn terrain = null;
-            BlockPos best = null;
-            long columnSeed = target.kind() == WorldgenLocate.Kind.ORE ? WorldgenRandom.at(level.getSeed(), x, z) : 0L;
-            for (int i = 0; i < column.length; i++) {
-                int rock = column[i], y = heights.min() + i;
-                if (!layers[rock] || best != null && Math.abs(y - originY) >= Math.abs(best.getY() - originY)) continue;
-                BlockState stone = GTStoneLayerFeature.layerStone(rock);
-                if (target.kind() == WorldgenLocate.Kind.ORE) {
-                    if (samples == null) samples = field.sample(x, z, 1, 1, heights.min(), heights.max());
-                    samples.contacts(x, y, z, contacts);
-                    boolean host = stone == null || GTOreBlockResolver.stoneOf(stone) != null;
-                    long seed = WorldgenRandom.atY(columnSeed, y);
-                    var ore = stratumOre(rock, y, contacts, seed, host, summary);
-                    if (ore != null) {
-                        if (ore.material() != target.material()) continue;
-                    } else if ((stone == null || !target.test(stone))
-                            && !(gems
-                                    && host
-                                    && contacts.atBoundary()
-                                    && BoundaryGemOres.choose(seed, summary.boundaryGemDivisor()) == target.material()))
-                        continue;
-                }
-                if (terrain == null) terrain = terrain(level, x, z);
-                var ground = terrain.getBlock(y);
-                if (!GTStoneLayerFeature.naturalLayerHost(ground)) continue;
-                if (target.kind() == WorldgenLocate.Kind.LAYER && stone == null && !target.test(ground)) continue;
-                best = new BlockPos(x, y, z);
-            }
-            return best;
-        }
     }
 
     private static BlockPos closer(BlockPos best, BlockPos pos, Area area, Set<Long> checked) {

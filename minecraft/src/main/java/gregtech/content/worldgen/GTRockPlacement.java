@@ -46,7 +46,7 @@ public final class GTRockPlacement {
         boolean place(int y, boolean waterlogged);
     }
 
-    /** Put a vein marker on natural ground within the vein's vertical proximity window, including lake/sea floors. */
+    /** Put a striped ore marker on natural ground within the vein's vertical proximity window, including lake/sea floors. */
     static boolean placeVeinMarker(
             WorldGenLevel level,
             ChunkAccess chunk,
@@ -59,7 +59,36 @@ public final class GTRockPlacement {
         String name = material.resolve().getName();
         var groundPos = new BlockPos.MutableBlockPos();
         return placeVeinMarker(
-                level, chunk, x, z, veinMinY, veinMaxY, indicators, chunkColumn(level, chunk, x, z, name, groundPos));
+                level,
+                chunk,
+                x,
+                z,
+                veinMinY,
+                veinMaxY,
+                indicators,
+                chunkColumn(level, chunk, x, z, name, RockBlock.Appearance.INDICATOR, groundPos));
+    }
+
+    /** Put a plain wall-rock pebble on natural ground within a shallow deposit's vertical proximity window. */
+    static boolean placeHostPebble(
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            int x,
+            int z,
+            String hostRock,
+            int depositMinY,
+            int depositMaxY,
+            SurfaceIndicatorSettings indicators) {
+        var groundPos = new BlockPos.MutableBlockPos();
+        return placeVeinMarker(
+                level,
+                chunk,
+                x,
+                z,
+                depositMinY,
+                depositMaxY,
+                indicators,
+                chunkColumn(level, chunk, x, z, hostRock, RockBlock.Appearance.MATERIAL, groundPos));
     }
 
     static boolean placeVeinMarker(
@@ -119,7 +148,13 @@ public final class GTRockPlacement {
     }
 
     private static MarkerColumn chunkColumn(
-            WorldGenLevel level, ChunkAccess chunk, int x, int z, String name, BlockPos.MutableBlockPos groundPos) {
+            WorldGenLevel level,
+            ChunkAccess chunk,
+            int x,
+            int z,
+            String name,
+            RockBlock.Appearance appearance,
+            BlockPos.MutableBlockPos groundPos) {
         return new MarkerColumn() {
             @Override
             public GroundKind groundAt(int y) {
@@ -146,7 +181,8 @@ public final class GTRockPlacement {
                 if (level.isOutsideBuildHeight(pos.getY())) return SpaceKind.OUTSIDE_BUILD_HEIGHT;
                 BlockState space = chunk.getBlockState(pos);
                 if (space.getBlock() instanceof RockBlock) {
-                    return level.getBlockEntity(pos) instanceof RockBlockEntity rock
+                    return space.getValue(RockBlock.APPEARANCE) == appearance
+                                    && level.getBlockEntity(pos) instanceof RockBlockEntity rock
                                     && rock.getMaterial().equals(name)
                             ? SpaceKind.SAME_MARKER
                             : SpaceKind.OTHER_MARKER;
@@ -160,7 +196,7 @@ public final class GTRockPlacement {
             @Override
             public boolean place(int y, boolean waterlogged) {
                 return GTRockPlacement.place(
-                        level, new BlockPos(x, y, z), name, null, false, waterlogged, RockBlock.Appearance.INDICATOR);
+                        level, new BlockPos(x, y, z), name, null, false, waterlogged, appearance);
             }
         };
     }
@@ -179,17 +215,6 @@ public final class GTRockPlacement {
                 rawOre,
                 false,
                 "minecraft:flint".equals(itemId) ? RockBlock.Appearance.FLINT : RockBlock.Appearance.MATERIAL);
-    }
-
-    static boolean placeStratum(WorldGenLevel level, BlockPos pos, SurfaceRockColumn.Pebble pebble) {
-        return place(
-                level,
-                pos,
-                pebble.material(),
-                null,
-                false,
-                false,
-                pebble.indicator() ? RockBlock.Appearance.INDICATOR : RockBlock.Appearance.MATERIAL);
     }
 
     private static boolean place(

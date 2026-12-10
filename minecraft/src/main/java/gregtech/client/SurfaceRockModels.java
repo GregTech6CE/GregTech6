@@ -10,7 +10,6 @@ import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.blockentity.RockBlockEntity;
 import gregtech.content.registry.GTBlocks;
-import gregtech.content.worldgen.GTStoneLayersGen;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.platform.Mc;
 import com.google.common.cache.Cache;
@@ -136,12 +135,6 @@ public final class SurfaceRockModels {
             rocks.put("Sand", Blocks.SAND);
             rocks.put("RedSand", Blocks.RED_SAND);
             rocks.put("Gravel", Blocks.GRAVEL);
-            for (var layer : GTStoneLayersGen.LAYERS) {
-                if (layer.blockId() == null) continue;
-                var id = layer.blockId().contains(":") ? ResourceLocation.parse(layer.blockId()) : Mc.gregtechId(layer.blockId());
-                Block block = Mc.block(id);
-                if (block != null && block != Blocks.AIR) rocks.putIfAbsent(layer.material(), block);
-            }
             for (var type : StoneType.values()) {
                 var state = GTBlocks.getStoneState(type, StoneVariant.STONE);
                 if (state != null) rocks.put(type.material().getName(), state.getBlock());

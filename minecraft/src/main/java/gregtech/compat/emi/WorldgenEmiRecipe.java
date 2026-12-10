@@ -20,7 +20,6 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
     private final List<EmiStack> outputs;
     private final List<EmiStack> displayedOutputs;
     private List<List<Component>> outputTooltips = List.of();
-    private boolean headerLayout;
     private final List<EmiIngredient> catalysts;
     private final List<Component> captions;
 
@@ -58,11 +57,6 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
         return this;
     }
 
-    private WorldgenEmiRecipe withHeaderLayout() {
-        headerLayout = true;
-        return this;
-    }
-
     private static EmiRecipeCategory category(EmiRegistry registry, String path, String title, ItemStack icon) {
         var category = new EmiRecipeCategory(ResourceLocation.fromNamespaceAndPath("gt6ce", path), EmiStack.of(icon)) {
             @Override
@@ -72,10 +66,6 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
         };
         registry.addCategory(category);
         return category;
-    }
-
-    private static Component line(String key, Object... args) {
-        return Component.translatable("gt6ce.jei.info." + key, args);
     }
 
     public static void register(EmiRegistry registry, OreGenerationSummary summary) {
@@ -109,26 +99,6 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
                             ore.captions())
                     .withAliases(ore.aliases())
                     .withOutputTooltips(ore.ores().stream()
-                            .map(preview -> preview.tooltip(summary))
-                            .toList()));
-        }
-        var layers = category(registry, "stone_layers_info", "stone_layers", RecipeViewerIcons.item("block_ore_salt"));
-        index = 0;
-        for (var layer : WorldgenInfoData.buildLayers(summary)) {
-            var previews = WorldgenInfoData.layerPreviews(layer);
-            registry.addRecipe(new WorldgenEmiRecipe(
-                            layers,
-                            index++,
-                            previews.stream()
-                                    .map(WorldgenInfoData.OrePreview::stack)
-                                    .toList(),
-                            layer.hosts(),
-                            List.of(
-                                    line("layer_stone", layer.host()),
-                                    line(layer.ores().isEmpty() ? "layer_no_ores" : "layer_ores")))
-                    .withHeaderLayout()
-                    .withAliases(WorldgenInfoData.layerAliases(layer))
-                    .withOutputTooltips(previews.stream()
                             .map(preview -> preview.tooltip(summary))
                             .toList()));
         }
@@ -188,44 +158,12 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
 
     @Override
     public int getDisplayHeight() {
-        if (headerLayout) {
-            int rows = (displayedOutputs.size() + 7) / 8;
-            return rows == 0 ? 22 : 24 + rows * 19;
-        }
         return 40 + ((displayedOutputs.size() + catalysts.size() + 7) / 8) * 18 + captions.size() * 10;
     }
 
     @Override
     public void addWidgets(WidgetHolder widgets) {
         var font = Minecraft.getInstance().font;
-        if (headerLayout) {
-            for (int i = 0; i < catalysts.size(); i++) {
-                var slot = widgets.addSlot(catalysts.get(i), 1 + i * 19, 1);
-                for (var caption : captions) slot.appendTooltip(caption);
-            }
-            int textX = 3 + catalysts.size() * 19;
-            int maxWidth = Math.max(40, getDisplayWidth() - textX - 2);
-            int y = 2;
-            for (int i = 0; i < captions.size(); i++) {
-                widgets.addText(
-                        Component.literal(
-                                font.plainSubstrByWidth(captions.get(i).getString(), maxWidth)),
-                        textX,
-                        y,
-                        i == 0 ? 0xff404040 : 0xff707070,
-                        false);
-                y += 9;
-            }
-            for (int i = 0; i < displayedOutputs.size(); i++) {
-                var slot = widgets.addSlot(displayedOutputs.get(i), 1 + i % 8 * 19, 22 + i / 8 * 19)
-                        .recipeContext(this);
-                if (!captions.isEmpty()) slot.appendTooltip(captions.get(0));
-                if (i < outputTooltips.size()) {
-                    for (Component caption : outputTooltips.get(i)) slot.appendTooltip(caption);
-                }
-            }
-            return;
-        }
         var stacks = new ArrayList<EmiIngredient>(catalysts);
         stacks.addAll(displayedOutputs);
         for (int i = 0; i < stacks.size(); i++) {

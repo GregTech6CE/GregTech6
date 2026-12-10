@@ -9,10 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gregtech.api.mod.ModData;
 import gregtech.content.block.stone.OreHostFacts;
 import gregtech.content.block.stone.RetiredStoneIds;
+import gregtech.content.block.stone.StoneType;
 import gregtech.content.data.SourceOreHostPhysics;
-import gregtech.content.worldgen.GTStoneLayersGen;
+import gregtech.content.worldgen.RockPocketLayout;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.resource.ProceduralModels;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -48,12 +50,10 @@ final class OreHostStoneParityTest {
         assertEquals("oreBasalt", OreHostStone.BASALT.orePrefix());
         assertEquals("material.gt6ce.basalt", OreHostStone.BASALT.hostTranslationKey());
 
-        Set<String> vanillaLayerBlocks = GTStoneLayersGen.LAYERS.stream()
-                .map(GTStoneLayersGen.LayerDef::blockId)
-                .filter(id -> id != null && id.startsWith("minecraft:"))
+        Set<StoneType> pocketStones = RockPocketLayout.SPECS.stream()
+                .map(RockPocketLayout.Spec::stone)
                 .collect(Collectors.toSet());
-        assertTrue(vanillaLayerBlocks.containsAll(
-                List.of("minecraft:granite", "minecraft:diorite", "minecraft:andesite", "minecraft:basalt")));
+        assertEquals(Set.copyOf(Arrays.asList(StoneType.values())), pocketStones);
     }
 
     @Test

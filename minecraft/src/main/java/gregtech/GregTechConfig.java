@@ -1,6 +1,5 @@
 package gregtech;
 
-import gregtech.content.worldgen.BoundaryGemOres;
 import gregtech.content.worldgen.GTBedrockOres;
 import gregtech.content.worldgen.OreVeinSettings;
 import gregtech.content.worldgen.SurfaceIndicatorSettings;
@@ -63,7 +62,7 @@ public final class GregTechConfig {
 
     public enum Worldgen {
         NEXUS("nexus", false, "Generate the Nexus."),
-        GEOLOGY("geology", true, "Generate geological layers, their ores, regular veins and small ores. Bedrock ores are separate."),
+        GEOLOGY("geology", true, "Generate large ore veins, pure local rock pockets and small ores. Bedrock ores are separate."),
         BEDROCK_ORES("bedrock_ores", true, "Generate bedrock ores and indicators, including veins placed by dungeons and coltan fields."),
         DEPOSITS("deposits", true, "Generate deposits and pits, including clay, peat and magnetite sand."),
         FLUID_SPRINGS("fluid_springs", true, "Generate natural fluid springs."),
@@ -165,11 +164,10 @@ public final class GregTechConfig {
         RANDOMIZE_VANILLA_FLINT_AND_STEEL("general.RandomizeVanillaFlintAndSteel", true),
         ALWAYS_DRINK("general.drinks_always_drinkable", false),
         DISABLE_VANILLA_ORES("general.DisableVanillaOres", true),
-        DISABLE_VANILLA_DECORATIVE_STONE("worldgen.DisableVanillaDecorativeStone", true),
-        STRATUM_ALLOW_CAVE_ROCKS(
-                "worldgen.indicators.stratum.AllowCaveRocks", SurfaceIndicatorSettings.DEFAULTS.allowCaveRocks()),
+        DISABLE_VANILLA_DECORATIVE_STONE("worldgen.DisableVanillaDecorativeStone", false),
         VEINS_ENABLED("worldgen.veins.Enabled", true),
         VEIN_HOST_MATCHING("worldgen.veins.HostMatchingEnabled", OreVeinSettings.DEFAULTS.hostMatchingEnabled()),
+        ROCK_POCKETS_ENABLED("worldgen.rock_pockets.Enabled", true),
         TOOL_MERGING("recipes.allow_tool_merging", false),
         GENERATE_NETHER_GOLD_ORE("worldgen.GenerateNetherGoldOre", true),
         GENERATE_ANCIENT_DEBRIS("worldgen.GenerateAncientDebris", true),
@@ -229,8 +227,6 @@ public final class GregTechConfig {
         SPRING_PROBABILITY("worldgen.fluid_springs_probability", 100, 1, 1000000),
         BEDROCK_DENSITY("worldgen.bedrock.DensityPercent",
                 GTBedrockOres.DEFAULT_DENSITY_PERCENT, 0, 400),
-        BOUNDARY_GEM_PROBABILITY("worldgen.geology_settings.BoundaryGemProbability",
-                BoundaryGemOres.CHANCE_DIVISOR, 1, 1000000),
         OCEAN_HEIGHT("worldgen.water.ocean.Height", 63, -64, 319),
         RIVER_HEIGHT("worldgen.water.river.Height", 63, -64, 319),
         DUNGEON_PROBABILITY("worldgen.dungeon.Probability", DungeonLayoutRules.PROBABILITY, 1, 1000000),
@@ -239,16 +235,6 @@ public final class GregTechConfig {
         DUNGEON_MIN_Y("worldgen.dungeon.MinY", DungeonLayoutRules.MIN_Y, -59, 280),
         DUNGEON_MAX_Y("worldgen.dungeon.MaxY", DungeonLayoutRules.MAX_Y, -59, 280),
         DUNGEON_ROOM_CHANCE("worldgen.dungeon.RoomChance", DungeonLayoutRules.ROOM_CHANCE, 1, 1000),
-        STRATUM_INDICATOR_CHANCE(
-                "worldgen.indicators.stratum.ChanceDivisor",
-                SurfaceIndicatorSettings.DEFAULTS.stratumChanceDivisor(),
-                0,
-                1000000),
-        STRATUM_ORE_TRACE_DEPTH(
-                "worldgen.indicators.stratum.MaxOreTraceDepth",
-                SurfaceIndicatorSettings.DEFAULTS.stratumMaxOreTraceDepth(),
-                0,
-                128),
         VEIN_MIN_MARKERS(
                 "worldgen.indicators.vein.MinMarkers", SurfaceIndicatorSettings.DEFAULTS.veinMinMarkers(), 0, 16),
         VEIN_MAX_MARKERS(
@@ -278,8 +264,11 @@ public final class GregTechConfig {
                 OreVeinSettings.DEFAULTS.intrusionHaloThickness(),
                 0,
                 OreVeinSettings.MAX_INTRUSION_HALO),
-        VEIN_BONUS_CELL_CHANCE(
-                "worldgen.veins.BonusCellChance", OreVeinSettings.DEFAULTS.bonusCellChance(), 0, 1000);
+        VEIN_SPACING_SCALE(
+                "worldgen.veins.SpacingScalePercent",
+                OreVeinSettings.DEFAULTS.spacingScalePercent(),
+                OreVeinSettings.MIN_SPACING_SCALE,
+                OreVeinSettings.MAX_SPACING_SCALE);
 
         private final String key;
         private final int initial, min, max;
@@ -307,9 +296,9 @@ public final class GregTechConfig {
                 case RANDOMIZE_VANILLA_FLINT_AND_STEEL -> "Use original GT6's 30 percent success chance for vanilla flint and steel on blocks. Failed attempts cost one durability. Creative players are exempt. Disable to restore vanilla ignition behavior.";
                 case DISABLE_VANILLA_ORES -> "Disable vanilla ore generation. Nether gold ore and ancient debris have independent settings.";
                 case DISABLE_VANILLA_DECORATIVE_STONE -> "Disable vanilla granite, diorite and andesite ore features in newly generated chunks.";
-                case STRATUM_ALLOW_CAVE_ROCKS -> "Allow stratum pebbles and indicators to generate on exposed cave floors and overhangs, as in original GT6. Disable to restrict stratum rocks to open surface ground.";
-                case VEINS_ENABLED -> "Generate large ore veins. Still requires worldgen.geology; disable to turn off large ore veins while keeping stone layers and small ores.";
-                case VEIN_HOST_MATCHING -> "Prefer natural host rock layers and matching geological provinces when placing large ore veins; guaranteed veins fall back to a thin intrusive wall-rock envelope and bonus veins skip mismatched hosts.";
+                case VEINS_ENABLED -> "Generate large ore veins. Still requires worldgen.geology; disable to turn off large ore veins while keeping rock pockets and small ores.";
+                case VEIN_HOST_MATCHING -> "Wrap host-specific Overworld ore veins in an irregular eccentric wall-rock envelope matching their geological host rock. Disable to embed all veins directly in surrounding stone.";
+                case ROCK_POCKETS_ENABLED -> "Generate pure (ore-free) local GT rock bodies across the Overworld. Still requires worldgen.geology.";
                 case TOOL_MERGING -> "Allow two identical GT tools with matching head and handle materials to be crafted together to repair durability, with the vanilla 5 percent bonus.";
                 case GENERATE_NETHER_GOLD_ORE -> "Generate vanilla Nether gold ore, independently of DisableVanillaOres.";
                 case GENERATE_ANCIENT_DEBRIS -> "Generate vanilla ancient debris, independently of DisableVanillaOres.";
@@ -328,15 +317,13 @@ public final class GregTechConfig {
         for (Number number : Number.values()) {
             var value = COMMON.worldRestart().comment(number.key.substring(number.key.lastIndexOf('.') + 1),
                     number == Number.BEDROCK_DENSITY ? "Percent of the usual per-mineral bedrock ore chance. Set to 0 to disable random deposits."
-                    : number == Number.STRATUM_INDICATOR_CHANCE ? "1/N chance per eligible column surface for stratum rocks and indicators. Set to 0 to disable."
-                    : number == Number.STRATUM_ORE_TRACE_DEPTH ? "Maximum vertical blocks a stratum companion ore may project upward to a surface indicator."
                     : number == Number.VEIN_MIN_MARKERS ? "Minimum deterministic surface markers planned per large ore vein (clamped to MaxMarkers)."
                     : number == Number.VEIN_MAX_MARKERS ? "Maximum deterministic surface markers planned per large ore vein (0 disables vein markers)."
                     : number == Number.VEIN_MARKER_MAX_HEIGHT_ABOVE || number == Number.VEIN_MARKER_MAX_DEPTH_BELOW ? "Vertical proximity window around a large ore vein where its surface indicators may appear."
                     : number == Number.BEDROCK_INDICATOR_SCALE ? "Percent scale applied to bedrock three-ring indicator attempts (0 disables)."
                     : number == Number.BEDROCK_FLOWER_CHANCE ? "Percent chance that a bedrock indicator with a registered flower tries placing the flower before raw ore pebbles."
-                    : number == Number.VEIN_INTRUSION_HALO_THICKNESS ? "Target block thickness of the irregular wall-rock intrusion envelope around fallback guaranteed veins (0 disables the halo)."
-                    : number == Number.VEIN_BONUS_CELL_CHANCE ? "1/N chance for an empty regional vein cell to roll an extra weighted vein (0 disables bonus veins)."
+                    : number == Number.VEIN_INTRUSION_HALO_THICKNESS ? "Target block thickness of the eccentric wall-rock envelope around host-specific Overworld veins (0 disables the envelope)."
+                    : number == Number.VEIN_SPACING_SCALE ? "Percent scale applied to per-vein Overworld spacing (lower values pack veins closer together; higher values spread them out)."
                     : number.name().contains("PROBABILITY") ? "One attempt in N. Spring/log/tree values scale the original relative probabilities."
                     : number == Number.DUNGEON_MIN_Y || number == Number.DUNGEON_MAX_Y ? "GT6 Y coordinate; remapped to modern world depth."
                     : "Restart required; affects newly generated chunks.")
@@ -422,9 +409,6 @@ public final class GregTechConfig {
 
     public static SurfaceIndicatorSettings surfaceIndicators() {
         return new SurfaceIndicatorSettings(
-                Number.STRATUM_INDICATOR_CHANCE.value(),
-                Number.STRATUM_ORE_TRACE_DEPTH.value(),
-                Rule.STRATUM_ALLOW_CAVE_ROCKS.enabled(),
                 Number.VEIN_MIN_MARKERS.value(),
                 Number.VEIN_MAX_MARKERS.value(),
                 Number.VEIN_MARKER_MAX_HEIGHT_ABOVE.value(),
@@ -437,7 +421,7 @@ public final class GregTechConfig {
         return new OreVeinSettings(
                 Rule.VEIN_HOST_MATCHING.enabled(),
                 Number.VEIN_INTRUSION_HALO_THICKNESS.value(),
-                Number.VEIN_BONUS_CELL_CHANCE.value());
+                Number.VEIN_SPACING_SCALE.value());
     }
 
     public static boolean recipeEnabled(String id) { return !DISABLED_RECIPES.get().contains(id); }

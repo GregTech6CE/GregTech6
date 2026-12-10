@@ -44,7 +44,6 @@ final class WorldgenLocate {
     enum Kind {
         ORE,
         VEIN,
-        LAYER,
         BEDROCK_ORE
     }
 
@@ -52,7 +51,6 @@ final class WorldgenLocate {
             implements Predicate<BlockState> {
         @Override
         public boolean test(BlockState state) {
-            if (kind == Kind.LAYER) return blocks.contains(state.getBlock());
             if ((kind == Kind.BEDROCK_ORE) != OreBlock.isBedrockOre(state)) return false;
             GTMaterial ore = GTOreBlockResolver.oreMaterialOf(state.getBlock());
             return (ore != null && ore.resolve() == material) || blocks.contains(state.getBlock());
@@ -111,7 +109,6 @@ final class WorldgenLocate {
             case BEDROCK_ORE -> bedrock(source.kind());
             case VEIN -> source.kind() == OreSourceCatalog.Kind.VEIN;
             case ORE -> !bedrock(source.kind());
-            case LAYER -> false;
         };
     }
 
@@ -119,47 +116,15 @@ final class WorldgenLocate {
         var result = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
         var summary = OreGenerationSummary.capture(level.getServer());
         String dimension = level.dimension().location().toString();
-        if (kind == Kind.LAYER) {
-            var active = summary.dimensions().get(dimension);
-            if (active == null || !active.strata()) return result;
-            for (int i = 0; i < StoneLayerField.layers().size(); i++) {
-                if (GTStoneLayerFeature.layerStone(i) != null) result.add(layerName(i));
-                else {
-                    result.add("Stone");
-                    result.add("Deepslate");
-                }
-            }
-        } else {
-            for (var material : OreSourceCatalog.current().materialsWithSources())
-                if (OreSourceCatalog.current().sources(material).stream()
-                        .anyMatch(source -> active(source, kind, dimension, summary))) result.add(material.getName());
-        }
+        for (var material : OreSourceCatalog.current().materialsWithSources())
+            if (OreSourceCatalog.current().sources(material).stream()
+                    .anyMatch(source -> active(source, kind, dimension, summary))) result.add(material.getName());
         return result;
-    }
-
-    private static String layerName(int index) {
-        return StoneLayerField.layers().get(index).material();
     }
 
     private static Target target(ServerLevel level, Kind kind, String query, OreGenerationSummary summary) {
         var blocks = new HashSet<Block>();
         String dimension = level.dimension().location().toString();
-        if (kind == Kind.LAYER) {
-            var active = summary.dimensions().get(dimension);
-            if (active == null || !active.strata()) return null;
-            String name = null;
-            if ("Deepslate".equalsIgnoreCase(query)) {
-                blocks.add(Blocks.DEEPSLATE);
-                name = "Deepslate";
-            }
-            for (int i = 0; i < StoneLayerField.layers().size(); i++) {
-                if (!layerName(i).equalsIgnoreCase(query)) continue;
-                name = layerName(i);
-                var state = GTStoneLayerFeature.layerStone(i);
-                blocks.add(state == null ? Blocks.STONE : state.getBlock());
-            }
-            return name == null ? null : new Target(kind, name, blocks, List.of(), null);
-        }
         for (var material : OreSourceCatalog.current().materialsWithSources()) {
             if (!material.getName().equalsIgnoreCase(query)) continue;
             var sources = OreSourceCatalog.current().sources(material).stream()

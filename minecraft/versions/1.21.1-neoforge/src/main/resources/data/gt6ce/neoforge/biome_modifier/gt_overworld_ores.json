@@ -2,8 +2,8 @@
   "type": "neoforge:add_features",
   "biomes": "#minecraft:is_overworld",
   "features": [
-    "gt6ce:gt_stone_layers",
     "gt6ce:gt_ore_veins",
+    "gt6ce:gt_rock_pockets",
     "gt6ce:gt_small_ores",
     "gt6ce:gt_coltan",
     "gt6ce:gt_bedrock_ores"

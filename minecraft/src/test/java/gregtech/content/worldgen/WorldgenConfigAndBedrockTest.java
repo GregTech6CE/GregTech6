@@ -18,10 +18,12 @@ import gregtech.content.worldgen.dungeon.GTDungeonChunkRoomMiningBedrock;
 import gregtech.content.worldgen.dungeon.GTDungeonLayout;
 import gregtech.content.worldgen.dungeon.GTDungeonSharedState;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.network.PacketSyncOreGeneration;
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.BeforeAll;
@@ -41,8 +43,11 @@ class WorldgenConfigAndBedrockTest {
     }
 
     @Test
-    void veinPerDimensionToggleGatesOnlyVeinsWhileKeepingStrataAndSmallOres() {
+    void veinPerDimensionToggleGatesOnlyVeinsWhileKeepingSmallOres() {
         assertTrue(GregTechConfig.Rule.VEINS_ENABLED.enabled());
+        assertTrue(GregTechConfig.Rule.ROCK_POCKETS_ENABLED.enabled());
+        assertTrue(GregTechConfig.Rule.DISABLE_VANILLA_ORES.enabled());
+        assertFalse(GregTechConfig.Rule.DISABLE_VANILLA_DECORATIVE_STONE.enabled());
         assertTrue(GregTechConfig.disabledVeinDimensions().isEmpty());
         assertTrue(GregTechConfig.disabledBedrockDimensions().isEmpty());
 
@@ -53,15 +58,31 @@ class WorldgenConfigAndBedrockTest {
         assertTrue(GregTechConfig.veinsEnabledIn(true, true, List.of("minecraft:overworld"), OreVeinDeclaration.END));
         assertFalse(GregTechConfig.veinsEnabledIn(true, true, List.of("*"), OreVeinDeclaration.END));
 
-        var overworldWithoutVeins = new Dimension(new HeightRange(-64, 319), false, true, true);
+        var overworldWithoutVeins = new Dimension(new HeightRange(-64, 319), false, true);
         var summary = new OreGenerationSummary(
-                Map.of(OreVeinDeclaration.OVERWORLD, overworldWithoutVeins), 100, Map.of(), 0, Set.of(), Map.of());
+                Map.of(OreVeinDeclaration.OVERWORLD, overworldWithoutVeins), Map.of(), 0, Map.of());
         assertFalse(summary.includes(new OreSourceCatalog.Source(
                 OreVeinDeclaration.OVERWORLD, Kind.VEIN, "iron", new HeightRange(-20, 40), "")));
         assertTrue(summary.includes(new OreSourceCatalog.Source(
                 OreVeinDeclaration.OVERWORLD, Kind.SMALL_ORE, "small_iron", new HeightRange(-20, 40), "")));
-        assertTrue(summary.includes(new OreSourceCatalog.Source(
-                OreVeinDeclaration.OVERWORLD, Kind.LAYER, "Basalt", new HeightRange(-20, 40), "")));
+    }
+
+    @Test
+    void oreGenerationSummaryRoundTripsOverProtocolV3() {
+        var original = new OreGenerationSummary(
+                Map.of(
+                        OreVeinDeclaration.OVERWORLD, new Dimension(new HeightRange(-64, 319), true, true),
+                        OreVeinDeclaration.END, new Dimension(new HeightRange(0, 128), true, false)),
+                Map.of(
+                        OreVeinDeclaration.OVERWORLD,
+                        new OreGenerationSummary.BedrockTable(-64, Map.of("iron", 2000, "gold_a", 8000))),
+                100,
+                Map.of(Kind.COLTAN_FIELD, new HeightRange(-16, 48)));
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        PacketSyncOreGeneration.encode(new PacketSyncOreGeneration(original), buf);
+        var decoded = PacketSyncOreGeneration.decode(buf).summary();
+        assertEquals(original, decoded);
+        assertEquals(0, buf.readableBytes());
     }
 
     @Test
@@ -72,7 +93,7 @@ class WorldgenConfigAndBedrockTest {
                 Map.of(
                         "planets:mars",
                         List.of(new BedrockOre("adamantine", Materials.Adamantine, 8000, "planets:martian_lily"))));
-        var overworldScope = new Dimension(new HeightRange(-64, 319), true, true, true);
+        var overworldScope = new Dimension(new HeightRange(-64, 319), true, true);
 
         // 1. BEDROCK_ORES=false overrides everything.
         assertTrue(GTBedrockOreDimensions.resolve(

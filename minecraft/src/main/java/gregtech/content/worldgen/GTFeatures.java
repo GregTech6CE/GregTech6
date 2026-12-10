@@ -53,13 +53,13 @@ public final class GTFeatures {
 //?}
             FEATURES.register("gt_small_ores", GTSmallOreFeature::new);
 //? if >=1.21.1 {
-    /*public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> STONE_LAYERS =
+    /*public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> ROCK_POCKETS =
 *///?} else {
 
-    /** Stone strata layers with embedded and contact ores (GT6 {@code WorldgenStoneLayers}). */
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> STONE_LAYERS =
+    /** Pure (ore-free) local GT rock pockets scattered independently across the Overworld. */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> ROCK_POCKETS =
 //?}
-            FEATURES.register("gt_stone_layers", GTStoneLayerFeature::new);
+            FEATURES.register("gt_rock_pockets", GTRockPocketFeature::new);
 //? if >=1.21.1 {
     /*public static final DeferredHolder<Feature<?>,Feature<NoneFeatureConfiguration>> TREES=FEATURES.register("gt_trees",GTTreesFeature::new);
     public static final DeferredHolder<Feature<?>,Feature<NoneFeatureConfiguration>> BUMBLE_HIVES=FEATURES.register("gt_bumble_hives",GTBumbleHivesFeature::new);

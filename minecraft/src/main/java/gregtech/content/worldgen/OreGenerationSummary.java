@@ -11,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
@@ -22,10 +21,8 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 /** The active ore features and their terrain envelopes for the recipe viewers. */
 public record OreGenerationSummary(
         Map<String, Dimension> dimensions,
-        int boundaryGemDivisor,
         Map<String, BedrockTable> bedrock,
         int bedrockDensity,
-        Set<String> disabledStratumBlocks,
         Map<Kind, HeightRange> specialDeposits) {
     private static final Map<ChunkGenerator, Features> FEATURES = Collections.synchronizedMap(new WeakHashMap<>());
     private static volatile OreGenerationSummary clientSummary;
@@ -33,20 +30,18 @@ public record OreGenerationSummary(
     public OreGenerationSummary {
         dimensions = Collections.unmodifiableMap(new LinkedHashMap<>(dimensions));
         bedrock = Collections.unmodifiableMap(new LinkedHashMap<>(bedrock));
-        disabledStratumBlocks = Set.copyOf(disabledStratumBlocks);
         specialDeposits = Map.copyOf(specialDeposits);
     }
 
-    public record Dimension(HeightRange heights, boolean veins, boolean smallOres, boolean strata) {
+    public record Dimension(HeightRange heights, boolean veins, boolean smallOres) {
         boolean hasSources() {
-            return veins || smallOres || strata;
+            return veins || smallOres;
         }
 
         boolean supports(Kind kind) {
             return switch (kind) {
                 case VEIN -> veins;
                 case SMALL_ORE -> smallOres;
-                case LAYER, CONTACT, SEAM, BOUNDARY_GEM -> strata;
                 default -> false;
             };
         }
@@ -55,7 +50,6 @@ public record OreGenerationSummary(
     private record Features(
             boolean veins,
             boolean smallOres,
-            boolean strata,
             boolean bedrock,
             boolean coltan,
             boolean blackSand,
@@ -63,7 +57,6 @@ public record OreGenerationSummary(
         private static Features read(ChunkGenerator generator) {
             boolean veins = false,
                     smallOres = false,
-                    strata = false,
                     bedrock = false,
                     coltan = false,
                     blackSand = false,
@@ -74,7 +67,6 @@ public record OreGenerationSummary(
                         var feature = holder.value().feature().value().feature();
                         veins |= feature instanceof GTOreVeinFeature;
                         smallOres |= feature instanceof GTSmallOreFeature;
-                        strata |= feature instanceof GTStoneLayerFeature;
                         bedrock |= feature instanceof GTBedrockOreFeature;
                         coltan |= feature instanceof GTColtanFeature;
                         blackSand |= feature instanceof GTBlackSandFeature;
@@ -82,11 +74,11 @@ public record OreGenerationSummary(
                     }
                 }
             }
-            return new Features(veins, smallOres, strata, bedrock, coltan, blackSand, netherDeposits);
+            return new Features(veins, smallOres, bedrock, coltan, blackSand, netherDeposits);
         }
 
         private Dimension ordinary(HeightRange heights, boolean geology, boolean veinsEnabled) {
-            return new Dimension(heights, geology && veinsEnabled && veins, geology && smallOres, geology && strata);
+            return new Dimension(heights, geology && veinsEnabled && veins, geology && smallOres);
         }
     }
 
@@ -116,7 +108,6 @@ public record OreGenerationSummary(
     }
 
     public static OreGenerationSummary capture(MinecraftServer server) {
-        int divisor = GregTechConfig.Number.BOUNDARY_GEM_PROBABILITY.value();
         boolean geology = GregTechConfig.Worldgen.GEOLOGY.enabled();
         boolean deposits = GregTechConfig.Worldgen.DEPOSITS.enabled();
         boolean dungeonMines = GregTechConfig.Worldgen.DUNGEONS.enabled() && GTDungeonGenerator.miningBedrockEnabled();
@@ -159,8 +150,7 @@ public record OreGenerationSummary(
                 special.putAll(netherSpecialDeposits(heights));
             }
         }
-        return new OreGenerationSummary(
-                dimensions, divisor, bedrock, density, StoneLayerOrePlacement.disabledOutputs(), special);
+        return new OreGenerationSummary(dimensions, bedrock, density, special);
     }
 
     public boolean includes(OreSourceCatalog.Source source) {
@@ -172,8 +162,7 @@ public record OreGenerationSummary(
         var dimension = dimensions.get(source.dimension());
         return dimension != null
                 && dimension.supports(source.kind())
-                && !source.availableHeights(dimension.heights()).isEmpty()
-                && !disabledStratumBlocks.contains(source.blockId());
+                && !source.availableHeights(dimension.heights()).isEmpty();
     }
 
     private static Map<Kind, HeightRange> overworldSpecialDeposits(
@@ -245,8 +234,7 @@ public record OreGenerationSummary(
                         OreSourceCatalog.defaultTerrain(name),
                         GregTechConfig.veinsEnabledIn(name)
                                 && catalog.veinDimensions().contains(name),
-                        catalog.smallOreDimensions().contains(name),
-                        OreVeinDeclaration.OVERWORLD.equals(name));
+                        catalog.smallOreDimensions().contains(name));
                 if (dimension.hasSources()) dimensions.put(name, dimension);
             }
         }
@@ -259,12 +247,6 @@ public record OreGenerationSummary(
                 density = generation.density();
             }
         }
-        return new OreGenerationSummary(
-                dimensions,
-                GregTechConfig.Number.BOUNDARY_GEM_PROBABILITY.value(),
-                bedrock,
-                density,
-                StoneLayerOrePlacement.disabledOutputs(),
-                special);
+        return new OreGenerationSummary(dimensions, bedrock, density, special);
     }
 }

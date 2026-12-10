@@ -121,7 +121,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
     private final List<Pages<OreGenerationSummary, ?>> atlasPages = List.of(
             new Pages<>(WorldgenInfoCategories.VEIN_TYPE, WorldgenInfoCategories::buildVeins),
             new Pages<>(WorldgenInfoCategories.SMALL_ORE_TYPE, WorldgenInfoCategories::buildSmallOres),
-            new Pages<>(WorldgenInfoCategories.LAYER_TYPE, WorldgenInfoCategories::buildLayers),
             new Pages<>(WorldgenInfoCategories.BEDROCK_TYPE, WorldgenInfoCategories::buildBedrockOres));
     private final Pages<Map<Block, List<StructurePlan.Cell>>, MultiblockInfoData.Info> structures =
             new Pages<>(MultiblockInfoCategory.TYPE, MultiblockInfoData::recipes);
@@ -270,7 +269,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(
                 new WorldgenInfoCategories.VeinCategory(guiHelper),
                 new WorldgenInfoCategories.SmallOreCategory(guiHelper),
-                new WorldgenInfoCategories.LayerCategory(guiHelper),
                 new WorldgenInfoCategories.BedrockCategory(guiHelper));
         for (var kind : gregtech.compat.common.MaterialAtlas.Kind.values())
             registration.addRecipeCategories(new AtlasCategory(guiHelper, kind, () -> runtime));
