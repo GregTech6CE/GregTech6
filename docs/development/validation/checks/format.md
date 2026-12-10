@@ -28,9 +28,18 @@ Spotless 排除 `**/generated/**` 与包含 Stonecutter `//?` 标记的共享文
 - 不为了通过而关闭 Spotless、扩大排除范围或跳过项目。
 - 不顺手批量格式化未改动的文件；`format` 后检查 diff，保留无关文件的原有格式。
 
+## IntelliJ IDEA 配置
+
+根目录 `.editorconfig` 已设置 `ij_java_*` 导入规则，将静态导入置顶、非静态导入合并为单一分组并禁用自动通配符折叠，以对齐 Spotless 的 Palantir Java Format 顺序：
+
+- 确保开启 `Settings -> Editor -> Code Style -> Enable EditorConfig support`（默认启用）。
+- 如需代码体 120 列折行也与 CI 保持一致，可安装 JetBrains Marketplace 的 `palantir-java-format` 插件并在项目设置中启用。
+- 提交或推送前优先运行 `./gradlew checkFormat` 或 `./gradlew format`（默认仅检查相对 `origin/master` 的改动文件）。
+
 ## 运行命令
 
 ```bash
+./gradlew checkFormat
 ./gradlew spotlessCheck
 ./gradlew format
 
