@@ -30,7 +30,7 @@ public final class GTOreVeins {
     public static final int MIN_EFFECTIVE_SPACING = 64;
     public static final int MAX_EFFECTIVE_SPACING = 768;
     public static final int MIN_SMALL_SPACING = 56;
-    public static final int MAX_LARGE_SPACING = 960;
+    public static final int MAX_LARGE_SPACING = 1152;
 
     private GTOreVeins() {}
 
@@ -219,17 +219,21 @@ public final class GTOreVeins {
 
         /** Effective Overworld spacing for a specific size tier ({@code SMALL}, {@code MEDIUM}, {@code LARGE}). */
         public int effectiveSpacing(OreVeinSettings settings, OreVeinLayout.Scale scale) {
-            int medium = effectiveSpacing(settings);
+            int base = effectiveSpacing(settings);
             return switch (scale) {
-                case MEDIUM -> medium;
                 case SMALL -> {
                     double factor = isDeepOverworld() ? 0.50 : 0.56;
-                    int scaled = (int) Math.round(medium * factor);
+                    int scaled = (int) Math.round(base * factor);
                     yield Math.max(MIN_SMALL_SPACING, Math.min(MAX_EFFECTIVE_SPACING, scaled));
                 }
-                case LARGE -> {
+                case MEDIUM -> {
                     double factor = isDeepOverworld() ? 1.55 : 1.80;
-                    int scaled = (int) Math.round(medium * factor);
+                    int scaled = (int) Math.round(base * factor);
+                    yield Math.max(MIN_EFFECTIVE_SPACING, Math.min(MAX_LARGE_SPACING, scaled));
+                }
+                case LARGE -> {
+                    double factor = isDeepOverworld() ? 2.20 : 2.55;
+                    int scaled = (int) Math.round(base * factor);
                     yield Math.max(MIN_EFFECTIVE_SPACING, Math.min(MAX_LARGE_SPACING, scaled));
                 }
             };

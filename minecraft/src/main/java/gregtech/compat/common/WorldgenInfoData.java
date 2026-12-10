@@ -122,7 +122,7 @@ public class WorldgenInfoData {
             if (!heights.isEmpty()) {
                 lines.add(Component.translatable("gt6ce.jei.info.height", heights.min(), heights.max()));
                 if (overworld) {
-                    int spacing = vein.effectiveSpacing(GregTechConfig.oreVeins());
+                    int spacing = vein.effectiveSpacing(GregTechConfig.oreVeins(), OreVeinLayout.Scale.MEDIUM);
                     lines.add(Component.translatable("gt6ce.jei.info.vein_spacing", spacing));
                 } else if (vein.weight() > 0) {
                     double percent = 100.0 * vein.weight() / Math.max(1, totalWeight);
