@@ -25,6 +25,7 @@ public final class ForgeContent implements ContentRegistration.PlatformContent {
     @Override
     public void blocks(ContentRegistrar registrar) {
         FluidBootstrap.register(registrar);
+        // This catalog also binds black sand blocks and treated wood plates before the machine families.
         GTIconSetBlocks.registerAll(registrar);
         GTDecorBlocks.registerAll();
         GTMiscBlocks.registerAll(registrar);

@@ -31,7 +31,7 @@ public final class GTBookContent {
     /** Page separator inside a generated row (pages may contain any printable character). */
     private static final String PAGE_SEPARATOR = "\u0001";
 
-    private static final Map<String, Book> BOOKS = new LinkedHashMap<>();
+    private static Map<String, Book> books;
 
     /** GT6's full Blaze title has 35 characters, but vanilla 1.20.1 rejects titles over 32. */
     private static final String BLAZE_VANILLA_TITLE = "Hunting Guide: Blazes and Ghasts";
@@ -40,19 +40,24 @@ public final class GTBookContent {
 
     private GTBookContent() {}
 
-    private static void load() {
-        if (!BOOKS.isEmpty()) return;
+    private static synchronized Map<String, Book> books() {
+        if (books != null) return books;
+        // Dynamic manuals read the published material directory and crucible reactions.
+        GTMaterialRegistry.postInit();
+        Map<String, Book> loaded = new LinkedHashMap<>();
         for (String row : GTBooksGen.ROWS) {
             String[] fields = row.split("\\|", 4);
             if (fields.length != 4) continue;
             List<String> pages = new ArrayList<>();
             Collections.addAll(pages, fields[3].split(PAGE_SEPARATOR, -1));
-            BOOKS.put(fields[0], new Book(fields[0], fields[1], fields[2], List.copyOf(pages)));
+            loaded.put(fields[0], new Book(fields[0], fields[1], fields[2], List.copyOf(pages)));
         }
         Book alloys = alloyBook();
         Book elements = elementBook();
-        BOOKS.put(alloys.name(), alloys);
-        BOOKS.put(elements.name(), elements);
+        loaded.put(alloys.name(), alloys);
+        loaded.put(elements.name(), elements);
+        books = loaded;
+        return books;
     }
 
     /** GT6 Loader_Books: three instructions, then one page per crucible alloy recipe. */
@@ -137,31 +142,26 @@ public final class GTBookContent {
 
     /** All mappings, in generation order. */
     public static List<String> names() {
-        load();
-        return List.copyOf(BOOKS.keySet());
+        return List.copyOf(books().keySet());
     }
 
     public static String titleOf(String mapping) {
-        load();
-        Book book = BOOKS.get(mapping);
+        Book book = books().get(mapping);
         return book == null ? null : book.title();
     }
 
     public static String authorOf(String mapping) {
-        load();
-        Book book = BOOKS.get(mapping);
+        Book book = books().get(mapping);
         return book == null ? null : book.author();
     }
 
     public static List<String> pagesOf(String mapping) {
-        load();
-        Book book = BOOKS.get(mapping);
+        Book book = books().get(mapping);
         return book == null ? List.of() : book.pages();
     }
 
     public static String vanillaTitleOf(String mapping) {
-        load();
-        Book book = BOOKS.get(mapping);
+        Book book = books().get(mapping);
         if (book == null) return null;
         String title = book.name().equals("Manual_Hunting_Blaze")
                 ? BLAZE_VANILLA_TITLE
