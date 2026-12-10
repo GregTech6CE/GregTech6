@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.recipe;
 
 /** Item-output chances in parts per 10_000. An empty list means every output is certain. */

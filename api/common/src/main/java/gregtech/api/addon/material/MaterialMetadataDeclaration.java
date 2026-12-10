@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.material;
 
 /** Side metadata submitted by a contributor for any real material.

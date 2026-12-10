@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon;
 
 /** One addon, identified by the loader mod id it registers from its mod constructor. */

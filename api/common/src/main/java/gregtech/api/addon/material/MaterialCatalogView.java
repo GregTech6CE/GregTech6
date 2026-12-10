@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.material;
 
 /** Definition snapshot for this host session; revision is not a persistent material identity.

@@ -8,6 +8,8 @@ def commonApi = project(':api')
 def loader = forge ? 'forge' : 'neoforge'
 def minecraftVersion = forge ? '1.20.1' : '1.21.1'
 
+apply from: rootProject.file('gradle/distribution-license.gradle')
+
 group = commonApi.group
 version = commonApi.version
 base { archivesName = "gt6ce-addon-sdk-${minecraftVersion}-${loader}" }
@@ -82,9 +84,7 @@ tasks.withType(Jar).configureEach {
     includeEmptyDirs = false
     preserveFileTimestamps = false
     reproducibleFileOrder = true
-    from(rootProject.files('api/LICENSE', 'api/NOTICE', 'api/GPL-3.0.txt')) {
-        into 'META-INF/gt6ce-api'
-    }
+    addDistributionLicense(it)
 }
 tasks.named('sourcesJar').configure { dependsOn 'stonecutterGenerate' }
 tasks.named('javadoc', Javadoc).configure {

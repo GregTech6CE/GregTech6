@@ -4,7 +4,7 @@ import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.engine.addon.AddonEnergyAdapter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** SPDX-License-Identifier: LGPL-3.0-or-later. Resolves either an internal energy block or an addon one. */
+/** Resolves either an internal energy block or an addon one. */
 public final class EnergyBlockViews {
     private EnergyBlockViews() {}
 

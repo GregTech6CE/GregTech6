@@ -3,6 +3,8 @@ plugins {
     id 'maven-publish'
 }
 
+apply from: rootProject.file('gradle/distribution-license.gradle')
+
 repositories {
     mavenCentral()
 }
@@ -37,9 +39,7 @@ tasks.withType(Jar).configureEach {
     includeEmptyDirs = false
     preserveFileTimestamps = false
     reproducibleFileOrder = true
-    from(file('../LICENSE')) { into 'META-INF/gt6ce-api' }
-    from(file('../NOTICE')) { into 'META-INF/gt6ce-api' }
-    from(file('../GPL-3.0.txt')) { into 'META-INF/gt6ce-api' }
+    addDistributionLicense(it)
 }
 tasks.withType(Javadoc).configureEach {
     options.encoding = 'UTF-8'

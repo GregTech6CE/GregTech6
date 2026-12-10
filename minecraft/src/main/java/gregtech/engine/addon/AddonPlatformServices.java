@@ -28,7 +28,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** SPDX-License-Identifier: LGPL-3.0-or-later. Installs the shared platform addon entry. */
+/** Installs the shared platform addon entry. */
 public final class AddonPlatformServices {
     private AddonPlatformServices() {}
 

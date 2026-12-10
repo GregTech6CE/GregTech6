@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.material;
 
 /** Descriptive classification and substitution-group queries. Neither modifies physical material facts. */

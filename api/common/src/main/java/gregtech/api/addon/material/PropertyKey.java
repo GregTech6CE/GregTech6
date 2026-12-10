@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.material;
 
 /** Typed property identity. A catalog rejects the same ID registered with different value types. */

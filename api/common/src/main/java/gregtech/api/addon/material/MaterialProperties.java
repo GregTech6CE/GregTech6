@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.material;
 
 /** Initial intrinsic scalar keys; no processing permission is inferred from these properties. */

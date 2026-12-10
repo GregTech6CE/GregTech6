@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.platform.machine;
 
 import net.minecraft.core.Direction;

@@ -11,7 +11,7 @@ import gregtech.engine.prefix.PrefixRegistry;
 import java.util.Objects;
 import java.util.Optional;
 
-/** SPDX-License-Identifier: LGPL-3.0-or-later. Installs the core addon entry. Call this before material initialization. */
+/** Installs the core addon entry. Call this before material initialization. */
 public final class AddonCoreServices {
     private static boolean bound;
 

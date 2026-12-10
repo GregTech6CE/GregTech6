@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.material;
 
 /** Immutable intrinsic material facts. Substitution groups are queried separately from real materials. */

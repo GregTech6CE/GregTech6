@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.worldgen;
 
 /** Height coordinates used by a world generation declaration. */

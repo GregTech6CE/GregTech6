@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.worldgen;
 
 import gregtech.api.addon.AddonNames;

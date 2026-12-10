@@ -2,8 +2,6 @@ package gregtech.engine.addon;
 
 import java.util.function.IntUnaryOperator;
 
-/** SPDX-License-Identifier: LGPL-3.0-or-later */
-
 /**
  * Flaw-detector output rule. One roll of the first item chance, on a scale of {@code 10000},
  * selects that item. Every other roll selects the second item. The second chance is not rolled.

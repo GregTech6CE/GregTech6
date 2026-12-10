@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.engine.machine;
 
 import gregtech.api.addon.AddonLimits;

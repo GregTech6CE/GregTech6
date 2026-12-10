@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.addon.recipe;
 
 /** Datapack recipe type IDs for machine recipe documents. */

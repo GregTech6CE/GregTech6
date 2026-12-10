@@ -1,0 +1,12 @@
+// Keep repository-wide licensing files in one place and add the same names to every
+// distributed JAR. Individual source trees must not maintain license text copies.
+def distributionLicenseFiles = rootProject.files(
+        rootProject.file('COPYING'),
+        rootProject.file('COPYING.LESSER'),
+        rootProject.file('NOTICE'))
+
+ext.addDistributionLicense = { Jar jarTask ->
+    jarTask.from(distributionLicenseFiles) {
+        into 'META-INF'
+    }
+}

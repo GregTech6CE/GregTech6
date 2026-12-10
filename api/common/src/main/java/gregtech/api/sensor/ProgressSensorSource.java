@@ -1,5 +1,4 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later
- * GregTech-6 Team / Gregorius Techneticies.
+/* GregTech-6 Team / Gregorius Techneticies.
  * Domain boundary for original gregapi.tileentity.data.ITileEntityProgress. */
 package gregtech.api.sensor;
 

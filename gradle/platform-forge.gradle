@@ -4,6 +4,7 @@ apply plugin: 'idea'
 apply plugin: 'maven-publish'
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'org.spongepowered.mixin'
+apply from: rootProject.file('gradle/distribution-license.gradle')
 
 // Forge development runs access the shared source set while this project is configuring.
 evaluationDependsOn(':core')
@@ -322,6 +323,7 @@ def distributionJar = tasks.register('distributionJar', Jar) {
     reproducibleFileOrder = true
     includeEmptyDirs = false
     zip64 = true
+    addDistributionLicense(it)
     // Merge the complete platform manifest, including MixinGradle's late additions.
     doFirst {
         def platformManifest = zipTree(tasks.named('jar', Jar).get().archiveFile.get().asFile)

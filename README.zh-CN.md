@@ -86,6 +86,6 @@ GT6CE 已在双平台发布 **`v1.0` 基线版本**，完成了材料与回收�
 
 ## 许可证
 
-本项目代码采用 **LGPL-3.0-or-later** 许可协议，详情见 [LICENSE](LICENSE) 与 [GPL-3.0 全文](GPL-3.0.txt)。
+本项目代码采用 **LGPL-3.0-or-later** 许可协议，详情见 [COPYING.LESSER](COPYING.LESSER) 与 [COPYING](COPYING)。
 
-美术资产与第三方组件保留其各自许可。原版 GT6 默认资产除另有说明外均采用 CC0-1.0，GregTech 标志及其衍生物采用 CC BY-NC 4.0；完整声明见 [NOTICE](core/src/main/resources/META-INF/gregtech6/NOTICE)。
+全仓库代码（包括 `api`、`core`、`minecraft` 与构建工具）统一采用上述许可；发行模组 JAR 与 API SDK JAR 均在 `META-INF/` 内附带同一组文档。美术资产与第三方组件保留其各自许可：原版 GT6 默认资产除另有说明外均采用 CC0-1.0，GregTech 标志及其衍生物采用 CC BY-NC 4.0；完整声明见 [NOTICE](NOTICE)。

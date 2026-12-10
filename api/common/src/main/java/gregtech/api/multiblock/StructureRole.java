@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.multiblock;
 
 /** What a multiblock cell does. The names match GregTech's structure grid. */

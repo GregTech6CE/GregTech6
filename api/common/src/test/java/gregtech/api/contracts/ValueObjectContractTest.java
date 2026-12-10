@@ -1,5 +1,3 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
-
 package gregtech.api.contracts;
 
 import gregtech.api.addon.machine.BehaviorMachine;

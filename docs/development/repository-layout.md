@@ -9,7 +9,7 @@
 | `api/common/src/test/` | 仅依赖公共 API JAR 的消费者与契约回归 | 主模组实现和资源 |
 | `core/src/main/java/` | 平台无关内容定义、运行规则 | 游戏 API、加载器适配、任务报告 |
 | `core/src/test/` | 平台无关的定向 JUnit 回归：配方 JSON、目录表与生成行 | 游戏类型、运行时依赖、任务报告 |
-| `core/src/main/resources/` | 共用贴图、模型、声音、数据与分发许可 | 下载包、调试日志、文档草稿 |
+| `core/src/main/resources/` | 共用贴图、模型、声音、数据与第三方分发声明 | 项目许可证副本、下载包、调试日志、文档草稿 |
 | `minecraft/src/main/` | 共享游戏实现及资源输入 | 构建生成副本、部署笔记 |
 | `minecraft/src/test/` | 共享 JUnit 5 + Mockito 单元测试（`*Test.java`）与共享 GameTest（`*Tests.java`、案例 TSV、结构模板） | 生产实现、任务报告 |
 | `minecraft/versions/*/src/test/` | 仅 loader API 必需的版本专属测试 | 可共享场景、复制的模板 |

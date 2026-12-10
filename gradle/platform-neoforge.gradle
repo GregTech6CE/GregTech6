@@ -1,6 +1,7 @@
 // NeoForge boundary configuration for the Stonecutter 1.21.1 node.
 apply plugin: 'java-library'
 apply plugin: 'net.neoforged.moddev'
+apply from: rootProject.file('gradle/distribution-license.gradle')
 
 evaluationDependsOn(':core')
 evaluationDependsOn(':api')
@@ -194,5 +195,6 @@ tasks.named('jar', Jar).configure {
     reproducibleFileOrder = true
     // Embedded resource outputs can contain directories whose files were deleted.
     includeEmptyDirs = false
+    addDistributionLicense(it)
     manifest.attributes('Implementation-Version': project.version.toString())
 }

@@ -86,6 +86,6 @@ Built mod JARs are placed under `minecraft/versions/<version-loader>/build/libs/
 
 ## License
 
-Project code is licensed under **LGPL-3.0-or-later**. See [LICENSE](LICENSE) and the [GPL-3.0 text](GPL-3.0.txt).
+Project code is licensed under **LGPL-3.0-or-later**. See [COPYING.LESSER](COPYING.LESSER) and [COPYING](COPYING).
 
-Assets and third-party components retain their respective licenses. Upstream GT6 default assets are licensed under CC0-1.0 unless otherwise noted, and GregTech logos and derivatives are licensed under CC BY-NC 4.0. See [NOTICE](core/src/main/resources/META-INF/gregtech6/NOTICE) for full details.
+The same code license applies repository-wide, including `api`, `core`, `minecraft`, and build tooling. Distributed mod and API SDK JARs include these documents under `META-INF/`. Assets and third-party components retain their respective licenses: upstream GT6 default assets are CC0-1.0 unless otherwise noted, and GregTech logos and derivatives are CC BY-NC 4.0. See [NOTICE](NOTICE) for details.

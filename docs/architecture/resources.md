@@ -10,7 +10,7 @@
 | `core/src/main/resources/data/` | 共享数据资源 |
 | `minecraft/src/main/resources/` | 共享 Minecraft 资源输入，经 Stonecutter 处理 |
 | `minecraft/versions/<node>/src/main/resources/` | 原生元数据、Mixin/插件声明、版本格式的数据与资源 |
-| `core/src/main/resources/META-INF/gregtech6/`、`META-INF/licenses/` | 随模组分发的项目及第三方许可与来源声明 |
+| `core/src/main/resources/META-INF/licenses/` | 随模组分发的第三方许可与来源声明；项目许可由根目录文件在构建时注入 |
 
 新增资源沿现有 namespace、命名和对应版本目录，检查语言键、模型引用、纹理引用与注册 ID。1.20.1 常见 `loot_tables`、`tags/items` 与 1.21.1 的 `loot_table`、`tags/item` 等路径不能混用；以目标节点现有文件及实际加载结果为准。
 
@@ -35,4 +35,4 @@ Forge `runData` 的 `--output` 当前直接指向 `minecraft/versions/1.20.1-for
 
 ## 许可与来源
 
-项目代码声明见仓库根 [LICENSE](../../LICENSE) 与 [GPL 全文](../../GPL-3.0.txt)；随模组分发的副本在 [META-INF/gregtech6](../../core/src/main/resources/META-INF/gregtech6)，第三方声明在 [META-INF/licenses](../../core/src/main/resources/META-INF/licenses)。导入或修改资产时保留适用声明与来源，不能因为主项目许可证就覆盖第三方资产条款。
+项目代码统一采用 `LGPL-3.0-or-later`。仓库根 [COPYING.LESSER](../../COPYING.LESSER)、[COPYING](../../COPYING) 与 [NOTICE](../../NOTICE) 是唯一权威副本；发行模组 JAR 与 API SDK JAR 由 Gradle 以相同文件名注入 `META-INF/`。第三方声明继续放在 [META-INF/licenses](../../core/src/main/resources/META-INF/licenses)。导入或修改资产时保留适用声明与来源，不能因为主项目许可证就覆盖第三方资产条款。

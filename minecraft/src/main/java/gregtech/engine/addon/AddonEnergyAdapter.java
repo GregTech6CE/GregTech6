@@ -9,7 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import net.minecraft.core.Direction;
 
-/** SPDX-License-Identifier: LGPL-3.0-or-later. Presents an addon energy block to the existing energy network. */
+/** Presents an addon energy block to the existing energy network. */
 public final class AddonEnergyAdapter implements IEnergyBlock {
     private final EnergyBlock addon;
 
