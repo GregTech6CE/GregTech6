@@ -1095,9 +1095,8 @@ public class FluidCatalog {
     }
 
     /**
-     * GT6 Loader_Fluids registers a molten fluid for every material carrying
-     * {@code TD.ItemGenerator.MOLTEN}; the port also includes {@code METAL}/{@code ALLOY}
-     * materials for crucible casting.
+     * Prepares molten entries declared by the catalog's {@code MOLTEN} form group.
+     * Lava reuses its dedicated entry, and retired fluid IDs are excluded.
      */
     public static void registerGeneratedMoltenFluids(Collection<GTMaterial> materials) {
         for (GTMaterial raw : materials) {

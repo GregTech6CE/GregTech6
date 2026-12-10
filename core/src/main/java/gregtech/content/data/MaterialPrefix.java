@@ -256,7 +256,7 @@ public final class MaterialPrefix {
         stickLong = child("stickLong", "Long Rod", stick).scannable().simplifiable();
         bolt = child("bolt", "Bolt", stick).simplifiable();
         screw = child("screw", "Screw", bolt).simplifiable();
-        gearGt = def("gearGt", "Gear", HAS_PARTS.or(form("gearGt"))).scannable().simplifiable();
+        gearGt = def("gearGt", "Gear", HAS_PARTS).scannable().simplifiable();
         gearGtSmall = child("gearGtSmall", "Small Gear", gearGt).scannable().simplifiable();
         ring = def("ring", "Ring", HAS_PARTS).simplifiable();
         chain = child("chain", "Chain", ring).scannable().simplifiable();

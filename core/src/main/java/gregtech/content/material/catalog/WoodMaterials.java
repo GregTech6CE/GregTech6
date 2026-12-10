@@ -34,9 +34,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -74,9 +72,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -117,9 +113,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -157,9 +151,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -197,9 +189,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -237,9 +227,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -279,9 +267,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -320,9 +306,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -361,9 +345,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -403,9 +385,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -442,12 +422,7 @@ public final class WoodMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.WOOD)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Dreamwood")
                 .source("Botania", "Botania")
@@ -484,12 +459,7 @@ public final class WoodMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.WOOD)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Greatwood")
                 .source("Thaumcraft", "Thaumcraft")
@@ -527,9 +497,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -567,9 +535,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -607,12 +573,7 @@ public final class WoodMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.WOOD)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Livingwood")
                 .source("Botania", "Botania")
@@ -653,9 +614,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -694,9 +653,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -734,9 +691,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -774,9 +729,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MAGICAL,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
@@ -814,11 +767,7 @@ public final class WoodMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.WOOD)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Silverwood")
                 .source("Thaumcraft", "Thaumcraft")
@@ -856,9 +805,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -896,9 +843,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -938,9 +883,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -978,9 +921,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1021,9 +962,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1063,9 +1002,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1104,9 +1041,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1145,9 +1080,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1186,9 +1119,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1226,9 +1157,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1270,9 +1199,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1313,9 +1240,7 @@ public final class WoodMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_PLANT,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)

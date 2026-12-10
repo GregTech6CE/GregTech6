@@ -131,7 +131,7 @@ public final class SpecialMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.STONE, MaterialProperty.UNIT)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -191,11 +191,7 @@ public final class SpecialMaterials {
                 .density(0.81833994F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.STONE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.STONE)
                 .localName("Mud Brick")
                 .forms("DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());
@@ -251,7 +247,7 @@ public final class SpecialMaterials {
                 .chemicalFormula("((Al₂O₃)(SiO₂)₄)₂(SiO₂)(K₂(Al₂O₃)(SiO₂)₆O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Porcelain")
                 .composition(
                         4L,
@@ -304,11 +300,7 @@ public final class SpecialMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.STONE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.STONE)
                 .localName("Purpur")
                 .forms("DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());
@@ -321,11 +313,7 @@ public final class SpecialMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.STONE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.STONE)
                 .localName("Red Nether Brick")
                 .forms("DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());
@@ -338,7 +326,6 @@ public final class SpecialMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Sculk")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 16L, 1)
@@ -363,11 +350,7 @@ public final class SpecialMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.STONE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.STONE)
                 .localName("Tuff")
                 .forms("DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());

@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.generated.MaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -20,9 +21,10 @@ public final class MaterialIconDefinitions {
         if (set != null) return set;
         if (material.has(MaterialProperty.WOOD)) return MaterialTextureSet.WOOD;
         if (material.has(MaterialProperty.STONE)) return MaterialTextureSet.STONE;
-        if (material.has(MaterialProperty.GEM)) return MaterialTextureSet.RUBY;
-        if (material.has(MaterialProperty.ORE)) return MaterialTextureSet.STONE;
-        if (material.has(MaterialProperty.DUST)) return MaterialTextureSet.FINE;
+        var forms = MaterialForms.of(material);
+        if (forms.contains("GEMS")) return MaterialTextureSet.RUBY;
+        if (forms.contains("ORES")) return MaterialTextureSet.STONE;
+        if (forms.contains("DUSTS") || forms.contains("DIRTY_DUSTS")) return MaterialTextureSet.FINE;
         if (material.has(MaterialProperty.METAL)) return MaterialTextureSet.METALLIC;
         return MaterialTextureSet.DULL;
     }

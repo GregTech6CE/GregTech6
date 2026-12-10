@@ -31,7 +31,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -63,7 +63,7 @@ public final class StoneMaterials {
                 .chemicalFormula("((SiO₂)₂FeMg₂)(Ca(CO₃))₃((SiO₂))₈DarkAsh₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -100,7 +100,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -130,7 +130,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -148,7 +148,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -178,11 +178,7 @@ public final class StoneMaterials {
                 .chemicalFormula("Stone")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -215,7 +211,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -245,7 +241,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -276,7 +272,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -307,7 +303,7 @@ public final class StoneMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -341,7 +337,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -371,7 +367,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -402,7 +398,7 @@ public final class StoneMaterials {
                 .chemicalFormula("((SiO₂)₂FeMg₂)(Mg(CO₃))₂((SiO₂))₆DarkAsh₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -439,11 +435,7 @@ public final class StoneMaterials {
                 .chemicalFormula("(Ca(CO₃))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -478,7 +470,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -513,11 +505,7 @@ public final class StoneMaterials {
                 .chemicalFormula("Mg(Ca(CO₃))₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -556,7 +544,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -587,7 +575,7 @@ public final class StoneMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -619,11 +607,7 @@ public final class StoneMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -658,7 +642,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -693,7 +677,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -729,7 +713,7 @@ public final class StoneMaterials {
                 .chemicalFormula("((SiO₂)₂FeMg₂)₃(Mg(CO₃))₂((SiO₂))₄DarkAsh₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -765,11 +749,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -807,7 +787,7 @@ public final class StoneMaterials {
                 .chemicalFormula("(Ca(CO₃))₂((SiO₂))(((Al₂O₃)(SiO₂)₄)₂(H₂O))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -842,7 +822,7 @@ public final class StoneMaterials {
                 .chemicalFormula("Peridot₂RareEarthFeObsidian₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -873,7 +853,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -902,11 +882,7 @@ public final class StoneMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -939,7 +915,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
+                .properties(MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,

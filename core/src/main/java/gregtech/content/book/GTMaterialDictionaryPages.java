@@ -3,6 +3,8 @@ package gregtech.content.book;
 import gregtech.api.addon.material.FuelRule;
 import gregtech.api.addon.material.MaterialInfoTool;
 import gregtech.api.material.*;
+import gregtech.content.data.FluidCatalog;
+import gregtech.content.data.generated.MaterialForms;
 import gregtech.engine.material.*;
 import java.util.*;
 
@@ -245,10 +247,13 @@ public final class GTMaterialDictionaryPages {
         return out.toString();
     }
 
-    /** GT6's ore page: whether the material generates ore and what comes out of it. */
+    /** Ambient phase shown on the identity page. */
     private static String state(GTMaterial material) {
-        if (material.has(MaterialProperty.GAS)) return "gas";
-        if (material.has(MaterialProperty.LIQUID)) return "liquid";
+        var fluid = FluidCatalog.get("GenLiquid_" + material.resolve().getName());
+        if (fluid != null) return fluid.gas() ? "gas" : "liquid";
+        var forms = MaterialForms.of(material);
+        if (forms.contains("GASES")) return "gas";
+        if (forms.contains("LIQUID")) return "liquid";
         return "solid";
     }
 }

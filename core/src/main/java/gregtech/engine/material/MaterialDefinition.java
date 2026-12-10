@@ -11,6 +11,7 @@ import gregtech.api.material.AtomicProperties;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.api.material.MaterialToolProfile;
+import gregtech.content.data.generated.MaterialForms;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -151,7 +152,9 @@ public record MaterialDefinition(
                 throw new IllegalArgumentException("Group status and material ID disagree: " + material.name());
             if (!group && !material.name().matches("[A-Za-z][A-Za-z0-9_]*"))
                 throw new IllegalArgumentException("Use a stable, readable material name: " + material.name());
-            if (info.relations().forms().containsAll(Set.of("GASES", "LIQUID")))
+            var forms = info.relations().forms();
+            MaterialForms.validate(material.name(), forms);
+            if (forms.containsAll(Set.of("GASES", "LIQUID")))
                 throw new IllegalArgumentException("Declare one ambient fluid phase for " + material.name());
         }
 

@@ -168,17 +168,14 @@ public final class AddonMaterials {
                 forms.addAll(METAL_FORMS);
                 builder.properties(
                                 MaterialProperty.METAL,
-                                MaterialProperty.DUST,
                                 MaterialProperty.MELTING,
                                 MaterialProperty.MOLTEN,
-                                MaterialProperty.SMITHABLE,
-                                MaterialProperty.UNIT)
+                                MaterialProperty.SMITHABLE)
                         .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN);
                 if (declaration.meltingPoint() <= 1200)
                     builder.processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE);
             } else if (declaration.has(MaterialDeclaration.Feature.DUST)) {
                 forms.add("DUSTS");
-                builder.properties(MaterialProperty.DUST, MaterialProperty.UNIT);
             }
             if (declaration.has(MaterialDeclaration.Feature.ORES)) forms.add("ORES");
             if (declaration.has(MaterialDeclaration.Feature.GAS)) {

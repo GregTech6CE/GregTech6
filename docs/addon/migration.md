@@ -8,7 +8,8 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.14.0**（当前） | 移除自 `1.12.0` 起弃用的运行时版本查询成员（`GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()`）；版本约束统一交由加载器依赖范围与配套 SDK |
+| **1.15.0**（当前） | 退役 `MaterialProperty` 的固态形态与生成标记，统一使用材料声明和形态视图 |
+| **1.14.0** | 移除自 `1.12.0` 起弃用的运行时版本查询成员（`GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()`）；版本约束统一交由加载器依赖范围与配套 SDK |
 | **1.13.0** | `gregtech.api.addon.worldgen` 新增 `BedrockOreDeclaration`，`AddonMaterialContributor` 新增默认方法 `bedrockOres()`，支持在标准或自定义维度声明自然基岩矿与可选指示花 |
 | **1.12.0** | `OreVeinDeclaration` 新增 `hostRocks` 与 `.withHostRocks(...)`（兼容旧 11/12 参构造器）；`AddonFluids` 新增只读查询 `simple(...)` |
 | **1.11.0** | 新增 `HeightCoordinates` 枚举，为 `OreVeinDeclaration` 与 `SmallOreDeclaration` 增加现代绝对高度声明（保留旧 11/6 参构造器兼容） |
@@ -25,6 +26,7 @@
 
 | 旧入口 | 状态 | 新替代方案 |
 | --- | --- | --- |
+| `MaterialProperty` 中的 `DUST`、`INGOT`、`GEM`、`ORE`、`UNIT`、`BOULE`、`TOOL_HEAD` 及全部 `GENERATE_*` | 1.15.0 移除，对应元数据 Flag 一并移除 | 用 `MaterialDeclaration` 声明基础形态，通过 `catalog().forms().rules(material)` 查定义期资格，或通过 `catalog().formBindings().find(material)` 查实际绑定 |
 | `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` / `GregTechAddon.Context.apiVersion()` | 1.14.0 移除 | 使用加载器依赖范围与配套 SDK 固定版本，不再在运行时按版本号分支 |
 | `GregTechMaterialContributor` | 已移除 | `AddonMaterialContributor` |
 | `AddonMaterialContributor` 的 `forms()` / `compositions()` / `metadata()` / `materialTags()` / `materialGroups()` / `processes()` 与 `MaterialInfoTool.forAddon()` | 已移除 | 在 `AddonMaterialContributor.materialInfo(Registrar)` 中通过 typed registrar 提交 |

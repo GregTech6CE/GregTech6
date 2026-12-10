@@ -3,6 +3,7 @@ package gregtech.engine.material;
 import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.addon.material.*;
+import gregtech.content.book.GTMaterialDictionaryPages;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.MaterialForms;
@@ -100,6 +101,36 @@ class MaterialFormCatalogTest {
                 .map(MaterialFormRule::form)
                 .toList();
         assertEquals(List.of(new FormKey("gas")), phases);
+    }
+
+    @Test
+    void catalogDeclarationRejectsUnknownAndMiscasedForms() {
+        assertDoesNotThrow(() -> MaterialDefinition.builder(1, "FormProbe")
+                .forms("MACHINE_CASINGS", "plateGem")
+                .build());
+        for (String invalid : List.of("LENS", "MACHINE_CASING", "PLATE_GEM", "gearGt")) {
+            var exception = assertThrows(
+                    IllegalArgumentException.class,
+                    () -> MaterialDefinition.builder(1, "FormProbe")
+                            .forms(invalid)
+                            .build());
+            assertTrue(exception.getMessage().contains(invalid), exception.getMessage());
+            assertTrue(exception.getMessage().contains("FormProbe"), exception.getMessage());
+        }
+    }
+
+    @Test
+    void dictionaryShowsTheAmbientFluidPhase() {
+        assertDictionaryState("Water", "liquid");
+        assertDictionaryState("Lava", "liquid");
+        assertDictionaryState("Diesel", "liquid");
+        assertDictionaryState("HydrogenPeroxide", "gas");
+        assertDictionaryState("Iron", "solid");
+    }
+
+    private static void assertDictionaryState(String material, String state) {
+        var pages = GTMaterialDictionaryPages.pages(GTMaterialRegistry.get(material), m -> null, m -> null);
+        assertTrue(pages.get(0).endsWith("State: " + state), pages.get(0));
     }
 
     @Test

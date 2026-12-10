@@ -78,7 +78,6 @@ public final class ElementMaterials {
                 .atomicProperties(222, 222, 580, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.SMITHABLE,
@@ -128,7 +127,6 @@ public final class ElementMaterials {
                 .atomicProperties(13, 13, 13, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
@@ -2013,7 +2011,6 @@ public final class ElementMaterials {
                 .atomicProperties(32, 32, 40, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
@@ -2066,7 +2063,6 @@ public final class ElementMaterials {
                 .atomicProperties(79, 79, 117, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
@@ -3572,7 +3568,6 @@ public final class ElementMaterials {
                 .atomicProperties(46, 46, 60, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
@@ -4614,7 +4609,6 @@ public final class ElementMaterials {
                 .atomicProperties(14, 14, 14, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
@@ -5155,7 +5149,6 @@ public final class ElementMaterials {
                 .atomicProperties(50, 50, 68, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
@@ -5210,7 +5203,6 @@ public final class ElementMaterials {
                 .atomicProperties(22, 22, 26, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
@@ -5263,7 +5255,6 @@ public final class ElementMaterials {
                 .atomicProperties(126, 126, 192, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.SMITHABLE,
@@ -5346,7 +5337,6 @@ public final class ElementMaterials {
                 .atomicProperties(74, 74, 109, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,

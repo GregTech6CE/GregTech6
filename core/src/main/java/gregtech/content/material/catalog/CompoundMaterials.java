@@ -125,7 +125,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Fe₃(SiO₂)₃O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("GarnetRed")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Almandine", 0L)
@@ -166,7 +166,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -213,7 +212,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -263,12 +261,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("AlF₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .liquid()
                 .localName("Aluminium Fluoride")
                 .composition(
@@ -291,7 +284,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -337,7 +329,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)₆K₂O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Amazonite")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("Amazonite", 0L)
@@ -374,7 +366,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM)
                 .localName("Amber")
                 .source("Thaumcraft", "Thaumcraft")
                 .tools(3, 4.0F, 256L, 3)
@@ -410,7 +401,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)₄Fe")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Amethyst")
                 .source("BiomesOPlenty", "Biomes O' Plenty")
                 .tools(3, 6.0F, 128L, 3)
@@ -466,7 +457,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃Fe₂(SiO₂)₃O₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("GarnetYellow")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Andradite", 0L)
@@ -553,7 +544,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₅(PO₄)₃Cl")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .properties(MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Apatite")
                 .source("Forestry", "Forestry")
                 .composition(
@@ -589,7 +580,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Aquamarine")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -654,7 +645,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -706,7 +696,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -755,7 +744,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Ash")
                 .source("Forestry", "Forestry")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -771,7 +759,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.DATA_PRIORITY_DUST,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -791,12 +779,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Cu₃(CO₃)₂O(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.MAGICAL, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .localName("Azurite")
@@ -832,7 +815,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Cr₂MgO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("FoolsRuby")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 384L, 2)
@@ -871,8 +854,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Bark")
                 .source("BinnieCore", "Binnie's Mods")
                 .smelting("Ashes", 162162000L)
@@ -895,7 +877,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.MAGNETIC)
+                .properties(MaterialProperty.MAGNETIC)
                 .localName("Basalz")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .tools(1, 2.0F, 16L, 1)
@@ -924,7 +906,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -968,8 +949,7 @@ public final class CompoundMaterials {
                 .density(13.356248F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.STONE, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE)
                 .localName("Bedrock")
                 .source("minecraft", "Minecraft")
                 .tools(1, 8.0F, 2048L, 5)
@@ -996,8 +976,7 @@ public final class CompoundMaterials {
                 .density(1.3363496F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Bentonite")
                 .source("PFAAGeologica", "Per Fabrica Ad Astra")
                 .smelting("Ceramic", 648648000L)
@@ -1035,7 +1014,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -1085,7 +1063,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("ScarletEmerald")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -1127,7 +1105,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Black Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BlackAventurine", 0L)
@@ -1164,7 +1142,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -1212,7 +1189,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("BlackTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BlackEye", 0L)
@@ -1246,12 +1223,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Black Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("WhiteFluorite", "Fluorite")
@@ -1281,7 +1253,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -1346,7 +1317,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .localName("Blaze")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 16L, 1)
@@ -1374,8 +1345,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -1411,7 +1381,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Blitz")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .tools(1, 2.0F, 16L, 1)
@@ -1437,7 +1406,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Blizz")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .tools(1, 2.0F, 16L, 1)
@@ -1466,7 +1434,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -1510,7 +1477,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Blue Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BlueAventurine", 0L)
@@ -1546,7 +1513,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Blue Diamond")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(3, 8.0F, 1280L, 3)
@@ -1581,12 +1548,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Blue Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("MagentaFluorite", "BlackFluorite")
@@ -1613,7 +1575,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Blue Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BlueJasper", 0L)
@@ -1654,7 +1616,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃(PO₄)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Blue Phosphorus")
                 .source("Forestry", "Forestry")
                 .composition(
@@ -1687,7 +1649,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Fe")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Blue Sapphire")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 512L, 3)
@@ -1728,7 +1690,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -1775,7 +1736,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)F₂(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Blue Topaz")
                 .source("arsmagica2", "Ars Magica")
                 .tools(3, 7.0F, 256L, 3)
@@ -1815,7 +1776,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CuSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("RomanVitriol")
                 .composition(
@@ -1837,7 +1798,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -1891,7 +1851,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Breeze")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 16L, 1)
@@ -1920,7 +1879,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -1975,7 +1933,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Brown Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BrownAventurine", 0L)
@@ -2023,7 +1981,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CaSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("CalciumSulphate")
                 .composition(
                         6L,
@@ -2152,7 +2110,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM)
                 .localName("Carminite")
                 .tools(3, 7.0F, 384L, 3)
                 .forms(
@@ -2230,7 +2187,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("GreenTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("CatsEye", 0L)
@@ -2267,7 +2224,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -2309,7 +2265,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Ceramic")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .composition(
@@ -2336,13 +2292,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -2380,12 +2330,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Charcoal")
                 .source("minecraft", "Minecraft")
                 .fuel(1600L, "Ashes", 162162000L)
@@ -2418,13 +2363,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -2461,7 +2400,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -2479,7 +2418,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Chili")
                 .forms("DUSTS", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
@@ -2494,7 +2432,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("AuCl₄H")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Chloroauric Acid")
                 .composition(
@@ -2514,7 +2452,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("PtCl₆H₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Chloroplatinic Acid")
                 .composition(
@@ -2534,7 +2472,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Cocoa(C₁₂H₂₂O₁₁)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -2560,7 +2498,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -2605,7 +2542,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Cinnamon")
                 .source("harvestcraft", "HarvestCraft")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -2624,8 +2560,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃)(SiO₂)₄)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Brick")
                 .tools(0, 1.0F, 1L, 0)
                 .composition(1L, new MaterialInfoDefinition.Part("Ceramic", 648648000L))
@@ -2643,8 +2578,7 @@ public final class CompoundMaterials {
                 .density(1.328257F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("ClayBrown")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .smelting("Ceramic", 648648000L)
@@ -2665,8 +2599,7 @@ public final class CompoundMaterials {
                 .density(1.334331F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("ClayRed")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .smelting("Ceramic", 648648000L)
@@ -2688,12 +2621,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Coal")
                 .source("minecraft", "Minecraft")
                 .fuel(1600L, "DarkAshes", 162162000L)
@@ -2727,12 +2655,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Coke")
                 .source("Railcraft", "Railcraft")
                 .tools(0, 1.0F, 1L, 0)
@@ -2768,7 +2691,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -2820,7 +2742,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Co(H₂O)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Cobalt Hexahydrate")
                 .composition(
                         7L,
@@ -2838,7 +2760,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Cocoa")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -2853,7 +2774,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("CoffeeDust")
                 .source("IC2", "IndustrialCraft 2")
                 .forms("DUSTS", "PLANTS")
@@ -2871,7 +2791,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -2919,7 +2838,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -3020,7 +2938,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM)
                 .localName("Craponite")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 7.0F, 256L, 2)
@@ -3057,7 +2974,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -3140,7 +3056,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NiSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("SolutionNickelSulfate")
                 .composition(
@@ -3162,7 +3078,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -3209,7 +3124,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DarkAsh")
                 .forms("DUSTS", "PLANTS")
                 .aliases("DarkAsh")
@@ -3225,7 +3139,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Diamond")
                 .source("minecraft", "Minecraft")
                 .tools(3, 8.0F, 1280L, 3)
@@ -3260,7 +3174,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("DiamondIndustrial")
                 .tools(3, 9.0F, 1440L, 3)
                 .smelting("Carbon", 1297296000L)
@@ -3306,7 +3220,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)CuO(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Dioptase")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("Dioptase", 0L)
@@ -3344,7 +3258,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂S₂O₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Disulfuric Acid")
                 .composition(
@@ -3364,7 +3278,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("RedTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("DragonEye", 0L)
@@ -3401,7 +3315,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -3448,7 +3361,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -3500,7 +3412,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeBlack")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3516,7 +3427,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeBlue")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3532,7 +3442,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeBrown")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3548,7 +3457,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeCyan")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3564,7 +3472,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeGray")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3580,7 +3487,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeGreen")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3596,7 +3502,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeLightBlue")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3612,7 +3517,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeLightGray")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3628,7 +3532,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeLime")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -3644,7 +3547,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeMagenta")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3660,7 +3562,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeOrange")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3676,7 +3577,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyePink")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3692,7 +3592,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyePurple")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3708,7 +3607,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeRed")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3724,7 +3622,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeWhite")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3743,7 +3640,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeYellow")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3760,12 +3656,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(C₃H₅N₃O₉)(C₆(H₂O)₅)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.EXPLOSIVE,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.EXPLOSIVE, MaterialProperty.FLAMMABLE, MaterialProperty.UUM)
                 .localName("Dynamite")
                 .composition(
                         2L,
@@ -3784,7 +3675,6 @@ public final class CompoundMaterials {
                 .atomicProperties(0, 0, 0, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
@@ -3831,7 +3721,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -3879,7 +3768,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -3925,7 +3813,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -3980,7 +3867,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -4021,7 +3907,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -4058,7 +3944,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Emerald")
                 .source("minecraft", "Minecraft")
                 .tools(3, 9.0F, 128L, 2)
@@ -4099,7 +3985,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(BeK₄N₅Ma₆)₉Blaze")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING)
+                .properties(MaterialProperty.MELTING)
                 .localName("EnderEye")
                 .source("minecraft", "Minecraft")
                 .tools(3, 1.0F, 16L, 1)
@@ -4135,7 +4021,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -4182,7 +4067,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -4224,8 +4108,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("BeK₄N₅Ma₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.MELTING)
+                .properties(MaterialProperty.MAGICAL, MaterialProperty.MELTING)
                 .localName("Ender")
                 .source("minecraft", "Minecraft")
                 .tools(3, 1.0F, 16L, 1)
@@ -4261,7 +4144,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃))₄(((Al₂O₃)₃(SiO₂)Na₄Cl)₅Cu₃(SiO₂)Ar)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("EnergiumCyan")
                 .composition(
                         9L,
@@ -4290,7 +4173,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃))₄((FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr))₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("EnergiumRed")
                 .source("IC2", "IndustrialCraft 2")
                 .composition(
@@ -4350,7 +4233,6 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Zr(SiO₂)O₂)₃(MnO₂)₃Na₁₅Ca₆Cl(SiO₂)₂₅O₁₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.ORE)
                 .localName("Eudialyte")
                 .composition(
                         130L,
@@ -4386,8 +4268,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("FeCl₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Ferric Chloride")
                 .composition(
                         4L,
@@ -4407,8 +4288,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("FeO₃H₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Ferric Oxyhydroxide")
                 .smelting("Hematite", 231660000L)
                 .composition(
@@ -4433,12 +4313,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("FeCl₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM,
-                        MaterialProperty.MAGNETIC)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM, MaterialProperty.MAGNETIC)
                 .localName("Ferrous Chloride")
                 .composition(
                         3L,
@@ -4463,7 +4338,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -4511,7 +4385,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -4559,7 +4432,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Firestone")
                 .source("Railcraft", "Railcraft")
                 .tools(3, 6.0F, 1280L, 3)
@@ -4589,7 +4461,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .localName("FishCooked")
                 .source("Mariculture", "Mariculture")
                 .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
@@ -4623,7 +4495,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4646,7 +4518,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .localName("FishRotten")
                 .source("Mariculture", "Mariculture")
                 .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
@@ -4669,7 +4541,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -4715,7 +4586,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Flint")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.5F, 48L, 1)
@@ -4756,13 +4627,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)₂((FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -4788,12 +4653,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Fluorite")
                 .source("RotaryCraft", "RotaryCraft")
@@ -4866,7 +4726,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -4906,7 +4765,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4942,7 +4801,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Ca₅(PO₄)₃F)₅Au₃(SiO₂)He")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Glowstone")
                 .source("minecraft", "Minecraft")
@@ -5036,7 +4895,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Goshenite")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -5076,7 +4935,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MAGICAL)
+                .properties(MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -5112,7 +4971,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MAGICAL)
+                .properties(MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -5148,7 +5007,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MAGICAL)
+                .properties(MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -5185,11 +5044,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.UUM)
+                        MaterialProperty.ALLOY, MaterialProperty.MELTING, MaterialProperty.METAL, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -5229,7 +5084,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("MnSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Gray Vitriol")
                 .composition(
@@ -5248,7 +5103,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("GreenAventurine", 0L)
@@ -5283,7 +5138,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Green Diamond")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(3, 8.0F, 1280L, 3)
@@ -5318,12 +5173,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Green Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("YellowFluorite", "BlueFluorite")
@@ -5350,7 +5200,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Green Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("GreenJasper", 0L)
@@ -5388,7 +5238,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Mg")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Green Sapphire")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 512L, 3)
@@ -5427,7 +5277,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("FeSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Green Vitriol")
                 .composition(
@@ -5447,7 +5297,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Ca₃(SiO₂)₃O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("GarnetOrange")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Grossular", 0L)
@@ -5486,12 +5336,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₂S(NaNO₃)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.EXPLOSIVE,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.EXPLOSIVE, MaterialProperty.FLAMMABLE, MaterialProperty.UUM)
                 .localName("Gunpowder")
                 .source("minecraft", "Minecraft")
                 .composition(
@@ -5511,7 +5356,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("BlueTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("HawksEye", 0L)
@@ -5545,7 +5390,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Hazelnut")
                 .source("BinnieCore", "Binnie's Mods")
                 .forms("DUSTS", "PLANTS")
@@ -5580,7 +5424,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Heliodor")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -5696,7 +5540,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Honey")
                 .source("Forestry", "Forestry")
                 .forms("CONTAINERS", "DUSTS", "ORES", "PLANTS")
@@ -5711,7 +5554,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Honeydew")
                 .source("Forestry", "Forestry")
                 .forms("CONTAINERS", "DUSTS", "ORES", "PLANTS")
@@ -5729,7 +5571,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -5780,7 +5621,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -5831,7 +5671,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -5879,7 +5718,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(C)₈(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -5921,7 +5760,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₃BO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("BoricAcid")
                 .source("ihl", "IHL")
                 .composition(
@@ -6001,13 +5840,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Ice")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 4L, 0)
@@ -6054,7 +5887,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -6156,7 +5988,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -6202,7 +6033,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM)
                 .localName("Jade")
                 .source("erebus", "Erebus")
                 .tools(3, 8.0F, 512L, 2)
@@ -6240,7 +6070,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -6286,8 +6115,7 @@ public final class CompoundMaterials {
                 .density(1.4038955F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Kaolinite")
                 .source("PFAAGeologica", "Per Fabrica Ad Astra")
                 .smelting("Ceramic", 648648000L)
@@ -6324,7 +6152,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -6370,7 +6197,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃)₆(SiO₂)₂Ca₈Na₈)₁₂((Al₂O₃)₃(SiO₂)Na₄Cl)₂(FeS₂)(Ca(CO₃))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Lapis")
                 .source("minecraft", "Minecraft")
                 .composition(
@@ -6437,7 +6264,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)₆(SiO₂)₂Ca₈Na₈")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .properties(MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Lazurite")
                 .composition(
                         28L,
@@ -6473,7 +6300,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .localName("Leather")
                 .source("minecraft", "Minecraft")
                 .smelting("Ashes", 72072000L)
@@ -6490,7 +6317,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₂(H₂O)₄DarkAsh")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.UNIT)
+                .properties(MaterialProperty.FLAMMABLE)
                 .localName("Lignite")
                 .source("UndergroundBiomes", "Underground Biomes")
                 .fuel(800L, "DarkAshes", 162162000L)
@@ -6527,7 +6354,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₂DarkAsh")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.UNIT)
+                .properties(MaterialProperty.FLAMMABLE)
                 .localName("Lignite Coke")
                 .fuel(1600L, "DarkAshes", 72072000L)
                 .composition(
@@ -6579,8 +6406,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("LiClO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .liquid()
                 .localName("Lithium Chlorate")
                 .composition(
@@ -6602,7 +6428,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("LiOH")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Lithium Hydroxide")
                 .composition(
                         3L,
@@ -6623,8 +6449,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("LiClO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Lithium Perchlorate")
                 .composition(
                         6L,
@@ -6648,7 +6473,6 @@ public final class CompoundMaterials {
                 .chemicalFormula("(C₆(H₂O)₅)₃Ma")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("LiveRoot")
                 .source("TwilightForest", "Twilight Forest")
                 .composition(
@@ -6684,7 +6508,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -6729,12 +6552,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Magenta Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("PinkFluorite", "BlueFluorite")
@@ -6764,7 +6582,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -6814,7 +6631,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄Ma")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING)
+                .properties(MaterialProperty.MELTING)
                 .localName("Mana Diamond")
                 .source("Botania", "Botania")
                 .tools(3, 10.0F, 1280L, 3)
@@ -6854,7 +6671,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -6898,8 +6714,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("MnCl₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Manganese Chloride")
                 .composition(
@@ -6923,7 +6738,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Maxixe")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -6969,7 +6784,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .localName("Meat")
                 .source("MineFactoryReloaded", "MineFactory Reloaded")
                 .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
@@ -6991,7 +6806,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -7014,7 +6829,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .localName("MeatRotten")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
@@ -7054,7 +6869,6 @@ public final class CompoundMaterials {
                 .chemicalFormula("(CH₄)(H₂O)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Methane Ice")
                 .composition(
                         2L,
@@ -7072,7 +6886,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Milk")
                 .source("minecraft", "Minecraft")
                 .forms("CONTAINERS", "DUSTS", "PLANTS")
@@ -7088,8 +6901,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -7125,7 +6937,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Mint")
                 .forms("DUSTS", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
@@ -7140,7 +6951,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Rare Earth(PO₄)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL)
+                .properties(MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.BRITTLE,
@@ -7174,7 +6985,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Morganite")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -7269,7 +7080,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -7317,7 +7127,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -7365,13 +7174,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -7408,7 +7211,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING)
+                .properties(MaterialProperty.MELTING)
                 .localName("Nether Star")
                 .source("minecraft", "Minecraft")
                 .tools(3, 8.0F, 5120L, 4)
@@ -7442,7 +7245,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -7493,7 +7295,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -7535,7 +7336,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃)₃(SiO₂)Na₄Cl)₅Cu₃(SiO₂)Ar")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Electrotine")
                 .source("Redpower", "Redpower")
@@ -7577,7 +7378,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -7617,7 +7417,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("HNO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Nitric Acid")
                 .composition(
@@ -7729,11 +7529,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("MgFe(SiO₂)₂O₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.MAGICAL, MaterialProperty.MELTING, MaterialProperty.STONE)
                 .localName("Obsidian")
                 .source("minecraft", "Minecraft")
                 .tools(1, 3.0F, 32L, 3)
@@ -7771,7 +7567,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Ocean Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("OceanJasper", 0L)
@@ -7838,7 +7634,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Onyx")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("OnyxBlack", 0L)
@@ -7871,7 +7667,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("OnyxRed")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("OnyxRed", 0L)
@@ -7907,7 +7703,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Opal")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("Opal", 0L)
@@ -7940,12 +7736,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Orange Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("YellowFluorite", "RedFluorite")
@@ -7973,7 +7764,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Cu")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Orange Sapphire")
                 .tools(3, 7.0F, 512L, 3)
                 .smelting("Alumina", 486486000L)
@@ -8013,7 +7804,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -8058,8 +7848,7 @@ public final class CompoundMaterials {
                 .density(1.4148955F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("FullersEarth")
                 .source("PFAAGeologica", "Per Fabrica Ad Astra")
                 .smelting("Ceramic", 648648000L)
@@ -8080,7 +7869,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Paper")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "MULTIPLATES", "PLANTS", "plateTiny")
@@ -8095,7 +7883,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.UNIT)
+                .properties(MaterialProperty.FLAMMABLE)
                 .localName("Peat")
                 .source("Forestry", "Forestry")
                 .fuel(2000L, "Ashes", 324324000L)
@@ -8115,7 +7903,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)₂FeMg₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Olivine")
                 .source("BiomesOPlenty", "Biomes O' Plenty")
                 .tools(3, 7.0F, 256L, 2)
@@ -8154,12 +7942,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(C₆(H₂O)₅)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.STONE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.WOOD)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.STONE, MaterialProperty.WOOD)
                 .localName("Petrified Wood")
                 .source("erebus", "Erebus")
                 .tools(1, 2.0F, 24L, 1)
@@ -8189,8 +7972,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₂S")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.UUM)
                 .localName("PetCoke")
                 .tools(0, 1.0F, 1L, 0)
                 .fuel(6400L, "DarkAshes", 72072000L)
@@ -8226,7 +8008,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₅(PO₄)₃F")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .properties(MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Phosphorite")
                 .composition(
                         9L,
@@ -8260,7 +8042,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃(PO₄)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Phosphorous")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .composition(
@@ -8292,7 +8074,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Pink Diamond")
                 .tools(3, 12.0F, 1600L, 3)
                 .smelting("Carbon", 1297296000L)
@@ -8326,12 +8108,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Pink Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("WhiteFluorite", "RedFluorite")
@@ -8359,7 +8136,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("MgSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Pink Vitriol")
                 .composition(
@@ -8382,8 +8159,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CH₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -8431,7 +8207,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KAlO₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Potassium Aluminate")
                 .composition(
                         4L,
@@ -8452,7 +8228,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KHSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("PotassiumBisulphate")
                 .composition(
                         7L,
@@ -8474,8 +8250,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂(CO₃)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Potassium Carbonate")
                 .composition(
                         6L,
@@ -8498,7 +8273,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KF")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Potassium Fluoride")
                 .composition(
                         2L,
@@ -8518,7 +8293,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂TaF₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Potassium Heptafluorotantalate")
                 .composition(
                         10L,
@@ -8539,7 +8314,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KOH")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Potassium Hydroxide")
                 .composition(
                         3L,
@@ -8560,7 +8335,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("PotassiumPersulphate")
                 .composition(
                         6L,
@@ -8581,7 +8356,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂S₂O₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("PotassiumPyrosulphate")
                 .composition(
                         11L,
@@ -8602,7 +8377,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂SO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("PotassiumSulphate")
                 .composition(
                         7L,
@@ -8623,7 +8398,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂S")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("PotassiumSulphide")
                 .composition(
                         3L,
@@ -8643,7 +8418,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂SO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("PotassiumSulphite")
                 .composition(
                         6L,
@@ -8663,7 +8438,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Potato")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -8708,7 +8482,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)V")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Purple Sapphire")
                 .tools(3, 7.0F, 512L, 3)
                 .smelting("Alumina", 486486000L)
@@ -8746,8 +8520,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CH₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -8795,7 +8568,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Mg₃(SiO₂)₃O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("GarnetPurple")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Pyrope", 0L)
@@ -8833,7 +8606,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Rainforest Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("RainforestJasper", 0L)
@@ -8873,7 +8646,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -8917,7 +8689,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Red Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("RedAventurine", 0L)
@@ -8953,7 +8725,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Red Diamond")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(3, 8.0F, 1280L, 3)
@@ -8988,12 +8760,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Red Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("PinkFluorite", "MagentaFluorite")
@@ -9020,7 +8787,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Jasper")
                 .source("terrafirmacraft", "TerraFirmaCraft")
                 .tools(3, 7.0F, 256L, 2)
@@ -9059,7 +8826,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃(PO₄)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Red Phosphorus")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .composition(
@@ -9092,8 +8859,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -9129,7 +8895,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -9153,7 +8919,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -9201,7 +8966,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Redstone")
                 .source("minecraft", "Minecraft")
                 .tools(0, 1.0F, 1L, 0)
@@ -9242,7 +9007,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -9287,7 +9051,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CoSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Red Vitriol")
                 .composition(
@@ -9309,7 +9073,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -9358,8 +9121,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₅H₈")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -9408,7 +9170,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Cr")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Ruby")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 512L, 3)
@@ -9446,7 +9208,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Rye")
                 .source("harvestcraft", "HarvestCraft")
                 .forms("DUSTS", "PLANTS")
@@ -9461,7 +9222,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -9482,7 +9243,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Saphire")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 512L, 3)
@@ -9573,7 +9334,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -9618,7 +9378,6 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Sluice Sand")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .forms("DUSTS", "PLANTS")
@@ -9634,8 +9393,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -9672,8 +9430,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Snow")
                 .source("minecraft", "Minecraft")
                 .smelting("Water", 648648000L)
@@ -9698,7 +9455,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)₃(SiO₂)Na₄Cl")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .properties(MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Sodalite")
                 .composition(
                         11L,
@@ -9738,7 +9495,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaAlO₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Sodium Aluminate")
                 .composition(
                         4L,
@@ -9759,7 +9516,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaHSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("SodiumBisulphate")
                 .source("ihl", "IHL")
                 .composition(
@@ -9782,8 +9539,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂(CO₃)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Sodium Carbonate")
                 .composition(
@@ -9807,7 +9563,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaF")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Sodium Fluoride")
                 .composition(
                         2L,
@@ -9827,7 +9583,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaOH")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Sodium Hydroxide")
                 .source("ihl", "IHL")
                 .composition(
@@ -9849,7 +9605,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("SodiumPersulphate")
                 .composition(
                         6L,
@@ -9870,7 +9626,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂S₂O₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("SodiumPyrosulphate")
                 .composition(
                         11L,
@@ -9891,7 +9647,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂SO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("SodiumSulphate")
                 .composition(
                         7L,
@@ -9912,7 +9668,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂S")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("SodiumSulphide")
                 .composition(
                         3L,
@@ -9932,7 +9688,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂SO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("SodiumSulphite")
                 .composition(
                         6L,
@@ -9955,7 +9711,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -10003,7 +9758,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -10046,7 +9800,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .localName("Soylent Green")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
@@ -10065,7 +9819,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Mn₃(SiO₂)₃O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Garnet")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Spessartine", 0L)
@@ -10104,7 +9858,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)MgO")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Spinel")
                 .tools(3, 7.0F, 384L, 2)
                 .smelting("Spinel", 0L)
@@ -10147,7 +9901,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -10196,7 +9949,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("SnCl₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Stannic Chloride")
                 .composition(
@@ -10235,7 +9988,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.NEVER_FURNACE,
@@ -10285,7 +10037,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -10337,7 +10088,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -10441,7 +10191,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -10490,8 +10239,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₁₂H₂₂O₁₁")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -10517,7 +10265,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂SO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("SulphuricAcid")
                 .source("factorization", "Factorization")
@@ -10554,8 +10302,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -10593,7 +10340,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -10629,7 +10375,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -10672,7 +10417,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)₃(SiO₂)₆Ca₄(H₂O)O₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Tanzanite")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("Tanzanite", 0L)
@@ -10714,7 +10459,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Tea")
                 .forms("DUSTS", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
@@ -10729,8 +10473,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CH₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -10780,7 +10523,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -10822,7 +10564,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -10868,7 +10609,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("YellowTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("TigerEye", 0L)
@@ -10902,7 +10643,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Tiger Iron")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("TigerIron", 0L)
@@ -10938,7 +10679,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -10991,7 +10731,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11034,7 +10773,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("TiCl₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Titanium Tetrachloride")
                 .composition(
@@ -11054,7 +10793,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)F₂(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Topaz")
                 .source("BiomesOPlenty", "Biomes O' Plenty")
                 .tools(3, 7.0F, 256L, 3)
@@ -11096,7 +10835,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11143,7 +10881,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11190,7 +10927,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11261,7 +10997,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11360,7 +11095,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11409,12 +11143,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂WO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Tungstic Acid")
                 .smelting("TungstenTrioxide", 370656000L)
                 .composition(
@@ -11441,7 +11170,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11508,7 +11236,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("U-235F₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Uranium-235 Tetrafluoride")
                 .composition(
@@ -11551,7 +11279,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("UF₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Uranium-238 Tetrafluoride")
                 .composition(
@@ -11594,7 +11322,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("UF₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Uranium Tetrafluoride")
                 .composition(
@@ -11618,7 +11346,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃Cr₂(SiO₂)₃O₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("GarnetGreen")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Uvarovite", 0L)
@@ -11659,7 +11387,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11701,7 +11428,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11749,7 +11475,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11797,7 +11522,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11847,7 +11571,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -11895,7 +11618,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE)
@@ -11935,7 +11657,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)S₃O₉")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Vitriol Of Clay")
                 .composition(
@@ -11962,7 +11684,7 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .aliases("H2O")
                 .processing("Solidifying", "Ice", 648648000L)
                 .build());
@@ -11995,7 +11717,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -12015,7 +11737,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -12035,7 +11757,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -12053,7 +11775,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
+                .properties(MaterialProperty.MELTING)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -12073,7 +11795,6 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Flour")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -12089,12 +11810,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("White Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("BlackFluorite", "Fluorite")
@@ -12122,7 +11838,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃(PO₄)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("White Phosphorus")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .composition(
@@ -12155,7 +11871,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("ZnSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.UNIT, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("White Vitriol")
                 .composition(
@@ -12174,7 +11890,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Yellow Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("YellowAventurine", 0L)
@@ -12209,7 +11925,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Yellow Diamond")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(3, 8.0F, 1280L, 3)
@@ -12247,12 +11963,7 @@ public final class CompoundMaterials {
                 .density(0.514464F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ACID,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Yellow Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("GreenFluorite", "OrangeFluorite")
@@ -12279,7 +11990,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
+                .properties(MaterialProperty.UUM)
                 .localName("Yellow Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("YellowJasper", 0L)
@@ -12317,7 +12028,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(TiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Yellow Sapphire")
                 .tools(3, 7.0F, 512L, 3)
                 .smelting("Alumina", 486486000L)
@@ -12357,7 +12068,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
@@ -12399,7 +12109,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Zr(SiO₂)O₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Zircon")
                 .source("tropicraft", "Tropicraft")
                 .tools(3, 8.0F, 384L, 2)
