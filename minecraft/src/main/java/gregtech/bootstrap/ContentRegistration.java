@@ -24,11 +24,11 @@ public final class ContentRegistration {
 
     /** Platform-only families, inserted between the shared families of the matching phase. */
     public interface PlatformContent {
-        /** Queued after the shared world blocks, before the shared machine families. */
+        /** Queued after the common world blocks. */
         default void blocks(ContentRegistrar registrar) {}
 
-        /** Queued after the shared machine families, before addon structure parts. */
-        default void machines(ContentRegistrar registrar) {}
+        /** Queued after the typed block families. */
+        default void remainingBlocks(ContentRegistrar registrar) {}
     }
 
     private static final PlatformContent NO_PLATFORM_CONTENT = new PlatformContent() {};
@@ -41,11 +41,11 @@ public final class ContentRegistration {
 
     public static void bootstrap(ContentRegistrar registrar, PlatformContent platform) {
         registerItems(registrar);
-        registerBlocks(registrar);
-        platform.blocks(registrar);
+        registerBlocks(registrar, platform);
         registerMachines(registrar);
-        platform.machines(registrar);
+        platform.remainingBlocks(registrar);
         gregtech.content.registry.GTMultiblocks.registerAddonParts(registrar);
+        gregtech.content.registry.GTMenuTypes.registerAll();
         registerCreativeTabs(registrar);
     }
 
@@ -67,7 +67,7 @@ public final class ContentRegistration {
                 gregtech.content.registry.GTToolItems.all().size());
     }
 
-    private static void registerBlocks(ContentRegistrar registrar) {
+    private static void registerBlocks(ContentRegistrar registrar, PlatformContent platform) {
         BlockBootstrap.register(registrar);
         gregtech.content.registry.SharedDecorBlocks.initialize(registrar);
         gregtech.content.registry.GTWoods.registerAll(registrar);
@@ -83,6 +83,17 @@ public final class ContentRegistration {
         gregtech.content.registry.GTLongDistance.initialize(registrar);
         gregtech.content.registry.GTTrackBlocks.registerAll(registrar);
         gregtech.content.registry.GTLootChests.registerAll(registrar);
+
+        platform.blocks(registrar);
+
+        gregtech.content.registry.GTSafes.initialize(registrar);
+        gregtech.content.registry.GTCraftingTables.initialize(registrar);
+        gregtech.content.registry.GTStorageContainers.initialize(registrar);
+        gregtech.content.registry.GTRelaysFilters.initialize(registrar);
+        gregtech.content.registry.GTManualStations.initialize(registrar);
+        gregtech.content.registry.GTMetalChests.initialize(registrar);
+        gregtech.content.registry.GTBumbleBlocks.initialize(registrar);
+        gregtech.content.registry.GTSurfaceBlocks.initialize(registrar);
     }
 
     private static void registerMachines(ContentRegistrar registrar) {
@@ -102,6 +113,16 @@ public final class ContentRegistration {
         gregtech.content.registry.GTLasers.registerAll(registrar);
         gregtech.content.registry.GTSensors.registerAll(registrar);
         ItemPipeDefinitions.register(registrar);
+        gregtech.content.registry.GTToolBlocks.registerAll(registrar);
+        gregtech.content.registry.AddonSensorRegistration.register(registrar);
+        gregtech.content.registry.GTMassStorages.initialize(registrar);
+        gregtech.content.registry.GTLogisticsWire.register(registrar);
+        gregtech.content.registry.GTFluidPipes.registerAll(registrar);
+        gregtech.content.registry.GTTanks.registerAll(registrar);
+        gregtech.content.registry.GTBasicMachines.registerAll(registrar);
+        gregtech.content.registry.GTBurningBoxes.registerAll(registrar);
+        gregtech.content.registry.GTSmeltery.register(registrar);
+        gregtech.content.registry.GTHoppers.register(registrar);
     }
 
     private static void registerCreativeTabs(ContentRegistrar registrar) {

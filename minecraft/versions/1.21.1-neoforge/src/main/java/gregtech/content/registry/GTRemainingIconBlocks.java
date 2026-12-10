@@ -50,15 +50,6 @@ public final class GTRemainingIconBlocks {
                         () -> new gregtech.content.block.plant.BaleBlock(
                                 stage,
                                 BlockBehaviour.Properties.of().strength(.5f).sound(SoundType.GRASS)));
-            } else if (java.util.Set.of("log_dry", "log_rotten", "log_mossy", "log_frozen")
-                    .contains(id)) {
-                var kind = gregtech.content.block.wood.FallenLogBlock.Kind.valueOf(
-                        id.substring(4).toUpperCase(java.util.Locale.ROOT));
-                add(
-                        registrar,
-                        id,
-                        () -> new gregtech.content.block.wood.FallenLogBlock(
-                                kind, propertiesFor(v[1]).strength(1f, 3f)));
             } else add(registrar, id, () -> new RotatedPillarBlock(propertiesFor(v[1])));
         }
         com.mojang.logging.LogUtils.getLogger()

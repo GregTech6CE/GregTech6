@@ -5,7 +5,6 @@ import gregtech.content.registry.*;
 import gregtech.content.worldgen.GTFeatures;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
-import gregtech.platform.neoforge.machine.AddonSensorRegistration;
 import gregtech.platform.neoforge.machine.BasicMachineRegistries;
 import gregtech.platform.neoforge.smeltery.SmelteryRegistries;
 import net.neoforged.bus.api.IEventBus;
@@ -32,28 +31,11 @@ public final class NeoContent implements ContentRegistration.PlatformContent {
         GTPlants.registerAll(registrar);
         GTBlackSands.initialize(registrar);
         GTGrassSoils.initialize(registrar);
-        GTSafes.initialize(registrar);
-        GTCraftingTables.initialize(registrar);
-        GTStorageContainers.initialize(registrar);
-        GTRelaysFilters.initialize(registrar);
-        GTManualStations.initialize(registrar);
         GTRemainingDecor.initialize(registrar);
-        GTMetalChests.initialize(registrar);
-        GTBumbleBlocks.initialize(registrar);
-        GTSurfaceBlocks.initialize(registrar);
     }
 
     @Override
-    public void machines(ContentRegistrar registrar) {
-        GTToolBlocks.registerAll(registrar);
-        AddonSensorRegistration.register(registrar);
-        GTMassStorages.initialize(registrar);
-        GTLogisticsWire.register(registrar);
-        GTFluidPipes.registerAll(registrar);
-        GTTanks.registerAll(registrar);
-        GTBasicMachines.registerAll(registrar);
-        SmelteryRegistries.register(registrar);
-        GTHoppers.register(registrar);
+    public void remainingBlocks(ContentRegistrar registrar) {
         // Last: fills the icon ids no earlier family claimed, so it must follow every block family.
         GTRemainingIconBlocks.initialize(registrar);
     }
@@ -71,7 +53,6 @@ public final class NeoContent implements ContentRegistration.PlatformContent {
         GTBlocks.BLOCK_ITEMS.register(bus);
         GTBlocks.registerAddonBlocks(bus);
         GTBlockEntities.register(bus);
-        GTMenuTypes.registerAll();
         GTMenuTypes.submit(bus);
         GTToolBlocks.submit(bus);
         GTEnergyNodes.submit(bus);

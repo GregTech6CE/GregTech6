@@ -1,19 +1,11 @@
 package gregtech.platform.neoforge.smeltery;
 
-import gregtech.content.registry.ContentRegistrar;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.content.registry.GTBurningBoxes;
-import gregtech.content.registry.GTSmeltery;
 import net.neoforged.bus.api.IEventBus;
 
 /** NeoForge capabilities for the shared smeltery catalogs. */
 public final class SmelteryRegistries {
     private SmelteryRegistries() {}
-
-    public static void register(ContentRegistrar registrar) {
-        GTBurningBoxes.registerAll(registrar);
-        GTSmeltery.register(registrar);
-    }
 
     public static void submit(IEventBus bus) {
         bus.addListener(SmelteryRegistries::capabilities);

@@ -3,19 +3,15 @@ package gregtech.platform.neoforge;
 import com.mojang.logging.LogUtils;
 import gregtech.GregTechConfig;
 import gregtech.api.addon.GregTechAddon;
-import gregtech.api.addon.GregTechAddons;
 import gregtech.api.mod.ModData;
-import gregtech.content.data.*;
-import gregtech.content.multiblock.PlainStructureBlocks;
-import gregtech.content.recipe.GTBumbleBeeRecipes;
-import gregtech.content.recipe.MachineRecipeBootstrap;
-import gregtech.content.registry.*;
-import gregtech.engine.addon.*;
+import gregtech.bootstrap.GregTechBootstrap;
+import gregtech.content.data.MaterialPrefixes;
+import gregtech.content.data.ModReferences;
+import gregtech.content.material.MaterialItemCompositions;
+import gregtech.content.registry.GTBlackSands;
+import gregtech.content.registry.GTSpecialOreBlocks;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.mod.SetupOnce;
-import gregtech.engine.prefix.PrefixRegistry;
-import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.platform.neoforge.registry.NeoContent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.bus.api.IEventBus;
@@ -33,12 +29,9 @@ public final class GregTechNeoForge {
     public static final String MOD_ID = GregTechIdentity.MOD_ID;
     public static final String NAMESPACE = GregTechIdentity.REGISTRY_NAMESPACE;
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final SetupOnce SHARED_SETUP = new SetupOnce();
 
     public GregTechNeoForge(IEventBus modEventBus, ModContainer modContainer) {
-        AddonCoreServices.bind();
-        AddonPlatformServices.bind();
-        AddonLoaderServices.bind();
+        GregTechBootstrap.bindAddonServices();
         GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
         modContainer.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC, GregTechConfig.COMMON_FILE);
         modContainer.registerConfig(ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC, GregTechConfig.CLIENT_FILE);
@@ -48,10 +41,8 @@ public final class GregTechNeoForge {
             if (warning) LOGGER.warn(message);
             else LOGGER.info(message);
         });
-        // Same domain holder order as Forge Loader_Data, followed by Loader_Materials.
-        PrefixRegistry.ensurePrefixesLoaded();
+        MaterialPrefixes.bootstrap();
         ModReferences.UNKNOWN.getClass();
-        AddonMaterials.collectContributors();
         GTMaterialRegistry.init();
         // Shared content order plus the NeoForge-only families; then one submission for every register.
         NeoContent content = new NeoContent(modEventBus);
@@ -61,35 +52,11 @@ public final class GregTechNeoForge {
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
-        SHARED_SETUP.run(GregTechNeoForge::finishSharedSetup);
-        event.enqueueWork(() -> {
-            GTProjectiles.registerDispensers();
-            GTDungeonBlocks.registerPotPlants();
-        });
-    }
-
-    private static void finishSharedSetup() {
         GTSpecialOreBlocks.registerCompositions();
         GTBlackSands.registerCompositions();
-        gregtech.content.material.MaterialItemCompositions.registerVanillaBindings();
-        gregtech.content.material.MaterialItemCompositions.registerCommon();
-        gregtech.engine.material.MaterialFormContent.publish();
-        MachineRecipeMaps.bootstrap();
-        GTBumbleBeeRecipes.register();
-        LOGGER.info(
-                "[gregtech] Native bumblebee scanning display rows: {}",
-                gregtech.content.recipe.GTBumbleBeeRecipes.registerDisplayRows());
-        GTMaterialRegistry.postInit();
-        MachineRecipeBootstrap.load();
-        GregTechAddons.dispatchRecipesReady(new GregTechAddon.Context("neoforge", "1.21.1"));
-        ExclusiveOutputMaps.audit();
-        PlainStructureBlocks.resolve();
-        MultiblockRegistration.validate();
-        LOGGER.info("GT addon API {} ready: {}", addonApiVersion(), GregTechAddons.registeredIds());
-        MachineWorkCost.Cost cost = MachineWorkCost.calculate(8, 20, 1, false, 10_000, 8, 32, false);
-        if (cost == null || cost.minimumPower() != 8 || cost.totalWork() != 160) {
-            throw new IllegalStateException("GT6 shared machine work accounting failed to initialize");
-        }
+        MaterialItemCompositions.registerVanillaBindings();
+        MaterialItemCompositions.registerCommon();
+        GregTechBootstrap.finishCommonSetup(new GregTechAddon.Context("neoforge", "1.21.1"), addonApiVersion());
         long itemCount = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(id -> NAMESPACE.equals(id.getNamespace()))
                 .count();
@@ -102,13 +69,7 @@ public final class GregTechNeoForge {
                 GTMaterialRegistry.allMaterials().size(),
                 itemCount,
                 blockCount);
-        LOGGER.info(
-                "GregTech shared core initialized: {} material objects, minimumPower={}, totalWork={}; "
-                        + "Neo material items/blocks/stones and ore-vein/small-ore/stone-layer features registered; "
-                        + "vanilla composition and first smeltery machines registered; source integration remains unverified",
-                GTMaterialRegistry.allMaterials().size(),
-                cost.minimumPower(),
-                cost.totalWork());
+        event.enqueueWork(GregTechBootstrap::registerVanillaInteractions);
     }
 
     private static String addonApiVersion() {

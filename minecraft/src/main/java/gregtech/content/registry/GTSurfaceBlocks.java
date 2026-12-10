@@ -16,12 +16,8 @@ public final class GTSurfaceBlocks {
         registrar.block(REGISTRY_NAMESPACE, id, create, block -> new BlockItem(block, new Item.Properties()));
     }
 
-    public static void initializeDiggables(ContentRegistrar registrar) {
-        for (var kind : DiggableBlock.Variant.values()) reg(registrar, kind.iconName(), () -> new DiggableBlock(kind));
-    }
-
     public static void initialize(ContentRegistrar registrar) {
-        initializeDiggables(registrar);
+        for (var kind : DiggableBlock.Variant.values()) reg(registrar, kind.iconName(), () -> new DiggableBlock(kind));
         for (var kind : FallenLogBlock.Kind.values())
             reg(
                     registrar,

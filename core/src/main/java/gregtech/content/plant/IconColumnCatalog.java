@@ -2,26 +2,15 @@ package gregtech.content.plant;
 
 import java.util.*;
 
-/** Original composite log and eight bale identities. Beams are no longer blocks: the port's beam identity is the stripped log. */
+/** Composite icon blocks queued by the platform fallback. Fallen logs are registered with the surface blocks. */
 public final class IconColumnCatalog {
     private IconColumnCatalog() {}
 
     public static String[][] all() {
         List<String[]> list = new ArrayList<>();
-        for (String wood : new String[] {
-            "bluespruce",
-            "cinnamon",
-            "coconut",
-            "dry",
-            "frozen",
-            "hazel",
-            "maple",
-            "mossy",
-            "rainbowood",
-            "rotten",
-            "rubber",
-            "willow"
-        }) {
+        for (String wood :
+                new String[] {"bluespruce", "cinnamon", "coconut", "hazel", "maple", "rainbowood", "rubber", "willow"
+                }) {
             list.add(new String[] {"log_" + wood, "log_side_" + wood, "log_top_" + wood});
         }
         // Resin/sap/hole logs: special side texture, plain top of the same wood.

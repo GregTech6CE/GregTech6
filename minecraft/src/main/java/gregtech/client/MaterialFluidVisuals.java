@@ -35,7 +35,6 @@ public final class MaterialFluidVisuals {
             return;
         }
         indexed = true;
-        RegisteredFluids.bootstrap();
         for (RegisteredFluids.FluidEntry entry : RegisteredFluids.all().values()) {
             BY_REGISTRY.put(entry.registryName(), entry);
             if (entry.materialKey() != null) {
@@ -121,7 +120,6 @@ public final class MaterialFluidVisuals {
     /** Auto-link molten fluids to registered materials after materials load. */
     public static void linkAllMoltenMaterials() {
         bootstrap();
-        GTMaterialRegistry.init();
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
             if (!material.isValid() || material.getId() <= 0) {
                 continue;

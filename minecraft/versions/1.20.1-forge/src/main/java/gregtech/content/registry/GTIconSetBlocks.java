@@ -3,10 +3,12 @@ package gregtech.content.registry;
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.content.block.IconSetBlock;
+import gregtech.content.block.plant.BaleBlock;
 import java.util.*;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -122,41 +124,19 @@ public final class GTIconSetBlocks {
             RegisteredBlock<Block> block = registrar.block(
                     REGISTRY_NAMESPACE,
                     blockId,
-                    () -> switch (blockId) {
-                        case "log_dry" ->
-                            new gregtech.content.block.wood.FallenLogBlock(
-                                    gregtech.content.block.wood.FallenLogBlock.Kind.DRY,
-                                    propertiesFor(sideTex).strength(1.0F, 3.0F));
-                        case "log_rotten" ->
-                            new gregtech.content.block.wood.FallenLogBlock(
-                                    gregtech.content.block.wood.FallenLogBlock.Kind.ROTTEN,
-                                    propertiesFor(sideTex).strength(1.0F, 3.0F));
-                        case "log_mossy" ->
-                            new gregtech.content.block.wood.FallenLogBlock(
-                                    gregtech.content.block.wood.FallenLogBlock.Kind.MOSSY,
-                                    propertiesFor(sideTex).strength(1.0F, 3.0F));
-                        case "log_frozen" ->
-                            new gregtech.content.block.wood.FallenLogBlock(
-                                    gregtech.content.block.wood.FallenLogBlock.Kind.FROZEN,
-                                    propertiesFor(sideTex).strength(1.0F, 3.0F));
-                        default ->
-                            blockId.startsWith("bale_")
-                                    ? new gregtech.content.block.plant.BaleBlock(
-                                            switch (blockId) {
-                                                case "bale_grass" -> gregtech.content.block.plant.BaleBlock.Stage.FRESH;
-                                                case "bale_grass_dry" ->
-                                                    gregtech.content.block.plant.BaleBlock.Stage.DRY;
-                                                case "bale_grass_moldy" ->
-                                                    gregtech.content.block.plant.BaleBlock.Stage.MOLDY;
-                                                case "bale_grass_rotten" ->
-                                                    gregtech.content.block.plant.BaleBlock.Stage.ROTTEN;
-                                                default -> gregtech.content.block.plant.BaleBlock.Stage.CROP;
-                                            },
-                                            BlockBehaviour.Properties.of()
-                                                    .strength(0.5F)
-                                                    .sound(SoundType.GRASS))
-                                    : new net.minecraft.world.level.block.RotatedPillarBlock(propertiesFor(sideTex));
-                    },
+                    () -> blockId.startsWith("bale_")
+                            ? new BaleBlock(
+                                    switch (blockId) {
+                                        case "bale_grass" -> BaleBlock.Stage.FRESH;
+                                        case "bale_grass_dry" -> BaleBlock.Stage.DRY;
+                                        case "bale_grass_moldy" -> BaleBlock.Stage.MOLDY;
+                                        case "bale_grass_rotten" -> BaleBlock.Stage.ROTTEN;
+                                        default -> BaleBlock.Stage.CROP;
+                                    },
+                                    BlockBehaviour.Properties.of()
+                                            .strength(0.5F)
+                                            .sound(SoundType.GRASS))
+                            : new RotatedPillarBlock(propertiesFor(sideTex)),
                     bare -> new BlockItem(bare, new Item.Properties().stacksTo(64)));
             ALL.add(block);
         }

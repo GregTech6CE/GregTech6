@@ -52,7 +52,6 @@ public class MaterialPrefixes {
     }
 
     private static final Map<String, Entry> REGISTRY = new LinkedHashMap<>();
-    private static boolean blocksDefined;
 
     private static Entry register(String name) {
         MaterialPrefix delegate = resolveDelegate(name);
@@ -151,7 +150,6 @@ public class MaterialPrefixes {
     }
 
     private static MaterialPrefix resolveDelegate(String name) {
-        PrefixRegistry.ensurePrefixesLoaded();
         for (MaterialPrefix prefix : PrefixRegistry.all()) {
             if (prefix.getName().equals(name)) {
                 return prefix;
@@ -603,11 +601,6 @@ public class MaterialPrefixes {
     }
 
     private static void defineBlocks() {
-        if (blocksDefined) {
-            return;
-        }
-        PrefixRegistry.ensurePrefixesLoaded();
-
         // GT6 OP.casingMachine = And(PARTS, SMITHABLE). GT6's PARTS also covers the PARTS grant
         // from OreDictMaterial.qual, which the static form table cannot see; GT6_PARTS adds it.
         Predicate<GTMaterial> hasSmithableParts = m -> MaterialForms.of(m).isEmpty()
@@ -725,19 +718,12 @@ public class MaterialPrefixes {
                 .materialWeight(GTValues.U)
                 .physics(3.0F, 3.0F, 0, MapColor.STONE, SoundType.STONE));
         BlockMaterialPrefix.oreSmall = oreSmallBlock.getBlockDelegate();
-
-        blocksDefined = true;
     }
 
     public static Map<String, Entry> all() {
         return Map.copyOf(REGISTRY);
     }
 
-    public static void bootstrap() {
-        PrefixRegistry.ensurePrefixesLoaded();
-        defineBlocks();
-        if (dust == null || blockIngot == null || blockIngot.getBlockDelegate() == null) {
-            throw new IllegalStateException("OP registry failed to initialize");
-        }
-    }
+    /** Runs the static item-delegate and block-prefix declarations. */
+    public static void bootstrap() {}
 }

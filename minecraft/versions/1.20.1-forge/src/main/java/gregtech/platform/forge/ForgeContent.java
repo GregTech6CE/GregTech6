@@ -24,33 +24,10 @@ public final class ForgeContent implements ContentRegistration.PlatformContent {
 
     @Override
     public void blocks(ContentRegistrar registrar) {
-        new FluidBootstrap().run();
+        FluidBootstrap.register(registrar);
         GTIconSetBlocks.registerAll(registrar);
-        GTBushes.registerAll(registrar);
-        GTSurfaceBlocks.initializeDiggables(registrar);
-        GTSafes.initialize(registrar);
-        GTCraftingTables.initialize(registrar);
-        GTStorageContainers.initialize(registrar);
-        GTRelaysFilters.initialize(registrar);
-        GTMetalChests.initialize(registrar);
-        GTBumbleBlocks.initialize(registrar);
-        GTManualStations.initialize(registrar);
         GTDecorBlocks.registerAll();
         GTMiscBlocks.registerAll(registrar);
-    }
-
-    @Override
-    public void machines(ContentRegistrar registrar) {
-        GTFluidPipes.registerAll(registrar);
-        GTTanks.registerAll(registrar);
-        gregtech.content.registry.GTBurningBoxes.registerAll(registrar);
-        gregtech.content.registry.GTSmeltery.register(registrar);
-        gregtech.content.registry.GTHoppers.register(registrar);
-        GTLogisticsWire.register(registrar);
-        AddonSensorRegistration.register(registrar);
-        GTBasicMachines.registerAll(registrar);
-        GTMassStorages.initialize(registrar);
-        GTToolBlocks.registerAll(registrar);
     }
 
     /** Attaches every shared, addon and platform content register exactly once. */
@@ -67,7 +44,6 @@ public final class ForgeContent implements ContentRegistration.PlatformContent {
         GTBlockEntities.register(bus);
         GTCreativeTabs.TABS.register(bus);
         GTSounds.REGISTRY.register(bus);
-        GTMenuTypes.registerAll();
         GTMenuTypes.submit(bus);
         GTProjectiles.register(bus);
         GTFeatures.register(bus);

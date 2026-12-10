@@ -5,11 +5,13 @@ import net.minecraft.server.MinecraftServer;
 /*import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 *///?} else {
+import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -19,7 +21,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.server.ServerLifecycleHooks;
 //?}
 
-/** Applies the machine-recipe overlay after tags bind on the logical server. */
+/** Publishes server recipes after tags bind and before the recipe packet is sent. */
 @EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class MachineRecipeLifecycle {
     private MachineRecipeLifecycle() {}
@@ -54,12 +56,15 @@ public final class MachineRecipeLifecycle {
      * Integrated startup binds tags before {@code getCurrentServer()} is set, so the handler above
      * skips that pass. A saved world's markers still have to be on the maps before the first player
      * syncs. {@code /reload} does not fire this event; the tag handler covers it.
-     * <p>Runs before runtime recipe publication so the first apply captures the baseline and the
-     * generators can use the tag-derived material compositions.</p>
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void started(ServerStartedEvent event) {
         RecipePublication.publish(event.getServer());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void syncing(OnDatapackSyncEvent event) {
+        RecipePublication.publish(event.getPlayerList().getServer());
     }
 
     @SubscribeEvent
