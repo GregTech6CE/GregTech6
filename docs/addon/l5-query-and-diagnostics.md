@@ -18,7 +18,7 @@
 | `AddonRecipes.map/find/collision` | 查询已有机器配方表和静态/动态匹配结果 |
 | `StructureAccess` | 在成型行为回调中读取能源部件、功能部件、完整单元快照、重复份数和条件状态 |
 | `AddonStructures.diagnose/describe/notifyChanged` | 显式结构诊断、问题描述和匹配数据变化通知 |
-| `GregTechAddons.phase/recipesReady/registeredIds` | 查询附属生命周期与已注册 ID（`apiVersion` 系列已自 1.12.0 起废弃，应改用加载器依赖范围） |
+| `GregTechAddons.phase/recipesReady/registeredIds` | 查询附属生命周期与已注册 ID（旧 `apiVersion` 系列已自 1.14.0 起移除，版本约束应改用加载器依赖范围） |
 
 ## 材料目录
 
