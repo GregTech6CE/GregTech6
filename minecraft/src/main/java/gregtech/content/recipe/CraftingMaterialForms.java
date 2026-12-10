@@ -63,11 +63,9 @@ public final class CraftingMaterialForms {
             candidateTags.add(ResourceLocation.fromNamespaceAndPath(
                     "gt6ce", MaterialPrefix.camelToSnake(nativePrefix.getName()) + "/" + material));
         }
-        // Keep ore and oreRaw strictly on their gt6ce tags: forge:ores/* includes 2x dense ores,
-        // and forge:raw_materials/* includes vanilla raw_iron/copper/gold separated from GT6 oreRaw.
-        String common = expected.prefix().equals("ore") || expected.prefix().equals("oreRaw")
-                ? null
-                : MaterialEquivalence.commonGroup(expected.prefix());
+        // Only include 1:1 equivalent common groups; export-only broad groups (ore, oreRaw)
+        // stay on their gt6ce tags.
+        String common = MaterialEquivalence.equivalentCommonGroup(expected.prefix());
         if (common != null) {
             candidateTags.add(ResourceLocation.fromNamespaceAndPath("forge", common + "/" + material));
             candidateTags.add(ResourceLocation.fromNamespaceAndPath("c", common + "/" + material));

@@ -481,13 +481,11 @@ public final class MaterialTagPack extends AbstractPackResources {
             if (slash > 0 && rel.indexOf('/', slash + 1) < 0) {
                 String prefixSnake = rel.substring(0, slash);
                 String material = rel.substring(slash + 1);
-                // Keep gt6ce:ore/* and gt6ce:ore_raw/* isolated from common tags:
-                // forge:ores/* also carries 2x DenseOreBlock, and forge:raw_materials/* carries
-                // vanilla raw_iron/copper/gold which MaterialEquivalence separates from GT6 oreRaw.
-                boolean bridgeCommon = !material.startsWith("any_")
-                        && !prefixSnake.equals("ore")
-                        && !prefixSnake.equals("ore_raw");
-                String common = bridgeCommon ? MaterialEquivalence.commonGroupForSnake(prefixSnake) : null;
+                // Only bridge 1:1 equivalent common groups; skip aggregate any_* tags and
+                // export-only broad groups (ore -> ores, ore_raw -> raw_materials).
+                String common = material.startsWith("any_")
+                        ? null
+                        : MaterialEquivalence.equivalentCommonGroupForSnake(prefixSnake);
                 if (common != null) {
                     result.add(Map.of("id", "#forge:" + common + "/" + material, "required", false));
                     result.add(Map.of("id", "#c:" + common + "/" + material, "required", false));

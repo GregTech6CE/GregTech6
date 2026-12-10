@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.MaterialTagPack;
+import gregtech.content.material.Materials;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialTagAliases;
 import java.util.List;
 import java.util.Map;
@@ -148,5 +151,25 @@ class CraftingMaterialFormsTest {
                 List.of("gt6ce:ore_raw_iron"),
                 MaterialTagPack.compatibleValues(
                         oreRawPath, Set.of("gt6ce:ore_raw_iron"), MaterialTagAliases.ALTERNATE_SPELLINGS));
+    }
+
+    @Test
+    void materialEquivalenceSeparatesEquivalentGroupsFromExportOnlyBroadGroups() {
+        assertEquals("plates", MaterialEquivalence.commonGroup("plate"));
+        assertEquals("plates", MaterialEquivalence.equivalentCommonGroup("plate"));
+        assertEquals("long_rods", MaterialEquivalence.equivalentCommonGroupForSnake("stick_long"));
+        assertEquals("plates/iron", MaterialEquivalence.equivalentTagPath(
+                new MaterialEquivalence.Form(MaterialPrefix.plate, Materials.Iron)));
+
+        assertEquals("ores", MaterialEquivalence.commonGroup("ore"));
+        assertEquals("raw_materials", MaterialEquivalence.commonGroup("oreRaw"));
+        assertEquals("raw_materials/iron", MaterialEquivalence.tagPath(
+                new MaterialEquivalence.Form(MaterialPrefix.oreRaw, Materials.Iron)));
+        assertNull(MaterialEquivalence.equivalentCommonGroup("ore"));
+        assertNull(MaterialEquivalence.equivalentCommonGroup("oreRaw"));
+        assertNull(MaterialEquivalence.equivalentCommonGroupForSnake("ore"));
+        assertNull(MaterialEquivalence.equivalentCommonGroupForSnake("ore_raw"));
+        assertNull(MaterialEquivalence.equivalentTagPath(
+                new MaterialEquivalence.Form(MaterialPrefix.oreRaw, Materials.Iron)));
     }
 }
