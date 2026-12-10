@@ -73,8 +73,7 @@ public final class RockPocketLayout {
 
     public record Pebble(int x, int z, String material) implements SurfaceIndicatorPlanner.Marker {}
 
-    public record Body(
-            Center center, int radius, int centerY, int halfHeight, double cos, double sin) {
+    public record Body(Center center, int radius, int centerY, int halfHeight, double cos, double sin) {
         public int minY() {
             return centerY - halfHeight - 2;
         }
@@ -174,12 +173,14 @@ public final class RockPocketLayout {
         int pad = MAX_REACH;
         for (Spec spec : SPECS) {
             int spacing = spec.spacing();
-            var phaseRng = WorldgenRandom.of(WorldgenRandom.named(PHASE_DOMAIN.seed(worldSeed), spec.stone().name()));
+            var phaseRng = WorldgenRandom.of(WorldgenRandom.named(
+                    PHASE_DOMAIN.seed(worldSeed), spec.stone().name()));
             int phaseX = phaseRng.nextInt(spacing);
             int phaseZ = phaseRng.nextInt(spacing);
             int margin = Math.max(8, spacing / 8);
             int span = Math.max(1, spacing - 2 * margin);
-            long specSeed = WorldgenRandom.named(CELL_DOMAIN.seed(worldSeed), spec.stone().name());
+            long specSeed = WorldgenRandom.named(
+                    CELL_DOMAIN.seed(worldSeed), spec.stone().name());
             int minCellX = Math.floorDiv(minX - pad - phaseX, spacing);
             int maxCellX = Math.floorDiv(maxX + pad - phaseX, spacing);
             int minCellZ = Math.floorDiv(minZ - pad - phaseZ, spacing);

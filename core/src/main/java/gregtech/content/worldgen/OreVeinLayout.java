@@ -130,7 +130,8 @@ public final class OreVeinLayout {
     }
 
     /** Single deterministic center for {@code vein} inside its own stratified cell {@code (cellX, cellZ)}. */
-    public static Center stratifiedCenter(long worldSeed, OreVein vein, int spacing, Phase phase, int cellX, int cellZ) {
+    public static Center stratifiedCenter(
+            long worldSeed, OreVein vein, int spacing, Phase phase, int cellX, int cellZ) {
         int margin = Math.max(8, spacing / 8);
         int span = Math.max(1, spacing - 2 * margin);
         long veinSeed = WorldgenRandom.named(STRATIFIED_CELL_DOMAIN.seed(worldSeed), vein.name());
@@ -385,7 +386,18 @@ public final class OreVeinLayout {
                 eccY = (rng.nextDouble() * 2.0 - 1.0) * Math.min(1.5, 0.45 * clamped);
             }
             return new Body(
-                    center, shape, radius, centerY, halfHeight, cos, sin, match, effectiveHost, clamped, eccX, eccY,
+                    center,
+                    shape,
+                    radius,
+                    centerY,
+                    halfHeight,
+                    cos,
+                    sin,
+                    match,
+                    effectiveHost,
+                    clamped,
+                    eccX,
+                    eccY,
                     eccZ);
         }
 
@@ -645,7 +657,9 @@ public final class OreVeinLayout {
 
         /** Resolves the ore material for {@code sample} at block height {@code y}. */
         public GTMaterial material(int y, Sample sample) {
-            return sample.role().material(body.center().vein(), WorldgenRandom.atY(seed, y)).resolve();
+            return sample.role()
+                    .material(body.center().vein(), WorldgenRandom.atY(seed, y))
+                    .resolve();
         }
     }
 

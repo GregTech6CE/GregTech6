@@ -195,8 +195,7 @@ public final class GTRockPlacement {
 
             @Override
             public boolean place(int y, boolean waterlogged) {
-                return GTRockPlacement.place(
-                        level, new BlockPos(x, y, z), name, null, false, waterlogged, appearance);
+                return GTRockPlacement.place(level, new BlockPos(x, y, z), name, null, false, waterlogged, appearance);
             }
         };
     }

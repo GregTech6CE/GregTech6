@@ -58,7 +58,13 @@ final class OreWorldgenReport {
         int distMargin = 400;
         long start = System.nanoTime();
         for (var center : OreVeinLayout.overworldCentersInArea(
-                seed, veins, OreVeinSettings.DEFAULTS, minX - distMargin, minZ - distMargin, maxX + distMargin, maxZ + distMargin)) {
+                seed,
+                veins,
+                OreVeinSettings.DEFAULTS,
+                minX - distMargin,
+                minZ - distMargin,
+                maxX + distMargin,
+                maxZ + distMargin)) {
             var vein = center.vein();
             centers.computeIfAbsent(vein.name(), key -> new ArrayList<>()).add(center);
             if (center.x() < minX - OreVeinLayout.MAX_REACH
@@ -69,13 +75,7 @@ final class OreWorldgenReport {
             var body = center.body(heights.intersect(new GTOreVeins.HeightRange(BOTTOM, TOP)));
             if (body == null) continue;
             pointCsv.append("%s,%s,%d,%d,%d,%s%n"
-                    .formatted(
-                            vein.name(),
-                            body.shape(),
-                            center.x(),
-                            body.centerY(),
-                            center.z(),
-                            center.guaranteed()));
+                    .formatted(vein.name(), body.shape(), center.x(), body.centerY(), center.z(), center.guaranteed()));
             overlayHorizontal(body, area, horizontal);
             overlayVertical(body, area, Axis.X, xy);
             overlayVertical(body, area, Axis.Z, zy);

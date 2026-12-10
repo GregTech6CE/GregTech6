@@ -200,8 +200,7 @@ class OreVeinPlanningTest {
         return hosts;
     }
 
-    private static Map<String, List<String>> sampleOverworldChunks(
-            List<OreVein> veins, long seed, List<int[]> chunks) {
+    private static Map<String, List<String>> sampleOverworldChunks(List<OreVein> veins, long seed, List<int[]> chunks) {
         var result = new HashMap<String, List<String>>();
         for (int[] chunk : chunks) {
             int minX = chunk[0] << 4, maxX = minX + 15;

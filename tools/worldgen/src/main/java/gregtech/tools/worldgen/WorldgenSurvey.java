@@ -289,8 +289,8 @@ public final class WorldgenSurvey {
             out.write("category,blocks,percent\n");
             out.write(String.format(
                     Locale.ROOT, "vanilla_base,%d,%.4f%n", volumes.vanillaBase, 100.0 * volumes.vanillaBase / total));
-            out.write(String.format(
-                    Locale.ROOT, "vein_ore,%d,%.4f%n", volumes.veinOre, 100.0 * volumes.veinOre / total));
+            out.write(
+                    String.format(Locale.ROOT, "vein_ore,%d,%.4f%n", volumes.veinOre, 100.0 * volumes.veinOre / total));
             out.write(String.format(
                     Locale.ROOT, "vein_halo,%d,%.4f%n", volumes.veinHalo, 100.0 * volumes.veinHalo / total));
             out.write(String.format(

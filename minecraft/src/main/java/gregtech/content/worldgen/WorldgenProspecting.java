@@ -257,7 +257,8 @@ final class WorldgenProspecting {
             var center = site.center();
             var range = center.vein().heights(dim);
             var body = overworld
-                    ? VeinTerrain.fitOverworld(level, level.getChunkSource().getGenerator(), center, terrain, veinSettings)
+                    ? VeinTerrain.fitOverworld(
+                            level, level.getChunkSource().getGenerator(), center, terrain, veinSettings)
                     : site.plan() == null
                             ? center.body(range.intersect(terrain))
                             : VeinTerrain.region(

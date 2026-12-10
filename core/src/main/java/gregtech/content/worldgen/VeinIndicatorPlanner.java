@@ -84,8 +84,7 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
     }
 
     /** Places only plain wall-rock pebbles falling inside {@code (chunkX, chunkZ)}. */
-    public int placeHostPebblesInChunk(
-            int chunkX, int chunkZ, java.util.function.Predicate<HostPebble> placer) {
+    public int placeHostPebblesInChunk(int chunkX, int chunkZ, java.util.function.Predicate<HostPebble> placer) {
         int placed = 0;
         for (HostPebble pebble : planHostPebbles()) {
             if ((pebble.x() >> 4) == chunkX && (pebble.z() >> 4) == chunkZ && placer.test(pebble)) {

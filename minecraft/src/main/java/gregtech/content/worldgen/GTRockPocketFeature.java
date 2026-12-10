@@ -107,14 +107,7 @@ public final class GTRockPocketFeature extends Feature<NoneFeatureConfiguration>
         for (var pebble : body.surfacePebbles()) {
             if ((pebble.x() >> 4) == pos.x && (pebble.z() >> 4) == pos.z) {
                 placed |= GTRockPlacement.placeHostPebble(
-                        level,
-                        chunk,
-                        pebble.x(),
-                        pebble.z(),
-                        pebble.material(),
-                        body.minY(),
-                        body.maxY(),
-                        indicators);
+                        level, chunk, pebble.x(), pebble.z(), pebble.material(), body.minY(), body.maxY(), indicators);
             }
         }
         return placed;

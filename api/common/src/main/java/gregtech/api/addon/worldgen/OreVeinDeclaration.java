@@ -12,9 +12,11 @@ import java.util.Objects;
  * modern coordinates directly, including negative Y.
  * {@code dimension} accepts any resource location. The host's large-vein feature must be registered
  * for that dimension; the built-in biome modifiers cover the overworld and the end.
- * {@code hostRocks} lists preferred host stone material names (for example {@code "Basalt"} or
- * {@code "GraniteBlack"}); an empty list leaves the vein unrestricted. When a guaranteed vein falls
- * back to an intrusive host envelope, the first entry is used as the wall-rock material.
+ * {@code hostRocks} lists candidate wall-rock material names (for example {@code "Basalt"} or
+ * {@code "GraniteBlack"}); an empty list leaves the vein unrestricted in natural stone. In the
+ * Overworld, each vein center deterministically picks one entry from {@code hostRocks} for its
+ * eccentric wall-rock envelope, and {@code weight} maps monotonically to its independent 3D
+ * stratified spacing.
  */
 public record OreVeinDeclaration(
         String name,

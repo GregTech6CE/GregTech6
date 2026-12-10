@@ -42,7 +42,11 @@ final class VeinTerrain {
 
     /** Fits an independent Overworld stratified vein center in-place with an eccentric wall-rock envelope. */
     static Body fitOverworld(
-            WorldGenLevel level, ChunkGenerator generator, Center center, HeightRange terrain, OreVeinSettings settings) {
+            WorldGenLevel level,
+            ChunkGenerator generator,
+            Center center,
+            HeightRange terrain,
+            OreVeinSettings settings) {
         var bands = columnRockBands(level, generator, terrain, center.x(), center.z());
         if (bands.isEmpty()) return null;
         int surfaceY = bands.get(bands.size() - 1).max();
@@ -61,8 +65,7 @@ final class VeinTerrain {
     }
 
     /** Highest natural rock Y in {@code (x, z)} within {@code terrain}, or {@link Integer#MIN_VALUE} when void. */
-    static int surfaceRockY(
-            WorldGenLevel level, ChunkGenerator generator, int x, int z, HeightRange terrain) {
+    static int surfaceRockY(WorldGenLevel level, ChunkGenerator generator, int x, int z, HeightRange terrain) {
         var bands = columnRockBands(level, generator, terrain, x, z);
         return bands.isEmpty() ? Integer.MIN_VALUE : bands.get(bands.size() - 1).max();
     }

@@ -123,8 +123,7 @@ class OreVeinHostMatchingTest {
         assertEquals(13, RockPocketLayout.SPECS.size());
         var forms = new HashSet<RockPocketLayout.Form>();
         for (var spec : RockPocketLayout.SPECS) forms.add(spec.form());
-        assertEquals(
-                Set.of(RockPocketLayout.Form.SLAB, RockPocketLayout.Form.BAND, RockPocketLayout.Form.DIKE), forms);
+        assertEquals(Set.of(RockPocketLayout.Form.SLAB, RockPocketLayout.Form.BAND, RockPocketLayout.Form.DIKE), forms);
 
         var centers = RockPocketLayout.centersInArea(2026L, -256, -256, 256, 256);
         assertFalse(centers.isEmpty());
