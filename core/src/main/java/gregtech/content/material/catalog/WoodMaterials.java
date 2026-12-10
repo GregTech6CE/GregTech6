@@ -36,12 +36,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -54,7 +49,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8418, "Bamboo")
@@ -70,13 +76,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -90,7 +90,20 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9301, "Birch")
@@ -106,12 +119,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -124,7 +132,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9315, "BlueMahoe")
@@ -140,12 +159,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -158,7 +172,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9409, "BlueSpruce")
@@ -174,12 +199,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -192,7 +212,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9344, "Cherrywood")
@@ -208,12 +239,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -227,7 +253,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Cherry")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -244,12 +281,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -263,7 +295,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9318, "Coconutwood")
@@ -279,12 +322,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -297,7 +335,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Coconut")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -314,12 +363,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -333,7 +377,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Crimson")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -350,12 +405,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -368,7 +418,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8290, "Dreamwood")
@@ -384,13 +445,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.WOOD)
                 .classifications("wood_family")
@@ -403,7 +458,20 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(8296, "Greatwood")
@@ -419,13 +487,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.WOOD)
                 .classifications("wood_family")
@@ -438,7 +500,20 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9316, "Hazel")
@@ -454,12 +529,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -472,7 +542,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9303, "Junglewood")
@@ -488,12 +569,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -506,7 +582,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Jungle")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -523,13 +610,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.WOOD)
                 .classifications("wood_family")
@@ -542,7 +623,20 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
     }
@@ -561,12 +655,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -580,7 +669,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9313, "Maple")
@@ -596,12 +696,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -614,7 +709,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9300, "Oak")
@@ -630,12 +736,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -648,7 +749,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9319, "Rainbowood")
@@ -664,12 +776,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MAGICAL,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
@@ -683,7 +790,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8297, "Silverwood")
@@ -699,13 +817,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Silverwood")
@@ -717,7 +829,20 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9302, "Spruce")
@@ -733,12 +858,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -751,7 +871,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9307, "Warpedwood")
@@ -767,12 +898,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -786,7 +912,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Warped")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -803,12 +940,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -821,7 +953,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8221, "Wood")
@@ -837,13 +980,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -857,7 +994,20 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9308, "WoodCompressed")
@@ -873,12 +1023,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -892,7 +1037,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Compressed")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -909,12 +1065,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -927,7 +1078,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Dead")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -944,12 +1106,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -962,7 +1119,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Frozen")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -979,12 +1147,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -997,7 +1160,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Mossy")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -1014,12 +1188,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1032,7 +1201,18 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .smelting("Ashes", 162162000L)
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.COATED, MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9310, "WoodRotten")
@@ -1048,12 +1228,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1066,7 +1241,18 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Rotten")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -1086,13 +1272,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1106,7 +1286,20 @@ public final class WoodMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(8222, "WoodTreated")
@@ -1122,12 +1315,7 @@ public final class WoodMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.WOOD)
@@ -1141,7 +1329,18 @@ public final class WoodMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
                 .smelting("Ashes", 162162000L)
-                .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "FOILS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.COATED, MaterialProcessingFlag.MORTAR)
                 .build());
     }

@@ -59,25 +59,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Adamantine")
@@ -95,13 +79,22 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9830, "Air")
                 .displayName("Air")
@@ -132,17 +125,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Fe₃(SiO₂)₃O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("GarnetRed")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Almandine", 0L)
@@ -153,7 +136,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 5837832000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Grossular", "Pyrope", "Spessartine", "Andradite", "Uvarovite")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8622, "AluminiumAlloy")
@@ -169,23 +167,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Aluminium Alloy")
                 .source("RotaryCraft", "RotaryCraft")
@@ -201,13 +185,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8700, "AluminiumBrass")
                 .displayName("Aluminium Brass")
@@ -222,28 +214,15 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("AluminumBrass")
                 .source("TConstruct", "Tinkers Construct")
                 .tools(2, 6.0F, 64L, 2)
@@ -258,6 +237,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -265,7 +246,12 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8010, "AluminiumFluoride")
                 .displayName("Aluminium Fluoride")
@@ -280,7 +266,6 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -290,7 +275,7 @@ public final class CompoundMaterials {
                         4L,
                         new MaterialInfoDefinition.Part("Aluminium", 648648000L),
                         new MaterialInfoDefinition.Part("Fluorine", 1945944000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
+                .forms("DUSTS", "INGOTS", "LIQUID", "PLANTS", "PLATES", "STICKS")
                 .aliases("AlF3")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
@@ -307,23 +292,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Alumite")
                 .source("TConstruct", "Tinkers Construct")
                 .tools(2, 1.5F, 64L, 3)
@@ -339,6 +310,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -346,7 +319,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8417, "Amazonite")
                 .displayName("Amazonite")
@@ -358,17 +337,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)₆K₂O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Amazonite")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("Amazonite", 0L)
@@ -378,7 +347,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 11675664000L),
                         new MaterialInfoDefinition.Part("Potassium", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8310, "Amber")
@@ -390,21 +374,27 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM)
                 .localName("Amber")
                 .source("Thaumcraft", "Thaumcraft")
                 .tools(3, 4.0F, 256L, 3)
                 .multipliers(2, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
@@ -420,17 +410,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)₄Fe")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Amethyst")
                 .source("BiomesOPlenty", "Biomes O' Plenty")
                 .tools(3, 6.0F, 128L, 3)
@@ -439,7 +419,22 @@ public final class CompoundMaterials {
                         5L,
                         new MaterialInfoDefinition.Part("SiliconDioxide", 2594592000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8025, "Ammonia")
@@ -471,17 +466,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃Fe₂(SiO₂)₃O₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("GarnetYellow")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Andradite", 0L)
@@ -492,7 +477,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 5837832000L),
                         new MaterialInfoDefinition.Part("Oxygen", 3891888000L))
                 .byproducts("Almandine", "Grossular", "Pyrope", "Spessartine", "Uvarovite")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8640, "AnnealedCopper")
@@ -507,29 +507,16 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Annealed Copper")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(2, 4.0F, 64L, 0)
@@ -541,6 +528,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -549,7 +538,10 @@ public final class CompoundMaterials {
                         "PROJECTILES",
                         "RAILS",
                         "STICKS",
-                        "WIRES")
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow")
                 .build());
         result.add(MaterialDefinition.builder(8209, "Apatite")
                 .displayName("Apatite")
@@ -561,18 +553,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₅(PO₄)₃Cl")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Apatite")
                 .source("Forestry", "Forestry")
                 .composition(
@@ -582,7 +563,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Chlorine", 648648000L))
                 .byproducts("Phosphorite", "BluePhosphorus", "BlueFluorite", "Phosphate")
                 .multipliers(4, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -598,18 +589,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Aquamarine")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -621,7 +601,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Morganite", "Goshenite", "Bixbite", "Heliodor", "Maxixe")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
@@ -660,29 +655,16 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Arsenic Bronze")
                 .tools(3, 6.0F, 480L, 2)
                 .composition(
@@ -696,6 +678,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -703,7 +687,12 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8614, "ArsenicCopper")
                 .displayName("Arsenic Copper")
@@ -718,29 +707,16 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Arsenic Copper")
                 .tools(3, 5.5F, 448L, 2)
                 .composition(
@@ -754,6 +730,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -761,7 +739,12 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8200, "Ashes")
                 .displayName("Ashes")
@@ -772,7 +755,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Ash")
                 .source("Forestry", "Forestry")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -788,16 +771,13 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Asphalt")
                 .forms("DUSTS", "MOLTEN", "PLANTS")
                 .build());
@@ -814,15 +794,8 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MAGICAL,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
@@ -837,7 +810,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Water", 1945944000L))
                 .byproducts("Zircon", "Malachite", "Hafnium")
                 .multipliers(5, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(8303, "BalasRuby")
                 .displayName("Balas Ruby")
@@ -849,17 +832,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Cr₂MgO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("FoolsRuby")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 384L, 2)
@@ -870,7 +843,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Magnesium", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .byproducts("Chromite", "Spinel")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8275, "Bark")
@@ -884,12 +872,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Bark")
                 .source("BinnieCore", "Binnie's Mods")
                 .smelting("Ashes", 162162000L)
@@ -897,7 +880,7 @@ public final class CompoundMaterials {
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "PLANTS")
+                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.NO_ORE_INPUT,
@@ -912,15 +895,21 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.MAGNETIC)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.MAGNETIC)
                 .localName("Basalz")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .tools(1, 2.0F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8668, "BatteryAlloy")
@@ -936,29 +925,16 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Battery Alloy")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .composition(
@@ -975,10 +951,13 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .build());
         result.add(MaterialDefinition.builder(8599, "Bedrock")
                 .displayName("Bedrock")
@@ -990,15 +969,22 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.STONE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.STONE, MaterialProperty.UNIT)
                 .localName("Bedrock")
                 .source("minecraft", "Minecraft")
                 .tools(1, 8.0F, 2048L, 5)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(9153, "Bentonite")
@@ -1011,12 +997,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Bentonite")
                 .source("PFAAGeologica", "Per Fabrica Ad Astra")
                 .smelting("Ceramic", 648648000L)
@@ -1040,7 +1021,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Bio Fuel")
                 .source("Forestry", "Forestry")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(8612, "BismuthBronze")
                 .displayName("Bismuth Bronze")
@@ -1055,28 +1036,15 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Bismuth Bronze")
                 .source("terrafirmacraft", "TerraFirmaCraft")
                 .tools(3, 8.0F, 512L, 2)
@@ -1091,6 +1059,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -1098,7 +1068,12 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8386, "Bixbite")
                 .displayName("Bixbite")
@@ -1110,18 +1085,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("ScarletEmerald")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -1133,7 +1097,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Aquamarine", "Morganite", "Goshenite", "Heliodor", "Maxixe")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
@@ -1148,23 +1127,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Black Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BlackAventurine", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("GreenAventurine", "BrownAventurine", "YellowAventurine", "BlueAventurine", "RedAventurine")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("AventurineBlack")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -1181,23 +1165,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Black Bronze")
                 .source("terrafirmacraft", "TerraFirmaCraft")
@@ -1213,6 +1183,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -1220,8 +1192,16 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8434, "BlackEye")
                 .displayName("Black Eye")
@@ -1232,23 +1212,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("BlackTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BlackEye", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Hematite", "TigerEye", "CatsEye", "DragonEye", "HawksEye", "TigerIron")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("TigerEyeBlack")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -1265,19 +1250,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Black Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("WhiteFluorite", "Fluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoriteBlack")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -1294,23 +1282,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Black Steel")
                 .source("terrafirmacraft", "TerraFirmaCraft")
@@ -1327,6 +1301,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -1334,7 +1310,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8403, "BlackVitriol")
                 .displayName("Black Vitriol")
@@ -1364,16 +1346,22 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .localName("Blaze")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 16L, 1)
                 .fuel(4800L, "", 0L)
-                .forms("DUSTS", "PLANTS", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8396, "BlazeQuartz")
@@ -1387,12 +1375,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -1405,7 +1388,19 @@ public final class CompoundMaterials {
                 .smelting("SiliconDioxide", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8248, "Blitz")
                 .displayName("Blitz")
@@ -1416,11 +1411,21 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Blitz")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .tools(1, 2.0F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8210, "Blizz")
@@ -1432,11 +1437,21 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Blizz")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .tools(1, 2.0F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8659, "BlueAlloy")
@@ -1452,29 +1467,16 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Blue Alloy")
                 .source("Redpower", "Redpower")
                 .composition(
@@ -1491,11 +1493,13 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
-                        "WIRES")
+                        "WIRES",
+                        "round")
                 .build());
         result.add(MaterialDefinition.builder(8450, "BlueAventurine")
                 .displayName("Blue Aventurine")
@@ -1506,24 +1510,29 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Blue Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BlueAventurine", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts(
                         "GreenAventurine", "BrownAventurine", "YellowAventurine", "BlackAventurine", "RedAventurine")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("AventurineBlue")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -1537,25 +1546,29 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Blue Diamond")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(3, 8.0F, 1280L, 3)
                 .smelting("Carbon", 1297296000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
                 .byproducts("Graphite", "Diamond")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("DiamondBlue")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -1572,19 +1585,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Blue Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("MagentaFluorite", "BlackFluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoriteBlue")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -1597,17 +1613,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Blue Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BlueJasper", 0L)
@@ -1616,7 +1622,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 1297296000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .byproducts("RedJasper", "OceanJasper", "RainforestJasper", "GreenJasper", "YellowJasper")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("JasperBlue")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -1633,17 +1654,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃(PO₄)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Blue Phosphorus")
                 .source("Forestry", "Forestry")
                 .composition(
@@ -1652,7 +1663,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Phosphate", 1297296000L))
                 .byproducts("Phosphorite", "Apatite", "BlueFluorite", "Phosphate", "RedPhosphorus", "WhitePhosphorus")
                 .multipliers(3, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("PhosphorusBlue")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -1666,19 +1687,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Fe")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.BOULE,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Blue Sapphire")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 512L, 3)
@@ -1688,7 +1697,23 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Alumina", 3243240000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "PurpleSapphire")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "bouleGt",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8632, "BlueSteel")
@@ -1704,23 +1729,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Blue Steel")
                 .source("terrafirmacraft", "TerraFirmaCraft")
                 .tools(3, 7.0F, 896L, 2)
@@ -1737,6 +1748,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -1744,7 +1757,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8307, "BlueTopaz")
                 .displayName("Blue Topaz")
@@ -1756,17 +1775,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)F₂(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Blue Topaz")
                 .source("arsmagica2", "Ars Magica")
                 .tools(3, 7.0F, 256L, 3)
@@ -1778,7 +1787,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 1297296000L),
                         new MaterialInfoDefinition.Part("Water", 1945944000L))
                 .byproducts("Topaz")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8404, "BlueVitriol")
@@ -1814,31 +1838,17 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Brass")
                 .source("Redpower", "Redpower")
                 .tools(2, 7.0F, 96L, 1)
@@ -1854,14 +1864,23 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8471, "Breeze")
                 .displayName("Breeze")
@@ -1872,11 +1891,21 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Breeze")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8610, "Bronze")
@@ -1892,31 +1921,17 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Bronze")
                 .source("IC2", "IndustrialCraft 2")
                 .tools(3, 5.5F, 448L, 2)
@@ -1932,15 +1947,24 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8446, "BrownAventurine")
                 .displayName("Brown Aventurine")
@@ -1951,23 +1975,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Brown Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("BrownAventurine", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("GreenAventurine", "YellowAventurine", "BlackAventurine", "BlueAventurine", "RedAventurine")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("AventurineBrown")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -1982,7 +2011,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Butane")
-                .forms("CONTAINERS", "CONTAINERS_GAS", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(8274, "CalciumSulfate")
                 .displayName("Calcium Sulfate")
@@ -1994,11 +2023,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("CaSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("CalciumSulphate")
                 .composition(
                         6L,
@@ -2078,24 +2103,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Carborundum")
                 .source("ihl", "IHL")
@@ -2111,13 +2121,22 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("SiC")
                 .processingFlags(MaterialProcessingFlag.QUARTZ)
                 .build());
@@ -2133,18 +2152,25 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM)
                 .localName("Carminite")
                 .tools(3, 7.0F, 384L, 3)
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
@@ -2162,22 +2188,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Cast Iron")
@@ -2191,12 +2204,20 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("IronCast")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -2209,23 +2230,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("GreenTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("CatsEye", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Hematite", "TigerEye", "DragonEye", "HawksEye", "BlackEye", "TigerIron")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("TigerEyeGreen")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -2242,23 +2268,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Cd-In-Ag-Alloy")
                 .source("RotaryCraft", "RotaryCraft")
@@ -2274,13 +2286,17 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Cd_In_Ag_Alloy")
                 .build());
         result.add(MaterialDefinition.builder(8225, "Ceramic")
@@ -2293,11 +2309,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Ceramic")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .composition(
@@ -2327,12 +2339,7 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -2349,7 +2356,19 @@ public final class CompoundMaterials {
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("MilkyQuartz", "Barite")
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8336, "Charcoal")
                 .displayName("Charcoal")
@@ -2364,8 +2383,6 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -2374,7 +2391,18 @@ public final class CompoundMaterials {
                 .fuel(1600L, "Ashes", 162162000L)
                 .smelting("Carbon", 324324000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "INGOTS",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem",
+                        "round")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -2393,12 +2421,7 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -2415,7 +2438,19 @@ public final class CompoundMaterials {
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("MilkyQuartz", "Barite")
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9780, "Cheese")
                 .displayName("Cheese")
@@ -2426,18 +2461,14 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
                 .localName("Cheese")
                 .source("GalacticraftCore", "Galacticraft")
-                .forms("DUSTS", "INGOTS", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS")
                 .build());
         result.add(MaterialDefinition.builder(9781, "Chili")
                 .displayName("Chili")
@@ -2448,7 +2479,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Chili")
                 .forms("DUSTS", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
@@ -2503,11 +2534,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Cocoa(C₁₂H₂₂O₁₁)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -2519,7 +2546,7 @@ public final class CompoundMaterials {
                         2L,
                         new MaterialInfoDefinition.Part("Cocoa", 648648000L),
                         new MaterialInfoDefinition.Part("Sugar", 648648000L))
-                .forms("DUSTS", "INGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS")
                 .build());
         result.add(MaterialDefinition.builder(8685, "ChromiumDioxide")
                 .displayName("Chromium Dioxide")
@@ -2534,23 +2561,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Chromium Dioxide")
@@ -2566,12 +2579,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("CrO2")
                 .build());
         result.add(MaterialDefinition.builder(9785, "Cinnamon")
@@ -2583,7 +2605,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Cinnamon")
                 .source("harvestcraft", "HarvestCraft")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -2603,17 +2625,14 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Brick")
                 .tools(0, 1.0F, 1L, 0)
                 .composition(1L, new MaterialInfoDefinition.Part("Ceramic", 648648000L))
                 .aliases("Brick")
                 .smelting("Ceramic", 648648000L)
                 .processingFlags(MaterialProcessingFlag.MORTAR)
+                .forms("DUSTS")
                 .build());
         result.add(MaterialDefinition.builder(8276, "ClayBrown")
                 .displayName("ClayBrown")
@@ -2625,12 +2644,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("ClayBrown")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .smelting("Ceramic", 648648000L)
@@ -2652,12 +2666,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("ClayRed")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .smelting("Ceramic", 648648000L)
@@ -2682,8 +2691,6 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -2693,7 +2700,18 @@ public final class CompoundMaterials {
                 .smelting("Carbon", 324324000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 648648000L))
                 .byproducts("Lignite", "Sulfur")
-                .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "INGOTS",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem",
+                        "round")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -2712,8 +2730,6 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -2723,7 +2739,18 @@ public final class CompoundMaterials {
                 .fuel(3200L, "DarkAshes", 72072000L)
                 .smelting("Carbon", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "INGOTS",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem",
+                        "round")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -2742,29 +2769,16 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Cobalt Brass")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 8.0F, 256L, 2)
@@ -2780,6 +2794,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -2787,7 +2803,12 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8229, "CobaltHexahydrate")
                 .displayName("Cobalt Hexahydrate")
@@ -2799,11 +2820,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Co(H₂O)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Cobalt Hexahydrate")
                 .composition(
                         7L,
@@ -2821,7 +2838,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Cocoa")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -2836,7 +2853,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("CoffeeDust")
                 .source("IC2", "IndustrialCraft 2")
                 .forms("DUSTS", "PLANTS")
@@ -2855,23 +2872,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Conductive Iron")
@@ -2888,12 +2891,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8662, "Constantan")
                 .displayName("Constantan")
@@ -2908,23 +2920,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Cupronickel")
@@ -2941,6 +2939,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -2948,8 +2948,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9883, "ConstructionFoam")
                 .displayName("Construction Foam")
@@ -2963,7 +2968,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID, MaterialProperty.MELTING)
                 .localName("Construction Foam")
                 .source("IC2", "IndustrialCraft 2")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "DUSTS", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "DUSTS", "GASES", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8800, "CosmicNeutronium")
@@ -2977,24 +2982,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Cosmic Neutronium")
                 .source("Avaritia", "Avaritia")
                 .tools(3, 50.0F, 100000L, 10)
@@ -3005,13 +2995,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8322, "Craponite")
                 .displayName("Craponite")
@@ -3022,19 +3020,26 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM)
                 .localName("Craponite")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 7.0F, 256L, 2)
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
@@ -3053,23 +3058,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Crystal Matrix")
                 .source("Avaritia", "Avaritia")
                 .tools(3, 20.0F, 25600L, 4)
@@ -3084,13 +3075,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
     }
 
@@ -3106,25 +3105,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Cyanite")
                 .source("BigReactors", "Big Reactors")
                 .byproducts("Lead", "Radium", "RareEarth")
@@ -3135,13 +3118,17 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .build());
         result.add(MaterialDefinition.builder(8408, "CyanVitriol")
                 .displayName("Cyan Vitriol")
@@ -3176,23 +3163,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Damascus Steel")
@@ -3210,6 +3183,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -3217,7 +3192,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8201, "DarkAshes")
                 .displayName("Dark Ashes")
@@ -3228,7 +3209,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DarkAsh")
                 .forms("DUSTS", "PLANTS")
                 .aliases("DarkAsh")
@@ -3244,25 +3225,29 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Diamond")
                 .source("minecraft", "Minecraft")
                 .tools(3, 8.0F, 1280L, 3)
                 .smelting("Carbon", 1297296000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
                 .byproducts("Graphite", "PinkDiamond")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8423, "DiamondIndustrial")
@@ -3275,23 +3260,27 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("DiamondIndustrial")
                 .tools(3, 9.0F, 1440L, 3)
                 .smelting("Carbon", 1297296000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9863, "Diesel")
@@ -3305,7 +3294,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Diesel")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(8325, "Dioptase")
                 .displayName("Dioptase")
@@ -3317,17 +3306,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)CuO(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Dioptase")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("Dioptase", 0L)
@@ -3337,7 +3316,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Copper", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L),
                         new MaterialInfoDefinition.Part("Water", 1945944000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9844, "DisulfuricAcid")
@@ -3370,23 +3364,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("RedTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("DragonEye", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Hematite", "TigerEye", "CatsEye", "HawksEye", "BlackEye", "TigerIron")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("TigerEyeRed")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -3403,23 +3402,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Duralumin")
                 .source("GalaxySpace", "Galaxy Space")
@@ -3435,13 +3420,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8751, "Duranium")
                 .displayName("Duranium")
@@ -3456,25 +3449,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Duranium")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -3491,13 +3468,23 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("DuraniumAlloy")
                 .processingFlags(MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
@@ -3513,7 +3500,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeBlack")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3529,7 +3516,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeBlue")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3545,7 +3532,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeBrown")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3561,7 +3548,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeCyan")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3577,7 +3564,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeGray")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3593,7 +3580,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeGreen")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3609,7 +3596,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeLightBlue")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3625,7 +3612,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeLightGray")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3641,7 +3628,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeLime")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
@@ -3657,7 +3644,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeMagenta")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3673,7 +3660,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeOrange")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3689,7 +3676,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyePink")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3705,7 +3692,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyePurple")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3721,7 +3708,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeRed")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3737,7 +3724,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeWhite")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3756,7 +3743,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("DyeYellow")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -3777,7 +3764,6 @@ public final class CompoundMaterials {
                         MaterialProperty.DUST,
                         MaterialProperty.EXPLOSIVE,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
                 .localName("Dynamite")
@@ -3800,25 +3786,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Efrine")
                 .source("netherlicious", "Netherlicious")
@@ -3831,15 +3801,23 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.WASH_MERCURY)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN, MaterialProcessingFlag.WASH_MERCURY)
                 .build());
         result.add(MaterialDefinition.builder(8730, "ElectricalSteel")
                 .displayName("Electrical Steel")
@@ -3854,23 +3832,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Electrical Steel")
@@ -3887,12 +3851,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8658, "ElectrotineAlloy")
                 .displayName("Electrotine Alloy")
@@ -3907,28 +3880,15 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Electrotine Alloy")
                 .source("ProjRed|Core", "Project Red")
                 .composition(
@@ -3945,11 +3905,13 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
-                        "WIRES")
+                        "WIRES",
+                        "round")
                 .build());
         result.add(MaterialDefinition.builder(8600, "Electrum")
                 .displayName("Electrum")
@@ -3964,24 +3926,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Electrum")
                 .source("ThermalExpansion", "Thermal Expansion")
@@ -3998,6 +3945,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -4007,9 +3956,17 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(
-                        MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_MERCURY)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_MERCURY)
                 .build());
         result.add(MaterialDefinition.builder(8722, "ElvenElementium")
                 .displayName("Elven Elementium")
@@ -4024,24 +3981,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Elementium")
                 .source("Botania", "Botania")
                 .tools(3, 14.0F, 512L, 3)
@@ -4052,6 +3994,9 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
@@ -4059,7 +4004,12 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8399, "ElvenQuartz")
                 .displayName("Elven Quartz")
@@ -4071,12 +4021,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -4089,7 +4034,19 @@ public final class CompoundMaterials {
                 .smelting("SiliconDioxide", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8301, "Emerald")
                 .displayName("Emerald")
@@ -4101,18 +4058,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Emerald")
                 .source("minecraft", "Minecraft")
                 .tools(3, 9.0F, 128L, 2)
@@ -4125,7 +4071,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts(
                         "Alumina", "Beryllium", "Aquamarine", "Morganite", "Goshenite", "Bixbite", "Heliodor", "Maxixe")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8319, "EnderEye")
@@ -4138,16 +4099,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(BeK₄N₅Ma₆)₉Blaze")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING)
                 .localName("EnderEye")
                 .source("minecraft", "Minecraft")
                 .tools(3, 1.0F, 16L, 1)
@@ -4155,7 +4107,20 @@ public final class CompoundMaterials {
                         9L,
                         new MaterialInfoDefinition.Part("EnderPearl", 5837832000L),
                         new MaterialInfoDefinition.Part("Blaze", 648648000L))
-                .forms("DUSTS", "GEMS", "LENSES", "PLANTS", "PLATES", "PROJECTILES")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8710, "Enderium")
@@ -4171,23 +4136,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Enderium")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .tools(3, 8.0F, 256L, 3)
@@ -4202,6 +4153,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -4209,7 +4162,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8729, "EnderiumBase")
                 .displayName("Enderium Base")
@@ -4224,23 +4183,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Enderium Base")
                 .source("EnderIO", "Ender IO")
@@ -4256,6 +4201,7 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -4263,7 +4209,10 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8318, "EnderPearl")
                 .displayName("EnderPearl")
@@ -4276,16 +4225,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.MELTING)
                 .localName("Ender")
                 .source("minecraft", "Minecraft")
                 .tools(3, 1.0F, 16L, 1)
@@ -4295,7 +4235,20 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Potassium", 2594592000L),
                         new MaterialInfoDefinition.Part("Nitrogen", 3243240000L),
                         new MaterialInfoDefinition.Part("Magic", 3891888000L))
-                .forms("DUSTS", "GEMS", "LENSES", "PLANTS", "PLATES", "PROJECTILES")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8299, "EnergiumCyan")
@@ -4308,22 +4261,23 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃))₄(((Al₂O₃)₃(SiO₂)Na₄Cl)₅Cu₃(SiO₂)Ar)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("EnergiumCyan")
                 .composition(
                         9L,
                         new MaterialInfoDefinition.Part("Sapphire", 2594592000L),
                         new MaterialInfoDefinition.Part("Nikolite", 3243240000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem")
                 .processingFlags(MaterialProcessingFlag.CRYSTALLISABLE, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8298, "EnergiumRed")
@@ -4336,23 +4290,24 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃))₄((FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr))₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("EnergiumRed")
                 .source("IC2", "IndustrialCraft 2")
                 .composition(
                         9L,
                         new MaterialInfoDefinition.Part("Sapphire", 2594592000L),
                         new MaterialInfoDefinition.Part("Redstone", 3243240000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem")
                 .processingFlags(MaterialProcessingFlag.CRYSTALLISABLE, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
@@ -4370,7 +4325,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Ethanol")
                 .source("Forestry", "Forestry")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(9868, "Ethylene")
                 .displayName("Ethylene")
@@ -4383,7 +4338,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Ethylene")
-                .forms("CONTAINERS", "CONTAINERS_GAS", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(8421, "Eudialyte")
                 .displayName("Eudialyte")
@@ -4395,17 +4350,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Zr(SiO₂)O₂)₃(MnO₂)₃Na₁₅Ca₆Cl(SiO₂)₂₅O₁₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.ORE,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.ORE)
                 .localName("Eudialyte")
                 .composition(
                         130L,
@@ -4418,7 +4363,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 7783776000L))
                 .byproducts("Zircon", "RareEarth", "Hafnium", "Lead")
                 .multipliers(5, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8017, "FerricChloride")
@@ -4432,11 +4387,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Ferric Chloride")
                 .composition(
                         4L,
@@ -4457,12 +4408,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Ferric Oxyhydroxide")
                 .smelting("Hematite", 231660000L)
                 .composition(
@@ -4470,7 +4416,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Iron", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L),
                         new MaterialInfoDefinition.Part("Hydrogen", 1945944000L))
-                .forms("DUSTS", "PLANTS")
+                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
                 .aliases("FeO3H3")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
@@ -4489,7 +4435,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM,
@@ -4499,9 +4444,12 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Iron", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 1297296000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS")
                 .aliases("FeCl2")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8675, "FierySteel")
                 .displayName("Fiery Steel")
@@ -4516,23 +4464,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Fiery")
                 .source("TwilightForest", "Twilight Forest")
@@ -4548,6 +4482,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -4555,7 +4491,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8698, "Fireleaf")
                 .displayName("Fireleaf")
@@ -4570,24 +4512,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Fireleaf")
                 .source("TwilightForest", "Twilight Forest")
@@ -4604,13 +4531,23 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.SOFT, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(8342, "Firestone")
@@ -4622,16 +4559,25 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Firestone")
                 .source("Railcraft", "Railcraft")
                 .tools(3, 6.0F, 1280L, 3)
                 .byproducts("NetherQuartz", "RedPhosphorus", "RedFluorite")
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.QUARTZ)
                 .build());
         result.add(MaterialDefinition.builder(9711, "FishCooked")
@@ -4643,14 +4589,10 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .localName("FishCooked")
                 .source("Mariculture", "Mariculture")
-                .forms("DUSTS", "INGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -4669,7 +4611,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Fish Oil")
                 .source("Mariculture", "Mariculture")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.FOOD)
                 .build());
         result.add(MaterialDefinition.builder(9712, "FishRaw")
@@ -4681,12 +4623,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4697,7 +4634,7 @@ public final class CompoundMaterials {
                 .localName("FishRaw")
                 .source("Mariculture", "Mariculture")
                 .smelting("FishCooked", 648648000L)
-                .forms("DUSTS", "INGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "ORE_PROCESSING", "PLANTS", "PLATES", "STICKS", "blockRaw")
                 .processing("Forging", "FishCooked", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(9713, "FishRotten")
@@ -4709,14 +4646,10 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .localName("FishRotten")
                 .source("Mariculture", "Mariculture")
-                .forms("DUSTS", "INGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -4737,23 +4670,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Flamascus Steel")
                 .source("TwilightForest", "Twilight Forest")
@@ -4769,6 +4688,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -4776,7 +4697,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8002, "Flint")
                 .displayName("Flint")
@@ -4788,25 +4715,29 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Flint")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.5F, 48L, 1)
                 .smelting("SiliconDioxide", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Obsidian")
-                .forms("ARMORS", "DUSTS", "GEMS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "lens",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.NO_ORE_INPUT,
@@ -4828,12 +4759,7 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -4851,7 +4777,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 1297296000L),
                         new MaterialInfoDefinition.Part("Redstone", 648648000L))
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9215, "Fluorite")
                 .displayName("Fluorite")
@@ -4866,14 +4792,7 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Fluorite")
@@ -4886,16 +4805,22 @@ public final class CompoundMaterials {
                         "INGOTS",
                         "MOLTEN",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "lens",
+                        "plateGem",
+                        "round")
                 .aliases("CaF2")
                 .processingFlags(
-                        MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.DATA_PRIORITY_GEM)
+                        MaterialProcessingFlag.DATA_PRIORITY_GEM,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9803, "FreshWater")
                 .displayName("Fresh Water")
@@ -4927,7 +4852,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("FryingOilHot")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.FOOD)
                 .build());
         result.add(MaterialDefinition.builder(8735, "GaiaSpirit")
@@ -4942,24 +4867,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Gaia Spirit")
                 .source("Botania", "Botania")
                 .tools(3, 20.0F, 2048L, 4)
@@ -4970,13 +4880,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8001, "Glass")
                 .displayName("Glass")
@@ -4988,17 +4906,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -5009,7 +4917,20 @@ public final class CompoundMaterials {
                 .source("minecraft", "Minecraft")
                 .tools(1, 1.0F, 1L, 0)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow")
                 .build());
         result.add(MaterialDefinition.builder(8341, "Glowstone")
                 .displayName("Glowstone")
@@ -5021,18 +4942,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Ca₅(PO₄)₃F)₅Au₃(SiO₂)He")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Glowstone")
                 .source("minecraft", "Minecraft")
@@ -5051,15 +4961,17 @@ public final class CompoundMaterials {
                         "LENSES",
                         "MOLTEN",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
-                        "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "plateGem")
                 .processingFlags(
-                        MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.CRYSTALLISABLE,
-                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9881, "Glue")
                 .displayName("Glue")
@@ -5073,7 +4985,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Glue")
                 .source("gt6ce", "GregTech 6 Community Edition")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(9828, "Glycerol")
                 .displayName("Glycerol")
@@ -5092,7 +5004,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 1945944000L),
                         new MaterialInfoDefinition.Part("Hydrogen", 5189184000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(9821, "Glyceryl")
                 .displayName("Glyceryl")
@@ -5112,7 +5024,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Hydrogen", 3243240000L),
                         new MaterialInfoDefinition.Part("Nitrogen", 1945944000L),
                         new MaterialInfoDefinition.Part("Oxygen", 5837832000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(8385, "Goshenite")
                 .displayName("Goshenite")
@@ -5124,18 +5036,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Goshenite")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -5147,7 +5048,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Aquamarine", "Morganite", "Bixbite", "Heliodor", "Maxixe")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8518, "Granite")
@@ -5160,7 +5076,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
+                .properties(MaterialProperty.DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -5173,7 +5089,18 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Biotite", 648648000L),
                         new MaterialInfoDefinition.Part("PotassiumFeldspar", 648648000L),
                         new MaterialInfoDefinition.Part("Flint", 648648000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8508, "GraniteBlack")
                 .displayName("GraniteBlack")
@@ -5185,7 +5112,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
+                .properties(MaterialProperty.DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -5198,7 +5125,18 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Biotite", 648648000L),
                         new MaterialInfoDefinition.Part("PotassiumFeldspar", 648648000L),
                         new MaterialInfoDefinition.Part("Flint", 648648000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8507, "GraniteRed")
                 .displayName("GraniteRed")
@@ -5210,7 +5148,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.MAGICAL)
+                .properties(MaterialProperty.DUST, MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -5223,7 +5161,18 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Biotite", 648648000L),
                         new MaterialInfoDefinition.Part("PotassiumFeldspar", 648648000L),
                         new MaterialInfoDefinition.Part("Flint", 648648000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9175, "Graphene")
                 .displayName("Graphene")
@@ -5238,23 +5187,8 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
@@ -5264,7 +5198,23 @@ public final class CompoundMaterials {
                 .smelting("Carbon", 324324000L)
                 .pulverizing("Carbon", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 648648000L))
-                .forms("ARMORS", "FOILS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "WIRES")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "blockRaw",
+                        "round")
                 .build());
     }
 
@@ -5298,23 +5248,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("GreenAventurine", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("BrownAventurine", "YellowAventurine", "BlackAventurine", "BlueAventurine", "RedAventurine")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("AventurineGreen")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -5328,25 +5283,29 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Green Diamond")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(3, 8.0F, 1280L, 3)
                 .smelting("Carbon", 1297296000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
                 .byproducts("Graphite", "Diamond")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("DiamondGreen")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -5363,19 +5322,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Green Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("YellowFluorite", "BlueFluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoriteGreen")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -5388,17 +5350,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Green Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("GreenJasper", 0L)
@@ -5407,7 +5359,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 1297296000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .byproducts("RedJasper", "OceanJasper", "RainforestJasper", "BlueJasper", "YellowJasper")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("JasperGreen")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -5421,19 +5388,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Mg")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.BOULE,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Green Sapphire")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 512L, 3)
@@ -5443,7 +5398,23 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Alumina", 3243240000L),
                         new MaterialInfoDefinition.Part("Magnesium", 648648000L))
                 .byproducts("Alumina", "Ruby", "YellowSapphire", "BlueSapphire")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "bouleGt",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8405, "GreenVitriol")
@@ -5476,17 +5447,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Ca₃(SiO₂)₃O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("GarnetOrange")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Grossular", 0L)
@@ -5497,7 +5458,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 5837832000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Almandine", "Pyrope", "Spessartine", "Andradite", "Uvarovite")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8220, "Gunpowder")
@@ -5514,7 +5490,6 @@ public final class CompoundMaterials {
                         MaterialProperty.DUST,
                         MaterialProperty.EXPLOSIVE,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
                 .localName("Gunpowder")
@@ -5536,23 +5511,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("BlueTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("HawksEye", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Hematite", "TigerEye", "CatsEye", "DragonEye", "BlackEye", "TigerIron")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("TigerEyeBlue")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -5565,7 +5545,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Hazelnut")
                 .source("BinnieCore", "Binnie's Mods")
                 .forms("DUSTS", "PLANTS")
@@ -5587,7 +5567,7 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Deuterium", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS")
                 .aliases("D2O")
                 .build());
         result.add(MaterialDefinition.builder(8384, "Heliodor")
@@ -5600,18 +5580,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Heliodor")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -5623,7 +5592,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Aquamarine", "Morganite", "Goshenite", "Bixbite", "Maxixe")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9839, "HeliumNeon")
@@ -5657,7 +5641,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Hemp Oil")
                 .source("gt6ce", "GregTech 6 Community Edition")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.FOOD)
                 .build());
     }
@@ -5712,7 +5696,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Honey")
                 .source("Forestry", "Forestry")
                 .forms("CONTAINERS", "DUSTS", "ORES", "PLANTS")
@@ -5727,7 +5711,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Honeydew")
                 .source("Forestry", "Forestry")
                 .forms("CONTAINERS", "DUSTS", "ORES", "PLANTS")
@@ -5746,23 +5730,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("HSS-E")
                 .source("gregtech", "GregTech 5 Unofficial")
@@ -5780,6 +5750,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -5788,7 +5760,13 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8796, "HSSG")
                 .displayName("HSS-G")
@@ -5803,23 +5781,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("HSS-G")
                 .source("gregtech", "GregTech 5 Unofficial")
@@ -5837,6 +5801,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -5845,7 +5811,13 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8798, "HSSS")
                 .displayName("HSS-S")
@@ -5860,23 +5832,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("HSS-S")
                 .source("gregtech", "GregTech 5 Unofficial")
@@ -5893,6 +5851,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -5901,7 +5861,13 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8335, "HydratedCoal")
                 .displayName("Hydrated Coal")
@@ -5913,11 +5879,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(C)₈(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -5959,11 +5921,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₃BO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("BoricAcid")
                 .source("ihl", "IHL")
                 .composition(
@@ -6011,7 +5969,7 @@ public final class CompoundMaterials {
                         4L,
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1297296000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS")
                 .aliases("H2O2")
                 .build());
         result.add(MaterialDefinition.builder(8024, "HydrosulfuricAcid")
@@ -6046,13 +6004,7 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -6064,7 +6016,22 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("ARMORS", "CONTAINERS", "DUSTS", "GEMS", "LENSES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "CONTAINERS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.NO_ORE_INPUT,
@@ -6088,24 +6055,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Invar")
@@ -6122,6 +6074,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6129,8 +6083,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8645, "IronMagnetic")
                 .displayName("IronMagnetic")
@@ -6144,23 +6103,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("IronMagnetic")
@@ -6175,12 +6120,20 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processing("Bending", "Iron", 648648000L)
                 .processing("Compressing", "Iron", 648648000L)
                 .processing("Smashing", "Iron", 648648000L)
@@ -6204,28 +6157,15 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("IronWood")
                 .source("TwilightForest", "Twilight Forest")
                 .tools(2, 6.5F, 512L, 2)
@@ -6236,6 +6176,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6243,7 +6185,12 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("IronWood")
                 .build());
         result.add(MaterialDefinition.builder(8321, "Jade")
@@ -6255,21 +6202,27 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM)
                 .localName("Jade")
                 .source("erebus", "Erebus")
                 .tools(3, 8.0F, 512L, 2)
                 .byproducts("Mica", "Biotite", "Talc", "Asbestos")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.CRYSTALLISABLE,
@@ -6288,23 +6241,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Kanthal")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -6321,6 +6260,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6328,7 +6269,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9167, "Kaolinite")
                 .displayName("Kaolinite")
@@ -6340,12 +6287,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Kaolinite")
                 .source("PFAAGeologica", "Per Fabrica Ad Astra")
                 .smelting("Ceramic", 648648000L)
@@ -6368,7 +6310,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Kerosine")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(8674, "Knightmetal")
                 .displayName("Knightmetal")
@@ -6383,23 +6325,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("KnightMetal")
                 .source("TwilightForest", "Twilight Forest")
@@ -6415,6 +6343,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6422,8 +6352,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8332, "Lapis")
                 .displayName("Lapis")
@@ -6435,17 +6370,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃)₆(SiO₂)₂Ca₈Na₈)₁₂((Al₂O₃)₃(SiO₂)Na₄Cl)₂(FeS₂)(Ca(CO₃))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Lapis")
                 .source("minecraft", "Minecraft")
                 .composition(
@@ -6456,7 +6381,18 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Calcite", 648648000L))
                 .byproducts("Lazurite", "Sodalite", "Pyrite")
                 .multipliers(5, 1)
-                .forms("ARMORS", "DENSEPLATES", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.NO_GRADED_GEM,
@@ -6474,7 +6410,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Latex")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(9810, "Lava")
                 .displayName("Lava")
@@ -6488,7 +6424,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Lava")
                 .source("minecraft", "Minecraft")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "MOLTEN", "PLANTS")
                 .processing("Solidifying", "Obsidian", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(8330, "Lazurite")
@@ -6501,18 +6437,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)₆(SiO₂)₂Ca₈Na₈")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Lazurite")
                 .composition(
                         28L,
@@ -6522,7 +6447,18 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Sodium", 5189184000L))
                 .byproducts("Sodalite", "Lapis")
                 .multipliers(5, 1)
-                .forms("ARMORS", "DENSEPLATES", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -6537,16 +6473,12 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .localName("Leather")
                 .source("minecraft", "Minecraft")
                 .smelting("Ashes", 72072000L)
                 .processingFlags(MaterialProcessingFlag.NO_ORE_INPUT)
+                .forms("DUSTS", "ORE_PROCESSING", "blockRaw")
                 .build());
         result.add(MaterialDefinition.builder(8337, "Lignite")
                 .displayName("Lignite")
@@ -6558,13 +6490,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₂(H₂O)₄DarkAsh")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.UNIT)
                 .localName("Lignite")
                 .source("UndergroundBiomes", "Underground Biomes")
                 .fuel(800L, "DarkAshes", 162162000L)
@@ -6574,7 +6500,18 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Water", 2594592000L),
                         new MaterialInfoDefinition.Part("DarkAshes", 648648000L))
                 .byproducts("Coal", "Sulfur", "Germanium")
-                .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "INGOTS",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem",
+                        "round")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -6590,18 +6527,25 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₂DarkAsh")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.UNIT)
                 .localName("Lignite Coke")
                 .fuel(1600L, "DarkAshes", 72072000L)
                 .composition(
                         7L,
                         new MaterialInfoDefinition.Part("Carbon", 1297296000L),
                         new MaterialInfoDefinition.Part("DarkAshes", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "INGOTS",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem",
+                        "round")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -6622,7 +6566,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Lin Oil")
                 .source("gt6ce", "GregTech 6 Community Edition")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.FOOD)
                 .build());
         result.add(MaterialDefinition.builder(8033, "LithiumChlorate")
@@ -6636,11 +6580,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .liquid()
                 .localName("Lithium Chlorate")
                 .composition(
@@ -6648,7 +6588,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Lithium", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
+                .forms("DUSTS", "INGOTS", "LIQUID", "PLANTS", "PLATES", "STICKS")
                 .aliases("LiClO3")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
@@ -6662,11 +6602,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("LiOH")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Lithium Hydroxide")
                 .composition(
                         3L,
@@ -6688,20 +6624,19 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Lithium Perchlorate")
                 .composition(
                         6L,
                         new MaterialInfoDefinition.Part("Lithium", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS")
                 .aliases("LiClO4")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8223, "LiveRoot")
                 .displayName("LiveRoot")
@@ -6713,7 +6648,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(C₆(H₂O)₅)₃Ma")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("LiveRoot")
                 .source("TwilightForest", "Twilight Forest")
                 .composition(
@@ -6735,7 +6670,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Lubricant")
                 .source("RotaryCraft", "RotaryCraft")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(8709, "Lumium")
                 .displayName("Lumium")
@@ -6750,28 +6685,15 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.SOFT,
-                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Lumium")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .composition(
@@ -6786,6 +6708,7 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6793,7 +6716,9 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .build());
         result.add(MaterialDefinition.builder(8444, "MagentaFluorite")
                 .displayName("Magenta Fluorite")
@@ -6808,19 +6733,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Magenta Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("PinkFluorite", "BlueFluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoriteMagenta")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -6837,25 +6765,14 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
-                .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
+                .processingFlags(
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Magnalium")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 6.0F, 256L, 2)
@@ -6870,6 +6787,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6878,7 +6797,12 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8278, "ManaDiamond")
                 .displayName("Mana Diamond")
@@ -6890,17 +6814,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄Ma")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING)
                 .localName("Mana Diamond")
                 .source("Botania", "Botania")
                 .tools(3, 10.0F, 1280L, 3)
@@ -6910,7 +6824,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 2594592000L),
                         new MaterialInfoDefinition.Part("Magic", 648648000L))
                 .byproducts("Graphite", "Diamond")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8720, "Manasteel")
@@ -6926,24 +6855,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Manasteel")
                 .source("Botania", "Botania")
                 .tools(3, 12.0F, 256L, 3)
@@ -6958,13 +6872,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8031, "ManganeseChloride")
                 .displayName("Manganese Chloride")
@@ -6977,20 +6899,19 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Manganese Chloride")
                 .composition(
                         3L,
                         new MaterialInfoDefinition.Part("Manganese", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 1297296000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS")
                 .aliases("MnCl2")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8387, "Maxixe")
                 .displayName("Maxixe")
@@ -7002,18 +6923,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Maxixe")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -7032,7 +6942,22 @@ public final class CompoundMaterials {
                         "Goshenite",
                         "Bixbite",
                         "Heliodor")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9701, "MeatCooked")
@@ -7044,14 +6969,10 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .localName("Meat")
                 .source("MineFactoryReloaded", "MineFactory Reloaded")
-                .forms("DUSTS", "INGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -7070,12 +6991,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -7086,7 +7002,7 @@ public final class CompoundMaterials {
                 .localName("MeatRaw")
                 .source("MineFactoryReloaded", "MineFactory Reloaded")
                 .smelting("MeatCooked", 648648000L)
-                .forms("DUSTS", "INGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "ORE_PROCESSING", "PLANTS", "PLATES", "STICKS", "blockRaw")
                 .processing("Forging", "MeatCooked", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(9710, "MeatRotten")
@@ -7098,14 +7014,10 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .localName("MeatRotten")
                 .source("minecraft", "Minecraft")
-                .forms("DUSTS", "INGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -7142,7 +7054,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(CH₄)(H₂O)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Methane Ice")
                 .composition(
                         2L,
@@ -7160,7 +7072,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Milk")
                 .source("minecraft", "Minecraft")
                 .forms("CONTAINERS", "DUSTS", "PLANTS")
@@ -7177,12 +7089,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -7195,7 +7102,19 @@ public final class CompoundMaterials {
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("CertusQuartz", "Barite")
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9794, "Mint")
                 .displayName("Mint")
@@ -7206,7 +7125,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Mint")
                 .forms("DUSTS", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
@@ -7221,17 +7140,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Rare Earth(PO₄)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.BRITTLE,
@@ -7243,7 +7152,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Phosphate", 648648000L))
                 .byproducts("Thorium", "Neodymium", "RareEarth")
                 .multipliers(2, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(8324, "Morganite")
                 .displayName("Morganite")
@@ -7255,18 +7174,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Be₃(SiO₂)₆O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Morganite")
                 .tools(3, 9.0F, 128L, 2)
                 .smelting("Beryllium", 18018000L)
@@ -7278,7 +7186,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts(
                         "Alumina", "Beryllium", "Emerald", "Aquamarine", "Goshenite", "Bixbite", "Heliodor", "Maxixe")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8647, "NeodymiumMagnetic")
@@ -7293,23 +7216,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("NeodymiumMagnetic")
@@ -7324,12 +7233,20 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processing("Bending", "Iron", 648648000L)
                 .processing("Compressing", "Neodymium", 648648000L)
                 .processing("Smashing", "Neodymium", 648648000L)
@@ -7353,24 +7270,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Netherite")
                 .source("netheriteplus", "Netherite Plus")
@@ -7386,6 +7288,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -7393,7 +7297,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8746, "NetherizedDiamond")
                 .displayName("Netherized Diamond")
@@ -7408,23 +7318,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Netherized Diamond")
                 .source("netheriteplus", "Netherite Plus")
@@ -7441,13 +7337,22 @@ public final class CompoundMaterials {
                         "GEMS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.COATED)
                 .build());
         result.add(MaterialDefinition.builder(8346, "NetherQuartz")
@@ -7463,12 +7368,7 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -7485,7 +7385,19 @@ public final class CompoundMaterials {
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Barite", "Efrine", "WhiteFluorite")
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8320, "NetherStar")
                 .displayName("Nether Star")
@@ -7496,20 +7408,26 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING)
                 .localName("Nether Star")
                 .source("minecraft", "Minecraft")
                 .tools(3, 8.0F, 5120L, 4)
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.BRITTLE, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8663, "Nichrome")
@@ -7525,23 +7443,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Nichrome")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -7557,6 +7461,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -7564,7 +7470,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
     }
 
@@ -7581,25 +7493,10 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.BOULE,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("TeslatineAlloy")
                 .source("Redpower", "Redpower")
@@ -7617,11 +7514,16 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM)
+                        "STICKS",
+                        "WIRES",
+                        "bouleGt",
+                        "plateGem",
+                        "round")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8340, "Nikolite")
                 .displayName("Nikolite")
@@ -7633,18 +7535,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("((Al₂O₃)₃(SiO₂)Na₄Cl)₅Cu₃(SiO₂)Ar")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Electrotine")
                 .source("Redpower", "Redpower")
@@ -7664,11 +7555,15 @@ public final class CompoundMaterials {
                         "LENSES",
                         "MOLTEN",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
-                        "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                        "STICKS",
+                        "plateGem")
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8689, "NiobiumTitanium")
                 .displayName("Niobium Titanium")
@@ -7683,23 +7578,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Niobium Titanium")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -7714,12 +7595,16 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .processingFlags(MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(9825, "NitricAcid")
@@ -7779,7 +7664,7 @@ public final class CompoundMaterials {
                         5L,
                         new MaterialInfoDefinition.Part("Glyceryl", 648648000L),
                         new MaterialInfoDefinition.Part("Fuel", 2594592000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(9831, "NitrogenDioxide")
                 .displayName("Nitrogen Dioxide")
@@ -7831,7 +7716,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Nut Oil")
                 .source("gt6ce", "GregTech 6 Community Edition")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.FOOD)
                 .build());
         result.add(MaterialDefinition.builder(8214, "Obsidian")
@@ -7846,7 +7731,6 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.MAGICAL,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
@@ -7861,7 +7745,18 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 3891888000L),
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .byproducts("Peridot", "MagnesiumCarbonate")
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.NO_ORE_INPUT,
@@ -7876,17 +7771,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Ocean Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("OceanJasper", 0L)
@@ -7895,7 +7780,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 1297296000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .byproducts("RedJasper", "RainforestJasper", "BlueJasper", "GreenJasper", "YellowJasper")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("JasperOcean")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -7911,7 +7811,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Oil")
                 .source("BuildCraft|Core", "BuildCraft")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(9877, "OliveOil")
                 .displayName("Olive Oil")
@@ -7925,7 +7825,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Olive Oil")
                 .source("harvestcraft", "HarvestCraft")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.FOOD)
                 .build());
         result.add(MaterialDefinition.builder(8416, "OnyxBlack")
@@ -7938,22 +7838,27 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Onyx")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("OnyxBlack", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8415, "OnyxRed")
@@ -7966,22 +7871,27 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("OnyxRed")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("OnyxRed", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
@@ -7997,23 +7907,28 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Opal")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("Opal", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Tanzanite")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8443, "OrangeFluorite")
@@ -8029,19 +7944,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Orange Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("YellowFluorite", "RedFluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoriteOrange")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -8055,19 +7973,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Cu")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.BOULE,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Orange Sapphire")
                 .tools(3, 7.0F, 512L, 3)
                 .smelting("Alumina", 486486000L)
@@ -8076,7 +7982,23 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Alumina", 3243240000L),
                         new MaterialInfoDefinition.Part("Copper", 648648000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "BlueSapphire")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "bouleGt",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8682, "Osmiridium")
@@ -8092,23 +8014,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Osmiridium")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -8124,6 +8032,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -8131,7 +8041,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9154, "Palygorskite")
                 .displayName("Palygorskite")
@@ -8143,12 +8059,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("FullersEarth")
                 .source("PFAAGeologica", "Per Fabrica Ad Astra")
                 .smelting("Ceramic", 648648000L)
@@ -8169,10 +8080,10 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Paper")
                 .source("minecraft", "Minecraft")
-                .forms("DUSTS", "MULTIPLATES", "PLANTS")
+                .forms("DUSTS", "MULTIPLATES", "PLANTS", "plateTiny")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8360, "Peat")
@@ -8184,15 +8095,11 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.UNIT)
                 .localName("Peat")
                 .source("Forestry", "Forestry")
                 .fuel(2000L, "Ashes", 324324000L)
-                .forms("DUSTS", "INGOTS", "MULTIINGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MULTIINGOTS", "PLANTS", "PLATES", "STICKS")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -8208,17 +8115,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)₂FeMg₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Olivine")
                 .source("BiomesOPlenty", "Biomes O' Plenty")
                 .tools(3, 7.0F, 256L, 2)
@@ -8229,7 +8126,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Iron", 648648000L),
                         new MaterialInfoDefinition.Part("Magnesium", 1297296000L))
                 .byproducts("Obsidian", "MagnesiumCarbonate")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8277, "PetrifiedWood")
@@ -8245,8 +8157,6 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE,
                         MaterialProperty.UNIT,
                         MaterialProperty.WOOD)
@@ -8255,7 +8165,18 @@ public final class CompoundMaterials {
                 .tools(1, 2.0F, 24L, 1)
                 .fuel(50L, "", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("Wood", 648648000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8390, "PetroleumCoke")
@@ -8269,11 +8190,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("PetCoke")
                 .tools(0, 1.0F, 1L, 0)
                 .fuel(6400L, "DarkAshes", 72072000L)
@@ -8281,7 +8198,18 @@ public final class CompoundMaterials {
                         1L,
                         new MaterialInfoDefinition.Part("Carbon", 1297296000L),
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
-                .forms("ARMORS", "DUSTS", "GEMS", "INGOTS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "INGOTS",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem",
+                        "round")
                 .aliases("PetCoke")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
@@ -8298,18 +8226,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₅(PO₄)₃F")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Phosphorite")
                 .composition(
                         9L,
@@ -8317,7 +8234,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Phosphate", 1945944000L),
                         new MaterialInfoDefinition.Part("Fluorine", 648648000L))
                 .byproducts("Phosphorus", "Apatite", "YellowFluorite", "Phosphate", "RedPhosphorus", "WhitePhosphorus")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -8333,17 +8260,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃(PO₄)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Phosphorous")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .composition(
@@ -8352,7 +8269,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Phosphate", 1297296000L))
                 .byproducts("Phosphorite", "Apatite", "YellowFluorite", "Phosphate", "RedPhosphorus", "WhitePhosphorus")
                 .multipliers(3, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8424, "PinkDiamond")
@@ -8365,24 +8292,28 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Pink Diamond")
                 .tools(3, 12.0F, 1600L, 3)
                 .smelting("Carbon", 1297296000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
                 .byproducts("Graphite", "Diamond")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("DiamondPink")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -8399,19 +8330,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Pink Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("WhiteFluorite", "RedFluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoritePink")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -8449,20 +8383,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -8487,12 +8408,18 @@ public final class CompoundMaterials {
                         "INGOTS_HOT",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
-                        "WIRES")
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8023, "PotassiumAluminate")
                 .displayName("Potassium Aluminate")
@@ -8504,11 +8431,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KAlO₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Potassium Aluminate")
                 .composition(
                         4L,
@@ -8529,11 +8452,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KHSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("PotassiumBisulphate")
                 .composition(
                         7L,
@@ -8556,19 +8475,18 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Potassium Carbonate")
                 .composition(
                         6L,
                         new MaterialInfoDefinition.Part("Potassium", 1297296000L),
                         new MaterialInfoDefinition.Part("CarbonTrioxide", 2594592000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS")
                 .aliases("K2CO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8036, "PotassiumFluoride")
                 .displayName("Potassium Fluoride")
@@ -8580,11 +8498,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KF")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Potassium Fluoride")
                 .composition(
                         2L,
@@ -8604,11 +8518,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂TaF₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Potassium Heptafluorotantalate")
                 .composition(
                         10L,
@@ -8629,11 +8539,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KOH")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Potassium Hydroxide")
                 .composition(
                         3L,
@@ -8654,11 +8560,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("KSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("PotassiumPersulphate")
                 .composition(
                         6L,
@@ -8679,11 +8581,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂S₂O₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("PotassiumPyrosulphate")
                 .composition(
                         11L,
@@ -8704,11 +8602,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂SO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("PotassiumSulphate")
                 .composition(
                         7L,
@@ -8729,11 +8623,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂S")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("PotassiumSulphide")
                 .composition(
                         3L,
@@ -8753,11 +8643,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("K₂SO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("PotassiumSulphite")
                 .composition(
                         6L,
@@ -8777,7 +8663,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Potato")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -8794,7 +8680,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Propane")
-                .forms("CONTAINERS", "CONTAINERS_GAS", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(9867, "Propylene")
                 .displayName("Propylene")
@@ -8807,7 +8693,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Propylene")
-                .forms("CONTAINERS", "CONTAINERS_GAS", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS")
                 .build());
     }
 
@@ -8822,19 +8708,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)V")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.BOULE,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Purple Sapphire")
                 .tools(3, 7.0F, 512L, 3)
                 .smelting("Alumina", 486486000L)
@@ -8843,7 +8717,23 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Alumina", 3243240000L),
                         new MaterialInfoDefinition.Part("Vanadium", 648648000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "BlueSapphire")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "bouleGt",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8197, "PVC")
@@ -8857,12 +8747,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -8887,12 +8772,18 @@ public final class CompoundMaterials {
                         "INGOTS_HOT",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
-                        "WIRES")
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9127, "Pyrope")
                 .displayName("Pyrope")
@@ -8904,17 +8795,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Mg₃(SiO₂)₃O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("GarnetPurple")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Pyrope", 0L)
@@ -8925,7 +8806,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 5837832000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Almandine", "Grossular", "Spessartine", "Andradite", "Uvarovite")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8426, "RainforestJasper")
@@ -8937,17 +8833,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Rainforest Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("RainforestJasper", 0L)
@@ -8956,7 +8842,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 1297296000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .byproducts("RedJasper", "OceanJasper", "BlueJasper", "GreenJasper", "YellowJasper")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("JasperRainforest")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -8973,29 +8874,16 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Red Alloy")
                 .source("Redpower", "Redpower")
                 .composition(
@@ -9012,11 +8900,13 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
-                        "WIRES")
+                        "WIRES",
+                        "round")
                 .build());
         result.add(MaterialDefinition.builder(8451, "RedAventurine")
                 .displayName("Red Aventurine")
@@ -9027,24 +8917,29 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Red Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("RedAventurine", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts(
                         "GreenAventurine", "BrownAventurine", "YellowAventurine", "BlackAventurine", "BlueAventurine")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("AventurineRed")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -9058,25 +8953,29 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Red Diamond")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(3, 8.0F, 1280L, 3)
                 .smelting("Carbon", 1297296000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
                 .byproducts("Graphite", "Diamond")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("DiamondRed")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -9093,19 +8992,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Red Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("PinkFluorite", "MagentaFluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoriteRed")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -9118,17 +9020,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Jasper")
                 .source("terrafirmacraft", "TerraFirmaCraft")
                 .tools(3, 7.0F, 256L, 2)
@@ -9138,7 +9030,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 1297296000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .byproducts("OceanJasper", "RainforestJasper", "BlueJasper", "GreenJasper", "YellowJasper")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Jasper")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -9152,17 +9059,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃(PO₄)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Red Phosphorus")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .composition(
@@ -9171,7 +9068,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Phosphate", 1297296000L))
                 .byproducts("Phosphorite", "Apatite", "RedFluorite", "Phosphate", "BluePhosphorus", "WhitePhosphorus")
                 .multipliers(3, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("PhosphorusRed")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -9186,12 +9093,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -9204,7 +9106,19 @@ public final class CompoundMaterials {
                 .smelting("SiliconDioxide", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8104, "RedSand")
                 .displayName("Red Sand")
@@ -9215,12 +9129,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -9229,7 +9138,7 @@ public final class CompoundMaterials {
                 .localName("Red Sand")
                 .source("minecraft", "Minecraft")
                 .smelting("Glass", 648648000L)
-                .forms("DUSTS", "PLANTS")
+                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
                 .processing("Forging", "Glass", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(8633, "RedSteel")
@@ -9245,23 +9154,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Red Steel")
                 .source("terrafirmacraft", "TerraFirmaCraft")
@@ -9279,6 +9174,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -9286,7 +9183,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8333, "Redstone")
                 .displayName("Redstone")
@@ -9298,18 +9201,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Redstone")
                 .source("minecraft", "Minecraft")
                 .tools(0, 1.0F, 1L, 0)
@@ -9321,7 +9213,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Ruby", 648648000L))
                 .byproducts("Cinnabar", "RareEarth", "Glowstone")
                 .multipliers(4, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "plateGem")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -9340,25 +9242,10 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.BOULE,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Redstone Alloy")
                 .source("EnderIO", "Ender IO")
@@ -9376,11 +9263,16 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM)
+                        "STICKS",
+                        "WIRES",
+                        "bouleGt",
+                        "plateGem",
+                        "round")
+                .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
     }
 
@@ -9418,23 +9310,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Tumbaga")
                 .source("terrafirmacraft", "TerraFirmaCraft")
@@ -9450,6 +9328,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -9457,8 +9337,16 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8217, "Rubber")
                 .displayName("Rubber")
@@ -9471,20 +9359,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -9507,14 +9382,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
-                        "WIRES")
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8302, "Ruby")
                 .displayName("Ruby")
@@ -9526,19 +9408,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Cr")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.BOULE,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Ruby")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 512L, 3)
@@ -9548,7 +9418,23 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Alumina", 3243240000L),
                         new MaterialInfoDefinition.Part("Chromium", 648648000L))
                 .byproducts("Alumina", "OrangeSapphire", "GreenSapphire", "BlueSapphire")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "bouleGt",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9705, "Rye")
@@ -9560,7 +9446,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Rye")
                 .source("harvestcraft", "HarvestCraft")
                 .forms("DUSTS", "PLANTS")
@@ -9575,12 +9461,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -9588,7 +9469,7 @@ public final class CompoundMaterials {
                 .localName("Sand")
                 .source("minecraft", "Minecraft")
                 .smelting("Glass", 648648000L)
-                .forms("DUSTS", "PLANTS")
+                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
                 .processing("Forging", "Glass", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(8304, "Sapphire")
@@ -9601,26 +9482,30 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.BOULE,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Saphire")
                 .source("Redpower", "Redpower")
                 .tools(3, 7.0F, 512L, 3)
                 .smelting("Alumina", 486486000L)
                 .composition(6L, new MaterialInfoDefinition.Part("Alumina", 3243240000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "BlueSapphire")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "bouleGt",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(9806, "SeaWater")
@@ -9653,7 +9538,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Seed Oil")
                 .source("Forestry", "Forestry")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.FOOD)
                 .build());
         result.add(MaterialDefinition.builder(9811, "SemiheavyWater")
@@ -9673,7 +9558,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Hydrogen", 648648000L),
                         new MaterialInfoDefinition.Part("Deuterium", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS")
                 .aliases("HDO")
                 .build());
         result.add(MaterialDefinition.builder(8708, "Signalum")
@@ -9689,28 +9574,15 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.SOFT,
-                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Signalum")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .composition(
@@ -9725,6 +9597,7 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -9732,7 +9605,9 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .build());
         result.add(MaterialDefinition.builder(8102, "SluiceSand")
                 .displayName("Sluice Sand")
@@ -9743,7 +9618,7 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Sluice Sand")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .forms("DUSTS", "PLANTS")
@@ -9760,12 +9635,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -9778,7 +9648,19 @@ public final class CompoundMaterials {
                 .smelting("SiliconDioxide", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9801, "Snow")
                 .displayName("Snow")
@@ -9791,12 +9673,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Snow")
                 .source("minecraft", "Minecraft")
                 .smelting("Water", 648648000L)
@@ -9804,7 +9681,7 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("DUSTS", "PLANTS")
+                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.NO_ORE_INPUT,
@@ -9821,18 +9698,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)₃(SiO₂)Na₄Cl")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MAGICAL,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MAGICAL, MaterialProperty.UUM)
                 .localName("Sodalite")
                 .composition(
                         11L,
@@ -9842,7 +9708,18 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Chlorine", 648648000L))
                 .byproducts("Lazurite", "Lapis")
                 .multipliers(5, 1)
-                .forms("ARMORS", "DENSEPLATES", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
@@ -9861,11 +9738,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaAlO₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Sodium Aluminate")
                 .composition(
                         4L,
@@ -9886,11 +9759,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaHSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("SodiumBisulphate")
                 .source("ihl", "IHL")
                 .composition(
@@ -9914,20 +9783,19 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Sodium Carbonate")
                 .composition(
                         6L,
                         new MaterialInfoDefinition.Part("Sodium", 1297296000L),
                         new MaterialInfoDefinition.Part("CarbonTrioxide", 2594592000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS")
                 .aliases("Na2CO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8037, "SodiumFluoride")
                 .displayName("Sodium Fluoride")
@@ -9939,11 +9807,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaF")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Sodium Fluoride")
                 .composition(
                         2L,
@@ -9963,11 +9827,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaOH")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Sodium Hydroxide")
                 .source("ihl", "IHL")
                 .composition(
@@ -9989,11 +9849,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NaSO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("SodiumPersulphate")
                 .composition(
                         6L,
@@ -10014,11 +9870,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂S₂O₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("SodiumPyrosulphate")
                 .composition(
                         11L,
@@ -10039,11 +9891,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂SO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("SodiumSulphate")
                 .composition(
                         7L,
@@ -10064,11 +9912,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂S")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("SodiumSulphide")
                 .composition(
                         3L,
@@ -10088,11 +9932,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Na₂SO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("SodiumSulphite")
                 .composition(
                         6L,
@@ -10116,30 +9956,17 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.BRITTLE)
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Soldering Alloy")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .composition(
@@ -10156,11 +9983,13 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
-                        "WIRES")
+                        "WIRES",
+                        "round")
                 .build());
         result.add(MaterialDefinition.builder(8732, "Soularium")
                 .displayName("Soularium")
@@ -10175,23 +10004,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Soularium")
                 .source("EnderIO", "Ender IO")
                 .tools(3, 15.0F, 128L, 2)
@@ -10206,12 +10021,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9779, "SoylentGreen")
                 .displayName("Soylent Green")
@@ -10222,14 +10046,10 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .localName("Soylent Green")
                 .source("gt6ce", "GregTech 6 Community Edition")
-                .forms("DUSTS", "INGOTS", "PLANTS")
+                .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
@@ -10245,17 +10065,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)Mn₃(SiO₂)₃O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Garnet")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Spessartine", 0L)
@@ -10266,7 +10076,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 5837832000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Almandine", "Grossular", "Pyrope", "Andradite", "Uvarovite")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8326, "Spinel")
@@ -10279,17 +10104,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)MgO")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Spinel")
                 .tools(3, 7.0F, 384L, 2)
                 .smelting("Spinel", 0L)
@@ -10299,7 +10114,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Magnesium", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
                 .byproducts("Alumina", "BalasRuby")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
@@ -10318,24 +10148,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Stainless Steel")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -10353,6 +10168,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -10361,7 +10178,13 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8402, "StannicChloride")
                 .displayName("Stannic Chloride")
@@ -10398,7 +10221,7 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("CONTAINERS", "CONTAINERS_GAS", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(8630, "Steel")
                 .displayName("Steel")
@@ -10413,25 +10236,10 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.NEVER_FURNACE,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Steel")
@@ -10446,6 +10254,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -10455,8 +10265,13 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8673, "Steeleaf")
                 .displayName("Steeleaf")
@@ -10471,24 +10286,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Steeleaf")
                 .source("TwilightForest", "Twilight Forest")
@@ -10505,13 +10305,23 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(
                         MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
@@ -10528,24 +10338,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("SteelGalvanized")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 7.0F, 768L, 2)
@@ -10561,13 +10356,23 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processing("Forging", "Steel", 648648000L)
                 .processingFlags(MaterialProcessingFlag.COATED, MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
@@ -10583,23 +10388,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("SteelMagnetic")
@@ -10614,12 +10405,20 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processing("Bending", "Steel", 648648000L)
                 .processing("Compressing", "Steel", 648648000L)
                 .processing("Smashing", "Steel", 648648000L)
@@ -10643,23 +10442,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Sterling Silver")
                 .source("terrafirmacraft", "TerraFirmaCraft")
@@ -10675,6 +10460,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -10682,8 +10469,16 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9703, "Sugar")
                 .displayName("Sugar")
@@ -10696,11 +10491,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -10714,7 +10505,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Carbon", 7783776000L),
                         new MaterialInfoDefinition.Part("Hydrogen", 14270256000L),
                         new MaterialInfoDefinition.Part("Oxygen", 7135128000L))
-                .forms("DUSTS", "PLANTS")
+                .forms("DUSTS", "MOLTEN", "PLANTS", "gemChipped")
                 .build());
         result.add(MaterialDefinition.builder(9824, "SulfuricAcid")
                 .displayName("Sulfuric Acid")
@@ -10750,7 +10541,7 @@ public final class CompoundMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Sunflower Oil")
                 .source("gt6ce", "GregTech 6 Community Edition")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.FOOD)
                 .build());
         result.add(MaterialDefinition.builder(8393, "SunnyQuartz")
@@ -10764,12 +10555,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -10782,7 +10568,19 @@ public final class CompoundMaterials {
                 .smelting("SiliconDioxide", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .multipliers(2, 1)
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9516, "Superconductor")
                 .displayName("Superconductor")
@@ -10796,24 +10594,28 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Superconductor")
+                .forms(
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "PARTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "RAILS",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8802, "TantalumHafniumCarbide")
                 .displayName("Tantalum Hafnium Carbide")
@@ -10828,24 +10630,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Tantalum Hafnium Carbide")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -10862,13 +10649,17 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ta4HfC5")
                 .build());
         result.add(MaterialDefinition.builder(8308, "Tanzanite")
@@ -10881,17 +10672,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)₃(SiO₂)₆Ca₄(H₂O)O₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Tanzanite")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("Tanzanite", 0L)
@@ -10903,7 +10684,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Water", 1945944000L),
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .byproducts("Opal")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }
@@ -10918,7 +10714,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Tea")
                 .forms("DUSTS", "PLANTS")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
@@ -10934,12 +10730,7 @@ public final class CompoundMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -10964,12 +10755,18 @@ public final class CompoundMaterials {
                         "INGOTS_HOT",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
-                        "WIRES")
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8721, "Terrasteel")
                 .displayName("Terrasteel")
@@ -10984,24 +10781,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Terrasteel")
                 .source("Botania", "Botania")
                 .tools(3, 16.0F, 2048L, 4)
@@ -11012,13 +10794,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8679, "Thaumium")
                 .displayName("Thaumium")
@@ -11033,24 +10823,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Thaumium")
                 .source("Thaumcraft", "Thaumcraft")
@@ -11066,6 +10841,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -11074,7 +10851,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8430, "TigerEye")
                 .displayName("Tiger Eye")
@@ -11085,23 +10868,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("YellowTigerEye")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("TigerEye", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Hematite", "CatsEye", "DragonEye", "HawksEye", "BlackEye", "TigerIron")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("TigerEyeYellow")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -11114,23 +10902,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Tiger Iron")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("TigerIron", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("Hematite", "TigerEye", "CatsEye", "DragonEye", "HawksEye", "BlackEye")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8667, "TinAlloy")
@@ -11146,30 +10939,16 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Tin Alloy")
                 .source("Railcraft", "Railcraft")
                 .tools(3, 6.5F, 96L, 2)
@@ -11184,6 +10963,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -11191,7 +10972,12 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8793, "TitaniumIridium")
                 .displayName("Titanium Iridium")
@@ -11206,23 +10992,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Iritanium")
                 .source("advancedRocketry", "Advanced Rocketry")
@@ -11232,6 +11004,25 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Iridium", 648648000L),
                         new MaterialInfoDefinition.Part("Titanium", 648648000L))
                 .aliases("Iritanium")
+                .forms(
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "PARTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "RAILS",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8413, "TitaniumTetrachloride")
                 .displayName("Titanium Tetrachloride")
@@ -11263,17 +11054,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)F₂(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Topaz")
                 .source("BiomesOPlenty", "Biomes O' Plenty")
                 .tools(3, 7.0F, 256L, 3)
@@ -11285,7 +11066,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 1297296000L),
                         new MaterialInfoDefinition.Part("Water", 1945944000L))
                 .byproducts("BlueTopaz")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8684, "Trinaquadalloy")
@@ -11301,23 +11097,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("NaquadahAlloy")
                 .tools(3, 14.0F, 20480L, 5)
@@ -11333,13 +11115,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8790, "Trinitanium")
                 .displayName("Trinitanium")
@@ -11354,24 +11144,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Trinitanium")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -11387,13 +11162,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8752, "Tritanium")
                 .displayName("Tritanium")
@@ -11408,24 +11191,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Tritanium")
                 .source("mo", "Matter Overdrive")
@@ -11442,13 +11210,23 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("TritaniumAlloy")
                 .processingFlags(MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
@@ -11468,7 +11246,7 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Tritium", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS")
                 .aliases("T2O")
                 .build());
         result.add(MaterialDefinition.builder(8638, "TungstenCarbide")
@@ -11484,24 +11262,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Carbide")
                 .source("ReactorCraft", "ReactorCraft")
@@ -11517,6 +11280,9 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
@@ -11524,7 +11290,12 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
     }
 
@@ -11541,22 +11312,9 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("TungstenSintered")
                 .source("RotaryCraft", "RotaryCraft")
@@ -11570,13 +11328,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processing("Forging", "TungstenSintered", 648648000L)
                 .processing("Cutting", "TungstenSintered", 648648000L)
                 .processing("Working", "TungstenSintered", 648648000L)
@@ -11595,24 +11361,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("TungstenSteel")
@@ -11629,6 +11380,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -11637,8 +11390,14 @@ public final class CompoundMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("TungstenSteel")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8027, "TungsticAcid")
                 .displayName("Tungstic Acid")
@@ -11653,8 +11412,6 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM)
@@ -11665,7 +11422,7 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Tungsten", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
-                .forms("DUSTS", "PLANTS")
+                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
                 .aliases("H2WO4")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
@@ -11685,23 +11442,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Ultimet")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -11719,6 +11462,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -11726,7 +11471,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9012, "Uranium235Hexafluoride")
                 .displayName("Uranium-235 Hexafluoride")
@@ -11757,11 +11508,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("U-235F₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Uranium-235 Tetrafluoride")
                 .composition(
@@ -11770,7 +11517,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 2594592000L))
                 .forms("DUSTS", "MOLTEN", "PLANTS")
                 .aliases("U235F4")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9010, "Uranium238Hexafluoride")
                 .displayName("Uranium-238 Hexafluoride")
@@ -11801,11 +11551,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("UF₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Uranium-238 Tetrafluoride")
                 .composition(
@@ -11814,7 +11560,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 2594592000L))
                 .forms("DUSTS", "MOLTEN", "PLANTS")
                 .aliases("U238F4")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9008, "UraniumHexafluoride")
                 .displayName("Uranium Hexafluoride")
@@ -11845,11 +11594,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("UF₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("Uranium Tetrafluoride")
                 .composition(
@@ -11858,7 +11603,10 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Fluorine", 2594592000L))
                 .forms("DUSTS", "MOLTEN", "PLANTS")
                 .aliases("UF4")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9135, "Uvarovite")
                 .displayName("Uvarovite")
@@ -11870,17 +11618,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃Cr₂(SiO₂)₃O₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("GarnetGreen")
                 .tools(3, 7.0F, 128L, 2)
                 .smelting("Uvarovite", 0L)
@@ -11891,7 +11629,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 5837832000L),
                         new MaterialInfoDefinition.Part("Oxygen", 3891888000L))
                 .byproducts("Almandine", "Grossular", "Pyrope", "Spessartine", "Andradite")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8686, "VanadiumGallium")
@@ -11907,23 +11660,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Vanadium-Gallium")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -11938,12 +11677,16 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .processingFlags(MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8653, "VanadiumSteel")
@@ -11959,23 +11702,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("VanadiumSteel")
@@ -11991,6 +11720,8 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -11998,7 +11729,13 @@ public final class CompoundMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8706, "Vibramantium")
                 .displayName("Vibramantium")
@@ -12013,23 +11750,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Vibramantium")
@@ -12046,13 +11769,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8705, "VibraniumSilver")
                 .displayName("Vibranium Silver")
@@ -12067,23 +11798,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Vibranium Silver")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -12099,12 +11816,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
     }
 
@@ -12122,23 +11848,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Vibranium Steel")
@@ -12155,13 +11867,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8726, "VibrantAlloy")
                 .displayName("Vibrant Alloy")
@@ -12176,23 +11896,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("PhasedGold")
                 .source("EnderIO", "Ender IO")
                 .tools(3, 12.5F, 64L, 2)
@@ -12203,12 +11909,21 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8412, "VitriolOfClay")
                 .displayName("Vitriol Of Clay")
@@ -12268,7 +11983,7 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .aliases("DistWater")
                 .build());
         result.add(MaterialDefinition.builder(8235, "Wax")
@@ -12280,14 +11995,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -12296,7 +12004,7 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Wax")
                 .source("Forestry", "Forestry")
-                .forms("DUSTS", "FOILS", "INGOTS", "PARTS", "PLANTS", "PLATES")
+                .forms("DUSTS", "FOILS", "INGOTS", "MOLTEN", "PARTS", "PLANTS", "PLATES", "STICKS", "WIRES", "round")
                 .build());
         result.add(MaterialDefinition.builder(8236, "WaxBee")
                 .displayName("WaxBee")
@@ -12307,14 +12015,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -12323,7 +12024,7 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("BeesWax")
                 .source("Forestry", "Forestry")
-                .forms("DUSTS", "FOILS", "INGOTS", "PARTS", "PLANTS", "PLATES")
+                .forms("DUSTS", "FOILS", "INGOTS", "MOLTEN", "PARTS", "PLANTS", "PLATES", "STICKS", "WIRES", "round")
                 .build());
         result.add(MaterialDefinition.builder(8238, "WaxParaffin")
                 .displayName("WaxParaffin")
@@ -12334,21 +12035,14 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("ParaffinWax")
-                .forms("DUSTS", "FOILS", "INGOTS", "PARTS", "PLANTS", "PLATES")
+                .forms("DUSTS", "FOILS", "INGOTS", "MOLTEN", "PARTS", "PLANTS", "PLATES", "STICKS", "WIRES", "round")
                 .build());
         result.add(MaterialDefinition.builder(8239, "WaxPlant")
                 .displayName("WaxPlant")
@@ -12359,14 +12053,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -12375,7 +12062,7 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("WaxPlant")
                 .source("harvestcraft", "HarvestCraft")
-                .forms("DUSTS", "FOILS", "INGOTS", "PARTS", "PLANTS", "PLATES")
+                .forms("DUSTS", "FOILS", "INGOTS", "MOLTEN", "PARTS", "PLANTS", "PLATES", "STICKS", "WIRES", "round")
                 .build());
         result.add(MaterialDefinition.builder(9702, "Wheat")
                 .displayName("Wheat")
@@ -12386,7 +12073,7 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Flour")
                 .source("minecraft", "Minecraft")
                 .forms("DUSTS", "PLANTS")
@@ -12406,19 +12093,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("White Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("BlackFluorite", "Fluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoriteWhite")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -12432,17 +12122,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Ca₃(PO₄)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("White Phosphorus")
                 .source("hbm", "HBM's Nuclear Tech Mod")
                 .composition(
@@ -12451,7 +12131,17 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Phosphate", 1297296000L))
                 .byproducts("Phosphorite", "Apatite", "WhiteFluorite", "Phosphate", "RedPhosphorus", "BluePhosphorus")
                 .multipliers(3, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("PhosphorusWhite")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -12484,23 +12174,28 @@ public final class CompoundMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Yellow Aventurine")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("YellowAventurine", 0L)
                 .composition(1L, new MaterialInfoDefinition.Part("SiliconDioxide", 648648000L))
                 .byproducts("GreenAventurine", "BrownAventurine", "BlackAventurine", "BlueAventurine", "RedAventurine")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("AventurineYellow")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -12514,25 +12209,29 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Yellow Diamond")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(3, 8.0F, 1280L, 3)
                 .smelting("Carbon", 1297296000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 2594592000L))
                 .byproducts("Graphite", "Diamond")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("DiamondYellow")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -12552,19 +12251,22 @@ public final class CompoundMaterials {
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
                         MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Yellow Fluorite")
                 .smelting("Fluorite", 648648000L)
                 .byproducts("GreenFluorite", "OrangeFluorite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "lens",
+                        "plateGem")
                 .aliases("FluoriteYellow")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -12577,17 +12279,7 @@ public final class CompoundMaterials {
                 .density(3.1429906F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.UUM)
                 .localName("Yellow Jasper")
                 .tools(3, 7.0F, 256L, 2)
                 .smelting("YellowJasper", 0L)
@@ -12596,7 +12288,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("SiliconDioxide", 1297296000L),
                         new MaterialInfoDefinition.Part("Iron", 648648000L))
                 .byproducts("RedJasper", "OceanJasper", "RainforestJasper", "BlueJasper", "GreenJasper")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("JasperYellow")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -12610,19 +12317,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(Al₂O₃)(TiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.BOULE,
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Yellow Sapphire")
                 .tools(3, 7.0F, 512L, 3)
                 .smelting("Alumina", 486486000L)
@@ -12631,7 +12326,23 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Alumina", 3243240000L),
                         new MaterialInfoDefinition.Part("Rutile", 648648000L))
                 .byproducts("Alumina", "Ruby", "GreenSapphire", "BlueSapphire")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "bouleGt",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
         result.add(MaterialDefinition.builder(8687, "YttriumBariumCuprate")
@@ -12647,23 +12358,9 @@ public final class CompoundMaterials {
                 .properties(
                         MaterialProperty.ALLOY,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Yttrium-Barium-Cuprate")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -12680,12 +12377,16 @@ public final class CompoundMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .processingFlags(MaterialProcessingFlag.LAYERED, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8419, "Zircon")
@@ -12698,18 +12399,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("Zr(SiO₂)O₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GEM,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_LENS,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.GEM, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Zircon")
                 .source("tropicraft", "Tropicraft")
                 .tools(3, 8.0F, 384L, 2)
@@ -12721,7 +12411,22 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1297296000L))
                 .byproducts("Rutile", "Hafnium", "Uraninite")
                 .multipliers(2, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE, MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
     }

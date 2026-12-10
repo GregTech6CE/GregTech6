@@ -2,7 +2,6 @@ package gregtech.content.worldgen;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
-import gregtech.api.material.MaterialProperty;
 import gregtech.content.block.BlackSandDefinitions;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.worldgen.GTBedrockOres.BedrockOre;
@@ -162,13 +161,6 @@ public final class OreSourceCatalog {
 
     boolean hasOreForm(GTMaterial material) {
         return oreForms.contains(material);
-    }
-
-    /** Forms must exist even when the server disables their world generation. */
-    public static void flagOreMaterials() {
-        for (GTMaterial material : current().oreForms) {
-            material.put(MaterialProperty.GENERATE_ORE, MaterialProperty.GENERATE_ORE_PROCESSING);
-        }
     }
 
     public Set<GTMaterial> materialsWithSources() {

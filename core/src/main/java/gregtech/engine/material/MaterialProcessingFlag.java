@@ -9,6 +9,10 @@ public enum MaterialProcessingFlag {
     FURNACE,
     /** GT6 {@code TD.Processing.BLACKLISTED_SMELTER}: excluded from Melter/Smelter thermal recycling. */
     BLACKLISTED_SMELTER,
+    /** Allows its registered molten fluid as a thermal recycling output using standard molten units. */
+    THERMAL_MOLTEN,
+    /** Allows its registered ambient liquid as a thermal recycling output using bucket units. */
+    THERMAL_LIQUID,
     /** GT6 {@code TD.Properties.COATED}: surface-coated material excluded from machining/cutting/anvil rework. */
     COATED,
     /** GT6 {@code TD.Properties.LAYERED}: layered material excluded from certain lathe conversions. */

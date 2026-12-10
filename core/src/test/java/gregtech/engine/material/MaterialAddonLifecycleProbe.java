@@ -4,6 +4,7 @@ import gregtech.api.addon.material.*;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
 import gregtech.api.mod.ModData;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.addon.AddonCoreServices;
 import gregtech.engine.addon.AddonMaterials;
@@ -193,6 +194,12 @@ public final class MaterialAddonLifecycleProbe {
         if (!GregTechMaterials.resolve("Fe").equals(GregTechMaterials.catalog().resolve("Fe")))
             throw new AssertionError("The ready lookup must agree with the published catalog");
         var material = GTMaterialRegistry.get("SharedMaterial");
+        var dust = MaterialItemDefinitions.all().stream()
+                .filter(item -> item.material() == material && item.prefix() == MaterialPrefix.dust)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Legacy dust declaration did not generate a dust item"));
+        if (!dust.namespace().equals("alpha_addon") || !dust.itemId().equals("dust_sharedmaterial"))
+            throw new AssertionError("Legacy dust declaration changed the item's registry ID");
         if (!AddonMaterials.owners(material).equals(List.of("alpha_addon", "beta_addon")))
             throw new AssertionError("shared material owners were not merged");
         var rules = MaterialViews.catalog().processes().find(new MaterialKey("SharedMaterial"), PROCESS);

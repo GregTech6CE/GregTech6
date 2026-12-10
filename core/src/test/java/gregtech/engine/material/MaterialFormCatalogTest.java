@@ -3,7 +3,9 @@ package gregtech.engine.material;
 import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.addon.material.*;
+import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.List;
@@ -69,6 +71,35 @@ class MaterialFormCatalogTest {
         var gem = rule(rules("Tantalum"), MaterialPrefix.gem.getName());
         assertEquals(MaterialFormKind.ITEM, gem.kind());
         assertEquals(MaterialPrefix.gem.getMaterialWeight(), gem.materialUnits());
+    }
+
+    @Test
+    void dustRailAndCasingRulesComeFromTheirOwnFormGroups() {
+        assertEquals(MaterialFormKind.ITEM, rule(rules("Graphene"), "dust").kind());
+        assertEquals(
+                MaterialFormKind.ITEM, rule(rules("ConstructionFoam"), "dust").kind());
+
+        var material = GTMaterialRegistry.get("Superconductor");
+        assertTrue(MaterialForms.of(material).containsAll(Set.of("DUSTS", "RAILS", "MACHINE_CASINGS")));
+        var superconductor = rules(material.getName());
+        assertEquals(MaterialFormKind.ITEM, rule(superconductor, "dust").kind());
+        assertEquals(MaterialFormKind.ITEM, rule(superconductor, "railGt").kind());
+        assertEquals(
+                MaterialFormKind.BLOCK, rule(superconductor, "casingMachine").kind());
+    }
+
+    @Test
+    void peroxideRulesAndBothLegacyAliasesUseTheRegisteredGas() {
+        var gas = FluidCatalog.get("GenGas_HydrogenPeroxide");
+        assertNotNull(gas);
+        assertEquals("hydrogenperoxide", gas.registryName());
+        assertTrue(gas.gas());
+        assertSame(gas, FluidCatalog.get("GenLiquid_HydrogenPeroxide"));
+        var phases = rules("HydrogenPeroxide").stream()
+                .filter(rule -> rule.kind() == MaterialFormKind.FLUID)
+                .map(MaterialFormRule::form)
+                .toList();
+        assertEquals(List.of(new FormKey("gas")), phases);
     }
 
     @Test

@@ -92,9 +92,7 @@ public record MaterialFluidBinding(
         for (var entry : FluidCatalog.all().entrySet()) {
             String field = entry.getKey();
             FluidCatalog.FluidEntry fluid = entry.getValue();
-            String materialKey = fluid.materialKey();
-            if (materialKey == null || materialKey.isBlank())
-                materialKey = FluidCatalog.boundMaterial(fluid.registryName());
+            String materialKey = fluid.boundMaterialName();
             if (materialKey == null || materialKey.isBlank()) continue;
             FluidPhase phase = fluid.gas() ? FluidPhase.GAS : FluidPhase.LIQUID;
             Ratio ratio = ratio(materialKey, field, fluid, phase);

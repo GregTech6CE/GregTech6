@@ -151,6 +151,8 @@ public record MaterialDefinition(
                 throw new IllegalArgumentException("Group status and material ID disagree: " + material.name());
             if (!group && !material.name().matches("[A-Za-z][A-Za-z0-9_]*"))
                 throw new IllegalArgumentException("Use a stable, readable material name: " + material.name());
+            if (info.relations().forms().containsAll(Set.of("GASES", "LIQUID")))
+                throw new IllegalArgumentException("Declare one ambient fluid phase for " + material.name());
         }
 
         public int id() {

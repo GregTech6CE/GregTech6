@@ -40,9 +40,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -55,7 +52,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Aluminium", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Bauxite", "Alumina", "AluminiumHydroxide")
-                .forms("DUSTS", "INGOTS", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("Al2O3")
                 .build());
         result.add(MaterialDefinition.builder(8014, "AluminiumHydroxide")
@@ -70,9 +67,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -98,13 +92,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)₃(KOH)₂(SO₃)₄(H₂O)₅O₉")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Alunite")
                 .composition(
@@ -129,9 +117,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -146,7 +131,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Arsenic", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .byproducts("Gold", "Realgar", "OrangeFluorite", "Cassiterite", "Huebnerite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9103, "Asbestos")
                 .displayName("Asbestos")
@@ -160,9 +145,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -180,7 +162,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Water", 3891888000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Mica", "Biotite", "Talc", "Jade")
-                .forms("DUSTS", "INGOTS", "ORES", "PLANTS", "PLATES")
+                .forms("DUSTS", "INGOTS", "ORES", "PLANTS", "PLATES", "STICKS")
                 .build());
         result.add(MaterialDefinition.builder(9160, "Barite")
                 .displayName("Barite")
@@ -194,9 +176,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -210,7 +189,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .byproducts("CertusQuartz", "Quartzite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9003, "BasalticMineralSand")
                 .displayName("Basaltic Mineral Sand")
@@ -224,9 +203,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -252,13 +228,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Bastnasite")
                 .smelting("Cerium", 72072000L)
@@ -282,13 +252,7 @@ public final class OreMaterials {
                 .chemicalFormula("(TiO₂)(FeTiO₃)₂(Al₂O₃)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Bauxite")
                 .tools(0, 1.0F, 1L, 2)
@@ -310,13 +274,7 @@ public final class OreMaterials {
                 .chemicalFormula("K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .localName("Biotite")
                 .composition(
                         45L,
@@ -338,13 +296,7 @@ public final class OreMaterials {
                 .chemicalFormula("(MgCl₂)(H₂O)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Bischofite")
                 .composition(
@@ -363,20 +315,13 @@ public final class OreMaterials {
                 .chemicalFormula("Ca")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Fossil")
                 .source("minecraft", "Minecraft")
                 .tools(1, 4.0F, 64L, 1)
                 .composition(8L, new MaterialInfoDefinition.Part("Calcium", 648648000L))
                 .multipliers(4, 1)
-                .forms("DUSTS", "ORES", "PLANTS")
+                .forms("DUSTS", "ORES", "PARTS", "PLANTS", "PLATES", "STICKS", "TOOL_HEADS", "round", "toolHeadHammer")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9139, "Borax")
@@ -389,13 +334,7 @@ public final class OreMaterials {
                 .chemicalFormula("Na₂B₄(H₂O)₁₀O₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Borax")
                 .composition(
@@ -419,13 +358,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -451,9 +384,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -485,9 +415,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -498,9 +425,9 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Calcium", 648648000L),
                         new MaterialInfoDefinition.Part("CarbonTrioxide", 2594592000L))
                 .byproducts("Malachite")
-                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("CaCO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8028, "CalciumChloride")
                 .displayName("Calcium Chloride")
@@ -514,9 +441,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -527,8 +451,9 @@ public final class OreMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Calcium", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 1297296000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("CaCl2")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9108, "Cassiterite")
                 .displayName("Cassiterite")
@@ -541,13 +466,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.MORTAR)
                 .localName("CassiteriteSand")
                 .smelting("Tin", 486486000L)
@@ -579,9 +498,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -595,7 +511,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
                 .byproducts("Strontium", "Sulfur")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9111, "Chalcopyrite")
                 .displayName("Chalcopyrite")
@@ -609,9 +525,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -626,7 +539,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Iron", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 1297296000L))
                 .byproducts("Pyrite", "Cobaltite", "Cadmium", "Gold", "Sperrylite", "Stannite", "Indium")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9113, "Chromite")
                 .displayName("Chromite")
@@ -639,13 +552,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -673,9 +580,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -688,7 +592,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Mercury", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .byproducts("Redstone", "Sulfur", "Glowstone", "Selenium")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8215, "Clay")
@@ -703,9 +607,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -733,9 +634,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -754,7 +652,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Arsenic", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .byproducts("Cobalt", "Realgar", "OrangeFluorite", "Pentlandite", "YellowLimonite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9247, "Coltan")
                 .displayName("Coltan")
@@ -766,13 +664,7 @@ public final class OreMaterials {
                 .chemicalFormula("((Ta₂O₅)(MnO₂))((Nb₂O₅)(MnO₂))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -796,13 +688,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Nb₂O₅)(MnO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -828,9 +714,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -848,7 +731,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Palladium", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .byproducts("Palladium", "Nickel", "Iridium")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9852, "CrudeOil")
                 .displayName("Crude Oil")
@@ -859,13 +742,7 @@ public final class OreMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .localName("Crude Oil")
                 .fuel(12000L, "", 0L)
                 .forms("DUSTS", "ORES", "PLANTS")
@@ -883,9 +760,6 @@ public final class OreMaterials {
                 .properties(
                         MaterialProperty.ACID,
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -897,7 +771,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Sodium", 1945944000L),
                         new MaterialInfoDefinition.Part("Aluminium", 648648000L),
                         new MaterialInfoDefinition.Part("Fluorine", 3891888000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "LIQUID", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("Na3AlF6")
                 .build());
         result.add(MaterialDefinition.builder(8006, "Datolite")
@@ -910,14 +784,7 @@ public final class OreMaterials {
                 .chemicalFormula("H₂Ca₂B₂Si₂O₁₀")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Datolite")
                 .composition(
                         18L,
@@ -941,13 +808,7 @@ public final class OreMaterials {
                 .chemicalFormula("((SiO₂))₈(Fe₂O₃)((Al₂O₃))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Diatomite")
                 .composition(
@@ -968,13 +829,7 @@ public final class OreMaterials {
                 .chemicalFormula("Dn₂O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Diduranium Trioxide")
                 .tools(0, 1.0F, 1L, 4)
@@ -995,13 +850,7 @@ public final class OreMaterials {
                 .chemicalFormula("DnAt₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexaastatide")
                 .tools(0, 1.0F, 1L, 4)
@@ -1022,13 +871,7 @@ public final class OreMaterials {
                 .chemicalFormula("DnBr₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexabromide")
                 .tools(0, 1.0F, 1L, 4)
@@ -1049,13 +892,7 @@ public final class OreMaterials {
                 .chemicalFormula("DnCl₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexachloride")
                 .tools(0, 1.0F, 1L, 4)
@@ -1076,13 +913,7 @@ public final class OreMaterials {
                 .chemicalFormula("DnF₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexafluoride")
                 .tools(0, 1.0F, 1L, 4)
@@ -1103,13 +934,7 @@ public final class OreMaterials {
                 .chemicalFormula("DnI₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Duranium Hexaiodide")
                 .tools(0, 1.0F, 1L, 4)
@@ -1130,14 +955,7 @@ public final class OreMaterials {
                 .chemicalFormula("Fe(WO₃)O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.WASH_FIRESTONE)
                 .localName("Ferberite")
                 .tools(0, 1.0F, 1L, 3)
@@ -1161,9 +979,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1178,7 +993,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Silver", 1945944000L),
                         new MaterialInfoDefinition.Part("Sulfur", 1297296000L))
                 .byproducts("Sphalerite", "Silver", "Lead", "Selenium", "RedFluorite", "Calcite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9005, "GarnetSand")
                 .displayName("Garnet Sand")
@@ -1191,13 +1006,7 @@ public final class OreMaterials {
                         "((Al₂O₃)Fe₃(SiO₂)₃O₃)(Ca₃Fe₂(SiO₂)₃O₆)((Al₂O₃)Ca₃(SiO₂)₃O₃)((Al₂O₃)Mg₃(SiO₂)₃O₃)((Al₂O₃)Mn₃(SiO₂)₃O₃)(Ca₃Cr₂(SiO₂)₃O₆)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Garnet Sand")
                 .composition(
@@ -1222,9 +1031,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1253,13 +1059,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)₂KMg₂(H₂O)O₇")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("GlauconiteSand")
                 .composition(
@@ -1284,9 +1084,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1313,10 +1110,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1330,7 +1123,7 @@ public final class OreMaterials {
                 .smelting("Carbon", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Carbon", 648648000L))
                 .byproducts("Carbon")
-                .forms("DUSTS", "ORES", "PLANTS", "STICKS")
+                .forms("DUSTS", "ORES", "PARTS", "PLANTS", "PLATES", "STICKS", "TOOL_HEADS", "round", "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9161, "Gypsum")
                 .displayName("Gypsum")
@@ -1342,21 +1135,14 @@ public final class OreMaterials {
                 .chemicalFormula("(CaSO₄)(H₂O)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Gypsum")
                 .composition(
                         6L,
                         new MaterialInfoDefinition.Part("CalciumSulfate", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 3891888000L))
                 .byproducts("Trona", "Mirabilite", "Asbestos", "Talc", "Sulfur")
-                .forms("DUSTS", "ORES", "PLANTS")
+                .forms("DUSTS", "ORES", "PARTS", "PLANTS", "PLATES", "STICKS")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
     }
@@ -1374,9 +1160,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1392,7 +1175,7 @@ public final class OreMaterials {
                 .byproducts("Ilmenite", "GraniticMineralSand", "Pyrolusite", "ClayRed")
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS")
                 .aliases("Fe2O3")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9195, "Huebnerite")
                 .displayName("Huebnerite")
@@ -1404,14 +1187,7 @@ public final class OreMaterials {
                 .chemicalFormula("Mn(WO₃)O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.WASH_FIRESTONE)
                 .localName("Gyubnera")
                 .tools(0, 1.0F, 1L, 3)
@@ -1435,9 +1211,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1452,7 +1225,10 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Rutile", "Hematite", "MagnesiumCarbonate", "Pyrolusite")
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_FIRESTONE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());
         result.add(MaterialDefinition.builder(8242, "IodineSalt")
                 .displayName("Iodine Salt")
@@ -1464,14 +1240,7 @@ public final class OreMaterials {
                 .chemicalFormula("KIO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Iodine Salt")
                 .composition(
                         5L,
@@ -1479,7 +1248,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Iodine", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
                 .byproducts("Salt", "Sylvite")
-                .forms("DUSTS", "ORES", "PLANTS")
+                .forms("DUSTS", "ORES", "PLANTS", "gem", "gemChipped", "gemFlawed")
                 .aliases("KIO3")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -1495,9 +1264,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1512,7 +1278,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Tin", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 2594592000L))
                 .byproducts("Germanium", "Pyrite", "Stannite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9166, "Kyanite")
                 .displayName("Kyanite")
@@ -1524,13 +1290,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Kyanite")
                 .composition(
@@ -1550,13 +1310,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)₂KLi₃F₂O₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Lepidolite")
                 .composition(
@@ -1581,9 +1335,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1595,7 +1346,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Lithium", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 648648000L))
                 .byproducts("Lithium")
-                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "LIQUID", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("LiCl")
                 .processingFlags(MaterialProcessingFlag.WASH_MERCURY, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
@@ -1611,9 +1362,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1625,8 +1373,9 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Magnesium", 648648000L),
                         new MaterialInfoDefinition.Part("CarbonTrioxide", 2594592000L))
                 .byproducts("Cobaltite", "Pyrolusite")
-                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("MgCO3")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8018, "MagnesiumChloride")
                 .displayName("Magnesium Chloride")
@@ -1640,9 +1389,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1653,8 +1399,9 @@ public final class OreMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Magnesium", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 1297296000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("MgCl2")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9122, "Magnetite")
                 .displayName("Magnetite")
@@ -1668,9 +1415,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1696,13 +1440,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
@@ -1717,7 +1455,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Oxygen", 1297296000L))
                 .byproducts("Copper", "BrownLimonite", "Calcite", "Azurite", "Arsenic")
                 .multipliers(5, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9158, "Mica")
                 .displayName("Mica")
@@ -1729,13 +1467,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)₃K₂(SiO₂)₆F₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Mica")
                 .composition(
@@ -1757,13 +1489,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Na₂SO₄)(H₂O)₁₀")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Mirabilite")
                 .composition(
@@ -1785,9 +1511,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1803,7 +1526,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Molybdenum", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 1297296000L))
                 .byproducts("Powellite", "Scheelite", "Rhenium", "Wulfenite", "OsmiumElemental")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
     }
 
@@ -1818,14 +1541,7 @@ public final class OreMaterials {
                 .chemicalFormula("Nb₂O₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Niobium Pentoxide")
                 .composition(
                         7L,
@@ -1845,14 +1561,7 @@ public final class OreMaterials {
                 .chemicalFormula("(KNO₃)(NaNO₃)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Nitre")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .composition(
@@ -1860,7 +1569,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("PotassiumNitrate", 648648000L),
                         new MaterialInfoDefinition.Part("SodiumNitrate", 648648000L))
                 .byproducts("PotassiumNitrate", "SodiumNitrate")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(9851, "OilSand")
@@ -1872,13 +1581,7 @@ public final class OreMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .localName("Oilsands")
                 .fuel(6000L, "", 0L)
                 .forms("DUSTS", "ORES", "PLANTS")
@@ -1895,13 +1598,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.FLAMMABLE, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .localName("Oilshale")
                 .fuel(400L, "Stone", 324324000L)
                 .composition(
@@ -1924,9 +1621,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -1944,7 +1638,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Nickel", 5837832000L),
                         new MaterialInfoDefinition.Part("Sulfur", 5189184000L))
                 .byproducts("Hematite", "Sulfur", "Cobaltite", "Sperrylite", "Gypsum")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9138, "Perlite")
                 .displayName("Perlite")
@@ -1956,13 +1650,7 @@ public final class OreMaterials {
                 .chemicalFormula("(MgFe(SiO₂)₂O₄)(H₂O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Perlite")
                 .composition(
@@ -1983,14 +1671,7 @@ public final class OreMaterials {
                 .chemicalFormula("PO₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Phosphate")
                 .composition(
                         5L,
@@ -2014,9 +1695,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2045,13 +1723,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Pitchblende")
                 .smelting("Uranium", 129729600L)
@@ -2072,13 +1744,7 @@ public final class OreMaterials {
                 .density(21.46F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .localName("Platinum Group Sludge")
                 .source("gregtech", "GregTech 5 Unofficial")
                 .forms("DUSTS", "ORES", "PLANTS")
@@ -2093,13 +1759,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)Cs₂(SiO₂)₄(H₂O)₂O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Pollucite")
                 .composition(
@@ -2122,14 +1782,7 @@ public final class OreMaterials {
                 .chemicalFormula("K₂(Al₂O₃)(SiO₂)₆O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Potassium Feldspar")
                 .composition(
                         26L,
@@ -2149,14 +1802,7 @@ public final class OreMaterials {
                 .chemicalFormula("KNO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Saltpeter")
                 .source("Railcraft", "Railcraft")
                 .composition(
@@ -2181,13 +1827,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Powellite")
                 .smelting("Molybdenum", 72072000L)
@@ -2211,9 +1851,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
                         MaterialProperty.UUM,
@@ -2226,7 +1863,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Iron", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 1297296000L))
                 .byproducts("Sulfur", "Phosphorus", "Hematite", "Stannite", "Selenium")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
     }
 
@@ -2243,9 +1880,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2258,7 +1892,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Manganese", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1297296000L))
                 .byproducts("Bromargyrite", "Hematite", "Chromite")
-                .forms("DUSTS", "INGOTS", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("MnO2")
                 .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
@@ -2273,13 +1907,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -2303,14 +1931,7 @@ public final class OreMaterials {
                 .chemicalFormula("CaO")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Quicklime")
                 .composition(
                         2L,
@@ -2328,13 +1949,7 @@ public final class OreMaterials {
                 .density(7.007F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .localName("Rare Earth")
                 .source("ThermalExpansion", "Thermal Expansion")
                 .forms("DUSTS", "ORES", "PLANTS")
@@ -2351,9 +1966,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2368,7 +1980,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Arsenic", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .byproducts("Cobaltite", "Arsenopyrite")
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9196, "Russellite")
                 .displayName("Russellite")
@@ -2381,13 +1993,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.WASH_FIRESTONE)
                 .localName("Russellite")
                 .tools(0, 1.0F, 1L, 3)
@@ -2412,9 +2018,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2427,8 +2030,9 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Titanium", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1297296000L))
                 .byproducts("Hematite", "Zircon")
-                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("TiO2")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(8204, "Salt")
                 .displayName("Salt")
@@ -2440,14 +2044,7 @@ public final class OreMaterials {
                 .chemicalFormula("NaCl")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Salt")
                 .source("harvestcraft", "HarvestCraft")
                 .composition(
@@ -2455,7 +2052,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Sodium", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 648648000L))
                 .byproducts("Sylvite", "IodineSalt", "Borax")
-                .forms("DUSTS", "ORES", "PLANTS")
+                .forms("DUSTS", "ORES", "PARTS", "PLANTS", "PLATES", "STICKS", "gem", "gemChipped", "gemFlawed")
                 .aliases("NaCl")
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
@@ -2472,14 +2069,7 @@ public final class OreMaterials {
                 .chemicalFormula("Ca(WO₃)O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.WASH_FIRESTONE)
                 .localName("CalciumTungstate")
                 .tools(0, 1.0F, 1L, 3)
@@ -2501,14 +2091,7 @@ public final class OreMaterials {
                 .chemicalFormula("SiO₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.QUARTZ)
                 .localName("Silicon Dioxide")
                 .source("IC2", "IndustrialCraft 2")
@@ -2530,13 +2113,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -2562,14 +2139,7 @@ public final class OreMaterials {
                 .chemicalFormula("NaHCO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Soda")
                 .source("SaltMod", "Salty Mod")
                 .composition(
@@ -2592,14 +2162,7 @@ public final class OreMaterials {
                 .chemicalFormula("NaNO₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Sodium Nitrate")
                 .composition(
                         5L,
@@ -2621,13 +2184,7 @@ public final class OreMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .localName("Soulsand")
                 .source("minecraft", "Minecraft")
                 .byproducts("Coal", "NetherQuartz", "Niter")
@@ -2645,13 +2202,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -2680,9 +2231,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2699,7 +2247,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Zinc", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 648648000L))
                 .byproducts("Cadmium", "Gallium", "Zinc", "Kesterite", "Selenium", "Indium")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9146, "Spodumene")
                 .displayName("Spodumene")
@@ -2711,13 +2259,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)Li₂(SiO₂)₄O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Spodumene")
                 .composition(
@@ -2741,9 +2283,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2758,7 +2297,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Tin", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 2594592000L))
                 .byproducts("Germanium", "Pyrite", "Kesterite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9131, "Stibnite")
                 .displayName("Stibnite")
@@ -2772,9 +2311,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2787,7 +2323,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Antimony", 1297296000L),
                         new MaterialInfoDefinition.Part("Sulfur", 1945944000L))
                 .byproducts("Antimony", "Realgar", "Cinnabar", "Galena", "Arsenopyrite", "Pyrite", "Barite", "Calcite")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9193, "Stolzite")
                 .displayName("Stolzite")
@@ -2801,9 +2337,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2830,21 +2363,14 @@ public final class OreMaterials {
                 .chemicalFormula("KCl")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("RockSalt")
                 .composition(
                         2L,
                         new MaterialInfoDefinition.Part("Potassium", 648648000L),
                         new MaterialInfoDefinition.Part("Chlorine", 648648000L))
                 .byproducts("IodineSalt", "Salt")
-                .forms("DUSTS", "ORES", "PLANTS")
+                .forms("DUSTS", "ORES", "PLANTS", "gem", "gemChipped", "gemFlawed")
                 .aliases("KCl")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
@@ -2858,14 +2384,7 @@ public final class OreMaterials {
                 .chemicalFormula("Mg₃(SiO₂)₄(H₂O)O₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Soapstone")
                 .composition(
                         21L,
@@ -2885,13 +2404,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Ta₂O₅)(MnO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.MORTAR,
@@ -2915,14 +2428,7 @@ public final class OreMaterials {
                 .chemicalFormula("Ta₂O₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Tantalum Pentoxide")
                 .composition(
                         7L,
@@ -2944,9 +2450,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -2964,7 +2467,7 @@ public final class OreMaterials {
                         new MaterialInfoDefinition.Part("Iron", 648648000L),
                         new MaterialInfoDefinition.Part("Sulfur", 1945944000L))
                 .byproducts("Copper", "Antimony", "Zinc", "Kesterite", "Arsenic")
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem")
                 .build());
         result.add(MaterialDefinition.builder(9204, "TritaniumDioxide")
                 .displayName("Tritanium Dioxide")
@@ -2976,13 +2479,7 @@ public final class OreMaterials {
                 .chemicalFormula("TnO₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Dioxide")
                 .tools(0, 1.0F, 1L, 4)
@@ -3003,13 +2500,7 @@ public final class OreMaterials {
                 .chemicalFormula("TnAt₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexaastatide")
                 .tools(0, 1.0F, 1L, 4)
@@ -3030,13 +2521,7 @@ public final class OreMaterials {
                 .chemicalFormula("TnBr₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexabromide")
                 .tools(0, 1.0F, 1L, 4)
@@ -3057,13 +2542,7 @@ public final class OreMaterials {
                 .chemicalFormula("TnCl₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexachloride")
                 .tools(0, 1.0F, 1L, 4)
@@ -3084,13 +2563,7 @@ public final class OreMaterials {
                 .chemicalFormula("TnF₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexafluoride")
                 .tools(0, 1.0F, 1L, 4)
@@ -3114,13 +2587,7 @@ public final class OreMaterials {
                 .chemicalFormula("TnI₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Tritanium Hexaiodide")
                 .tools(0, 1.0F, 1L, 4)
@@ -3141,13 +2608,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Na₂(CO₃))(H₂O)₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Trona")
                 .composition(
@@ -3167,14 +2628,7 @@ public final class OreMaterials {
                 .chemicalFormula("Li₂(WO₃)O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.WASH_FIRESTONE)
                 .localName("Tungstate")
                 .tools(0, 1.0F, 1L, 3)
@@ -3198,9 +2652,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -3210,9 +2661,12 @@ public final class OreMaterials {
                         4L,
                         new MaterialInfoDefinition.Part("Tungsten", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L))
-                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS")
+                .forms("DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS")
                 .aliases("WO3")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_FIRESTONE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());
         result.add(MaterialDefinition.builder(9134, "Uraninite")
                 .displayName("Uraninite")
@@ -3225,13 +2679,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Uraninite")
                 .smelting("Uranium", 216216000L)
@@ -3254,9 +2702,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -3270,7 +2715,10 @@ public final class OreMaterials {
                 .byproducts("Magnetite", "VanadiumPentoxide")
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS")
                 .aliases("Ferrovanadium")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_FIRESTONE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());
         result.add(MaterialDefinition.builder(8234, "VanadiumPentoxide")
                 .displayName("Vanadium Pentoxide")
@@ -3284,9 +2732,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -3312,13 +2757,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)₂Fe₃(SiO₂)₄(H₂O)₄H₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Vermiculite")
                 .composition(
@@ -3341,14 +2780,7 @@ public final class OreMaterials {
                 .chemicalFormula("Mg(WO₃)O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.WASH_FIRESTONE)
                 .localName("Wolframite")
                 .tools(0, 1.0F, 1L, 3)
@@ -3370,13 +2802,7 @@ public final class OreMaterials {
                 .chemicalFormula("Ca(SiO₂)O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER)
                 .localName("Wollastonite")
                 .composition(
@@ -3398,13 +2824,7 @@ public final class OreMaterials {
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                        MaterialProperty.DUST, MaterialProperty.MELTING, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Wulfenite")
                 .smelting("Molybdenum", 72072000L)
@@ -3428,9 +2848,6 @@ public final class OreMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.ORE,
                         MaterialProperty.UNIT,
@@ -3457,13 +2874,7 @@ public final class OreMaterials {
                 .chemicalFormula("(Al₂O₃)Na₂(SiO₂)₄(H₂O)₂O")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.ORE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.ORE, MaterialProperty.UNIT)
                 .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Zeolite")
                 .composition(

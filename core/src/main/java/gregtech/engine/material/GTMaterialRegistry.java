@@ -5,6 +5,7 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialSentinels;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.ModReferences;
+import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.material.MaterialDefinitions;
 import gregtech.engine.addon.AddonCoreServices;
 import gregtech.engine.addon.AddonMaterials;
@@ -236,6 +237,7 @@ public final class GTMaterialRegistry {
                 MaterialLinker.link(declaration, BY_NAME.get(declaration.name()), BY_NAME::get);
             stampBuiltinIdentity();
             AddonMaterials.linkAddons();
+            AddonMaterials.publishLinkedForms();
             AddonMaterials.publishOreByproducts();
             AddonMaterials.publishOreVeins();
             AddonMaterials.publishPrefixes();
@@ -243,6 +245,7 @@ public final class GTMaterialRegistry {
             phase = RegistrationPhase.FINALIZING;
             MaterialRoleFlags.applyDerived();
             MaterialInfoRegistry.freeze();
+            FluidDefinitions.prepare();
             MaterialViews.publish();
             STATE.freeze();
             MaterialPublication.materialDefinitionsPublished(1);

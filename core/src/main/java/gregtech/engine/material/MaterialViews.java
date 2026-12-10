@@ -272,42 +272,20 @@ public final class MaterialViews {
                             false,
                             "material block definition"));
         }
-        for (var materialKey : typedFormRules.keySet()) {
-            GTMaterial material = GTMaterialRegistry.get(materialKey.name());
-            if (material.has(gregtech.api.material.MaterialProperty.MOLTEN))
-                typedFormRules
-                        .get(materialKey)
-                        .add(new MaterialFormRule(
-                                new FormKey("molten"), MaterialFormKind.FLUID, 0, false, "canonical MOLTEN flag"));
-            if (material.has(gregtech.api.material.MaterialProperty.GAS))
-                typedFormRules
-                        .get(materialKey)
-                        .add(new MaterialFormRule(
-                                new FormKey("gas"), MaterialFormKind.FLUID, 0, false, "canonical GAS flag"));
-            if (material.has(gregtech.api.material.MaterialProperty.LIQUID))
-                typedFormRules
-                        .get(materialKey)
-                        .add(new MaterialFormRule(
-                                new FormKey("liquid"), MaterialFormKind.FLUID, 0, false, "canonical LIQUID flag"));
-        }
         for (var entry : FluidCatalog.all().values()) {
-            String materialName = entry.materialKey() == null
-                    ? FluidCatalog.boundMaterial(entry.registryName())
-                    : entry.materialKey();
+            String materialName = entry.boundMaterialName();
             if (materialName == null) continue;
             GTMaterial material = GTMaterialRegistry.get(materialName);
             if (!material.isValid()) continue;
-            var materialKey = new MaterialKey(material.getName());
-            if (!typedFormRules.containsKey(materialKey)) continue;
-            String form = entry.textureMode() == FluidCatalog.FluidTextureMode.GENERIC_MOLTEN
-                    ? "molten"
-                    : entry.gas() ? "gas" : "liquid";
-            var rule = new MaterialFormRule(new FormKey(form), MaterialFormKind.FLUID, 0, false, "fluid catalog");
-            if (typedFormRules.get(materialKey).stream()
-                    .anyMatch(existing -> existing.kind() == MaterialFormKind.FLUID
-                            && existing.form().equals(rule.form()))) continue;
-            typedFormRules.get(materialKey).add(rule);
+            var rules = typedFormRules.get(new MaterialKey(material.getName()));
+            if (rules != null)
+                rules.add(new MaterialFormRule(
+                        new FormKey(entry.materialForm()), MaterialFormKind.FLUID, 0, false, "fluid catalog"));
         }
+        var waterRules = typedFormRules.get(new MaterialKey("Water"));
+        if (waterRules != null)
+            waterRules.add(
+                    new MaterialFormRule(new FormKey("liquid"), MaterialFormKind.FLUID, 0, false, "vanilla water"));
         var immutableFormRules = new LinkedHashMap<MaterialKey, Set<FormKey>>();
         formRules.forEach((material, forms) -> immutableFormRules.put(material, Set.copyOf(forms)));
         var immutableAllForms = Set.copyOf(allForms);

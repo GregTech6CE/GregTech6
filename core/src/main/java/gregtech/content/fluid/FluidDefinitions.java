@@ -4,7 +4,7 @@ import gregtech.content.data.FluidCatalog;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.util.List;
 
-/** Static and material-derived fluid definitions, prepared before Forge registration. */
+/** Static and material-derived fluid definitions, prepared before material views and native registration. */
 public final class FluidDefinitions {
     private static final List<String> WORLD_FLUID_PATHS = List.of(
             "liquid_extra_heavy_oil",
@@ -16,21 +16,23 @@ public final class FluidDefinitions {
 
     private FluidDefinitions() {}
 
+    private static boolean prepared;
+
     /** Registry paths of the source fluids that have world blocks. */
     public static List<String> worldFluidPaths() {
         return WORLD_FLUID_PATHS;
     }
 
-    public static void prepare() {
+    public static synchronized void prepare() {
+        if (prepared) return;
+        if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.FINALIZING)
+            throw new IllegalStateException("Material fluid definitions require finalized materials");
         FluidCatalog.bootstrap();
         registerGoldenBottleFluids();
-        // Phase corrections live in the canonical material definitions, before READY freezes them.
         FluidCatalog.registerGeneratedMoltenFluids(GTMaterialRegistry.allMaterials());
-
-        // ---- generated gas./liquid. fluids for gaseous/liquid materials (chemistry chains) ----
         FluidCatalog.registerGeneratedGasLiquidFluids(GTMaterialRegistry.allMaterials());
-        // Material factories depend on initialized stats, and must finalize before native holders.
         FluidCatalog.finalizeMaterialFluidProperties();
+        prepared = true;
     }
 
     /** GT6 {@code Loader_Fluids}: unconditional FL.create declarations. */

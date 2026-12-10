@@ -4,8 +4,9 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.FluidCatalog;
-import gregtech.content.data.generated.MaterialForms;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -167,8 +168,8 @@ public final class MaterialFluidUnits {
     /**
      * Resolves the canonical liquid/molten fluid phase produced by thermal recycling (Melter/Smelter).
      *
-     * <p>Consumes explicit phase bindings first, then materials declaring the {@code MOLTEN} phase,
-     * then non-gas {@code LIQUID} materials with a generated liquid definition.</p>
+     * <p>Uses explicit unit bindings first. Otherwise the material must allow its registered
+     * molten or ambient liquid as a thermal recycling output.</p>
      */
     public static Optional<Binding> thermalLiquid(GTMaterial target) {
         if (target == null || !target.isValid()) return Optional.empty();
@@ -182,9 +183,9 @@ public final class MaterialFluidUnits {
                     : Optional.empty();
         }
 
-        if (resolved.has(MaterialProperty.MOLTEN) || MaterialForms.has(resolved, "MOLTEN")) {
+        if (MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.THERMAL_MOLTEN)) {
             String field = FluidCatalog.canonicalField("GenMolten_" + resolved.getName());
-            FluidCatalog.FluidEntry entry = FluidCatalog.get(field);
+            var entry = FluidCatalog.get(field);
             if (entry != null && !entry.gas()) {
                 var ratio = MoltenMaterialUnits.ratio(resolved);
                 return Optional.of(new Binding(
@@ -196,14 +197,12 @@ public final class MaterialFluidUnits {
             }
         }
 
-        if (resolved.has(MaterialProperty.LIQUID) && !resolved.has(MaterialProperty.GAS)) {
-            String field = FluidCatalog.canonicalField("GenLiquid_" + resolved.getName());
-            FluidCatalog.FluidEntry entry = FluidCatalog.get(field);
-            if (entry != null && !entry.gas()) {
-                return Optional.of(new Binding("liquid", field, entry.registryName(), U, 1000));
-            }
-        }
-
-        return Optional.empty();
+        if (!MaterialInfoRegistry.hasProcessingFlag(resolved, MaterialProcessingFlag.THERMAL_LIQUID))
+            return Optional.empty();
+        String field = FluidCatalog.canonicalField("GenLiquid_" + resolved.getName());
+        var entry = FluidCatalog.get(field);
+        return entry != null && !entry.gas()
+                ? Optional.of(new Binding("liquid", field, entry.registryName(), U, 1000))
+                : Optional.empty();
     }
 }

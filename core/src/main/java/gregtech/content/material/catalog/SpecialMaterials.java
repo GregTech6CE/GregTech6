@@ -131,11 +131,7 @@ public final class SpecialMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.STONE,
-                        MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.STONE, MaterialProperty.UNIT)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -143,7 +139,18 @@ public final class SpecialMaterials {
                         MaterialProcessingFlag.MORTAR)
                 .localName("Blackstone")
                 .tools(1, 5.0F, 64L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(5, "Electron")
                 .displayName("Electron")
@@ -186,14 +193,11 @@ public final class SpecialMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE,
                         MaterialProperty.UNIT)
                 .localName("Mud Brick")
+                .forms("DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());
         result.add(MaterialDefinition.builder(2, "Neutrino")
                 .displayName("Neutrino")
@@ -247,12 +251,7 @@ public final class SpecialMaterials {
                 .chemicalFormula("((Al₂O₃)(SiO₂)₄)₂(SiO₂)(K₂(Al₂O₃)(SiO₂)₆O)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.UNIT,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT, MaterialProperty.UUM)
                 .localName("Porcelain")
                 .composition(
                         4L,
@@ -307,14 +306,11 @@ public final class SpecialMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE,
                         MaterialProperty.UNIT)
                 .localName("Purpur")
+                .forms("DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());
         result.add(MaterialDefinition.builder(9902, "RedNetherBrick")
                 .displayName("Red Nether Brick")
@@ -327,14 +323,11 @@ public final class SpecialMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE,
                         MaterialProperty.UNIT)
                 .localName("Red Nether Brick")
+                .forms("DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());
         result.add(MaterialDefinition.builder(8472, "Sculk")
                 .displayName("Sculk")
@@ -345,11 +338,21 @@ public final class SpecialMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT)
+                .properties(MaterialProperty.DUST, MaterialProperty.UNIT)
                 .localName("Sculk")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9900, "Tuff")
                 .displayName("Tuff")
@@ -362,14 +365,11 @@ public final class SpecialMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.STONE,
                         MaterialProperty.UNIT)
                 .localName("Tuff")
+                .forms("DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());
     }
 }

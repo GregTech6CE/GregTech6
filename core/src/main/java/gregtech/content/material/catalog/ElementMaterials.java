@@ -43,24 +43,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Ac")
                 .forms(
                         "ARMORS",
@@ -69,13 +54,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ac")
                 .build());
         result.add(MaterialDefinition.builder(2220, "Adamantium")
@@ -91,17 +80,6 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.UUM,
@@ -119,6 +97,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -128,9 +108,14 @@ public final class ElementMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Ad")
-                .processingFlags(MaterialProcessingFlag.NO_CRUSHED_FORMS)
+                .processingFlags(MaterialProcessingFlag.NO_CRUSHED_FORMS, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(130, "Aluminium")
                 .displayName("Aluminium")
@@ -145,32 +130,17 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_CRUSHED_FORMS)
+                        MaterialProcessingFlag.NO_CRUSHED_FORMS,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Al")
                 .source("TConstruct", "Tinkers Construct")
                 .tools(2, 10.0F, 128L, 2)
@@ -183,6 +153,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -192,7 +164,12 @@ public final class ElementMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Al")
                 .build());
         result.add(MaterialDefinition.builder(950, "Americium")
@@ -207,25 +184,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Am")
                 .tools(3, 4.0F, 256L, 2)
                 .byproducts("Lead", "Radium", "RareEarth")
@@ -236,13 +197,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Am")
                 .build());
         result.add(MaterialDefinition.builder(951, "Americium241")
@@ -257,24 +227,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Am-241")
                 .tools(3, 4.0F, 256L, 2)
                 .forms(
@@ -284,13 +239,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Am_241")
                 .build());
         result.add(MaterialDefinition.builder(952, "Americium242")
@@ -305,24 +269,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Am-242")
                 .tools(3, 4.0F, 256L, 2)
                 .forms(
@@ -332,13 +281,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Am_242")
                 .build());
         result.add(MaterialDefinition.builder(8744, "AncientDebris")
@@ -352,25 +310,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Ancient")
                 .source("netheriteplus", "Netherite Plus")
@@ -387,11 +329,14 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.WASH_MERCURY)
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN, MaterialProcessingFlag.WASH_MERCURY)
                 .build());
         result.add(MaterialDefinition.builder(510, "Antimony")
                 .displayName("Antimony")
@@ -405,31 +350,16 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Sb")
                 .byproducts("Zinc", "Realgar", "Cinnabar", "Galena", "Arsenopyrite", "Pyrite", "Barite", "Calcite")
                 .forms(
@@ -439,6 +369,7 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -447,7 +378,9 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Sb")
                 .build());
         result.add(MaterialDefinition.builder(180, "Argon")
@@ -478,29 +411,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("As")
                 .forms(
                         "ARMORS",
@@ -513,10 +432,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("As")
                 .build());
         result.add(MaterialDefinition.builder(850, "Astatine")
@@ -531,28 +453,14 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("At")
                 .forms(
                         "ARMORS",
@@ -567,10 +475,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("At")
                 .build());
         result.add(MaterialDefinition.builder(560, "Barium")
@@ -585,29 +496,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Ba")
                 .forms(
                         "ARMORS",
@@ -620,10 +517,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ba")
                 .build());
         result.add(MaterialDefinition.builder(970, "Berkelium")
@@ -637,24 +537,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Bk")
                 .forms(
                         "ARMORS",
@@ -663,13 +548,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Bk")
                 .build());
         result.add(MaterialDefinition.builder(40, "Beryllium")
@@ -684,25 +573,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Be")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -716,16 +589,24 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Be")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(41, "Beryllium7")
                 .displayName("Beryllium-7")
@@ -739,24 +620,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Be-7")
                 .forms(
                         "ARMORS",
@@ -769,11 +635,15 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Be_7")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
     }
 
@@ -790,96 +660,10 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Be-8")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MOLTEN",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Be_8")
-                .build());
-        result.add(MaterialDefinition.builder(9840, "Biomass")
-                .displayName("Biomass")
-                .color(0x00FF00)
-                .texture(MaterialTextureSet.FINE)
-                .meltingPointKelvin(200)
-                .boilingPointKelvin(400)
-                .density(1.0F)
-                .atomicProperties(43, 43, 55, 0)
-                .alpha(255)
-                .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
-                .localName("BioMass")
-                .source("Forestry", "Forestry")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
-                .build());
-        result.add(MaterialDefinition.builder(830, "Bismuth")
-                .displayName("Bismuth")
-                .color(0x64A0A0)
-                .texture(MaterialTextureSet.COPPER)
-                .meltingPointKelvin(544)
-                .boilingPointKelvin(1837)
-                .density(9.807F)
-                .chemicalFormula("Bi")
-                .atomicProperties(83, 83, 125, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.MAGNETIC)
-                .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
-                .localName("Bi")
-                .source("terrafirmacraft", "TerraFirmaCraft")
-                .tools(2, 6.0F, 64L, 1)
-                .byproducts("Russellite", "Galena", "Kesterite")
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",
@@ -895,7 +679,74 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("Be_8")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
+                .build());
+        result.add(MaterialDefinition.builder(9840, "Biomass")
+                .displayName("Biomass")
+                .color(0x00FF00)
+                .texture(MaterialTextureSet.FINE)
+                .meltingPointKelvin(200)
+                .boilingPointKelvin(400)
+                .density(1.0F)
+                .atomicProperties(43, 43, 55, 0)
+                .alpha(255)
+                .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
+                .localName("BioMass")
+                .source("Forestry", "Forestry")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
+                .build());
+        result.add(MaterialDefinition.builder(830, "Bismuth")
+                .displayName("Bismuth")
+                .color(0x64A0A0)
+                .texture(MaterialTextureSet.COPPER)
+                .meltingPointKelvin(544)
+                .boilingPointKelvin(1837)
+                .density(9.807F)
+                .chemicalFormula("Bi")
+                .atomicProperties(83, 83, 125, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.MAGNETIC)
+                .processingFlags(
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
+                .localName("Bi")
+                .source("terrafirmacraft", "TerraFirmaCraft")
+                .tools(2, 6.0F, 64L, 1)
+                .byproducts("Russellite", "Galena", "Kesterite")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Bi")
                 .build());
         result.add(MaterialDefinition.builder(1070, "Bohrium")
@@ -909,24 +760,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -939,13 +775,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Bh")
                 .build());
         result.add(MaterialDefinition.builder(50, "Boron")
@@ -960,24 +800,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("B")
                 .forms(
@@ -991,11 +816,15 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("B")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(51, "Boron11")
                 .displayName("Boron-11")
@@ -1009,24 +838,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("B-11")
                 .forms(
                         "ARMORS",
@@ -1039,11 +853,15 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("B_11")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(350, "Bromine")
                 .displayName("Bromine")
@@ -1062,7 +880,7 @@ public final class ElementMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM)
                 .localName("Br")
-                .forms("CONTAINERS_FLUID", "LIQUID")
+                .forms("CONTAINERS_FLUID", "GASES")
                 .aliases("Br")
                 .build());
         result.add(MaterialDefinition.builder(480, "Cadmium")
@@ -1077,25 +895,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
@@ -1110,13 +912,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Cd")
                 .build());
         result.add(MaterialDefinition.builder(550, "Caesium")
@@ -1131,29 +937,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Cs")
                 .forms(
                         "ARMORS",
@@ -1166,10 +958,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Cs")
                 .build());
         result.add(MaterialDefinition.builder(200, "Calcium")
@@ -1184,29 +979,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Ca")
                 .forms(
                         "ARMORS",
@@ -1219,10 +1000,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ca")
                 .build());
         result.add(MaterialDefinition.builder(980, "Californium")
@@ -1236,24 +1020,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -1266,13 +1035,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Cf")
                 .build());
         result.add(MaterialDefinition.builder(60, "Carbon")
@@ -1288,7 +1061,6 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.ELEMENT,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
@@ -1296,7 +1068,7 @@ public final class ElementMaterials {
                 .fuel(800L, "", 0L)
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS", "STICKS")
                 .aliases("C")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(61, "Carbon13")
                 .displayName("Carbon-13")
@@ -1308,16 +1080,13 @@ public final class ElementMaterials {
                 .chemicalFormula("C-13")
                 .atomicProperties(6, 6, 7, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.FLAMMABLE, MaterialProperty.MELTING)
                 .properties(MaterialProperty.MOLTEN)
                 .localName("C-13")
                 .fuel(800L, "", 0L)
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS")
                 .aliases("C_13")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(62, "Carbon14")
                 .displayName("Carbon-14")
@@ -1329,15 +1098,12 @@ public final class ElementMaterials {
                 .chemicalFormula("C-14")
                 .atomicProperties(6, 6, 8, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.MELTING)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.FLAMMABLE, MaterialProperty.MELTING)
                 .localName("C-14")
                 .fuel(800L, "", 0L)
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS")
                 .aliases("C_14")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(580, "Cerium")
                 .displayName("Cerium")
@@ -1351,24 +1117,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
@@ -1382,13 +1133,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ce")
                 .build());
     }
@@ -1422,25 +1177,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Cr")
                 .tools(3, 11.0F, 256L, 3)
@@ -1452,6 +1191,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -1460,9 +1201,14 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Cr")
-                .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE)
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN, MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());
         result.add(MaterialDefinition.builder(270, "Cobalt")
                 .displayName("Cobalt")
@@ -1476,25 +1222,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Co")
@@ -1508,16 +1238,27 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Co")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_PERSULFATE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_PERSULFATE)
                 .build());
         result.add(MaterialDefinition.builder(278, "Cobalt60")
                 .displayName("Cobalt-60")
@@ -1531,25 +1272,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.MAGNETIC)
                 .localName("Co-60")
                 .tools(3, 5.0F, 256L, 3)
@@ -1561,13 +1286,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Co_60")
                 .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_PERSULFATE)
                 .build());
@@ -1582,87 +1316,14 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
                 .localName("Cn")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Cn")
-                .build());
-        result.add(MaterialDefinition.builder(290, "Copper")
-                .displayName("Copper")
-                .color(0xFF825A)
-                .texture(MaterialTextureSet.COPPER)
-                .meltingPointKelvin(1357)
-                .boilingPointKelvin(2835)
-                .density(8.96F)
-                .chemicalFormula("Cu")
-                .atomicProperties(29, 29, 34, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
-                .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
-                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.WASH_PERSULFATE)
-                .localName("Cu")
-                .source("minecraft", "Minecraft")
-                .tools(2, 4.0F, 64L, 0)
-                .byproducts("Cobaltite", "Gold", "Nickel", "Malachite", "Arsenic")
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",
@@ -1678,8 +1339,61 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("Cn")
+                .build());
+        result.add(MaterialDefinition.builder(290, "Copper")
+                .displayName("Copper")
+                .color(0xFF825A)
+                .texture(MaterialTextureSet.COPPER)
+                .meltingPointKelvin(1357)
+                .boilingPointKelvin(2835)
+                .density(8.96F)
+                .chemicalFormula("Cu")
+                .atomicProperties(29, 29, 34, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_PERSULFATE)
+                .localName("Cu")
+                .source("minecraft", "Minecraft")
+                .tools(2, 4.0F, 64L, 0)
+                .byproducts("Cobaltite", "Gold", "Nickel", "Malachite", "Arsenic")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow")
                 .aliases("Cu")
                 .build());
         result.add(MaterialDefinition.builder(9870, "Creosote")
@@ -1707,24 +1421,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Cm")
                 .forms(
                         "ARMORS",
@@ -1733,13 +1432,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Cm")
                 .build());
         result.add(MaterialDefinition.builder(1100, "Darmstadtium")
@@ -1751,7 +1454,7 @@ public final class ElementMaterials {
                 .density(34.8F)
                 .atomicProperties(110, 110, 171, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
+                .properties(MaterialProperty.ELEMENT)
                 .localName("Ds")
                 .forms(
                         "ARMORS",
@@ -1766,7 +1469,8 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "round")
                 .aliases("Ds")
                 .build());
         result.add(MaterialDefinition.builder(11, "Deuterium")
@@ -1795,24 +1499,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -1825,13 +1514,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Db")
                 .build());
         result.add(MaterialDefinition.builder(1450, "DuraniumElemental")
@@ -1846,8 +1539,6 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.SMITHABLE)
@@ -1856,7 +1547,7 @@ public final class ElementMaterials {
                 .byproducts("TritaniumDioxide", "Trinium")
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS")
                 .aliases("Dn")
-                .processingFlags(MaterialProcessingFlag.EXTRUDABLE_SIMPLE)
+                .processingFlags(MaterialProcessingFlag.EXTRUDABLE_SIMPLE, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(660, "Dysprosium")
                 .displayName("Dysprosium")
@@ -1869,24 +1560,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Dy")
                 .forms(
@@ -1896,13 +1572,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Dy")
                 .build());
         result.add(MaterialDefinition.builder(990, "Einsteinium")
@@ -1916,24 +1596,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -1946,13 +1611,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Es")
                 .build());
         result.add(MaterialDefinition.builder(680, "Erbium")
@@ -1966,24 +1635,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Er")
                 .forms(
@@ -1993,13 +1647,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Er")
                 .build());
     }
@@ -2016,24 +1674,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
@@ -2047,13 +1690,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Eu")
                 .build());
         result.add(MaterialDefinition.builder(1170, "Farnsium")
@@ -2066,7 +1713,7 @@ public final class ElementMaterials {
                 .chemicalFormula("Fa")
                 .atomicProperties(117, 117, 177, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
+                .properties(MaterialProperty.ELEMENT)
                 .localName("Fa")
                 .forms(
                         "ARMORS",
@@ -2081,7 +1728,8 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "round")
                 .aliases("Fa")
                 .build());
         result.add(MaterialDefinition.builder(1000, "Fermium")
@@ -2095,24 +1743,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -2125,13 +1758,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Fm")
                 .build());
         result.add(MaterialDefinition.builder(1140, "Flerovium")
@@ -2145,24 +1782,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -2175,13 +1797,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Fl")
                 .build());
         result.add(MaterialDefinition.builder(1148, "Flerovium298")
@@ -2195,24 +1821,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -2225,13 +1836,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Fl_298")
                 .build());
         result.add(MaterialDefinition.builder(90, "Fluorine")
@@ -2265,28 +1880,14 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Fr")
                 .forms(
                         "ARMORS",
@@ -2299,10 +1900,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Fr")
                 .build());
         result.add(MaterialDefinition.builder(9860, "Fuel")
@@ -2317,7 +1921,7 @@ public final class ElementMaterials {
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("FuelOil")
                 .source("BuildCraft|Core", "BuildCraft")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(640, "Gadolinium")
                 .displayName("Gadolinium")
@@ -2330,24 +1934,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Gd")
                 .forms(
@@ -2357,13 +1946,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Gd")
                 .build());
         result.add(MaterialDefinition.builder(310, "Gallium")
@@ -2378,25 +1971,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
@@ -2412,13 +1989,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ga")
                 .build());
         result.add(MaterialDefinition.builder(320, "Germanium")
@@ -2432,33 +2013,17 @@ public final class ElementMaterials {
                 .atomicProperties(32, 32, 40, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.BOULE,
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Ge")
                 .source("Mekanism", "Mekanism")
                 .tools(2, 6.0F, 256L, 2)
@@ -2470,6 +2035,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -2478,7 +2045,14 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "bouleGt",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Ge")
                 .build());
         result.add(MaterialDefinition.builder(790, "Gold")
@@ -2494,30 +2068,61 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Au")
                 .source("minecraft", "Minecraft")
                 .tools(3, 12.5F, 64L, 2)
                 .byproducts("Copper", "Nickel", "Cinnabar")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "RAILS",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .aliases("Au")
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_MERCURY)
+                .build());
+        result.add(MaterialDefinition.builder(791, "Gold198")
+                .displayName("Gold-198")
+                .color(0xFFE650)
+                .texture(MaterialTextureSet.SHINY)
+                .meltingPointKelvin(1337)
+                .boilingPointKelvin(3129)
+                .density(19.282F)
+                .chemicalFormula("Au-198")
+                .atomicProperties(79, 79, 119, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE)
+                .localName("Au-198")
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",
@@ -2533,60 +2138,14 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "RAILS",
-                        "STICKS")
-                .aliases("Au")
-                .processingFlags(
-                        MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_MERCURY)
-                .build());
-        result.add(MaterialDefinition.builder(791, "Gold198")
-                .displayName("Gold-198")
-                .color(0xFFE650)
-                .texture(MaterialTextureSet.SHINY)
-                .meltingPointKelvin(1337)
-                .boilingPointKelvin(3129)
-                .density(19.282F)
-                .chemicalFormula("Au-198")
-                .atomicProperties(79, 79, 119, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
-                .localName("Au-198")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MOLTEN",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Au_198")
-                .processingFlags(MaterialProcessingFlag.SOFT, MaterialProcessingFlag.WASH_MERCURY)
+                .processingFlags(
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_MERCURY)
                 .build());
         result.add(MaterialDefinition.builder(3720, "Gravitonium")
                 .displayName("Gravitonium")
@@ -2615,25 +2174,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Hf")
                 .byproducts("Zircon")
@@ -2644,13 +2187,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Hf")
                 .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());
@@ -2668,24 +2215,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -2698,13 +2230,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Hs")
                 .build());
         result.add(MaterialDefinition.builder(20, "Helium")
@@ -2750,24 +2286,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Ho")
@@ -2778,13 +2299,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ho")
                 .build());
         result.add(MaterialDefinition.builder(10, "Hydrogen")
@@ -2815,25 +2340,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
@@ -2849,13 +2358,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("In")
                 .build());
         result.add(MaterialDefinition.builder(530, "Iodine")
@@ -2869,14 +2382,10 @@ public final class ElementMaterials {
                 .atomicProperties(53, 53, 74, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GAS,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.LIQUID,
-                        MaterialProperty.UUM)
+                        MaterialProperty.ELEMENT, MaterialProperty.GAS, MaterialProperty.LIQUID, MaterialProperty.UUM)
                 .localName("I")
                 .source("Forestry", "Forestry")
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES")
+                .forms("DUSTS", "GASES", "GEMS", "ORES", "PLANTS", "PROJECTILES")
                 .aliases("I")
                 .build());
         result.add(MaterialDefinition.builder(770, "Iridium")
@@ -2891,25 +2400,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Ir")
                 .source("IC2", "IndustrialCraft 2")
@@ -2922,6 +2415,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -2930,8 +2425,14 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Ir")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(260, "Iron")
                 .displayName("Iron")
@@ -2945,26 +2446,10 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.NEVER_FURNACE,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Fe")
@@ -2979,6 +2464,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -2988,9 +2475,17 @@ public final class ElementMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Fe")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_CRUSHED_FORMS)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.NO_CRUSHED_FORMS,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(360, "Krypton")
                 .displayName("Krypton")
@@ -3020,133 +2515,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
                 .localName("La")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("La")
-                .build());
-        result.add(MaterialDefinition.builder(1030, "Lawrencium")
-                .displayName("Lawrencium")
-                .color(0x679F00)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(1900)
-                .boilingPointKelvin(3000)
-                .density(0.0F)
-                .atomicProperties(103, 103, 159, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
-                .localName("Lr")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Lr")
-                .build());
-        result.add(MaterialDefinition.builder(820, "Lead")
-                .displayName("Lead")
-                .color(0x3C286E)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(600)
-                .boilingPointKelvin(2022)
-                .density(11.342F)
-                .chemicalFormula("Pb")
-                .atomicProperties(82, 82, 125, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
-                .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
-                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
-                .localName("Pb")
-                .source("factorization", "Factorization")
-                .tools(2, 8.0F, 64L, 1)
-                .byproducts("Silver", "Sulfur")
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",
@@ -3162,7 +2539,95 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("La")
+                .build());
+        result.add(MaterialDefinition.builder(1030, "Lawrencium")
+                .displayName("Lawrencium")
+                .color(0x679F00)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(1900)
+                .boilingPointKelvin(3000)
+                .density(0.0F)
+                .atomicProperties(103, 103, 159, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE)
+                .localName("Lr")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("Lr")
+                .build());
+        result.add(MaterialDefinition.builder(820, "Lead")
+                .displayName("Lead")
+                .color(0x3C286E)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(600)
+                .boilingPointKelvin(2022)
+                .density(11.342F)
+                .chemicalFormula("Pb")
+                .atomicProperties(82, 82, 125, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
+                .localName("Pb")
+                .source("factorization", "Factorization")
+                .tools(2, 8.0F, 64L, 1)
+                .byproducts("Silver", "Sulfur")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pb")
                 .build());
         result.add(MaterialDefinition.builder(30, "Lithium")
@@ -3177,30 +2642,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
                         MaterialProcessingFlag.WASH_MERCURY)
                 .localName("Li")
                 .source("gt6ce", "GregTech 6 Community Edition")
@@ -3217,10 +2667,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Li")
                 .build());
         result.add(MaterialDefinition.builder(31, "Lithium6")
@@ -3235,468 +2688,17 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
                         MaterialProcessingFlag.WASH_MERCURY)
                 .localName("Li-6")
                 .fuel(2000L, "", 0L)
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MOLTEN",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Li_6")
-                .build());
-    }
-
-    private static void part5(List<MaterialDefinition.Declaration> result) {
-        result.add(MaterialDefinition.builder(1160, "Livermorium")
-                .displayName("Livermorium")
-                .color(0x74B102)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(708)
-                .boilingPointKelvin(1085)
-                .density(12.9F)
-                .atomicProperties(116, 116, 177, 0)
-                .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
-                .localName("Lv")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Lv")
-                .build());
-        result.add(MaterialDefinition.builder(710, "Lutetium")
-                .displayName("Lutetium")
-                .color(0x476700)
-                .texture(MaterialTextureSet.METALLIC)
-                .meltingPointKelvin(1925)
-                .boilingPointKelvin(3675)
-                .density(9.84F)
-                .atomicProperties(71, 71, 103, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
-                .localName("Lu")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Lu")
-                .build());
-        result.add(MaterialDefinition.builder(120, "Magnesium")
-                .displayName("Magnesium")
-                .color(0xFFC8C8)
-                .texture(MaterialTextureSet.COPPER)
-                .meltingPointKelvin(923)
-                .boilingPointKelvin(1363)
-                .density(1.738F)
-                .chemicalFormula("Mg")
-                .atomicProperties(12, 12, 12, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
-                .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
-                .localName("Mg")
-                .fuel(800L, "", 0L)
-                .byproducts("Peridot", "MagnesiumCarbonate")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MOLTEN",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Mg")
-                .build());
-        result.add(MaterialDefinition.builder(250, "Manganese")
-                .displayName("Manganese")
-                .color(0xFAFAFA)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(1519)
-                .boilingPointKelvin(2334)
-                .density(7.44F)
-                .chemicalFormula("Mn")
-                .atomicProperties(25, 25, 30, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM,
-                        MaterialProperty.MAGNETIC)
-                .localName("Mn")
-                .tools(3, 7.0F, 256L, 2)
-                .byproducts("Pyrolusite", "Hematite", "Chromite")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MOLTEN",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Mn")
-                .build());
-        result.add(MaterialDefinition.builder(1090, "Meitnerium")
-                .displayName("Meitnerium")
-                .color(0x6DA702)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(1000)
-                .boilingPointKelvin(3000)
-                .density(37.4F)
-                .atomicProperties(109, 109, 167, 0)
-                .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
-                .localName("Mt")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Mt")
-                .build());
-        result.add(MaterialDefinition.builder(1010, "Mendelevium")
-                .displayName("Mendelevium")
-                .color(0x659D00)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(1100)
-                .boilingPointKelvin(3000)
-                .density(0.0F)
-                .atomicProperties(101, 101, 157, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
-                .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
-                .localName("Md")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Md")
-                .build());
-        result.add(MaterialDefinition.builder(800, "Mercury")
-                .displayName("Mercury")
-                .color(0xE6DCDC)
-                .texture(MaterialTextureSet.COPPER)
-                .meltingPointKelvin(234)
-                .boilingPointKelvin(629)
-                .density(13.5336F)
-                .chemicalFormula("Hg")
-                .atomicProperties(80, 80, 120, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
-                .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
-                .liquid()
-                .localName("Hg")
-                .source("Thaumcraft", "Thaumcraft")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Hg")
-                .build());
-        result.add(MaterialDefinition.builder(420, "Molybdenum")
-                .displayName("Molybdenum")
-                .color(0xB4B4DC)
-                .texture(MaterialTextureSet.COPPER)
-                .meltingPointKelvin(2896)
-                .boilingPointKelvin(4912)
-                .density(10.22F)
-                .chemicalFormula("Mo")
-                .atomicProperties(42, 42, 53, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
-                .localName("Mo")
-                .tools(3, 7.0F, 512L, 2)
-                .byproducts("Powellite", "Scheelite", "Rhenium", "Wulfenite", "OsmiumElemental")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MOLTEN",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Mo")
-                .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE)
-                .build());
-        result.add(MaterialDefinition.builder(1150, "Moscovium")
-                .displayName("Moscovium")
-                .color(0x73AE02)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(700)
-                .boilingPointKelvin(1400)
-                .density(13.5F)
-                .atomicProperties(115, 115, 174, 0)
-                .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
-                .localName("Mc")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Mc")
-                .build());
-        result.add(MaterialDefinition.builder(1740, "Naquadah")
-                .displayName("Naquadah")
-                .color(0x323232)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(1500)
-                .boilingPointKelvin(3000)
-                .density(21.0F)
-                .chemicalFormula("Nq")
-                .atomicProperties(174, 174, 352, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM,
-                        MaterialProperty.SMITHABLE)
-                .localName("Nq")
-                .source("gt6ce", "GregTech 6 Community Edition")
-                .tools(3, 6.0F, 1280L, 4)
-                .byproducts("DuraniumHexachloride", "TritaniumHexafluoride")
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",
@@ -3712,8 +2714,396 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("Li_6")
+                .build());
+    }
+
+    private static void part5(List<MaterialDefinition.Declaration> result) {
+        result.add(MaterialDefinition.builder(1160, "Livermorium")
+                .displayName("Livermorium")
+                .color(0x74B102)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(708)
+                .boilingPointKelvin(1085)
+                .density(12.9F)
+                .atomicProperties(116, 116, 177, 0)
+                .alpha(255)
+                .properties(MaterialProperty.ELEMENT)
+                .localName("Lv")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "round")
+                .aliases("Lv")
+                .build());
+        result.add(MaterialDefinition.builder(710, "Lutetium")
+                .displayName("Lutetium")
+                .color(0x476700)
+                .texture(MaterialTextureSet.METALLIC)
+                .meltingPointKelvin(1925)
+                .boilingPointKelvin(3675)
+                .density(9.84F)
+                .atomicProperties(71, 71, 103, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM)
+                .localName("Lu")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("Lu")
+                .build());
+        result.add(MaterialDefinition.builder(120, "Magnesium")
+                .displayName("Magnesium")
+                .color(0xFFC8C8)
+                .texture(MaterialTextureSet.COPPER)
+                .meltingPointKelvin(923)
+                .boilingPointKelvin(1363)
+                .density(1.738F)
+                .chemicalFormula("Mg")
+                .atomicProperties(12, 12, 12, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.FLAMMABLE,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
+                .localName("Mg")
+                .fuel(800L, "", 0L)
+                .byproducts("Peridot", "MagnesiumCarbonate")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("Mg")
+                .build());
+        result.add(MaterialDefinition.builder(250, "Manganese")
+                .displayName("Manganese")
+                .color(0xFAFAFA)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(1519)
+                .boilingPointKelvin(2334)
+                .density(7.44F)
+                .chemicalFormula("Mn")
+                .atomicProperties(25, 25, 30, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM,
+                        MaterialProperty.MAGNETIC)
+                .localName("Mn")
+                .tools(3, 7.0F, 256L, 2)
+                .byproducts("Pyrolusite", "Hematite", "Chromite")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .aliases("Mn")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
+                .build());
+        result.add(MaterialDefinition.builder(1090, "Meitnerium")
+                .displayName("Meitnerium")
+                .color(0x6DA702)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(1000)
+                .boilingPointKelvin(3000)
+                .density(37.4F)
+                .atomicProperties(109, 109, 167, 0)
+                .alpha(255)
+                .properties(MaterialProperty.ELEMENT)
+                .localName("Mt")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "round")
+                .aliases("Mt")
+                .build());
+        result.add(MaterialDefinition.builder(1010, "Mendelevium")
+                .displayName("Mendelevium")
+                .color(0x659D00)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(1100)
+                .boilingPointKelvin(3000)
+                .density(0.0F)
+                .atomicProperties(101, 101, 157, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.MORTAR)
+                .localName("Md")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("Md")
+                .build());
+        result.add(MaterialDefinition.builder(800, "Mercury")
+                .displayName("Mercury")
+                .color(0xE6DCDC)
+                .texture(MaterialTextureSet.COPPER)
+                .meltingPointKelvin(234)
+                .boilingPointKelvin(629)
+                .density(13.5336F)
+                .chemicalFormula("Hg")
+                .atomicProperties(80, 80, 120, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM)
+                .processingFlags(
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.MORTAR)
+                .liquid()
+                .localName("Hg")
+                .source("Thaumcraft", "Thaumcraft")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "LIQUID",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("Hg")
+                .build());
+        result.add(MaterialDefinition.builder(420, "Molybdenum")
+                .displayName("Molybdenum")
+                .color(0xB4B4DC)
+                .texture(MaterialTextureSet.COPPER)
+                .meltingPointKelvin(2896)
+                .boilingPointKelvin(4912)
+                .density(10.22F)
+                .chemicalFormula("Mo")
+                .atomicProperties(42, 42, 53, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM)
+                .localName("Mo")
+                .tools(3, 7.0F, 512L, 2)
+                .byproducts("Powellite", "Scheelite", "Rhenium", "Wulfenite", "OsmiumElemental")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .aliases("Mo")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN, MaterialProcessingFlag.WASH_FIRESTONE)
+                .build());
+        result.add(MaterialDefinition.builder(1150, "Moscovium")
+                .displayName("Moscovium")
+                .color(0x73AE02)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(700)
+                .boilingPointKelvin(1400)
+                .density(13.5F)
+                .atomicProperties(115, 115, 174, 0)
+                .alpha(255)
+                .properties(MaterialProperty.ELEMENT)
+                .localName("Mc")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "round")
+                .aliases("Mc")
+                .build());
+        result.add(MaterialDefinition.builder(1740, "Naquadah")
+                .displayName("Naquadah")
+                .color(0x323232)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(1500)
+                .boilingPointKelvin(3000)
+                .density(21.0F)
+                .chemicalFormula("Nq")
+                .atomicProperties(174, 174, 352, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.UUM,
+                        MaterialProperty.SMITHABLE)
+                .localName("Nq")
+                .source("gt6ce", "GregTech 6 Community Edition")
+                .tools(3, 6.0F, 1280L, 4)
+                .byproducts("DuraniumHexachloride", "TritaniumHexafluoride")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Nq")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(1741, "NaquadahEnriched")
                 .displayName("Naquadah-Enriched")
@@ -3725,13 +3115,7 @@ public final class ElementMaterials {
                 .chemicalFormula("Nq-528")
                 .atomicProperties(174, 174, 354, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.SMITHABLE)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.MELTING, MaterialProperty.SMITHABLE)
                 .localName("Nq-528")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 6.0F, 1280L, 4)
@@ -3745,15 +3129,24 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Nq_528")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(1742, "Naquadria")
                 .displayName("Naquadria")
@@ -3765,13 +3158,7 @@ public final class ElementMaterials {
                 .chemicalFormula("Nq-522")
                 .atomicProperties(174, 174, 348, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.SMITHABLE)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.MELTING, MaterialProperty.SMITHABLE)
                 .localName("Nq-522")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 1.0F, 512L, 4)
@@ -3785,15 +3172,24 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Nq_522")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(600, "Neodymium")
                 .displayName("Neodymium")
@@ -3807,25 +3203,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Nd")
@@ -3839,15 +3219,24 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Nd")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(100, "Neon")
                 .displayName("Neon")
@@ -3877,24 +3266,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -3907,13 +3281,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Np")
                 .build());
     }
@@ -3931,25 +3309,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("Ni")
@@ -3963,16 +3325,27 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Ni")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_PERSULFATE)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_PERSULFATE)
                 .build());
         result.add(MaterialDefinition.builder(1130, "Nihonium")
                 .displayName("Nihonium")
@@ -3983,7 +3356,7 @@ public final class ElementMaterials {
                 .density(16.0F)
                 .atomicProperties(113, 113, 171, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
+                .properties(MaterialProperty.ELEMENT)
                 .localName("Nh")
                 .forms(
                         "ARMORS",
@@ -3998,7 +3371,8 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "round")
                 .aliases("Nh")
                 .build());
         result.add(MaterialDefinition.builder(410, "Niobium")
@@ -4013,25 +3387,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Nb")
                 .source("hbm", "HBM's Nuclear Tech Mod")
@@ -4044,13 +3402,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Nb")
                 .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE, MaterialProcessingFlag.NO_CRUSHED_FORMS)
                 .build());
@@ -4081,107 +3443,14 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
                 .localName("No")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("No")
-                .build());
-        result.add(MaterialDefinition.builder(1180, "Oganesson")
-                .displayName("Oganesson")
-                .color(0x76B002)
-                .texture(MaterialTextureSet.DULL)
-                .meltingPointKelvin(258)
-                .boilingPointKelvin(263)
-                .density(5.0F)
-                .atomicProperties(118, 118, 176, 0)
-                .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
-                .localName("Og")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Og")
-                .build());
-        result.add(MaterialDefinition.builder(760, "OsmiumElemental")
-                .displayName("Osmium")
-                .color(0x3232FF)
-                .texture(MaterialTextureSet.METALLIC)
-                .meltingPointKelvin(3306)
-                .boilingPointKelvin(5285)
-                .density(22.61F)
-                .chemicalFormula("Os")
-                .atomicProperties(76, 76, 114, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
-                .localName("Os")
-                .tools(3, 16.0F, 1280L, 4)
-                .byproducts("Iridium", "Platinum", "Ruthenium")
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",
@@ -4197,9 +3466,84 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "round")
+                .aliases("No")
+                .build());
+        result.add(MaterialDefinition.builder(1180, "Oganesson")
+                .displayName("Oganesson")
+                .color(0x76B002)
+                .texture(MaterialTextureSet.DULL)
+                .meltingPointKelvin(258)
+                .boilingPointKelvin(263)
+                .density(5.0F)
+                .atomicProperties(118, 118, 176, 0)
+                .alpha(255)
+                .properties(MaterialProperty.ELEMENT)
+                .localName("Og")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "round")
+                .aliases("Og")
+                .build());
+        result.add(MaterialDefinition.builder(760, "OsmiumElemental")
+                .displayName("Osmium")
+                .color(0x3232FF)
+                .texture(MaterialTextureSet.METALLIC)
+                .meltingPointKelvin(3306)
+                .boilingPointKelvin(5285)
+                .density(22.61F)
+                .chemicalFormula("Os")
+                .atomicProperties(76, 76, 114, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM)
+                .localName("Os")
+                .tools(3, 16.0F, 1280L, 4)
+                .byproducts("Iridium", "Platinum", "Ruthenium")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Os", "Osmium")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(80, "Oxygen")
                 .displayName("Oxygen")
@@ -4230,24 +3574,9 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Pd")
                 .tools(3, 8.0F, 512L, 2)
@@ -4258,6 +3587,9 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
@@ -4265,7 +3597,12 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pd")
                 .build());
         result.add(MaterialDefinition.builder(9864, "Petrol")
@@ -4279,7 +3616,7 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(MaterialProperty.GAS, MaterialProperty.LIQUID)
                 .localName("Gasoline")
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(150, "Phosphor")
                 .displayName("Phosphor")
@@ -4295,8 +3632,6 @@ public final class ElementMaterials {
                         MaterialProperty.ELEMENT,
                         MaterialProperty.EXPLOSIVE,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.UUM)
                 .localName("P")
                 .fuel(1000L, "", 0L)
@@ -4317,25 +3652,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Pt")
                 .source("ThermalExpansion", "Thermal Expansion")
@@ -4348,6 +3667,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -4357,9 +3678,17 @@ public final class ElementMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pt")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_MERCURY)
+                .processingFlags(
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_MERCURY)
                 .build());
         result.add(MaterialDefinition.builder(940, "Plutonium")
                 .displayName("Plutonium")
@@ -4373,25 +3702,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4407,13 +3720,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pu")
                 .build());
         result.add(MaterialDefinition.builder(946, "Plutonium238")
@@ -4428,24 +3750,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4460,13 +3767,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pu_238")
                 .build());
         result.add(MaterialDefinition.builder(947, "Plutonium239")
@@ -4481,24 +3797,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4512,13 +3813,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pu_239")
                 .build());
     }
@@ -4536,24 +3846,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4568,13 +3863,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pu_240")
                 .build());
         result.add(MaterialDefinition.builder(943, "Plutonium241")
@@ -4589,24 +3893,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4620,13 +3909,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pu_241")
                 .build());
         result.add(MaterialDefinition.builder(945, "Plutonium243")
@@ -4641,24 +3939,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4672,13 +3955,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Pu_243")
                 .build());
         result.add(MaterialDefinition.builder(840, "Polonium")
@@ -4692,24 +3984,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -4722,13 +3999,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Po")
                 .build());
         result.add(MaterialDefinition.builder(190, "Potassium")
@@ -4743,29 +4024,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("K")
                 .source("Railcraft", "Railcraft")
                 .forms(
@@ -4779,10 +4046,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("K")
                 .build());
         result.add(MaterialDefinition.builder(590, "Praseodymium")
@@ -4796,24 +4066,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Pr")
                 .forms(
@@ -4823,13 +4078,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Pr")
                 .build());
         result.add(MaterialDefinition.builder(610, "Promethium")
@@ -4843,24 +4102,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Pm")
                 .forms(
                         "ARMORS",
@@ -4869,13 +4113,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Pm")
                 .build());
         result.add(MaterialDefinition.builder(910, "Protactinium")
@@ -4889,24 +4137,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Pa")
                 .forms(
                         "ARMORS",
@@ -4915,13 +4148,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Pa")
                 .build());
         result.add(MaterialDefinition.builder(880, "Radium")
@@ -4936,28 +4173,14 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Ra")
                 .forms(
                         "ARMORS",
@@ -4970,10 +4193,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ra")
                 .build());
         result.add(MaterialDefinition.builder(860, "Radon")
@@ -5003,25 +4229,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Re")
                 .byproducts("Chalcopyrite", "Molybdenite")
@@ -5032,13 +4242,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Re")
                 .build());
         result.add(MaterialDefinition.builder(450, "Rhodium")
@@ -5053,24 +4267,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Rh")
                 .forms(
@@ -5080,13 +4279,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Rh")
                 .build());
         result.add(MaterialDefinition.builder(1110, "Roentgenium")
@@ -5098,7 +4301,7 @@ public final class ElementMaterials {
                 .density(28.7F)
                 .atomicProperties(111, 111, 169, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST)
+                .properties(MaterialProperty.ELEMENT)
                 .localName("Rg")
                 .forms(
                         "ARMORS",
@@ -5113,7 +4316,8 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "round")
                 .aliases("Rg")
                 .build());
         result.add(MaterialDefinition.builder(370, "Rubidium")
@@ -5128,29 +4332,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Rb")
                 .forms(
                         "ARMORS",
@@ -5163,10 +4353,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Rb")
                 .build());
         result.add(MaterialDefinition.builder(440, "Ruthenium")
@@ -5181,24 +4374,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Ru")
                 .forms(
@@ -5208,13 +4386,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Ru")
                 .build());
     }
@@ -5231,24 +4413,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Rf")
                 .forms(
                         "ARMORS",
@@ -5257,13 +4424,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Rf")
                 .build());
         result.add(MaterialDefinition.builder(9815, "SaltedWater")
@@ -5282,7 +4453,7 @@ public final class ElementMaterials {
                         4L,
                         new MaterialInfoDefinition.Part("Water", 1945944000L),
                         new MaterialInfoDefinition.Part("Sylvite", 648648000L))
-                .forms("CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS")
+                .forms("CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS")
                 .build());
         result.add(MaterialDefinition.builder(9804, "Saltwater")
                 .displayName("Saltwater")
@@ -5314,24 +4485,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Sm")
                 .forms(
@@ -5341,13 +4497,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Sm")
                 .build());
         result.add(MaterialDefinition.builder(210, "Scandium")
@@ -5362,24 +4522,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Sc")
                 .forms(
@@ -5389,13 +4534,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Sc")
                 .build());
         result.add(MaterialDefinition.builder(1060, "Seaborgium")
@@ -5409,24 +4558,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
@@ -5439,13 +4573,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Sg")
                 .build());
         result.add(MaterialDefinition.builder(340, "Selenium")
@@ -5458,11 +4596,7 @@ public final class ElementMaterials {
                 .chemicalFormula("Se")
                 .atomicProperties(34, 34, 45, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.UUM)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.UUM)
                 .localName("Se")
                 .byproducts("Pyrite", "Galena", "Sphalerite", "Indium", "Gallium", "Cadmium")
                 .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES")
@@ -5480,85 +4614,14 @@ public final class ElementMaterials {
                 .atomicProperties(14, 14, 14, 0)
                 .alpha(255)
                 .properties(
-                        MaterialProperty.BOULE,
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Si")
                 .source("appliedenergistics2", "Applied Energistics")
-                .forms(
-                        "ARMORS",
-                        "DENSEPLATES",
-                        "DUSTS",
-                        "FOILS",
-                        "INGOTS",
-                        "INGOTS_HOT",
-                        "MOLTEN",
-                        "MULTIINGOTS",
-                        "MULTIPLATES",
-                        "ORES",
-                        "PLANTS",
-                        "PLATES",
-                        "PROJECTILES",
-                        "STICKS")
-                .aliases("Si")
-                .processingFlags(
-                        MaterialProcessingFlag.NO_CRUSHED_FORMS, MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM)
-                .build());
-        result.add(MaterialDefinition.builder(470, "Silver")
-                .displayName("Silver")
-                .color(0xDCDCFF)
-                .texture(MaterialTextureSet.SHINY)
-                .meltingPointKelvin(1234)
-                .boilingPointKelvin(2435)
-                .density(10.501F)
-                .chemicalFormula("Ag")
-                .atomicProperties(47, 47, 60, 0)
-                .alpha(255)
-                .properties(
-                        MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
-                        MaterialProperty.UUM)
-                .localName("Ag")
-                .source("Redpower", "Redpower")
-                .tools(3, 10.0F, 64L, 2)
-                .byproducts("Lead", "Sulfur", "Bromargyrite")
                 .forms(
                         "ARMORS",
                         "DENSEPLATES",
@@ -5574,11 +4637,67 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
+                        "STICKS",
+                        "WIRES",
+                        "bouleGt",
+                        "plateGem",
+                        "round")
+                .aliases("Si")
+                .processingFlags(
+                        MaterialProcessingFlag.DATA_PRIORITY_PLATE_GEM,
+                        MaterialProcessingFlag.NO_CRUSHED_FORMS,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
+                .build());
+        result.add(MaterialDefinition.builder(470, "Silver")
+                .displayName("Silver")
+                .color(0xDCDCFF)
+                .texture(MaterialTextureSet.SHINY)
+                .meltingPointKelvin(1234)
+                .boilingPointKelvin(2435)
+                .density(10.501F)
+                .chemicalFormula("Ag")
+                .atomicProperties(47, 47, 60, 0)
+                .alpha(255)
+                .properties(
+                        MaterialProperty.ELEMENT,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.METAL,
+                        MaterialProperty.SMITHABLE,
+                        MaterialProperty.UUM)
+                .localName("Ag")
+                .source("Redpower", "Redpower")
+                .tools(3, 10.0F, 64L, 2)
+                .byproducts("Lead", "Sulfur", "Bromargyrite")
+                .forms(
+                        "ARMORS",
+                        "DENSEPLATES",
+                        "DUSTS",
+                        "FOILS",
+                        "INGOTS",
+                        "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
+                        "MULTIINGOTS",
+                        "MULTIPLATES",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Ag")
                 .processingFlags(
-                        MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.WASH_MERCURY)
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_MERCURY)
                 .build());
         result.add(MaterialDefinition.builder(110, "Sodium")
                 .displayName("Sodium")
@@ -5592,29 +4711,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Na")
                 .fuel(4000L, "", 0L)
                 .forms(
@@ -5628,10 +4733,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Na")
                 .build());
         result.add(MaterialDefinition.builder(380, "Strontium")
@@ -5646,29 +4754,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Sr")
                 .forms(
                         "ARMORS",
@@ -5681,10 +4775,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Sr")
                 .build());
         result.add(MaterialDefinition.builder(160, "Sulfur")
@@ -5700,8 +4797,6 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.ELEMENT,
                         MaterialProperty.FLAMMABLE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM)
                 .properties(MaterialProperty.MOLTEN)
@@ -5720,9 +4815,10 @@ public final class ElementMaterials {
                 .forms("DUSTS", "GEMS", "MOLTEN", "ORES", "PLANTS", "PROJECTILES")
                 .aliases("S")
                 .processingFlags(
-                        MaterialProcessingFlag.MORTAR,
                         MaterialProcessingFlag.BRITTLE,
-                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                        MaterialProcessingFlag.DATA_PRIORITY_DUST,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(9834, "SulfurDioxide")
                 .displayName("Sulfur Dioxide")
@@ -5774,25 +4870,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Ta")
                 .source("hbm", "HBM's Nuclear Tech Mod")
@@ -5805,13 +4885,19 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "gem",
+                        "plateGem",
+                        "round")
                 .aliases("Ta")
                 .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE, MaterialProcessingFlag.NO_CRUSHED_FORMS)
                 .build());
@@ -5830,24 +4916,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Tc")
                 .tools(3, 10.0F, 1280L, 1)
                 .forms(
@@ -5857,13 +4928,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Tc")
                 .build());
         result.add(MaterialDefinition.builder(520, "Tellurium")
@@ -5878,29 +4958,15 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Te")
                 .forms(
                         "ARMORS",
@@ -5913,10 +4979,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Te")
                 .build());
         result.add(MaterialDefinition.builder(650, "Terbium")
@@ -5930,24 +4999,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Tb")
                 .forms(
@@ -5957,13 +5011,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Tb")
                 .build());
         result.add(MaterialDefinition.builder(810, "Thallium")
@@ -5977,24 +5035,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
@@ -6008,13 +5051,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Tl")
                 .build());
         result.add(MaterialDefinition.builder(900, "Thorium")
@@ -6029,25 +5076,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Th")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 6.0F, 512L, 2)
@@ -6059,13 +5090,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Th")
                 .build());
         result.add(MaterialDefinition.builder(690, "Thulium")
@@ -6079,24 +5119,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Tm")
                 .forms(
@@ -6106,13 +5131,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Tm")
                 .build());
         result.add(MaterialDefinition.builder(500, "Tin")
@@ -6128,31 +5157,16 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Sn")
                 .source("IC2", "IndustrialCraft 2")
                 .byproducts(
@@ -6171,6 +5185,7 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6179,7 +5194,9 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Sn")
                 .build());
         result.add(MaterialDefinition.builder(220, "Titanium")
@@ -6195,26 +5212,10 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.NEVER_FURNACE,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Ti")
                 .source("Mariculture", "Mariculture")
@@ -6228,6 +5229,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6237,9 +5240,17 @@ public final class ElementMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Ti")
-                .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE, MaterialProcessingFlag.NO_CRUSHED_FORMS)
+                .processingFlags(
+                        MaterialProcessingFlag.NO_CRUSHED_FORMS,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());
         result.add(MaterialDefinition.builder(1260, "Trinium")
                 .displayName("Trinium")
@@ -6254,14 +5265,6 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.SMITHABLE,
                         MaterialProperty.UUM)
@@ -6276,6 +5279,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6284,8 +5289,14 @@ public final class ElementMaterials {
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Ke")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(1250, "TritaniumElemental")
                 .displayName("TritaniumElemental")
@@ -6299,8 +5310,6 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.MELTING,
                         MaterialProperty.UUM,
                         MaterialProperty.SMITHABLE)
@@ -6309,6 +5318,7 @@ public final class ElementMaterials {
                 .byproducts("DiduraniumTrioxide", "Trinium")
                 .forms("DUSTS", "MOLTEN", "ORES", "PLANTS")
                 .aliases("Tn")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(12, "Tritium")
                 .displayName("Tritium")
@@ -6338,26 +5348,10 @@ public final class ElementMaterials {
                 .properties(
                         MaterialProperty.DUST,
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.NEVER_FURNACE,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("W")
                 .source("Redpower", "Redpower")
@@ -6371,6 +5365,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6380,9 +5376,17 @@ public final class ElementMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("W")
-                .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE, MaterialProcessingFlag.NO_CRUSHED_FORMS)
+                .processingFlags(
+                        MaterialProcessingFlag.NO_CRUSHED_FORMS,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
+                        MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());
         result.add(MaterialDefinition.builder(920, "Uranium")
                 .displayName("Uranium")
@@ -6396,25 +5400,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("U")
                 .source("IC2", "IndustrialCraft 2")
                 .tools(3, 6.0F, 512L, 3)
@@ -6428,15 +5416,24 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("U_238")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(922, "Uranium233")
                 .displayName("Uranium-233")
@@ -6450,24 +5447,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("U-233")
                 .tools(3, 6.0F, 512L, 3)
                 .forms(
@@ -6477,13 +5459,22 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("U_233")
                 .build());
         result.add(MaterialDefinition.builder(921, "Uranium235")
@@ -6498,24 +5489,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD)
+                        MaterialProperty.SMITHABLE)
                 .localName("U-235")
                 .source("IC2", "IndustrialCraft 2")
                 .tools(3, 6.0F, 512L, 3)
@@ -6526,15 +5502,24 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("U_235")
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
     }
 
@@ -6551,24 +5536,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("V")
                 .forms(
@@ -6582,12 +5552,15 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("V")
-                .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE)
+                .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN, MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());
         result.add(MaterialDefinition.builder(1520, "Vibranium")
                 .displayName("Vibranium")
@@ -6599,11 +5572,26 @@ public final class ElementMaterials {
                 .chemicalFormula("Vb")
                 .atomicProperties(152, 152, 266, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ELEMENT, MaterialProperty.GENERATE_DUST, MaterialProperty.UUM)
+                .properties(MaterialProperty.ELEMENT, MaterialProperty.UUM)
                 .localName("Vb")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .tools(3, 1000.0F, 512L, 15)
-                .forms("ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "LENSES",
+                        "MACHINE_TOOL_HEADS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Vb")
                 .processingFlags(MaterialProcessingFlag.DATA_PRIORITY_GEM)
                 .build());
@@ -6619,24 +5607,10 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.NEVER_FURNACE,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM,
                         MaterialProperty.MAGNETIC)
                 .localName("WrougtIron")
@@ -6650,6 +5624,8 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
@@ -6657,8 +5633,13 @@ public final class ElementMaterials {
                         "PLATES",
                         "PROJECTILES",
                         "RAILS",
-                        "STICKS")
-                .processingFlags(MaterialProcessingFlag.MORTAR)
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.THERMAL_MOLTEN)
                 .build());
         result.add(MaterialDefinition.builder(540, "Xenon")
                 .displayName("Xenon")
@@ -6688,24 +5669,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
@@ -6719,13 +5685,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Yb")
                 .build());
         result.add(MaterialDefinition.builder(390, "Yttrium")
@@ -6740,24 +5710,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Y")
                 .forms(
@@ -6767,13 +5722,17 @@ public final class ElementMaterials {
                         "FOILS",
                         "INGOTS",
                         "INGOTS_HOT",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Y")
                 .build());
         result.add(MaterialDefinition.builder(300, "Zinc")
@@ -6788,31 +5747,16 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .processingFlags(
-                        MaterialProcessingFlag.FURNACE,
-                        MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
+                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.SOFT,
+                        MaterialProcessingFlag.THERMAL_MOLTEN,
                         MaterialProcessingFlag.WASH_MERCURY,
                         MaterialProcessingFlag.WASH_PERSULFATE)
                 .localName("Zn")
@@ -6829,10 +5773,13 @@ public final class ElementMaterials {
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "WIRES",
+                        "round")
                 .aliases("Zn")
                 .build());
         result.add(MaterialDefinition.builder(400, "Zirconium")
@@ -6847,25 +5794,9 @@ public final class ElementMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ELEMENT,
-                        MaterialProperty.GENERATE_DENSEPLATE,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_FOIL,
-                        MaterialProperty.GENERATE_INGOT,
-                        MaterialProperty.GENERATE_MULTIINGOT,
-                        MaterialProperty.GENERATE_MULTIPLATE,
-                        MaterialProperty.GENERATE_NUGGET,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PARTS,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_RAIL,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.GENERATE_WIRE,
-                        MaterialProperty.INGOT,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.TOOL_HEAD,
                         MaterialProperty.UUM)
                 .localName("Zr")
                 .source("tropicraft", "Tropicraft")
@@ -6880,13 +5811,23 @@ public final class ElementMaterials {
                         "INGOTS",
                         "INGOTS_HOT",
                         "LENSES",
+                        "MACHINE_CASINGS",
+                        "MACHINE_TOOL_HEADS",
+                        "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
                         "ORES",
+                        "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
-                        "STICKS")
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "WIRES",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("Zr")
                 .processingFlags(MaterialProcessingFlag.WASH_FIRESTONE)
                 .build());

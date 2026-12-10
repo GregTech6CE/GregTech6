@@ -145,7 +145,6 @@ public final class AddonOreVeins {
                 throw new IllegalStateException("Addon '" + addonId + "' " + label + " '" + entryName
                         + "' cannot use hidden material '" + material.getName() + "'");
             if (declaredOreForms.contains(material)
-                    || material.has(MaterialProperty.GENERATE_ORE)
                     || MaterialForms.has(material, "ORES")
                     || builtins.hasOreForm(material)) return material;
             throw new IllegalStateException("Addon '" + addonId + "' " + label + " '" + entryName + "' material '"

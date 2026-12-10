@@ -6,10 +6,11 @@ import gregtech.api.addon.worldgen.BedrockOreDeclaration;
 import gregtech.api.addon.worldgen.HeightCoordinates;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
-import gregtech.api.material.MaterialProperty;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
@@ -32,7 +33,8 @@ class AddonOreVeinsTest {
     void acceptsMaterialsWithOresFormWithoutBuiltinWorldgen() {
         var adamantine = GTMaterialRegistry.get("Adamantine").resolve();
         assertTrue(MaterialForms.has(adamantine, "ORES"));
-        assertFalse(adamantine.has(MaterialProperty.GENERATE_ORE));
+        assertTrue(BlockMaterialPrefix.ore.isValidFor(adamantine));
+        assertTrue(OreSourceCatalog.current().sources(adamantine).isEmpty());
 
         var submission = new AddonOreVeins.Submission(
                 "planets",
@@ -73,9 +75,9 @@ class AddonOreVeinsTest {
     @Test
     void rejectsOreProcessingMaterialsWithoutOreFormAndReportsSmallOreLabel() {
         var brass = GTMaterialRegistry.get("Brass").resolve();
-        assertTrue(brass.has(MaterialProperty.GENERATE_ORE_PROCESSING));
-        assertFalse(brass.has(MaterialProperty.GENERATE_ORE));
-        assertFalse(MaterialForms.has(brass, "ORES"));
+        assertTrue(MaterialPrefix.crushed.isValidFor(brass));
+        assertFalse(BlockMaterialPrefix.ore.isValidFor(brass));
+        assertFalse(BlockMaterialPrefix.oreSmall.isValidFor(brass));
 
         var vein = new AddonOreVeins.Submission(
                 "planets",

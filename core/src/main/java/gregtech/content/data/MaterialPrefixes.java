@@ -2,7 +2,6 @@ package gregtech.content.data;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
-import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.generated.MaterialForms;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockMaterialPrefix.MapColor;
@@ -601,18 +600,12 @@ public class MaterialPrefixes {
     }
 
     private static void defineBlocks() {
-        // GT6 OP.casingMachine = And(PARTS, SMITHABLE). GT6's PARTS also covers the PARTS grant
-        // from OreDictMaterial.qual, which the static form table cannot see; GT6_PARTS adds it.
-        Predicate<GTMaterial> hasSmithableParts = m -> MaterialForms.of(m).isEmpty()
-                ? m.has(MaterialProperty.GENERATE_PARTS)
-                                && m.has(MaterialProperty.SMITHABLE)
-                                && (MaterialPrefix.ingot.isValidFor(m) || MaterialPrefix.gem.isValidFor(m))
-                        || MaterialForms.has(m, "PARTS")
-                : MaterialPrefix.GT6_PARTS.test(m) && m.has(MaterialProperty.SMITHABLE);
+        Predicate<GTMaterial> hasMachineCasings = m -> MaterialForms.has(m, "MACHINE_CASINGS");
+        Predicate<GTMaterial> hasOreBlocks = m -> MaterialForms.has(m, "ORES");
 
         casingMachine = registerBlock(block("casingMachine")
                 .display("Machine Casings", "", " Machine Casing")
-                .condition(hasSmithableParts)
+                .condition(hasMachineCasings)
                 .materialWeight(GTValues.U * 8)
                 .physics(1.0F, 3.0F, 0, MapColor.METAL, SoundType.METAL)
                 .simplifiable());
@@ -620,7 +613,7 @@ public class MaterialPrefixes {
 
         casingMachineDouble = registerBlock(block("casingMachineDouble")
                 .display("Robust Machine Casings", "Robust ", " Machine Casing")
-                .condition(hasSmithableParts)
+                .condition(hasMachineCasings)
                 .materialWeight(GTValues.U * 14)
                 .physics(2.0F, 6.0F, 0, MapColor.METAL, SoundType.METAL)
                 .simplifiable());
@@ -628,7 +621,7 @@ public class MaterialPrefixes {
 
         casingMachineQuadruple = registerBlock(block("casingMachineQuadruple")
                 .display("Reinforced Machine Casings", "Reinforced ", " Machine Casing")
-                .condition(hasSmithableParts)
+                .condition(hasMachineCasings)
                 .materialWeight(GTValues.U * 26)
                 .physics(4.0F, 12.0F, 0, MapColor.METAL, SoundType.METAL)
                 .simplifiable());
@@ -636,7 +629,7 @@ public class MaterialPrefixes {
 
         casingMachineDense = registerBlock(block("casingMachineDense")
                 .display("Dense Machine Casings", "Dense ", " Machine Casing")
-                .condition(hasSmithableParts)
+                .condition(hasMachineCasings)
                 .materialWeight(GTValues.U * 56)
                 .physics(9.0F, 18.0F, 0, MapColor.METAL, SoundType.METAL)
                 .simplifiable());
@@ -644,7 +637,7 @@ public class MaterialPrefixes {
 
         blockRaw = registerBlock(block("blockRaw")
                 .display("Blocks of Ore", "Block of ", " Ore")
-                .condition(MaterialPrefix.oreRaw)
+                .condition(hasOreBlocks.or(m -> MaterialForms.has(m, "blockRaw")))
                 .materialWeight(GTValues.U * 18)
                 .physics(1.5F, 4.5F, 0, MapColor.STONE, SoundType.GRAVEL));
         BlockMaterialPrefix.blockRaw = blockRaw.getBlockDelegate();
@@ -702,19 +695,16 @@ public class MaterialPrefixes {
         BlockMaterialPrefix.blockSolid = blockSolid.getBlockDelegate();
 
         // Standard yields: ore = 2 units, small ore = 1 unit (specials may differ per material).
-        // GT6 OP: both ore prefixes are `ORES` — every material GT6 gives an ore to has
-        // one (all of `G_INGOT_MACHINE_ORES`, 483 of the 1061 joined port materials, of which 358 are
-        // declared through a non-ore factory here), so the flag is consulted next to the port property.
         oreBlock = registerBlock(block("ore")
                 .display("Ores", "", " Ore")
-                .condition(m -> m.has(MaterialProperty.GENERATE_ORE) || MaterialForms.has(m, "ORES"))
+                .condition(hasOreBlocks)
                 .materialWeight(GTValues.U * 2)
                 .physics(3.0F, 3.0F, 0, MapColor.STONE, SoundType.STONE));
         BlockMaterialPrefix.ore = oreBlock.getBlockDelegate();
 
         oreSmallBlock = registerBlock(block("oreSmall")
                 .display("Small Ores", "Small ", " Ore")
-                .condition(m -> m.has(MaterialProperty.GENERATE_ORE) || MaterialForms.has(m, "ORES"))
+                .condition(hasOreBlocks)
                 .materialWeight(GTValues.U)
                 .physics(3.0F, 3.0F, 0, MapColor.STONE, SoundType.STONE));
         BlockMaterialPrefix.oreSmall = oreSmallBlock.getBlockDelegate();

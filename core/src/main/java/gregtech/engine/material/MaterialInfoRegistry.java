@@ -122,6 +122,19 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
             throw new IllegalArgumentException("Duplicate material auxiliary declaration: " + declaration.name());
     }
 
+    /** Publishes converted legacy forms from linked, addon-owned material properties. */
+    public static void installLinkedAddonForms(
+            GTMaterial material, Set<String> forms, Set<MaterialProcessingFlag> processingFlags) {
+        if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.LINKS
+                || GTMaterialRegistry.isCoreMaterial(material))
+            throw new IllegalStateException("Legacy addon forms require an addon material in the link phase");
+        var info = MATERIALS.get(new MaterialKey(material.getName()));
+        var relations = info.relations;
+        info.relations =
+                new MaterialInfoDefinition.Relations(false, forms, relations.classifications(), relations.members());
+        info.processingFlags.addAll(processingFlags);
+    }
+
     static void freeze() {
         if (snapshot != null) return;
         registrationsClosed = true;

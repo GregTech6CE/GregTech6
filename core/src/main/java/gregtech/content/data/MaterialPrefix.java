@@ -4,7 +4,6 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.generated.MaterialForms;
-import gregtech.content.material.generated.WoodMaterials;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.function.Predicate;
@@ -155,128 +154,17 @@ public final class MaterialPrefix {
     public static final MaterialPrefix bulletGtMedium;
     public static final MaterialPrefix bulletGtLarge;
 
-    /**
-     * Source form flags and the port's property predicate are combined until the generated
-     * {@code MaterialForms} table carries every factory preset (see card 72). Source negatives
-     * are not yet trusted to remove a form the port already registers.
-     */
-    private static Predicate<GTMaterial> nativeOr(Predicate<GTMaterial> legacy, Predicate<GTMaterial> source) {
-        return m -> legacy.test(m) || source.test(m);
+    private static Predicate<GTMaterial> form(String name) {
+        return m -> MaterialForms.has(m, name);
     }
 
-    private static final Predicate<GTMaterial> HAS_DUST = nativeOr(
-            m -> m.hasAny(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST),
-            m -> MaterialForms.has(m, "DUSTS")
-                    || MaterialForms.has(m, "DIRTY_DUSTS")); // GT6 OP.dust = Or(DUSTS, DIRTY_DUSTS)
-    private static final Predicate<GTMaterial> HAS_ORE_PROCESSING =
-            m -> m.hasAny(MaterialProperty.ORE, MaterialProperty.GENERATE_ORE, MaterialProperty.GENERATE_ORE_PROCESSING)
-                    || MaterialForms.has(m, "ORES"); // GT6 OP.ore = ORES
-    private static final Predicate<GTMaterial> HAS_INGOT = nativeOr(
-            m -> m.hasAny(
-                    MaterialProperty.INGOT,
-                    MaterialProperty.METAL,
-                    MaterialProperty.GENERATE_INGOT,
-                    MaterialProperty.ALLOY),
-            m -> MaterialForms.has(m, "INGOTS")); // GT6 OP.ingot = INGOTS
-    private static final Predicate<GTMaterial> HAS_GEM = nativeOr(
-            m -> m.has(MaterialProperty.GEM),
-            // Forced gems (OP) are added as explicit properties after the source table.
-            m -> MaterialForms.has(m, "GEMS") || m.has(MaterialProperty.GEM)); // GT6 OP.gem = GEMS
-    private static final Predicate<GTMaterial> HAS_BOULE = m -> m.has(MaterialProperty.BOULE);
-    private static final Predicate<GTMaterial> HAS_PLATE = nativeOr(
-            m -> (HAS_INGOT.test(m) && !HAS_GEM.test(m)) || m.hasAny(MaterialProperty.WOOD, MaterialProperty.STONE),
-            // GT6 OP.plate = And(Or(ingot, gem.NOT), PLATES), PLATES including the qual grant
-            m -> MaterialPrefix.GT6_PLATES.test(m)
-                    && (MaterialForms.has(m, "INGOTS") || !MaterialForms.has(m, "GEMS")));
-    private static final Predicate<GTMaterial> HAS_STICKS = nativeOr(
-            m -> m.has(MaterialProperty.GENERATE_STICKS)
-                    || HAS_INGOT.test(m)
-                    || m.hasAny(MaterialProperty.WOOD, MaterialProperty.STONE),
-            m -> MaterialForms.has(m, "STICKS")); // GT6 OP.stick = STICKS
-    private static final Predicate<GTMaterial> HAS_PARTS = nativeOr(
-            m -> m.has(MaterialProperty.GENERATE_PARTS) && (HAS_INGOT.test(m) || HAS_GEM.test(m)),
-            // GT6 registers knocked stone parts even though G_STONE carries no PARTS flag.
-            m -> MaterialForms.has(m, "PARTS")
-                    || m.has(MaterialProperty.STONE)); // OP.gearGt/ring/spring/rotor/casingSmall
-    /** GT6 {@code OP.PROJECTILES}: the flag behind the arrows and bullets. */
-    private static final Predicate<GTMaterial> GT6_PROJECTILES = m -> MaterialForms.has(m, "PROJECTILES");
-
-    private static final Predicate<GTMaterial> HAS_TOOL_HEAD =
-            m -> m.has(MaterialProperty.TOOL_HEAD) && (HAS_INGOT.test(m) || HAS_GEM.test(m));
-    private static final Predicate<GTMaterial> GT6_TOOL_HEAD = m -> m.getToolQuality() >= 1;
-    /** GT6 OP also accepts wood and Rubber (MT: type 1, BOUNCY/STRETCHY, quality 0). */
-    private static final Predicate<GTMaterial> GT6_HAMMER =
-            GT6_TOOL_HEAD.or(m -> m.has(MaterialProperty.WOOD) || m.getName().equals("Rubber"));
-    /** GT6 typemin(1); unknown/addon materials keep the legacy property fallback. */
-    private static final Predicate<GTMaterial> TOOL_HEAD_1 = m ->
-            MaterialForms.of(m).isEmpty() ? HAS_TOOL_HEAD.test(m) || m.getToolQuality() >= 1 : m.getToolTypes() >= 1;
-    /** GT6 typemin(2) for files, saws, chisels, drills and machine heads. */
-    private static final Predicate<GTMaterial> TOOL_HEAD_2 = m ->
-            MaterialForms.of(m).isEmpty() ? HAS_TOOL_HEAD.test(m) || m.getToolQuality() >= 2 : m.getToolTypes() >= 2;
-    /** GT6 OP: typemin(1) and (BOUNCY, STRETCHY, WOOD or qualmin(1)); flags not imported yet. */
-    private static final Predicate<GTMaterial> TOOL_HEAD_HAMMER =
-            m -> MaterialForms.of(m).isEmpty()
-                    ? HAS_TOOL_HEAD.test(m) || GT6_HAMMER.test(m)
-                    : m.getToolTypes() >= 1
-                            && (m.getToolQuality() >= 1
-                                    || m.has(MaterialProperty.WOOD)
-                                    || m.getName().equals("Rubber"));
-
-    private static final Predicate<GTMaterial> HAS_PROJECTILE = m -> m.has(MaterialProperty.GENERATE_PROJECTILE);
-
-    // ---- GT6's own form conditions (OP.java) ------------------------------------------------
-    //
-    // GT6 decides which forms a material has from the item-generator flags it hands the material
-    // (`TD.ItemGenerator`, imported from GT6 into MaterialForms); each
-    // prefix carries that condition (`OP.java`, e.g. `plate = And(Or(ingot, gem.NOT), PLATES)`).
-    // The port's properties approximate those flags, which is why forms the original registers were
-    // missing (the quartz family's gems/plates/sticks, Asbestos' plates, Paper's multi-plates, …).
-    // These predicates add the original's answer; they never remove a form the port already has.
-
-    /**
-     * GT6 {@code OP.PLATES} materials. {@code OreDictMaterial.qual} also grants PLATES to every
-     * material with a positive tool type ({@code OreDictMaterial}), alongside PARTS and STICKS.
-     */
-    private static final Predicate<GTMaterial> GT6_PLATES = m -> MaterialForms.has(m, "PLATES") || m.getToolTypes() > 0;
-    /** GT6 {@code OP.GEMS}. */
-    private static final Predicate<GTMaterial> GT6_GEMS = m -> MaterialForms.has(m, "GEMS");
-    /** One pinned GT6 material; the id and name must both match so addons cannot borrow the row. */
-    private static Predicate<GTMaterial> sourceMaterial(int id, String name) {
-        return m -> m.getId() == id && m.getName().equals(name);
-    }
-    /**
-     * The reference pack grants Tantalum a plain gem form at runtime that the pinned
-     * {@code MT.java} declarations do not carry. Only {@code gem}/{@code plateGem} appear; the
-     * transparent quality variants stay closed, matching the pack's rows.
-     */
-    private static final Predicate<GTMaterial> REFERENCE_TANTALUM_GEM = sourceMaterial(730, "Tantalum");
-    /**
-     * {@code OP}: the gem forms force-generated for the salt crystals and the two
-     * crystalline materials the item-generator form table lists without GEMS.
-     */
-    private static final Predicate<GTMaterial> FORCED_GEM_FLAWED = sourceMaterial(9802, "Ice")
-            .or(sourceMaterial(8204, "Salt"))
-            .or(sourceMaterial(8203, "Sylvite"))
-            .or(sourceMaterial(8242, "IodineSalt"))
-            .or(sourceMaterial(8342, "Firestone"));
-
-    private static final Predicate<GTMaterial> FORCED_GEM_CHIPPED = FORCED_GEM_FLAWED.or(sourceMaterial(9703, "Sugar"));
-    private static final Predicate<GTMaterial> FORCED_GEM = FORCED_GEM_FLAWED.or(REFERENCE_TANTALUM_GEM);
-    /** GT6 {@code OP.INGOTS}. */
-    private static final Predicate<GTMaterial> GT6_INGOTS = m -> MaterialForms.has(m, "INGOTS");
-    /** GT6 {@code OP.STICKS}. Like {@link #GT6_PARTS}, {@code OreDictMaterial.qual} grants it. */
-    private static final Predicate<GTMaterial> GT6_STICKS = m -> MaterialForms.has(m, "STICKS") || m.getToolTypes() > 0;
-    /**
-     * GT6 {@code OP.PARTS}: gears, rings, springs, rotors, casings. <br>
-     * {@code OreDictMaterial.qual} also grants PARTS to every material with a positive tool type
-     * ({@code OreDictMaterial}), which is how wood species carry wooden gears, rings, chains,
-     * springs, rotors and casings that the item-generator form table does not list.
-     */
-    static final Predicate<GTMaterial> GT6_PARTS = m -> MaterialForms.has(m, "PARTS") || m.getToolTypes() > 0;
-    /** GT6 {@code OP.RAILS}. */
-    private static final Predicate<GTMaterial> GT6_RAILS = m -> MaterialForms.has(m, "RAILS");
-    /** GT6 {@code OP.ORES}: raw ore, crushed ore, rock. */
-    private static final Predicate<GTMaterial> GT6_ORES = m -> MaterialForms.has(m, "ORES");
+    private static final Predicate<GTMaterial> HAS_DUST = form("DUSTS").or(form("DIRTY_DUSTS"));
+    private static final Predicate<GTMaterial> HAS_ORE_PROCESSING = form("ORES").or(form("ORE_PROCESSING"));
+    private static final Predicate<GTMaterial> HAS_GEM = form("GEMS");
+    private static final Predicate<GTMaterial> HAS_PARTS = form("PARTS");
+    private static final Predicate<GTMaterial> TOOL_HEAD_1 = form("TOOL_HEADS");
+    private static final Predicate<GTMaterial> TOOL_HEAD_2 = form("MACHINE_TOOL_HEADS");
+    private static final Predicate<GTMaterial> HAS_PROJECTILES = form("PROJECTILES");
 
     static {
         dust = def("dust", "Dust", HAS_DUST).scannable().simplifiable();
@@ -302,211 +190,89 @@ public final class MaterialPrefix {
         crushedPurifiedTiny = child("crushedPurifiedTiny", "Tiny Purified Crushed Ore", crushedPurified);
         crushedCentrifuged = child("crushedCentrifuged", "Refined Crushed Ore", crushedPurified);
         crushedCentrifugedTiny = child("crushedCentrifugedTiny", "Tiny Refined Crushed Ore", crushedCentrifuged);
-        rockGt = def("rockGt", "Rock", m -> HAS_ORE_PROCESSING.test(m) || m.has(MaterialProperty.STONE));
+        rockGt = def("rockGt", "Rock", HAS_ORE_PROCESSING.or(form("rockGt")));
 
-        // OP.gemChipped.forceItemGeneration(MT.Sugar): this one form does not make sugar a gem material.
-        gemChipped = def("gemChipped", "Chipped Gem", HAS_GEM.or(GT6_GEMS).or(FORCED_GEM_CHIPPED))
-                .simplifiable();
-        gemFlawed = def("gemFlawed", "Flawed Gem", HAS_GEM.or(GT6_GEMS).or(FORCED_GEM_FLAWED))
-                .simplifiable();
-        gem = def("gem", "Gem", HAS_GEM.or(GT6_GEMS).or(FORCED_GEM)).scannable().simplifiable();
-        gemFlawless = def("gemFlawless", "Flawless Gem", HAS_GEM.or(GT6_GEMS))
-                .scannable()
-                .simplifiable();
-        gemExquisite = def("gemExquisite", "Exquisite Gem", HAS_GEM.or(GT6_GEMS))
-                .scannable()
-                .simplifiable();
-        gemLegendary = def("gemLegendary", "Legendary Gem", HAS_GEM.or(GT6_GEMS))
-                .scannable()
-                .simplifiable();
-        bouleGt = def("bouleGt", "Boule", HAS_BOULE, true).scannable().simplifiable();
+        gemChipped =
+                def("gemChipped", "Chipped Gem", HAS_GEM.or(form("gemChipped"))).simplifiable();
+        gemFlawed =
+                def("gemFlawed", "Flawed Gem", HAS_GEM.or(form("gemFlawed"))).simplifiable();
+        gem = def("gem", "Gem", HAS_GEM.or(form("gem"))).scannable().simplifiable();
+        gemFlawless = def("gemFlawless", "Flawless Gem", HAS_GEM).scannable().simplifiable();
+        gemExquisite = def("gemExquisite", "Exquisite Gem", HAS_GEM).scannable().simplifiable();
+        gemLegendary = def("gemLegendary", "Legendary Gem", HAS_GEM).scannable().simplifiable();
+        bouleGt = def("bouleGt", "Boule", form("bouleGt"), true).scannable().simplifiable();
 
-        ingot = def("ingot", "Ingot", HAS_INGOT.or(GT6_INGOTS)).scannable().simplifiable();
+        ingot = def("ingot", "Ingot", form("INGOTS")).scannable().simplifiable();
         nugget = child("nugget", "Nugget", ingot).simplifiable();
         chunkGt = child("chunkGt", "Chunk", ingot).simplifiable();
         billet = child("billet", "Billet", ingot).simplifiable();
-        ingotDouble = def(
-                        "ingotDouble",
-                        "Double Ingot",
-                        nativeOr(
-                                m -> HAS_INGOT.test(m) && m.has(MaterialProperty.GENERATE_MULTIINGOT),
-                                m -> MaterialForms.has(m, "MULTIINGOTS")))
+        ingotDouble = def("ingotDouble", "Double Ingot", form("MULTIINGOTS"))
                 .scannable()
                 .simplifiable();
-        ingotTriple = def(
-                        "ingotTriple",
-                        "Triple Ingot",
-                        nativeOr(
-                                m -> HAS_INGOT.test(m) && m.has(MaterialProperty.GENERATE_MULTIINGOT),
-                                m -> MaterialForms.has(m, "MULTIINGOTS")))
+        ingotTriple = def("ingotTriple", "Triple Ingot", form("MULTIINGOTS"))
                 .scannable()
                 .simplifiable();
-        ingotQuadruple = def(
-                        "ingotQuadruple",
-                        "Quadruple Ingot",
-                        nativeOr(
-                                m -> HAS_INGOT.test(m) && m.has(MaterialProperty.GENERATE_MULTIINGOT),
-                                m -> MaterialForms.has(m, "MULTIINGOTS")))
+        ingotQuadruple = def("ingotQuadruple", "Quadruple Ingot", form("MULTIINGOTS"))
                 .scannable()
                 .simplifiable();
-        ingotQuintuple = def(
-                        "ingotQuintuple",
-                        "Quintuple Ingot",
-                        nativeOr(
-                                m -> HAS_INGOT.test(m) && m.has(MaterialProperty.GENERATE_MULTIINGOT),
-                                m -> MaterialForms.has(m, "MULTIINGOTS")))
+        ingotQuintuple = def("ingotQuintuple", "Quintuple Ingot", form("MULTIINGOTS"))
                 .scannable()
                 .simplifiable();
 
-        // GT6 OP.plateGem = And(Or(gem, bouleGt), PLATES)
-        plateGem = def(
-                        "plateGem",
-                        "Gem Plate",
-                        nativeOr(
-                                        m -> (HAS_GEM.test(m) || HAS_BOULE.test(m))
-                                                && m.has(MaterialProperty.GENERATE_PLATE),
-                                        // OP force-generates boules for the semiconductor materials.
-                                        m -> MaterialForms.has(m, "PLATES")
-                                                && (MaterialForms.has(m, "GEMS") || m.has(MaterialProperty.BOULE)))
-                                .or(REFERENCE_TANTALUM_GEM))
-                .scannable()
-                .simplifiable();
+        plateGem = def("plateGem", "Gem Plate", form("plateGem")).scannable().simplifiable();
         plateGemTiny = child("plateGemTiny", "Tiny Gem Plate", plateGem).simplifiable();
-        plate = def("plate", "Plate", HAS_PLATE).scannable().simplifiable();
-        // GT6 `OP`: `plateTiny = plate`, and `OP` forces the Paper case
-        // (`plateTiny.forceItemGeneration(MT.Paper)`) because Paper carries no PLATES flag
-        // (`paper|DUSTS,MULTIPLATES,PLANTS`) — the port's `plate` misses it for the same reason.
+        plate = def("plate", "Plate", form("PLATES")).scannable().simplifiable();
         plateTiny = tex(
                         "plateTiny",
                         "Tiny Plate",
                         "plateTiny",
-                        m -> plate.isValidFor(m) || m.getName().equals("Paper"))
+                        m -> plate.isValidFor(m) || MaterialForms.has(m, "plateTiny"))
                 .simplifiable();
-        plateDouble = def(
-                        "plateDouble",
-                        "Double Plate",
-                        nativeOr(
-                                m -> HAS_PLATE.test(m) && m.has(MaterialProperty.GENERATE_MULTIPLATE),
-                                m -> MaterialForms.has(m, "MULTIPLATES")))
+        plateDouble = def("plateDouble", "Double Plate", form("MULTIPLATES"))
                 .scannable()
                 .simplifiable();
-        plateTriple = def(
-                        "plateTriple",
-                        "Triple Plate",
-                        nativeOr(
-                                m -> HAS_PLATE.test(m) && m.has(MaterialProperty.GENERATE_MULTIPLATE),
-                                m -> MaterialForms.has(m, "MULTIPLATES")))
+        plateTriple = def("plateTriple", "Triple Plate", form("MULTIPLATES"))
                 .scannable()
                 .simplifiable();
-        plateQuadruple = def(
-                        "plateQuadruple",
-                        "Quadruple Plate",
-                        nativeOr(
-                                m -> HAS_PLATE.test(m) && m.has(MaterialProperty.GENERATE_MULTIPLATE),
-                                m -> MaterialForms.has(m, "MULTIPLATES")))
+        plateQuadruple = def("plateQuadruple", "Quadruple Plate", form("MULTIPLATES"))
                 .scannable()
                 .simplifiable();
-        plateQuintuple = def(
-                        "plateQuintuple",
-                        "Quintuple Plate",
-                        nativeOr(
-                                m -> HAS_PLATE.test(m) && m.has(MaterialProperty.GENERATE_MULTIPLATE),
-                                m -> MaterialForms.has(m, "MULTIPLATES")))
+        plateQuintuple = def("plateQuintuple", "Quintuple Plate", form("MULTIPLATES"))
                 .scannable()
                 .simplifiable();
-        plateDense = def(
-                        "plateDense",
-                        "Dense Plate",
-                        nativeOr(
-                                m -> HAS_PLATE.test(m) && m.has(MaterialProperty.GENERATE_DENSEPLATE),
-                                m -> MaterialForms.has(m, "DENSEPLATES")))
+        plateDense = def("plateDense", "Dense Plate", form("DENSEPLATES"))
                 .scannable()
                 .simplifiable();
         plateCurved = child("plateCurved", "Curved Plate", plate).scannable().simplifiable();
-        foil = def(
-                        "foil",
-                        "Foil",
-                        nativeOr(
-                                m -> m.has(MaterialProperty.GENERATE_FOIL)
-                                        && (HAS_INGOT.test(m) || HAS_GEM.test(m) || m.has(MaterialProperty.WOOD)),
-                                m -> MaterialForms.has(m, "FOILS")))
-                .simplifiable();
+        foil = def("foil", "Foil", form("FOILS")).simplifiable();
 
-        scrapGt = def("scrapGt", "Scrap", m -> HAS_DUST.test(m) || HAS_INGOT.test(m) || HAS_GEM.test(m), true)
+        scrapGt = def("scrapGt", "Scrap", HAS_DUST.or(form("INGOTS")).or(HAS_GEM), true)
                 .simplifiable();
         oreDense = def("oreDense", "Dense Ore", m -> false, true);
         oreVanillastone = def("oreVanillastone", "Stone Ore", m -> false, true);
-        oreRaw = tex("oreRaw", "Raw Ore", "oreraw", HAS_ORE_PROCESSING.or(GT6_ORES));
+        oreRaw = tex("oreRaw", "Raw Ore", "oreraw", HAS_ORE_PROCESSING);
 
-        stick = def("stick", "Rod", HAS_STICKS.or(GT6_STICKS)).simplifiable();
+        stick = def("stick", "Rod", form("STICKS")).simplifiable();
         stickLong = child("stickLong", "Long Rod", stick).scannable().simplifiable();
         bolt = child("bolt", "Bolt", stick).simplifiable();
         screw = child("screw", "Screw", bolt).simplifiable();
-        // GT6's wooden rotation engine uses both WoodTreated gears, although the material's
-        // broad G_WOOD form flags omit PARTS. Open only gears, not rings/springs/rotors.
-        gearGt = def("gearGt", "Gear", HAS_PARTS.or(GT6_PARTS).or(m -> m == WoodMaterials.WoodTreated))
-                .scannable()
-                .simplifiable();
+        gearGt = def("gearGt", "Gear", HAS_PARTS.or(form("gearGt"))).scannable().simplifiable();
         gearGtSmall = child("gearGtSmall", "Small Gear", gearGt).scannable().simplifiable();
-        ring = def("ring", "Ring", HAS_PARTS.or(GT6_PARTS)).simplifiable();
+        ring = def("ring", "Ring", HAS_PARTS).simplifiable();
         chain = child("chain", "Chain", ring).scannable().simplifiable();
-        spring = def("spring", "Spring", HAS_PARTS.or(GT6_PARTS)).scannable().simplifiable();
+        spring = def("spring", "Spring", HAS_PARTS).scannable().simplifiable();
         springSmall = child("springSmall", "Small Spring", spring).simplifiable();
 
-        rotor = def("rotor", "Rotor", HAS_PARTS.or(GT6_PARTS)).scannable().simplifiable();
-        lens = def(
-                        "lens",
-                        "Lens",
-                        nativeOr(
-                                m -> m.has(MaterialProperty.GENERATE_LENS) && HAS_GEM.test(m),
-                                m -> MaterialForms.has(m, "LENSES")))
-                .simplifiable();
-        // GT6 OP: `round = Or(PARTS, And(PROJECTILES, nugget))` — rounds come from the parts
-        // form, or from a nugget-bearing projectile material (the port's HAS_INGOT stands in for the
-        // nugget form, which it generates for ingot materials). PARTS also covers qual's tool-stat
-        // grant, which is how the untreated wood species have rounds.
-        round = def(
-                        "round",
-                        "Round",
-                        nativeOr(
-                                m -> GT6_PARTS.test(m) || (GT6_PROJECTILES.test(m) && HAS_INGOT.test(m)),
-                                m -> GT6_PARTS.test(m)
-                                        || (MaterialForms.has(m, "PROJECTILES") && MaterialForms.has(m, "INGOTS"))))
-                .simplifiable();
-        itemCasing = tex("itemCasing", "Item Casing", "casingsmall", HAS_PARTS.or(GT6_PARTS))
-                .simplifiable();
-        wireFine = def(
-                        "wireFine",
-                        "Fine Wire",
-                        nativeOr(
-                                m -> m.has(MaterialProperty.GENERATE_WIRE) || (HAS_PARTS.test(m) && HAS_INGOT.test(m)),
-                                // GT6 OP.wireFine = Or(WIRES, And(PARTS, SMITHABLE)); PARTS includes qual.
-                                m -> MaterialForms.has(m, "WIRES")
-                                        || (GT6_PARTS.test(m) && m.has(MaterialProperty.SMITHABLE))))
-                .simplifiable();
-        minecartWheels = def(
-                        "minecartWheels",
-                        "Minecart Wheels",
-                        nativeOr(
-                                m -> HAS_PARTS.test(m) && m.has(MaterialProperty.SMITHABLE),
-                                // GT6 OP.minecartWheels = And(PARTS, SMITHABLE); PARTS includes qual.
-                                m -> GT6_PARTS.test(m) && m.has(MaterialProperty.SMITHABLE)))
+        rotor = def("rotor", "Rotor", HAS_PARTS).scannable().simplifiable();
+        lens = def("lens", "Lens", form("LENSES").or(form("lens"))).simplifiable();
+        round = def("round", "Round", form("round")).simplifiable();
+        itemCasing = tex("itemCasing", "Item Casing", "casingsmall", HAS_PARTS).simplifiable();
+        wireFine = def("wireFine", "Fine Wire", form("WIRES")).simplifiable();
+        minecartWheels = def("minecartWheels", "Minecart Wheels", HAS_PARTS.and(m -> m.has(MaterialProperty.SMITHABLE)))
                 .scannable()
                 .simplifiable();
-        railGt = def(
-                        "railGt",
-                        "Rail",
-                        // GT6 OP.railGt = RAILS. Keep the port's legacy flag only for materials without
-                        // a source form set (addons); native materials follow the extracted flag.
-                        m -> GT6_RAILS.test(m)
-                                || (MaterialForms.of(m).isEmpty()
-                                        && m.has(MaterialProperty.GENERATE_RAIL)
-                                        && HAS_INGOT.test(m)))
-                .simplifiable();
+        railGt = def("railGt", "Rail", form("RAILS")).simplifiable();
 
-        // The tool-head family follows GT6's typemin conditions: type >= 1 for blades and basic
-        // heads, type >= 2 for files, saws, chisels and machine heads. Starved port materials
-        // without source form data keep the legacy property fallback.
         toolHeadSword = def("toolHeadSword", "Sword Blade", TOOL_HEAD_1).scannable();
         toolHeadRawSword =
                 child("toolHeadRawSword", "Raw Sword Blade", toolHeadSword).scannable();
@@ -533,7 +299,8 @@ public final class MaterialPrefix {
                 .scannable();
         toolHeadHoe = def("toolHeadHoe", "Hoe Head", TOOL_HEAD_1).scannable();
         toolHeadRawHoe = child("toolHeadRawHoe", "Raw Hoe Head", toolHeadHoe).scannable();
-        toolHeadHammer = def("toolHeadHammer", "Hammer Head", TOOL_HEAD_HAMMER).scannable();
+        toolHeadHammer =
+                def("toolHeadHammer", "Hammer Head", form("toolHeadHammer")).scannable();
         toolHeadFile = def("toolHeadFile", "File Head", TOOL_HEAD_2).scannable();
         toolHeadChisel = def("toolHeadChisel", "Chisel Head", TOOL_HEAD_2).scannable();
         toolHeadRawChisel =
@@ -557,24 +324,15 @@ public final class MaterialPrefix {
         toolHeadRawPlow =
                 child("toolHeadRawPlow", "Raw Plow Head", toolHeadPlow).scannable();
         toolHeadBuzzSaw = def("toolHeadBuzzSaw", "Buzz Saw Blade", TOOL_HEAD_2).scannable();
-        // GT6 `OP`: `toolHeadArrow` = And(PROJECTILES, typemin(1)) — arrow heads follow the
-        // projectile flag, not tool quality (every GT6 metal and wood has them). The port keeps its
-        // stricter HAS_TOOL_HEAD as an *additional* source so materials it gives tool heads to keep
-        // their arrow heads, but GT6's own flag now decides too (Trinium/Naquadah, the renamed woods).
-        toolHeadArrow = def("toolHeadArrow", "Arrow Head", TOOL_HEAD_1.and(GT6_PROJECTILES))
-                .scannable();
+        toolHeadArrow =
+                def("toolHeadArrow", "Arrow Head", form("toolHeadArrow")).scannable();
         toolHeadRawArrow = child("toolHeadRawArrow", "Raw Arrow Head", toolHeadArrow);
 
-        arrowGtWood = def("arrowGtWood", "Wood Arrow", m -> HAS_PROJECTILE.test(m) || GT6_PROJECTILES.test(m))
-                .simplifiable(); // GT6: Or(toolHeadArrow, EMPTY)
-        arrowGtPlastic = def("arrowGtPlastic", "Plastic Arrow", m -> HAS_PROJECTILE.test(m) || GT6_PROJECTILES.test(m))
-                .simplifiable();
-        bulletGtSmall = def("bulletGtSmall", "Small Bullet", m -> HAS_PROJECTILE.test(m) || GT6_PROJECTILES.test(m))
-                .simplifiable(); // GT6: Or(PROJECTILES, EMPTY)
-        bulletGtMedium = def("bulletGtMedium", "Medium Bullet", m -> HAS_PROJECTILE.test(m) || GT6_PROJECTILES.test(m))
-                .simplifiable();
-        bulletGtLarge = def("bulletGtLarge", "Large Bullet", m -> HAS_PROJECTILE.test(m) || GT6_PROJECTILES.test(m))
-                .simplifiable();
+        arrowGtWood = def("arrowGtWood", "Wood Arrow", HAS_PROJECTILES).simplifiable();
+        arrowGtPlastic = def("arrowGtPlastic", "Plastic Arrow", HAS_PROJECTILES).simplifiable();
+        bulletGtSmall = def("bulletGtSmall", "Small Bullet", HAS_PROJECTILES).simplifiable();
+        bulletGtMedium = def("bulletGtMedium", "Medium Bullet", HAS_PROJECTILES).simplifiable();
+        bulletGtLarge = def("bulletGtLarge", "Large Bullet", HAS_PROJECTILES).simplifiable();
     }
 
     static {

@@ -443,6 +443,77 @@ public final class AddonMaterials {
         sealCrucibleAdditions(MaterialInfoRegistry.compositionRequests());
     }
 
+    /** Converts legacy addon flags after link callbacks have supplied their final material properties. */
+    public static void publishLinkedForms() {
+        for (GTMaterial material : OWNERS.keySet()) {
+            if (material.resolve() != material) continue;
+            var forms = linkedSolidForms(material);
+            var processing = EnumSet.noneOf(MaterialProcessingFlag.class);
+            if (material.hasAny(MaterialProperty.MOLTEN, MaterialProperty.METAL, MaterialProperty.ALLOY))
+                forms.add("MOLTEN");
+            if (material.has(MaterialProperty.MOLTEN)) processing.add(MaterialProcessingFlag.THERMAL_MOLTEN);
+            if (material.has(MaterialProperty.GAS)) forms.add("GASES");
+            else if (material.has(MaterialProperty.LIQUID)) {
+                forms.add("LIQUID");
+                processing.add(MaterialProcessingFlag.THERMAL_LIQUID);
+            }
+            MaterialInfoRegistry.installLinkedAddonForms(material, forms, processing);
+        }
+    }
+
+    private static Set<String> linkedSolidForms(GTMaterial material) {
+        var forms = new HashSet<String>();
+        boolean ingot = material.hasAny(
+                MaterialProperty.INGOT,
+                MaterialProperty.METAL,
+                MaterialProperty.GENERATE_INGOT,
+                MaterialProperty.ALLOY);
+        boolean gem = material.has(MaterialProperty.GEM);
+        boolean boule = material.has(MaterialProperty.BOULE);
+        boolean ore = hasOreForm(material) || material.has(MaterialProperty.GENERATE_ORE);
+        boolean wood = material.has(MaterialProperty.WOOD);
+        boolean stone = material.has(MaterialProperty.STONE);
+        boolean toolTypes = material.getToolTypes() > 0;
+        boolean smithable = material.has(MaterialProperty.SMITHABLE);
+        boolean metalParts = material.has(MaterialProperty.GENERATE_PARTS) && (ingot || gem);
+        boolean plate = (ingot && !gem) || wood || stone || toolTypes;
+        boolean toolHead = material.has(MaterialProperty.TOOL_HEAD) && (ingot || gem);
+        int quality = material.getToolQuality();
+
+        if (material.hasAny(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST)) forms.add("DUSTS");
+        if (ingot) forms.add("INGOTS");
+        if (gem) forms.add("GEMS");
+        if (boule) forms.add("bouleGt");
+        if (ore) forms.add("ORES");
+        else if (material.hasAny(MaterialProperty.ORE, MaterialProperty.GENERATE_ORE_PROCESSING)) {
+            forms.add("ORE_PROCESSING");
+            forms.add("blockRaw");
+        } else if (stone) forms.add("rockGt");
+
+        if ((gem || boule) && material.has(MaterialProperty.GENERATE_PLATE)) forms.add("plateGem");
+        if (ingot && material.has(MaterialProperty.GENERATE_MULTIINGOT)) forms.add("MULTIINGOTS");
+        if (plate) {
+            forms.add("PLATES");
+            if (material.has(MaterialProperty.GENERATE_MULTIPLATE)) forms.add("MULTIPLATES");
+            if (material.has(MaterialProperty.GENERATE_DENSEPLATE)) forms.add("DENSEPLATES");
+        }
+        if ((ingot || gem || wood) && material.has(MaterialProperty.GENERATE_FOIL)) forms.add("FOILS");
+        if (gem && material.has(MaterialProperty.GENERATE_LENS)) forms.add("lens");
+        if (ingot || wood || stone || toolTypes || material.has(MaterialProperty.GENERATE_STICKS)) forms.add("STICKS");
+        if (metalParts || stone || toolTypes) forms.add("PARTS");
+        if (metalParts && smithable) forms.add("MACHINE_CASINGS");
+        if (toolTypes) forms.add("round");
+        if (material.has(MaterialProperty.GENERATE_WIRE)
+                || (ingot && (metalParts || stone))
+                || (toolTypes && smithable)) forms.add("WIRES");
+        if (ingot && material.has(MaterialProperty.GENERATE_RAIL)) forms.add("RAILS");
+        if (material.has(MaterialProperty.GENERATE_PROJECTILE)) forms.add("PROJECTILES");
+        if (toolHead || quality >= 1) forms.add("TOOL_HEADS");
+        if (toolHead || quality >= 2) forms.add("MACHINE_TOOL_HEADS");
+        if (toolHead || quality >= 1 || wood) forms.add("toolHeadHammer");
+        return forms;
+    }
+
     /**
      * Addon prefixes register after every built-in prefix and before form checks.
      * A colliding name fails startup. Items for these prefixes are appended later.

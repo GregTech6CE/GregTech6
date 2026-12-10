@@ -85,6 +85,16 @@ public class FluidCatalog {
             int luminosity,
             int temperature,
             long flags) {
+        public String boundMaterialName() {
+            return materialKey == null || materialKey.isBlank()
+                    ? FluidCatalog.boundMaterial(registryName)
+                    : materialKey;
+        }
+
+        public String materialForm() {
+            return textureMode == FluidTextureMode.GENERIC_MOLTEN ? "molten" : gas ? "gas" : "liquid";
+        }
+
         public FluidEntry(String registryName) {
             this(
                     registryName,
@@ -1102,10 +1112,7 @@ public class FluidCatalog {
             if (!material.isValid() || material.getId() <= 0 || material.has(MaterialProperty.HIDDEN)) {
                 continue;
             }
-            if (!material.has(MaterialProperty.MOLTEN)
-                    && !material.has(MaterialProperty.METAL)
-                    && !material.has(MaterialProperty.ALLOY)
-                    && !MaterialForms.has(material, "MOLTEN")) {
+            if (!MaterialForms.has(material, "MOLTEN")) {
                 continue;
             }
             String field = "GenMolten_" + material.getName();
@@ -1159,12 +1166,9 @@ public class FluidCatalog {
             if (!material.isValid() || material.getId() <= 0 || material.has(MaterialProperty.HIDDEN)) {
                 continue;
             }
-            // GT6's Loader_Fluids loop registers gas/liquid fluids from the same TD.ItemGenerator
-            // flags (GASES/LIQUID); the port's phase properties are the approximation, the flag is
-            // positive evidence only.
-            boolean gas = material.has(MaterialProperty.GAS) || MaterialForms.has(material, "GASES");
-            boolean liquid = material.has(MaterialProperty.LIQUID) || MaterialForms.has(material, "LIQUID");
-            if (!gas && !liquid) continue;
+            var forms = MaterialForms.of(material);
+            boolean gas = forms.contains("GASES");
+            if (!gas && !forms.contains("LIQUID")) continue;
             String lower = material.getName().toLowerCase(Locale.ROOT);
             String dedicated = MATERIAL_FLUIDS.getOrDefault(material.getName(), fieldOfRegistryName(lower));
             if (dedicated != null) {

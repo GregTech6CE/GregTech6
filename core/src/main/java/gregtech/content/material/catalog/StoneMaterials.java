@@ -31,14 +31,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -47,7 +40,18 @@ public final class StoneMaterials {
                 .localName("Andesite")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 2.5F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8505, "Basalt")
                 .displayName("Basalt")
@@ -59,14 +63,7 @@ public final class StoneMaterials {
                 .chemicalFormula("((SiO₂)₂FeMg₂)(Ca(CO₃))₃((SiO₂))₈DarkAsh₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -81,7 +78,18 @@ public final class StoneMaterials {
                         new MaterialInfoDefinition.Part("Calcite", 1945944000L),
                         new MaterialInfoDefinition.Part("Flint", 5189184000L),
                         new MaterialInfoDefinition.Part("DarkAshes", 2594592000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9184, "Blueschist")
                 .displayName("Blueschist")
@@ -92,14 +100,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -107,7 +108,18 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.MORTAR)
                 .localName("Blueschist")
                 .tools(1, 2.0F, 24L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9185, "Bluestone")
                 .displayName("Bluestone")
@@ -118,21 +130,14 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR)
                 .localName("Bluestone")
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms("DUSTS", "PARTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS", "rockGt")
                 .build());
         result.add(MaterialDefinition.builder(9186, "Chert")
                 .displayName("Chert")
@@ -143,14 +148,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -158,7 +156,17 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.MORTAR)
                 .localName("Chert")
                 .tools(1, 2.0F, 16L, 0)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow")
                 .build());
         result.add(MaterialDefinition.builder(8501, "Concrete")
                 .displayName("Concrete")
@@ -172,12 +180,7 @@ public final class StoneMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
@@ -190,7 +193,18 @@ public final class StoneMaterials {
                 .tools(1, 2.5F, 32L, 0)
                 .smelting("Stone", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Stone", 648648000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow")
                 .build());
         result.add(MaterialDefinition.builder(9187, "Dacite")
                 .displayName("Dacite")
@@ -201,14 +215,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -216,7 +223,18 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.MORTAR)
                 .localName("Dacite")
                 .tools(1, 2.0F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9248, "Deepslate")
                 .displayName("Deepslate")
@@ -227,14 +245,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -243,7 +254,18 @@ public final class StoneMaterials {
                 .localName("Deepslate")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 2.0F, 32L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8511, "Diorite")
                 .displayName("Diorite")
@@ -254,14 +276,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -270,7 +285,18 @@ public final class StoneMaterials {
                 .localName("Diorite")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 2.5F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8504, "Endstone")
                 .displayName("Endstone")
@@ -281,15 +307,7 @@ public final class StoneMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -300,7 +318,19 @@ public final class StoneMaterials {
                 .source("minecraft", "Minecraft")
                 .tools(1, 3.0F, 16L, 1)
                 .byproducts("Helium3", "Beryllium")
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9171, "Greenschist")
                 .displayName("Greenschist")
@@ -311,14 +341,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -326,7 +349,18 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.MORTAR)
                 .localName("Greenschist")
                 .tools(1, 2.0F, 24L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9218, "Kimberlite")
                 .displayName("Kimberlite")
@@ -337,14 +371,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -352,7 +379,18 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.MORTAR)
                 .localName("Kimberlite")
                 .tools(1, 2.0F, 24L, 2)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9177, "Komatiite")
                 .displayName("Komatiite")
@@ -364,14 +402,7 @@ public final class StoneMaterials {
                 .chemicalFormula("((SiO₂)₂FeMg₂)(Mg(CO₃))₂((SiO₂))₆DarkAsh₃")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -385,7 +416,18 @@ public final class StoneMaterials {
                         new MaterialInfoDefinition.Part("MagnesiumCarbonate", 1297296000L),
                         new MaterialInfoDefinition.Part("Flint", 3891888000L),
                         new MaterialInfoDefinition.Part("DarkAshes", 1945944000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9189, "Limestone")
                 .displayName("Limestone")
@@ -399,12 +441,7 @@ public final class StoneMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
@@ -418,7 +455,19 @@ public final class StoneMaterials {
                 .smelting("Calcite", 324324000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Calcite", 648648000L))
                 .byproducts("Calcite", "Phosphorite")
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8521, "Livingrock")
                 .displayName("Livingrock")
@@ -429,14 +478,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -445,7 +487,18 @@ public final class StoneMaterials {
                 .localName("Livingrock")
                 .source("Botania", "Botania")
                 .tools(1, 5.0F, 128L, 2)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
     }
 
@@ -462,12 +515,7 @@ public final class StoneMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
@@ -485,7 +533,19 @@ public final class StoneMaterials {
                         new MaterialInfoDefinition.Part("Magnesium", 648648000L),
                         new MaterialInfoDefinition.Part("Calcite", 4540536000L))
                 .byproducts("Calcite")
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8516, "MarsSand")
                 .displayName("Mars Sand")
@@ -496,14 +556,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -512,7 +565,18 @@ public final class StoneMaterials {
                 .localName("Mars Sand")
                 .source("GalacticraftCore", "Galacticraft")
                 .tools(1, 3.0F, 16L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8503, "NetherBrick")
                 .displayName("Nether Brick")
@@ -523,14 +587,7 @@ public final class StoneMaterials {
                 .density(0.777486F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -540,7 +597,18 @@ public final class StoneMaterials {
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 24L, 1)
                 .pulverizing("Netherrack", 648648000L)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(8502, "Netherrack")
                 .displayName("Netherrack")
@@ -553,12 +621,7 @@ public final class StoneMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
@@ -573,7 +636,18 @@ public final class StoneMaterials {
                 .tools(1, 2.0F, 8L, 0)
                 .smelting("NetherBrick", 648648000L)
                 .byproducts("Sulfur")
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "ORE_PROCESSING",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "blockRaw",
+                        "round",
+                        "toolHeadArrow")
                 .build());
         result.add(MaterialDefinition.builder(9219, "Prismarine")
                 .displayName("Prismarine")
@@ -584,14 +658,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -600,7 +667,21 @@ public final class StoneMaterials {
                 .localName("Prismarine")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 4.0F, 48L, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .aliases("PrismarineLight")
                 .build());
         result.add(MaterialDefinition.builder(9220, "PrismarineDark")
@@ -612,14 +693,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -629,7 +703,21 @@ public final class StoneMaterials {
                 .localName("PrismarineDark")
                 .source("etfuturum", "Et Futurum")
                 .tools(1, 4.0F, 48L, 1)
-                .forms("ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "ARMORS",
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9000, "Pumice")
                 .displayName("Pumice")
@@ -641,14 +729,7 @@ public final class StoneMaterials {
                 .chemicalFormula("((SiO₂)₂FeMg₂)₃(Mg(CO₃))₂((SiO₂))₄DarkAsh₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -662,7 +743,18 @@ public final class StoneMaterials {
                         new MaterialInfoDefinition.Part("MagnesiumCarbonate", 1297296000L),
                         new MaterialInfoDefinition.Part("Flint", 2594592000L),
                         new MaterialInfoDefinition.Part("DarkAshes", 1297296000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9180, "Quartzite")
                 .displayName("Quartzite")
@@ -675,12 +767,7 @@ public final class StoneMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_ORE_PROCESSING,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
@@ -695,7 +782,20 @@ public final class StoneMaterials {
                 .tools(1, 1.7F, 32L, 1)
                 .smelting("SiliconDioxide", 648648000L)
                 .byproducts("CertusQuartz", "Barite", "Hematite")
-                .forms("DUSTS", "GEMS", "ORES", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "GEMS",
+                        "ORES",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "plateGem",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9190, "Shale")
                 .displayName("Shale")
@@ -707,14 +807,7 @@ public final class StoneMaterials {
                 .chemicalFormula("(Ca(CO₃))₂((SiO₂))(((Al₂O₃)(SiO₂)₄)₂(H₂O))")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -727,7 +820,17 @@ public final class StoneMaterials {
                         new MaterialInfoDefinition.Part("Calcite", 1297296000L),
                         new MaterialInfoDefinition.Part("MilkyQuartz", 648648000L),
                         new MaterialInfoDefinition.Part("Clay", 648648000L))
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow")
                 .build());
         result.add(MaterialDefinition.builder(8528, "SkyStone")
                 .displayName("Sky Stone")
@@ -739,14 +842,7 @@ public final class StoneMaterials {
                 .chemicalFormula("Peridot₂RareEarthFeObsidian₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -755,7 +851,18 @@ public final class StoneMaterials {
                 .localName("Sky Stone")
                 .source("appliedenergistics2", "Applied Energistics")
                 .tools(1, 5.0F, 64L, 2)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9222, "Slate")
                 .displayName("Slate")
@@ -766,14 +873,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -781,7 +881,17 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.MORTAR)
                 .localName("Slate")
                 .tools(1, 2.0F, 16L, 0)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow")
                 .build());
         result.add(MaterialDefinition.builder(8500, "Stone")
                 .displayName("Stone")
@@ -794,22 +904,31 @@ public final class StoneMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
                         MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
                         MaterialProperty.MELTING,
                         MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
-                        MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR)
+                        MaterialProcessingFlag.FURNACE,
+                        MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Stone")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 16L, 1)
-                .forms("DUSTS", "MOLTEN", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "MOLTEN",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
         result.add(MaterialDefinition.builder(9261, "TitanRock")
                 .displayName("TitanRock")
@@ -820,14 +939,7 @@ public final class StoneMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.DUST,
-                        MaterialProperty.GENERATE_DUST,
-                        MaterialProperty.GENERATE_PLANT,
-                        MaterialProperty.GENERATE_PLATE,
-                        MaterialProperty.GENERATE_PROJECTILE,
-                        MaterialProperty.GENERATE_STICKS,
-                        MaterialProperty.STONE)
+                .properties(MaterialProperty.DUST, MaterialProperty.GENERATE_PLANT, MaterialProperty.STONE)
                 .processingFlags(
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
@@ -836,7 +948,18 @@ public final class StoneMaterials {
                 .localName("TitanRock")
                 .source("ExtraPlanets", "Extra Planets")
                 .tools(1, 5.0F, 128L, 1)
-                .forms("DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS")
+                .forms(
+                        "DUSTS",
+                        "PARTS",
+                        "PLANTS",
+                        "PLATES",
+                        "PROJECTILES",
+                        "STICKS",
+                        "TOOL_HEADS",
+                        "rockGt",
+                        "round",
+                        "toolHeadArrow",
+                        "toolHeadHammer")
                 .build());
     }
 }

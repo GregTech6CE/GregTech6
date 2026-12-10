@@ -5,7 +5,6 @@ import gregtech.api.addon.material.MaterialFormBinding;
 import gregtech.api.addon.material.MaterialFormKind;
 import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.material.GTMaterial;
-import gregtech.content.data.FluidCatalog;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
@@ -58,19 +57,14 @@ public final class MaterialFormContent {
                     composition.amount()));
         }
         for (var entry : GTFluids.entries().entrySet()) {
-            FluidCatalog.FluidEntry definition = entry.getValue();
-            String materialName = definition.materialKey() == null
-                    ? FluidCatalog.boundMaterial(definition.registryName())
-                    : definition.materialKey();
+            var definition = entry.getValue();
+            String materialName = definition.boundMaterialName();
             if (materialName == null) continue;
             GTMaterial material = GTMaterialRegistry.get(materialName);
             if (!material.isValid()) continue;
-            String form = definition.textureMode() == FluidCatalog.FluidTextureMode.GENERIC_MOLTEN
-                    ? "molten"
-                    : definition.gas() ? "gas" : "liquid";
             bindings.add(new MaterialFormBinding(
                     new MaterialKey(material.getName()),
-                    new FormKey(form),
+                    new FormKey(definition.materialForm()),
                     MaterialFormKind.FLUID,
                     entry.getKey().toString(),
                     0));

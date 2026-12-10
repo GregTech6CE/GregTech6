@@ -2,10 +2,8 @@ package gregtech.content.data.generated;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialSentinels;
-import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
-
 import java.util.List;
 import java.util.Set;
 
@@ -13,7 +11,7 @@ import java.util.Set;
 public final class MaterialForms {
     private MaterialForms() {}
 
-    /** Flags in {@code TD.java} order. */
+    /** Form groups used by the catalog, including the imported GT6 groups. */
     public static final List<String> FLAGS = List.of(
             "ARMORS",
             "CONTAINERS",
@@ -32,9 +30,12 @@ public final class MaterialForms {
             "INGOTS_HOT",
             "LENSES",
             "LIQUID",
+            "MACHINE_CASINGS",
+            "MACHINE_TOOL_HEADS",
             "MOLTEN",
             "MULTIINGOTS",
             "MULTIPLATES",
+            "ORE_PROCESSING",
             "ORES",
             "PARTS",
             "PIPES",
@@ -45,11 +46,11 @@ public final class MaterialForms {
             "RAILS",
             "STICKS",
             "TOOLS",
+            "TOOL_HEADS",
             "VAPORS",
             "WEAPONS",
             "WIRES");
 
-    /** One line per material: {@code <GT6 id or normalised name>|<FLAG>,<FLAG>,…}. */
     /** Canonical per-material form facts from the published auxiliary snapshot. */
     public static Set<String> of(GTMaterial material) {
         if (material == null) return Set.of();
@@ -58,12 +59,8 @@ public final class MaterialForms {
         return MaterialInfoRegistry.formsForPublication(material.resolve().getName());
     }
 
-    /**
-     * Whether GT6 registers the given item-generator form for a material.
-     * An addon material that declared ores also has {@code ORES}. That overlay is not part of the generated table.
-     */
+    /** Whether the catalog declares this form group or individual prefix for a material. */
     public static boolean has(GTMaterial material, String flag) {
-        if (material != null && "ORES".equals(flag) && AddonMaterials.hasOreForm(material)) return true;
         return of(material).contains(flag);
     }
 
