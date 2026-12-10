@@ -120,8 +120,12 @@ class SurfaceIndicatorPlannerTest {
 
     @Test
     void veinPlannerPlanReturnsEmptyWhenMaxMarkersZero() {
-        var body = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true).body(new HeightRange(10, 50));
         var disabledByMaxOnly = new SurfaceIndicatorSettings(1, 0, 25, 10, 100, 75);
-        assertTrue(new VeinIndicatorPlanner(body, disabledByMaxOnly).plan().isEmpty());
+        for (var scale : OreVeinLayout.Scale.values()) {
+            var body = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true, scale).body(new HeightRange(10, 50));
+            assertTrue(
+                    new VeinIndicatorPlanner(body, disabledByMaxOnly).plan().isEmpty(),
+                    () -> "expected no markers when MaxMarkers=0 for scale " + scale);
+        }
     }
 }

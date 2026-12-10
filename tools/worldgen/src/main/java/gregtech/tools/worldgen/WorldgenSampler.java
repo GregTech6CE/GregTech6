@@ -1,6 +1,7 @@
 package gregtech.tools.worldgen;
 
 import gregtech.api.mod.ModData;
+import gregtech.content.block.stone.StoneType;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.RockPocketLayout;
@@ -11,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -103,6 +105,7 @@ public final class WorldgenSampler {
             throw new IllegalArgumentException("Width must be 1..4096 and sliceY must be -64..319");
         }
 
+        if (!legacy) materialCatalog();
         var oldField = legacy ? new LegacyStrata(seed, args.length == 8 ? Path.of(args[7].substring(10)) : null) : null;
         var layers = legacy
                 ? oldField.layers()
@@ -151,9 +154,26 @@ public final class WorldgenSampler {
         return fitted;
     }
 
+    private static final class PocketIndex {
+        private static final Map<StoneType, Integer> BY_STONE = build();
+
+        private static Map<StoneType, Integer> build() {
+            var map = new EnumMap<StoneType, Integer>(StoneType.class);
+            for (int i = 0; i < RockPocketLayout.SPECS.size(); i++) {
+                map.put(RockPocketLayout.SPECS.get(i).stone(), i);
+            }
+            return Map.copyOf(map);
+        }
+    }
+
+    static int specLayerIndex(StoneType stone) {
+        return PocketIndex.BY_STONE.getOrDefault(stone, -1);
+    }
+
     private static int pocketIndex(List<RockPocketLayout.Body> pockets, int x, int y, int z) {
         for (var body : pockets) {
-            if (body.contains(x, y, z)) return body.center().spec().stone().ordinal();
+            if (body.contains(x, y, z))
+                return specLayerIndex(body.center().spec().stone());
         }
         return -1;
     }

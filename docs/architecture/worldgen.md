@@ -30,7 +30,7 @@
 
 `gregtech.content.worldgen.WorldgenRandom` 基于标准 JDK `java.util.SplittableRandom` 统一承担关键地质与矿源掷点（零手写哈希与零十六进制魔数盐）：
 
-- `domain(String tag)` / `WorldgenRandom.Domain` / `named(long seed, String name)`：通过可读领域标签（如 `"strata.fold"`、`"vein.region"`、`"bedrock.indicators"`）经 `SplittableRandom` 派生不透明的 `Domain` 值对象（提供 `seed` 与 `rng` 派生方法，零手写位运算/异或混合），完整保留世界种子高位信息；
+- `domain(String tag)` / `WorldgenRandom.Domain` / `named(long seed, String name)`：通过可读领域标签（如 `"vein.phase"`、`"rock_pocket.cell"`、`"bedrock.indicators"`）经 `SplittableRandom` 派生不透明的 `Domain` 值对象（提供 `seed` 与 `rng` 派生方法，零手写位运算/异或混合），完整保留世界种子高位信息；
 - `at(long seed, int x, int z)` / `at(long seed, int x, int y, int z)` / `atY(long columnSeed, int y)`：对 `(x, z)` 做无冲突 64 位打包后经 `SplittableRandom` 求值，纯坐标函数、无调用顺序依赖；竖向循环内可按列提升 `columnSeed = at(seed, x, z)` 后用 `atY(columnSeed, y)` 零开销派生各层位点种子（与 `at(seed, x, y, z)` 位级一致）；
 - `step(long seed, int index)`：按层带、Y 坐标或索引派生独立子种子；
 - `of(...)`：返回无取模偏差的 `SplittableRandom`（直接提供 `nextInt(bound)`、`nextLong(bound)`、`nextDouble()`、`nextBoolean()`）。
@@ -263,7 +263,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 服务端快照与线协议（`OreGenerationSummary` / `PacketSyncOreGeneration`）
 
-1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`bedrock`/`coltan`/`blackSand`/`netherDeposits`），结合 `terrainHeights`、服务器配置（含 `worldgen.deposits`）与地牢结构集状态，生成包含 `dimensions`、`bedrock`、`bedrockDensity` 与 `specialDeposits` 的不可变快照。
+1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`bedrock`/`coltan`/`blackSand`/`netherDeposits`），结合 `terrainHeights`、服务器配置（含 `worldgen.deposits` 与 `worldgen.veins.SpacingScalePercent`）与地牢结构集状态，生成包含 `dimensions`、`bedrock`、`bedrockDensity`、`specialDeposits` 与 `veinSpacingScalePercent` 的不可变快照。
 2. **触发时机与网络通道**：
    - 在 `OnDatapackSyncEvent`（玩家登录与 `/reload`）下发给目标玩家或全体在线玩家；
    - Forge 1.20.1 注册独立可选通道 `GTPackets.ORE_GENERATION`（`gt6ce:ore_generation`，协议 `"3"`，`acceptMissingOr`）；NeoForge 1.21.1 在 `MachinePayloads` 注册 `.optional()` 的 `playToClient` payload `gt6ce:ore_generation`（版本 `"3"`）；
@@ -275,7 +275,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
    - **联机环境要求客户端与服务端 GT6CE 版本一致**（主同步通道协议强校验）。
    - **默认目录回退**：当客户端尚未收到服务端 `PacketSyncOreGeneration` 快照时（例如登录前构建或服务端未下发可选快照），`OreGenerationSummary#current()` 自动回退至本地 `OreSourceCatalog`、默认维度高度（`OreSourceCatalog#defaultTerrain`）与本地配置的默认目录快照展示，不会导致查看器世界生成页空白或崩溃。
 5. **查看器刷新、全宿主索引与断线清理（`RecipeViewerRefresh` / `WorldgenInfoData`）**：
-   - `WorldgenInfoData#mineralStacks` 与 `WorldgenInfoData#oreLookupStacks` 索引全部 27 种非基岩宿主（`OreHostStone.NON_BEDROCK_HOSTS`）的标准矿与贫瘠矿以及 8 种整块岩矿（`gt6ce:block_ore_*`），使 JEI 与 EMI 对任意岩石宿主的矿石均可按 R/U 反查所属矿脉与散矿页。
+   - `WorldgenInfoData` 通过 `MixedVein#aliases`、`collectOreAliases`、`collectSmallOreAliases`、`collectSpecialSiteAliases` 与 `collectBedrockAliases` 索引全部 27 种非基岩宿主（`OreHostStone.NON_BEDROCK_HOSTS`）的标准矿与贫瘠矿以及 8 种整块岩矿（`gt6ce:block_ore_*`），使 JEI 与 EMI 对任意岩石宿主的矿石均可按 R/U 反查所属矿脉与散矿页，并按服务端同步的 `veinSpacingScalePercent` 展示主世界矿脉间距。
    - 单装 JEI 时由 `GregTechJEIPlugin` 通过 `RecipeViewerRefresh#beginBuild` / `finishBuild` 与客户端 tick 监听 `OreGenerationSummary#received()` 变化，经公开 `IRecipeManager` 刷新矿物图鉴与多方块页（详见[runtime 查看器刷新](packages/runtime.md#查看器的失败恢复)）；EMI 遵循 0 反射/0 Mixin 原则，在原生重载调用 `GregTechEMIPlugin#register` 时读取 `OreGenerationSummary#current()`。
    - 客户端触发 `ClientPlayerNetworkEvent.LoggingOut` 时，`RecipeViewerRefresh#disconnected` 递增代数、清空刷新回调并调用 `OreGenerationSummary#acceptClientSummary(null)`，彻底丢弃上一服务端快照，防止跨服或切档后残留错误矿源信息。
 

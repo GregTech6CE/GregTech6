@@ -3,6 +3,7 @@ package gregtech.network;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog.Kind;
+import gregtech.content.worldgen.OreVeinSettings;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -83,6 +84,7 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
             buffer.writeVarInt(heights.min());
             buffer.writeVarInt(heights.max());
         });
+        buffer.writeVarInt(packet.summary().veinSpacingScalePercent());
     }
 
     public static PacketSyncOreGeneration decode(FriendlyByteBuf buffer) {
@@ -125,7 +127,13 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary)
             if (!kind.specialDeposit() || heights.isEmpty() || special.putIfAbsent(kind, heights) != null)
                 throw new IllegalArgumentException("invalid special ore deposit");
         }
-        return new PacketSyncOreGeneration(new OreGenerationSummary(dimensions, bedrock, density, special));
+        int veinSpacingScale = buffer.readVarInt();
+        if (veinSpacingScale < OreVeinSettings.MIN_SPACING_SCALE
+                || veinSpacingScale > OreVeinSettings.MAX_SPACING_SCALE) {
+            throw new IllegalArgumentException("vein spacing scale");
+        }
+        return new PacketSyncOreGeneration(
+                new OreGenerationSummary(dimensions, bedrock, density, special, veinSpacingScale));
     }
 
     private static int readCount(FriendlyByteBuf buffer) {

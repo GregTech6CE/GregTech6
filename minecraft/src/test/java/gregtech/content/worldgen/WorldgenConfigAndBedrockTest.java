@@ -77,7 +77,8 @@ class WorldgenConfigAndBedrockTest {
                         OreVeinDeclaration.OVERWORLD,
                         new OreGenerationSummary.BedrockTable(-64, Map.of("iron", 2000, "gold_a", 8000))),
                 100,
-                Map.of(Kind.COLTAN_FIELD, new HeightRange(-16, 48)));
+                Map.of(Kind.COLTAN_FIELD, new HeightRange(-16, 48)),
+                135);
         var buf = new FriendlyByteBuf(Unpooled.buffer());
         PacketSyncOreGeneration.encode(new PacketSyncOreGeneration(original), buf);
         var decoded = PacketSyncOreGeneration.decode(buf).summary();

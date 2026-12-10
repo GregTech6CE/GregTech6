@@ -49,6 +49,6 @@
 .\gradlew.bat :worldgen-tools:checkWorldgenDistribution '--args=reports/check Chromite=512 reports/survey'
 ```
 
-`sampleWorldgen` 的参数为种子、输出、中心方块 X/Z、边长和切片 Y，输出水平及两个垂直剖面（展示独立分层大矿脉、偏心围岩包壳与纯岩体分布）。旧版对照读取 `9b64bc17d` 的原始岩层顺序和矿物标记，默认假设岩石延续到世界顶。已有覆盖整个切片的存档扫描时可在 `--legacy` 后加 `--heights=reports/chromite/heights.csv`，按实际最高非空区段截断。
+`sampleWorldgen` 的参数为种子、输出、中心方块 X/Z、边长和切片 Y，输出水平及两个垂直剖面（展示独立分层大矿脉与纯 GT 岩体分布）。旧版对照读取 `9b64bc17d` 的原始岩层顺序和矿物标记，默认假设岩石延续到世界顶。已有覆盖整个切片的存档扫描时可在 `--legacy` 后加 `--heights=reports/chromite/heights.csv`，按实际最高非空区段截断。
 
-`surveyWorldgen` 的参数为 `<种子> <输出目录> <起点区块 X> <起点区块 Z> <边长 1～64> [地表 Y，默认 143，范围 -63～319]`，使用相同的矿源、大矿脉和纯岩体选点规则，在指定区块区域和地表高度的连续岩体中计算矿量与距离，并额外输出 `surface-markers.csv`（各路地表石子与指示物计数）和 `vein-hosts.csv`（各大矿脉围岩匹配与分布统计）。洞穴、海洋和玩家改造留给存档扫描统计。`checkWorldgenDistribution` 可接受多个种子或扫描样本，检查普通矿的第 99 百分位距离，阈值单位为方块。
+`surveyWorldgen` 的参数为 `<种子> <输出目录> <起点区块 X> <起点区块 Z> <边长 1～64> [地表 Y，默认 143，范围 -63～319]`，使用相同的矿源、大矿脉和纯岩体选点规则，在指定区块区域和地表高度的连续岩体中计算矿量与距离，并额外输出 `surface-markers.csv`（各路地表石子与指示物计数）、`vein-hosts.csv`（各大矿脉围岩匹配与分布统计）、`rock-volume.csv`、`rock-by-stone.csv` 与 `depth-bands.csv`。洞穴、海洋和玩家改造留给存档扫描统计。`checkWorldgenDistribution` 可接受多个种子或扫描样本，检查普通矿的第 99 百分位距离，阈值单位为方块。

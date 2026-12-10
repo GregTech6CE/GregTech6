@@ -1,6 +1,5 @@
 package gregtech.compat.common;
 
-import gregtech.GregTechConfig;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.BlackSandDefinitions;
@@ -22,6 +21,7 @@ import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.OreSourceCatalog.Kind;
 import gregtech.content.worldgen.OreVeinLayout;
+import gregtech.content.worldgen.OreVeinSettings;
 import gregtech.content.worldgen.SpecialOreDeposits;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialPresentation;
@@ -122,7 +122,8 @@ public class WorldgenInfoData {
             if (!heights.isEmpty()) {
                 lines.add(Component.translatable("gt6ce.jei.info.height", heights.min(), heights.max()));
                 if (overworld) {
-                    int spacing = vein.effectiveSpacing(GregTechConfig.oreVeins(), OreVeinLayout.Scale.MEDIUM);
+                    var settings = new OreVeinSettings(true, 3, summary.veinSpacingScalePercent());
+                    int spacing = vein.effectiveSpacing(settings, OreVeinLayout.Scale.MEDIUM);
                     lines.add(Component.translatable("gt6ce.jei.info.vein_spacing", spacing));
                 } else if (vein.weight() > 0) {
                     double percent = 100.0 * vein.weight() / Math.max(1, totalWeight);

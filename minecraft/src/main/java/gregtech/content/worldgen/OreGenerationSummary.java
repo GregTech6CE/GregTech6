@@ -23,14 +23,26 @@ public record OreGenerationSummary(
         Map<String, Dimension> dimensions,
         Map<String, BedrockTable> bedrock,
         int bedrockDensity,
-        Map<Kind, HeightRange> specialDeposits) {
+        Map<Kind, HeightRange> specialDeposits,
+        int veinSpacingScalePercent) {
     private static final Map<ChunkGenerator, Features> FEATURES = Collections.synchronizedMap(new WeakHashMap<>());
     private static volatile OreGenerationSummary clientSummary;
+
+    public OreGenerationSummary(
+            Map<String, Dimension> dimensions,
+            Map<String, BedrockTable> bedrock,
+            int bedrockDensity,
+            Map<Kind, HeightRange> specialDeposits) {
+        this(dimensions, bedrock, bedrockDensity, specialDeposits, OreVeinSettings.DEFAULT_SPACING_SCALE);
+    }
 
     public OreGenerationSummary {
         dimensions = Collections.unmodifiableMap(new LinkedHashMap<>(dimensions));
         bedrock = Collections.unmodifiableMap(new LinkedHashMap<>(bedrock));
         specialDeposits = Map.copyOf(specialDeposits);
+        veinSpacingScalePercent = Math.max(
+                OreVeinSettings.MIN_SPACING_SCALE,
+                Math.min(OreVeinSettings.MAX_SPACING_SCALE, veinSpacingScalePercent));
     }
 
     public record Dimension(HeightRange heights, boolean veins, boolean smallOres) {
@@ -150,7 +162,8 @@ public record OreGenerationSummary(
                 special.putAll(netherSpecialDeposits(heights));
             }
         }
-        return new OreGenerationSummary(dimensions, bedrock, density, special);
+        return new OreGenerationSummary(
+                dimensions, bedrock, density, special, GregTechConfig.oreVeins().spacingScalePercent());
     }
 
     public boolean includes(OreSourceCatalog.Source source) {
@@ -247,6 +260,7 @@ public record OreGenerationSummary(
                 density = generation.density();
             }
         }
-        return new OreGenerationSummary(dimensions, bedrock, density, special);
+        return new OreGenerationSummary(
+                dimensions, bedrock, density, special, GregTechConfig.oreVeins().spacingScalePercent());
     }
 }

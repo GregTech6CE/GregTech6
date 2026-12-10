@@ -2,6 +2,7 @@ package gregtech.tools.worldgen;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.content.worldgen.RockPocketLayout;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
@@ -76,5 +77,14 @@ class SavedSurveyTest {
         assertEquals(-1, terrain.index(0, 145, 0));
         assertTrue(terrain.index(-1, 160, 0) >= 0);
         assertThrows(IllegalArgumentException.class, () -> terrain.index(16, 160, 0));
+    }
+
+    @Test
+    void rockPocketSpecIndicesMatchSpecsOrder() {
+        WorldgenSampler.materialCatalog();
+        for (int i = 0; i < RockPocketLayout.SPECS.size(); i++) {
+            var spec = RockPocketLayout.SPECS.get(i);
+            assertEquals(i, WorldgenSampler.specLayerIndex(spec.stone()), spec.materialName());
+        }
     }
 }
