@@ -1,45 +1,31 @@
 package gregtech.content.recipe;
 
-import gregtech.GregTech;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-/** Forge lifecycle adapter; the publication sequence itself lives in {@link RecipePublication}. */
-@Mod.EventBusSubscriber(modid = GregTech.MODID)
+/** Forge runtime crafting contributions for {@link RecipePublication}. */
 public final class RuntimeRecipeLifecycle {
-    static {
-        RecipePublication.register((manager, access) -> {
-            List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
-            BottleFillingRecipeInjector.apply(recipes, access);
-            ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
-            FormConversionRuntimeInjector.apply(recipes, access);
-            HandToolCraftingRecipeInjector.apply(recipes, access);
-            StoneCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
-            ToolCraftingRecipeInjector.apply(recipes, access);
-            TrackRecipeInjector.apply(recipes, access);
-            WoodCraftingRuntimeInjector.apply(recipes, access);
-            BedrockFlowerCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
-            replaceGenerated(manager, recipes);
-        });
-    }
-
     private RuntimeRecipeLifecycle() {}
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void started(ServerStartedEvent event) {
-        RecipePublication.publish(event.getServer());
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void syncing(OnDatapackSyncEvent event) {
-        RecipePublication.publish(event.getPlayerList().getServer());
+    static void contribute(RecipeManager manager, RegistryAccess access) {
+        List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        BottleFillingRecipeInjector.apply(recipes, access);
+        ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
+        FormConversionRuntimeInjector.apply(recipes, access);
+        HandToolCraftingRecipeInjector.apply(recipes, access);
+        StoneCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
+        ToolCraftingRecipeInjector.apply(recipes, access);
+        TrackRecipeInjector.apply(recipes, access);
+        WoodCraftingRuntimeInjector.apply(recipes, access);
+        BedrockFlowerCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
+        replaceGenerated(manager, recipes);
     }
 
     /** Input rows precede generated rows. Existing data-pack IDs win instead of throwing duplicates. */

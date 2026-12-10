@@ -9,24 +9,16 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
-/** NeoForge lifecycle adapter; the publication sequence itself lives in {@link RecipePublication}. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
+/** NeoForge runtime crafting contributions for {@link RecipePublication}. */
 public final class OvenRecipeLifecycle {
-    static {
-        RecipePublication.register((manager, access) -> {
-            List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
-            contributeAll(recipes, access);
-            replaceGenerated(manager, recipes);
-        });
-    }
-
     private OvenRecipeLifecycle() {}
+
+    static void contribute(RecipeManager manager, RegistryAccess access) {
+        List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
+        contributeAll(recipes, access);
+        replaceGenerated(manager, recipes);
+    }
 
     /** Runs all runtime crafting contributors into one shared mutable batch. */
     public static void contributeAll(List<RecipeHolder<?>> recipes, RegistryAccess access) {
@@ -46,15 +38,5 @@ public final class OvenRecipeLifecycle {
         Map<ResourceLocation, RecipeHolder<?>> unique = new LinkedHashMap<>(recipes.size());
         for (var holder : recipes) unique.putIfAbsent(holder.id(), holder);
         manager.replaceRecipes(unique.values());
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void started(ServerStartedEvent event) {
-        RecipePublication.publish(event.getServer());
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void sync(OnDatapackSyncEvent event) {
-        RecipePublication.publish(event.getPlayerList().getServer());
     }
 }

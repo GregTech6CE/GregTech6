@@ -1,10 +1,7 @@
 package gregtech.content.recipe;
 
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.RegistryAccess;
@@ -19,20 +16,9 @@ import net.minecraft.world.item.crafting.RecipeManager;
  * scratch manager, so a failing generation never clears the live table half-way.</p>
  */
 public final class RecipePublication {
-    @FunctionalInterface
-    public interface Contribution {
-        void apply(RecipeManager manager, RegistryAccess access);
-    }
-
-    private static final List<Contribution> CONTRIBUTIONS = new ArrayList<>();
     private static final Map<RecipeManager, java.util.Set<Object>> APPLIED = new WeakHashMap<>();
 
     private RecipePublication() {}
-
-    /** Registers a platform injector list; called once while the node initializes. */
-    public static void register(Contribution contribution) {
-        CONTRIBUTIONS.add(contribution);
-    }
 
     /** Publishes the current generation unless the manager already holds exactly these rows. */
     public static void publish(MinecraftServer server) {
@@ -41,15 +27,19 @@ public final class RecipePublication {
 
     static void publish(MinecraftServer server, boolean tagsUpdated) {
         RecipeManager manager = server.getRecipeManager();
-        Collection<?> current = manager.getRecipes();
+        var current = manager.getRecipes();
         var applied = APPLIED.get(manager);
         boolean alreadyPublished = applied != null && applied.size() == current.size() && applied.containsAll(current);
         if (alreadyPublished && !tagsUpdated) return;
         RegistryAccess access = server.registryAccess();
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
-        working.replaceRecipes(manager.getRecipes());
+        working.replaceRecipes(current);
         if (!alreadyPublished) {
-            for (var contribution : CONTRIBUTIONS) contribution.apply(working, access);
+            //? if >=1.21.1 {
+            /*OvenRecipeLifecycle.contribute(working, access);
+            *///?} else {
+            RuntimeRecipeLifecycle.contribute(working, access);
+            //?}
             dedup(working, access);
         }
         MachineRecipeOverlay.apply(working, access);

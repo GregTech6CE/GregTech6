@@ -836,7 +836,6 @@ public final class GregTechClient {
                                     net.minecraft.world.level.block.entity.BlockEntity>)
                             (Object) type,
                     BehaviorMachineRenderer::new);
-        MaterialFluidVisuals.bootstrap();
         MaterialFluidVisuals.linkAllMoltenMaterials();
         event.registerBlockEntityRenderer(GTBlockEntities.SMELTING_CRUCIBLE.get(), SmeltingCrucibleRenderer::new);
         event.registerBlockEntityRenderer(GTBlockEntities.LARGE_CRUCIBLE.get(), LargeCrucibleRenderer::new);

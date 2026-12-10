@@ -1,14 +1,13 @@
 package gregtech;
 
 import com.mojang.logging.LogUtils;
-import gregtech.bootstrap.InitializationStep;
-import gregtech.bootstrap.content.DataBootstrap;
-import gregtech.bootstrap.content.MaterialBootstrap;
+import gregtech.api.addon.GregTechAddon;
+import gregtech.bootstrap.GregTechBootstrap;
 import gregtech.bootstrap.content.ToolBootstrap;
-import gregtech.bootstrap.registration.MaterialItemRegistration;
-import gregtech.bootstrap.registration.MaterialLinkBootstrap;
+import gregtech.content.data.GregTechData;
+import gregtech.content.material.MaterialItemCompositions;
+import gregtech.content.registry.GTMaterialRegistration;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.mod.SetupOnce;
 import gregtech.network.GTPackets;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -24,12 +23,9 @@ public class GregTech {
     public static final String MODID = gregtech.engine.mod.GregTechIdentity.MOD_ID;
     public static final String NAMESPACE = gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
     public static final Logger LOGGER = LogUtils.getLogger();
-    private static final SetupOnce SHARED_SETUP = new SetupOnce();
 
     public GregTech(FMLJavaModLoadingContext context) {
-        gregtech.engine.addon.AddonCoreServices.bind();
-        gregtech.engine.addon.AddonPlatformServices.bind();
-        gregtech.engine.addon.AddonLoaderServices.bind();
+        GregTechBootstrap.bindAddonServices();
         gregtech.api.mod.ModData.bindPresence(
                 id -> net.minecraftforge.fml.ModList.get().isLoaded(NAMESPACE.equals(id) ? MODID : id));
         GTMaterialRegistry.setLogSink((warning, message) -> {
@@ -41,12 +37,13 @@ public class GregTech {
         GTPackets.register();
 
         // Base data must precede material items and dependent blocks.
-        initialize("content", new DataBootstrap(), new MaterialBootstrap());
+        GregTechData.init();
+        GTMaterialRegistry.init();
 
         // Shared content order plus the Forge-only families; then one submission for every register.
         gregtech.platform.forge.ForgeContent content = new gregtech.platform.forge.ForgeContent(modEventBus);
         content.bootstrap();
-        initialize("tools", new ToolBootstrap());
+        ToolBootstrap.register();
         content.submit();
 
         modEventBus.addListener(this::commonSetup);
@@ -57,39 +54,10 @@ public class GregTech {
         context.registerConfig(ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC, GregTechConfig.CLIENT_FILE);
     }
 
-    private static void initialize(String phase, InitializationStep... steps) {
-        for (InitializationStep step : steps) {
-            try {
-                step.run();
-            } catch (RuntimeException failure) {
-                String name = step.getClass().getSimpleName();
-                LOGGER.error("[{}] {} initialization failed at {}", MODID, phase, name, failure);
-                throw new IllegalStateException(phase + " initialization failed: " + name, failure);
-            }
-        }
-    }
-
     private void commonSetup(final FMLCommonSetupEvent event) {
-        SHARED_SETUP.run(GregTech::finishSharedSetup);
-        event.enqueueWork(() -> {
-            gregtech.content.registry.GTProjectiles.registerDispensers();
-            gregtech.content.registry.GTDungeonBlocks.registerPotPlants();
-            gregtech.content.recipe.ForgePotionBrewing.registerExtraIngredients();
-        });
-    }
-
-    private static void finishSharedSetup() {
-        initialize("material linking", new MaterialLinkBootstrap(), new MaterialItemRegistration());
-        gregtech.engine.material.MaterialFormContent.publish();
-        gregtech.content.recipe.GTBumbleBeeRecipes.register();
-        gregtech.content.recipe.GTBumbleBeeRecipes.registerDisplayRows();
-        gregtech.content.recipe.MachineRecipeBootstrap.load();
-        gregtech.api.addon.GregTechAddons.dispatchRecipesReady(
-                new gregtech.api.addon.GregTechAddon.Context("forge", "1.20.1"));
-        gregtech.engine.addon.ExclusiveOutputMaps.audit();
-        gregtech.content.multiblock.PlainStructureBlocks.resolve();
-        gregtech.content.registry.MultiblockRegistration.validate();
-        LOGGER.info("GT addon API {} ready: {}", addonApiVersion(), gregtech.api.addon.GregTechAddons.registeredIds());
+        MaterialItemCompositions.registerVanillaBindings();
+        GTMaterialRegistration.registerAll();
+        GregTechBootstrap.finishCommonSetup(new GregTechAddon.Context("forge", "1.20.1"), addonApiVersion());
         // Optimization can drop a row when its inputs and outputs cancel each other out.
         var collapsed = gregtech.engine.recipe.RecipeMap.collapsedSamples();
         LOGGER.info(
@@ -113,6 +81,11 @@ public class GregTech {
         if (itemCount == 0) {
             LOGGER.error("{} registered ZERO items — check MaterialPrefix bootstrap / DeferredRegister", MODID);
         }
+
+        event.enqueueWork(() -> {
+            GregTechBootstrap.registerVanillaInteractions();
+            gregtech.content.recipe.ForgePotionBrewing.registerExtraIngredients();
+        });
     }
 
     public static ResourceLocation id(String path) {
