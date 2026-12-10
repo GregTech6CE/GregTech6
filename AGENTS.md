@@ -28,7 +28,8 @@
 - [Java 注释规范](docs/development/comments.md)：编写或评审 Java 注释与纯数据表来源声明时查阅。
 - [碎片贴图与机器 GUI 模板](docs/development/gui-templates.md)：新增或修改机器 GUI 布局与精灵图时查阅。
 - [Issue 分类与标签](docs/development/github-issue-tags.md)：涉及 Issue 分流或标签约定时查阅。
-- [附属与脚本扩展](docs/ADDON_API.zh-CN.md)：涉及 Addon API、SDK 或 KubeJS 扩展时查阅。
+- [整合包与脚本扩展](docs/modpack/README.md)：涉及机器配方数据包、布局 JSON 或 KubeJS 扩展时查阅。
+- [Java 附属开发](docs/addon/README.md)：涉及公共 API、SDK、SPI 契约或版本迁移时查阅。
 - [长期决策](docs/decisions/README.md)：涉及[材料系统设计](docs/decisions/material-system/README.md)、[跨平台差异](docs/decisions/platform/README.md)或[原版 GT6 特性差异](docs/decisions/parity/README.md)时查阅与登记。
 - [跨模组兼容与联动](docs/integration/README.md)：查询或编写其他模组的联动及冲突审计报告时查阅。
 - [开发与检查工具](tools/README.md)：使用构建期资源转换或静态检查脚本时查阅。

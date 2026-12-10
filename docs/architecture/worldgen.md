@@ -114,7 +114,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### `HeightCoordinates` 与区间端点语义
 
-公开枚举 `gregtech.api.addon.worldgen.HeightCoordinates`（API 1.11，详见[附属矿物生成（API 1.11）](../ADDON_API.zh-CN.md#附属矿物生成api-111)）与 `GTOreVeins.Distribution` 区分两类高度声明：
+公开枚举 `gregtech.api.addon.worldgen.HeightCoordinates`（详见 [材料与世界生成契约](../addon/contracts.md#材料与世界生成)）与 `GTOreVeins.Distribution` 区分两类高度声明：
 
 - **`HeightCoordinates.ABSOLUTE`**：`WorldgenNames#checkAbsoluteHeight` 允许 `[-2032, 2031]` 且 `minY <= maxY`，生成前与维度地形 `HeightRange` 求交，**大矿脉与散矿均为双闭区间 `[min, max]`**。内置 `gt6ce:chromite`（`-38..18`）与主世界内置 `OVERWORLD_SMALL_ORES`（`Distribution.UNIFORM` / `TRIANGLE`）均使用现代双闭区间。
 - **`HeightCoordinates.LEGACY`**：`WorldgenNames#checkHeight` 要求 `0..255` 且 `minY < maxY`；
@@ -375,6 +375,6 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 ## 相关文档
 
 - [世界生成勘探与离线工具](../../tools/worldgen/README.md)：`/locate gt6ce`、创造模式调试魔杖 `worldgen_debug_wand`、存档扫描 `scanSave` 与离线采样命令。
-- [附属矿物生成（API 1.11）](../ADDON_API.zh-CN.md#附属矿物生成api-111)：附属大矿脉、散矿与 `HeightCoordinates` 声明契约。
+- [材料与世界生成契约](../addon/contracts.md#材料与世界生成)：附属大矿脉、散矿、基岩矿与自定义维度 biome modifier 契约。
 - [原版世界生成差异](../decisions/parity/worldgen.md)：相对 1.7.10 原版 GT6 的行为差异与取舍记录。
 - [API 包职责](packages/api.md)：`api.addon.worldgen` 公共契约位置与验收范围。

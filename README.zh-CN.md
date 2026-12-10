@@ -80,7 +80,8 @@ GT6CE 已在双平台发布 **`v1.0` 基线版本**，完成了材料与回收�
 | [开发文档总入口](docs/README.md) · [Agent 指南](AGENTS.md) | 文档导航、工作规范与目录归属 |
 | [开发上手](docs/development/getting-started.md) · [验证与验收](docs/development/validation/README.md) | 环境搭建、构建运行与验证门禁 |
 | [架构与包职责](docs/architecture/README.md) | 源码分层、平台适配与包职责说明 |
-| [Addon API 与 KubeJS](docs/addon/README.md) | 扩展契约、SDK 构建与脚本集成 |
+| [整合包与脚本扩展](docs/modpack/README.md) | 机器配方与多方块布局数据包、KubeJS 集成与资源包入口 |
+| [Java 附属开发](docs/addon/README.md) | 公共 API 契约、SDK 构建、生命周期与迁移记录 |
 | [整体路线图](docs/roadmap/README.md) · [设计方针](docs/decisions/policies.md) · [科技演进路线](docs/decisions/progression.md) | 九大设计方针、七大工业时代科技树与分版本里程碑规划 |
 | [更新日志](docs/changelog/v1.0.zh-CN.md) | 分版本面向用户的更新记录 |
 

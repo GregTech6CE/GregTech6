@@ -4,7 +4,7 @@
 
 ## 独立公共 API
 
-源码入口为 [api/gregtech/api](../../../api/common/src/main/java/gregtech/api)，`common/` 接为 `:api`。模块使用 Java 17，core 和游戏侧 API 单向依赖它；来源、版本与消费方式见[附属 API](../../addon/l0-setup.md#独立库与-sdk-构建)。以下表内路径相对于 `gregtech`。
+源码入口为 [api/common/src/main/java/gregtech/api](../../../api/common/src/main/java/gregtech/api)，`common/` 接为 `:api`。模块使用 Java 17，core 和游戏侧 API 单向依赖它；SDK 构建与消费方式见 [Java 附属开发指南](../../addon/README.md#sdk-构建与依赖)，版本与迁移见 [API 版本与迁移](../../addon/migration.md)。以下表内路径相对于 `gregtech`。
 
 | 包 | 应当承担 | 代表入口/关注点 |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 | `api.addon.machine` | 机器、行为、部件、布局及参数声明 | `AddonMachine.withStructure` 显式绑定；`MultiblockMachine`、`BehaviorMachine`、`LayoutPart`、`AddonMachineContributor` |
 | `api.addon.recipe` | 配方表、坩埚反应、模具、保留输入与概率声明，以及 `gt6ce:machine` 数据包文档 | `RecipeMachine`、`CrucibleReactionDeclaration`、`RecipeOutputChances`、`MachineRecipeDocument`、`MachineRecipeDocuments`、`MachineRecipeDocumentType` |
 | `api.addon.pipe` | 附属物品/流体管道的定义 | `ItemPipeDeclaration`、`FluidPipeDeclaration` |
-| `api.addon.worldgen` | 矿脉与小矿生成声明、高度坐标系、宿主岩石偏好与命名规则 | `OreVeinDeclaration`（含可选 `hostRocks`）、`SmallOreDeclaration`、`HeightCoordinates` |
+| `api.addon.worldgen` | 矿脉、小矿与基岩矿生成声明、高度坐标系、宿主岩石偏好与命名规则 | `OreVeinDeclaration`（含可选 `hostRocks`）、`SmallOreDeclaration`、`BedrockOreDeclaration`、`HeightCoordinates` |
 | `api.material` | 材料公共模型、成分、性质、原子属性和数量常量 | `GTMaterial`、`MaterialComponent`、`GTValues`；不可引入物品栈 |
 | `api.energy` | 能源类型、输入输出与转移契约 | `EnergyType`、`EnergyInput`、`EnergyOutput`、`GTVoltageTiers` |
 | `api.machine` | 机器面、方向掩码、输入输出、能源范围和热处理契约 | `MachineFace`、`MachineFaceMasks`、`MachineIo`、`EnergyRange`、`HeatHandler` |
@@ -30,12 +30,12 @@
 
 ## Minecraft 层的 API
 
-入口为 [minecraft/gregtech/api](../../../api/minecraft/src/main/java/gregtech/api)。共享源码由 `:api-platform:<node>` 经 Stonecutter 分别编译为 Forge / NeoForge API；编译路径不包含 core 或模组 main 输出。
+入口为 [api/minecraft/src/main/java/gregtech/api](../../../api/minecraft/src/main/java/gregtech/api)。共享源码由 `:api-platform:<node>` 经 Stonecutter 分别编译为 Forge / NeoForge API；编译路径不包含 core 或模组 main 输出。
 
 | 包 | 应当承担 | 边界 |
 | --- | --- | --- |
 | `api.addon.platform` | 附属使用的物品、流体、能源、加载器、平台服务桥接 | `StructureAccess.cells()` 提供成功匹配快照，`MachineBehavior` 提供结构状态回调，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay；允许游戏类型，由宿主绑定 |
-| `api.machine` | 游戏中的机器控制接口 | 当前有 `MachineControl`，与 core 同包但不同源码层 |
+| `api.platform.machine` | 游戏中的机器控制接口 | 当前有 `MachineControl` |
 | `api.transport` | 游戏世界中管道的连接契约 | `FluidPipeConnectable`、`ItemPipeConnectable`；避免公开整个内部网络 |
 
 ## 宿主接入
@@ -44,7 +44,7 @@
 
 宿主入口是 `ControllerDeclaration.multiblock(namespace, path, factory, binding)`。`ControllerBinding` 明确给出主控实体类、方块实体注册 ID 和结构工厂；配方机另外绑定单元布局供应器。声明在 `MultiblockRegistration` 注册后，共同驱动运行时识别、JEI/EMI 和建筑之杖；独立主控的方块实体适用方块列表也从声明生成。启动时扫描实际方块注册表，校验漏登记、主控类/实体类型不匹配和空结构。
 
-多方块声明和端口的消费契约见[多方块专题](../../addon/multiblocks.md)，查询与诊断见 [L5](../../addon/l5-query-and-diagnostics.md)；内部执行见[engine 多方块运行时](engine.md#多方块运行时)。
+多方块声明、端口与查询诊断的外部契约见 [附属契约与边界](../../addon/contracts.md#机器多方块与行为) 与 [互操作与查询](../../addon/contracts.md#互操作与查询)；内部执行见[engine 多方块运行时](engine.md#多方块运行时)。
 
 ## 验收
 

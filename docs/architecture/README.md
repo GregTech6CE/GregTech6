@@ -6,9 +6,9 @@
 
 | 源码层 | 职责 | 允许的方向 |
 | --- | --- | --- |
-| `api/common`（内联自 GregTech6API） | Java 17 公共协议、模型、声明与宿主服务接口 | 运行时仅依赖 JDK；主库接为 `:api` |
+| `api/common` | Java 17 公共协议、模型、声明与宿主服务接口 | 运行时仅依赖 JDK；主库接为 `:api` |
 | `core` | Java 17 纯 Java 内容定义、规则、状态与共享资源 | 依赖 api，与 Minecraft 及加载器解耦 |
-| `api/minecraft`（内联自 GregTech6API） | 含 Minecraft/加载器类型的公开协议 | `:api-platform:<node>` 依赖公共 API 及平台类型，与 core、模组 main 解耦 |
+| `api/minecraft` | 含 Minecraft/加载器类型的公开协议 | `:api-platform:<node>` 依赖公共 API 及平台类型，与 core、模组 main 解耦 |
 | `minecraft/src` | 游戏对象、共享运行时与跨版本 Stonecutter 输入 | 可调用 core；版本差异由 Stonecutter/适配承接 |
 | `minecraft/versions/1.20.1-forge/src` | Forge 1.20.1 原生入口与版本差异（Java 17） | 组合共享输入及 core，保持与 NeoForge 节点隔离 |
 | `minecraft/versions/1.21.1-neoforge/src` | NeoForge 1.21.1 原生入口与版本差异（Java 21） | 组合共享输入及 core，保持与 Forge 节点隔离 |
@@ -27,7 +27,7 @@
 | `client` / `network` / `event` / `mixin` / `compat` | 如何展示、同步、接入事件与外部生态？ | 绕过服务端权威规则 |
 | `util` | 哪些小工具确实跨领域通用？ | 暂时不知道放哪的业务代码 |
 
-API 独立编译，不依赖实现；core 不依赖 Minecraft。content 定义与 engine 执行通过明确类型协作，二者仍有历史交叉引用，不能把整个仓库理解成严格无环的包依赖图。API 独立版本与迁移方式见[附属 API](../addon/README.md)。
+API 独立编译，不依赖实现；core 不依赖 Minecraft。content 定义与 engine 执行通过明确类型协作，二者仍有历史交叉引用，不能把整个仓库理解成严格无环的包依赖图。API 独立版本与迁移方式见 [API 版本与迁移](../addon/migration.md)。
 
 ## 第三层：按领域追踪
 

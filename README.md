@@ -80,7 +80,8 @@ Built mod JARs are placed under `minecraft/versions/<version-loader>/build/libs/
 | [Developer Documentation](docs/README.md) · [Agent Guide](AGENTS.md) | Documentation index, engineering workflow, and repository layout (Chinese) |
 | [Getting Started](docs/development/getting-started.md) · [Validation](docs/development/validation/README.md) | Toolchain setup, build tasks, dev runs, and verification gates (Chinese) |
 | [Architecture & Packages](docs/architecture/README.md) | Source layers, platform adapters, and package responsibilities (Chinese) |
-| [Addon API & KubeJS](docs/addon/README.md) | Extension contracts, SDK artifacts, and KubeJS integration (Chinese) |
+| [Modpack Customization](docs/modpack/README.md) | Machine recipe/layout datapacks, KubeJS integration, and resource overrides (Chinese) |
+| [Java Addon API](docs/addon/README.md) | Public extension contracts, SDK artifacts, SPI lifecycle, and migration notes (Chinese) |
 | [Roadmap](docs/roadmap/README.md) · [Policies](docs/decisions/policies.md) · [Progression](docs/decisions/progression.md) | Design principles, seven-era tech tree, and version milestones (Chinese) |
 | [Changelog](docs/changelog/v1.0.md) | Versioned user-facing release notes |
 

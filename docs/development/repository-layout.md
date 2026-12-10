@@ -4,7 +4,7 @@
 
 | 目录 | 应当放什么 | 不应放什么 |
 | --- | --- | --- |
-| `api/` | 内联 API 源码，由 `:api`、`:api-platform` 直接编译；来源与版本见[附属 API](../addon/l0-setup.md#独立库与-sdk-构建) | 未说明兼容影响的公共 API 改动 |
+| `api/` | 公共 API 与游戏侧 API 源码，由 `:api`、`:api-platform` 直接编译；SDK 与消费方式见 [Java 附属开发指南](../addon/README.md#sdk-构建与依赖) | 未说明兼容影响的公共 API 改动 |
 | `api/common/src/main/java/` | Java 17 公共协议、模型、声明与宿主服务接口 | core 实现、内容目录、游戏类型、任务报告 |
 | `api/common/src/test/` | 仅依赖公共 API JAR 的消费者与契约回归 | 主模组实现和资源 |
 | `core/src/main/java/` | 平台无关内容定义、运行规则 | 游戏 API、加载器适配、任务报告 |
@@ -13,7 +13,7 @@
 | `minecraft/src/main/` | 共享游戏实现及资源输入 | 构建生成副本、部署笔记 |
 | `minecraft/src/test/` | 共享 JUnit 5 + Mockito 单元测试（`*Test.java`）与共享 GameTest（`*Tests.java`、案例 TSV、结构模板） | 生产实现、任务报告 |
 | `minecraft/versions/*/src/test/` | 仅 loader API 必需的版本专属测试 | 可共享场景、复制的模板 |
-| `api/minecraft/src/main/` | 内联 API 中经 Stonecutter 编译的游戏侧公开 API | core 或模组 main 实现依赖 |
+| `api/minecraft/src/main/` | 经 Stonecutter 编译的游戏侧公开 API | core 或模组 main 实现依赖 |
 | `minecraft/versions/*/src/main/` | 版本专属实现、加载器元数据及资源 | 测试实例、原始证据 |
 | `gradle/`、各 `*.gradle*` | 构建定义、Wrapper 与平台任务配置 | 个人安装路径、凭据 |
 | `docs/` | 经整理的长期指南、验证结论和记录 | 完整日志、随手计划、下载 |
@@ -32,8 +32,9 @@
 
 | 内容 | 维护位置 |
 | --- | --- |
-| 环境、开发步骤与专题操作 | [development](README.md) |
-| 附属、数据包、KubeJS 与附属 GUI 的编写指南 | [addon](../addon/README.md) |
+| 环境、开发步骤、GUI 模板与专题操作 | [development](README.md) |
+| 整合包数据包（配方、布局）与 KubeJS 集成指南 | [modpack](../modpack/README.md) |
+| Java 附属开发、SDK 构建、跨类契约与迁移记录 | [addon](../addon/README.md) |
 | 检查选择、注意事项和运行命令 | [validation](validation/README.md) |
 | 分层、系统原理与资源机制 | [architecture](../architecture/README.md) |
 | 包职责、边界与验收条件 | [architecture/packages](../architecture/packages/README.md) |

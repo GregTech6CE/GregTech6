@@ -10,7 +10,8 @@
 | 源码架构与跨版本 | [架构总览](architecture/README.md) | 源码分层、包职责边界、资源与 Stonecutter 跨版本维护 |
 | 跨模组兼容与联动 | [兼容与联动](integration/README.md) | 联动内容、配方协调与冲突审计结论 |
 | 长期设计决策 | [长期决策](decisions/README.md) | 设计方针、科技演进路线、材料系统设计、跨平台边界与原版特性差异 |
-| 附属与脚本开发 | [附属 API](addon/README.md) | 公开扩展契约、SDK 构建与 KubeJS 集成 |
+| 整合包与脚本扩展 | [整合包指南](modpack/README.md) | 机器配方数据包、多方块布局 JSON 与 KubeJS 集成 |
+| Java 附属开发 | [附属指南](addon/README.md) | 公共 API、SDK 构建、SPI 生命周期、跨类契约与迁移记录 |
 | 项目路线与协作 | [整体路线图](roadmap/README.md) | 各阶段版本主题、里程碑边界、否决提案与远期构想池 |
 | 更新日志 | [更新日志](changelog/README.md) | `v1.0` 系列中英更新记录与版本索引 |
 

@@ -1,0 +1,47 @@
+# 附属契约与边界
+
+本页只记录单个类 Javadoc 之外的**跨类交互规则、阶段门禁与安全边界**；具体方法签名、构造参数与字段校验以 `api/` 源码及 `-javadoc.jar` 为准。
+
+返回 [Java 附属开发指南](README.md)。
+
+## 材料与世界生成
+
+核心入口：[AddonMaterialContributor](../../api/common/src/main/java/gregtech/api/addon/material/AddonMaterialContributor.java)、[MaterialInfoTool](../../api/common/src/main/java/gregtech/api/addon/material/MaterialInfoTool.java)、[GregTechMaterials](../../api/common/src/main/java/gregtech/api/addon/material/GregTechMaterials.java)、[api.addon.worldgen](../../api/common/src/main/java/gregtech/api/addon/worldgen)。系统整体设计见 [材料系统设计](../decisions/material-system/README.md)。
+
+- **阶段门禁**：纯声明在材料开放期收集；`link()` 阶段起可调用 `GregTechMaterials.resolve(name)` 解析规范名与别名；材料初始化进入 `READY` 后才可读取不可变目录 `GregTechMaterials.catalog()`，未就绪调用会直接抛错。
+- **所有权与命名空间隔离**：自定义 tag、替代组、过程键与 property key 必须使用自身 addon ID 作为命名空间。附属可给已有材料附加本命名空间的描述性 tag，但不可覆盖已有材料的基础定义，也不能借此篡改其他材料的形态、属性或加工能力；重名、跨所有者冲突、未知引用、同 key 异类型与包含环都在启动期失败，不依赖加载顺序解决。
+- **定义期规则与实际绑定分离**：`catalog().forms()` 暴露冻结的定义期形态规则，`catalog().formBindings()` 在平台注册与标签裁决后暴露实际物品/方块/流体绑定（含显式统一化物品）。分类 tag 只表达描述关系，不自动派生形态、燃料、回收或分解能力；替代组只供显式声明组匹配的消费者使用。
+- **加工与分解权威**：新代码统一通过 `materialInfo(MaterialInfoTool.Registrar)` 注册元数据、分组、分解与特殊工艺。`MaterialProcessKeys.DECOMPOSITION` 是离心/电解分解路线的唯一类型化权威（旧快捷方法仅在无类型化规则时回退一次，不求并集）；`SpecialProcessMethod` 的试剂与产物按已发布实际形态解析，必需产物无法解析时整行拒绝，同时存在物品与流体形态时须显式限定试剂形态避免数量单位歧义。
+- **矿物与基岩矿生成**：大矿脉、散矿与基岩矿均通过 `AddonMaterialContributor` 提交，支持现代绝对高度（`HeightCoordinates.ABSOLUTE`）、大矿脉宿主岩石偏好（`hostRocks`）与自定义维度基岩矿（`BedrockOreDeclaration`）。宿主内置数据包只为部分标准维度挂载生成特性（主世界/末地大矿脉、主世界/下界/末地散矿、主世界/下界基岩矿）；向未内置挂载的目标维度（含自定义维度）投放时，附属必须自行通过目标加载器的 biome modifier 挂载对应的 `gt6ce:gt_ore_veins`、`gt6ce:gt_small_ores` 或 `gt6ce:gt_bedrock_ores` placed feature，否则声明不会生效。
+
+## 机器、多方块与行为
+
+核心入口：[AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java)、[MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java)、[api.multiblock](../../api/common/src/main/java/gregtech/api/multiblock)、[BehaviorMachineContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/BehaviorMachineContributor.java)、[LayoutPartContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/LayoutPartContributor.java)、[BehaviorMachineClient](../../api/minecraft/src/main/java/gregtech/api/addon/platform/BehaviorMachineClient.java)、[LayoutPartClient](../../api/minecraft/src/main/java/gregtech/api/addon/platform/LayoutPartClient.java)。
+
+- **声明式优先**：配方表、配方机、燃料机、多方块、部件、管道与压缩气罐优先通过纯数据声明交由宿主统一注册，严禁在声明阶段手工注册方块/方块实体/菜单或扫描世界。只有宿主内置处理器无法表达的状态机才进入 `BehaviorMachine` / `LayoutPart` 行为工厂，且 `machineTypes()` / `partNames()` 必须完整覆盖对应声明集合。
+- **内置机器调参**：`MachineTuningContributor` 仅覆盖内置机器变体（`machineName + tier`），在启动期重建规格且不写入存档；多个附属对同一字段提交不同值会直接启动失败，不可用于附属自有机器或运行期动态改参。
+- **显式多方块绑定**：通过 `controller.withStructure(layout)` 提交多方块；多个主控可复用同一个 `StructureLayout` 模板对象，宿主会为每个绑定按主控 `machineType` 生成独立布局副本，不注册模板名称别名。
+- **约束与端口权限**：
+  - `StructurePattern.count` 只校验字符层图展开结果，`StructureConstraint`（`exactly` / `sameBlock`）校验世界实际匹配结果，二者不可互代。
+  - `StructurePorts` 只能在 `StructureRole` 权限内收紧面（相对主控的 `MachineFace`）、槽位与资源过滤，不能让纯壁板获得传输能力或把主控输入槽变为输出槽。
+  - 主动输出与被管道抽取共用同一套端口限制，行为机多方块发能（`emitFromPorts` / `emitTo`）同样受部件角色与面约束；缓存能力每次访问都会复验成型状态与规则，结构失效或重载后立即作废。
+- **行为上下文与生命周期**：
+  - 每个已放置方块实体独立持有一个 `MachineBehavior` / `PartBehavior` 实例；`MachineBehaviorContext` 与 `PartContext` 仅在当前回调内有效，严禁缓存或跨线程访问。
+  - 行为上下文的内部库存/流体写入绕过自动化侧准入；对外自动化过滤必须通过行为准入回调声明。
+  - `onStructureFormed` / `onStructureBroken` 是服务端状态边沿回调，区块卸载也会触发失效，**严禁当作拆机掉落或退款事件**。
+  - `StructureAccess.cells()` 返回最近一次成功匹配的只读快照，不触发世界重扫；行为机与部件客户端视图只暴露预先声明的 `clientState` / `field` 键，客户端回调不可做服务端权威判断。
+- **预览、开窗与界面资源**：JEI/EMI 预览与建筑之杖共享同一份编译布局；已成型且归属唯一的有效部件支持在 8 格服务端距离内打开主控界面。自定义机器背景模板遵循 [GUI 模板指南](../development/gui-templates.md)（客户端资源机制，不属于公共 API）。
+
+## 互操作与查询
+
+核心入口：[api.energy](../../api/common/src/main/java/gregtech/api/energy)、[api.signal](../../api/common/src/main/java/gregtech/api/signal)、[api.sensor](../../api/common/src/main/java/gregtech/api/sensor)、[api.crop](../../api/common/src/main/java/gregtech/api/crop)、[api.transport](../../api/minecraft/src/main/java/gregtech/api/transport)、[MachineControl](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineControl.java)、[api.addon.recipe](../../api/common/src/main/java/gregtech/api/addon/recipe)、[api.addon.platform](../../api/minecraft/src/main/java/gregtech/api/addon/platform)。
+
+- **Opt-in 互操作**：附属自有方块、方块实体与传感器通过上述公开协议接入 GT 能源网络、GT 信号、温度/进度/重量/压力传感、管道连接、机器控制与作物扫描，不要继承或伪造宿主内部实现类。管道连接接口返回 `false` 仅关闭自动连接，不阻止玩家用扳手手动连管。
+- **控制面边界**：`MachineControl.Provider` 仅向覆盖板、中继器与放大镜暴露声明的能力位与只读状态，不隐含完整 GT6 检测器细分状态；未实现该接口的普通方块不会被宿主包装为可控机器。
+- **自定义数据包配方接入 overlay**：
+  1. 在模组构造阶段调用 `MachineRecipeDocumentTypes.register(...)` 注册自定义文档类型（窗口在 `GregTechAddons.dispatchRecipesReady` 开始时关闭；仅负责将 `Map<String, Object>` 树转为追加或移除文档，API 不内置 JSON 解析器，文档内不可访问世界或执行注册）。
+  2. 附属自有配方类实现 `MachineRecipeDocumentProvider`，宿主会在配方重载时按与内置类型相同的应用顺序、优先级与校验规则合并进机器配方表。字段语义见 [机器配方数据包](../modpack/machine-recipes.md)。
+- **运行期查询与诊断**：
+  - `AddonItems`、`AddonFluids`、`AddonTools`、`AddonRecipes` 与 `GregTechMaterials.catalog()` 均要求宿主对应服务已就绪。
+  - `AddonRecipes.RecipeMap#addDynamic` 固定以中立优先级 `0` 运行，并只接收分离快照；动态配方必须返回具体批次，不能返回材料单位规则（材料级规则使用 `RecipeMap#addMaterial`）。
+  - `AddonStructures.diagnose` 与 `AddonStructures.notifyChanged` 仅限逻辑服务端按需调用，不强制加载区块；`diagnose` 属于显式重扫描，严禁每 tick 调用，且宿主不支持时抛出 `UnsupportedOperationException`，不可静默视为“无问题”。
