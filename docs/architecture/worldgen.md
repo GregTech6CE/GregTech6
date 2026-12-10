@@ -122,7 +122,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 纯 GT 岩体（`RockPocketLayout` / `GTRockPocketFeature`）
 
-主世界不再全图替换地质省岩层，保留约 87% 的原版石头与深板岩基底；全部 **13 种 GT 独有 `StoneType`** 除充当对应矿脉的偏心围岩包壳外，还通过 `RockPocketLayout` 以独立分层 3D 方式生成无矿纯岩体，使纯岩体在地表仍稳定抛撒素色石子，打破“见到 GT 岩石必有矿脉”的路径依赖：
+主世界以原版石头与深板岩（约占地下基岩柱 85%）为地质基底；全部 **13 种 GT 独有 `StoneType`** 除充当对应矿脉的偏心围岩包壳外，还通过 `RockPocketLayout` 以独立分层 3D 方式生成无矿纯岩体，并在浅层向地表抛撒素色石子，使纯岩体与含矿围岩在地面自然共存：
 
 | 形态（`RockPocketLayout.Form`） | 覆盖岩种（13 种 `StoneType`） | 典型深度与空间几何特征 |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 主世界独立分层三档 3D 分布（`OreVeinLayout`）
 
-- **三档独立分层叠加（`OreVeinLayout.Scale`）**：主世界不再使用 8×8 魔方大区或四象限占位。40 条内置主世界矿脉各自声明基准间距 `spacing`（`144..336` 格，按 `worldgen.veins.SpacingScalePercent` 缩放并夹紧至 `[64, 768]`），附属矿脉由 `GTOreVeins#spacingFromWeight`（$\sqrt{2.6 \times 10^6 / \text{weight}}$，夹紧至 `[128, 384]`）单调映射。每条主世界矿脉按固定顺序独立展开为三个尺寸档位（各自拥有独立相位偏移）：
+- **三档独立分层叠加（`OreVeinLayout.Scale`）**：40 条内置主世界矿脉各自声明基准间距 `spacing`（`144..336` 格，按 `worldgen.veins.SpacingScalePercent` 缩放并夹紧至 `[64, 768]`），附属矿脉由 `GTOreVeins#spacingFromWeight`（$\sqrt{2.6 \times 10^6 / \text{weight}}$，夹紧至 `[128, 384]`）单调映射。每条主世界矿脉按固定顺序独立展开为三个尺寸档位（各自拥有独立相位偏移）：
   - **`LARGE`（低频富集大矿体）**：间距为基准的 `2.55×`（深层 `-Y` 矿脉为 `2.20×`，面积频次为中型的约一半），半径约 `1.45×` 中型（上限 `MAX_RADIUS = 34`），垂直半高 `14..24` 格，填充率 `+8%`，围岩厚度 `+1` 格，**生成地表指示物**（矿石指示石 `+1` 颗、素色围岩石子 `3..5` 颗）；
   - **`MEDIUM`（中型主矿脉）**：间距为基准的 `1.80×`（深层 `-Y` 矿脉为 `1.55×`），半径 `15..21` 格、垂直半高 `10..18` 格与默认围岩厚度，**生成地表指示物**（矿石指示石 `1..3` 颗、素色围岩石子 `2..4` 颗）；
   - **`SMALL`（高频紧凑小矿包）**：间距为基准的 `0.38×`（深层 `-Y` 矿脉为 `0.34×`，下限 `40` 格），半径收束至 **`6..8` 格**、垂直半高 `4..7` 格，填充率 `+6%`，围岩收薄至 `1..2` 格，**不生成地表指示物**。
@@ -166,7 +166,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 - **按列缓存**：`VeinTerrain.COLUMNS` 以 `ServerLevel` 为弱引用键，缓存每列 `ChunkGenerator#getBaseColumn` 采样出的连续可承矿岩带 `List<HeightRange>`（上限 `2048` 列），同时服务于 `GTOreVeinFeature` 与 `GTRockPocketFeature`；末地/自定义维度另保留 `REGIONS` 缓存及短距岛屿螺旋搜索。
 - **主世界就地贴合（`VeinTerrain#fitOverworld`）**：
-  - 仅在中心列 `(center.x, center.z)` 采样基础岩带与真实地表高度 `surfaceY`，按 `SURFACE_MARGIN = 2` 裁剪地表留白后贴合高度区间；不再做跨大区螺旋搬家。
+  - 直接在中心列 `(center.x, center.z)` 采样基础岩带与真实地表高度 `surfaceY`，按 `SURFACE_MARGIN = 2` 裁剪地表留白后就地贴合高度区间。
 - **海底回退高度带（`GTOreVeins#reserveHeights` / `reservePlacement`）**：
   - 适用于主世界名义下限 `heights.min() >= 20` 的浅层矿脉；当中心列位于深海导致常规高度带无陆地岩体时，回退到 `[-32, nominalMin - 1]`，并在该列裁剪为距海底留白 `SURFACE_MARGIN = 2`、向下最大厚度 `COASTAL_RESERVE_DEPTH = 32` 格。
 
@@ -215,7 +215,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | 生成源 | 实现类 | 配置门控 | 放置与内容规则 |
 | --- | --- | --- | --- |
 | **1. 中/大型矿脉指示石与浅层围岩石子** | `GTOreVeinFeature`、`VeinIndicatorPlanner`、`GTRockPlacement#placeVeinMarker` / `placeHostPebble` | 随 `worldgen.geology`（不受 `surface_rocks=false` 影响）；由 `SurfaceIndicatorSettings` 调参；仅 `MEDIUM` / `LARGE` 生成（`SMALL` 不生成） | 由 `VeinIndicatorPlanner` 为中/大型矿脉在有效水平足迹内确定性规划带条纹指示石（中型 `veinMinMarkers..veinMaxMarkers` 默认 `1..3` 颗，大型 `+1` 颗，按 `{TOP, TOP, BOTTOM, BETWEEN, SPREAD}` 池抽角色，支持 `spreadPool`），并另为浅层围岩矿脉规划对应岩石的素色石子（中型 `2..4` 颗、大型 `3..5` 颗，`Appearance.MATERIAL`），裁剪至本区块后在纵向窗口 `[minY - maxDepthBelow, min(surfaceY, maxY + maxHeightAbove)]`（默认下方 `10` 格、上方 `25` 格）内搜寻自然地面，支持湖/海底含水且不覆盖已有指示石 |
-| **2. 纯岩体浅层素色石子** | `GTRockPocketFeature`、`RockPocketLayout.Body#surfacePebbles`、`GTRockPlacement#placeHostPebble` | 随 `worldgen.geology` 与 `worldgen.rock_pockets.Enabled` | 每个纯 GT 岩体确定性规划 `2..4` 颗对应 `StoneType` 的素色石子（`Appearance.MATERIAL`），经同一纵向窗口裁剪（深层岩体不会在地表出现），与浅层矿脉围岩石子构成约 1:2 的干扰比例 |
+| **2. 纯岩体浅层素色石子** | `GTRockPocketFeature`、`RockPocketLayout.Body#surfacePebbles`、`GTRockPlacement#placeHostPebble` | 随 `worldgen.geology` 与 `worldgen.rock_pockets.Enabled` | 每个纯 GT 岩体确定性规划 `2..4` 颗对应 `StoneType` 的素色石子（`Appearance.MATERIAL`），经同一纵向窗口裁剪（深层岩体不会在地表出现），与浅层矿脉围岩石子共同呈现自然的地面岩石分布 |
 | **3. 基岩矿三环指示物** | `GTBedrockOreFeature`、`BedrockIndicatorPlanner`、`BedrockIndicatorPlacement` | 随 `worldgen.bedrock_ores` 及自然基岩矿配置；由 `SurfaceIndicatorSettings` 调参 | 由 `BedrockIndicatorPlanner`（实现 `SurfaceIndicatorPlanner`）在 3×3 区块内分三环抛撒（默认 100% 缩放对应 8×8 4 次、16×16 8 次、32×32 16 次，共 28 次）：主世界沿 `WORLD_SURFACE` 遇流体即弃，有指示花时按 `bedrockFlowerChancePercent`（默认 `75%`）优先放花，否则或花无法存活时回退为 `oreRaw` 粗矿石子（`Appearance.MATERIAL` + `rawOre=true`）；下界在 `terrainTop - 2` 下方寻顶棚下含两格空气的坚固平台放 `oreRaw` 石子 |
 | **4. 普通地表石子与下界散落物** | `GTRocksFeature`（主世界）、`GTNetherScatterFeature`（下界）、`TerrainWorldgenRules#litter` | `worldgen.surface_rocks`（主世界另受 `worldgen.surface.rocks.Amount`/`Probability` 调控） | 主世界温带群系（`ROCK_BIOMES`）每区块选 2 格各掷 `1/3`，1/2 普通石子、11/24 燧石（`Appearance.FLINT`）、1/24 磁铁矿石子；下界跳过半数区块，每区块 16 次向下 40 格射线，按 1/24 基底表放置石英/萤石宝石或石子、远古残骸粗矿、燧石、玄武岩、黑石、黑曜石 |
 
@@ -237,8 +237,8 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 无方块实体状态设计（`OreBlock` / `OreHostStone`）
 
-- `OreBlock` 刻意**不实现 `EntityBlock`**，避免每区块约 ~497 个矿石各自创建方块实体和 `WorldGenRegion` 的 `DUMMY` 占位标签开销。
-- 所有背景宿主通过方块状态属性 `OreBlock.STONE`（`EnumProperty<OreHostStone>`）直接存储，共 **28 种 `OreHostStone`**（移除与原版重复的 GT 花岗岩/闪长岩/安山岩/玄武岩与 GT 海晶石宿主后）：
+- `OreBlock` 刻意**不实现 `EntityBlock`**，避免大量矿石方块各自创建方块实体和 `WorldGenRegion` 的 `DUMMY` 占位标签开销。
+- 所有背景宿主通过方块状态属性 `OreBlock.STONE`（`EnumProperty<OreHostStone>`）直接存储，共 **28 种 `OreHostStone`**：
   - **11 种原版与特殊宿主**：`STONE`、`GRANITE`、`DIORITE`、`ANDESITE`、`BASALT`、`DEEPSLATE`、`TUFF`、`SANDSTONE`、`NETHERRACK`、`END_STONE`、`BEDROCK`（其中花岗岩、闪长岩、安山岩、玄武岩地层均直接使用原版方块 `minecraft:granite`/`diorite`/`andesite`/`basalt`）；
   - **4 种松散沉积矿砂宿主（`isSediment() == true`）**：`SAND`、`RED_SAND`、`GRAVEL`、`MUD`（对应 GT6 `DUST_ORE`）；
   - **13 种 GT6 原生岩石**：`GRANITE_BLACK`、`GRANITE_RED`、`MARBLE`、`LIMESTONE`、`KOMATIITE`、`GREENSCHIST`、`BLUESCHIST`、`KIMBERLITE`、`QUARTZITE`、`SLATE`、`SHALE`、`GYPSUM`、`SALT`。
@@ -274,7 +274,8 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 4. **联机版本要求与查看器默认目录回退**：
    - **联机环境要求客户端与服务端 GT6CE 版本一致**（主同步通道协议强校验）。
    - **默认目录回退**：当客户端尚未收到服务端 `PacketSyncOreGeneration` 快照时（例如登录前构建或服务端未下发可选快照），`OreGenerationSummary#current()` 自动回退至本地 `OreSourceCatalog`、默认维度高度（`OreSourceCatalog#defaultTerrain`）与本地配置的默认目录快照展示，不会导致查看器世界生成页空白或崩溃。
-5. **查看器刷新与断线清理（`RecipeViewerRefresh`）**：
+5. **查看器刷新、全宿主索引与断线清理（`RecipeViewerRefresh` / `WorldgenInfoData`）**：
+   - `WorldgenInfoData#mineralStacks` 与 `WorldgenInfoData#oreLookupStacks` 索引全部 27 种非基岩宿主（`OreHostStone.NON_BEDROCK_HOSTS`）的标准矿与贫瘠矿以及 8 种整块岩矿（`gt6ce:block_ore_*`），使 JEI 与 EMI 对任意岩石宿主的矿石均可按 R/U 反查所属矿脉与散矿页。
    - 单装 JEI 时由 `GregTechJEIPlugin` 通过 `RecipeViewerRefresh#beginBuild` / `finishBuild` 与客户端 tick 监听 `OreGenerationSummary#received()` 变化，经公开 `IRecipeManager` 刷新矿物图鉴与多方块页（详见[runtime 查看器刷新](packages/runtime.md#查看器的失败恢复)）；EMI 遵循 0 反射/0 Mixin 原则，在原生重载调用 `GregTechEMIPlugin#register` 时读取 `OreGenerationSummary#current()`。
    - 客户端触发 `ClientPlayerNetworkEvent.LoggingOut` 时，`RecipeViewerRefresh#disconnected` 递增代数、清空刷新回调并调用 `OreGenerationSummary#acceptClientSummary(null)`，彻底丢弃上一服务端快照，防止跨服或切档后残留错误矿源信息。
 
@@ -309,7 +310,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | `worldgen.veins.Enabled` | `true` | 大矿脉独立开关（仍需开启 `worldgen.geology`）；关闭后停用所有维度的大矿脉并从图鉴与 `/locate gt6ce vein` 中隐藏，但不影响纯岩体与散矿。 |
 | `worldgen.veins.DisabledDimensions` | `[]` | 按维度 ID 禁用大矿脉（如 `minecraft:overworld`，支持 `*`）；被禁维度仍保留纯岩体与散矿，其余维度大矿脉正常生成。 |
 | `worldgen.veins.HostMatchingEnabled` | `true` | 为声明了 `hostRocks` 的主世界大矿脉生成偏心围岩包壳；关闭后全部矿脉直接嵌入周围原版岩石。 |
-| `worldgen.veins.IntrusionHaloThickness` | `3`（`0..6`） | 主世界大矿脉偏心围岩包壳的目标厚度（默认 `t = 3` 时薄侧约 `1.2..2.8` 格、厚侧约 `5.2..6.8` 格；设为 `0` 关闭包壳）。 |
+| `worldgen.veins.IntrusionHaloThickness` | `3`（`0..6`） | 主世界大矿脉偏心围岩包壳的基准厚度（中型使用 `t`，默认 `t = 3` 时薄侧约 `1.2..2.8` 格、厚侧约 `5.2..6.8` 格；小型收束至 `1..2` 格，大型取 `t + 1`；设为 `0` 关闭包壳）。 |
 | `worldgen.veins.SpacingScalePercent` | `100`（`50..200`） | 主世界各矿种独立分层间距的百分比缩放（调小更密，调大更稀疏）。 |
 | `worldgen.rock_pockets.Enabled` | `true` | 主世界纯 GT 岩体独立开关（仍需开启 `worldgen.geology`）。 |
 | `worldgen.surface_rocks` | `true` | 开启主世界普通地表石子（`GTRocksFeature`）与下界散落物（`GTNetherScatterFeature`）；矿物指示石与浅层围岩/纯岩体石子跟随各自地质开关。 |

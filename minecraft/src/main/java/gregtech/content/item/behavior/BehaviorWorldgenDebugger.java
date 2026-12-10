@@ -33,16 +33,6 @@ public final class BehaviorWorldgenDebugger {
     private static final TagKey<Block> FORGE_ORES = TagKey.create(Registries.BLOCK, Mc.id("forge", "ores"));
     private static final TagKey<Block> C_STONES = TagKey.create(Registries.BLOCK, Mc.id("c", "stones"));
     private static final TagKey<Block> FORGE_STONE = TagKey.create(Registries.BLOCK, Mc.id("forge", "stone"));
-    private static final List<TagKey<Block>> MODDED_NATURAL_STONES = List.of(
-            C_STONES,
-            FORGE_STONE,
-            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/veridium")),
-            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/asurine")),
-            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/crimsite")),
-            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/limestone")),
-            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/ochrum")),
-            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/scoria")),
-            TagKey.create(Registries.BLOCK, Mc.id("create", "stone_types/scorchia")));
 
     private BehaviorWorldgenDebugger() {}
 
@@ -102,6 +92,10 @@ public final class BehaviorWorldgenDebugger {
                 || state.is(C_ORES)
                 || state.is(FORGE_ORES)) return false;
         if (GTOreBlockResolver.isBaseRock(state)
+                || state.is(BlockTags.BASE_STONE_OVERWORLD)
+                || state.is(BlockTags.BASE_STONE_NETHER)
+                || state.is(BlockTags.DRIPSTONE_REPLACEABLE)
+                || state.is(BlockTags.LUSH_GROUND_REPLACEABLE)
                 || state.is(BlockTags.DIRT)
                 || state.is(BlockTags.SAND)
                 || state.is(BlockTags.TERRACOTTA)
@@ -110,6 +104,8 @@ public final class BehaviorWorldgenDebugger {
                 || state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)
                 || state.is(BlockTags.SNOW)
                 || state.is(BlockTags.ICE)
+                || state.is(C_STONES)
+                || state.is(FORGE_STONE)
                 || state.is(Blocks.GRAVEL)
                 || state.is(Blocks.CLAY)
                 || state.is(Blocks.MUD)
@@ -124,9 +120,6 @@ public final class BehaviorWorldgenDebugger {
                 || state.is(Blocks.SANDSTONE)
                 || state.is(Blocks.RED_SANDSTONE)
                 || state.liquid()) return true;
-        for (TagKey<Block> tag : MODDED_NATURAL_STONES) {
-            if (state.is(tag)) return true;
-        }
         return false;
     }
 
