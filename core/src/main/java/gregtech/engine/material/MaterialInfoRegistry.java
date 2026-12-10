@@ -65,17 +65,16 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
     private static final class MutableMaterialInfo {
         private MaterialInfoDefinition.Tooling tooling;
         private MaterialInfoDefinition.Composition composition;
-        private MaterialInfoDefinition.Relations relations;
+        private final MaterialInfoDefinition.Relations relations;
         private final LinkedHashMap<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> processes;
-        private final EnumSet<MaterialProcessingFlag> processingFlags;
+        private final Set<MaterialProcessingFlag> processingFlags;
 
         private MutableMaterialInfo(MaterialInfoDefinition info) {
             tooling = info.tooling();
             composition = info.composition();
             relations = info.relations();
             processes = copyProcesses(info.processes().rules());
-            processingFlags = EnumSet.noneOf(MaterialProcessingFlag.class);
-            processingFlags.addAll(info.processingFlags());
+            processingFlags = info.processingFlags();
         }
 
         private PublishedMaterialInfo freeze() {
@@ -120,19 +119,6 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
         if (MATERIALS.containsKey(new MaterialKey(declaration.name())))
             throw new IllegalArgumentException("Duplicate material auxiliary declaration: " + declaration.name());
-    }
-
-    /** Publishes converted legacy forms from linked, addon-owned material properties. */
-    public static void installLinkedAddonForms(
-            GTMaterial material, Set<String> forms, Set<MaterialProcessingFlag> processingFlags) {
-        if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.LINKS
-                || GTMaterialRegistry.isCoreMaterial(material))
-            throw new IllegalStateException("Legacy addon forms require an addon material in the link phase");
-        var info = MATERIALS.get(new MaterialKey(material.getName()));
-        var relations = info.relations;
-        info.relations =
-                new MaterialInfoDefinition.Relations(false, forms, relations.classifications(), relations.members());
-        info.processingFlags.addAll(processingFlags);
     }
 
     static void freeze() {

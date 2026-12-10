@@ -197,9 +197,9 @@ public final class MaterialAddonLifecycleProbe {
         var dust = MaterialItemDefinitions.all().stream()
                 .filter(item -> item.material() == material && item.prefix() == MaterialPrefix.dust)
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("Legacy dust declaration did not generate a dust item"));
+                .orElseThrow(() -> new AssertionError("Addon dust declaration did not generate a dust item"));
         if (!dust.namespace().equals("alpha_addon") || !dust.itemId().equals("dust_sharedmaterial"))
-            throw new AssertionError("Legacy dust declaration changed the item's registry ID");
+            throw new AssertionError("Addon dust declaration changed the item's registry ID");
         if (!AddonMaterials.owners(material).equals(List.of("alpha_addon", "beta_addon")))
             throw new AssertionError("shared material owners were not merged");
         var rules = MaterialViews.catalog().processes().find(new MaterialKey("SharedMaterial"), PROCESS);

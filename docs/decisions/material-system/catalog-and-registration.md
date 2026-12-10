@@ -14,8 +14,8 @@
 
 | 阶段 | 允许操作 | 阶段约束 |
 | --- | --- | --- |
-| `DEFINITIONS` | 收集规范声明与附属声明；通过 `MaterialRegistryState` 校验并安装材料与别名 | 读取 `Materials.*` 等符号不得隐式推进阶段 |
-| `LINKS` | `MaterialLinker` 校验所有跨材料引用与替代组无环路后写入成员关系与附属联系。宿主在附属链接回调结束后转换旧附属形态 | 禁止普通调用方在链接窗口外创建新真实材料 |
+| `DEFINITIONS` | 收集规范声明与附属声明，展开附属声明中的基础形态，通过 `MaterialRegistryState` 校验并安装材料与别名 | 读取 `Materials.*` 等符号不得隐式推进阶段 |
+| `LINKS` | `MaterialLinker` 校验所有跨材料引用与替代组无环路后写入成员关系与附属联系 | 禁止普通调用方在链接窗口外创建新真实材料 |
 | `FINALIZING` | 写入石材角色，冻结 `MaterialInfoRegistry`，从材料形态和专用定义准备共享流体目录，再构建材料目录视图 | 完成后主信息与辅助状态一并不可变 |
 | `READY` | 发布不可变 `MaterialCatalogView` 与定义期元数据；触发 `MaterialPublication.materialDefinitionsPublished()` | `postInit()` 仅校验处于此状态，不再补写静态事实 |
 | `FAILED` | 记录启动阶段故障并保持公开访问入口拒绝请求 | 不允许通过重置标记位掩盖半完成状态 |

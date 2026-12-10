@@ -29,25 +29,19 @@ import java.util.*;
 
 /** Queued addon materials and extra forms. GregTech drains this once, from {@link GTMaterialRegistry#init()}. */
 public final class AddonMaterials {
-    private static final MaterialProperty[] METAL_FLAGS = {
-        MaterialProperty.METAL,
-        MaterialProperty.INGOT,
-        MaterialProperty.DUST,
-        MaterialProperty.GENERATE_DUST,
-        MaterialProperty.GENERATE_INGOT,
-        MaterialProperty.GENERATE_PLATE,
-        MaterialProperty.GENERATE_STICKS,
-        MaterialProperty.GENERATE_PARTS,
-        MaterialProperty.GENERATE_FOIL,
-        MaterialProperty.GENERATE_MULTIINGOT,
-        MaterialProperty.GENERATE_MULTIPLATE,
-        MaterialProperty.GENERATE_DENSEPLATE,
-        MaterialProperty.GENERATE_WIRE,
-        MaterialProperty.MELTING,
-        MaterialProperty.MOLTEN,
-        MaterialProperty.SMITHABLE,
-        MaterialProperty.UNIT
-    };
+    private static final List<String> METAL_FORMS = List.of(
+            "DENSEPLATES",
+            "DUSTS",
+            "FOILS",
+            "INGOTS",
+            "MACHINE_CASINGS",
+            "MOLTEN",
+            "MULTIINGOTS",
+            "MULTIPLATES",
+            "PARTS",
+            "PLATES",
+            "STICKS",
+            "WIRES");
 
     private static final TreeMap<String, Submission> QUEUE = new TreeMap<>();
     private static final Map<GTMaterial, List<String>> OWNERS = new IdentityHashMap<>();
@@ -107,11 +101,6 @@ public final class AddonMaterials {
 
     private record Pending(
             String addonId, MaterialDefinition.Declaration definition, OreDeclaration ore, FormTag formTag) {}
-
-    /** Flags applied by {@link MaterialDeclaration.Builder#metal()}. */
-    public static MaterialProperty[] metalFlags() {
-        return METAL_FLAGS.clone();
-    }
 
     /** Load contributors from the class loader that loaded this API, then keep the result. */
     public static void collectContributors() {
@@ -174,18 +163,36 @@ public final class AddonMaterials {
                     .meltingPointKelvin(declaration.meltingPoint())
                     .boilingPointKelvin(declaration.boilingPoint())
                     .density(declaration.density());
+            var forms = new ArrayList<String>();
             if (declaration.has(MaterialDeclaration.Feature.METAL)) {
-                builder.properties(METAL_FLAGS);
+                forms.addAll(METAL_FORMS);
+                builder.properties(
+                                MaterialProperty.METAL,
+                                MaterialProperty.DUST,
+                                MaterialProperty.MELTING,
+                                MaterialProperty.MOLTEN,
+                                MaterialProperty.SMITHABLE,
+                                MaterialProperty.UNIT)
+                        .processingFlags(MaterialProcessingFlag.THERMAL_MOLTEN);
                 if (declaration.meltingPoint() <= 1200)
                     builder.processingFlags(MaterialProcessingFlag.FURNACE, MaterialProcessingFlag.EXTRUDABLE_SIMPLE);
-            } else if (declaration.has(MaterialDeclaration.Feature.DUST)) builder.dust();
-            if (declaration.has(MaterialDeclaration.Feature.GAS)) builder.gas();
-            if (declaration.has(MaterialDeclaration.Feature.LIQUID)) builder.liquid();
+            } else if (declaration.has(MaterialDeclaration.Feature.DUST)) {
+                forms.add("DUSTS");
+                builder.properties(MaterialProperty.DUST, MaterialProperty.UNIT);
+            }
+            if (declaration.has(MaterialDeclaration.Feature.ORES)) forms.add("ORES");
+            if (declaration.has(MaterialDeclaration.Feature.GAS)) {
+                forms.add("GASES");
+                builder.gas();
+            } else if (declaration.has(MaterialDeclaration.Feature.LIQUID)) {
+                forms.add("LIQUID");
+                builder.liquid().processingFlags(MaterialProcessingFlag.THERMAL_LIQUID);
+            }
             if (declaration.has(MaterialDeclaration.Feature.CENTRIFUGE))
                 builder.properties(MaterialProperty.DECOMPOSABLE, MaterialProperty.CENTRIFUGE);
             if (declaration.has(MaterialDeclaration.Feature.ELECTROLYZER))
                 builder.properties(MaterialProperty.DECOMPOSABLE, MaterialProperty.ELECTROLYSER);
-            definitions.add(builder.build());
+            definitions.add(builder.forms(forms.toArray(String[]::new)).build());
         }
         return List.copyOf(definitions);
     }
@@ -441,77 +448,6 @@ public final class AddonMaterials {
             }
         }
         sealCrucibleAdditions(MaterialInfoRegistry.compositionRequests());
-    }
-
-    /** Converts legacy addon flags after link callbacks have supplied their final material properties. */
-    public static void publishLinkedForms() {
-        for (GTMaterial material : OWNERS.keySet()) {
-            if (material.resolve() != material) continue;
-            var forms = linkedSolidForms(material);
-            var processing = EnumSet.noneOf(MaterialProcessingFlag.class);
-            if (material.hasAny(MaterialProperty.MOLTEN, MaterialProperty.METAL, MaterialProperty.ALLOY))
-                forms.add("MOLTEN");
-            if (material.has(MaterialProperty.MOLTEN)) processing.add(MaterialProcessingFlag.THERMAL_MOLTEN);
-            if (material.has(MaterialProperty.GAS)) forms.add("GASES");
-            else if (material.has(MaterialProperty.LIQUID)) {
-                forms.add("LIQUID");
-                processing.add(MaterialProcessingFlag.THERMAL_LIQUID);
-            }
-            MaterialInfoRegistry.installLinkedAddonForms(material, forms, processing);
-        }
-    }
-
-    private static Set<String> linkedSolidForms(GTMaterial material) {
-        var forms = new HashSet<String>();
-        boolean ingot = material.hasAny(
-                MaterialProperty.INGOT,
-                MaterialProperty.METAL,
-                MaterialProperty.GENERATE_INGOT,
-                MaterialProperty.ALLOY);
-        boolean gem = material.has(MaterialProperty.GEM);
-        boolean boule = material.has(MaterialProperty.BOULE);
-        boolean ore = hasOreForm(material) || material.has(MaterialProperty.GENERATE_ORE);
-        boolean wood = material.has(MaterialProperty.WOOD);
-        boolean stone = material.has(MaterialProperty.STONE);
-        boolean toolTypes = material.getToolTypes() > 0;
-        boolean smithable = material.has(MaterialProperty.SMITHABLE);
-        boolean metalParts = material.has(MaterialProperty.GENERATE_PARTS) && (ingot || gem);
-        boolean plate = (ingot && !gem) || wood || stone || toolTypes;
-        boolean toolHead = material.has(MaterialProperty.TOOL_HEAD) && (ingot || gem);
-        int quality = material.getToolQuality();
-
-        if (material.hasAny(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST)) forms.add("DUSTS");
-        if (ingot) forms.add("INGOTS");
-        if (gem) forms.add("GEMS");
-        if (boule) forms.add("bouleGt");
-        if (ore) forms.add("ORES");
-        else if (material.hasAny(MaterialProperty.ORE, MaterialProperty.GENERATE_ORE_PROCESSING)) {
-            forms.add("ORE_PROCESSING");
-            forms.add("blockRaw");
-        } else if (stone) forms.add("rockGt");
-
-        if ((gem || boule) && material.has(MaterialProperty.GENERATE_PLATE)) forms.add("plateGem");
-        if (ingot && material.has(MaterialProperty.GENERATE_MULTIINGOT)) forms.add("MULTIINGOTS");
-        if (plate) {
-            forms.add("PLATES");
-            if (material.has(MaterialProperty.GENERATE_MULTIPLATE)) forms.add("MULTIPLATES");
-            if (material.has(MaterialProperty.GENERATE_DENSEPLATE)) forms.add("DENSEPLATES");
-        }
-        if ((ingot || gem || wood) && material.has(MaterialProperty.GENERATE_FOIL)) forms.add("FOILS");
-        if (gem && material.has(MaterialProperty.GENERATE_LENS)) forms.add("lens");
-        if (ingot || wood || stone || toolTypes || material.has(MaterialProperty.GENERATE_STICKS)) forms.add("STICKS");
-        if (metalParts || stone || toolTypes) forms.add("PARTS");
-        if (metalParts && smithable) forms.add("MACHINE_CASINGS");
-        if (toolTypes) forms.add("round");
-        if (material.has(MaterialProperty.GENERATE_WIRE)
-                || (ingot && (metalParts || stone))
-                || (toolTypes && smithable)) forms.add("WIRES");
-        if (ingot && material.has(MaterialProperty.GENERATE_RAIL)) forms.add("RAILS");
-        if (material.has(MaterialProperty.GENERATE_PROJECTILE)) forms.add("PROJECTILES");
-        if (toolHead || quality >= 1) forms.add("TOOL_HEADS");
-        if (toolHead || quality >= 2) forms.add("MACHINE_TOOL_HEADS");
-        if (toolHead || quality >= 1 || wood) forms.add("toolHeadHammer");
-        return forms;
     }
 
     /**

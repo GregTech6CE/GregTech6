@@ -265,10 +265,6 @@ public record MaterialDefinition(
             return this;
         }
 
-        public Builder dust() {
-            return properties(MaterialProperty.DUST, MaterialProperty.GENERATE_DUST, MaterialProperty.UNIT);
-        }
-
         public Builder gas() {
             return properties(MaterialProperty.GAS, MaterialProperty.LIQUID);
         }

@@ -237,7 +237,6 @@ public final class GTMaterialRegistry {
                 MaterialLinker.link(declaration, BY_NAME.get(declaration.name()), BY_NAME::get);
             stampBuiltinIdentity();
             AddonMaterials.linkAddons();
-            AddonMaterials.publishLinkedForms();
             AddonMaterials.publishOreByproducts();
             AddonMaterials.publishOreVeins();
             AddonMaterials.publishPrefixes();

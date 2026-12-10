@@ -53,15 +53,20 @@ public final class RecoveryRecipePublisherTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void addonWoodCanBeTreatedAndPolished(GameTestHelper helper) {
-        var input = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get(ExistingFormAddon.WOOD), 1);
-        helper.assertTrue(!input.isEmpty(), "addon wood stick is registered");
+    public static void woodBathUsesDeclaredStickForms(GameTestHelper helper) {
+        var linkedWood = GTMaterialRegistry.get(ExistingFormAddon.WOOD);
+        helper.assertTrue(linkedWood.has(MaterialProperty.WOOD), "the addon link set the wood property");
+        helper.assertTrue(GTItems.getStack(MaterialPrefix.stick, linkedWood, 1).isEmpty(),
+                "a linked wood property does not register a stick");
+
+        var input = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("Oak"), 1);
+        helper.assertTrue(!input.isEmpty(), "the declared oak stick is registered");
         for (String name : List.of("WoodTreated", "WoodPolished")) {
             var output = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get(name), 1);
             helper.assertTrue(!output.isEmpty() && MachineRecipeMaps.Bath.recipeRows.stream().anyMatch(
                     row -> row.itemInputs.length == 1 && row.matchesItemInput(0, input)
                             && row.itemOutputs.length == 1 && ItemStack.matches(row.itemOutputs[0], output)),
-                    "addon wood stick has a Bath recipe for " + name);
+                    "oak stick has a Bath recipe for " + name);
         }
         helper.succeed();
     }
