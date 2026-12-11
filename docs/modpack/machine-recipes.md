@@ -28,7 +28,7 @@
   "type": "gt6ce:machine",
   "map": "gt.recipe.crusher",
   "item_inputs":  [{"item": "minecraft:stone", "count": 1}],
-  "fluid_inputs": [{"tag": "forge:water", "amount": 1000}],
+  "fluid_inputs": [{"tag": "gt6ce:any_water", "amount": 1000}],
   "item_outputs": [{"tag": "forge:gravel", "count": 1, "chance": 10000}],
   "fluid_outputs":[{"fluid": "minecraft:water", "amount": 100}],
   "eu_per_tick": 16,
