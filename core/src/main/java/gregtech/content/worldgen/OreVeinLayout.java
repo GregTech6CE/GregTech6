@@ -588,9 +588,10 @@ public final class OreVeinLayout {
         }
 
         /**
-         * Whether {@code (x, y, z)} lies inside this vein's eccentric wall-rock envelope.
+         * Whether {@code (x, y, z)} lies inside this vein's approximate eccentric wall-rock envelope.
          * At default thickness {@code t = 3}, one side averages ~1.5..2.5 blocks while the opposite
-         * side extends ~5..6.5 blocks, always enclosing the ore body and guaranteed core.
+         * side extends ~5..6.5 blocks; the expanded shape covers the ore coordinates and guaranteed
+         * core rather than guaranteeing a strict per-voxel 1-block shell on every discrete face.
          */
         public boolean containsIntrusion(int x, int y, int z) {
             if (!isIntrusive()) return false;
@@ -613,7 +614,7 @@ public final class OreVeinLayout {
             if (inExpandedShape(dxBlocks - haloEccX, y - centerY - haloEccY, dzBlocks - haloEccZ, localT)) {
                 return true;
             }
-            // Minimum 1-block protective wrap directly around the ore body so no ore block protrudes bare.
+            // Baseline unshifted expansion around the ore shape to keep the thin side approximately wrapped.
             double minWrap = Math.max(1.0, localT - Math.hypot(haloEccX, haloEccZ));
             return inExpandedShape(dxBlocks, y - centerY, dzBlocks, minWrap);
         }

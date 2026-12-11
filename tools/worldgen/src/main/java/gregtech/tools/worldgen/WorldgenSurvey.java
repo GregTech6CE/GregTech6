@@ -357,10 +357,18 @@ public final class WorldgenSurvey {
         }
     }
 
+    static long shallowBandLayers(int topY) {
+        return Math.max(0L, topY + 1L);
+    }
+
+    static long deepBandLayers(int topY) {
+        return Math.max(0L, Math.min(-1L, topY) - (BOTTOM + 1L) + 1L);
+    }
+
     private static void writeDepthBands(Path directory, long[] shallow, long[] deep, Area area) throws IOException {
         double chunks = area.size();
-        long shallowLayers = Math.max(1, area.top() + 1L);
-        long deepLayers = Math.max(1, -(BOTTOM + 1L));
+        long shallowLayers = shallowBandLayers(area.top());
+        long deepLayers = deepBandLayers(area.top());
         try (var out = Files.newBufferedWriter(directory.resolve("depth-bands.csv"))) {
             out.write(
                     "band,layers,normal_per_chunk,seam_per_chunk,poor_per_chunk,full_per_chunk,full_volume_percent\n");
@@ -375,7 +383,7 @@ public final class WorldgenSurvey {
         double seam = counts[1] / chunks;
         double poor = counts[2] / chunks;
         double full = normal + seam;
-        double volPct = 100.0 * full / (256.0 * layers);
+        double volPct = layers <= 0 ? 0.0 : 100.0 * full / (256.0 * layers);
         out.write(String.format(
                 Locale.ROOT, "%s,%d,%.3f,%.3f,%.3f,%.3f,%.4f%n", band, layers, normal, seam, poor, full, volPct));
     }

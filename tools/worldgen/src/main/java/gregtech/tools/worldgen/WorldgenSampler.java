@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -120,17 +121,13 @@ public final class WorldgenSampler {
         var pockets = legacy ? List.<RockPocketLayout.Body>of() : fitPockets(seed, area);
         long start = System.nanoTime();
         Files.createDirectories(output);
-        var horizontal = new LayerImage("horizontal", width, width, palette);
-        for (int dx = 0; dx < width; dx++) {
-            int x = area.minX() + dx;
-            for (int dz = 0; dz < width; dz++) {
-                int z = area.minZ() + dz;
-                int layer = legacy ? oldField.index(x, sliceY, z) : pocketIndex(pockets, x, sliceY, z);
-                horizontal.put(dx, dz, layer);
-            }
-        }
-        var xy = vertical(area, Axis.X, oldField, pockets, palette);
-        var zy = vertical(area, Axis.Z, oldField, pockets, palette);
+        var horizontal = legacy ? horizontalLegacy(area, oldField, palette) : horizontalPockets(area, pockets, palette);
+        var xy = legacy
+                ? verticalLegacy(area, Axis.X, oldField, palette)
+                : verticalPockets(area, Axis.X, pockets, palette);
+        var zy = legacy
+                ? verticalLegacy(area, Axis.Z, oldField, palette)
+                : verticalPockets(area, Axis.Z, pockets, palette);
         writeLayers(output, layers, List.of(horizontal, xy, zy));
         System.out.printf(
                 Locale.ROOT,
@@ -144,7 +141,7 @@ public final class WorldgenSampler {
         }
     }
 
-    private static List<RockPocketLayout.Body> fitPockets(long seed, Area area) {
+    static List<RockPocketLayout.Body> fitPockets(long seed, Area area) {
         var terrain = new HeightRange(BOTTOM + 1, 72);
         var fitted = new ArrayList<RockPocketLayout.Body>();
         for (var center : RockPocketLayout.centersInArea(seed, area.minX(), area.minZ(), area.maxX(), area.maxZ())) {
@@ -170,24 +167,91 @@ public final class WorldgenSampler {
         return PocketIndex.BY_STONE.getOrDefault(stone, -1);
     }
 
-    private static int pocketIndex(List<RockPocketLayout.Body> pockets, int x, int y, int z) {
-        for (var body : pockets) {
-            if (body.contains(x, y, z))
-                return specLayerIndex(body.center().spec().stone());
+    private static LayerImage horizontalLegacy(Area area, LegacyStrata oldField, int[] palette) {
+        int width = area.width();
+        int sliceY = area.sliceY();
+        var horizontal = new LayerImage("horizontal", width, width, palette);
+        for (int dx = 0; dx < width; dx++) {
+            int x = area.minX() + dx;
+            for (int dz = 0; dz < width; dz++) {
+                horizontal.put(dx, dz, oldField.index(x, sliceY, area.minZ() + dz));
+            }
         }
-        return -1;
+        return horizontal;
     }
 
-    private static LayerImage vertical(
-            Area area, Axis axis, LegacyStrata oldField, List<RockPocketLayout.Body> pockets, int[] palette) {
+    static LayerImage horizontalPockets(Area area, List<RockPocketLayout.Body> pockets, int[] palette) {
+        int width = area.width();
+        int sliceY = area.sliceY();
+        var horizontal = new LayerImage("horizontal", width, width, palette);
+        horizontal.fillHost();
+        var claimed = new boolean[width * width];
+        for (var body : pockets) {
+            if (sliceY < body.minY() || sliceY > body.maxY()) continue;
+            var center = body.center();
+            int reach = body.reach();
+            int layer = specLayerIndex(center.spec().stone());
+            int minX = Math.max(area.minX(), center.x() - reach);
+            int maxX = Math.min(area.maxX(), center.x() + reach);
+            int minZ = Math.max(area.minZ(), center.z() - reach);
+            int maxZ = Math.min(area.maxZ(), center.z() + reach);
+            for (int x = minX; x <= maxX; x++) {
+                int dx = x - area.minX();
+                for (int z = minZ; z <= maxZ; z++) {
+                    int dz = z - area.minZ();
+                    int idx = dx + dz * width;
+                    if (!claimed[idx] && body.contains(x, sliceY, z)) {
+                        claimed[idx] = true;
+                        horizontal.claim(dx, dz, layer);
+                    }
+                }
+            }
+        }
+        return horizontal;
+    }
+
+    private static LayerImage verticalLegacy(Area area, Axis axis, LegacyStrata oldField, int[] palette) {
         int width = area.width();
         var section = new LayerImage(axis.file, width, TOP - BOTTOM + 1, palette);
         for (int offset = 0; offset < width; offset++) {
             int x = axis.x(area, offset);
             int z = axis.z(area, offset);
             for (int y = BOTTOM; y <= TOP; y++) {
-                int layer = oldField != null ? oldField.index(x, y, z) : pocketIndex(pockets, x, y, z);
-                section.put(offset, TOP - y, layer);
+                section.put(offset, TOP - y, oldField.index(x, y, z));
+            }
+        }
+        return section;
+    }
+
+    static LayerImage verticalPockets(Area area, Axis axis, List<RockPocketLayout.Body> pockets, int[] palette) {
+        int width = area.width();
+        int height = TOP - BOTTOM + 1;
+        var section = new LayerImage(axis.file, width, height, palette);
+        section.fillHost();
+        var claimed = new boolean[width * height];
+        for (var body : pockets) {
+            var center = body.center();
+            int reach = body.reach();
+            int fixedDelta =
+                    axis == Axis.X ? Math.abs(area.centerZ() - center.z()) : Math.abs(area.centerX() - center.x());
+            if (fixedDelta > reach) continue;
+            int layer = specLayerIndex(center.spec().stone());
+            int middle = axis == Axis.X ? center.x() - area.minX() : center.z() - area.minZ();
+            int minOffset = Math.max(0, middle - reach);
+            int maxOffset = Math.min(width - 1, middle + reach);
+            int minY = Math.max(BOTTOM, body.minY());
+            int maxY = Math.min(TOP, body.maxY());
+            for (int offset = minOffset; offset <= maxOffset; offset++) {
+                int x = axis.x(area, offset);
+                int z = axis.z(area, offset);
+                for (int y = minY; y <= maxY; y++) {
+                    int imgY = TOP - y;
+                    int idx = offset + imgY * width;
+                    if (!claimed[idx] && body.contains(x, y, z)) {
+                        claimed[idx] = true;
+                        section.claim(offset, imgY, layer);
+                    }
+                }
             }
         }
         return section;
@@ -237,7 +301,7 @@ public final class WorldgenSampler {
         Files.writeString(output.resolve("layer-summary.csv"), summary);
     }
 
-    private static final class LayerImage {
+    static final class LayerImage {
         final String name;
         final BufferedImage image;
         final int[] counts;
@@ -250,9 +314,28 @@ public final class WorldgenSampler {
             this.palette = palette;
         }
 
+        void fillHost() {
+            int width = image.getWidth();
+            int height = image.getHeight();
+            int[] row = new int[width];
+            Arrays.fill(row, palette[0]);
+            for (int y = 0; y < height; y++) {
+                image.setRGB(0, y, width, 1, row, 0, width);
+            }
+            counts[0] = size();
+        }
+
         void put(int x, int y, int layer) {
             int index = layer + 1;
             image.setRGB(x, y, palette[index]);
+            counts[index]++;
+        }
+
+        void claim(int x, int y, int layer) {
+            int index = layer + 1;
+            if (index == 0) return;
+            image.setRGB(x, y, palette[index]);
+            counts[0]--;
             counts[index]++;
         }
 

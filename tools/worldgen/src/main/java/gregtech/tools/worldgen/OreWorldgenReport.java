@@ -144,7 +144,7 @@ final class OreWorldgenReport {
         }
     }
 
-    private static void overlayHorizontal(OreVeinLayout.Body body, Area area, BufferedImage image) {
+    static void overlayHorizontal(OreVeinLayout.Body body, Area area, BufferedImage image) {
         int y = area.sliceY();
         if (y < body.minY() || y > body.maxY()) return;
         var center = body.center();
@@ -153,12 +153,12 @@ final class OreWorldgenReport {
             for (int z = Math.max(area.minZ(), center.z() - r); z <= Math.min(area.maxZ(), center.z() + r); z++) {
                 var column = body.column(x, z);
                 var sample = column == null ? null : column.sample(y);
-                if (sample != null) image.setRGB(x - area.minX(), z - area.minZ(), oreColor(body, sample));
+                if (sample != null) image.setRGB(x - area.minX(), z - area.minZ(), oreColor(column, y, sample));
             }
         }
     }
 
-    private static void overlayVertical(OreVeinLayout.Body body, Area area, Axis axis, BufferedImage image) {
+    static void overlayVertical(OreVeinLayout.Body body, Area area, Axis axis, BufferedImage image) {
         var center = body.center();
         int middle = axis == Axis.X ? center.x() - area.minX() : center.z() - area.minZ();
         int r = body.radius();
@@ -167,16 +167,18 @@ final class OreWorldgenReport {
             if (column == null) continue;
             for (int y = body.minY(); y <= body.maxY(); y++) {
                 var sample = column.sample(y);
-                if (sample != null) image.setRGB(offset, TOP - y, oreColor(body, sample));
+                if (sample != null) image.setRGB(offset, TOP - y, oreColor(column, y, sample));
             }
         }
     }
 
-    private static int oreColor(OreVeinLayout.Body body, OreVeinLayout.Sample sample) {
-        var vein = body.center().vein();
-        var material = sample.role().material(vein);
+    static int oreColor(OreVeinLayout.Column column, int y, OreVeinLayout.Sample sample) {
+        return oreColor(column.material(y, sample), sample.small());
+    }
+
+    static int oreColor(GTMaterial material, boolean small) {
         int color = java.awt.Color.HSBtoRGB(
-                Integer.toUnsignedLong(material.getName().hashCode()) % 359 / 359f, 0.8f, sample.small() ? 0.57f : 1f);
+                Integer.toUnsignedLong(material.getName().hashCode()) % 359 / 359f, 0.8f, small ? 0.57f : 1f);
         return color & 0xFFFFFF;
     }
 

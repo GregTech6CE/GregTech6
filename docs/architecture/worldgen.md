@@ -148,7 +148,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 - **深层 `-Y` 倾斜与相位错开**：深层矿脉（`OreVein#isDeepOverworld`，中心低于 `Y = 0`）收紧基准间距并将高度窗口锚定至深板岩层，使 `-Y` 区间单位体积矿石密度显著高于表层以鼓励纵深探索。每个 `(dimension, vein, scale)` 层以 `WorldgenRandom` 派生独立随机相位 `(phaseX, phaseZ) ∈ [0, spacing)²`，在每个 `spacing × spacing` 单元内留出 `margin = max(8, spacing / 8)` 边界后确定性落点；矿脉垂直中心在可用岩带内采用**三角分布**（`Distribution.TRIANGLE`），允许不同矿脉在三维空间自然交叠。
 - **偏心围岩包壳（`HostMatch.INTRUSION`）**：
   - 声明了 `hostRocks` 的主世界矿脉（除无限制的通用 `iron`、`copper` 外）按矿脉种子经 `OreVeinLayout#chooseHostRock` 从 `hostRocks` 中确定性选定 1 种岩石；
-  - 开启 `worldgen.veins.HostMatchingEnabled` 且 `intrusionHaloThickness > 0`（默认 `t = 3`）时，矿脉矿石自带该围岩宿主，并在外围生成偏心 3D 围岩包壳（`ECCENTRICITY_RATIO = 0.65`，中型默认 `t = 3` 时薄侧约 `1.2..2.8` 格、厚侧约 `5.2..6.8` 格，保证完整包裹矿核但矿核偏置一侧）。
+  - 开启 `worldgen.veins.HostMatchingEnabled` 且 `intrusionHaloThickness > 0`（默认 `t = 3`）时，矿脉矿石自带该围岩宿主，并在外围按外扩形状生成近似偏心 3D 围岩包壳（`ECCENTRICITY_RATIO = 0.65`，中型默认 `t = 3` 时薄侧约 `1.2..2.8` 格、厚侧约 `5.2..6.8` 格，覆盖矿脉主体与保底核且矿核偏置一侧，受离散曲线边界、地形削切与矿脉交叠影响不作逐方块包一格承诺）。
 - **下界与末地矿脉特化**：
   - **下界（7 条热液/火山/耐火矿脉，`Y 12..112`）**：`nether_sulfur`（硫/黄铁/闪锌）、`nether_tetrahedrite`（黝铜/铜/辉锑）、`nether_nickel`（硅镁镍/镍/辉钴/镍黄铁）、`nether_redstone`（朱砂/红石/红宝石/硫）、`nether_gold`（黄铁/黄铜/毒砂/金）、`nether_saltpeter`（硝石/硼砂/盐/钾盐/石棉）、`nether_refractory`（白钨/辉钼/钨酸/铌钽铁/钼铅/钼钙），全部使用原生 GT6 矿物，采用更紧凑的三档系数（`0.34× / 0.62× / 0.90×`）并向中层洞壁延伸以对冲下界大空腔与熔岩海损耗；主世界对应 5 条脉（`tetrahedrite`、`redstone`、`sulfur_volcanic`、`nickel`、`gold`）同步适度放宽基准间距以凸显下界富集价值。下界与末地均启用 `requireLocalOre = true`，仅当矿脉在本区块实际落矿后才投送指示石。
   - **末地（5 条 `ORE_END` 矿脉，`Y 20..72`）**：`cassiterite`、`trinium`、`naquadah`、`platinum`、`molybdenum`，高度区间贴合外岛末地石实体岩段，经 `VeinTerrain#fitStratified` 自动跳过虚空列。
