@@ -650,7 +650,7 @@ public final class OriginalHandCraftingRows {
         if (material == null || !material.isValid() || GTItems.getStack(prefix, material, 1).isEmpty()) {
             return Ingredient.EMPTY;
         }
-        String path = MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix, material));
+        String path = MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(prefix, material));
         ResourceLocation tagId = path != null
                 ? ResourceLocation.fromNamespaceAndPath("forge", path)
                 : id(prefix.getRegistryName() + "/" + MaterialEquivalence.materialName(material));
@@ -967,8 +967,9 @@ public final class OriginalHandCraftingRows {
                 if (form == MaterialPrefix.stick || form == MaterialPrefix.stickLong) {
                     piece = Map.of(
                             "tag",
-                            "gt6ce:" + form.getRegistryName() + "/"
-                                    + gregtech.engine.material.MaterialEquivalence.materialName(spec.material()));
+                            gregtech.engine.material.MaterialEquivalence.canonicalRecipeTag(
+                                    form.getName(),
+                                    gregtech.engine.material.MaterialEquivalence.materialName(spec.material())));
                 }
                 keys.put("S", piece);
                 pattern = wood && spec.size() == 3 ? new String[]{"  S", "SrS", "S f"}

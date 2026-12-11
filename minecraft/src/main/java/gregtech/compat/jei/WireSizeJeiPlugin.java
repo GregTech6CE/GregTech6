@@ -31,16 +31,25 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 *///?}
 
 /**
- * JEI dynamic lookup and display-override layout for {@link WireMergeCraftingRecipe} and
+ * JEI dynamic lookup and layout for {@link WireMergeCraftingRecipe} and
  * {@link WireSplitCraftingRecipe} in the vanilla crafting category.
  *
- * <p>Uses {@code onDisplayedIngredientsUpdate} + {@code createDisplayOverrides()} so each dynamic
- * slot renders a single stack (or stays blank) per cycle without showing candidate badges on empty
- * cells or duplicate stacks in slot hover tooltips.</p>
+ * <p>Deterministic layouts (unique merge partitions such as {@code 2x = 1x + 1x}, and {@code >1x}
+ * splits) populate real slot ingredients so JEI crafting transfer works natively. Multi-partition
+ * dynamic layouts use {@code onDisplayedIngredientsUpdate} + {@code createDisplayOverrides()} so
+ * each slot renders one stack (or stays blank) per cycle without candidate badges on empty cells or
+ * duplicate stacks in slot hover tooltips.</p>
  */
 final class WireSizeJeiPlugin {
     private static final ResourceLocation MERGE_ID = Mc.gregtechId("wires/merge");
     private static final ResourceLocation SPLIT_ID = Mc.gregtechId("wires/split");
+
+    private enum MergeViewKind {
+        FIXED_TARGET,
+        FIXED_BASE
+    }
+
+    private record MergeView(MergeViewKind kind, String family, int size, List<int[]> partitions) {}
 
     private WireSizeJeiPlugin() {}
 
@@ -50,59 +59,53 @@ final class WireSizeJeiPlugin {
 
     static void layoutMerge(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
         builder.setShapeless();
-        grid.createAndSetInputs(builder, Collections.nCopies(WireRecipePatterns.MAX_GRID_SLOTS, List.of()), 3, 3);
-
-        var outputSpec = focusedBareWire(focuses, RecipeIngredientRole.OUTPUT);
-        if (outputSpec != null && outputSpec.size() > WireRecipePatterns.MIN_SIZE) {
-            Item resultItem = WireSizeRules.wireItem(outputSpec.id(), outputSpec.size());
-            grid.createAndSetOutputs(builder, resultItem == null ? List.of() : List.of(new ItemStack(resultItem)));
-            return;
-        }
-        var inputSpec = focusedBareWire(focuses, RecipeIngredientRole.INPUT);
-        if (inputSpec != null && inputSpec.size() < WireRecipePatterns.MAX_SIZE) {
-            Item baseItem = WireSizeRules.wireItem(inputSpec.id(), inputSpec.size());
-            if (baseItem != null) {
-                builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStack(new ItemStack(baseItem));
-            }
+        MergeView view = resolveMergeView(focuses);
+        if (view == null) {
+            grid.createAndSetInputs(builder, Collections.nCopies(WireRecipePatterns.MAX_GRID_SLOTS, List.of()), 3, 3);
             grid.createAndSetOutputs(builder, List.of());
             return;
         }
-        String fallback = firstCompleteFamily();
-        Item targetItem = fallback == null ? null : WireSizeRules.wireItem(fallback, 2);
-        grid.createAndSetOutputs(builder, targetItem == null ? List.of() : List.of(new ItemStack(targetItem)));
+        if (view.kind() == MergeViewKind.FIXED_TARGET) {
+            Item resultItem = WireSizeRules.wireItem(view.family(), view.size());
+            if (view.partitions().size() == 1) {
+                grid.createAndSetInputs(builder, deterministicInputs(view.family(), view.partitions().get(0)), 3, 3);
+            } else {
+                grid.createAndSetInputs(
+                        builder, Collections.nCopies(WireRecipePatterns.MAX_GRID_SLOTS, List.of()), 3, 3);
+            }
+            grid.createAndSetOutputs(builder, resultItem == null ? List.of() : List.of(new ItemStack(resultItem)));
+            return;
+        }
+        grid.createAndSetInputs(builder, Collections.nCopies(WireRecipePatterns.MAX_GRID_SLOTS, List.of()), 3, 3);
+        Item baseItem = WireSizeRules.wireItem(view.family(), view.size());
+        if (baseItem != null) {
+            builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStack(new ItemStack(baseItem));
+        }
+        grid.createAndSetOutputs(builder, List.of());
     }
 
     static void updateMerge(List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
+        MergeView view = resolveMergeView(focuses);
+        if (view == null) return;
+        if (view.kind() == MergeViewKind.FIXED_TARGET && view.partitions().size() <= 1) return;
+
         var inputSlots = slotsWithRole(recipeSlots, RecipeIngredientRole.INPUT);
         var outputSlot = firstSlotWithRole(recipeSlots, RecipeIngredientRole.OUTPUT);
         if (inputSlots.size() < WireRecipePatterns.MAX_GRID_SLOTS || outputSlot == null) return;
 
-        var outputSpec = focusedBareWire(focuses, RecipeIngredientRole.OUTPUT);
-        if (outputSpec != null && outputSpec.size() > WireRecipePatterns.MIN_SIZE) {
-            var sizes = familySizes(outputSpec.id());
-            int[] parts = WireRecipePatterns.sampleMergeForTarget(
-                    outputSpec.size(), sizes.keySet(), ThreadLocalRandom.current());
-            if (parts != null) applyMergeInputs(inputSlots, outputSpec.id(), parts);
+        if (view.kind() == MergeViewKind.FIXED_TARGET) {
+            int[] parts = view.partitions()
+                    .get(ThreadLocalRandom.current().nextInt(view.partitions().size()));
+            applyMergeInputs(inputSlots, view.family(), parts);
             return;
         }
-        var inputSpec = focusedBareWire(focuses, RecipeIngredientRole.INPUT);
-        if (inputSpec != null && inputSpec.size() < WireRecipePatterns.MAX_SIZE) {
-            var sizes = familySizes(inputSpec.id());
-            var sample = WireRecipePatterns.sampleMergeUsing(
-                    inputSpec.size(), sizes.keySet(), ThreadLocalRandom.current());
-            if (sample == null) return;
-            Item outItem = WireSizeRules.wireItem(inputSpec.id(), sample.outputSize());
-            if (outItem != null && applyMergeInputs(inputSlots, inputSpec.id(), sample.inputs())) {
-                outputSlot.clearDisplayOverrides();
-                outputSlot.createDisplayOverrides().addItemStack(new ItemStack(outItem));
-            }
-            return;
-        }
-        String fallback = firstCompleteFamily();
-        if (fallback != null) {
-            int[] parts = WireRecipePatterns.sampleMergeForTarget(
-                    2, familySizes(fallback).keySet(), ThreadLocalRandom.current());
-            if (parts != null) applyMergeInputs(inputSlots, fallback, parts);
+        var sample = WireRecipePatterns.sampleMergeUsing(
+                view.size(), familySizes(view.family()).keySet(), ThreadLocalRandom.current());
+        if (sample == null) return;
+        Item outItem = WireSizeRules.wireItem(view.family(), sample.outputSize());
+        if (outItem != null && applyMergeInputs(inputSlots, view.family(), sample.inputs())) {
+            outputSlot.clearDisplayOverrides();
+            outputSlot.createDisplayOverrides().addItemStack(new ItemStack(outItem));
         }
     }
 
@@ -126,11 +129,11 @@ final class WireSizeJeiPlugin {
 
         var inputs = new ArrayList<ItemStack>();
         int initialCount = 0;
-        for (var sample : WireRecipePatterns.splitSamples()) {
-            Item big = WireSizeRules.wireItem(family, sample.inputSize());
+        for (int size = WireRecipePatterns.MIN_SIZE + 1; size <= WireRecipePatterns.MAX_SIZE; size++) {
+            Item big = WireSizeRules.wireItem(family, size);
             if (big == null) continue;
             inputs.add(new ItemStack(big));
-            if (initialCount == 0) initialCount = sample.outputCount();
+            if (initialCount == 0) initialCount = size;
         }
         if (inputs.isEmpty()) return;
         // 3x3 keeps the 15 distinct larger wire inputs in slot 0 while output count tracks it via displayOverrides.
@@ -154,6 +157,32 @@ final class WireSizeJeiPlugin {
 
         outputSlot.clearDisplayOverrides();
         outputSlot.createDisplayOverrides().addItemStack(new ItemStack(oneX, spec.size()));
+    }
+
+    private static MergeView resolveMergeView(IFocusGroup focuses) {
+        var outputSpec = focusedBareWire(focuses, RecipeIngredientRole.OUTPUT);
+        if (outputSpec != null && outputSpec.size() > WireRecipePatterns.MIN_SIZE) {
+            var partitions = WireRecipePatterns.mergePartitionsForTarget(
+                    outputSpec.size(), familySizes(outputSpec.id()).keySet());
+            return new MergeView(MergeViewKind.FIXED_TARGET, outputSpec.id(), outputSpec.size(), partitions);
+        }
+        var inputSpec = focusedBareWire(focuses, RecipeIngredientRole.INPUT);
+        if (inputSpec != null && inputSpec.size() < WireRecipePatterns.MAX_SIZE) {
+            return new MergeView(MergeViewKind.FIXED_BASE, inputSpec.id(), inputSpec.size(), List.of());
+        }
+        String fallback = firstCompleteFamily();
+        if (fallback == null) return null;
+        var partitions = WireRecipePatterns.mergePartitionsForTarget(2, familySizes(fallback).keySet());
+        return new MergeView(MergeViewKind.FIXED_TARGET, fallback, 2, partitions);
+    }
+
+    private static List<List<ItemStack>> deterministicInputs(String family, int[] parts) {
+        var slots = new ArrayList<List<ItemStack>>(WireRecipePatterns.MAX_GRID_SLOTS);
+        for (int i = 0; i < WireRecipePatterns.MAX_GRID_SLOTS; i++) {
+            Item wire = i < parts.length ? WireSizeRules.wireItem(family, parts[i]) : null;
+            slots.add(wire == null ? List.of() : List.of(new ItemStack(wire)));
+        }
+        return slots;
     }
 
     private static boolean applyMergeInputs(List<IRecipeSlotDrawable> inputSlots, String family, int[] parts) {
@@ -234,17 +263,8 @@ final class WireSizeJeiPlugin {
         return size > WireRecipePatterns.MIN_SIZE && familySizes(family).containsKey(WireRecipePatterns.MIN_SIZE);
     }
 
-    private static final class Lookup
-//? if >=1.21.1 {
-            /*implements ISimpleRecipeManagerPlugin<RecipeHolder<CraftingRecipe>> {
-        @SuppressWarnings("unchecked")
-        private static RecipeHolder<CraftingRecipe> resolve(ResourceLocation id, Class<? extends CraftingRecipe> type) {
-            var level = Minecraft.getInstance().level;
-            if (level == null) return null;
-            var holder = level.getRecipeManager().byKey(id).orElse(null);
-            if (holder == null || !type.isInstance(holder.value())) return null;
-            return (RecipeHolder<CraftingRecipe>) holder;
-        }
+    private abstract static class BaseLookup<R> implements ISimpleRecipeManagerPlugin<R> {
+        protected abstract R resolve(ResourceLocation id, Class<? extends CraftingRecipe> type);
 
         @Override
         public boolean isHandledInput(ITypedIngredient<?> input) {
@@ -262,98 +282,39 @@ final class WireSizeJeiPlugin {
         }
 
         @Override
-        public List<RecipeHolder<CraftingRecipe>> getRecipesForInput(ITypedIngredient<?> input) {
+        public List<R> getRecipesForInput(ITypedIngredient<?> input) {
             WireSpec spec = specOf(input);
             if (spec == null) return List.of();
-            var result = new ArrayList<RecipeHolder<CraftingRecipe>>(2);
+            var result = new ArrayList<R>(2);
             if (canMergeUsing(spec.id(), spec.size())) {
-                var merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
+                R merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
                 if (merge != null) result.add(merge);
             }
             if (canSplitFrom(spec.id(), spec.size())) {
-                var split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
+                R split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
                 if (split != null) result.add(split);
             }
             return result;
         }
 
         @Override
-        public List<RecipeHolder<CraftingRecipe>> getRecipesForOutput(ITypedIngredient<?> output) {
+        public List<R> getRecipesForOutput(ITypedIngredient<?> output) {
             WireSpec spec = specOf(output);
             if (spec == null) return List.of();
             if (spec.size() == WireRecipePatterns.MIN_SIZE) {
                 if (!canSplitToOne(spec.id())) return List.of();
-                var split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
+                R split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
                 return split == null ? List.of() : List.of(split);
             }
             if (!canMergeTo(spec.id(), spec.size())) return List.of();
-            var merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
+            R merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
             return merge == null ? List.of() : List.of(merge);
         }
 
         @Override
-        public List<RecipeHolder<CraftingRecipe>> getAllRecipes() {
+        public List<R> getAllRecipes() {
             return List.of();
         }
-*///?} else {
-            implements ISimpleRecipeManagerPlugin<CraftingRecipe> {
-        private static CraftingRecipe resolve(ResourceLocation id, Class<? extends CraftingRecipe> type) {
-            var level = Minecraft.getInstance().level;
-            if (level == null) return null;
-            var recipe = level.getRecipeManager().byKey(id).orElse(null);
-            return type.isInstance(recipe) ? (CraftingRecipe) recipe : null;
-        }
-
-        @Override
-        public boolean isHandledInput(ITypedIngredient<?> input) {
-            WireSpec spec = specOf(input);
-            return spec != null && (canMergeUsing(spec.id(), spec.size()) || canSplitFrom(spec.id(), spec.size()));
-        }
-
-        @Override
-        public boolean isHandledOutput(ITypedIngredient<?> output) {
-            WireSpec spec = specOf(output);
-            if (spec == null) return false;
-            return spec.size() == WireRecipePatterns.MIN_SIZE
-                    ? canSplitToOne(spec.id())
-                    : canMergeTo(spec.id(), spec.size());
-        }
-
-        @Override
-        public List<CraftingRecipe> getRecipesForInput(ITypedIngredient<?> input) {
-            WireSpec spec = specOf(input);
-            if (spec == null) return List.of();
-            var result = new ArrayList<CraftingRecipe>(2);
-            if (canMergeUsing(spec.id(), spec.size())) {
-                var merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
-                if (merge != null) result.add(merge);
-            }
-            if (canSplitFrom(spec.id(), spec.size())) {
-                var split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
-                if (split != null) result.add(split);
-            }
-            return result;
-        }
-
-        @Override
-        public List<CraftingRecipe> getRecipesForOutput(ITypedIngredient<?> output) {
-            WireSpec spec = specOf(output);
-            if (spec == null) return List.of();
-            if (spec.size() == WireRecipePatterns.MIN_SIZE) {
-                if (!canSplitToOne(spec.id())) return List.of();
-                var split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
-                return split == null ? List.of() : List.of(split);
-            }
-            if (!canMergeTo(spec.id(), spec.size())) return List.of();
-            var merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
-            return merge == null ? List.of() : List.of(merge);
-        }
-
-        @Override
-        public List<CraftingRecipe> getAllRecipes() {
-            return List.of();
-        }
-//?}
 
         private static WireSpec specOf(ITypedIngredient<?> ingredient) {
             return ingredient
@@ -361,5 +322,29 @@ final class WireSizeJeiPlugin {
                     .map(WireSizeRules::bareWireSpec)
                     .orElse(null);
         }
+    }
+
+    private static final class Lookup
+//? if >=1.21.1 {
+            /*extends BaseLookup<RecipeHolder<CraftingRecipe>> {
+        @SuppressWarnings("unchecked")
+        @Override
+        protected RecipeHolder<CraftingRecipe> resolve(ResourceLocation id, Class<? extends CraftingRecipe> type) {
+            var level = Minecraft.getInstance().level;
+            if (level == null) return null;
+            var holder = level.getRecipeManager().byKey(id).orElse(null);
+            if (holder == null || !type.isInstance(holder.value())) return null;
+            return (RecipeHolder<CraftingRecipe>) holder;
+        }
+*///?} else {
+            extends BaseLookup<CraftingRecipe> {
+        @Override
+        protected CraftingRecipe resolve(ResourceLocation id, Class<? extends CraftingRecipe> type) {
+            var level = Minecraft.getInstance().level;
+            if (level == null) return null;
+            var recipe = level.getRecipeManager().byKey(id).orElse(null);
+            return type.isInstance(recipe) ? (CraftingRecipe) recipe : null;
+        }
+//?}
     }
 }

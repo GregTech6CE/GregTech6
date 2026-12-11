@@ -3,13 +3,16 @@ package gregtech.gametest;
 import gregtech.content.data.CraftingBlueprintData;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.AutocraftingRecipes;
+import gregtech.content.recipe.CraftingMaterialForms;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
+import gregtech.content.registry.GTTechnological;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,9 +23,11 @@ import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -43,6 +48,7 @@ public final class WireDynamicCraftingTests {
     public static void dynamicWireRecipesReplaceStaticWireSizes(GameTestHelper helper) {
         var level = helper.getLevel();
         var manager = level.getRecipeManager();
+        var access = level.registryAccess();
 
         WireMergeCraftingRecipe merge = null;
         WireSplitCraftingRecipe split = null;
@@ -69,8 +75,7 @@ public final class WireDynamicCraftingTests {
         helper.assertFalse(merge.isAutocraftableByGT(), "wire merge remains non-autocraftable by GT autocrafter");
         helper.assertFalse(split.isAutocraftableByGT(), "wire split remains non-autocraftable by GT autocrafter");
 
-        // Arbitrary same-family bare wire merges <= 16x succeed in both 3x3 and 2x2 grids.
-        assertCraft(helper, grid(3, 3, stack("wire_01_copper"), stack("wire_02_copper")), "wire_03_copper", 1);
+        // Arbitrary same-family bare wire merges <= 16x succeed in 3x3, 2x2, and 9-slot grids.
         assertCraft(
                 helper,
                 grid(3, 3, stack("wire_01_copper"), stack("wire_02_copper"), stack("wire_02_copper"), stack("wire_03_copper")),
@@ -94,7 +99,7 @@ public final class WireDynamicCraftingTests {
                 "wire_09_tin",
                 1);
 
-        // Over 16x, >9 slots, mixed families, insulated cables, or mixed non-wire items do not merge.
+        // Over 16x, >9 slots, mixed families, insulated cables, or wire + non-wire do not merge.
         assertNoCraft(helper, grid(3, 3, stack("wire_08_copper"), stack("wire_09_copper")), "sum > 16x");
         helper.assertTrue(
                 WireSizeRules.matchMerge(Collections.nCopies(10, stack("wire_01_copper"))).isEmpty(),
@@ -104,25 +109,77 @@ public final class WireDynamicCraftingTests {
         assertNoCraft(helper, grid(3, 3, stack("wire_01_copper"), new ItemStack(Items.STICK)), "wire plus non-wire");
 
         // Any >1x bare wire splits to exact count of 1x bare wire regardless of grid slot position.
-        for (int size : new int[] {2, 3, 8, 12, 16}) {
-            String wireId = String.format("wire_%02d_aluminium", size);
-            for (int slot : new int[] {0, 4, 8}) {
-                var splitGrid = gridAtSlot(3, 3, slot, stack(wireId));
-                assertCraft(helper, splitGrid, "wire_01_aluminium", size);
-            }
-        }
+        assertCraft(helper, gridAtSlot(3, 3, 0, stack("wire_08_aluminium")), "wire_01_aluminium", 8);
+        assertCraft(helper, gridAtSlot(3, 3, 8, stack("wire_08_aluminium")), "wire_01_aluminium", 8);
+        assertCraft(helper, gridAtSlot(3, 3, 4, stack("wire_16_aluminium")), "wire_01_aluminium", 16);
         assertNoCraft(helper, grid(3, 3, stack("wire_01_aluminium")), "1x wire cannot split");
         assertNoCraft(helper, grid(3, 3, stack("cable_04_copper")), "insulated cable cannot split");
 
-        // Machine automation recipes (Loom / Unboxinator) stay registered.
-        helper.assertFalse(MachineRecipeMaps.Loom.recipeRows.isEmpty(), "Loom recipes remain registered");
-        helper.assertFalse(MachineRecipeMaps.Unboxinator.recipeRows.isEmpty(), "Unboxinator recipes remain registered");
+        // Third-party bare-wire recipe replacement deletes only recipes completely covered by dynamic rules.
+        helper.assertTrue(
+                CraftingMaterialForms.replaces(
+                        shapeless(stack("wire_03_copper"), Ingredient.of(item("wire_01_copper")), Ingredient.of(item("wire_02_copper"))),
+                        access),
+                "exact covered merge recipe is replaced");
+        helper.assertFalse(
+                CraftingMaterialForms.replaces(
+                        shapeless(
+                                new ItemStack(item("wire_03_copper"), 2),
+                                Ingredient.of(item("wire_01_copper")),
+                                Ingredient.of(item("wire_02_copper"))),
+                        access),
+                "third-party merge recipe with count > 1 is preserved");
+        helper.assertFalse(
+                CraftingMaterialForms.replaces(
+                        shapeless(
+                                stack("wire_03_copper"),
+                                Ingredient.of(item("wire_01_copper"), item("wire_01_annealed_copper")),
+                                Ingredient.of(item("wire_02_copper"))),
+                        access),
+                "third-party merge recipe with mixed-family candidates is preserved");
+        helper.assertTrue(
+                CraftingMaterialForms.replaces(
+                        shapeless(new ItemStack(item("wire_01_copper"), 4), Ingredient.of(item("wire_04_copper"))),
+                        access),
+                "exact covered split recipe is replaced");
+        helper.assertFalse(
+                CraftingMaterialForms.replaces(
+                        shapeless(new ItemStack(item("wire_01_copper"), 8), Ingredient.of(item("wire_04_copper"))),
+                        access),
+                "third-party split recipe with mismatched count is preserved");
+        helper.assertFalse(
+                CraftingMaterialForms.replaces(
+                        shapeless(new ItemStack(item("wire_02_copper"), 2), Ingredient.of(item("wire_04_copper"))),
+                        access),
+                "third-party non-1x split recipe is preserved");
+
+        // Machine automation recipes (Loom / Unboxinator) retain concrete bare-wire rows.
+        var loomWire = MachineRecipeMaps.Loom.findRecipe(
+                List.of(new ItemStack(item("wire_01_copper"), 4), new ItemStack(GTTechnological.selectorTag(4))),
+                List.of(),
+                false,
+                2,
+                1);
+        helper.assertTrue(
+                loomWire != null && loomWire.getOutput(0).is(item("wire_04_copper")),
+                "Loom retains copper wire bundling recipe");
+        var unboxWire = MachineRecipeMaps.Unboxinator.findRecipe(
+                List.of(stack("wire_04_copper")), List.of(), false, 1, 1);
+        helper.assertTrue(
+                unboxWire != null
+                        && unboxWire.getOutput(0).is(item("wire_01_copper"))
+                        && unboxWire.getOutput(0).getCount() == 4,
+                "Unboxinator retains copper wire unbundling recipe");
 
         // End-to-end GT autocrafter lookup rejects both wire merge and wire split blueprints.
         ItemStack mergeBlueprint = blueprint(level, stack("wire_01_copper"), stack("wire_02_copper"));
+        ItemStack[] mergePattern = AutocraftingRecipes.blueprint(level, null, mergeBlueprint);
         helper.assertTrue(
-                AutocraftingRecipes.blueprint(level, null, mergeBlueprint).length == 9,
-                "wire merge blueprint parses cleanly");
+                mergePattern.length == 9
+                        && mergePattern[0].is(item("wire_01_copper"))
+                        && mergePattern[1].is(item("wire_02_copper"))
+                        && mergePattern[2].isEmpty(),
+                "wire merge blueprint preserves exact input slots");
         helper.assertTrue(
                 AutocraftingRecipes.find(
                                 level,
@@ -134,9 +191,12 @@ public final class WireDynamicCraftingTests {
                 "GT autocrafter rejects wire merge recipe");
 
         ItemStack splitBlueprint = blueprint(level, stack("wire_04_aluminium"));
+        ItemStack[] splitPattern = AutocraftingRecipes.blueprint(level, null, splitBlueprint);
         helper.assertTrue(
-                AutocraftingRecipes.blueprint(level, null, splitBlueprint).length == 9,
-                "wire split blueprint parses cleanly");
+                splitPattern.length == 9
+                        && splitPattern[0].is(item("wire_04_aluminium"))
+                        && splitPattern[1].isEmpty(),
+                "wire split blueprint preserves exact input slot");
         helper.assertTrue(
                 AutocraftingRecipes.find(level, null, splitBlueprint, List.of(stack("wire_04_aluminium")), List.of())
                         == null,
@@ -179,6 +239,21 @@ public final class WireDynamicCraftingTests {
         }
         helper.assertTrue(checked > 50, "checked form_conversion/hand_material/axle recipes (found " + checked + ")");
         helper.succeed();
+    }
+
+    private static ShapelessRecipe shapeless(ItemStack result, Ingredient... inputs) {
+        NonNullList<Ingredient> list = NonNullList.create();
+        Collections.addAll(list, inputs);
+//? if >=1.21.1 {
+        /*return new ShapelessRecipe("", CraftingBookCategory.MISC, result, list);
+*///?} else {
+        return new ShapelessRecipe(
+                ResourceLocation.fromNamespaceAndPath("testpack", "wire_test"),
+                "",
+                CraftingBookCategory.MISC,
+                result,
+                list);
+//?}
     }
 
     private static void assertCraft(

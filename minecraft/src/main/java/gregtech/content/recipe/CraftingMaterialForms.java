@@ -3,6 +3,7 @@ package gregtech.content.recipe;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.engine.energy.WireSpec;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
@@ -56,15 +57,9 @@ public final class CraftingMaterialForms {
                 .toList();
         var candidateTags = new ArrayList<ResourceLocation>();
         String material = MaterialEquivalence.materialName(GTMaterialRegistry.get(expected.material()));
-        candidateTags.add(ResourceLocation.fromNamespaceAndPath(
-                "gt6ce", MaterialPrefix.camelToSnake(expected.prefix()) + "/" + material));
-        var nativePrefix = PrefixRegistry.byName(expected.prefix());
-        if (nativePrefix != null && !nativePrefix.getName().equals(expected.prefix())) {
-            candidateTags.add(ResourceLocation.fromNamespaceAndPath(
-                    "gt6ce", MaterialPrefix.camelToSnake(nativePrefix.getName()) + "/" + material));
-        }
-        // Only include 1:1 equivalent common groups; export-only broad groups (ore, oreRaw)
-        // stay on their gt6ce tags.
+        // Prefer the common forge: tag for 1:1 equivalent groups (which unidirectionally aggregates
+        // GT's item, #c:, and spelling aliases without creating cycles with #gt6ce:). Export-only
+        // broad groups (ore, oreRaw) and GT-only prefixes stay on their #gt6ce: tags.
         String common = MaterialEquivalence.equivalentCommonGroup(expected.prefix());
         if (common != null) {
             candidateTags.add(ResourceLocation.fromNamespaceAndPath("forge", common + "/" + material));
@@ -74,6 +69,13 @@ public final class CraftingMaterialForms {
                 candidateTags.add(ResourceLocation.fromNamespaceAndPath("forge", common + "/" + alternate));
                 candidateTags.add(ResourceLocation.fromNamespaceAndPath("c", common + "/" + alternate));
             }
+        }
+        candidateTags.add(ResourceLocation.fromNamespaceAndPath(
+                "gt6ce", MaterialPrefix.camelToSnake(expected.prefix()) + "/" + material));
+        var nativePrefix = PrefixRegistry.byName(expected.prefix());
+        if (nativePrefix != null && !nativePrefix.getName().equals(expected.prefix())) {
+            candidateTags.add(ResourceLocation.fromNamespaceAndPath(
+                    "gt6ce", MaterialPrefix.camelToSnake(nativePrefix.getName()) + "/" + material));
         }
         boolean tagsBound = BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
         var choice = resolveChoice(explicitIds, candidateTags, tagsBound, CraftingMaterialForms::boundTagMembers);
@@ -110,9 +112,10 @@ public final class CraftingMaterialForms {
 
     /**
      * Resolves a material form ingredient to a single authoritative tag without mixing overlapping
-     * namespace tags. {@code MaterialTagPack} embeds optional {@code #forge:} and {@code #c:}
-     * references inside each {@code gt6ce:<prefix>/<material>} tag while keeping GT's canonical
-     * item first. Any explicit alias item absent from the chosen bound tag is still preserved.
+     * namespace tags. 1:1 equivalent groups select {@code #forge:<common>/<material>} first (which
+     * unidirectionally aggregates GT's canonical item, {@code #c:}, and spelling aliases); non-equivalent
+     * forms select {@code #gt6ce:<prefix>/<material>}. Any explicit alias item absent from the chosen
+     * bound tag is still preserved.
      */
     static IngredientChoice resolveChoice(
             List<ResourceLocation> explicitItems,
@@ -193,9 +196,16 @@ public final class CraftingMaterialForms {
                 && !(recipe instanceof ToolShapelessRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
         boolean shapeless = recipe instanceof ShapelessRecipe;
         if (!shapeless && !(recipe instanceof ShapedRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
+        // Bare wire recipes are replaced only when the dynamic wire rules cover every input
+        // candidate and match the exact output item, count, and components.
+        var resultStack = recipe.getResultItem(access);
+        var outWire = WireSizeRules.bareWireSpec(resultStack);
+        if (outWire != null) {
+            return replacesBareWire(recipe.getIngredients(), resultStack, outWire);
+        }
         // A conversion always needs a material-form result; skip the ingredient forms when the
         // result cannot be one. Most generated tool and machine rows stop here.
-        var output = ItemMaterialForms.plainForm(recipe.getResultItem(access));
+        var output = ItemMaterialForms.plainForm(resultStack);
         if (output == null) return false;
         var ingredients = recipe.getIngredients();
         int occupied = 0;
@@ -216,8 +226,7 @@ public final class CraftingMaterialForms {
             if (first == null) {
                 if (form.material().isEmpty()) return false;
                 first = form;
-            } else if (!form.prefix().equals(first.prefix())
-                    && !OriginalFormConversions.isBareWirePrefix(output.prefix())) return false;
+            } else if (!form.prefix().equals(first.prefix())) return false;
             cells.add(form);
         }
         int width = shapeless ? cells.size() : recipe instanceof ToolShapedRecipe tool
@@ -225,5 +234,39 @@ public final class CraftingMaterialForms {
         int height = shapeless ? 1 : recipe instanceof ToolShapedRecipe tool
                 ? tool.getHeight() : ((ShapedRecipe) recipe).getHeight();
         return OriginalFormConversions.replaces(cells, width, height, shapeless, gtOwned, output);
+    }
+
+    private static boolean replacesBareWire(List<Ingredient> ingredients, ItemStack resultStack, WireSpec outWire) {
+        var sampleSlots = new ArrayList<ItemStack>(ingredients.size());
+        for (var ingredient : ingredients) {
+            if (ingredient == Ingredient.EMPTY) continue;
+            if (!isPlainIngredient(ingredient)) return false;
+            var candidates = ingredient.getItems();
+            if (candidates.length == 0) return false;
+            int slotSize = 0;
+            for (var candidate : candidates) {
+                var spec = WireSizeRules.bareWireSpec(candidate);
+                if (spec == null || !outWire.id().equals(spec.id())) return false;
+                if (slotSize == 0) {
+                    slotSize = spec.size();
+                } else if (spec.size() != slotSize) {
+                    return false;
+                }
+            }
+            sampleSlots.add(new ItemStack(candidates[0].getItem()));
+        }
+        if (sampleSlots.isEmpty() || sampleSlots.size() > WireRecipePatterns.MAX_GRID_SLOTS) return false;
+        ItemStack dynamicResult = sampleSlots.size() == 1
+                ? WireSizeRules.matchSplit(sampleSlots)
+                : WireSizeRules.matchMerge(sampleSlots);
+        return !dynamicResult.isEmpty() && ItemStack.matches(dynamicResult, resultStack);
+    }
+
+    private static boolean isPlainIngredient(Ingredient ingredient) {
+//? if >=1.21.1 {
+        /*return !ingredient.isCustom();
+*///?} else {
+        return ingredient.isVanilla();
+//?}
     }
 }

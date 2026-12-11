@@ -17,19 +17,9 @@ public final class WireRecipePatterns {
     /** One sampled wire merge layout; {@code inputs} sums to {@code outputSize}. */
     public record MergeSample(int[] inputs, int outputSize) {}
 
-    /** One wire split layout: one {@code inputSize}x wire splits into {@code outputCount} 1x wires. */
-    public record SplitSample(int inputSize, int outputCount) {}
-
-    private static final List<SplitSample> SPLIT_SAMPLES;
     private static final List<List<int[]>> MERGE_PARTITIONS_BY_TARGET;
 
     static {
-        var splits = new ArrayList<SplitSample>(MAX_SIZE - MIN_SIZE);
-        for (int size = MIN_SIZE + 1; size <= MAX_SIZE; size++) {
-            splits.add(new SplitSample(size, size));
-        }
-        SPLIT_SAMPLES = List.copyOf(splits);
-
         var mergeByTarget = new ArrayList<List<int[]>>(MAX_SIZE + 1);
         for (int sum = 0; sum <= MAX_SIZE; sum++) {
             mergeByTarget.add(sum >= 2 ? computePartitions(sum, 2, Math.min(MAX_GRID_SLOTS, sum)) : List.of());
@@ -38,11 +28,6 @@ public final class WireRecipePatterns {
     }
 
     private WireRecipePatterns() {}
-
-    /** All valid split samples in ascending order ({@code 2x..16x -> 2..16 x 1x}). */
-    public static List<SplitSample> splitSamples() {
-        return SPLIT_SAMPLES;
-    }
 
     /** All ascending integer partitions of {@code target} into {@code 2..min(9, target)} wires. */
     public static List<int[]> mergePartitionsForTarget(int target) {

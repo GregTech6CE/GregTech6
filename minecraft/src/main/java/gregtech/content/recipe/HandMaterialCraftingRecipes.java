@@ -437,7 +437,7 @@ public final class HandMaterialCraftingRecipes {
     }
 
     private static JsonElement form(String prefix, GTMaterial material) {
-        return tag("gt6ce:" + MaterialPrefix.camelToSnake(prefix) + "/" + MaterialEquivalence.materialName(material));
+        return tag(MaterialEquivalence.canonicalRecipeTag(prefix, MaterialEquivalence.materialName(material)));
     }
 
     private static JsonObject item(String id) {

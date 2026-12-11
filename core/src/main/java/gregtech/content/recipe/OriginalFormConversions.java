@@ -98,30 +98,9 @@ public final class OriginalFormConversions {
         return List.copyOf(rules);
     }
 
-    /** Returns {@code 1..16} for bare wire prefixes {@code wireGt01..wireGt16}, or {@code 0} otherwise. */
-    public static int bareWireSize(String prefix) {
-        if (prefix == null || prefix.length() != 8 || !prefix.startsWith("wireGt")) return 0;
-        char tens = prefix.charAt(6);
-        char ones = prefix.charAt(7);
-        if (tens < '0' || tens > '9' || ones < '0' || ones > '9') return 0;
-        int size = (tens - '0') * 10 + (ones - '0');
-        return size >= WireRecipePatterns.MIN_SIZE && size <= WireRecipePatterns.MAX_SIZE ? size : 0;
-    }
-
-    /** Checks whether {@code prefix} is a bare wire prefix handled by the dynamic wire recipes. */
-    public static boolean isBareWirePrefix(String prefix) {
-        return bareWireSize(prefix) > 0;
-    }
-
     /** Checks for a possible conversion before any ingredient candidates are resolved. */
     public static boolean canReplaceOutput(ItemMaterialForm output, int occupied) {
         if (output.material().isEmpty()) return false;
-        int outWireSize = bareWireSize(output.prefix());
-        if (outWireSize > 0) {
-            return outWireSize == WireRecipePatterns.MIN_SIZE
-                    ? occupied == 1
-                    : occupied >= 2 && occupied <= Math.min(WireRecipePatterns.MAX_GRID_SLOTS, outWireSize);
-        }
         for (var rule : RULES_BY_OUTPUT.getOrDefault(output.prefix(), List.of())) {
             if (rule.inputCount() == occupied) return true;
         }
@@ -139,10 +118,6 @@ public final class OriginalFormConversions {
         if (gtOwned || output == null || output.material().isEmpty()) return false;
         var occupied = grid.stream().filter(Objects::nonNull).toList();
         if (occupied.isEmpty()) return false;
-        int outWireSize = bareWireSize(output.prefix());
-        if (outWireSize > 0) {
-            return replacesBareWire(occupied, output.material(), outWireSize);
-        }
         ItemMaterialForm input = occupied.get(0);
         if (input.material().isEmpty()) return false;
         for (Conversion rule : RULES_BY_OUTPUT.getOrDefault(output.prefix(), List.of())) {
@@ -165,23 +140,5 @@ public final class OriginalFormConversions {
                             && (rule.single() || form.material().equals(input.material())))) return true;
         }
         return false;
-    }
-
-    private static boolean replacesBareWire(List<ItemMaterialForm> occupied, String material, int outWireSize) {
-        if (occupied.size() == 1) {
-            ItemMaterialForm only = occupied.get(0);
-            int inSize = bareWireSize(only.prefix());
-            return outWireSize == WireRecipePatterns.MIN_SIZE
-                    && inSize > WireRecipePatterns.MIN_SIZE
-                    && material.equals(only.material());
-        }
-        if (occupied.size() > WireRecipePatterns.MAX_GRID_SLOTS) return false;
-        int sum = 0;
-        for (ItemMaterialForm form : occupied) {
-            int inSize = bareWireSize(form.prefix());
-            if (inSize <= 0 || !material.equals(form.material())) return false;
-            sum += inSize;
-        }
-        return sum == outWireSize;
     }
 }

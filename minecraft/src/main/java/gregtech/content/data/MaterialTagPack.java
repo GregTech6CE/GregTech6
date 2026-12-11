@@ -465,39 +465,13 @@ public final class MaterialTagPack extends AbstractPackResources {
     }
 
     /**
-     * Bridges common tags into GT's canonical tags so recipes can reference a single authoritative
-     * tag without mixing explicit items and overlapping namespaces.
-     *
-     * <p>{@code forge:} tags accept optional {@code #c:} additions; {@code gt6ce:<prefix>/<mat>}
-     * item tags accept optional {@code #forge:} and {@code #c:} common equivalents (including
-     * spelling aliases) while keeping GT's own canonical items first.</p>
+     * Keeps {@code gt6ce:<prefix>/<mat>} tags pure leaf sets (never pointing back to {@code #forge:}
+     * or {@code #c:}) so external packs referencing {@code #gt6ce:} from common tags cannot form a
+     * tag cycle. Common {@code forge:} tags accept optional {@code #c:} additions and one-way
+     * {@code canonical -> alternate} {@code #forge:} spelling aliases.
      */
     public static List<Object> compatibleValues(String path, Set<String> values, Map<String, String> aliases) {
         var result = new ArrayList<Object>(values);
-        String gtItemPrefix = tagPath("gt6ce:tags/items/");
-        if (path.startsWith(gtItemPrefix) && path.endsWith(".json")) {
-            String rel = path.substring(gtItemPrefix.length(), path.length() - ".json".length());
-            int slash = rel.indexOf('/');
-            if (slash > 0 && rel.indexOf('/', slash + 1) < 0) {
-                String prefixSnake = rel.substring(0, slash);
-                String material = rel.substring(slash + 1);
-                // Only bridge 1:1 equivalent common groups; skip aggregate any_* tags and
-                // export-only broad groups (ore -> ores, ore_raw -> raw_materials).
-                String common = material.startsWith("any_")
-                        ? null
-                        : MaterialEquivalence.equivalentCommonGroupForSnake(prefixSnake);
-                if (common != null) {
-                    result.add(Map.of("id", "#forge:" + common + "/" + material, "required", false));
-                    result.add(Map.of("id", "#c:" + common + "/" + material, "required", false));
-                    String alternate = aliases.get(material);
-                    if (alternate != null) {
-                        result.add(Map.of("id", "#forge:" + common + "/" + alternate, "required", false));
-                        result.add(Map.of("id", "#c:" + common + "/" + alternate, "required", false));
-                    }
-                }
-            }
-            return result;
-        }
         String itemPrefix = tagPath("forge:tags/items/"), blockPrefix = tagPath("forge:tags/blocks/");
         String prefix = path.startsWith(itemPrefix) ? itemPrefix
                 : path.startsWith(blockPrefix) ? blockPrefix : null;
@@ -507,7 +481,10 @@ public final class MaterialTagPack extends AbstractPackResources {
         for (var alias : aliases.entrySet()) {
             String from = "/" + alias.getKey(), to = "/" + alias.getValue();
             if (common.endsWith(from)) {
-                result.add(Map.of("id", "#c:" + common.substring(0, common.length() - from.length()) + to, "required", false));
+                String alt = common.substring(0, common.length() - from.length()) + to;
+                // Canonical -> alternate only (key and value sets are disjoint), avoiding alias cycles.
+                result.add(Map.of("id", "#forge:" + alt, "required", false));
+                result.add(Map.of("id", "#c:" + alt, "required", false));
             } else if (common.endsWith(to)) {
                 result.add(Map.of("id", "#c:" + common.substring(0, common.length() - to.length()) + from, "required", false));
             }

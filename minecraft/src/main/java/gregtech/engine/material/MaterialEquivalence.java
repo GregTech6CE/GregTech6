@@ -17,7 +17,7 @@ public final class MaterialEquivalence {
 
     /**
      * 1:1 equivalent common tag groups: safe both for exporting GT items into {@code #forge:}/{@code #c:}
-     * and for importing those common tags back into {@code #gt6ce:<prefix>/<mat>} or crafting ingredients.
+     * and for reading {@code #forge:<group>/<mat>} as a recipe's single authoritative ingredient tag.
      */
     private static final Map<String, String> EQUIVALENT_COMMON = Map.ofEntries(
             Map.entry("ingot", "ingots"),
@@ -40,7 +40,7 @@ public final class MaterialEquivalence {
 
     /**
      * Broader external common tag groups ({@code GT form ⊂ common tag}): GT forms export into these
-     * tags for cross-mod visibility, but must not import them back into narrow {@code #gt6ce:} form
+     * tags for cross-mod visibility, but crafting recipes must stay on narrow {@code #gt6ce:} form
      * tags. {@code #forge:ores/*} also carries 2x {@code DenseOreBlock}, and
      * {@code #forge:raw_materials/*} carries vanilla {@code raw_iron}/{@code raw_copper}/{@code raw_gold}.
      */
@@ -125,9 +125,17 @@ public final class MaterialEquivalence {
         return EQUIVALENT_COMMON.get(prefix);
     }
 
-    /** Snake_case counterpart of {@link #equivalentCommonGroup(String)} (e.g. {@code stick_long -> long_rods}). */
-    public static String equivalentCommonGroupForSnake(String prefixSnake) {
-        return EQUIVALENT_COMMON_BY_SNAKE.get(prefixSnake);
+    /**
+     * Single authoritative recipe ingredient tag for a material form: 1:1 equivalent groups read
+     * {@code forge:<common>/<material>} (which unidirectionally aggregates GT items, {@code #c:},
+     * and spelling aliases without creating cycles with {@code #gt6ce:}); all other forms read
+     * {@code gt6ce:<prefix_snake>/<material>}.
+     */
+    public static String canonicalRecipeTag(String prefix, String materialName) {
+        String common = EQUIVALENT_COMMON.get(prefix);
+        if (common == null) common = EQUIVALENT_COMMON_BY_SNAKE.get(prefix);
+        if (common != null) return "forge:" + common + "/" + materialName;
+        return "gt6ce:" + MaterialPrefix.camelToSnake(prefix) + "/" + materialName;
     }
 
     /** Reverse lookup used when reading a common tag group back into a prefix identity. */
