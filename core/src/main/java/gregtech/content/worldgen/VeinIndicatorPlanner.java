@@ -38,11 +38,25 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
 
     @Override
     public List<VeinMarker> plan() {
+        if (settings.veinMaxMarkers() <= 0) return List.of();
         var scale = body.center().scale();
-        if (!scale.hasSurfaceIndicators() || settings.veinMaxMarkers() <= 0) return List.of();
-        int extra = scale == OreVeinLayout.Scale.LARGE ? 1 : 0;
-        int min = settings.veinMinMarkers() + extra;
-        int max = settings.veinMaxMarkers() + extra;
+        int min;
+        int max;
+        switch (scale) {
+            case SMALL -> {
+                max = Math.max(1, settings.veinMaxMarkers() / 3);
+                min = settings.veinMinMarkers() == 0 ? 0 : Math.min(max, Math.max(1, settings.veinMinMarkers() / 3));
+            }
+            case MEDIUM -> {
+                min = settings.veinMinMarkers();
+                max = settings.veinMaxMarkers();
+            }
+            case LARGE -> {
+                min = settings.veinMinMarkers() + 2;
+                max = settings.veinMaxMarkers() + 3;
+            }
+            default -> throw new AssertionError(scale);
+        }
         var rng = MARKERS_DOMAIN.rng(body.center().seed());
         int count = min + rng.nextInt(max - min + 1);
         if (count <= 0) return List.of();
@@ -67,11 +81,15 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
         return List.copyOf(markers);
     }
 
-    /** Plans 2..4 (3..5 for {@code LARGE}) deterministic plain wall-rock pebbles over an intrusive vein's footprint. */
+    /** Plans deterministic plain wall-rock pebbles over an intrusive vein's footprint (1 for {@code SMALL}, 2..4 for {@code MEDIUM}, 3..5 for {@code LARGE}). */
     public List<HostPebble> planHostPebbles() {
-        if (!body.isIntrusive() || !body.center().scale().hasSurfaceIndicators()) return List.of();
+        if (!body.isIntrusive()) return List.of();
         var rng = HOST_PEBBLES_DOMAIN.rng(body.center().seed());
-        int count = (body.center().scale() == OreVeinLayout.Scale.LARGE ? 3 : 2) + rng.nextInt(3);
+        int count = switch (body.center().scale()) {
+            case SMALL -> 1;
+            case MEDIUM -> 2 + rng.nextInt(3);
+            case LARGE -> 3 + rng.nextInt(3);
+        };
         int span = Math.max(2, body.reach() * 2 / 3);
         int cx = body.center().x();
         int cz = body.center().z();

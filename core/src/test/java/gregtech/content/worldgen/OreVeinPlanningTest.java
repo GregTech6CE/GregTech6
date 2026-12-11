@@ -233,12 +233,14 @@ class OreVeinPlanningTest {
         var largeBody = new Center(iron, 0, 0, 77L, true, OreVeinLayout.Scale.LARGE)
                 .body(new HeightRange(-40, 48))
                 .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Shale", 4);
-        assertTrue(new VeinIndicatorPlanner(smallBody).plan().isEmpty());
-        assertTrue(new VeinIndicatorPlanner(smallBody).planHostPebbles().isEmpty());
-        assertFalse(new VeinIndicatorPlanner(medBody).plan().isEmpty());
-        assertFalse(new VeinIndicatorPlanner(largeBody).plan().isEmpty());
-        assertTrue(new VeinIndicatorPlanner(largeBody).plan().size()
-                >= new VeinIndicatorPlanner(medBody).plan().size());
+        var smallMarkers = new VeinIndicatorPlanner(smallBody).plan();
+        var medMarkers = new VeinIndicatorPlanner(medBody).plan();
+        var largeMarkers = new VeinIndicatorPlanner(largeBody).plan();
+        assertTrue(smallMarkers.size() >= 1 && smallMarkers.size() <= 2);
+        assertEquals(1, new VeinIndicatorPlanner(smallBody).planHostPebbles().size());
+        assertTrue(medMarkers.size() >= 3 && medMarkers.size() <= 6);
+        assertTrue(largeMarkers.size() >= 5 && largeMarkers.size() <= 9);
+        assertTrue(medMarkers.size() >= smallMarkers.size());
     }
 
     @Test

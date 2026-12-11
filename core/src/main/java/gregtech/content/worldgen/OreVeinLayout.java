@@ -63,11 +63,6 @@ public final class OreVeinLayout {
             return seedSuffix.isEmpty() ? veinName : veinName + seedSuffix;
         }
 
-        /** Surface ore markers and wall-rock pebbles spawn only for medium and large veins. */
-        public boolean hasSurfaceIndicators() {
-            return this != SMALL;
-        }
-
         public int radiusFor(int mediumRadius) {
             return switch (this) {
                 case MEDIUM -> mediumRadius;

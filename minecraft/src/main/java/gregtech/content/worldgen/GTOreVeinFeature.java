@@ -222,7 +222,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if ((!requireLocalOre || placedOre) && center.scale().hasSurfaceIndicators()) {
+        if (!requireLocalOre || placedOre) {
             var planner = new VeinIndicatorPlanner(body, indicators);
             placedAny |= planner.placeInChunk(
                             pos.x,

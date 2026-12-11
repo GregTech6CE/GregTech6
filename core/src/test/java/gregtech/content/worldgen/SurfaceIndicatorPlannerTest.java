@@ -96,7 +96,7 @@ class SurfaceIndicatorPlannerTest {
             var center = new OreVeinLayout.Center(SAMPLE_VEIN, i * 17, -i * 13, WorldgenRandom.step(99L, i), true);
             var body = center.body(new HeightRange(20, 60));
             var markers = new VeinIndicatorPlanner(body, SurfaceIndicatorSettings.DEFAULTS).plan();
-            assertTrue(markers.size() >= 1 && markers.size() <= 3, () -> "unexpected marker count: " + markers.size());
+            assertTrue(markers.size() >= 3 && markers.size() <= 6, () -> "unexpected marker count: " + markers.size());
             for (var marker : markers) {
                 assertNotNull(body.column(marker.x(), marker.z()));
                 roleCounts.merge(marker.role(), 1, Integer::sum);
@@ -116,6 +116,110 @@ class SurfaceIndicatorPlannerTest {
         var pebbles = new VeinIndicatorPlanner(intrusive).planHostPebbles();
         assertTrue(pebbles.size() >= 2 && pebbles.size() <= 4);
         assertTrue(pebbles.stream().allMatch(p -> p.hostRock().equals("Marble")));
+
+        var smallIntrusive = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true, OreVeinLayout.Scale.SMALL)
+                .body(new HeightRange(10, 50))
+                .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Marble", 2);
+        var smallPebbles = new VeinIndicatorPlanner(smallIntrusive).planHostPebbles();
+        assertEquals(1, smallPebbles.size());
+        assertEquals("Marble", smallPebbles.get(0).hostRock());
+
+        var largeIntrusive = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true, OreVeinLayout.Scale.LARGE)
+                .body(new HeightRange(10, 50))
+                .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Marble", 4);
+        var largePebbles = new VeinIndicatorPlanner(largeIntrusive).planHostPebbles();
+        assertTrue(largePebbles.size() >= 3 && largePebbles.size() <= 5);
+        assertTrue(largePebbles.stream().allMatch(p -> p.hostRock().equals("Marble")));
+    }
+
+    @Test
+    void veinPlannerScalesMarkerBudgetsAcrossSmallMediumAndLargeTiers() {
+        for (int i = 0; i < 60; i++) {
+            long seed = WorldgenRandom.step(5150L, i);
+            var smallBody = new OreVeinLayout.Center(SAMPLE_VEIN, i * 11, -i * 7, seed, true, OreVeinLayout.Scale.SMALL)
+                    .body(new HeightRange(20, 60));
+            var medBody = new OreVeinLayout.Center(SAMPLE_VEIN, i * 11, -i * 7, seed, true, OreVeinLayout.Scale.MEDIUM)
+                    .body(new HeightRange(20, 60));
+            var largeBody = new OreVeinLayout.Center(SAMPLE_VEIN, i * 11, -i * 7, seed, true, OreVeinLayout.Scale.LARGE)
+                    .body(new HeightRange(20, 60));
+            int smallCount = new VeinIndicatorPlanner(smallBody, SurfaceIndicatorSettings.DEFAULTS)
+                    .plan()
+                    .size();
+            int medCount = new VeinIndicatorPlanner(medBody, SurfaceIndicatorSettings.DEFAULTS)
+                    .plan()
+                    .size();
+            int largeCount = new VeinIndicatorPlanner(largeBody, SurfaceIndicatorSettings.DEFAULTS)
+                    .plan()
+                    .size();
+            assertTrue(smallCount >= 1 && smallCount <= 2, () -> "unexpected small count: " + smallCount);
+            assertTrue(medCount >= 3 && medCount <= 6, () -> "unexpected medium count: " + medCount);
+            assertTrue(largeCount >= 5 && largeCount <= 9, () -> "unexpected large count: " + largeCount);
+        }
+    }
+
+    @Test
+    void veinPlannerHandlesExtremeMarkerBoundsAcrossAllScales() {
+        int[][] cases = {{0, 1}, {0, 2}, {0, 3}, {0, 32}, {1, 1}, {1, 2}, {16, 32}};
+        for (int[] bounds : cases) {
+            int cfgMin = bounds[0];
+            int cfgMax = bounds[1];
+            var settings = new SurfaceIndicatorSettings(cfgMin, cfgMax, 25, 10, 100, 75);
+            int smallMax = Math.max(1, cfgMax / 3);
+            int smallMin = cfgMin == 0 ? 0 : Math.min(smallMax, Math.max(1, cfgMin / 3));
+            for (int i = 0; i < 20; i++) {
+                long seed = WorldgenRandom.step(8080L, i);
+                var smallBody = new OreVeinLayout.Center(
+                                SAMPLE_VEIN, i * 5, i * 3, seed, true, OreVeinLayout.Scale.SMALL)
+                        .body(new HeightRange(20, 60));
+                var medBody = new OreVeinLayout.Center(
+                                SAMPLE_VEIN, i * 5, i * 3, seed, true, OreVeinLayout.Scale.MEDIUM)
+                        .body(new HeightRange(20, 60));
+                var largeBody = new OreVeinLayout.Center(
+                                SAMPLE_VEIN, i * 5, i * 3, seed, true, OreVeinLayout.Scale.LARGE)
+                        .body(new HeightRange(20, 60));
+                int sc = new VeinIndicatorPlanner(smallBody, settings).plan().size();
+                int mc = new VeinIndicatorPlanner(medBody, settings).plan().size();
+                int lc = new VeinIndicatorPlanner(largeBody, settings).plan().size();
+                assertTrue(sc >= smallMin && sc <= smallMax, () -> "small out of bounds: " + sc);
+                assertTrue(mc >= cfgMin && mc <= cfgMax, () -> "medium out of bounds: " + mc);
+                assertTrue(lc >= cfgMin + 2 && lc <= cfgMax + 3, () -> "large out of bounds: " + lc);
+            }
+        }
+    }
+
+    @Test
+    void smallVeinMarkersAndHostPebblesAreChunkOrderIndependent() {
+        var smallBody = new OreVeinLayout.Center(SAMPLE_VEIN, 15, 15, 4242L, true, OreVeinLayout.Scale.SMALL)
+                .body(new HeightRange(20, 60))
+                .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Marble", 2);
+        var planner = new VeinIndicatorPlanner(smallBody, SurfaceIndicatorSettings.DEFAULTS);
+        var expectedMarkers = new HashSet<>(planner.plan());
+        var expectedPebbles = new HashSet<>(planner.planHostPebbles());
+        assertFalse(expectedMarkers.isEmpty());
+        assertEquals(1, expectedPebbles.size());
+
+        for (int dir : new int[] {-1, 1}) {
+            var collectedMarkers = new HashSet<VeinIndicatorPlanner.VeinMarker>();
+            var collectedPebbles = new HashSet<VeinIndicatorPlanner.HostPebble>();
+            for (int dx = 0; dx <= 2; dx++) {
+                for (int dz = 0; dz <= 2; dz++) {
+                    int cx = dir == 1 ? dx : 2 - dx;
+                    int cz = dir == 1 ? dz : 2 - dz;
+                    planner.placeInChunk(cx, cz, m -> {
+                        assertEquals(cx, m.x() >> 4);
+                        assertEquals(cz, m.z() >> 4);
+                        return collectedMarkers.add(m);
+                    });
+                    planner.placeHostPebblesInChunk(cx, cz, p -> {
+                        assertEquals(cx, p.x() >> 4);
+                        assertEquals(cz, p.z() >> 4);
+                        return collectedPebbles.add(p);
+                    });
+                }
+            }
+            assertEquals(expectedMarkers, collectedMarkers);
+            assertEquals(expectedPebbles, collectedPebbles);
+        }
     }
 
     @Test

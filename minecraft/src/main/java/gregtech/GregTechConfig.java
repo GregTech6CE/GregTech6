@@ -317,9 +317,9 @@ public final class GregTechConfig {
         for (Number number : Number.values()) {
             var value = COMMON.worldRestart().comment(number.key.substring(number.key.lastIndexOf('.') + 1),
                     number == Number.BEDROCK_DENSITY ? "Percent of the usual per-mineral bedrock ore chance. Set to 0 to disable random deposits."
-                    : number == Number.VEIN_MIN_MARKERS ? "Minimum deterministic surface markers planned per large ore vein (clamped to MaxMarkers)."
-                    : number == Number.VEIN_MAX_MARKERS ? "Maximum deterministic surface markers planned per large ore vein (0 disables vein markers)."
-                    : number == Number.VEIN_MARKER_MAX_HEIGHT_ABOVE || number == Number.VEIN_MARKER_MAX_DEPTH_BELOW ? "Vertical proximity window around a large ore vein where its surface indicators may appear."
+                    : number == Number.VEIN_MIN_MARKERS ? "Minimum deterministic surface markers planned per medium ore vein (scaled for small/large tiers; clamped to MaxMarkers)."
+                    : number == Number.VEIN_MAX_MARKERS ? "Maximum deterministic surface markers planned per medium ore vein (scaled for small/large tiers; 0 disables vein markers)."
+                    : number == Number.VEIN_MARKER_MAX_HEIGHT_ABOVE || number == Number.VEIN_MARKER_MAX_DEPTH_BELOW ? "Vertical proximity window around an ore vein or rock pocket where its surface indicators may appear."
                     : number == Number.BEDROCK_INDICATOR_SCALE ? "Percent scale applied to bedrock three-ring indicator attempts (0 disables)."
                     : number == Number.BEDROCK_FLOWER_CHANCE ? "Percent chance that a bedrock indicator with a registered flower tries placing the flower before raw ore pebbles."
                     : number == Number.VEIN_INTRUSION_HALO_THICKNESS ? "Target block thickness of the eccentric wall-rock envelope around host-specific Overworld veins (0 disables the envelope)."

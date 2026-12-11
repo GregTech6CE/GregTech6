@@ -8,7 +8,7 @@ public record SurfaceIndicatorSettings(
         int veinMaxDepthBelow,
         int bedrockAttemptsScalePercent,
         int bedrockFlowerChancePercent) {
-    public static final SurfaceIndicatorSettings DEFAULTS = new SurfaceIndicatorSettings(1, 3, 25, 10, 100, 75);
+    public static final SurfaceIndicatorSettings DEFAULTS = new SurfaceIndicatorSettings(3, 6, 25, 10, 100, 75);
 
     public SurfaceIndicatorSettings {
         veinMaxMarkers = Math.max(0, veinMaxMarkers);
