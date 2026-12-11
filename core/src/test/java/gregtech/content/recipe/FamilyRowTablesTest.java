@@ -74,15 +74,13 @@ final class FamilyRowTablesTest {
     }
 
     @Test
-    void cutterKeepsTheThreeRegisteredCoolantsInSourceOrder() {
+    void cutterUsesOneWaterCoolantAndLubricant() {
         var coolants = SourceCutterRules.sourceCoolants();
-        assertEquals(3, coolants.size());
+        assertEquals(2, coolants.size());
         assertEquals("minecraft:water", coolants.get(0).field());
         assertEquals(4, coolants.get(0).multiplier());
-        assertEquals("DistW", coolants.get(1).field());
-        assertEquals(3, coolants.get(1).multiplier());
-        assertEquals("Lubricant", coolants.get(2).field());
-        assertEquals(1, coolants.get(2).multiplier());
+        assertEquals("Lubricant", coolants.get(1).field());
+        assertEquals(1, coolants.get(1).multiplier());
     }
 
     @Test
