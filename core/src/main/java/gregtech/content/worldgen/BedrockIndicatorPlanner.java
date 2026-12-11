@@ -26,12 +26,12 @@ public final class BedrockIndicatorPlanner implements SurfaceIndicatorPlanner<Be
 
     @Override
     public List<BedrockMarker> plan() {
-        int scale = settings.bedrockAttemptsScalePercent();
-        if (scale <= 0) return List.of();
+        int density = settings.effectiveBedrockDensity();
+        if (density <= 0) return List.of();
         var rng = WorldgenRandom.of(seed);
         var markers = new ArrayList<BedrockMarker>();
         for (int radius = 4; radius <= 16; radius *= 2) {
-            int attempts = Math.max(1, Math.round(radius * scale / 100.0F));
+            int attempts = SurfaceIndicatorSettings.scaleCount(radius, density, rng);
             for (int i = 0; i < attempts; i++) {
                 int x = centerX + rng.nextInt(2 * radius) - radius;
                 int z = centerZ + rng.nextInt(2 * radius) - radius;

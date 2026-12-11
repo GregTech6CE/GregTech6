@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -28,18 +29,19 @@ import java.util.Set;
  * Port of GT6's {@code WorldgenRocks} ({@code Loader_Worldgen}, registered as
  * {@code "overworld.rocks"} with {@code amount = 2, probability = 3}).
  *
- * <p>GT6's "rock litter" generator: in temperate biomes every chunk marks two target columns and
- * gives each a 1-in-3 chance to place a small rock on the surface (the same lying-item block the
- * ore indicators use). Half of those rocks carry an item: flint.
+ * <p>GT6's "rock litter" generator, halved in Overworld rate ({@code amount = 1, probability = 3}):
+ * in temperate biomes every chunk marks one target column and gives it a 1-in-3 chance to place a
+ * small rock on the surface (the same lying-item block the ore indicators use). Nearly half carry
+ * flint and 1/24 carry magnetite.
  *
- * <p>The skeleton is GT6's {@code WorldgenOnSurface.generate}: mark {@code amount} target cells in
- * the 16x16 grid, roll {@code 1/probability} per marked cell, then cast a ray from
- * {@code waterLevel - 1} down to {@code min(height-2, waterLevel-1)} and hand the first opaque
- * (non-wood, non-leaf) block to {@code tryPlaceStuff}.
+ * <p>The skeleton follows GT6's {@code WorldgenOnSurface.generate}: mark {@code amount} target
+ * cells in the 16x16 grid, roll {@code 1/probability} per marked cell, then cast a ray down from
+ * each column's {@code WORLD_SURFACE - 1} (supporting 1.18+ high mountains) to {@code seaLevel - 1}
+ * and hand the first opaque (non-wood, non-leaf) natural ground block to {@code placeRock}.
  */
 public class GTRocksFeature extends Feature<NoneFeatureConfiguration> {
-    /** GT6 {@code new WorldgenRocks("overworld.rocks", T, 2, 3, …)}. */
-    public static final int AMOUNT = 2;
+    /** Halved Overworld surface rock rate ({@code amount = 1, probability = 3} -> 1/3 rock per chunk at 100%). */
+    public static final int AMOUNT = 1;
     public static final int PROBABILITY = 3;
     public static final String FLINT = "minecraft:flint";
 
@@ -54,7 +56,8 @@ public class GTRocksFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
-        if (!gregtech.GregTechConfig.Worldgen.SURFACE_ROCKS.enabled()) return false;
+        int density = gregtech.GregTechConfig.surfaceIndicators().effectiveSurfaceDensity();
+        if (density <= 0) return false;
         WorldGenLevel level = context.level();
         RandomSource random = context.random();
         if (level.getLevel().dimension() != Level.OVERWORLD) return false;
@@ -63,20 +66,28 @@ public class GTRocksFeature extends Feature<NoneFeatureConfiguration> {
         Set<ResourceLocation> biomes = GTWorldgenBiomes.chunkBiomes(level, minX, minZ);
         if (!GTWorldgenBiomes.anyOf(biomes, GTWorldgenBiomes.ROCK_BIOMES)) return false;
 
-        // GT6 marks its target cells first and rolls per marked cell afterwards.
+        // Mark target cells first and roll per marked cell afterwards.
+        // At 100% density: 1 target × 1/3 chance (= 100 / 300). Higher densities add targets proportionally.
+        int totalTargets = Math.max(1, (AMOUNT * density + 99) / 100);
+        int passNumerator = AMOUNT * density;
+        int passDenominator = totalTargets * PROBABILITY * 100;
         boolean[][] targets = new boolean[16][16];
-        for (int i = 0; i < gregtech.GregTechConfig.Number.ROCK_AMOUNT.value(); i++) {
+        for (int i = 0; i < totalTargets; i++) {
             targets[random.nextInt(16)][random.nextInt(16)] = true;
         }
         int minHeight = Math.min(level.getMaxBuildHeight() - 2, level.getSeaLevel() - 1);
-        int maxHeight = Math.min(level.getMaxBuildHeight() - 1, minHeight * 2 + 16);
+        int maxBuildY = level.getMaxBuildHeight() - 2;
 
         boolean placed = false;
         for (int i = 0; i < 16; i++) {
             for (int j = 0; j < 16; j++) {
                 if (!targets[i][j]) continue;
-                if (random.nextInt(gregtech.GregTechConfig.Number.ROCK_PROBABILITY.value()) != 0) continue;
-                placed |= castRay(level, minX + i, minZ + j, maxHeight, minHeight, random);
+                if (random.nextInt(passDenominator) >= passNumerator) continue;
+                int x = minX + i;
+                int z = minZ + j;
+                int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                int maxHeight = Math.min(maxBuildY, Math.max(minHeight, surface));
+                placed |= castRay(level, x, z, maxHeight, minHeight, random);
             }
         }
         return placed;
@@ -113,10 +124,18 @@ public class GTRocksFeature extends Feature<NoneFeatureConfiguration> {
         return false;
     }
 
-    /** GT6's contact test: {@code Material.grass} / {@code Material.ground} / {@code Material.sand}. */
+    /** Natural surface ground eligible for surface scatter rocks and ore/layer indicators (MC 1.7.10–1.21+). */
     public static boolean rockGround(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(Blocks.GRASS_BLOCK)
-                || state.is(Blocks.MYCELIUM) || state.is(Blocks.SOUL_SAND) || state.is(Blocks.SOUL_SOIL);
+        if (!state.getFluidState().isEmpty() || state.is(Blocks.FARMLAND)) return false;
+        return GTRockPlacement.matchesNaturalGroundTag(state::is)
+                || state.is(Blocks.GRASS_BLOCK)
+                || state.is(Blocks.MYCELIUM)
+                || state.is(Blocks.SOUL_SAND)
+                || state.is(Blocks.SOUL_SOIL)
+                || state.is(Blocks.CLAY)
+                || state.is(Blocks.DRIPSTONE_BLOCK)
+                || state.is(Blocks.SMOOTH_BASALT)
+                || state.is(Blocks.SCULK);
     }
 
     /**
@@ -124,8 +143,13 @@ public class GTRocksFeature extends Feature<NoneFeatureConfiguration> {
      */
     public static boolean replaceable(BlockState state) {
         return state.getFluidState().isEmpty()
-                && (state.isAir() || state.is(BlockTags.REPLACEABLE) || state.is(Blocks.SNOW)
-                        || state.is(BlockTags.LEAVES) || state.is(BlockTags.FIRE));
+                && (state.isAir()
+                        || state.is(BlockTags.REPLACEABLE)
+                        || state.is(Blocks.SNOW)
+                        || state.is(BlockTags.LEAVES)
+                        || state.is(BlockTags.FIRE)
+                        || state.is(Blocks.MOSS_CARPET)
+                        || state.is(Blocks.PINK_PETALS));
     }
 
     /** Selects the retained surface-litter contents. */

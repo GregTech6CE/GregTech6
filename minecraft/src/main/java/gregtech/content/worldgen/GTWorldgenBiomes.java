@@ -1,13 +1,18 @@
 package gregtech.content.worldgen;
 
+import gregtech.platform.Mc;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 
 /**
  * GT6's biome name sets and the "which biomes does this chunk cover" lookup the GT6 worldgen
@@ -136,6 +141,76 @@ public final class GTWorldgenBiomes {
     public static ResourceLocation biomeId(WorldGenLevel level, int x, int z) {
         Holder<Biome> biome = level.getBiome(new BlockPos(x, level.getSeaLevel(), z));
         return biome.unwrapKey().map(ResourceKey::location).orElse(null);
+    }
+
+    /** Extra vanilla wooded biomes outside {@code #minecraft:is_forest/is_taiga/is_jungle}. */
+    private static final Set<ResourceKey<Biome>> EXTRA_WOODED_BIOMES =
+            Set.of(Biomes.WINDSWEPT_FOREST, Biomes.CHERRY_GROVE, Biomes.MANGROVE_SWAMP, Biomes.WOODED_BADLANDS);
+
+    /** Surface elevation offset above sea level treated as high-elevation terrain ({@code Y >= 90} in standard Overworld). */
+    public static final int HIGH_ELEVATION_SEA_OFFSET = 27;
+
+    /** Cross-loader common biome tags for modded forested, coniferous, dense-vegetation and highland biomes. */
+    private static final TagKey<Biome> C_IS_FOREST = biomeTag("c", "is_forest");
+
+    private static final TagKey<Biome> C_IS_TREE_CONIFEROUS = biomeTag("c", "is_tree/coniferous");
+    private static final TagKey<Biome> C_IS_TREE_DECIDUOUS = biomeTag("c", "is_tree/deciduous");
+    private static final TagKey<Biome> C_IS_TREE_JUNGLE = biomeTag("c", "is_tree/jungle");
+    private static final TagKey<Biome> C_IS_DENSE_OVERWORLD = biomeTag("c", "is_dense_vegetation/overworld");
+    private static final TagKey<Biome> C_IS_MOUNTAIN = biomeTag("c", "is_mountain");
+    private static final TagKey<Biome> C_IS_HILL = biomeTag("c", "is_hill");
+    private static final TagKey<Biome> C_IS_BADLANDS = biomeTag("c", "is_badlands");
+    private static final TagKey<Biome> FORGE_IS_CONIFEROUS = biomeTag("forge", "is_coniferous");
+    private static final TagKey<Biome> FORGE_IS_DENSE_OVERWORLD = biomeTag("forge", "is_dense/overworld");
+    private static final TagKey<Biome> FORGE_IS_MOUNTAIN = biomeTag("forge", "is_mountain");
+    private static final TagKey<Biome> FORGE_IS_PEAK = biomeTag("forge", "is_peak");
+    private static final TagKey<Biome> FORGE_IS_SLOPE = biomeTag("forge", "is_slope");
+
+    /**
+     * True for Overworld forests, taigas, jungles and wooded variants (vanilla tags, extra vanilla
+     * wooded biomes such as {@code cherry_grove}/{@code windswept_forest}/{@code mangrove_swamp}/
+     * {@code wooded_badlands}, and common modded forest/tree biome tags).
+     */
+    public static boolean isWooded(Holder<Biome> biome) {
+        if (biome.is(BiomeTags.IS_FOREST)
+                || biome.is(BiomeTags.IS_TAIGA)
+                || biome.is(BiomeTags.IS_JUNGLE)
+                || biome.is(C_IS_FOREST)
+                || biome.is(C_IS_TREE_CONIFEROUS)
+                || biome.is(C_IS_TREE_DECIDUOUS)
+                || biome.is(C_IS_TREE_JUNGLE)
+                || biome.is(C_IS_DENSE_OVERWORLD)
+                || biome.is(FORGE_IS_CONIFEROUS)
+                || biome.is(FORGE_IS_DENSE_OVERWORLD)) {
+            return true;
+        }
+        return biome.unwrapKey().map(EXTRA_WOODED_BIOMES::contains).orElse(false);
+    }
+
+    /** True for mountain, hill and badlands plateau biomes where surface elevations rise far above sea level. */
+    public static boolean isHighland(Holder<Biome> biome) {
+        return biome.is(BiomeTags.IS_MOUNTAIN)
+                || biome.is(BiomeTags.IS_HILL)
+                || biome.is(BiomeTags.IS_BADLANDS)
+                || biome.is(C_IS_MOUNTAIN)
+                || biome.is(C_IS_HILL)
+                || biome.is(C_IS_BADLANDS)
+                || biome.is(FORGE_IS_MOUNTAIN)
+                || biome.is(FORGE_IS_PEAK)
+                || biome.is(FORGE_IS_SLOPE);
+    }
+
+    /**
+     * True when an Overworld surface column is forested/wooded or sits on high-elevation terrain
+     * (either {@code surfaceY >= seaLevel + 27} or a highland/mountain/badlands biome), lifting
+     * compact {@code SMALL}-vein upward search caps.
+     */
+    public static boolean isWoodedOrHighland(Holder<Biome> biome, int surfaceY, int seaLevel) {
+        return surfaceY >= seaLevel + HIGH_ELEVATION_SEA_OFFSET || isWooded(biome) || isHighland(biome);
+    }
+
+    private static TagKey<Biome> biomeTag(String namespace, String path) {
+        return TagKey.create(Registries.BIOME, Mc.id(namespace, path));
     }
 
     private static ResourceLocation id(String path) {

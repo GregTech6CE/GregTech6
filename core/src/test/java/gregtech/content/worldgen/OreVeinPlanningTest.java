@@ -94,9 +94,12 @@ class OreVeinPlanningTest {
     @Test
     void allOverworldVeinsCoverAll13GTStonesAndValidActiveMaterials() {
         assertEquals(40, GTOreVeins.OVERWORLD_VEINS.size());
+        assertEquals(7, GTOreVeins.NETHER_VEINS.size());
+        assertEquals(5, GTOreVeins.END_VEINS.size());
         var coveredStones = new HashSet<String>();
         var allVeins = new ArrayList<OreVein>();
         allVeins.addAll(GTOreVeins.OVERWORLD_VEINS);
+        allVeins.addAll(GTOreVeins.NETHER_VEINS);
         allVeins.addAll(GTOreVeins.END_VEINS);
         for (OreVein vein : allVeins) {
             for (GTMaterial mat : vein.allMaterials()) {
@@ -236,11 +239,62 @@ class OreVeinPlanningTest {
         var smallMarkers = new VeinIndicatorPlanner(smallBody).plan();
         var medMarkers = new VeinIndicatorPlanner(medBody).plan();
         var largeMarkers = new VeinIndicatorPlanner(largeBody).plan();
-        assertTrue(smallMarkers.size() >= 1 && smallMarkers.size() <= 2);
+        assertEquals(1, smallMarkers.size());
         assertEquals(1, new VeinIndicatorPlanner(smallBody).planHostPebbles().size());
-        assertTrue(medMarkers.size() >= 3 && medMarkers.size() <= 6);
-        assertTrue(largeMarkers.size() >= 5 && largeMarkers.size() <= 9);
-        assertTrue(medMarkers.size() >= smallMarkers.size());
+        assertTrue(medMarkers.size() >= 2 && medMarkers.size() <= 3);
+        assertTrue(largeMarkers.size() >= 3 && largeMarkers.size() <= 5);
+        assertTrue(largeMarkers.size() > smallMarkers.size());
+    }
+
+    @Test
+    void netherAndEndStratifiedVeinsUseStandaloneMaterialsAndDimensionSaltedSpacing() {
+        var catalog = OreSourceCatalog.current();
+        assertEquals(7, catalog.veins(OreVeinDeclaration.NETHER).size());
+        assertEquals(5, catalog.veins(OreVeinDeclaration.END).size());
+        assertTrue(catalog.regionalPlans(OreVeinDeclaration.NETHER).isEmpty());
+        assertTrue(catalog.regionalPlans(OreVeinDeclaration.END).isEmpty());
+
+        for (OreVein vein : GTOreVeins.NETHER_VEINS) {
+            assertEquals(HeightCoordinates.ABSOLUTE, vein.coordinates());
+            assertTrue(vein.minY() >= 10 && vein.maxY() <= 116);
+            for (GTMaterial mat : vein.allMaterials()) {
+                assertNotEquals(
+                        Materials.Efrine.resolve(),
+                        mat.resolve(),
+                        "Nether large veins must not introduce external compat material Efrine");
+            }
+            int sSmall = vein.effectiveSpacing(
+                    OreVeinDeclaration.NETHER, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.SMALL);
+            int sMed = vein.effectiveSpacing(
+                    OreVeinDeclaration.NETHER, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.MEDIUM);
+            int sLarge = vein.effectiveSpacing(
+                    OreVeinDeclaration.NETHER, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.LARGE);
+            assertTrue(
+                    sMed < vein.baseSpacing(),
+                    () -> "Nether medium spacing should tighten base spacing for " + vein.name());
+            assertTrue(sSmall < sMed && sMed < sLarge);
+        }
+
+        for (OreVein vein : GTOreVeins.END_VEINS) {
+            assertEquals(HeightCoordinates.ABSOLUTE, vein.coordinates());
+            assertTrue(vein.minY() >= 20 && vein.maxY() <= 72);
+            int sSmall =
+                    vein.effectiveSpacing(OreVeinDeclaration.END, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.SMALL);
+            int sMed =
+                    vein.effectiveSpacing(OreVeinDeclaration.END, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.MEDIUM);
+            int sLarge =
+                    vein.effectiveSpacing(OreVeinDeclaration.END, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.LARGE);
+            assertEquals(vein.baseSpacing(), sMed);
+            assertTrue(sSmall < sMed && sMed < sLarge);
+        }
+
+        // Dimension salting separates shared vein names (e.g. cassiterite) between Overworld and End.
+        var owCenters = OreVeinLayout.stratifiedCentersInArea(
+                1001L, OreVeinDeclaration.OVERWORLD, GTOreVeins.END_VEINS, OreVeinSettings.DEFAULTS, 0, 0, 255, 255);
+        var endCenters = OreVeinLayout.stratifiedCentersInArea(
+                1001L, OreVeinDeclaration.END, GTOreVeins.END_VEINS, OreVeinSettings.DEFAULTS, 0, 0, 255, 255);
+        assertFalse(endCenters.isEmpty());
+        assertNotEquals(owCenters, endCenters);
     }
 
     @Test
@@ -260,6 +314,52 @@ class OreVeinPlanningTest {
         assertNull(SpecialOreDefinitions.overworldRockOreBlockId("WhiteFluorite"));
         assertNull(SpecialOreDefinitions.overworldRockOreBlockId("Diatomite"));
         assertNull(SpecialOreDefinitions.overworldRockOreBlockId("Hematite"));
+    }
+
+    @Test
+    void addonShallowOverworldVeinReceivesCoastalReserveHeights() {
+        var sample = GTOreVeins.OVERWORLD_VEINS.get(0);
+        var addonShallow = new OreVein(
+                "addon_shallow_coastal_test",
+                30,
+                90,
+                24,
+                4,
+                16,
+                sample.top(),
+                sample.bottom(),
+                sample.between(),
+                sample.spread(),
+                gregtech.api.addon.worldgen.HeightCoordinates.ABSOLUTE,
+                List.of());
+        var deepOceanTerrain = new HeightRange(-64, 24);
+        var reserve = GTOreVeins.reserveHeights(OreVeinDeclaration.OVERWORLD, addonShallow, deepOceanTerrain);
+        assertTrue(reserve.isPresent());
+        assertEquals(new HeightRange(-32, 22), reserve.get());
+
+        var source = new OreSourceCatalog.Source(
+                OreVeinDeclaration.OVERWORLD,
+                OreSourceCatalog.Kind.VEIN,
+                addonShallow.name(),
+                addonShallow.heights(OreVeinDeclaration.OVERWORLD),
+                "gt6ce:ore_test");
+        assertEquals(new HeightRange(-32, 22), source.availableHeights(deepOceanTerrain));
+
+        var addonDeep = new OreVein(
+                "addon_deep_test",
+                -40,
+                10,
+                24,
+                4,
+                16,
+                sample.top(),
+                sample.bottom(),
+                sample.between(),
+                sample.spread(),
+                gregtech.api.addon.worldgen.HeightCoordinates.ABSOLUTE,
+                List.of());
+        assertTrue(GTOreVeins.reserveHeights(OreVeinDeclaration.OVERWORLD, addonDeep, deepOceanTerrain)
+                .isEmpty());
     }
 
     private static Set<String> buildValidHosts() {

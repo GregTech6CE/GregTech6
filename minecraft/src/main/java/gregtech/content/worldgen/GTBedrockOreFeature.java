@@ -65,16 +65,18 @@ public final class GTBedrockOreFeature extends Feature<NoneFeatureConfiguration>
                             origin.getMinBlockX() + 8, level.getMinBuildHeight(), origin.getMinBlockZ() + 8)))) {
                         continue;
                     }
-                    placed |= BedrockIndicatorPlacement.place(
-                                    level,
-                                    origin,
-                                    chunk,
-                                    ore,
-                                    BedrockDepositLayout.indicatorSeed(depositSeed),
-                                    indicators,
-                                    terrainTop,
-                                    underRoof)
-                            != 0;
+                    if (indicators.effectiveBedrockDensity() > 0) {
+                        placed |= BedrockIndicatorPlacement.place(
+                                        level,
+                                        origin,
+                                        chunk,
+                                        ore,
+                                        BedrockDepositLayout.indicatorSeed(depositSeed),
+                                        indicators,
+                                        terrainTop,
+                                        underRoof)
+                                != 0;
+                    }
                 }
             }
         }

@@ -46,15 +46,19 @@ public class GTNetherScatterFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
-        if (!GregTechConfig.Worldgen.SURFACE_ROCKS.enabled()) return false;
+        int density = GregTechConfig.surfaceIndicators().effectiveSurfaceDensity();
+        if (density <= 0) return false;
         WorldGenLevel level = context.level();
         RandomSource random = context.random();
         if (level.getLevel().dimension() != Level.NETHER) return false;
         if (random.nextBoolean()) return false; // GT6 skips half of the chunks
+        int scaled = ATTEMPTS * density;
+        int attempts = scaled / 100 + (scaled % 100 > 0 && random.nextInt(100) < scaled % 100 ? 1 : 0);
+        if (attempts <= 0) return false;
         int minX = context.origin().getX() & ~15;
         int minZ = context.origin().getZ() & ~15;
         boolean placed = false;
-        for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
+        for (int attempt = 0; attempt < attempts; attempt++) {
             int x = minX + random.nextInt(16);
             int z = minZ + random.nextInt(16);
             // GT6: `aRandom.nextInt(bedrock ? 200 : 80) + 47`, where 255 is bedrock in 1.7.10.

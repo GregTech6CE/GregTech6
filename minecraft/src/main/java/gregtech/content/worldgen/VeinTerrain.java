@@ -40,8 +40,8 @@ final class VeinTerrain {
         centers = region.plan().centers(level.getSeed(), region.x(), region.z());
     }
 
-    /** Fits an independent Overworld stratified vein center in-place with an eccentric wall-rock envelope. */
-    static Body fitOverworld(
+    /** Fits an independent stratified vein center in-place against solid rock bands (Overworld, Nether, End). */
+    static Body fitStratified(
             WorldGenLevel level,
             ChunkGenerator generator,
             Center center,
@@ -59,7 +59,7 @@ final class VeinTerrain {
         Body body = center.fit(center.x(), center.z(), range, bands, surfaceY, false, match, host, halo);
         if (body != null) return body;
 
-        var reserve = GTOreVeins.reserveHeights(dimension, center.vein().name(), terrain);
+        var reserve = GTOreVeins.reserveHeights(dimension, center.vein(), terrain);
         if (reserve.isEmpty()) return null;
         return center.fit(center.x(), center.z(), reserve.get(), bands, surfaceY, true, match, host, halo);
     }
@@ -93,7 +93,7 @@ final class VeinTerrain {
         if (center.guaranteed()) {
             body = fitRegional(level, generator, center, range, false);
             if (body == null) {
-                var reserve = GTOreVeins.reserveHeights(dimension, center.vein().name(), region.heights());
+                var reserve = GTOreVeins.reserveHeights(dimension, center.vein(), region.heights());
                 if (reserve.isPresent()) body = fitRegional(level, generator, center, reserve.get(), true);
             }
         } else {

@@ -29,28 +29,95 @@ class SurfaceIndicatorPlannerTest {
             HeightCoordinates.ABSOLUTE,
             List.of("Marble"));
 
-    @Test
-    void settingsClampVeinMinMarkersToVeinMaxMarkersIncludingZeroDisable() {
-        var disabledByMax = new SurfaceIndicatorSettings(1, 0, 25, 10, 100, 75);
-        assertEquals(0, disabledByMax.veinMaxMarkers());
-        assertEquals(0, disabledByMax.veinMinMarkers());
-
-        var clampedMin = new SurfaceIndicatorSettings(5, 2, 25, 10, 100, 75);
-        assertEquals(2, clampedMin.veinMinMarkers());
-        assertEquals(2, clampedMin.veinMaxMarkers());
+    private static SurfaceIndicatorSettings settings(
+            boolean enabled,
+            boolean layerEnabled,
+            int layerDensity,
+            int layerMaxHeightAbove,
+            boolean veinEnabled,
+            int veinDensity,
+            int veinMaxHeightAbove,
+            boolean bedrockEnabled,
+            int bedrockDensity,
+            int flowerChance) {
+        return new SurfaceIndicatorSettings(
+                enabled,
+                true,
+                100,
+                layerEnabled,
+                layerDensity,
+                layerMaxHeightAbove,
+                veinEnabled,
+                veinDensity,
+                veinMaxHeightAbove,
+                10,
+                bedrockEnabled,
+                bedrockDensity,
+                flowerChance,
+                true,
+                100);
     }
 
     @Test
-    void allowsVeinMarkerAtChecksInclusiveVerticalWindow() {
+    void settingsMasterAndChannelSwitchesGateEffectiveDensitiesAndClampBounds() {
+        var masterOff = settings(false, true, 100, 25, true, 100, 0, true, 100, 75);
+        assertEquals(0, masterOff.effectiveSurfaceDensity());
+        assertEquals(0, masterOff.effectiveLayerDensity());
+        assertEquals(0, masterOff.effectiveVeinDensity());
+        assertEquals(0, masterOff.effectiveBedrockDensity());
+        assertEquals(0, masterOff.effectiveFluidSpringDensity());
+
+        var clamped = new SurfaceIndicatorSettings(
+                true, true, -10, true, 999, -5, true, 500, -1, -2, true, 450, 150, true, -20);
+        assertEquals(0, clamped.surfaceDensityPercent());
+        assertEquals(SurfaceIndicatorSettings.MAX_DENSITY_PERCENT, clamped.layerDensityPercent());
+        assertEquals(0, clamped.layerMaxHeightAbove());
+        assertEquals(SurfaceIndicatorSettings.MAX_DENSITY_PERCENT, clamped.veinDensityPercent());
+        assertEquals(0, clamped.veinMaxHeightAbove());
+        assertEquals(0, clamped.veinMaxDepthBelow());
+        assertEquals(SurfaceIndicatorSettings.MAX_DENSITY_PERCENT, clamped.bedrockDensityPercent());
+        assertEquals(100, clamped.bedrockFlowerChancePercent());
+        assertEquals(0, clamped.fluidSpringDensityPercent());
+    }
+
+    @Test
+    void allowsVeinMarkerAndLayerPebbleRespectVerticalWindows() {
         var defaults = SurfaceIndicatorSettings.DEFAULTS;
-        assertTrue(defaults.allowsVeinMarkerAt(75, 10, 50));
-        assertFalse(defaults.allowsVeinMarkerAt(76, 10, 50));
-        assertTrue(defaults.allowsVeinMarkerAt(0, 10, 50));
-        assertFalse(defaults.allowsVeinMarkerAt(-1, 10, 50));
+        // Default vein indicators have no upper cap (0 = unlimited) for MEDIUM/LARGE veins and no lower cap
+        // (0 = unlimited downward fallback), while compact SMALL veins cap upward search at 25 blocks on open
+        // lowlands and lift that cap when uncappedSmall is true (wooded or high-elevation Overworld columns).
+        assertEquals(0, defaults.veinMaxHeightAbove());
+        assertEquals(0, defaults.veinMaxDepthBelow());
+        assertEquals(0, defaults.veinMaxHeightAbove(OreVeinLayout.Scale.MEDIUM));
+        assertEquals(0, defaults.veinMaxHeightAbove(OreVeinLayout.Scale.LARGE));
+        assertEquals(25, defaults.veinMaxHeightAbove(OreVeinLayout.Scale.SMALL));
+        assertEquals(0, defaults.veinMaxHeightAbove(OreVeinLayout.Scale.SMALL, true));
+        assertTrue(defaults.allowsVeinMarkerAt(200, -50, -30));
+        assertTrue(defaults.allowsVeinMarkerAt(-64, 40, 60));
+        assertTrue(defaults.allowsVeinMarkerAt(-5, -50, -30, OreVeinLayout.Scale.SMALL));
+        assertFalse(defaults.allowsVeinMarkerAt(-4, -50, -30, OreVeinLayout.Scale.SMALL));
+        assertTrue(defaults.allowsVeinMarkerAt(110, -50, -30, OreVeinLayout.Scale.SMALL, true));
+
+        // Default layer pebbles search within 25 blocks above and below the rock envelope or pure rock pocket.
+        assertEquals(25, defaults.layerMaxHeightAbove());
+        assertTrue(defaults.allowsLayerPebbleAt(75, 10, 50));
+        assertFalse(defaults.allowsLayerPebbleAt(76, 10, 50));
+        assertTrue(defaults.allowsLayerPebbleAt(-15, 10, 50));
+        assertFalse(defaults.allowsLayerPebbleAt(-16, 10, 50));
+
+        // Explicit positive veinMaxHeightAbove and veinMaxDepthBelow cap vein markers; 0 layerMaxHeightAbove removes
+        // the layer cap.
+        var flipped = settings(true, true, 100, 0, true, 100, 25, true, 100, 75);
+        assertEquals(25, flipped.veinMaxHeightAbove(OreVeinLayout.Scale.SMALL, true));
+        assertTrue(flipped.allowsVeinMarkerAt(75, 10, 50));
+        assertFalse(flipped.allowsVeinMarkerAt(76, 10, 50));
+        assertTrue(flipped.allowsVeinMarkerAt(0, 10, 50));
+        assertFalse(flipped.allowsVeinMarkerAt(-1, 10, 50));
+        assertTrue(flipped.allowsLayerPebbleAt(200, -50, -30));
     }
 
     @Test
-    void bedrockPlannerPlanRespectsAttemptScaleAndFlowerChance() {
+    void bedrockPlannerPlanRespectsDensitySwitchAndFlowerChance() {
         long seed = BedrockDepositLayout.indicatorSeed(41891L);
         assertEquals(
                 28,
@@ -58,10 +125,20 @@ class SurfaceIndicatorPlannerTest {
                         .plan()
                         .size());
 
-        var disabled = new SurfaceIndicatorSettings(1, 3, 25, 10, 0, 75);
-        assertTrue(new BedrockIndicatorPlanner(0, 0, seed, disabled).plan().isEmpty());
+        var disabledByDensity = settings(true, true, 100, 25, true, 100, 0, true, 0, 75);
+        assertTrue(new BedrockIndicatorPlanner(0, 0, seed, disabledByDensity)
+                .plan()
+                .isEmpty());
 
-        var allFlowers = new SurfaceIndicatorSettings(1, 3, 25, 10, 100, 100);
+        var disabledByFlag = settings(true, true, 100, 25, true, 100, 0, false, 100, 75);
+        assertTrue(
+                new BedrockIndicatorPlanner(0, 0, seed, disabledByFlag).plan().isEmpty());
+
+        var halfDensity = settings(true, true, 100, 25, true, 100, 0, true, 50, 75);
+        assertEquals(
+                14, new BedrockIndicatorPlanner(-1, 0, seed, halfDensity).plan().size());
+
+        var allFlowers = settings(true, true, 100, 25, true, 100, 0, true, 100, 100);
         assertTrue(new BedrockIndicatorPlanner(0, 0, seed, allFlowers)
                 .plan().stream().allMatch(BedrockIndicatorPlanner.BedrockMarker::preferFlower));
     }
@@ -96,7 +173,7 @@ class SurfaceIndicatorPlannerTest {
             var center = new OreVeinLayout.Center(SAMPLE_VEIN, i * 17, -i * 13, WorldgenRandom.step(99L, i), true);
             var body = center.body(new HeightRange(20, 60));
             var markers = new VeinIndicatorPlanner(body, SurfaceIndicatorSettings.DEFAULTS).plan();
-            assertTrue(markers.size() >= 3 && markers.size() <= 6, () -> "unexpected marker count: " + markers.size());
+            assertTrue(markers.size() >= 2 && markers.size() <= 3, () -> "unexpected marker count: " + markers.size());
             for (var marker : markers) {
                 assertNotNull(body.column(marker.x(), marker.z()));
                 roleCounts.merge(marker.role(), 1, Integer::sum);
@@ -107,15 +184,19 @@ class SurfaceIndicatorPlannerTest {
     }
 
     @Test
-    void veinPlannerGeneratesHostPebblesOnlyForIntrusiveBodies() {
+    void veinPlannerGeneratesHostPebblesOnlyForIntrusiveBodiesAndRespectsLayerSwitch() {
         var center = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true);
         var unrestricted = center.body(new HeightRange(10, 50));
         assertTrue(new VeinIndicatorPlanner(unrestricted).planHostPebbles().isEmpty());
 
         var intrusive = unrestricted.withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Marble", 3);
         var pebbles = new VeinIndicatorPlanner(intrusive).planHostPebbles();
-        assertTrue(pebbles.size() >= 2 && pebbles.size() <= 4);
-        assertTrue(pebbles.stream().allMatch(p -> p.hostRock().equals("Marble")));
+        assertEquals(1, pebbles.size());
+        assertEquals("Marble", pebbles.get(0).hostRock());
+
+        var layerOff = settings(true, false, 100, 25, true, 100, 0, true, 100, 75);
+        assertTrue(
+                new VeinIndicatorPlanner(intrusive, layerOff).planHostPebbles().isEmpty());
 
         var smallIntrusive = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true, OreVeinLayout.Scale.SMALL)
                 .body(new HeightRange(10, 50))
@@ -128,8 +209,8 @@ class SurfaceIndicatorPlannerTest {
                 .body(new HeightRange(10, 50))
                 .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Marble", 4);
         var largePebbles = new VeinIndicatorPlanner(largeIntrusive).planHostPebbles();
-        assertTrue(largePebbles.size() >= 3 && largePebbles.size() <= 5);
-        assertTrue(largePebbles.stream().allMatch(p -> p.hostRock().equals("Marble")));
+        assertEquals(1, largePebbles.size());
+        assertEquals("Marble", largePebbles.get(0).hostRock());
     }
 
     @Test
@@ -151,21 +232,17 @@ class SurfaceIndicatorPlannerTest {
             int largeCount = new VeinIndicatorPlanner(largeBody, SurfaceIndicatorSettings.DEFAULTS)
                     .plan()
                     .size();
-            assertTrue(smallCount >= 1 && smallCount <= 2, () -> "unexpected small count: " + smallCount);
-            assertTrue(medCount >= 3 && medCount <= 6, () -> "unexpected medium count: " + medCount);
-            assertTrue(largeCount >= 5 && largeCount <= 9, () -> "unexpected large count: " + largeCount);
+            assertEquals(1, smallCount, () -> "unexpected small count: " + smallCount);
+            assertTrue(medCount >= 2 && medCount <= 3, () -> "unexpected medium count: " + medCount);
+            assertTrue(largeCount >= 3 && largeCount <= 5, () -> "unexpected large count: " + largeCount);
         }
     }
 
     @Test
-    void veinPlannerHandlesExtremeMarkerBoundsAcrossAllScales() {
-        int[][] cases = {{0, 1}, {0, 2}, {0, 3}, {0, 32}, {1, 1}, {1, 2}, {16, 32}};
-        for (int[] bounds : cases) {
-            int cfgMin = bounds[0];
-            int cfgMax = bounds[1];
-            var settings = new SurfaceIndicatorSettings(cfgMin, cfgMax, 25, 10, 100, 75);
-            int smallMax = Math.max(1, cfgMax / 3);
-            int smallMin = cfgMin == 0 ? 0 : Math.min(smallMax, Math.max(1, cfgMin / 3));
+    void veinPlannerScalesSmoothlyWithDensityPercentAcrossAllScales() {
+        int[] densities = {25, 50, 150, 200, 400};
+        for (int density : densities) {
+            var cfg = settings(true, true, density, 25, true, density, 0, true, 100, 75);
             for (int i = 0; i < 20; i++) {
                 long seed = WorldgenRandom.step(8080L, i);
                 var smallBody = new OreVeinLayout.Center(
@@ -177,12 +254,12 @@ class SurfaceIndicatorPlannerTest {
                 var largeBody = new OreVeinLayout.Center(
                                 SAMPLE_VEIN, i * 5, i * 3, seed, true, OreVeinLayout.Scale.LARGE)
                         .body(new HeightRange(20, 60));
-                int sc = new VeinIndicatorPlanner(smallBody, settings).plan().size();
-                int mc = new VeinIndicatorPlanner(medBody, settings).plan().size();
-                int lc = new VeinIndicatorPlanner(largeBody, settings).plan().size();
-                assertTrue(sc >= smallMin && sc <= smallMax, () -> "small out of bounds: " + sc);
-                assertTrue(mc >= cfgMin && mc <= cfgMax, () -> "medium out of bounds: " + mc);
-                assertTrue(lc >= cfgMin + 2 && lc <= cfgMax + 3, () -> "large out of bounds: " + lc);
+                int sc = new VeinIndicatorPlanner(smallBody, cfg).plan().size();
+                int mc = new VeinIndicatorPlanner(medBody, cfg).plan().size();
+                int lc = new VeinIndicatorPlanner(largeBody, cfg).plan().size();
+                assertTrue(sc >= (1 * density) / 100 && sc <= (1 * density + 99) / 100);
+                assertTrue(mc >= (2 * density) / 100 && mc <= (3 * density + 99) / 100);
+                assertTrue(lc >= (3 * density) / 100 && lc <= (5 * density + 99) / 100);
             }
         }
     }
@@ -223,13 +300,15 @@ class SurfaceIndicatorPlannerTest {
     }
 
     @Test
-    void veinPlannerPlanReturnsEmptyWhenMaxMarkersZero() {
-        var disabledByMaxOnly = new SurfaceIndicatorSettings(1, 0, 25, 10, 100, 75);
+    void veinPlannerPlanReturnsEmptyWhenDisabledByDensityOrSwitch() {
+        var disabledByDensity = settings(true, true, 100, 25, true, 0, 0, true, 100, 75);
+        var disabledBySwitch = settings(true, true, 100, 25, false, 100, 0, true, 100, 75);
+        var disabledByMaster = settings(false, true, 100, 25, true, 100, 0, true, 100, 75);
         for (var scale : OreVeinLayout.Scale.values()) {
             var body = new OreVeinLayout.Center(SAMPLE_VEIN, 100, -50, 777L, true, scale).body(new HeightRange(10, 50));
-            assertTrue(
-                    new VeinIndicatorPlanner(body, disabledByMaxOnly).plan().isEmpty(),
-                    () -> "expected no markers when MaxMarkers=0 for scale " + scale);
+            assertTrue(new VeinIndicatorPlanner(body, disabledByDensity).plan().isEmpty());
+            assertTrue(new VeinIndicatorPlanner(body, disabledBySwitch).plan().isEmpty());
+            assertTrue(new VeinIndicatorPlanner(body, disabledByMaster).plan().isEmpty());
         }
     }
 }

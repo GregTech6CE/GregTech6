@@ -124,10 +124,18 @@ public final class RockPocketLayout {
             return dist <= 1.0;
         }
 
-        /** Plans 2..4 deterministic plain rock pebbles above a shallow pocket's footprint. */
+        /** Plans 1 deterministic plain rock pebble above a pocket's footprint at 100% layer indicator density. */
         public List<Pebble> surfacePebbles() {
+            return surfacePebbles(SurfaceIndicatorSettings.DEFAULTS);
+        }
+
+        /** Plans deterministic plain rock pebbles scaled by {@link SurfaceIndicatorSettings#effectiveLayerDensity()}. */
+        public List<Pebble> surfacePebbles(SurfaceIndicatorSettings settings) {
+            int density = settings.effectiveLayerDensity();
+            if (density <= 0) return List.of();
             var rng = PEBBLE_DOMAIN.rng(center.seed());
-            int count = 2 + rng.nextInt(3);
+            int count = SurfaceIndicatorSettings.scaleCount(1, density, rng);
+            if (count <= 0) return List.of();
             var pebbles = new ArrayList<Pebble>(count);
             int cx = center.x();
             int cz = center.z();

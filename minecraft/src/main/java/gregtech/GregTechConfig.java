@@ -68,7 +68,6 @@ public final class GregTechConfig {
         FLUID_SPRINGS("fluid_springs", true, "Generate natural fluid springs."),
         VEGETATION("vegetation", true, "Generate natural trees, bushes, surface plants and twigs. Does not affect planted saplings."),
         HIVES("hives", true, "Generate natural bee hives."),
-        SURFACE_ROCKS("surface_rocks", true, "Generate surface rocks and Nether litter. Ore indicators follow their ore generation settings."),
         DUNGEONS("dungeons", true, "Generate GT large dungeons and new dungeon locate targets.");
 
         private final String key;
@@ -168,6 +167,13 @@ public final class GregTechConfig {
         VEINS_ENABLED("worldgen.veins.Enabled", true),
         VEIN_HOST_MATCHING("worldgen.veins.HostMatchingEnabled", OreVeinSettings.DEFAULTS.hostMatchingEnabled()),
         ROCK_POCKETS_ENABLED("worldgen.rock_pockets.Enabled", true),
+        INDICATORS_ENABLED("worldgen.indicators.Enabled", SurfaceIndicatorSettings.DEFAULTS.enabled()),
+        SURFACE_INDICATORS("worldgen.indicators.surface.Enabled", SurfaceIndicatorSettings.DEFAULTS.surfaceEnabled()),
+        LAYER_INDICATORS("worldgen.indicators.layer.Enabled", SurfaceIndicatorSettings.DEFAULTS.layerEnabled()),
+        VEIN_INDICATORS("worldgen.indicators.vein.Enabled", SurfaceIndicatorSettings.DEFAULTS.veinEnabled()),
+        BEDROCK_INDICATORS("worldgen.indicators.bedrock.Enabled", SurfaceIndicatorSettings.DEFAULTS.bedrockEnabled()),
+        FLUID_SPRING_INDICATORS(
+                "worldgen.indicators.fluid_spring.Enabled", SurfaceIndicatorSettings.DEFAULTS.fluidSpringEnabled()),
         TOOL_MERGING("recipes.allow_tool_merging", false),
         GENERATE_NETHER_GOLD_ORE("worldgen.GenerateNetherGoldOre", true),
         GENERATE_ANCIENT_DEBRIS("worldgen.GenerateAncientDebris", true),
@@ -212,8 +218,6 @@ public final class GregTechConfig {
 
     public enum Number {
         CENTER_HEIGHT("worldgen.center.Height", 66, -64, 300),
-        ROCK_AMOUNT("worldgen.surface.rocks.Amount", 2, 0, 64),
-        ROCK_PROBABILITY("worldgen.surface.rocks.Probability", 3, 1, 1000000),
         STICK_AMOUNT("worldgen.surface.sticks.Amount", 2, 0, 64),
         STICK_PROBABILITY("worldgen.surface.sticks.Probability", 2, 1, 1000000),
         BUSH_AMOUNT("worldgen.surface.bushes.Amount", 1, 0, 64),
@@ -235,10 +239,26 @@ public final class GregTechConfig {
         DUNGEON_MIN_Y("worldgen.dungeon.MinY", DungeonLayoutRules.MIN_Y, -59, 280),
         DUNGEON_MAX_Y("worldgen.dungeon.MaxY", DungeonLayoutRules.MAX_Y, -59, 280),
         DUNGEON_ROOM_CHANCE("worldgen.dungeon.RoomChance", DungeonLayoutRules.ROOM_CHANCE, 1, 1000),
-        VEIN_MIN_MARKERS(
-                "worldgen.indicators.vein.MinMarkers", SurfaceIndicatorSettings.DEFAULTS.veinMinMarkers(), 0, 16),
-        VEIN_MAX_MARKERS(
-                "worldgen.indicators.vein.MaxMarkers", SurfaceIndicatorSettings.DEFAULTS.veinMaxMarkers(), 0, 32),
+        SURFACE_INDICATOR_DENSITY(
+                "worldgen.indicators.surface.DensityPercent",
+                SurfaceIndicatorSettings.DEFAULTS.surfaceDensityPercent(),
+                0,
+                SurfaceIndicatorSettings.MAX_DENSITY_PERCENT),
+        LAYER_INDICATOR_DENSITY(
+                "worldgen.indicators.layer.DensityPercent",
+                SurfaceIndicatorSettings.DEFAULTS.layerDensityPercent(),
+                0,
+                SurfaceIndicatorSettings.MAX_DENSITY_PERCENT),
+        LAYER_MARKER_MAX_HEIGHT_ABOVE(
+                "worldgen.indicators.layer.MaxHeightAbove",
+                SurfaceIndicatorSettings.DEFAULTS.layerMaxHeightAbove(),
+                0,
+                384),
+        VEIN_INDICATOR_DENSITY(
+                "worldgen.indicators.vein.DensityPercent",
+                SurfaceIndicatorSettings.DEFAULTS.veinDensityPercent(),
+                0,
+                SurfaceIndicatorSettings.MAX_DENSITY_PERCENT),
         VEIN_MARKER_MAX_HEIGHT_ABOVE(
                 "worldgen.indicators.vein.MaxHeightAbove",
                 SurfaceIndicatorSettings.DEFAULTS.veinMaxHeightAbove(),
@@ -249,16 +269,21 @@ public final class GregTechConfig {
                 SurfaceIndicatorSettings.DEFAULTS.veinMaxDepthBelow(),
                 0,
                 384),
-        BEDROCK_INDICATOR_SCALE(
-                "worldgen.indicators.bedrock.AttemptsScalePercent",
-                SurfaceIndicatorSettings.DEFAULTS.bedrockAttemptsScalePercent(),
+        BEDROCK_INDICATOR_DENSITY(
+                "worldgen.indicators.bedrock.DensityPercent",
+                SurfaceIndicatorSettings.DEFAULTS.bedrockDensityPercent(),
                 0,
-                200),
+                SurfaceIndicatorSettings.MAX_DENSITY_PERCENT),
         BEDROCK_FLOWER_CHANCE(
                 "worldgen.indicators.bedrock.FlowerChancePercent",
                 SurfaceIndicatorSettings.DEFAULTS.bedrockFlowerChancePercent(),
                 0,
                 100),
+        FLUID_SPRING_INDICATOR_DENSITY(
+                "worldgen.indicators.fluid_spring.DensityPercent",
+                SurfaceIndicatorSettings.DEFAULTS.fluidSpringDensityPercent(),
+                0,
+                SurfaceIndicatorSettings.MAX_DENSITY_PERCENT),
         VEIN_INTRUSION_HALO_THICKNESS(
                 "worldgen.veins.IntrusionHaloThickness",
                 OreVeinSettings.DEFAULTS.intrusionHaloThickness(),
@@ -299,6 +324,12 @@ public final class GregTechConfig {
                 case VEINS_ENABLED -> "Generate large ore veins. Still requires worldgen.geology; disable to turn off large ore veins while keeping rock pockets and small ores.";
                 case VEIN_HOST_MATCHING -> "Wrap host-specific Overworld ore veins in an irregular eccentric wall-rock envelope matching their geological host rock. Disable to embed all veins directly in surrounding stone.";
                 case ROCK_POCKETS_ENABLED -> "Generate pure (ore-free) local GT rock bodies across the Overworld. Still requires worldgen.geology.";
+                case INDICATORS_ENABLED -> "Master switch for all ground indicators and scattered rocks (surface, layer, vein, bedrock and fluid_spring).";
+                case SURFACE_INDICATORS -> "Generate ordinary Overworld surface rocks (stone/flint) and Nether ground litter.";
+                case LAYER_INDICATORS -> "Generate plain geological rock pebbles above vein wall-rock envelopes and pure GT rock pockets.";
+                case VEIN_INDICATORS -> "Generate striped ore indicator rocks for ore veins.";
+                case BEDROCK_INDICATORS -> "Generate three-ring indicator flowers and raw ore pebbles for bedrock ore deposits.";
+                case FLUID_SPRING_INDICATORS -> "Generate surface indicator grass patches above underground fluid springs.";
                 case TOOL_MERGING -> "Allow two identical GT tools with matching head and handle materials to be crafted together to repair durability, with the vanilla 5 percent bonus.";
                 case GENERATE_NETHER_GOLD_ORE -> "Generate vanilla Nether gold ore, independently of DisableVanillaOres.";
                 case GENERATE_ANCIENT_DEBRIS -> "Generate vanilla ancient debris, independently of DisableVanillaOres.";
@@ -317,13 +348,17 @@ public final class GregTechConfig {
         for (Number number : Number.values()) {
             var value = COMMON.worldRestart().comment(number.key.substring(number.key.lastIndexOf('.') + 1),
                     number == Number.BEDROCK_DENSITY ? "Percent of the usual per-mineral bedrock ore chance. Set to 0 to disable random deposits."
-                    : number == Number.VEIN_MIN_MARKERS ? "Minimum deterministic surface markers planned per medium ore vein (scaled for small/large tiers; clamped to MaxMarkers)."
-                    : number == Number.VEIN_MAX_MARKERS ? "Maximum deterministic surface markers planned per medium ore vein (scaled for small/large tiers; 0 disables vein markers)."
-                    : number == Number.VEIN_MARKER_MAX_HEIGHT_ABOVE || number == Number.VEIN_MARKER_MAX_DEPTH_BELOW ? "Vertical proximity window around an ore vein or rock pocket where its surface indicators may appear."
-                    : number == Number.BEDROCK_INDICATOR_SCALE ? "Percent scale applied to bedrock three-ring indicator attempts (0 disables)."
+                    : number == Number.SURFACE_INDICATOR_DENSITY ? "Percent density scale for ordinary Overworld surface rocks and Nether litter (100 = default, 0 disables)."
+                    : number == Number.LAYER_INDICATOR_DENSITY ? "Percent density scale for geological wall-rock and pure-rock-pocket pebbles (100 = default, 0 disables)."
+                    : number == Number.LAYER_MARKER_MAX_HEIGHT_ABOVE ? "Maximum blocks above a wall-rock envelope or pure rock pocket to search upward for a cave floor or surface (0 disables the upper limit)."
+                    : number == Number.VEIN_INDICATOR_DENSITY ? "Percent density scale for striped ore vein markers across small/medium/large tiers (100 = default, 0 disables)."
+                    : number == Number.VEIN_MARKER_MAX_HEIGHT_ABOVE ? "Maximum blocks above an ore vein to search upward for a cave floor or surface (0 disables the upper limit so deep veins also mark caves or the surface)."
+                    : number == Number.VEIN_MARKER_MAX_DEPTH_BELOW ? "Maximum blocks below an ore vein to fall back downward when upward placement fails (0 disables the lower limit so indicators mark ore along the X-Z column in either vertical direction)."
+                    : number == Number.BEDROCK_INDICATOR_DENSITY ? "Percent density scale for bedrock three-ring indicator attempts (100 = default 28 attempts, 0 disables)."
                     : number == Number.BEDROCK_FLOWER_CHANCE ? "Percent chance that a bedrock indicator with a registered flower tries placing the flower before raw ore pebbles."
+                    : number == Number.FLUID_SPRING_INDICATOR_DENSITY ? "Percent density scale for surface indicator grass patches above fluid springs (100 = default 6 patches, 0 disables)."
                     : number == Number.VEIN_INTRUSION_HALO_THICKNESS ? "Target block thickness of the eccentric wall-rock envelope around host-specific Overworld veins (0 disables the envelope)."
-                    : number == Number.VEIN_SPACING_SCALE ? "Percent scale applied to per-vein Overworld spacing (lower values pack veins closer together; higher values spread them out)."
+                    : number == Number.VEIN_SPACING_SCALE ? "Percent scale applied to per-vein spacing across Overworld, Nether and End (lower values pack veins closer together; higher values spread them out)."
                     : number.name().contains("PROBABILITY") ? "One attempt in N. Spring/log/tree values scale the original relative probabilities."
                     : number == Number.DUNGEON_MIN_Y || number == Number.DUNGEON_MAX_Y ? "GT6 Y coordinate; remapped to modern world depth."
                     : "Restart required; affects newly generated chunks.")
@@ -409,12 +444,21 @@ public final class GregTechConfig {
 
     public static SurfaceIndicatorSettings surfaceIndicators() {
         return new SurfaceIndicatorSettings(
-                Number.VEIN_MIN_MARKERS.value(),
-                Number.VEIN_MAX_MARKERS.value(),
+                Rule.INDICATORS_ENABLED.enabled(),
+                Rule.SURFACE_INDICATORS.enabled(),
+                Number.SURFACE_INDICATOR_DENSITY.value(),
+                Rule.LAYER_INDICATORS.enabled(),
+                Number.LAYER_INDICATOR_DENSITY.value(),
+                Number.LAYER_MARKER_MAX_HEIGHT_ABOVE.value(),
+                Rule.VEIN_INDICATORS.enabled(),
+                Number.VEIN_INDICATOR_DENSITY.value(),
                 Number.VEIN_MARKER_MAX_HEIGHT_ABOVE.value(),
                 Number.VEIN_MARKER_MAX_DEPTH_BELOW.value(),
-                Number.BEDROCK_INDICATOR_SCALE.value(),
-                Number.BEDROCK_FLOWER_CHANCE.value());
+                Rule.BEDROCK_INDICATORS.enabled(),
+                Number.BEDROCK_INDICATOR_DENSITY.value(),
+                Number.BEDROCK_FLOWER_CHANCE.value(),
+                Rule.FLUID_SPRING_INDICATORS.enabled(),
+                Number.FLUID_SPRING_INDICATOR_DENSITY.value());
     }
 
     public static OreVeinSettings oreVeins() {

@@ -12,9 +12,9 @@ import java.util.function.IntPredicate;
 /**
  * Plans large-vein centers, 3D geometries, eccentric wall-rock envelopes and ore voxels by world coordinates.
  *
- * <p>Overworld veins use independent per-vein 3D stratified spacing with deterministic random phase
- * offsets, triangular Y sampling and natural 3D intersections. End veins keep weighted cells and
- * addon regional reservations.
+ * <p>Overworld, Nether and End veins use independent per-vein 3D stratified spacing with deterministic
+ * random phase offsets, triangular Y sampling and natural 3D intersections. Custom addon dimensions
+ * retain weighted cells and regional reservations.
  */
 public final class OreVeinLayout {
     public static final int CELL_SIZE = 48;
@@ -125,8 +125,24 @@ public final class OreVeinLayout {
 
         public static Shape forVein(String name) {
             return switch (name) {
-                case "iron", "copper", "redstone", "tetrahedrite", "gold", "sphalerite" -> VEINED;
-                case "titanium", "tungstate", "nickel", "pitchblende", "monazite", "tantalum", "gt6ce:chromite" -> DIKE;
+                case "iron",
+                        "copper",
+                        "redstone",
+                        "tetrahedrite",
+                        "gold",
+                        "sphalerite",
+                        "nether_tetrahedrite",
+                        "nether_redstone",
+                        "nether_gold" -> VEINED;
+                case "titanium",
+                        "tungstate",
+                        "nickel",
+                        "pitchblende",
+                        "monazite",
+                        "tantalum",
+                        "gt6ce:chromite",
+                        "nether_nickel",
+                        "nether_refractory" -> DIKE;
                 case "platinum",
                         "molybdenum",
                         "diamond",
@@ -155,7 +171,9 @@ public final class OreVeinLayout {
                         "manganese",
                         "beryllium",
                         "beryllium2",
-                        "naquadah" -> LAYERED;
+                        "naquadah",
+                        "nether_sulfur",
+                        "nether_saltpeter" -> LAYERED;
                 default -> ALL[WorldgenRandom.domain(name).rng(0L).nextInt(ALL.length)];
             };
         }
@@ -206,17 +224,42 @@ public final class OreVeinLayout {
         return stratifiedCenter(worldSeed, vein, Scale.MEDIUM, spacing, phase, cellX, cellZ);
     }
 
+    /** Whether {@code dimension} uses independent 3D stratified three-tier placement instead of legacy regional cells. */
+    public static boolean usesStratifiedLayout(String dimension) {
+        return OreVeinDeclaration.OVERWORLD.equals(dimension)
+                || OreVeinDeclaration.NETHER.equals(dimension)
+                || OreVeinDeclaration.END.equals(dimension);
+    }
+
     /** Single deterministic center for {@code (vein, scale)} inside its own stratified cell {@code (cellX, cellZ)}. */
     public static Center stratifiedCenter(
             long worldSeed, OreVein vein, Scale scale, int spacing, Phase phase, int cellX, int cellZ) {
+        return stratifiedCenter(worldSeed, OreVeinDeclaration.OVERWORLD, vein, scale, spacing, phase, cellX, cellZ);
+    }
+
+    /** Dimension-salted deterministic center for {@code (vein, scale)} inside its stratified cell {@code (cellX, cellZ)}. */
+    public static Center stratifiedCenter(
+            long worldSeed,
+            String dimension,
+            OreVein vein,
+            Scale scale,
+            int spacing,
+            Phase phase,
+            int cellX,
+            int cellZ) {
         int margin = Math.max(8, spacing / 8);
         int span = Math.max(1, spacing - 2 * margin);
-        long veinSeed = WorldgenRandom.named(STRATIFIED_CELL_DOMAIN.seed(worldSeed), scale.seedKey(vein.name()));
+        String key = dimensionSeedKey(dimension, scale.seedKey(vein.name()));
+        long veinSeed = WorldgenRandom.named(STRATIFIED_CELL_DOMAIN.seed(worldSeed), key);
         long seed = WorldgenRandom.at(veinSeed, cellX, cellZ);
         var rng = CENTER_DOMAIN.rng(seed);
         int x = cellX * spacing + phase.x() + margin + rng.nextInt(span);
         int z = cellZ * spacing + phase.z() + margin + rng.nextInt(span);
         return new Center(vein, x, z, seed, true, scale);
+    }
+
+    private static String dimensionSeedKey(String dimension, String scaleKey) {
+        return OreVeinDeclaration.OVERWORLD.equals(dimension) ? scaleKey : dimension + ":" + scaleKey;
     }
 
     /** Maximum horizontal reach for a vein's eccentric envelope at thickness {@code t}. */
@@ -228,11 +271,28 @@ public final class OreVeinLayout {
 
     /**
      * All Overworld vein centers across {@code LARGE}, {@code MEDIUM} and {@code SMALL} tiers whose
-     * maximum reach can intersect the inclusive block rectangle {@code [minX..maxX] × [minZ..maxZ]},
-     * returned in fixed tier and vein declaration order so 3D overlaps remain chunk-order-independent.
+     * maximum reach can intersect the inclusive block rectangle {@code [minX..maxX] × [minZ..maxZ]}.
      */
     public static List<Center> overworldCentersInArea(
             long worldSeed, List<OreVein> veins, OreVeinSettings settings, int minX, int minZ, int maxX, int maxZ) {
+        return stratifiedCentersInArea(
+                worldSeed, OreVeinDeclaration.OVERWORLD, veins, settings, minX, minZ, maxX, maxZ);
+    }
+
+    /**
+     * All vein centers in a stratified dimension across {@code LARGE}, {@code MEDIUM} and {@code SMALL} tiers whose
+     * maximum reach can intersect the inclusive block rectangle {@code [minX..maxX] × [minZ..maxZ]},
+     * returned in fixed tier and vein declaration order so 3D overlaps remain chunk-order-independent.
+     */
+    public static List<Center> stratifiedCentersInArea(
+            long worldSeed,
+            String dimension,
+            List<OreVein> veins,
+            OreVeinSettings settings,
+            int minX,
+            int minZ,
+            int maxX,
+            int maxZ) {
         var centers = new ArrayList<Center>();
         for (Scale scale : Scale.OVERWORLD_ORDER) {
             for (OreVein vein : veins) {
@@ -241,15 +301,15 @@ public final class OreVeinLayout {
                         ? scale.intrusionThickness(settings.intrusionHaloThickness())
                         : 0;
                 int pad = Math.min(MAX_REACH, scale.radiusFor(mediumRadius) + maxHaloMargin(haloT));
-                int spacing = vein.effectiveSpacing(settings, scale);
-                Phase phase = phase(worldSeed, scale.seedKey(vein.name()), spacing);
+                int spacing = vein.effectiveSpacing(dimension, settings, scale);
+                Phase phase = phase(worldSeed, dimensionSeedKey(dimension, scale.seedKey(vein.name())), spacing);
                 int minCellX = Math.floorDiv(minX - pad - phase.x(), spacing);
                 int maxCellX = Math.floorDiv(maxX + pad - phase.x(), spacing);
                 int minCellZ = Math.floorDiv(minZ - pad - phase.z(), spacing);
                 int maxCellZ = Math.floorDiv(maxZ + pad - phase.z(), spacing);
                 for (int gx = minCellX; gx <= maxCellX; gx++) {
                     for (int gz = minCellZ; gz <= maxCellZ; gz++) {
-                        Center center = stratifiedCenter(worldSeed, vein, scale, spacing, phase, gx, gz);
+                        Center center = stratifiedCenter(worldSeed, dimension, vein, scale, spacing, phase, gx, gz);
                         if (center.x() + pad >= minX
                                 && center.x() - pad <= maxX
                                 && center.z() + pad >= minZ
@@ -271,7 +331,7 @@ public final class OreVeinLayout {
         return hosts.get(HOST_DOMAIN.rng(center.seed()).nextInt(hosts.size()));
     }
 
-    // ── End / custom-dimension regional reservation plans ──
+    // ── Custom-dimension regional reservation plans ──
 
     public static int regionCells(List<OreVein> veins) {
         int region = (int) Math.ceil(Math.sqrt(Math.max(2.0 * veins.size(), veins.size())));
@@ -304,12 +364,9 @@ public final class OreVeinLayout {
         }
     }
 
-    /** Regional plans are retained for End and non-Overworld addon dimensions; Overworld uses stratified spacing. */
+    /** Regional plans are retained for custom addon dimensions; Overworld, Nether and End use stratified spacing. */
     static List<RegionalPlan> regionalPlans(String dimension, List<OreVein> veins, List<OreVein> addons) {
-        if (OreVeinDeclaration.OVERWORLD.equals(dimension)) return List.of();
-        if (OreVeinDeclaration.END.equals(dimension)) {
-            return addons.isEmpty() ? List.of() : List.of(new RegionalPlan(addons, List.of(), 0));
-        }
+        if (usesStratifiedLayout(dimension)) return List.of();
         int totalWeight = GTOreVeins.selectionWeight(dimension, veins);
         return List.of(new RegionalPlan(veins, veins, totalWeight));
     }
@@ -363,7 +420,7 @@ public final class OreVeinLayout {
         return centers;
     }
 
-    /** Weighted draw for a single cell in dimensions without regional or stratified placement (The End). */
+    /** Weighted draw for a single cell in custom dimensions without regional or stratified placement. */
     public static Center weightedCenter(long worldSeed, int x, int z, List<OreVein> veins, int totalWeight) {
         if (totalWeight <= 0) return null;
         long seed = WorldgenRandom.at(CELL_DOMAIN.seed(worldSeed), x, z);

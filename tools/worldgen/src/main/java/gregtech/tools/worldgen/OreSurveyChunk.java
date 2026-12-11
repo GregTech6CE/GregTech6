@@ -113,14 +113,18 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
             vein(body, minX, minZ);
             var planner = new VeinIndicatorPlanner(body, indicators);
             markers.veinIndicators += planner.placeInChunk(
-                    chunkX, chunkZ, marker -> indicators.allowsVeinMarkerAt(top, body.minY(), body.maxY()));
+                    chunkX,
+                    chunkZ,
+                    marker -> indicators.allowsVeinMarkerAt(
+                            top, body.minY(), body.maxY(), body.center().scale()));
             markers.veinHostPebbles += planner.placeHostPebblesInChunk(
-                    chunkX, chunkZ, pebble -> indicators.allowsVeinMarkerAt(top, body.haloMinY(), body.haloMaxY()));
+                    chunkX, chunkZ, pebble -> indicators.allowsLayerPebbleAt(top, body.haloMinY(), body.haloMaxY()));
         }
 
         for (var pocket : pockets) {
-            if (pocket(pocket, minX, minZ) && indicators.allowsVeinMarkerAt(top, pocket.minY(), pocket.maxY())) {
-                for (var pebble : pocket.surfacePebbles()) {
+            pocket(pocket, minX, minZ);
+            if (indicators.allowsLayerPebbleAt(top, pocket.minY(), pocket.maxY())) {
+                for (var pebble : pocket.surfacePebbles(indicators)) {
                     if ((pebble.x() >> 4) == chunkX && (pebble.z() >> 4) == chunkZ) {
                         markers.rockPocketPebbles++;
                     }

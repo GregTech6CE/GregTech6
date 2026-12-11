@@ -68,7 +68,7 @@ public final class OreSourceCatalog {
         public HeightRange availableHeights(HeightRange terrain) {
             var primary = heights.intersect(terrain);
             return primary.isEmpty() && kind == Kind.VEIN
-                    ? GTOreVeins.reserveHeights(dimension, name, terrain).orElse(primary)
+                    ? GTOreVeins.reserveHeights(dimension, heights, terrain).orElse(primary)
                     : primary;
         }
     }
@@ -122,6 +122,10 @@ public final class OreSourceCatalog {
         OreSourceCatalog catalog = linked;
         if (catalog == null) throw new IllegalStateException("Ore sources have not been linked yet");
         return catalog;
+    }
+
+    static OreSourceCatalog linkedOrNull() {
+        return linked;
     }
 
     static OreSourceCatalog installBuiltins() {
@@ -255,6 +259,7 @@ public final class OreSourceCatalog {
             Map<String, List<BedrockOre>> addonBedrockOres) {
         var builder = new Builder();
         for (OreVein vein : GTOreVeins.OVERWORLD_VEINS) builder.vein(OVERWORLD, vein);
+        for (OreVein vein : GTOreVeins.NETHER_VEINS) builder.vein(NETHER, vein);
         for (OreVein vein : GTOreVeins.END_VEINS) builder.vein(END, vein);
         addonVeins.forEach((dimension, rows) -> rows.forEach(vein -> builder.vein(dimension, vein)));
         GTOreVeins.OVERWORLD_SMALL_ORES.forEach(ore -> builder.smallOre(OVERWORLD, ore));

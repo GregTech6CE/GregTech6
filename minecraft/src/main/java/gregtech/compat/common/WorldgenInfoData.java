@@ -110,7 +110,7 @@ public class WorldgenInfoData {
 
         @Override
         public List<Component> captions() {
-            boolean overworld = OreVeinDeclaration.OVERWORLD.equals(dimension);
+            boolean stratified = OreVeinLayout.usesStratifiedLayout(dimension);
             boolean end = OreVeinDeclaration.END.equals(dimension);
             String shape = OreVeinLayout.Shape.forVein(vein.name()).name().toLowerCase(Locale.ROOT);
             var name = Component.translatableWithFallback(
@@ -121,9 +121,9 @@ public class WorldgenInfoData {
                     Component.translatable("gt6ce.jei.info.dimension", dimension)));
             if (!heights.isEmpty()) {
                 lines.add(Component.translatable("gt6ce.jei.info.height", heights.min(), heights.max()));
-                if (overworld) {
+                if (stratified) {
                     var settings = new OreVeinSettings(true, 3, summary.veinSpacingScalePercent());
-                    int spacing = vein.effectiveSpacing(settings, OreVeinLayout.Scale.MEDIUM);
+                    int spacing = vein.effectiveSpacing(dimension, settings, OreVeinLayout.Scale.MEDIUM);
                     lines.add(Component.translatable("gt6ce.jei.info.vein_spacing", spacing));
                 } else if (vein.weight() > 0) {
                     double percent = 100.0 * vein.weight() / Math.max(1, totalWeight);
@@ -137,7 +137,7 @@ public class WorldgenInfoData {
             if (!vein.hostRocks().isEmpty()) {
                 lines.add(Component.translatable("gt6ce.jei.info.vein_host_rocks", formatHostRocks(vein.hostRocks())));
             }
-            if (overworld) {
+            if (stratified) {
                 if (reserve.isPresent()) {
                     lines.add(Component.translatable(
                             "gt6ce.jei.info.vein_reserve_height",
@@ -197,7 +197,7 @@ public class WorldgenInfoData {
             int totalWeight = GTOreVeins.selectionWeight(dimension, veins);
             for (GTOreVeins.OreVein v : veins) {
                 var heights = v.heights(dimension).intersect(generation.heights());
-                var reserve = GTOreVeins.reserveHeights(dimension, v.name(), generation.heights());
+                var reserve = GTOreVeins.reserveHeights(dimension, v, generation.heights());
                 if (!heights.isEmpty() || reserve.isPresent())
                     out.add(new MixedVein(summary, v, dimension, heights, totalWeight, reserve));
             }

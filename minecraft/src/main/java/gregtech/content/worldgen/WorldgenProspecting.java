@@ -1,7 +1,6 @@
 package gregtech.content.worldgen;
 
 import gregtech.GregTechConfig;
-import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.worldgen.OreSourceCatalog.Kind;
 import gregtech.content.worldgen.OreVeinLayout.Center;
@@ -212,39 +211,24 @@ final class WorldgenProspecting {
         long seed = level.getSeed();
         int reach = OreVeinLayout.MAX_REACH;
         var sites = new ArrayList<Site>();
-        boolean overworld = OreVeinDeclaration.OVERWORLD.equals(dim);
-        if (overworld) {
+        boolean stratified = OreVeinLayout.usesStratifiedLayout(dim);
+        if (stratified) {
             var matching = veins.stream().filter(v -> types.contains(v.name())).toList();
-            for (var center : OreVeinLayout.overworldCentersInArea(
-                    seed, matching, veinSettings, area.minX(), area.minZ(), area.maxX(), area.maxZ())) {
+            for (var center : OreVeinLayout.stratifiedCentersInArea(
+                    seed, dim, matching, veinSettings, area.minX(), area.minZ(), area.maxX(), area.maxZ())) {
                 addSite(sites, center, null, 0, 0, types, area, reach);
             }
         } else {
-            int weight = GTOreVeins.selectionWeight(dim, veins);
-            for (int i = 0; i <= regions.size(); i++) {
-                var plan = i == regions.size() ? null : regions.get(i);
-                if (plan == null && !OreVeinDeclaration.END.equals(dim)) continue;
-                int side = OreVeinLayout.CELL_SIZE * (plan == null ? 1 : plan.cells());
+            for (var plan : regions) {
+                int side = OreVeinLayout.CELL_SIZE * plan.cells();
                 for (int rx = Math.floorDiv(area.minX() - reach, side);
                         rx <= Math.floorDiv(area.maxX() + reach, side);
                         rx++) {
                     for (int rz = Math.floorDiv(area.minZ() - reach, side);
                             rz <= Math.floorDiv(area.maxZ() + reach, side);
                             rz++) {
-                        if (plan == null) {
-                            addSite(
-                                    sites,
-                                    OreVeinLayout.weightedCenter(seed, rx, rz, veins, weight),
-                                    null,
-                                    rx,
-                                    rz,
-                                    types,
-                                    area,
-                                    reach);
-                        } else {
-                            for (var center : plan.centers(seed, rx, rz))
-                                addSite(sites, center, plan, rx, rz, types, area, reach);
-                        }
+                        for (var center : plan.centers(seed, rx, rz))
+                            addSite(sites, center, plan, rx, rz, types, area, reach);
                     }
                 }
             }
@@ -255,15 +239,11 @@ final class WorldgenProspecting {
         for (var site : sites) {
             if (best != null && site.minPossibleDistance() >= bestDistance) break;
             var center = site.center();
-            var range = center.vein().heights(dim);
-            var body = overworld
-                    ? VeinTerrain.fitOverworld(
+            var body = stratified
+                    ? VeinTerrain.fitStratified(
                             level, level.getChunkSource().getGenerator(), center, terrain, veinSettings)
-                    : site.plan() == null
-                            ? center.body(range.intersect(terrain))
-                            : VeinTerrain.region(
-                                            level, site.plan(), terrain, veinSettings, site.regionX(), site.regionZ())
-                                    .body(level, level.getChunkSource().getGenerator(), center);
+                    : VeinTerrain.region(level, site.plan(), terrain, veinSettings, site.regionX(), site.regionZ())
+                            .body(level, level.getChunkSource().getGenerator(), center);
             if (body == null) continue;
             BlockPos candidate = veinOre(level, body, target, area, checked);
             if (candidate == null) continue;

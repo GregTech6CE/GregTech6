@@ -230,13 +230,15 @@ public final class GTOreBlockResolver {
         if (host.is(Blocks.GRANITE) || host.is(Blocks.POLISHED_GRANITE)) return OreHostStone.GRANITE;
         if (host.is(Blocks.DIORITE) || host.is(Blocks.POLISHED_DIORITE)) return OreHostStone.DIORITE;
         if (host.is(Blocks.ANDESITE) || host.is(Blocks.POLISHED_ANDESITE)) return OreHostStone.ANDESITE;
-        if (host.is(Blocks.BASALT) || host.is(Blocks.SMOOTH_BASALT) || host.is(Blocks.POLISHED_BASALT))
-            return OreHostStone.BASALT;
+        if (host.is(Blocks.BASALT)
+                || host.is(Blocks.SMOOTH_BASALT)
+                || host.is(Blocks.POLISHED_BASALT)
+                || host.is(Blocks.BLACKSTONE)) return OreHostStone.BASALT;
         if (host.is(Blocks.DEEPSLATE)) return OreHostStone.DEEPSLATE;
         if (host.is(Blocks.INFESTED_DEEPSLATE)) return OreHostStone.DEEPSLATE;
         if (host.is(Blocks.TUFF)) return OreHostStone.TUFF;
         if (host.is(Blocks.INFESTED_STONE)) return OreHostStone.STONE;
-        if (host.is(Blocks.NETHERRACK)) return OreHostStone.NETHERRACK;
+        if (host.is(Blocks.NETHERRACK) || host.is(BlockTags.BASE_STONE_NETHER)) return OreHostStone.NETHERRACK;
         if (host.is(Blocks.END_STONE)) return OreHostStone.END_STONE;
         // GT6 ore.normal.sandstone: sandstone-hosted ores have the sandstone host and no gangue.
         if (host.is(Blocks.SANDSTONE) || host.is(Blocks.CUT_SANDSTONE) || host.is(Blocks.CHISELED_SANDSTONE))

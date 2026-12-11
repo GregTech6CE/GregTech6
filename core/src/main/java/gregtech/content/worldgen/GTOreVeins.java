@@ -147,6 +147,21 @@ public final class GTOreVeins {
                 GTMaterial bottom,
                 GTMaterial between,
                 GTMaterial spread) {
+            return stratified(name, spacing, minY, maxY, weight, density, size, top, bottom, between, spread);
+        }
+
+        private static OreVein stratified(
+                String name,
+                int spacing,
+                int minY,
+                int maxY,
+                int weight,
+                int density,
+                int size,
+                GTMaterial top,
+                GTMaterial bottom,
+                GTMaterial between,
+                GTMaterial spread) {
             return new OreVein(
                     name,
                     minY,
@@ -237,6 +252,35 @@ public final class GTOreVeins {
                     yield Math.max(MIN_EFFECTIVE_SPACING, Math.min(MAX_LARGE_SPACING, scaled));
                 }
             };
+        }
+
+        /** Dimension-aware effective spacing for stratified dimensions (Overworld, Nether, End). */
+        public int effectiveSpacing(String dimension, OreVeinSettings settings, OreVeinLayout.Scale scale) {
+            if (OreVeinDeclaration.NETHER.equals(dimension)) {
+                int base = effectiveSpacing(settings);
+                double factor = switch (scale) {
+                    case SMALL -> 0.34;
+                    case MEDIUM -> 0.62;
+                    case LARGE -> 0.90;
+                };
+                int scaled = (int) Math.round(base * factor);
+                int min = scale == OreVeinLayout.Scale.SMALL ? MIN_SMALL_SPACING : MIN_EFFECTIVE_SPACING;
+                int max = scale == OreVeinLayout.Scale.SMALL ? MAX_EFFECTIVE_SPACING : MAX_LARGE_SPACING;
+                return Math.max(min, Math.min(max, scaled));
+            }
+            if (OreVeinDeclaration.END.equals(dimension)) {
+                int base = effectiveSpacing(settings);
+                double factor = switch (scale) {
+                    case SMALL -> 0.55;
+                    case MEDIUM -> 1.00;
+                    case LARGE -> 1.45;
+                };
+                int scaled = (int) Math.round(base * factor);
+                int min = scale == OreVeinLayout.Scale.SMALL ? MIN_SMALL_SPACING : MIN_EFFECTIVE_SPACING;
+                int max = scale == OreVeinLayout.Scale.SMALL ? MAX_EFFECTIVE_SPACING : MAX_LARGE_SPACING;
+                return Math.max(min, Math.min(max, scaled));
+            }
+            return effectiveSpacing(settings, scale);
         }
 
         /** All distinct materials this vein can generate, in declaration order. */
@@ -403,7 +447,7 @@ public final class GTOreVeins {
                     .withSpreadPool(Materials.Dioptase),
             OreVein.overworld(
                             "tetrahedrite",
-                            160,
+                            192,
                             36,
                             112,
                             150,
@@ -445,7 +489,7 @@ public final class GTOreVeins {
                     .withHostRocks("Limestone", "Shale"),
             OreVein.overworld(
                             "redstone",
-                            160,
+                            192,
                             -54,
                             8,
                             60,
@@ -471,7 +515,7 @@ public final class GTOreVeins {
                     .withHostRocks("Limestone", "Marble"),
             OreVein.overworld(
                             "sulfur_volcanic",
-                            176,
+                            208,
                             -54,
                             8,
                             60,
@@ -550,7 +594,7 @@ public final class GTOreVeins {
                     .withHostRocks("Quartzite", "Granite"),
             OreVein.overworld(
                             "nickel",
-                            184,
+                            216,
                             -52,
                             10,
                             40,
@@ -711,7 +755,7 @@ public final class GTOreVeins {
                     .withSpreadPool(OreMaterials.Ferberite, OreMaterials.Wolframite),
             OreVein.overworld(
                             "gold",
-                            224,
+                            264,
                             -48,
                             8,
                             15,
@@ -886,15 +930,28 @@ public final class GTOreVeins {
                     .withSpreadPool(Materials.BlackEye, Materials.TigerIron));
 
     /** A lower shelf for shallow Overworld bands when a column's terrain lies below the primary band. */
+    public static Optional<HeightRange> reserveHeights(String dimension, HeightRange veinHeights, HeightRange terrain) {
+        if (!OreVeinDeclaration.OVERWORLD.equals(dimension)) return Optional.empty();
+        if (veinHeights.min() < COASTAL_RESERVE_THRESHOLD_Y) return Optional.empty();
+        var beneathSurface = new HeightRange(terrain.min(), terrain.max() - SURFACE_MARGIN);
+        var reserve = new HeightRange(COASTAL_RESERVE_MIN_Y, veinHeights.min() - 1).intersect(beneathSurface);
+        return reserve.isEmpty() ? Optional.empty() : Optional.of(reserve);
+    }
+
+    /** A lower shelf for shallow Overworld bands when a column's terrain lies below the primary band. */
+    public static Optional<HeightRange> reserveHeights(String dimension, OreVein vein, HeightRange terrain) {
+        return reserveHeights(dimension, vein.heights(dimension), terrain);
+    }
+
+    /** A lower shelf for shallow Overworld bands when a column's terrain lies below the primary band. */
     public static Optional<HeightRange> reserveHeights(String dimension, String name, HeightRange terrain) {
         if (!OreVeinDeclaration.OVERWORLD.equals(dimension)) return Optional.empty();
-        var beneathSurface = new HeightRange(terrain.min(), terrain.max() - SURFACE_MARGIN);
-        return OVERWORLD_VEINS.stream()
+        OreSourceCatalog catalog = OreSourceCatalog.linkedOrNull();
+        List<OreVein> veins = catalog != null ? catalog.veins(dimension) : OVERWORLD_VEINS;
+        return veins.stream()
                 .filter(vein -> vein.name().equals(name))
-                .map(vein -> vein.heights(dimension))
-                .filter(heights -> heights.min() >= COASTAL_RESERVE_THRESHOLD_Y)
-                .map(heights -> new HeightRange(COASTAL_RESERVE_MIN_Y, heights.min() - 1).intersect(beneathSurface))
-                .filter(heights -> !heights.isEmpty())
+                .map(vein -> reserveHeights(dimension, vein, terrain))
+                .flatMap(Optional::stream)
                 .findFirst();
     }
 
@@ -904,8 +961,8 @@ public final class GTOreVeins {
     }
 
     public static int selectionWeight(String dimension, List<OreVein> veins) {
-        // End and addon weighted dimensions keep empty rolls so low-weight declarations stay rare.
-        int weight = OreVeinDeclaration.OVERWORLD.equals(dimension) ? 0 : EMPTY_VEIN_WEIGHT;
+        // Non-stratified addon weighted dimensions keep empty rolls so low-weight declarations stay rare.
+        int weight = OreVeinLayout.usesStratifiedLayout(dimension) ? 0 : EMPTY_VEIN_WEIGHT;
         for (var vein : veins) weight = Math.addExact(weight, vein.weight());
         return weight;
     }
@@ -958,41 +1015,112 @@ public final class GTOreVeins {
             new SmallOre("zeolite", -52, 250, 1, OreMaterials.Zeolite, Distribution.UNIFORM, 4),
             new SmallOre("sulfur", -60, -8, 1, Materials.Sulfur, Distribution.UNIFORM, 4));
 
-    // ── The End (GT6 ORE_END large veins; platinum/molybdenum/cassiterite are shared with the
-    //    overworld, naquadah/trinium are End-exclusive) ──
+    // ── The Nether (7 hydrothermal / volcanic / refractory veins using standalone GT6 materials) ──
 
     /**
-     * GT6's {@code ORE_END} veins in registration order, plus the three shared ones
-     * (platinum, molybdenum, cassiterite). End cassiterite and trinium weights are reduced
-     * to 17/290 and 10/290; the removed weight is reserved for empty grid cells.
+     * Built-in Nether large veins using independent per-vein 3D stratified spacing across Y 12..112.
+     * Uses only standalone GT6 mineral chains (no external compat materials).
+     */
+    public static final List<OreVein> NETHER_VEINS = List.of(
+            OreVein.stratified(
+                    "nether_sulfur",
+                    112,
+                    12,
+                    84,
+                    100,
+                    4,
+                    24,
+                    Materials.Sulfur,
+                    Materials.Sulfur,
+                    Materials.Pyrite,
+                    OreMaterials.Sphalerite),
+            OreVein.stratified(
+                    "nether_tetrahedrite",
+                    128,
+                    44,
+                    112,
+                    90,
+                    4,
+                    22,
+                    OreMaterials.Tetrahedrite,
+                    OreMaterials.Tetrahedrite,
+                    Materials.Copper,
+                    OreMaterials.Stibnite),
+            OreVein.stratified(
+                    "nether_nickel",
+                    136,
+                    16,
+                    92,
+                    80,
+                    4,
+                    20,
+                    OreMaterials.Garnierite,
+                    Materials.Nickel,
+                    OreMaterials.Cobaltite,
+                    OreMaterials.Pentlandite),
+            OreVein.stratified(
+                    "nether_redstone",
+                    136,
+                    14,
+                    84,
+                    80,
+                    4,
+                    22,
+                    OreMaterials.Cinnabar,
+                    Materials.Redstone,
+                    Materials.Ruby,
+                    Materials.Sulfur),
+            OreVein.stratified(
+                    "nether_gold",
+                    144,
+                    20,
+                    104,
+                    70,
+                    4,
+                    20,
+                    Materials.Pyrite,
+                    OreMaterials.Chalcopyrite,
+                    OreMaterials.Arsenopyrite,
+                    Materials.Gold),
+            OreVein.stratified(
+                            "nether_saltpeter",
+                            152,
+                            32,
+                            112,
+                            60,
+                            3,
+                            20,
+                            Materials.Niter,
+                            Materials.Niter,
+                            OreMaterials.Borax,
+                            Materials.Salt)
+                    .withSpreadPool(Materials.Sylvite, Materials.Asbestos),
+            OreVein.stratified(
+                            "nether_refractory",
+                            176,
+                            12,
+                            76,
+                            40,
+                            3,
+                            18,
+                            OreMaterials.Scheelite,
+                            OreMaterials.Molybdenite,
+                            OreMaterials.Tungstate,
+                            OreMaterials.Coltan)
+                    .withSpreadPool(OreMaterials.Wulfenite, OreMaterials.Powellite));
+
+    // ── The End (GT6 ORE_END veins adapted to island Y bounds with independent 3D stratified spacing) ──
+
+    /**
+     * GT6's five {@code ORE_END} veins (cassiterite, trinium, naquadah, platinum, molybdenum) using
+     * independent 3D stratified spacing and absolute Y bands aligned to outer End island terrain.
      */
     public static final List<OreVein> END_VEINS = List.of(
-            new OreVein(
-                    "platinum",
-                    40,
-                    50,
-                    5,
-                    3,
-                    16,
-                    OreMaterials.Cooperite,
-                    Materials.Palladium,
-                    OreMaterials.Sperrylite,
-                    Materials.Iridium),
-            new OreVein(
-                    "molybdenum",
-                    20,
-                    50,
-                    5,
-                    3,
-                    16,
-                    OreMaterials.Wulfenite,
-                    OreMaterials.Molybdenite,
-                    Materials.Molybdenum,
-                    OreMaterials.Powellite),
-            new OreVein(
+            OreVein.stratified(
                     "cassiterite",
-                    40,
-                    90,
+                    104,
+                    30,
+                    72,
                     17,
                     5,
                     24,
@@ -1000,82 +1128,110 @@ public final class GTOreVeins {
                     OreMaterials.Kesterite,
                     OreMaterials.Huebnerite,
                     OreMaterials.Cassiterite),
-            new OreVein(
-                    "naquadah",
+            OreVein.stratified(
+                    "trinium",
+                    116,
+                    24,
+                    72,
                     10,
-                    60,
+                    2,
+                    16,
+                    Materials.Trinium,
+                    Materials.Trinium,
+                    Materials.Trinium,
+                    Materials.Trinium),
+            OreVein.stratified(
+                    "naquadah",
+                    128,
+                    20,
+                    64,
                     10,
                     4,
-                    32,
+                    28,
                     Materials.Naquadah,
                     Materials.Naquadah,
                     Materials.Naquadah,
                     Materials.Naquadah),
-            new OreVein(
-                    "trinium",
-                    10,
-                    90,
-                    10,
-                    1,
-                    12,
-                    Materials.Trinium,
-                    Materials.Trinium,
-                    Materials.Trinium,
-                    Materials.Trinium));
-    /** Reduced End vein weights remain empty rolls instead of increasing the other veins. */
+            OreVein.stratified(
+                    "platinum",
+                    136,
+                    28,
+                    64,
+                    5,
+                    3,
+                    18,
+                    OreMaterials.Cooperite,
+                    Materials.Palladium,
+                    OreMaterials.Sperrylite,
+                    Materials.Iridium),
+            OreVein.stratified(
+                    "molybdenum",
+                    144,
+                    24,
+                    64,
+                    5,
+                    3,
+                    18,
+                    OreMaterials.Wulfenite,
+                    OreMaterials.Molybdenite,
+                    Materials.Molybdenum,
+                    OreMaterials.Powellite));
+    /** Empty roll reserve retained for non-stratified custom addon weighted dimensions. */
     private static final int EMPTY_VEIN_WEIGHT = (170 - 17) + (100 - 10);
 
-    /** GT6 small ores flagged {@code GEN_NETHER}. */
+    /** GT6 small ores flagged {@code GEN_NETHER}, thinned to complement Nether large veins. */
     public static final List<SmallOre> NETHER_SMALL_ORES = List.of(
-            new SmallOre("cassiterite", 60, 120, 16, OreMaterials.Cassiterite),
-            new SmallOre("bismuth", 80, 120, 8, Materials.Bismuth),
-            new SmallOre("gold", 20, 40, 4, Materials.Gold),
-            new SmallOre("scheelite", 5, 50, 1, OreMaterials.Scheelite),
-            new SmallOre("salt", 40, 80, 6, Materials.Salt),
-            new SmallOre("rocksalt", 40, 80, 6, Materials.Sylvite),
-            new SmallOre("borax", 10, 40, 4, OreMaterials.Borax),
-            new SmallOre("asbestos", 20, 40, 8, Materials.Asbestos),
-            new SmallOre("diamond", 5, 10, 2, Materials.Diamond),
-            new SmallOre("craponite", 5, 250, 2, Materials.Craponite),
-            new SmallOre("redstone", 5, 20, 16, Materials.Redstone),
-            new SmallOre("graphite", 5, 10, 2, Materials.Graphite),
-            new SmallOre("pollucite", 1, 250, 1, OreMaterials.Pollucite),
-            new SmallOre("zeolite", 1, 250, 1, OreMaterials.Zeolite),
-            new SmallOre("coltan", 1, 250, 4, OreMaterials.Coltan),
-            new SmallOre("niter", 10, 120, 32, Materials.Niter),
-            new SmallOre("efrine", 90, 120, 8, Materials.Efrine),
-            new SmallOre("cinnabar", 5, 250, 16, OreMaterials.Cinnabar));
+            //           name            minY maxY amt  material                  dist                   1/N chunks
+            new SmallOre("cassiterite", 60, 120, 2, OreMaterials.Cassiterite, Distribution.UNIFORM, 2),
+            new SmallOre("bismuth", 80, 120, 1, Materials.Bismuth, Distribution.UNIFORM, 2),
+            new SmallOre("gold", 20, 40, 1, Materials.Gold, Distribution.UNIFORM, 4),
+            new SmallOre("scheelite", 5, 50, 1, OreMaterials.Scheelite, Distribution.UNIFORM, 4),
+            new SmallOre("salt", 40, 80, 1, Materials.Salt, Distribution.UNIFORM, 4),
+            new SmallOre("rocksalt", 40, 80, 1, Materials.Sylvite, Distribution.UNIFORM, 4),
+            new SmallOre("borax", 10, 40, 1, OreMaterials.Borax, Distribution.UNIFORM, 4),
+            new SmallOre("asbestos", 20, 40, 1, Materials.Asbestos, Distribution.UNIFORM, 4),
+            new SmallOre("diamond", 5, 10, 1, Materials.Diamond, Distribution.UNIFORM, 4),
+            new SmallOre("craponite", 5, 250, 1, Materials.Craponite, Distribution.UNIFORM, 4),
+            new SmallOre("redstone", 5, 20, 2, Materials.Redstone, Distribution.UNIFORM, 2),
+            new SmallOre("graphite", 5, 10, 1, Materials.Graphite, Distribution.UNIFORM, 4),
+            new SmallOre("pollucite", 1, 250, 1, OreMaterials.Pollucite, Distribution.UNIFORM, 4),
+            new SmallOre("zeolite", 1, 250, 1, OreMaterials.Zeolite, Distribution.UNIFORM, 4),
+            new SmallOre("coltan", 1, 250, 1, OreMaterials.Coltan, Distribution.UNIFORM, 4),
+            new SmallOre("niter", 10, 120, 3, Materials.Niter, Distribution.UNIFORM, 2),
+            new SmallOre("efrine", 90, 120, 1, Materials.Efrine, Distribution.UNIFORM, 4),
+            new SmallOre("cinnabar", 5, 250, 2, OreMaterials.Cinnabar, Distribution.UNIFORM, 2));
 
-    /** GT6 End small ores, with the shallow copper and tin group adapted to island terrain. */
+    /** GT6 End small ores adapted to island terrain and thinned to complement End large veins. */
     public static final List<SmallOre> END_SMALL_ORES = List.of(
-            new SmallOre("copper", 48, 72, 8, Materials.Copper),
-            new SmallOre("chalcopyrite", 48, 72, 8, OreMaterials.Chalcopyrite),
-            new SmallOre("malachite", 40, 70, 8, OreMaterials.Malachite),
-            new SmallOre("tin", 48, 72, 8, Materials.Tin),
-            new SmallOre("cassiterite", 48, 72, 8, OreMaterials.Cassiterite),
-            new SmallOre("zinc", 40, 70, 4, Materials.Zinc),
-            new SmallOre("sphalerite", 30, 60, 12, OreMaterials.Sphalerite),
-            new SmallOre("smithsonite", 30, 60, 2, OreMaterials.Smithsonite),
-            new SmallOre("stibnite", 20, 40, 2, OreMaterials.Stibnite),
-            new SmallOre("lead", 40, 80, 16, Materials.Lead),
-            new SmallOre("galena", 40, 80, 16, OreMaterials.Galena),
-            new SmallOre("silver", 20, 40, 4, Materials.Silver),
-            new SmallOre("gold", 20, 40, 4, Materials.Gold),
-            new SmallOre("pyrite", 20, 40, 4, Materials.Pyrite),
-            new SmallOre("hematite", 40, 80, 24, Materials.Hematite),
-            new SmallOre("pyrolusite", 20, 40, 4, Materials.Pyrolusite),
-            new SmallOre("garnierite", 20, 40, 4, OreMaterials.Garnierite),
-            new SmallOre("pentlandite", 20, 40, 4, OreMaterials.Pentlandite),
-            new SmallOre("scheelite", 5, 50, 1, OreMaterials.Scheelite),
-            new SmallOre("salt", 40, 80, 6, Materials.Salt),
-            new SmallOre("rocksalt", 40, 80, 6, Materials.Sylvite),
-            new SmallOre("borax", 10, 40, 4, OreMaterials.Borax),
-            new SmallOre("craponite", 5, 250, 2, Materials.Craponite),
-            new SmallOre("coltan", 1, 250, 4, OreMaterials.Coltan),
-            new SmallOre("platinum", 20, 40, 6, Materials.Platinum),
-            new SmallOre("iridium", 20, 40, 6, Materials.Iridium),
-            new SmallOre("sperrylite", 20, 40, 4, OreMaterials.Sperrylite),
-            new SmallOre("cooperite", 20, 40, 4, OreMaterials.Cooperite),
-            new SmallOre("naquadah", 10, 80, 6, Materials.Naquadah),
-            new SmallOre("trinium", 10, 80, 12, Materials.Trinium));
+            //           name            minY maxY amt  material                  dist                   1/N chunks
+            new SmallOre("copper", 48, 72, 1, Materials.Copper, Distribution.UNIFORM, 2),
+            new SmallOre("chalcopyrite", 48, 72, 1, OreMaterials.Chalcopyrite, Distribution.UNIFORM, 2),
+            new SmallOre("malachite", 40, 70, 1, OreMaterials.Malachite, Distribution.UNIFORM, 4),
+            new SmallOre("tin", 48, 72, 1, Materials.Tin, Distribution.UNIFORM, 2),
+            new SmallOre("cassiterite", 48, 72, 1, OreMaterials.Cassiterite, Distribution.UNIFORM, 2),
+            new SmallOre("zinc", 40, 70, 1, Materials.Zinc, Distribution.UNIFORM, 4),
+            new SmallOre("sphalerite", 30, 60, 1, OreMaterials.Sphalerite, Distribution.UNIFORM, 2),
+            new SmallOre("smithsonite", 30, 60, 1, OreMaterials.Smithsonite, Distribution.UNIFORM, 4),
+            new SmallOre("stibnite", 20, 40, 1, OreMaterials.Stibnite, Distribution.UNIFORM, 4),
+            new SmallOre("lead", 40, 80, 2, Materials.Lead, Distribution.UNIFORM, 2),
+            new SmallOre("galena", 40, 80, 2, OreMaterials.Galena, Distribution.UNIFORM, 2),
+            new SmallOre("silver", 20, 40, 1, Materials.Silver, Distribution.UNIFORM, 4),
+            new SmallOre("gold", 20, 40, 1, Materials.Gold, Distribution.UNIFORM, 4),
+            new SmallOre("pyrite", 20, 40, 1, Materials.Pyrite, Distribution.UNIFORM, 4),
+            new SmallOre("hematite", 40, 80, 2, Materials.Hematite, Distribution.UNIFORM, 2),
+            new SmallOre("pyrolusite", 20, 40, 1, Materials.Pyrolusite, Distribution.UNIFORM, 4),
+            new SmallOre("garnierite", 20, 40, 1, OreMaterials.Garnierite, Distribution.UNIFORM, 4),
+            new SmallOre("pentlandite", 20, 40, 1, OreMaterials.Pentlandite, Distribution.UNIFORM, 4),
+            new SmallOre("scheelite", 5, 50, 1, OreMaterials.Scheelite, Distribution.UNIFORM, 4),
+            new SmallOre("salt", 40, 80, 1, Materials.Salt, Distribution.UNIFORM, 4),
+            new SmallOre("rocksalt", 40, 80, 1, Materials.Sylvite, Distribution.UNIFORM, 4),
+            new SmallOre("borax", 10, 40, 1, OreMaterials.Borax, Distribution.UNIFORM, 4),
+            new SmallOre("craponite", 5, 250, 1, Materials.Craponite, Distribution.UNIFORM, 4),
+            new SmallOre("coltan", 1, 250, 1, OreMaterials.Coltan, Distribution.UNIFORM, 4),
+            new SmallOre("platinum", 20, 40, 1, Materials.Platinum, Distribution.UNIFORM, 4),
+            new SmallOre("iridium", 20, 40, 1, Materials.Iridium, Distribution.UNIFORM, 4),
+            new SmallOre("sperrylite", 20, 40, 1, OreMaterials.Sperrylite, Distribution.UNIFORM, 4),
+            new SmallOre("cooperite", 20, 40, 1, OreMaterials.Cooperite, Distribution.UNIFORM, 4),
+            new SmallOre("naquadah", 10, 80, 1, Materials.Naquadah, Distribution.UNIFORM, 4),
+            new SmallOre("trinium", 10, 80, 2, Materials.Trinium, Distribution.UNIFORM, 2));
 }

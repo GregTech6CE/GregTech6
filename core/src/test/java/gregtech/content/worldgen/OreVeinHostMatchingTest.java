@@ -133,7 +133,7 @@ class OreVeinHostMatchingTest {
             assertTrue(body.contains(center.x(), body.centerY(), center.z()));
             assertFalse(body.contains(center.x() + body.reach() + 2, body.centerY(), center.z()));
             var pebbles = body.surfacePebbles();
-            assertTrue(pebbles.size() >= 2 && pebbles.size() <= 4);
+            assertEquals(1, pebbles.size());
         }
     }
 

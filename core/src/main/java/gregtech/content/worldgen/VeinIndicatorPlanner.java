@@ -36,29 +36,25 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
         this.settings = settings;
     }
 
+    private static int baseMarkerBudget(OreVeinLayout.Scale scale, java.util.SplittableRandom rng) {
+        return switch (scale) {
+            case SMALL -> 1;
+            case MEDIUM -> 2 + rng.nextInt(2);
+            case LARGE -> 3 + rng.nextInt(3);
+        };
+    }
+
     @Override
     public List<VeinMarker> plan() {
-        if (settings.veinMaxMarkers() <= 0) return List.of();
-        var scale = body.center().scale();
-        int min;
-        int max;
-        switch (scale) {
-            case SMALL -> {
-                max = Math.max(1, settings.veinMaxMarkers() / 3);
-                min = settings.veinMinMarkers() == 0 ? 0 : Math.min(max, Math.max(1, settings.veinMinMarkers() / 3));
-            }
-            case MEDIUM -> {
-                min = settings.veinMinMarkers();
-                max = settings.veinMaxMarkers();
-            }
-            case LARGE -> {
-                min = settings.veinMinMarkers() + 2;
-                max = settings.veinMaxMarkers() + 3;
-            }
-            default -> throw new AssertionError(scale);
-        }
+        int density = settings.effectiveVeinDensity();
+        if (density <= 0) return List.of();
         var rng = MARKERS_DOMAIN.rng(body.center().seed());
-        int count = min + rng.nextInt(max - min + 1);
+        int base = baseMarkerBudget(body.center().scale(), rng);
+        int count = SurfaceIndicatorSettings.scaleCount(base, density, rng);
+        return sampleMarkers(count, rng);
+    }
+
+    private List<VeinMarker> sampleMarkers(int count, java.util.SplittableRandom rng) {
         if (count <= 0) return List.of();
         int radius = body.radius();
         int cx = body.center().x();
@@ -81,15 +77,14 @@ public final class VeinIndicatorPlanner implements SurfaceIndicatorPlanner<VeinI
         return List.copyOf(markers);
     }
 
-    /** Plans deterministic plain wall-rock pebbles over an intrusive vein's footprint (1 for {@code SMALL}, 2..4 for {@code MEDIUM}, 3..5 for {@code LARGE}). */
+    /** Plans at most 1 deterministic plain wall-rock pebble over an intrusive vein's footprint at 100% layer density. */
     public List<HostPebble> planHostPebbles() {
         if (!body.isIntrusive()) return List.of();
+        int density = settings.effectiveLayerDensity();
+        if (density <= 0) return List.of();
         var rng = HOST_PEBBLES_DOMAIN.rng(body.center().seed());
-        int count = switch (body.center().scale()) {
-            case SMALL -> 1;
-            case MEDIUM -> 2 + rng.nextInt(3);
-            case LARGE -> 3 + rng.nextInt(3);
-        };
+        int count = SurfaceIndicatorSettings.scaleCount(1, density, rng);
+        if (count <= 0) return List.of();
         int span = Math.max(2, body.reach() * 2 / 3);
         int cx = body.center().x();
         int cz = body.center().z();

@@ -129,12 +129,15 @@ public class GTFluidSpringsFeature extends Feature<NoneFeatureConfiguration> {
                 && level.setBlock(pos, variant.defaultBlockState(), 2);
     }
 
-    /** GT6's surface indicator: up to six patches of GT6 grass above the field. */
+    /** GT6's surface indicator: up to six patches of GT6 grass above the field at 100% density. */
     private static boolean indicators(WorldGenLevel level, int minX, int minZ, Spring spring, SplittableRandom random) {
+        int density = GregTechConfig.surfaceIndicators().effectiveFluidSpringDensity();
+        int patches = SurfaceIndicatorSettings.scaleCount(INDICATOR_PATCHES, density, random);
+        if (patches <= 0) return false;
         Block indicator = indicatorBlock(spring.indicatorType());
         if (indicator == null) return false;
         boolean placed = false;
-        for (int patch = 0; patch < INDICATOR_PATCHES; patch++) {
+        for (int patch = 0; patch < patches; patch++) {
             int x = minX + 4 + random.nextInt(8);
             int z = minZ + 4 + random.nextInt(8);
             BlockPos surface = GTSurfaceFloraFeature.surface(level, x, z);
