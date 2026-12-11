@@ -103,16 +103,31 @@ public final class RecipeInputGroups {
         FLUIDS.forEach((path, members) -> members.forEach(id -> fluids.accept(path, id)));
     }
 
+    /** Water, mineral water and distilled water: any of them serves a recipe that consumes water. */
+    public static Fluids waters() { return fluids("any_water", "Water", "MnWtr", "DistW"); }
+
+    /** Water and mineral water only, for rows whose product is distilled water itself. */
+    public static Fluids undistilledWaters() { return fluids("undistilled_water", "Water", "MnWtr"); }
+
+    /** Named fluid groups that source tables may reference without depending on this class. */
+    public static Fluids fluidGroup(String path) {
+        return switch (path) {
+            case "any_water" -> waters();
+            case "undistilled_water" -> undistilledWaters();
+            default -> throw new IllegalArgumentException("Unknown fluid input group: " + path);
+        };
+    }
+
     public record Coolant(String field, int multiplier, Fluids group) {
         public Recipe apply(Recipe recipe) { return group.apply(recipe, 0); }
     }
 
     private static List<Coolant> coolants;
+    /** Every water cools at the same rate; food is never cut with industrial lubricant. */
     public static synchronized List<Coolant> coolants(boolean food) {
         if (coolants == null) coolants = List.of(
-                new Coolant("Water", 4, fluids("ordinary_water", "Water", "MnWtr")),
-                new Coolant("DistW", 3, fluids("distilled_water", "DistW")),
+                new Coolant("Water", 4, waters()),
                 new Coolant("Lubricant", 1, fluids("lubricants", "Lubricant", "Lubricant")));
-        return food ? coolants.subList(0, 2) : coolants;
+        return food ? coolants.subList(0, 1) : coolants;
     }
 }

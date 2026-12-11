@@ -28,9 +28,10 @@ public final class SourceCutterRules {
 
     public record Decision(boolean allowed, long ticks, int fluidAmount) {}
 
-    // Spectral dew is retired; the remaining entries follow the source loop order.
+    // Spectral dew is retired. The water entry stands for every water, distilled water included, at the
+    // plain-water multiplier; the adapter binds it to the shared water input group.
     private static final List<Coolant> COOLANTS =
-            List.of(new Coolant("minecraft:water", 4), new Coolant("DistW", 3), new Coolant("Lubricant", 1));
+            List.of(new Coolant("minecraft:water", 4), new Coolant("Lubricant", 1));
 
     public static List<Coolant> sourceCoolants() {
         return COOLANTS;

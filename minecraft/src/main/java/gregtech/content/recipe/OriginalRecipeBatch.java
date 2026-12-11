@@ -30,6 +30,23 @@ public abstract class OriginalRecipeBatch {
             ItemStack[] inputs, ItemStack[] outputs) {
         add(id, map, ticks, power, inputs, outputs, null, null);
     }
+    /** Every vanilla water input of the row accepts any water from {@link RecipeInputGroups#waters()}. */
+    protected final void addWatered(String id, RecipeMap map, long ticks, long power,
+            ItemStack[] inputs, ItemStack[] outputs, FluidStack[] fluids, FluidStack[] results) {
+        publish(id, map, watered(new Recipe(inputs, outputs, null, fluids, results, ticks, power, 0)));
+    }
+    protected static Recipe watered(Recipe recipe) {
+        var waters = RecipeInputGroups.waters();
+        boolean tagged = false;
+        for (int i = 0; i < recipe.fluidInputs.length; i++) {
+            if (recipe.fluidInputs[i].getFluid() != net.minecraft.world.level.material.Fluids.WATER) continue;
+            waters.apply(recipe, i);
+            tagged = true;
+        }
+        if (!tagged) throw new IllegalArgumentException("Watered row without a water input");
+        return recipe;
+    }
+    protected static FluidStack water(int amount) { return RecipeInputGroups.waters().stack(amount); }
     protected final void addCooled(String id, long ticks, long power, ItemStack[] inputs, ItemStack[] outputs,
             int amount, RecipeInputGroups.Coolant coolant) {
         publish(id, MachineRecipeMaps.Cutter, coolant.apply(new Recipe(inputs, outputs, null,

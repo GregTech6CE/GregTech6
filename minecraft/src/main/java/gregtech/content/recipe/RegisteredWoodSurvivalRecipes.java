@@ -33,15 +33,15 @@ public final class RegisteredWoodSurvivalRecipes extends OriginalRecipeBatch {
         return INSTANCE.entries().size();
     }
     /**
-     * Row count the current species list produces: per species 2 sawing routes x coolants + 4 pressure
-     * washer waters + 3 lathes, plus 2 nether woods x 2 block types x 2 routes x coolants.
+     * Row count the current species list produces: per species 2 sawing routes x coolants + 1 pressure
+     * washer row + 3 lathes, plus 2 nether woods x 2 block types x 2 routes x coolants.
      * Adding a species must only change this number; keep this formula in step with the species lists.
      */
     public static int expectedRows() {
         int coolants = RecipeInputGroups.coolants(false).size();
         return gregtech.content.plant.WoodSlabCatalog.WOODS.size() * coolants
                 + 1
-                + WoodSpecies.values().length * (2 * coolants + 7)
+                + WoodSpecies.values().length * (2 * coolants + 4)
                 + 2 * 2 * 2 * coolants
                 + NaturalWoodCraftingRows.SPECIES.size() * (coolants + 3);
     }
@@ -106,16 +106,15 @@ public final class RegisteredWoodSurvivalRecipes extends OriginalRecipeBatch {
         saw("gt_stripped/" + s.id(), stripped, new ItemStack(GTWoods.planks(s), 7), mat(MaterialPrefix.dust, name, 1));
         MachineRecipeMaps.pulverizing(log, pulp(s.id(), 6 * GTValues.U), bark, 50);
         pulverize(stripped, s.id(), 7 * GTValues.U);
-        for (String water : new String[] {"Water", "DistW", "MnWtr"})
-            add(
-                    "debark/" + s.id() + "/" + water,
-                    MachineRecipeMaps.PressureWasher,
-                    64,
-                    16,
-                    items(log),
-                    items(stripped, bark),
-                    fluids(fluid(water, 200)),
-                    null);
+        addWatered(
+                "debark/" + s.id(),
+                MachineRecipeMaps.PressureWasher,
+                64,
+                16,
+                items(log),
+                items(stripped, bark),
+                fluids(water(200)),
+                null);
         add(
                 "lathe/log/" + s.id(),
                 MachineRecipeMaps.Lathe,

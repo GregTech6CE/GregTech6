@@ -79,14 +79,13 @@ public final class FoodItemRecipes {
                 gregtech.content.data.MaterialGroups.Flour)) {
             var flour = GTItems.getStack(MaterialPrefix.dust, material.resolve());
             if (flour.isEmpty() || dough.isEmpty()) continue;
-            for (String water : new String[] {"Water", "MnWtr", "DistW"}) {
-                var liquid = water.equals("Water")
-                        ? new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 250) : fluid(water, 250);
-                if (!liquid.isEmpty() && MachineRecipeMaps.Mixer.register(RecipeBuilder.of(16, 16)
-                        .itemInputs(flour.copy())
-                        .fluidInputs(liquid)
-                        .itemOutputs(dough.copy())) != null) registered++;
-            }
+            var waters = RecipeInputGroups.waters();
+            var row = RecipeBuilder.of(16, 16)
+                    .itemInputs(flour.copy())
+                    .fluidInputs(waters.stack(250))
+                    .itemOutputs(dough.copy())
+                    .build();
+            if (row != null && MachineRecipeMaps.Mixer.addRecipe(waters.apply(row, 0)) != null) registered++;
         }
         var flour = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Wheat"));
         var grass = item("gt6ce:grass_2", 1);
@@ -341,16 +340,19 @@ public final class FoodItemRecipes {
 
     /** Source material-unit rows: U/4 is one small dust, or 36 mB molten chocolate. */
     private static void iceCream() {
-        for (var water : SawingCoolants.variants(true)) for (int count:new int[]{1,4}) {
+        var waters = RecipeInputGroups.waters();
+        for (int count:new int[]{1,4}) {
             ItemStack salt=GTItems.getStack(count==1?MaterialPrefix.dustSmall:MaterialPrefix.dust,
                     gregtech.content.data.ImportedMaterialData.NaCl,1);
-            FluidStack cream=fluid("Cream",250*count), liquid=fluid(water.field(),250*count);
+            FluidStack cream=fluid("Cream",250*count), liquid=waters.stack(250*count);
             ItemStack output=food("ice_cream",count);
-            if (!salt.isEmpty()&&!cream.isEmpty()&&!liquid.isEmpty()&&!output.isEmpty()
-                    &&MachineRecipeMaps.CryoMixer.register(RecipeBuilder.of(16, 16*count)
-                            .itemInputs(salt)
-                            .fluidInputs(liquid, cream)
-                            .itemOutputs(output))!=null)registered++;
+            if (salt.isEmpty()||cream.isEmpty()||output.isEmpty()) continue;
+            var row=RecipeBuilder.of(16, 16*count)
+                    .itemInputs(salt)
+                    .fluidInputs(liquid, cream)
+                    .itemOutputs(output)
+                    .build();
+            if (row!=null&&MachineRecipeMaps.CryoMixer.addRecipe(waters.apply(row, 0))!=null)registered++;
         }
         for (var row:gregtech.content.food.IceCreamRecipes.DUSTS)for (int count:new int[]{1,4}) {
             var dust=GTItems.getStack(count==1?MaterialPrefix.dustSmall:MaterialPrefix.dust,GTMaterialRegistry.get(row.material()),1);

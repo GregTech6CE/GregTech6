@@ -6,6 +6,7 @@ import gregtech.api.material.GTValues;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.MaterialPrefixes;
+import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.engine.recipe.UnitConversion;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluidItems;
@@ -165,6 +166,8 @@ public final class ChemRecipeResolver {
 
         List<FluidStack> fluidOutputs = new ArrayList<>(row.fluidOutputs().size());
         for (var output : row.fluidOutputs()) {
+            if (output.fluid() instanceof ChemFluid.InputGroup)
+                throw new IllegalArgumentException("fluid input group used as an output");
             FluidStack stack = fluid(output.fluid(), substitutions);
             if (stack.isEmpty()) throw new MissingContent("fluid output " + output.fluid(), false);
             fluidOutputs.add(stack);
@@ -214,6 +217,9 @@ public final class ChemRecipeResolver {
             recipe.withCatalystFluidInputs(keptFluids.stream().mapToInt(Integer::intValue).toArray());
         if (!presenceFluids.isEmpty())
             recipe.withPresenceFluidInputs(presenceFluids.stream().mapToInt(Integer::intValue).toArray());
+        for (int i = 0; i < row.fluidInputs().size(); i++)
+            if (row.fluidInputs().get(i).fluid() instanceof ChemFluid.InputGroup group)
+                RecipeInputGroups.fluidGroup(group.group()).apply(recipe, i);
         return recipe;
     }
 
@@ -363,6 +369,9 @@ public final class ChemRecipeResolver {
             if (stack == null || stack.isEmpty())
                 throw new MissingContent("fluid " + registry.registryName(), false);
             return stack;
+        }
+        if (fluid instanceof ChemFluid.InputGroup group) {
+            return RecipeInputGroups.fluidGroup(group.group()).stack(group.millibuckets());
         }
         return FluidStack.EMPTY;
     }

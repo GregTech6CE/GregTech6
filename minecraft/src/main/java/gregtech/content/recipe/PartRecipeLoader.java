@@ -167,7 +167,7 @@ public class PartRecipeLoader implements InitializationStep {
                 PulverizationRules.amount(remains, material.getTargetPulverAmount()));
     }
 
-    // ── Cutter: bounded source part matrix and four independent coolant variants ──
+    // ── Cutter: bounded source part matrix with the water and lubricant coolants ──
 
     private void cutter(GTMaterial entry) {
         GTMaterial material = entry.resolve();
@@ -194,25 +194,19 @@ public class PartRecipeLoader implements InitializationStep {
         var fluid = gregtech.content.registry.GTFluids.stack(coolant.field(), decision.fluidAmount());
         // Forge uses null for an absent binding; Neo uses EMPTY. Never substitute another coolant.
         if (fluid == null || fluid.isEmpty()) return;
+        if (rule.blockInput() != null && !verifiedSolidBlock(input, material)) return;
         long inputUnits = rule.inputUnits();
-        if (rule.blockInput() != null) {
-            if (!verifiedSolidBlock(input, material)) return;
-            var recipe = RecipeBuilder.of(rule.eut(), decision.ticks())
-                    .optimize(true)
-                    .itemInputs(input)
-                    .fluidInputs(fluid)
-                    .itemOutputs(machiningOutputs(material, inputUnits, rule.output(), rule.outputCount(), output))
-                    .build();
-            if (recipe != null)
-                MachineRecipeMaps.Cutter.addRecipe(
-                        recipe.withItemInputGuard(0, offered -> verifiedSolidBlock(offered, material)));
-            return;
-        }
-        MachineRecipeMaps.Cutter.register(RecipeBuilder.of(rule.eut(), decision.ticks())
+        var recipe = RecipeBuilder.of(rule.eut(), decision.ticks())
                 .optimize(true)
                 .itemInputs(input)
                 .fluidInputs(fluid)
-                .itemOutputs(machiningOutputs(material, inputUnits, rule.output(), rule.outputCount(), output)));
+                .itemOutputs(machiningOutputs(material, inputUnits, rule.output(), rule.outputCount(), output))
+                .build();
+        if (recipe == null) return;
+        if (fluid.getFluid() == net.minecraft.world.level.material.Fluids.WATER)
+            RecipeInputGroups.waters().apply(recipe, 0);
+        if (rule.blockInput() != null) recipe.withItemInputGuard(0, offered -> verifiedSolidBlock(offered, material));
+        MachineRecipeMaps.Cutter.addRecipe(recipe);
     }
 
     /** The reviewed solid-block routes require physical 9U proof; explicit metadata always wins. */

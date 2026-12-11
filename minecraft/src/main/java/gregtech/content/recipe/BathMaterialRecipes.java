@@ -36,8 +36,8 @@ import java.util.Map;
  * GT6's Bath conversions that are not tied to untreated wood:
  *
  * <ul>
- *   <li>{@code Loader_Recipes_Other} turns wood, bark and paper dust into paper in
- *       the four water types.</li>
+ *   <li>{@code Loader_Recipes_Other} turns wood, bark and paper dust into paper with any
+ *       water.</li>
  *   <li>{@code Loader_Recipes_Handlers} converts iron/steel/diamond families with
  *       fiery tears, fiery blood, molten metals, Midasium and Holy Water.</li>
  * </ul>
@@ -80,7 +80,7 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
             GTMaterial material = GTMaterialRegistry.get(name);
             if (material.isValid()) sources.add(material);
         }
-        var waters = RecipeInputGroups.fluids("ordinary_water", "Water", "MnWtr");
+        var waters = RecipeInputGroups.waters();
         for (int form = 0; form < DUST_FORMS.length; form++) {
             MaterialPrefix prefix = PrefixRegistry.byName(DUST_FORMS[form]);
             if (prefix == null) continue;
@@ -88,15 +88,11 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
                     .filter(stack -> !stack.isEmpty()).toList();
             if (candidates.isEmpty()) continue;
             var group = RecipeInputGroups.items("pulp_dusts/" + DUST_FORMS[form].toLowerCase(java.util.Locale.ROOT), candidates);
-            for (boolean distilled : new boolean[] {false, true}) {
-                var fluid = distilled ? GeneratedRecipeResolver.byRegistryName("ic2distilledwater", 100) : waters.stack(125);
-                if (fluid == null || fluid.isEmpty()) continue;
-                var recipe = new Recipe(items(group.stack(DUST_COUNTS[form])), items(new ItemStack(Items.PAPER)),
-                        null, fluids(fluid), null, PAPER_TICKS, 0, 0);
-                group.apply(recipe, 0);
-                if (!distilled) waters.apply(recipe, 0);
-                publish("paper/" + DUST_FORMS[form] + "/" + distilled, MachineRecipeMaps.Bath, recipe);
-            }
+            var recipe = new Recipe(items(group.stack(DUST_COUNTS[form])), items(new ItemStack(Items.PAPER)),
+                    null, fluids(waters.stack(125)), null, PAPER_TICKS, 0, 0);
+            group.apply(recipe, 0);
+            waters.apply(recipe, 0);
+            publish("paper/" + DUST_FORMS[form], MachineRecipeMaps.Bath, recipe);
         }
     }
 

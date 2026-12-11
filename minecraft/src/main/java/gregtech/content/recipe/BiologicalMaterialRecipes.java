@@ -105,16 +105,15 @@ public final class BiologicalMaterialRecipes extends OriginalRecipeBatch {
                 null,
                 null,
                 fluids(fluid("Latex", 144), fluid("Glue", 250)));
-        for (String water : new String[] {"Water", "MnWtr", "DistW"})
-            add(
-                    "resin/glue/" + water,
-                    MachineRecipeMaps.Mixer,
-                    16,
-                    16,
-                    items(item("gt6ce:rubber_resin", 1)),
-                    null,
-                    fluids(fluid(water, 250)),
-                    fluids(fluid("Glue", 250)));
+        addWatered(
+                "resin/glue",
+                MachineRecipeMaps.Mixer,
+                16,
+                16,
+                items(item("gt6ce:rubber_resin", 1)),
+                null,
+                fluids(water(250)),
+                fluids(fluid("Glue", 250)));
         add(
                 "resin/piston",
                 MachineRecipeMaps.Laminator,

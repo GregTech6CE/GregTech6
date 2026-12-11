@@ -2,11 +2,9 @@ package gregtech.content.recipe.generated;
 
 import static gregtech.content.recipe.generated.GeneratedRows.*;
 import static gregtech.engine.recipe.chem.Rounding.CEIL;
-import static gregtech.engine.recipe.chem.Rounding.FLOOR;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialGroups;
-import gregtech.engine.recipe.chem.ChemFluid;
 import gregtech.engine.recipe.chem.ChemIngredient;
 import gregtech.engine.recipe.chem.ChemRecipe;
 import java.util.ArrayList;
@@ -27,9 +25,6 @@ public final class GTVanillaRecipes {
 
     private static final String[] COLORS = {"white", "orange", "magenta", "light_blue", "yellow", "lime",
         "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
-
-    /** The source iterates water, mineral water and distilled water; spectral dew is retired. */
-    private static final String[] WATERS = {"Water", "MnWtr", "DistW"};
 
     /** GT6's ANY.Blaze family: every blaze-like material keeps the same stick/dust routes. */
     private static final String[] BLAZES = {"Blaze", "Blizz", "Basalz", "Blitz", "Breeze"};
@@ -160,37 +155,34 @@ public final class GTVanillaRecipes {
 
     private static void freezerRows(List<ChemRecipe> rows) {
         // Loader_Recipes_Vanilla:661-672. Spectral dew alone used the x4 duration multiplier.
-        for (String water : WATERS) {
-            String source = SOURCE + "661/" + water;
-            row(source, "Freezer", 16, 16).kept(selector(0))
-                    .fluid(waterInput(water, 250)).out(nativeFluid("Ice", 250)).add(rows);
-            row(source, "Freezer", 16, 16).kept(selector(1))
-                    .fluid(waterInput(water, 250)).out(vanilla("snowball", 1)).add(rows);
-            row(source, "Freezer", 16, 32).kept(selector(2))
-                    .fluid(waterInput(water, 500)).out(vanilla("snow", 1)).add(rows);
-            row(source, "Freezer", 16, 64).kept(selector(3))
-                    .fluid(waterInput(water, 1000)).out(vanilla("snow_block", 1)).add(rows);
-            row(source, "Freezer", 16, 128).kept(selector(4))
-                    .fluid(waterInput(water, 1000)).out(vanilla("ice", 1)).add(rows);
-            row(source, "Freezer", 16, 64).kept(selector(9))
-                    .fluid(waterInput(water, 1000)).out(dust("Snow", U(1))).add(rows);
-            row(source, "Freezer", 16, 128).kept(selector(8))
-                    .fluid(waterInput(water, 1000)).out(dust("Ice", U(1))).add(rows);
-            row(source, "Freezer", 16, 32).kept(selector(5))
-                    .fluid(waterInput(water, 250)).out(form("gemChipped", "Ice", 1)).add(rows);
-            row(source, "Freezer", 16, 64).kept(selector(6))
-                    .fluid(waterInput(water, 500)).out(form("gemFlawed", "Ice", 1)).add(rows);
-            row(source, "Freezer", 16, 128).kept(selector(7))
-                    .fluid(waterInput(water, 1000)).out(form("gem", "Ice", 1)).add(rows);
-        }
+        String source = SOURCE + "661";
+        row(source, "Freezer", 16, 16).kept(selector(0))
+                .fluid(waters(250)).out(nativeFluid("Ice", 250)).add(rows);
+        row(source, "Freezer", 16, 16).kept(selector(1))
+                .fluid(waters(250)).out(vanilla("snowball", 1)).add(rows);
+        row(source, "Freezer", 16, 32).kept(selector(2))
+                .fluid(waters(500)).out(vanilla("snow", 1)).add(rows);
+        row(source, "Freezer", 16, 64).kept(selector(3))
+                .fluid(waters(1000)).out(vanilla("snow_block", 1)).add(rows);
+        row(source, "Freezer", 16, 128).kept(selector(4))
+                .fluid(waters(1000)).out(vanilla("ice", 1)).add(rows);
+        row(source, "Freezer", 16, 64).kept(selector(9))
+                .fluid(waters(1000)).out(dust("Snow", U(1))).add(rows);
+        row(source, "Freezer", 16, 128).kept(selector(8))
+                .fluid(waters(1000)).out(dust("Ice", U(1))).add(rows);
+        row(source, "Freezer", 16, 32).kept(selector(5))
+                .fluid(waters(250)).out(form("gemChipped", "Ice", 1)).add(rows);
+        row(source, "Freezer", 16, 64).kept(selector(6))
+                .fluid(waters(500)).out(form("gemFlawed", "Ice", 1)).add(rows);
+        row(source, "Freezer", 16, 128).kept(selector(7))
+                .fluid(waters(1000)).out(form("gem", "Ice", 1)).add(rows);
     }
 
     /** Loader_Recipes_Vanilla:881-886: pahoehoe lava with any water becomes basalt. */
     private static void lavaStoneRows(List<ChemRecipe> rows) {
-        for (String water : WATERS)
-            row(SOURCE + "881/" + water, "Mixer", 16, 16)
-                    .fluid(waterInput(water, 50)).fluid(nativeFluid("Lava_Pahoehoe", 1000))
-                    .out(vanilla("basalt", 1)).add(rows);
+        row(SOURCE + "881", "Mixer", 16, 16)
+                .fluid(waters(50)).fluid(nativeFluid("Lava_Pahoehoe", 1000))
+                .out(vanilla("basalt", 1)).add(rows);
     }
 
     /** Loader_Recipes_Vanilla:788-800: TNT accepts any silica dust and block form. */
@@ -250,7 +242,7 @@ public final class GTVanillaRecipes {
 
     /**
      * Loader_Recipes_Vanilla:582-585: every wood's stick splits into bolts, and a long stick into
-     * two sticks, through the Cutter's water coolants.
+     * two sticks, cooled by any water.
      */
     private static void woodSawRows(List<ChemRecipe> rows) {
         for (GTMaterial wood : group(MaterialGroups.Wood)) {
@@ -265,16 +257,8 @@ public final class GTVanillaRecipes {
 
     private static void cutter(List<ChemRecipe> rows, String source, ChemIngredient input,
             ChemIngredient output, int lubricant) {
-        row(source, "Cutter", 16, 64).item(input).fluid(nativeFluid("Water", lubricant * 4))
+        row(source, "Cutter", 16, 64).item(input).fluid(waters(lubricant * 4))
                 .out(output).add(rows);
-        row(source, "Cutter", 16, 64).item(input).fluid(nativeFluid("MnWtr", lubricant * 4))
-                .out(output).add(rows);
-        row(source, "Cutter", 16, 48).item(input).fluid(nativeFluid("DistW", lubricant * 3))
-                .out(output).add(rows);
-    }
-
-    private static ChemFluid waterInput(String water, int millibuckets) {
-        return water.equals("Water") ? water(waterUnits(millibuckets), FLOOR) : nativeFluid(water, millibuckets);
     }
 
     private static void glassRows(List<ChemRecipe> rows) {

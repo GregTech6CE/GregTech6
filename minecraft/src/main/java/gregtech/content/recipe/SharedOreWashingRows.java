@@ -16,6 +16,7 @@ import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.stack.StackCompat;
 import java.util.*;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -28,7 +29,6 @@ public final class SharedOreWashingRows {
     private SharedOreWashingRows() {}
 
     private static final Map<RecipeMap, Set<Recipe>> OWNED = new IdentityHashMap<>();
-    private static final String[] WATERS = {"Water", "MnWtr", "DistW"};
     private static final MaterialProcessingFlag[] WASH_FLAGS = {
         MaterialProcessingFlag.WASH_MERCURY,
         MaterialProcessingFlag.WASH_PERSULFATE,
@@ -117,7 +117,20 @@ public final class SharedOreWashingRows {
             FluidStack[] fluidInputs,
             FluidStack[] fluidOutputs,
             long duration,
-            long power) {
+            long power,
+            Map<Integer, ResourceLocation> itemTags,
+            Map<Integer, ResourceLocation> fluidTags) {
+        Definition {
+            itemTags = Map.copyOf(itemTags);
+            fluidTags = Map.copyOf(fluidTags);
+        }
+
+        private Recipe tagged(Recipe row) {
+            itemTags.forEach(row::withItemTagInput);
+            fluidTags.forEach(row::withFluidTagInput);
+            return row;
+        }
+
         Recipe admit() {
             for (var fluid : fluidInputs) if (fluid == null || fluid.isEmpty()) return null;
             for (var fluid : fluidOutputs) if (fluid == null || fluid.isEmpty()) return null;
@@ -138,7 +151,7 @@ public final class SharedOreWashingRows {
                         .fluidOutputs(fluidOutputs)
                         .chances(chances)
                         .build();
-                return row == null ? null : map.addRecipe(row.withCatalystInputs(1));
+                return row == null ? null : map.addRecipe(tagged(row).withCatalystInputs(1));
             }
             var row = RecipeBuilder.of(power, duration)
                     .optimize(optimize)
@@ -148,7 +161,7 @@ public final class SharedOreWashingRows {
                     .fluidOutputs(fluidOutputs)
                     .chances(chances)
                     .build();
-            return row == null ? null : map.addRecipe(row);
+            return row == null ? null : map.addRecipe(tagged(row));
         }
     }
 
@@ -202,18 +215,19 @@ public final class SharedOreWashingRows {
             if (!complete) continue;
             FluidStack sluice = fluid("Sluice", size.waterMb());
             if (sluice.isEmpty()) continue;
-            for (FluidStack fluid : waters(size.waterMb())) {
-                out.add(new Definition(
-                        MachineRecipeMaps.Sluice,
-                        WATER_OPTIMIZE,
-                        new ItemStack[] {(size == Size.WHOLE ? whole : tiny).copy()},
-                        copies(outputs),
-                        SLUICE_CHANCES.stream().mapToLong(Long::longValue).toArray(),
-                        new FluidStack[] {fluid},
-                        new FluidStack[] {sluice.copy()},
-                        size.ticks(),
-                        SLUICE_POWER));
-            }
+            var waters = RecipeInputGroups.waters();
+            out.add(new Definition(
+                    MachineRecipeMaps.Sluice,
+                    WATER_OPTIMIZE,
+                    new ItemStack[] {(size == Size.WHOLE ? whole : tiny).copy()},
+                    copies(outputs),
+                    SLUICE_CHANCES.stream().mapToLong(Long::longValue).toArray(),
+                    new FluidStack[] {waters.stack(size.waterMb())},
+                    new FluidStack[] {sluice.copy()},
+                    size.ticks(),
+                    SLUICE_POWER,
+                    Map.of(),
+                    Map.of(0, waters.tag())));
         }
         for (MaterialProcessingFlag flag : WASH_FLAGS) {
             GTMaterial product = selectByproduct(
@@ -237,53 +251,65 @@ public final class SharedOreWashingRows {
                             new FluidStack[] {mercury},
                             new FluidStack[0],
                             size.ticks(),
-                            BATH_POWER));
+                            BATH_POWER,
+                            Map.of(),
+                            Map.of()));
                 }
             } else {
-                // Loader_Recipes_Ores names Firestone first; a retired reagent material is skipped, not fatal.
-                String[] reagents = flag == MaterialProcessingFlag.WASH_PERSULFATE
-                        ? new String[] {"SodiumPersulfate", "PotassiumPersulfate"}
-                        : new String[] {"Firestone", "Pyrotheum", "Octine"};
-                for (String reagentName : reagents) {
-                    for (BathShape shape : bathShapes()) {
-                        ItemStack reagent =
-                                directForm(shape.reagent(), GTMaterialRegistry.get(reagentName), shape.reagentCount());
-                        if (reagent.isEmpty()) continue;
-                        var outputs = bathOutputs(m, product, shape.outputSize());
-                        if (outputs == null) continue;
-                        FluidStack[] steam = new FluidStack[0];
-                        if (flag == MaterialProcessingFlag.WASH_FIRESTONE) {
-                            FluidStack fluid = fluid("Steam", shape.outputSize().steamMb());
-                            if (fluid.isEmpty()) continue;
-                            steam = new FluidStack[] {fluid};
-                        }
-                        ItemStack input = directForm(shape.input(), m, shape.inputCount());
-                        if (input.isEmpty()) continue;
-                        for (FluidStack fluid : waters(shape.outputSize().waterMb())) {
-                            out.add(new Definition(
-                                    MachineRecipeMaps.Bath,
-                                    REAGENT_BATH_OPTIMIZE,
-                                    new ItemStack[] {input.copy(), reagent.copy()},
-                                    copies(outputs),
-                                    new long[0],
-                                    new FluidStack[] {fluid},
-                                    copies(steam),
-                                    shape.outputSize().ticks(),
-                                    BATH_POWER));
-                        }
+                for (BathShape shape : bathShapes()) {
+                    Reagent reagent = reagent(flag, shape);
+                    if (reagent == null) continue;
+                    var outputs = bathOutputs(m, product, shape.outputSize());
+                    if (outputs == null) continue;
+                    FluidStack[] steam = new FluidStack[0];
+                    if (flag == MaterialProcessingFlag.WASH_FIRESTONE) {
+                        FluidStack fluid = fluid("Steam", shape.outputSize().steamMb());
+                        if (fluid.isEmpty()) continue;
+                        steam = new FluidStack[] {fluid};
                     }
+                    ItemStack input = directForm(shape.input(), m, shape.inputCount());
+                    if (input.isEmpty()) continue;
+                    var waters = RecipeInputGroups.waters();
+                    out.add(new Definition(
+                            MachineRecipeMaps.Bath,
+                            REAGENT_BATH_OPTIMIZE,
+                            new ItemStack[] {input.copy(), reagent.stack().copy()},
+                            copies(outputs),
+                            new long[0],
+                            new FluidStack[] {waters.stack(shape.outputSize().waterMb())},
+                            copies(steam),
+                            shape.outputSize().ticks(),
+                            BATH_POWER,
+                            reagent.tag() == null ? Map.of() : Map.of(1, reagent.tag()),
+                            Map.of(0, waters.tag())));
                 }
             }
         }
     }
 
-    private static List<FluidStack> waters(int amount) {
-        var result = new ArrayList<FluidStack>(WATERS.length);
-        for (String water : WATERS) {
-            FluidStack fluid = fluid(water, amount);
-            if (!fluid.isEmpty()) result.add(fluid);
+    /** One reagent stack, or a representative and the input group of interchangeable reagents. */
+    record Reagent(ItemStack stack, ResourceLocation tag) {}
+
+    /**
+     * Loader_Recipes_Ores lists Sodium and Potassium Persulfate, and Firestone, Pyrotheum and Octine,
+     * with identical amounts; registered members share one input group per reagent form. A retired
+     * reagent material is skipped, not fatal.
+     */
+    static Reagent reagent(MaterialProcessingFlag flag, BathShape shape) {
+        boolean persulfate = flag == MaterialProcessingFlag.WASH_PERSULFATE;
+        String[] names = persulfate
+                ? new String[] {"SodiumPersulfate", "PotassiumPersulfate"}
+                : new String[] {"Firestone", "Pyrotheum", "Octine"};
+        var stacks = new ArrayList<ItemStack>();
+        for (String name : names) {
+            ItemStack stack = directForm(shape.reagent(), GTMaterialRegistry.get(name), shape.reagentCount());
+            if (!stack.isEmpty()) stacks.add(stack);
         }
-        return result;
+        if (stacks.isEmpty()) return null;
+        if (stacks.size() == 1) return new Reagent(stacks.get(0), null);
+        var group = RecipeInputGroups.items("bath_reagents/" + (persulfate ? "persulfate" : "firestone") + "/"
+                + shape.reagent().getName().toLowerCase(Locale.ROOT), stacks);
+        return new Reagent(group.stack(shape.reagentCount()), group.tag());
     }
 
     private static FluidStack fluid(String field, int amount) {

@@ -41,14 +41,10 @@ public final class GTOreRecipes {
         return List.copyOf(rows);
     }
 
-    /** Sluice water loops and the drying/centrifuge rows that turn the sluice fluid back into sand. */
+    /** Sluice water rows and the drying/centrifuge rows that turn the sluice fluid back into sand. */
     private static void sluiceRows(List<ChemRecipe> rows) {
-        row(SOURCE, "Mixer", 16, 16, 1).item(dust("SluiceSand", units(72072000))).fluid(water(waterUnits(100), FLOOR)).out(nativeFluid("Sluice", 100)).add(rows);
-        row(SOURCE, "Mixer", 16, 16, 2).item(dust("SluiceSand", thousandths(1000))).fluid(water(waterUnits(900), FLOOR)).out(nativeFluid("Sluice", 900)).add(rows);
-        row(SOURCE, "Mixer", 16, 16, 3).item(dust("SluiceSand", units(72072000))).fluid(nativeFluid("MnWtr", 100)).out(nativeFluid("Sluice", 100)).add(rows);
-        row(SOURCE, "Mixer", 16, 16, 4).item(dust("SluiceSand", thousandths(1000))).fluid(nativeFluid("MnWtr", 900)).out(nativeFluid("Sluice", 900)).add(rows);
-        row(SOURCE, "Mixer", 16, 16, 5).item(dust("SluiceSand", units(72072000))).fluid(nativeFluid("DistW", 100)).out(nativeFluid("Sluice", 100)).add(rows);
-        row(SOURCE, "Mixer", 16, 16, 6).item(dust("SluiceSand", thousandths(1000))).fluid(nativeFluid("DistW", 900)).out(nativeFluid("Sluice", 900)).add(rows);
+        row(SOURCE, "Mixer", 16, 16, 1).item(dust("SluiceSand", units(72072000))).fluid(waters(100)).out(nativeFluid("Sluice", 100)).add(rows);
+        row(SOURCE, "Mixer", 16, 16, 2).item(dust("SluiceSand", thousandths(1000))).fluid(waters(900)).out(nativeFluid("Sluice", 900)).add(rows);
         row(SOURCE, "Drying", 16, 100, 7).fluid(nativeFluid("Sluice", 100)).out(dust("SluiceSand", units(72072000))).out(nativeFluid("DistW", 50)).add(rows);
         row(SOURCE, "Centrifuge", 64, 16, 8).fluid(nativeFluid("Sluice", 100)).out(form("dustTiny", "Stone", 1), 9640).out(form("dustTiny", "Cu", 2), 100).out(form("dustTiny", "Sn", 1), 100).out(form("dustTiny", "Zn", 1), 100).out(form("dustTiny", "Sb", 1), 100).out(form("dustTiny", "Cr", 1), 100).out(water(waterUnits(50), FLOOR)).add(rows);
         row(SOURCE, "MagneticSeparator", 16, 16, 9).item(form("dustTiny", "SluiceSand", 1)).out(form("dustTiny", "Stone", 1), 9640).out(form("dustTiny", "Fe", 2), 72).out(form("dustTiny", "Nd", 1), 72).out(form("dustTiny", "Ni", 1), 72).out(form("dustTiny", "Co", 1), 72).out(form("dustTiny", "Mn", 1), 72).add(rows);
