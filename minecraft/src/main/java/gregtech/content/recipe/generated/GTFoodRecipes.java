@@ -33,9 +33,6 @@ public final class GTFoodRecipes {
         new Form("dustSmall", 4, 48), new Form("dustTiny", 9, 48),
     };
 
-    /** The source iterates water, mineral water and distilled water; spectral dew is retired. */
-    private static final String[] WATERS = {"Water", "MnWtr", "DistW"};
-
     private static final String[] SMOOTHIE_JUICES = {
         "Juice_Apple", "Juice_Blackberry", "Juice_Blueberry", "Juice_Cranberry", "Juice_Melon", "Juice_Raspberry"
     };
@@ -71,45 +68,43 @@ public final class GTFoodRecipes {
         }
     }
 
-    /** Loader_Recipes_Food:581-592: the coffee, milk, honey, honeydew and tea rows per water. */
+    /** Loader_Recipes_Food:581-592: the coffee, milk, honey, honeydew and tea rows; any water serves. */
     private static void waterRows(List<ChemRecipe> rows) {
-        for (String water : WATERS) {
-            String source = SOURCE + "581/" + water;
-            row(source, "Distillery", 16, 48)
-                    .item(dust("Coffee", U(1)))
-                    .fluid(waterInput(water, 750))
-                    .out(registryFluid("potion.darkcoffee", 750))
-                    .add(rows);
-            row(source, "Distillery", 16, 16)
-                    .item(dust("Coffee", U(1, 3)))
-                    .fluid(waterInput(water, 250))
-                    .out(registryFluid("potion.darkcoffee", 250))
-                    .add(rows);
-            milk(rows, source, water, "Milk", "Milk");
-            milk(rows, source, water, "Honey", "Honey");
-            milk(rows, source, water, "Honeydew", "Honeydew");
-            row(source, "Mixer", 16, 16)
-                    .item(dust("Tea", U(1, 9)))
-                    .fluid(waterInput(water, 750))
-                    .out(nativeFluid("Tea", 750))
-                    .add(rows);
-            row(source, "Mixer", 16, 36)
-                    .item(dust("Tea", U(1, 4)))
-                    .fluid(waterInput(water, 1687))
-                    .out(nativeFluid("Tea", 1687))
-                    .add(rows);
-            row(source, "Mixer", 16, 144)
-                    .item(dust("Tea", U(1)))
-                    .fluid(waterInput(water, 6750))
-                    .out(nativeFluid("Tea", 6750))
-                    .add(rows);
-        }
+        String source = SOURCE + "581";
+        row(source, "Distillery", 16, 48)
+                .item(dust("Coffee", U(1)))
+                .fluid(waters(750))
+                .out(registryFluid("potion.darkcoffee", 750))
+                .add(rows);
+        row(source, "Distillery", 16, 16)
+                .item(dust("Coffee", U(1, 3)))
+                .fluid(waters(250))
+                .out(registryFluid("potion.darkcoffee", 250))
+                .add(rows);
+        milk(rows, source, "Milk", "Milk");
+        milk(rows, source, "Honey", "Honey");
+        milk(rows, source, "Honeydew", "Honeydew");
+        row(source, "Mixer", 16, 16)
+                .item(dust("Tea", U(1, 9)))
+                .fluid(waters(750))
+                .out(nativeFluid("Tea", 750))
+                .add(rows);
+        row(source, "Mixer", 16, 36)
+                .item(dust("Tea", U(1, 4)))
+                .fluid(waters(1687))
+                .out(nativeFluid("Tea", 1687))
+                .add(rows);
+        row(source, "Mixer", 16, 144)
+                .item(dust("Tea", U(1)))
+                .fluid(waters(6750))
+                .out(nativeFluid("Tea", 6750))
+                .add(rows);
     }
 
-    private static void milk(List<ChemRecipe> rows, String source, String water, String material, String fluidKey) {
+    private static void milk(List<ChemRecipe> rows, String source, String material, String fluidKey) {
         row(source, "Mixer", 16, 16)
                 .item(dust(material, U(1)))
-                .fluid(waterInput(water, 500))
+                .fluid(waters(500))
                 .out(nativeFluid(fluidKey, 1000))
                 .add(rows);
     }
@@ -119,12 +114,11 @@ public final class GTFoodRecipes {
         for (GTMaterial flour : group(MaterialGroups.Flour)) {
             String name = flour.getName();
             if (!hasForm("dust", name)) continue;
-            for (String water : WATERS)
-                row(SOURCE + "585/" + name + "/" + water, "Mixer", 16, 16)
-                        .item(dust(name, U(1)))
-                        .fluid(waterInput(water, 250))
-                        .out(tech("food_dough", 2))
-                        .add(rows);
+            row(SOURCE + "585/" + name, "Mixer", 16, 16)
+                    .item(dust(name, U(1)))
+                    .fluid(waters(250))
+                    .out(tech("food_dough", 2))
+                    .add(rows);
         }
     }
 
@@ -142,10 +136,6 @@ public final class GTFoodRecipes {
                         .add(rows);
             }
         }
-    }
-
-    private static gregtech.engine.recipe.chem.ChemFluid waterInput(String water, int millibuckets) {
-        return water.equals("Water") ? water(waterUnits(millibuckets), FLOOR) : nativeFluid(water, millibuckets);
     }
 
     private static boolean hasForm(String prefixName, String materialName) {

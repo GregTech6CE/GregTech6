@@ -6,7 +6,6 @@ import gregtech.content.tool.OpenVesselRules;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluids;
 
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -264,19 +263,23 @@ public final class MachineRecipeMaps {
 
     // ── Pressure washing ──────────────────────────────────────────────────
 
+    /** GT6 {@code RM.pressurewash}: 200 mB of any water. */
     public static boolean pressurewash(ItemStack input, ItemStack output) {
         if (invalid(input) || invalid(output)) return false;
-        PressureWasher.register(RecipeBuilder.of(16, 64)
+        var waters = gregtech.content.recipe.RecipeInputGroups.waters();
+        var recipe = RecipeBuilder.of(16, 64)
                 .itemInputs(input)
                 .itemOutputs(output)
-                .fluidInputs(new FluidStack(Fluids.WATER, 200))
-                .optimize(true));
+                .fluidInputs(waters.stack(200))
+                .optimize(true)
+                .build();
+        if (recipe != null) PressureWasher.addRecipe(waters.apply(recipe, 0));
         return true;
     }
 
     // ── Sawing (Cutter) ───────────────────────────────────────────────────
 
-    /** GT6 water/distilled water/lubricant variants; food never uses industrial oil. */
+    /** GT6 water/lubricant variants; any water cools alike and food never uses industrial oil. */
     public static boolean sawing(long aEUt, long aDuration, boolean aIsFoodItem, long aLubricantAmount, ItemStack aInput, ItemStack... aOutputs) {
         if (invalid(aInput) || aOutputs == null || aOutputs.length <= 0 || invalid(aOutputs[0])) return false;
         long amount = Math.max(1, aLubricantAmount);

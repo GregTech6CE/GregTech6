@@ -228,6 +228,16 @@ final class GeneratedRows {
         return new ChemFluid.Water(amount, rounding);
     }
 
+    /** Any water, mineral water or distilled water: the shared {@code gt6ce:any_water} input group. */
+    static ChemFluid waters(int millibuckets) {
+        return new ChemFluid.InputGroup("any_water", millibuckets);
+    }
+
+    /** Water or mineral water, for rows whose product is distilled water itself. */
+    static ChemFluid undistilledWaters(int millibuckets) {
+        return new ChemFluid.InputGroup("undistilled_water", millibuckets);
+    }
+
     /**
      * A source group and its re-registrations. A group is never reduced to one representative;
      * members without a registered material resolve as missing content instead.

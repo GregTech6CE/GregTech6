@@ -66,262 +66,259 @@ public final class GTChemRecipes {
     // ── water loop: Loader_Recipes_Chem:37-96 ────────────────────────────────
 
     private void waterRows() {
-        for (String water : new String[] {"Water", "MnWtr", "DistW"}) {
-            int w1000 = 1000;
-            int w750 = 750;
-            int w3000 = 3000;
-            int w2000 = 2000;
-            int w30000 = 30000;
-            int w1000b = 1000;
-            int w6000 = 6000;
-            int w18000 = 18000;
+        int w1000 = 1000;
+        int w750 = 750;
+        int w3000 = 3000;
+        int w2000 = 2000;
+        int w30000 = 30000;
+        int w6000 = 6000;
+        int w18000 = 18000;
 
-            row("Mixer", 16, 16, 38)
-                    .item(dust("NaCl", U(1, 4)))
-                    .fluid(nativeFluid(water, w750))
-                    .out(liquid("SaltWater", U(1)))
-                    .add();
-            row("Mixer", 16, 16, 39)
-                    .item(dust("NaCl", U(1)))
-                    .fluid(nativeFluid(water, w3000))
-                    .out(liquid("SaltWater", U(4)))
-                    .add();
-            row("Mixer", 16, 16, 40)
-                    .item(dust("KCl", U(1, 4)))
-                    .fluid(nativeFluid(water, w750))
-                    .out(liquid("SaltedWater", U(1)))
-                    .add();
-            row("Mixer", 16, 16, 41)
-                    .item(dust("KCl", U(1)))
-                    .fluid(nativeFluid(water, w3000))
-                    .out(liquid("SaltedWater", U(4)))
-                    .add();
-            row("Mixer", 16, 16, 42)
-                    .item(dust("MgCl2", U(1)))
-                    .fluid(nativeFluid(water, w2000))
-                    .out(dust("Bischofite", U(1)))
-                    .add();
-            row("Mixer", 16, 112, 43)
-                    .item(dust("Na2SO4", U(7)))
-                    .fluid(nativeFluid(water, w30000))
-                    .out(dust("Mirabilite", U(7)))
-                    .add();
-            row("Mixer", 16, 16, 44)
-                    .item(dust("Na2CO3", U(1)))
-                    .fluid(nativeFluid(water, w1000))
-                    .out(dust("Trona", U(1)))
-                    .add();
-            row("Mixer", 16, 16, 45)
-                    .item(dust("CaSO4", U(1)))
-                    .fluid(nativeFluid(water, w1000))
-                    .out(dust("Gypsum", U(1)))
-                    .add();
+        row("Mixer", 16, 16, 38)
+                .item(dust("NaCl", U(1, 4)))
+                .fluid(waters(w750))
+                .out(liquid("SaltWater", U(1)))
+                .add();
+        row("Mixer", 16, 16, 39)
+                .item(dust("NaCl", U(1)))
+                .fluid(waters(w3000))
+                .out(liquid("SaltWater", U(4)))
+                .add();
+        row("Mixer", 16, 16, 40)
+                .item(dust("KCl", U(1, 4)))
+                .fluid(waters(w750))
+                .out(liquid("SaltedWater", U(1)))
+                .add();
+        row("Mixer", 16, 16, 41)
+                .item(dust("KCl", U(1)))
+                .fluid(waters(w3000))
+                .out(liquid("SaltedWater", U(4)))
+                .add();
+        row("Mixer", 16, 16, 42)
+                .item(dust("MgCl2", U(1)))
+                .fluid(waters(w2000))
+                .out(dust("Bischofite", U(1)))
+                .add();
+        row("Mixer", 16, 112, 43)
+                .item(dust("Na2SO4", U(7)))
+                .fluid(waters(w30000))
+                .out(dust("Mirabilite", U(7)))
+                .add();
+        row("Mixer", 16, 16, 44)
+                .item(dust("Na2CO3", U(1)))
+                .fluid(waters(w1000))
+                .out(dust("Trona", U(1)))
+                .add();
+        row("Mixer", 16, 16, 45)
+                .item(dust("CaSO4", U(1)))
+                .fluid(waters(w1000))
+                .out(dust("Gypsum", U(1)))
+                .add();
 
-            row("Mixer", 16, 112, 47)
-                    .item(dust("Si", U(1)))
-                    .fluid(nativeFluid(water, w6000))
-                    .out(gas("H", U(4), FLOOR))
-                    .out(dust("SiO2", U(3)))
-                    .add();
-            row("Mixer", 16, 112, 48)
-                    .item(dust("Mn", U(1)))
-                    .fluid(nativeFluid(water, w6000))
-                    .out(gas("H", U(4), FLOOR))
-                    .out(dust("MnO2", U(1)))
-                    .add();
-            row("Mixer", 16, 64, 49)
-                    .item(dust("Na", U(1)))
-                    .fluid(nativeFluid(water, w3000))
-                    .out(gas("H", U(1), FLOOR))
-                    .out(dust("NaOH", U(3)))
-                    .add();
-            row("Mixer", 16, 64, 50)
-                    .item(dust("K", U(1)))
-                    .fluid(nativeFluid(water, w3000))
-                    .out(gas("H", U(1), FLOOR))
-                    .out(dust("KOH", U(3)))
-                    .add();
-            row("Mixer", 16, 64, 51)
-                    .item(dust("Li", U(1)))
-                    .fluid(nativeFluid(water, w3000))
-                    .out(gas("H", U(1), FLOOR))
-                    .out(dust("LiOH", U(3)))
-                    .add();
+        row("Mixer", 16, 112, 47)
+                .item(dust("Si", U(1)))
+                .fluid(waters(w6000))
+                .out(gas("H", U(4), FLOOR))
+                .out(dust("SiO2", U(3)))
+                .add();
+        row("Mixer", 16, 112, 48)
+                .item(dust("Mn", U(1)))
+                .fluid(waters(w6000))
+                .out(gas("H", U(4), FLOOR))
+                .out(dust("MnO2", U(1)))
+                .add();
+        row("Mixer", 16, 64, 49)
+                .item(dust("Na", U(1)))
+                .fluid(waters(w3000))
+                .out(gas("H", U(1), FLOOR))
+                .out(dust("NaOH", U(3)))
+                .add();
+        row("Mixer", 16, 64, 50)
+                .item(dust("K", U(1)))
+                .fluid(waters(w3000))
+                .out(gas("H", U(1), FLOOR))
+                .out(dust("KOH", U(3)))
+                .add();
+        row("Mixer", 16, 64, 51)
+                .item(dust("Li", U(1)))
+                .fluid(waters(w3000))
+                .out(gas("H", U(1), FLOOR))
+                .out(dust("LiOH", U(3)))
+                .add();
 
-            row("Mixer", 16, 112, 53)
-                    .item(dust("Ca", U(1)))
-                    .fluid(gas("CO2", U(3), CEIL))
-                    .fluid(nativeFluid(water, w3000))
-                    .out(gas("H", U(2), FLOOR))
-                    .out(dust("CaCO3", U(5)))
-                    .add();
-            row("Mixer", 16, 112, 54)
-                    .item(dust("Mg", U(1)))
-                    .fluid(gas("CO2", U(3), CEIL))
-                    .fluid(nativeFluid(water, w3000))
-                    .out(gas("H", U(2), FLOOR))
-                    .out(dust("MgCO3", U(5)))
-                    .add();
+        row("Mixer", 16, 112, 53)
+                .item(dust("Ca", U(1)))
+                .fluid(gas("CO2", U(3), CEIL))
+                .fluid(waters(w3000))
+                .out(gas("H", U(2), FLOOR))
+                .out(dust("CaCO3", U(5)))
+                .add();
+        row("Mixer", 16, 112, 54)
+                .item(dust("Mg", U(1)))
+                .fluid(gas("CO2", U(3), CEIL))
+                .fluid(waters(w3000))
+                .out(gas("H", U(2), FLOOR))
+                .out(dust("MgCO3", U(5)))
+                .add();
 
-            row("Mixer", 16, 272, 56)
-                    .item(dust("FeCl3", U(8)))
-                    .fluid(nativeFluid(water, w6000))
-                    .fluid(gas("SO2", U(3), CEIL))
-                    .out(liquid("H2SO4", U(7)))
-                    .out(gas("HCl", U(4), FLOOR))
-                    .out(dust("FeCl2", U(6)))
-                    .add();
-            row("Mixer", 16, 208, 57)
-                    .item(dust("FeCl3", U(4)))
-                    .item(dust("NaOH", U(9)))
-                    .fluid(nativeFluid(water, w18000))
-                    .out(liquid("SaltWater", U(24)))
-                    .out(dust("FeO3H3", U(7)))
-                    .add();
-            row("Mixer", 16, 208, 58)
-                    .item(dust("FeCl3", U(4)))
-                    .item(dust("KOH", U(9)))
-                    .fluid(nativeFluid(water, w18000))
-                    .out(liquid("SaltedWater", U(24)))
-                    .out(dust("FeO3H3", U(7)))
-                    .add();
+        row("Mixer", 16, 272, 56)
+                .item(dust("FeCl3", U(8)))
+                .fluid(waters(w6000))
+                .fluid(gas("SO2", U(3), CEIL))
+                .out(liquid("H2SO4", U(7)))
+                .out(gas("HCl", U(4), FLOOR))
+                .out(dust("FeCl2", U(6)))
+                .add();
+        row("Mixer", 16, 208, 57)
+                .item(dust("FeCl3", U(4)))
+                .item(dust("NaOH", U(9)))
+                .fluid(waters(w18000))
+                .out(liquid("SaltWater", U(24)))
+                .out(dust("FeO3H3", U(7)))
+                .add();
+        row("Mixer", 16, 208, 58)
+                .item(dust("FeCl3", U(4)))
+                .item(dust("KOH", U(9)))
+                .fluid(waters(w18000))
+                .out(liquid("SaltedWater", U(24)))
+                .out(dust("FeO3H3", U(7)))
+                .add();
 
-            row("Mixer", 16, 64, 60)
-                    .fluid(nativeFluid(water, w3000))
-                    .fluid(gas("Cl", U(2), CEIL))
-                    .out(gas("HCl", U(4), FLOOR))
-                    .out(gas("O", U(1), FLOOR))
-                    .add();
-            row("Mixer", 16, 64, 61)
-                    .fluid(nativeFluid(water, w3000))
-                    .fluid(gas("SO3", U(4), CEIL))
-                    .out(liquid("H2SO4", U(7)))
-                    .add();
-            row("Mixer", 16, 192, 62)
-                    .fluid(nativeFluid(water, w3000))
-                    .fluid(gas("NO2", U(9), CEIL))
-                    .out(liquid("HNO3", U(10)))
-                    .out(gas("NO", U(2), FLOOR))
-                    .add();
-            row("Mixer", 16, 224, 64)
-                    .fluid(nativeFluid(water, w3000))
-                    .fluid(liquid("H2S2O7", U(11), CEIL))
-                    .out(liquid("H2SO4", U(14)))
-                    .add();
+        row("Mixer", 16, 64, 60)
+                .fluid(waters(w3000))
+                .fluid(gas("Cl", U(2), CEIL))
+                .out(gas("HCl", U(4), FLOOR))
+                .out(gas("O", U(1), FLOOR))
+                .add();
+        row("Mixer", 16, 64, 61)
+                .fluid(waters(w3000))
+                .fluid(gas("SO3", U(4), CEIL))
+                .out(liquid("H2SO4", U(7)))
+                .add();
+        row("Mixer", 16, 192, 62)
+                .fluid(waters(w3000))
+                .fluid(gas("NO2", U(9), CEIL))
+                .out(liquid("HNO3", U(10)))
+                .out(gas("NO", U(2), FLOOR))
+                .add();
+        row("Mixer", 16, 224, 64)
+                .fluid(waters(w3000))
+                .fluid(liquid("H2S2O7", U(11), CEIL))
+                .out(liquid("H2SO4", U(14)))
+                .add();
 
-            row("Electrolyzer", 16, 1280, 66)
-                    .item(form("dustSmall", "NaCl", 1))
-                    .fluid(nativeFluid(water, 750))
-                    .out(gas("Cl", U(1, 8)))
-                    .out(gas("H", U(3, 8)))
-                    .out(gas("O", U(1, 8)))
-                    .out(dust("NaOH", U(3, 8)))
-                    .add();
-            row("Electrolyzer", 16, 5120, 67)
-                    .item(form("dust", "NaCl", 1))
-                    .fluid(nativeFluid(water, 3000))
-                    .out(gas("Cl", U(1, 2)))
-                    .out(gas("H", U(3, 2)))
-                    .out(gas("O", U(1, 2)))
-                    .out(dust("NaOH", U(3, 2)))
-                    .add();
-            row("Electrolyzer", 16, 1280, 68)
-                    .item(form("dustSmall", "KCl", 1))
-                    .fluid(nativeFluid(water, 750))
-                    .out(gas("Cl", U(1, 8)))
-                    .out(gas("H", U(3, 8)))
-                    .out(gas("O", U(1, 8)))
-                    .out(dust("KOH", U(3, 8)))
-                    .add();
-            row("Electrolyzer", 16, 5120, 69)
-                    .item(form("dust", "KCl", 1))
-                    .fluid(nativeFluid(water, 3000))
-                    .out(gas("Cl", U(1, 2)))
-                    .out(gas("H", U(3, 2)))
-                    .out(gas("O", U(1, 2)))
-                    .out(dust("KOH", U(3, 2)))
-                    .add();
-            row("Electrolyzer", 16, 1280, 70)
-                    .item(form("dustSmall", "LiCl", 1))
-                    .fluid(nativeFluid(water, 750))
-                    .out(gas("Cl", U(1, 8)))
-                    .out(gas("H", U(3, 8)))
-                    .out(gas("O", U(1, 8)))
-                    .out(dust("LiOH", U(3, 8)))
-                    .add();
-            row("Electrolyzer", 16, 5120, 71)
-                    .item(form("dust", "LiCl", 1))
-                    .fluid(nativeFluid(water, 3000))
-                    .out(gas("Cl", U(1, 2)))
-                    .out(gas("H", U(3, 2)))
-                    .out(gas("O", U(1, 2)))
-                    .out(dust("LiOH", U(3, 2)))
-                    .add();
+        row("Electrolyzer", 16, 1280, 66)
+                .item(form("dustSmall", "NaCl", 1))
+                .fluid(waters(750))
+                .out(gas("Cl", U(1, 8)))
+                .out(gas("H", U(3, 8)))
+                .out(gas("O", U(1, 8)))
+                .out(dust("NaOH", U(3, 8)))
+                .add();
+        row("Electrolyzer", 16, 5120, 67)
+                .item(form("dust", "NaCl", 1))
+                .fluid(waters(3000))
+                .out(gas("Cl", U(1, 2)))
+                .out(gas("H", U(3, 2)))
+                .out(gas("O", U(1, 2)))
+                .out(dust("NaOH", U(3, 2)))
+                .add();
+        row("Electrolyzer", 16, 1280, 68)
+                .item(form("dustSmall", "KCl", 1))
+                .fluid(waters(750))
+                .out(gas("Cl", U(1, 8)))
+                .out(gas("H", U(3, 8)))
+                .out(gas("O", U(1, 8)))
+                .out(dust("KOH", U(3, 8)))
+                .add();
+        row("Electrolyzer", 16, 5120, 69)
+                .item(form("dust", "KCl", 1))
+                .fluid(waters(3000))
+                .out(gas("Cl", U(1, 2)))
+                .out(gas("H", U(3, 2)))
+                .out(gas("O", U(1, 2)))
+                .out(dust("KOH", U(3, 2)))
+                .add();
+        row("Electrolyzer", 16, 1280, 70)
+                .item(form("dustSmall", "LiCl", 1))
+                .fluid(waters(750))
+                .out(gas("Cl", U(1, 8)))
+                .out(gas("H", U(3, 8)))
+                .out(gas("O", U(1, 8)))
+                .out(dust("LiOH", U(3, 8)))
+                .add();
+        row("Electrolyzer", 16, 5120, 71)
+                .item(form("dust", "LiCl", 1))
+                .fluid(waters(3000))
+                .out(gas("Cl", U(1, 2)))
+                .out(gas("H", U(3, 2)))
+                .out(gas("O", U(1, 2)))
+                .out(dust("LiOH", U(3, 2)))
+                .add();
 
-            vitriol(73, "BlueVitriol", "Cu", water, 3000);
-            vitriol(74, "RedVitriol", "Co", water, 3000);
-            vitriol(75, "PinkVitriol", "Mg", water, 3000);
-            vitriol(76, "CyanVitriol", "Ni", water, 3000);
-            vitriol(77, "WhiteVitriol", "Zn", water, 3000);
-            vitriol(78, "GrayVitriol", "Mn", water, 3000);
-            vitriol(79, "GreenVitriol", "Fe", water, 3000);
-            vitriol(80, "MartianVitriol", "MeteoricIron", water, 3000);
-            row("Electrolyzer", 64, 96, 81)
-                    .kept(selector(1))
-                    .fluid(liquid("VitriolOfClay", U(17, 2), CEIL))
-                    .fluid(nativeFluid(water, 4500))
-                    .out(liquid("H2SO4", U(21, 2)))
-                    .out(dust("Al2O3", U(5, 2)))
-                    .add();
-            auric(83, "ChloroauricAcid", "Au", water, 4500);
-            auric(84, "ChloroplatinicAcid", "Pt", water, 6000);
-            auric(85, "StannicChloride", "Sn", water, 6000);
+        vitriol(73, "BlueVitriol", "Cu", 3000);
+        vitriol(74, "RedVitriol", "Co", 3000);
+        vitriol(75, "PinkVitriol", "Mg", 3000);
+        vitriol(76, "CyanVitriol", "Ni", 3000);
+        vitriol(77, "WhiteVitriol", "Zn", 3000);
+        vitriol(78, "GrayVitriol", "Mn", 3000);
+        vitriol(79, "GreenVitriol", "Fe", 3000);
+        vitriol(80, "MartianVitriol", "MeteoricIron", 3000);
+        row("Electrolyzer", 64, 96, 81)
+                .kept(selector(1))
+                .fluid(liquid("VitriolOfClay", U(17, 2), CEIL))
+                .fluid(waters(4500))
+                .out(liquid("H2SO4", U(21, 2)))
+                .out(dust("Al2O3", U(5, 2)))
+                .add();
+        auric(83, "ChloroauricAcid", "Au", 4500);
+        auric(84, "ChloroplatinicAcid", "Pt", 6000);
+        auric(85, "StannicChloride", "Sn", 6000);
 
-            row("Bath", 0, 2048, 91)
-                    .item(dust("Mn", U(1)))
-                    .fluid(nativeFluid(water, 6000))
-                    .out(gas("H", U(4), FLOOR))
-                    .out(dust("MnO2", U(1)))
-                    .add();
-            row("Bath", 0, 2048, 92)
-                    .item(dust("Si", U(1)))
-                    .fluid(nativeFluid(water, 6000))
-                    .out(gas("H", U(4), FLOOR))
-                    .out(dust("SiO2", U(3)))
-                    .add();
-            row("Bath", 0, 2048, 94)
-                    .item(form("dust", "KAlO2", 4))
-                    .fluid(nativeFluid(water, 6000))
-                    .out(form("dust", "AlO3H3", 4))
-                    .out(form("dust", "AlO3H3", 3))
-                    .out(form("dust", "KOH", 3))
-                    .add();
-            row("Bath", 0, 2048, 95)
-                    .item(form("dust", "NaAlO2", 4))
-                    .fluid(nativeFluid(water, 6000))
-                    .out(form("dust", "AlO3H3", 4))
-                    .out(form("dust", "AlO3H3", 3))
-                    .out(form("dust", "NaOH", 3))
-                    .add();
-        }
+        row("Bath", 0, 2048, 91)
+                .item(dust("Mn", U(1)))
+                .fluid(waters(6000))
+                .out(gas("H", U(4), FLOOR))
+                .out(dust("MnO2", U(1)))
+                .add();
+        row("Bath", 0, 2048, 92)
+                .item(dust("Si", U(1)))
+                .fluid(waters(6000))
+                .out(gas("H", U(4), FLOOR))
+                .out(dust("SiO2", U(3)))
+                .add();
+        row("Bath", 0, 2048, 94)
+                .item(form("dust", "KAlO2", 4))
+                .fluid(waters(6000))
+                .out(form("dust", "AlO3H3", 4))
+                .out(form("dust", "AlO3H3", 3))
+                .out(form("dust", "KOH", 3))
+                .add();
+        row("Bath", 0, 2048, 95)
+                .item(form("dust", "NaAlO2", 4))
+                .fluid(waters(6000))
+                .out(form("dust", "AlO3H3", 4))
+                .out(form("dust", "AlO3H3", 3))
+                .out(form("dust", "NaOH", 3))
+                .add();
     }
 
-    private void vitriol(int line, String input, String output, String water, int waterMb) {
+    private void vitriol(int line, String input, String output, int waterMb) {
         row("Electrolyzer", 64, 64, line)
                 .kept(selector(1))
                 .fluid(liquid(input, U(6), CEIL))
-                .fluid(nativeFluid(water, waterMb))
+                .fluid(waters(waterMb))
                 .out(liquid("H2SO4", U(7), CEIL))
                 .out(gas("O", U(1), FLOOR))
                 .out(dust(output, line == 80 ? U(2, 3) : U(1)))
                 .add();
     }
 
-    private void auric(int line, String input, String output, String water, int waterMb) {
+    private void auric(int line, String input, String output, int waterMb) {
         row("Electrolyzer", 64, line == 84 ? 96 : 64, line)
                 .kept(selector(1))
                 .fluid(liquid(input, U(line == 84 ? 9 : line == 85 ? 5 : 6), CEIL))
-                .fluid(nativeFluid(water, waterMb))
+                .fluid(waters(waterMb))
                 .out(gas("HCl", line == 84 ? U(12) : U(8), CEIL))
                 .out(gas("O", line == 84 ? U(2) : line == 85 ? U(2) : U(3, 2), FLOOR))
                 .out(dust(output, U(1)))
@@ -473,6 +470,16 @@ public final class GTChemRecipes {
 
     private static ChemFluid water(MaterialAmount amount, gregtech.engine.recipe.chem.Rounding rounding) {
         return new ChemFluid.Water(amount, rounding);
+    }
+
+    /** Any water, mineral water or distilled water: the shared {@code gt6ce:any_water} input group. */
+    private static ChemFluid waters(int millibuckets) {
+        return new ChemFluid.InputGroup("any_water", millibuckets);
+    }
+
+    /** Water or mineral water, for rows whose product is distilled water itself. */
+    private static ChemFluid undistilledWaters(int millibuckets) {
+        return new ChemFluid.InputGroup("undistilled_water", millibuckets);
     }
 
     private static Set<GTMaterial> group(GTMaterial group) {
@@ -1436,14 +1443,12 @@ public final class GTChemRecipes {
     }
 
     private void waterElectrolysisRows() {
-        for (String water : new String[] {"Water", "MnWtr", "DistW"}) {
-            row("Electrolyzer", false, 16, 3840, SOURCE + "312/" + water)
-                    .kept(selector(0))
-                    .fluid(nativeFluid(water, 3000))
-                    .out(gas("H", U(2)))
-                    .out(gas("O", U(1)))
-                    .add();
-        }
+        row("Electrolyzer", false, 16, 3840, SOURCE + "312")
+                .kept(selector(0))
+                .fluid(waters(3000))
+                .out(gas("H", U(2)))
+                .out(gas("O", U(1)))
+                .add();
         optionalElectrolysis(313, "Water_Geothermal", 3000, 3840, "NaOH");
         optionalElectrolysis(314, "Water_Boiling", 3000, 3840, "NaOH");
         optionalElectrolysis(315, "Water_Hot", 3000, 3840, "NaOH");
@@ -1970,9 +1975,7 @@ public final class GTChemRecipes {
         } else {
             ChemRecipeResolver.optionalAbsent(SOURCE + 467, "Heavy_Reiker is not registered");
         }
-        for (String water : new String[] {"Water", "MnWtr", "DistW"}) {
-            isotope(SOURCE + "470/" + water, water, 100000);
-        }
+        isotope(SOURCE + "470", waters(100000));
         optionalIsotope(471, "Water_Geothermal", 50000);
         optionalIsotope(472, "Water_Boiling", 100000);
         optionalIsotope(473, "Water_Hot", 100000);
@@ -1990,12 +1993,12 @@ public final class GTChemRecipes {
     }
 
     private void isotope(int line, String key, int mb) {
-        isotope(SOURCE + line, key, mb);
+        isotope(SOURCE + line, nativeFluid(key, mb));
     }
 
-    private void isotope(String source, String key, int mb) {
+    private void isotope(String source, ChemFluid water) {
         row("Centrifuge", false, 64, 64, source)
-                .fluid(nativeFluid(key, mb))
+                .fluid(water)
                 .out(liquid("HDO", U(1, 10)))
                 .out(liquid("D2O", U(1, 100)))
                 .out(liquid("T2O", U(1, 1000)))
@@ -2064,20 +2067,19 @@ public final class GTChemRecipes {
     }
 
     private void dryingRows() {
-        dryingWater(525, "Water", 10, 8, false);
-        if (fluidExists("SpDew")) dryingWater(526, "SpDew", 10, 8, false);
+        // Distilled water is the product, so only water and mineral water are dried or distilled.
+        dryingWater(525, undistilledWaters(10), 8);
+        if (fluidExists("SpDew")) dryingWater(526, "SpDew", 10, 8);
         else ChemRecipeResolver.optionalAbsent(SOURCE + 526, "SpDew is not registered");
-        dryingWater(527, "MnWtr", 10, 8, false);
         optionalDryingWater(528, "Water_Geothermal", 25, 20);
         optionalDryingWater(529, "Water_Boiling", 25, 20);
         optionalDryingWater(530, "Water_Hot", 25, 20);
         optionalDryingWater(531, "Hot_Water", 25, 20);
         optionalDryingWater(532, "Cold_Water", 25, 20);
 
-        distillingWater(534, "Water", 10, 8);
+        distillingWater(534, undistilledWaters(10), 8);
         if (fluidExists("SpDew")) distillingWater(535, "SpDew", 10, 8);
         else ChemRecipeResolver.optionalAbsent(SOURCE + 535, "SpDew is not registered");
-        distillingWater(536, "MnWtr", 10, 8);
         optionalDistillingWater(537, "Water_Geothermal", 25, 20);
         optionalDistillingWater(538, "Water_Boiling", 25, 20);
         optionalDistillingWater(539, "Water_Hot", 25, 20);
@@ -2160,9 +2162,13 @@ public final class GTChemRecipes {
         }
     }
 
-    private void dryingWater(int line, String key, int in, int out, boolean distilled) {
+    private void dryingWater(int line, String key, int in, int out) {
+        dryingWater(line, nativeFluid(key, in), out);
+    }
+
+    private void dryingWater(int line, ChemFluid input, int out) {
         row("Drying", false, 16, 16, SOURCE + line)
-                .fluid(nativeFluid(key, in))
+                .fluid(input)
                 .out(nativeFluid("DistW", out))
                 .add();
     }
@@ -2172,13 +2178,17 @@ public final class GTChemRecipes {
             ChemRecipeResolver.optionalAbsent(SOURCE + line, key + " is not registered");
             return;
         }
-        dryingWater(line, key, in, out, false);
+        dryingWater(line, key, in, out);
     }
 
     private void distillingWater(int line, String key, int in, int out) {
+        distillingWater(line, nativeFluid(key, in), out);
+    }
+
+    private void distillingWater(int line, ChemFluid input, int out) {
         row("Distillery", false, 16, 16, SOURCE + line)
                 .kept(selector(0))
-                .fluid(nativeFluid(key, in))
+                .fluid(input)
                 .out(nativeFluid("DistW", out))
                 .add();
     }

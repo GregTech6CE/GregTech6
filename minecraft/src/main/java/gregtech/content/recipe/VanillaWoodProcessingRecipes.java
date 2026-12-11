@@ -39,16 +39,15 @@ public final class VanillaWoodProcessingRecipes extends OriginalRecipeBatch {
             MachineRecipeMaps.pulverizing(
                     mc(raw, 1), RegisteredWoodSurvivalRecipes.pulp(wood, 6 * GTValues.U), bark, 50);
             RegisteredWoodSurvivalRecipes.pulverize(mc(stripped, 1), wood, 7 * GTValues.U);
-            for (String water : new String[] {"Water", "DistW", "MnWtr"})
-                add(
-                        "debark/" + raw + "/" + water,
-                        MachineRecipeMaps.PressureWasher,
-                        64,
-                        16,
-                        items(mc(raw, 1)),
-                        items(mc(stripped, 1), mat(MaterialPrefix.dust, "Bark", 1)),
-                        fluids(fluid(water, 200)),
-                        null);
+            addWatered(
+                    "debark/" + raw,
+                    MachineRecipeMaps.PressureWasher,
+                    64,
+                    16,
+                    items(mc(raw, 1)),
+                    items(mc(stripped, 1), mat(MaterialPrefix.dust, "Bark", 1)),
+                    fluids(water(200)),
+                    null);
             for (String input : new String[] {raw, stripped}) {
                 add(
                         "lathe/" + input,

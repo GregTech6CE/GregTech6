@@ -39,7 +39,7 @@ public final class DyeProcessingRecipes {
         for (String color:RegisteredFluids.DYE_OREDICTS_POST){
             String vanilla=color.replace("LightBlue","light_blue").replace("LightGray","light_gray").toLowerCase(Locale.ROOT);
             var dye=item("minecraft:"+vanilla+"_dye",1);
-            var waters=RecipeInputGroups.fluids("water","Water","MnWtr","DistW");
+            var waters=RecipeInputGroups.waters();
             // Loader_Recipes_Other mixes every dyeMixable item, i.e. the vanilla dye and
             // GT6's own dye dust of that colour, so the recipe takes the shared dye tag.
             var recipe=waters.apply(new Recipe(new ItemStack[]{dye.copy()},null,null,
@@ -135,7 +135,7 @@ public final class DyeProcessingRecipes {
                         .withItemTagInput(0,materialTag("stone_dusts/"+(dye.isEmpty()?"neutral":dye.toLowerCase(Locale.ROOT))))
                         .withItemTagInput(1,materialTag("silica_dusts"))
                         .withItemTagInput(2,materialTag(large?"clay_dusts":"small_clay_dusts"))
-                        .withFluidTagInput(0,materialTag("water"));
+                        .withFluidTagInput(0,RecipeInputGroups.waters().tag());
                 add(MachineRecipeMaps.Mixer,recipe);
             }
         }
@@ -154,7 +154,6 @@ public final class DyeProcessingRecipes {
             items.accept(materialTag("clay_dusts").getPath(),dust(clay,1));
             items.accept(materialTag("small_clay_dusts").getPath(),GTItems.getStack(MaterialPrefix.dustSmall,GTMaterialRegistry.get(clay),1));
         }
-        for (String water:new String[]{"Water","MnWtr","DistW"}) fluids.accept(materialTag("water").getPath(),fluid(water,1));
     }
 
     /**

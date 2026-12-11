@@ -35,4 +35,15 @@ public sealed interface ChemFluid {
                 throw new IllegalArgumentException("Registry fluid");
         }
     }
+
+    /**
+     * An input that accepts any member of a named fluid input group, such as {@code water}. The
+     * resolver supplies the group's representative and membership; it is never a valid output.
+     */
+    record InputGroup(String group, int millibuckets) implements ChemFluid {
+        public InputGroup {
+            if (group == null || group.isBlank() || millibuckets <= 0)
+                throw new IllegalArgumentException("Fluid input group");
+        }
+    }
 }

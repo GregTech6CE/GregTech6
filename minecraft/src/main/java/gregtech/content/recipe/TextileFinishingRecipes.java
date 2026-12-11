@@ -40,8 +40,8 @@ public final class TextileFinishingRecipes extends OriginalRecipeBatch {
             bleach(name + "_stained_glass", "glass", 50);
             bleach(name + "_stained_glass_pane", "glass_pane", 20);
         }
-        for (String water : new String[]{"Water", "MnWtr", "DistW"})
-            bath("paper/" + water, "sugar_cane", "paper", fluid(water, water.equals("DistW") ? 100 : 125));
+        addWatered("paper/sugar_cane", MachineRecipeMaps.Bath, 16, 0, items(item("minecraft:sugar_cane", 1)),
+                items(item("minecraft:paper", 1)), fluids(water(125)), null);
     }
     private void bleach(String input, String output, int amount) {
         bath("bleach/" + input, input, output, fluid("GenGas_Chlorine", amount));

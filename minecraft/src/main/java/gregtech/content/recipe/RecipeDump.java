@@ -55,7 +55,8 @@ import java.util.Locale;
  * are not left to display-name comparison. Fluid names use the catalog's original name
  * ({@code molten.cobalt}) rather than the sanitised registry path.
  * Stack data (NBT / data components) is not serialised on either side, so rows that differ only by
- * stack data compare as equal.</p>
+ * stack data compare as equal. A tagged input carries a {@code tag} property next to its display
+ * representative, so a comparator can expand it to every accepted identity.</p>
  */
 public final class RecipeDump {
 
@@ -182,13 +183,38 @@ public final class RecipeDump {
         json.addProperty("fake", recipe.fakeRecipe);
         json.addProperty("canBeBuffered", recipe.canBeBuffered);
         json.addProperty("needsEmptyOutput", recipe.needsEmptyOutput);
-        json.add("inputs", itemArray(recipe.itemInputs));
+        json.add("inputs", itemInputArray(recipe));
         json.add("outputs", itemArray(recipe.itemOutputs));
-        json.add("fluidInputs", fluidArray(recipe.fluidInputs));
+        json.add("fluidInputs", fluidInputArray(recipe));
         json.add("fluidOutputs", fluidArray(recipe.fluidOutputs));
         json.add("chances", longArray(recipe.outputChances));
         json.add("maxChances", longArray(recipe.maxOutputChances));
         return json;
+    }
+
+    /** A tagged input slot also names its tag; the stack is only the display representative. */
+    private static JsonArray itemInputArray(Recipe recipe) {
+        JsonArray array = new JsonArray();
+        for (int i = 0; i < recipe.itemInputs.length; i++) {
+            ItemStack stack = recipe.itemInputs[i];
+            if (stack == null || stack.isEmpty()) continue;
+            JsonObject json = itemJson(stack);
+            if (recipe.itemTag(i) != null) json.addProperty("tag", recipe.itemTag(i).location().toString());
+            array.add(json);
+        }
+        return array;
+    }
+
+    private static JsonArray fluidInputArray(Recipe recipe) {
+        JsonArray array = new JsonArray();
+        for (int i = 0; i < recipe.fluidInputs.length; i++) {
+            FluidStack stack = recipe.fluidInputs[i];
+            if (stack == null || stack.isEmpty()) continue;
+            JsonObject json = fluidJson(stack);
+            if (recipe.fluidTag(i) != null) json.addProperty("tag", recipe.fluidTag(i).location().toString());
+            array.add(json);
+        }
+        return array;
     }
 
     private static JsonArray itemArray(ItemStack[] stacks) {
