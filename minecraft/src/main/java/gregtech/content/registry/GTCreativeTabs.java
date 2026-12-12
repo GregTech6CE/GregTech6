@@ -73,7 +73,6 @@ public final class GTCreativeTabs {
     public static void registerTabs() {
         if (registered) return;
         registered = true;
-        PrefixRegistry.ensurePrefixesLoaded();
         for (MaterialPrefix prefix : PrefixRegistry.all()) {
             // A hidden prefix gets no tab; an empty tab leaves a visible gap in Forge 1.20.1's tab bar.
             if (prefix.isHiddenFromCreative() || !GTItems.hasBoundItems(prefix)) continue;
@@ -95,7 +94,6 @@ public final class GTCreativeTabs {
         // Register the family pages before the block-prefix tabs so the tab order matches the source catalog.
         registerFamily("tools");
 
-        BlockPrefixRegistry.ensurePrefixesLoaded();
         for (BlockMaterialPrefix prefix : BlockPrefixRegistry.all()) {
             if (!GTBlocks.hasBoundBlocks(prefix)) continue;
             BlockMaterialPrefix bound = prefix;

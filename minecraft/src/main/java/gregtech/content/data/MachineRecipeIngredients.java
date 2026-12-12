@@ -417,7 +417,6 @@ public final class MachineRecipeIngredients {
     }
 
     private static MaterialPrefix prefix(String name) {
-        gregtech.engine.prefix.PrefixRegistry.ensurePrefixesLoaded();
         for (MaterialPrefix candidate : gregtech.engine.prefix.PrefixRegistry.all()) {
             if (candidate.getName().equals(name)) return candidate;
         }

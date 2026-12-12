@@ -71,6 +71,7 @@ public final class WorldgenSampler {
 
         private static OreSourceCatalog load() {
             ModData.bindPresence(id -> false);
+            gregtech.content.data.MaterialPrefixes.bootstrap();
             GTMaterialRegistry.init();
             return OreSourceCatalog.current();
         }

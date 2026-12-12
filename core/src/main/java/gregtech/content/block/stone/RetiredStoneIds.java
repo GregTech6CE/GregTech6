@@ -46,8 +46,6 @@ public final class RetiredStoneIds {
 
     public static java.util.Map<String, String> materialPaths() {
         java.util.Set<String> prefixes = new java.util.HashSet<>();
-        gregtech.engine.prefix.PrefixRegistry.ensurePrefixesLoaded();
-        gregtech.engine.prefix.BlockPrefixRegistry.ensurePrefixesLoaded();
         for (var prefix : gregtech.engine.prefix.PrefixRegistry.all())
             if (!prefix.isAddon()) prefixes.add(prefix.getRegistryName());
         for (var prefix : gregtech.engine.prefix.BlockPrefixRegistry.all())

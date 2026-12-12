@@ -3,7 +3,6 @@ package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.engine.prefix.PrefixRegistry;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -31,7 +30,6 @@ public final class ShapelessRecipeTooltipIndex {
     public static void rebuild(RecipeManager recipes,
             @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         INPUT_COUNTS.clear();
-        PrefixRegistry.ensurePrefixesLoaded();
         registerBuiltInPrefixChains();
         if (recipes != null) {
             scanShapelessRecipes(recipes, lookup);

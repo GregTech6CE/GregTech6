@@ -13,12 +13,8 @@ public final class BlockPrefixRegistry {
         ALL.add(prefix);
     }
 
-    public static void ensurePrefixesLoaded() {
-        gregtech.content.data.MaterialPrefixes.bootstrap();
-    }
-
     public static List<BlockMaterialPrefix> all() {
-        ensurePrefixesLoaded();
+        PrefixRegistry.requirePublished("Block prefix lookup");
         return Collections.unmodifiableList(ALL);
     }
 

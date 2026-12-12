@@ -5,15 +5,22 @@ import static org.junit.jupiter.api.Assertions.*;
 import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.data.generated.RecyclablePrefixes;
 import gregtech.content.material.ExternalMaterialForms;
 import gregtech.content.material.MaterialDefinitions;
 import gregtech.engine.machine.PipeSpec;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.List;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Pins the hand-written family tables to the original {@code Loader_Recipes_Handlers} rows. */
 final class FamilyRowTablesTest {
+    @BeforeAll
+    static void preparePrefixes() {
+        MaterialPrefixes.bootstrap();
+    }
 
     @Test
     void autoclaveRowsKeepTheTwelveCrystalLadderSteps() {
@@ -60,13 +67,13 @@ final class FamilyRowTablesTest {
                         && row.inCount() == 2
                         && row.circuit() == 2
                         && row.output() == MaterialPrefix.plate));
-        // BlockMaterialPrefix constants are assigned by the registry bootstrap, so a bare unit
-        // test only sees the row's shape: the nine-ingot row is the one with no item output.
+        assertNotNull(BlockMaterialPrefix.blockSolid);
         assertTrue(rows.stream()
                 .anyMatch(row -> row.input() == MaterialPrefix.ingot
                         && row.inCount() == 9
                         && row.circuit() == 9
-                        && row.output() == null));
+                        && row.output() == null
+                        && row.blockOutput() == BlockMaterialPrefix.blockSolid));
         var rotor = rows.get(rows.size() - 1);
         assertEquals(MaterialPrefix.plateCurved, rotor.input());
         assertEquals(MaterialPrefix.ring, rotor.second());

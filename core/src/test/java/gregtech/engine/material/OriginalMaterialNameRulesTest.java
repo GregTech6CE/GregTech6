@@ -109,6 +109,7 @@ class OriginalMaterialNameRulesTest {
 
     @Test
     void registeredPrefixesCoverActiveItemAndBlockFormsAndPruneDeadLegacyPrefixes() {
+        gregtech.content.data.MaterialPrefixes.bootstrap();
         Set<String> registered = OriginalMaterialNameRules.registeredPrefixes();
         for (MaterialPrefix prefix : MaterialItemDefinitions.candidatePrefixes()) {
             if (prefix == MaterialPrefix.unit) continue;

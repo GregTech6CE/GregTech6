@@ -13,7 +13,6 @@ import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.registry.ContentRegistrar;
 import gregtech.content.registry.GTBlocks;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.world.level.block.Block;
@@ -36,7 +35,6 @@ public final class BlockBootstrap {
 
     // === Material blocks ===
     private static void registerMaterialBlocks(ContentRegistrar registrar) {
-        BlockPrefixRegistry.ensurePrefixesLoaded();
         Set<String> seenIds = new HashSet<>();
         int count = 0;
 

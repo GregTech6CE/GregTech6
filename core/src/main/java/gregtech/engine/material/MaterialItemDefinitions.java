@@ -28,7 +28,6 @@ public final class MaterialItemDefinitions {
 
     /** Original explicit prefix order, rather than every PrefixRegistry entry or an unordered set. */
     public static List<MaterialPrefix> candidatePrefixes() {
-        PrefixRegistry.ensurePrefixesLoaded();
         return List.of(
                 MaterialPrefix.dust,
                 MaterialPrefix.dustSmall,
