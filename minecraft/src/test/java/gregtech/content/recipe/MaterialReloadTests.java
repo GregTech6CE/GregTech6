@@ -35,9 +35,13 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -100,7 +104,11 @@ public final class MaterialReloadTests {
         var nativeForms = ItemMaterialForms.nativeAliases();
         var done = new AtomicBoolean();
         var failure = new AtomicReference<Throwable>();
-        server.reloadResources(packs).thenCompose(ignored -> server.reloadResources(packs))
+        server.reloadResources(packs).thenCompose(ignored -> {
+            helper.assertTrue(MachineRecipeOverlay.applications() == applications + 1,
+                    "the first reload applies one overlay");
+            return server.reloadResources(packs);
+        })
                 .whenComplete((ignored, error) -> { failure.set(error); done.set(true); });
         await(helper, applications, owned, bath, previous, nativeForms, done, failure);
     }
@@ -114,7 +122,7 @@ public final class MaterialReloadTests {
         if (failure.get() != null) { helper.fail("resource reload failed: " + failure.get()); return; }
         assertAddonProcessTags(helper);
         helper.assertTrue(ItemMaterialForms.nativeAliases() == nativeForms, "reloads reuse the native form index");
-        helper.assertTrue(MachineRecipeOverlay.applications() >= applications + 2, "both real overlays applied");
+        helper.assertTrue(MachineRecipeOverlay.applications() == applications + 2, "each real reload applies one overlay");
         helper.assertTrue(SharedSpecialProcessRows.owned().size() == owned, "special-process rows do not accumulate");
         helper.assertTrue(MachineRecipeMaps.Bath.recipeRows.size() == bath, "Bath recipe count remains stable");
         var current = MaterialPublication.current();
@@ -123,12 +131,31 @@ public final class MaterialReloadTests {
         helper.assertTrue(current.compositionRevision() == ItemMaterialRegistry.compositionRevision(),
                 "stamp names the composition used by the overlay");
         var server = helper.getLevel().getServer();
+        var sync = new OnDatapackSyncEvent(server.getPlayerList(), null);
+        MachineRecipeLifecycle.syncing(sync);
+        MachineRecipeLifecycle.tags(new TagsUpdatedEvent(server.registryAccess(), true, true));
+        helper.assertTrue(MachineRecipeOverlay.generation() == current.recipeRevision(),
+                "sync and integrated client tags reuse the committed server generation");
+        var serverTags = new TagsUpdatedEvent(server.registryAccess(), false, false);
+        var manager = server.getRecipeManager();
+        var original = List.copyOf(manager.getRecipes());
         var tagAliases = ItemMaterialForms.aliases();
         var mold = item("extruder_shape_plate");
         var moldBeforeFailure = ItemMaterialRegistry.base(mold).orElseThrow(() -> new IllegalStateException("extruder shape composition is missing"));
         try {
-            var failed = MachineRecipeOverlay.apply(null, server.registryAccess());
-            helper.assertTrue(failed.failed(), "invalid overlay fails through the real recovery path");
+            // An empty machine marker forces the overlay to fail after the crafting batch is built.
+            var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/broken_marker");
+//? if >=1.21.1 {
+            /*manager.replaceRecipes(List.of(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                    id, MachineDatapackRecipe.addition(null))));
+*///?} else {
+            manager.replaceRecipes(List.of(MachineDatapackRecipe.addition(id, null)));
+//?}
+            MachineRecipeLifecycle.tags(serverTags);
+            helper.assertTrue(MachineRecipeOverlay.lastResult().failed(), "invalid overlay fails through the real recovery path");
+            long failed = MachineRecipeOverlay.generation();
+            MachineRecipeLifecycle.syncing(sync);
+            helper.assertTrue(MachineRecipeOverlay.generation() == failed, "sync does not retry a failed generation");
             helper.assertTrue(ItemMaterialForms.aliases() == tagAliases, "failed overlay restores tagged form aliases");
             helper.assertTrue(ItemMaterialRegistry.base(mold).orElseThrow().equals(moldBeforeFailure),
                     "failed overlay restores recipe-derived compositions");
@@ -136,11 +163,11 @@ public final class MaterialReloadTests {
             helper.assertTrue(MachineRecipeMaps.Bath.recipeRows.size() == MachineRecipeMaps.Bath.baselineSize(),
                     "failure restores the Bath baseline instead of a partial overlay");
         } finally {
-            var restored = MachineRecipeOverlay.apply(server.getRecipeManager(), server.registryAccess());
-            if (restored.failed()) throw new IllegalStateException("could not restore overlay after failure probe");
-            MachineRecipeOverlay.publishFurnace(server.getRecipeManager(), server.registryAccess());
-            MaterialPublication.commit(MachineRecipeOverlay.lastPublication());
+            manager.replaceRecipes(original);
+            MachineRecipeLifecycle.tags(serverTags);
         }
+        helper.assertTrue(MaterialPublication.current().recipeRevision() == current.recipeRevision() + 2,
+                "the next server tag generation commits after the failed generation");
         helper.assertTrue(SharedSpecialProcessRows.owned().size() == owned, "successful overlay restores owned rows");
         assertFurnaceMarkers(helper);
         assertCraftingCompositions(helper);
