@@ -880,6 +880,134 @@ public final class PipePlacementTests {
         clear(helper, floor, thickFloor, thinPos, thickPos);
     }
 
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void sameChunkConnectorAddAndRemoveRefreshesAdjoiningModelData(GameTestHelper helper) {
+        var level = helper.getLevel();
+        helper.assertTrue(
+                PipeConnections.activeFaces(Blocks.STONE.defaultBlockState(), AxleBlock::propFor) == 0,
+                "PipeConnections.activeFaces ignores states without connector properties");
+
+        // Same-chunk wire_01_copper[east=true] (half=1.0) followed by fresh cable_01_redalloy[west=true] (half=2.0).
+        BlockPos thinWirePos = at(helper, 2, 1, 2);
+        BlockPos thickSignalPos = thinWirePos.east();
+        var thinWireState = block("wire_01_copper").defaultBlockState().setValue(ElectricWireBlock.EAST, true);
+        var thickSignalState = block("cable_01_redalloy").defaultBlockState().setValue(ElectricWireBlock.WEST, true);
+
+        var clientLevel = new ClientConnectorRefreshLevel(level);
+        clientLevel.put(thinWirePos, thinWireState, new ElectricWireBlockEntity(thinWirePos, thinWireState));
+        float[] thinBeforeAdd = clientLevel.cachedModelData(thinWirePos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                thinBeforeAdd != null && PipeGeometry.hasEndCap(thinBeforeAdd[Direction.EAST.ordinal()]),
+                "existing thin copper wire caches NONE before same-chunk thick signal wire is added");
+
+        clientLevel.clearRecordedUpdates();
+        clientLevel.addFresh(
+                thickSignalPos, thickSignalState, new SignalWireBlockEntity(thickSignalPos, thickSignalState));
+        float[] thinAfterAdd = clientLevel.cachedModelData(thinWirePos).get(PipeModelData.NEIGHBOR_HALVES);
+        float[] thickAfterAdd = clientLevel.cachedModelData(thickSignalPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(thinWirePos).contains(8),
+                "adding same-chunk thick signal wire marks adjoining thin copper wire dirty with flag 8");
+        helper.assertTrue(
+                thinAfterAdd != null && Math.abs(thinAfterAdd[Direction.EAST.ordinal()] - 2.0f) < 1e-4f,
+                "thin copper wire refreshes cached neighbor half to 2.0 on same-chunk signal wire addition");
+        helper.assertTrue(
+                thickAfterAdd != null && Math.abs(thickAfterAdd[Direction.WEST.ordinal()] - 1.0f) < 1e-4f,
+                "fresh thick signal wire sees adjoining thin copper wire half 1.0");
+        double[] thinAddArm =
+                PipeConnectionGeometry.renderArm(0, true, 1.0, thinAfterAdd[Direction.EAST.ordinal()]);
+        double[] thickAddArm =
+                PipeConnectionGeometry.renderArm(0, false, 2.0, thickAfterAdd[Direction.WEST.ordinal()]);
+        helper.assertTrue(thickAddArm == null, "thick signal wire omits west arm while joined to thinner copper wire");
+        helper.assertTrue(
+                Arrays.equals(thinAddArm, new double[] {9.0, 7.0, 7.0, 22.0, 9.0, 9.0}),
+                "refreshed thin copper wire extends to x=22.0 (thick signal core west face) with zero gap");
+
+        // Removing the thin copper wire to air must refresh the thick signal wire back to NONE so its arm restores.
+        clientLevel.clearRecordedUpdates();
+        clientLevel.removeBlock(thinWirePos);
+        float[] thickAfterRemove = clientLevel.cachedModelData(thickSignalPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(thickSignalPos).contains(8),
+                "removing same-chunk thin copper wire marks adjoining thick signal wire dirty with flag 8");
+        helper.assertTrue(
+                thickAfterRemove != null && PipeGeometry.hasEndCap(thickAfterRemove[Direction.WEST.ordinal()]),
+                "thick signal wire resets cached west half to NONE after thin copper wire removal");
+        double[] restoredArm =
+                PipeConnectionGeometry.renderArm(0, false, 2.0, thickAfterRemove[Direction.WEST.ordinal()]);
+        double[] expectedRestoredArm = {0.0, 6.0, 6.0, 6.0, 10.0, 10.0};
+        boolean armMatches = restoredArm != null && restoredArm.length == expectedRestoredArm.length;
+        for (int i = 0; armMatches && i < expectedRestoredArm.length; i++) {
+            armMatches = Math.abs(restoredArm[i] - expectedRestoredArm[i]) < 1e-6;
+        }
+        helper.assertTrue(
+                armMatches, "thick signal wire restores its west arm to x=0..6 after thin neighbor is removed");
+
+        // Chunk unload (onChunkUnloaded before setRemoved) must not trigger spurious neighbor rerenders.
+        BlockPos unloadNeighborPos = thickSignalPos.east();
+        var unloadNeighborState = block("cable_01_redalloy")
+                .defaultBlockState()
+                .setValue(ElectricWireBlock.WEST, true);
+        var thickBothState = thickSignalState.setValue(ElectricWireBlock.EAST, true);
+        clientLevel.applyServerStateUpdate(thickSignalPos, thickBothState);
+        clientLevel.put(
+                unloadNeighborPos,
+                unloadNeighborState,
+                new SignalWireBlockEntity(unloadNeighborPos, unloadNeighborState));
+        clientLevel.clearRecordedUpdates();
+        clientLevel.unloadChunkBlock(thickSignalPos);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(unloadNeighborPos).isEmpty(),
+                "chunk unload does not schedule spurious rerenders on adjoining connectors");
+
+        // Verify same-chunk add and remove on axles and fluid pipes as well.
+        BlockPos axleThinPos = at(helper, 2, 1, 4);
+        BlockPos axleThickPos = axleThinPos.east();
+        var axleThinState = block("axle_steel_1").defaultBlockState().setValue(AxleBlock.EAST, true);
+        var axleThickState = block("axle_steel_2").defaultBlockState().setValue(AxleBlock.WEST, true);
+        clientLevel.put(axleThinPos, axleThinState, new AxleBlockEntity(axleThinPos, axleThinState));
+        clientLevel.clearRecordedUpdates();
+        clientLevel.addFresh(axleThickPos, axleThickState, new AxleBlockEntity(axleThickPos, axleThickState));
+        float[] axleThinAfterAdd = clientLevel.cachedModelData(axleThinPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(axleThinPos).contains(8)
+                        && axleThinAfterAdd != null
+                        && Math.abs(axleThinAfterAdd[Direction.EAST.ordinal()] - 4.5f) < 1e-4f,
+                "same-chunk fresh thick axle refreshes adjoining thin axle cache to 4.5");
+        clientLevel.clearRecordedUpdates();
+        clientLevel.removeBlock(axleThinPos);
+        float[] axleThickAfterRemove = clientLevel.cachedModelData(axleThickPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(axleThickPos).contains(8)
+                        && axleThickAfterRemove != null
+                        && PipeGeometry.hasEndCap(axleThickAfterRemove[Direction.WEST.ordinal()]),
+                "removing same-chunk thin axle resets adjoining thick axle cache to NONE");
+
+        BlockPos pipeThinPos = at(helper, 2, 1, 6);
+        BlockPos pipeThickPos = pipeThinPos.east();
+        var pipeThinState = block("pipe_tiny_steel").defaultBlockState().setValue(FluidPipeBlock.EAST, true);
+        var pipeThickState = block("pipe_medium_steel").defaultBlockState().setValue(FluidPipeBlock.WEST, true);
+        double thickPipeHalf = ((FluidPipeBlock) pipeThickState.getBlock()).pipeHalfThickness();
+        clientLevel.put(pipeThinPos, pipeThinState, new FluidPipeBlockEntity(pipeThinPos, pipeThinState));
+        clientLevel.clearRecordedUpdates();
+        clientLevel.addFresh(pipeThickPos, pipeThickState, new FluidPipeBlockEntity(pipeThickPos, pipeThickState));
+        float[] pipeThinAfterAdd = clientLevel.cachedModelData(pipeThinPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(pipeThinPos).contains(8)
+                        && pipeThinAfterAdd != null
+                        && Math.abs(pipeThinAfterAdd[Direction.EAST.ordinal()] - (float) thickPipeHalf) < 1e-4f,
+                "same-chunk fresh medium pipe refreshes adjoining tiny pipe cache");
+        clientLevel.clearRecordedUpdates();
+        clientLevel.removeBlock(pipeThinPos);
+        float[] pipeThickAfterRemove = clientLevel.cachedModelData(pipeThickPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(pipeThickPos).contains(8)
+                        && pipeThickAfterRemove != null
+                        && PipeGeometry.hasEndCap(pipeThickAfterRemove[Direction.WEST.ordinal()]),
+                "removing same-chunk tiny pipe resets adjoining medium pipe cache to NONE");
+        helper.succeed();
+    }
+
     private static CompoundTag updateTag(BlockEntity be, HolderLookup.Provider lookup) {
 //? if >=1.21.1 {
         /*return be.getUpdateTag(lookup);

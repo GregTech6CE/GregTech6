@@ -33,6 +33,7 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
 
     protected final CoverStore coverStore = new CoverStore(this);
     private int manualDisconnects;
+    private boolean chunkUnloading;
 
     protected PipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -54,20 +55,32 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
         if (level == null) return;
         if (level.isClientSide) {
             requestModelDataUpdate();
-            PipeModelData.refreshCrossChunkNeighbors(level, worldPosition);
+            PipeModelData.refreshOnLoad(level, worldPosition, connectionMask(getBlockState()));
         } else {
             joinedLevel();
         }
     }
 
     @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        chunkUnloading = false;
+    }
+
+    @Override
     public void setRemoved() {
-        if (level != null && !level.isClientSide) leftLevel();
+        boolean wasRemoved = isRemoved();
+        if (level != null && !level.isClientSide) {
+            leftLevel();
+        } else if (!wasRemoved && !chunkUnloading && level != null) {
+            PipeModelData.refreshNeighbors(level, worldPosition, connectionMask(getBlockState()));
+        }
         super.setRemoved();
     }
 
     @Override
     public void onChunkUnloaded() {
+        chunkUnloading = true;
         if (level != null && !level.isClientSide) leftLevel();
         super.onChunkUnloaded();
     }
