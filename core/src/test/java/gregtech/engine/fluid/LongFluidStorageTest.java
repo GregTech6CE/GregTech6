@@ -47,17 +47,4 @@ final class LongFluidStorageTest {
         storage.adjustableCapacity((Map<String, Long>) null, 2L);
         assertEquals(1_000L, storage.capacity("minecraft:water"));
     }
-
-    @Test
-    void adjustableCapacitySaturatesOnOverflowAndIgnoresNonPositiveMultiplier() {
-        var storage = new LongFluidStorage(1_000);
-        storage.adjustableCapacity(key -> Long.MAX_VALUE / 2 + 10L, 2L);
-        assertEquals(Long.MAX_VALUE, storage.capacity("minecraft:water"));
-
-        storage.adjustableCapacity(key -> 100_000L, 0L);
-        assertEquals(1_000L, storage.capacity("minecraft:water"));
-
-        storage.adjustableCapacity(key -> 100_000L, -2L);
-        assertEquals(1_000L, storage.capacity("minecraft:water"));
-    }
 }

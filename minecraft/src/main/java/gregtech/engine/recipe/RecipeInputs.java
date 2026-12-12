@@ -47,21 +47,15 @@ public final class RecipeInputs {
 
         public boolean matches(Recipe recipe, int parallel) {
             if (parallel < 1) return false;
-            for (int i = 0; i < itemCounts.length; i++) itemCounts[i] = items.get(i).getCount();
-            for (int i = 0; i < fluidCounts.length; i++) fluidCounts[i] = fluids.get(i).getAmount();
-            Arrays.fill(retainedItems, 0);
-            Arrays.fill(retainedFluids, 0);
-            if (recipe.hasTaggedInputs()) return tagged(recipe, parallel);
-            // Presence requirements do not consume; they are answered against the original tanks.
-            for (int input = 0; input < recipe.fluidInputs.length; input++) {
-                var required = recipe.fluidInputs[input];
-                if (required == null || !recipe.isPresenceFluidInput(input)) continue;
-                if (required.isEmpty()) return false;
-                boolean present = false;
-                for (var available : fluids)
-                    if (!available.isEmpty() && sameFluid(available, required)) { present = true; break; }
-                if (!present) return false;
-            }
+            resetItems();
+            resetFluids();
+            return (recipe.hasTaggedItemInputs() ? matchTaggedItems(recipe, parallel) : matchItems(recipe, parallel))
+                    && (recipe.hasTaggedFluidInputs()
+                            ? matchTaggedFluids(recipe, parallel)
+                            : matchFluids(recipe, parallel));
+        }
+
+        private boolean matchItems(Recipe recipe, int parallel) {
             // Reserve catalysts alongside consumables; restore them only in the final consumption plan.
             for (int input = 0; input < recipe.itemInputs.length; input++) {
                 var required = recipe.itemInputs[input];
@@ -80,13 +74,24 @@ public final class RecipeInputs {
                 // An earlier, broader requirement may already have drained the only slot this one
                 // accepts, so the fallback must test acceptance, not the remaining counts. A
                 // requirement no slot accepts, or whose accepting slots lack the total supply,
-                // still stays off the planner. The planner re-plans every item input, but the
-                // fluid pass below still has to run.
+                // still stays off the planner.
                 if (needed != 0) {
-                    if (!couldBeSatisfied(recipe, input, required, needed)
-                            || !allocateItems(recipe, parallel)) return false;
-                    break;
+                    return couldBeSatisfied(recipe, input, required, needed) && allocateItems(recipe, parallel);
                 }
+            }
+            return true;
+        }
+
+        private boolean matchFluids(Recipe recipe, int parallel) {
+            // Presence requirements do not consume; they are answered against the original tanks.
+            for (int input = 0; input < recipe.fluidInputs.length; input++) {
+                var required = recipe.fluidInputs[input];
+                if (required == null || !recipe.isPresenceFluidInput(input)) continue;
+                if (required.isEmpty()) return false;
+                boolean present = false;
+                for (var available : fluids)
+                    if (!available.isEmpty() && sameFluid(available, required)) { present = true; break; }
+                if (!present) return false;
             }
             for (int input = 0; input < recipe.fluidInputs.length; input++) {
                 var required = recipe.fluidInputs[input];
@@ -172,7 +177,7 @@ public final class RecipeInputs {
 
         private boolean acceptsItem(Recipe recipe, int input, ItemStack required, ItemStack available) {
             if (!recipe.matchesItemInput(input, available)) return false;
-            if (recipe.exactItemInputs && !sameItem(required, available)) return false;
+            if (recipe.itemTag(input) == null && recipe.exactItemInputs && !sameItem(required, available)) return false;
             if (recipe.requiresEmptyContainerInputs
                     && gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(available)) return false;
             return !recipe.materialRecovery || gregtech.engine.material.ItemMaterialRegistry.canRecover(available);
@@ -188,21 +193,17 @@ public final class RecipeInputs {
             Arrays.fill(retainedFluids, 0);
         }
 
-        private boolean tagged(Recipe recipe, int parallel) {
+        private boolean matchTaggedItems(Recipe recipe, int parallel) {
             long[] itemDemand = new long[recipe.itemInputs.length];
             boolean[][] itemAccepts = new boolean[itemDemand.length][items.size()];
             boolean[] homogeneousItems = new boolean[itemDemand.length];
-            Arrays.fill(homogeneousItems, true);
             for (int input = 0; input < itemDemand.length; input++) {
                 ItemStack required = recipe.itemInputs[input];
                 if (required == null || required.isEmpty()) continue;
+                homogeneousItems[input] = recipe.itemTag(input) != null;
                 itemDemand[input] = (long) required.getCount() * (recipe.isCatalystInput(input) ? 1 : parallel);
                 for (int slot = 0; slot < items.size(); slot++) {
-                    var available = items.get(slot);
-                    itemAccepts[input][slot] = recipe.matchesItemInput(input, available)
-                            && (recipe.itemTag(input) != null || !recipe.exactItemInputs || sameItem(required, available))
-                            && (!recipe.requiresEmptyContainerInputs || !gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(available))
-                            && (!recipe.materialRecovery || gregtech.engine.material.ItemMaterialRegistry.canRecover(available));
+                    itemAccepts[input][slot] = acceptsItem(recipe, input, required, items.get(slot));
                 }
             }
             int[] itemIdentities = new int[items.size()];
@@ -214,21 +215,36 @@ public final class RecipeInputs {
             }
             int[][] itemPlan = IngredientAllocation.plan(itemCounts, itemDemand, itemAccepts, itemIdentities, homogeneousItems);
             if (itemPlan == null) return false;
+            for (int input = 0; input < itemPlan.length; input++) for (int slot = 0; slot < items.size(); slot++) {
+                itemCounts[slot] -= itemPlan[input][slot];
+                if (recipe.isCatalystInput(input)) retainedItems[slot] += itemPlan[input][slot];
+            }
+            return true;
+        }
+
+        private boolean matchTaggedFluids(Recipe recipe, int parallel) {
             long[] fluidDemand = new long[recipe.fluidInputs.length];
             boolean[][] fluidAccepts = new boolean[fluidDemand.length][fluids.size()];
             boolean[] homogeneousFluids = new boolean[fluidDemand.length];
-            Arrays.fill(homogeneousFluids, true);
             for (int input = 0; input < fluidDemand.length; input++) {
                 var required = recipe.fluidInputs[input];
-                if (required == null || required.isEmpty()) continue;
-                boolean present = false;
+                if (required == null) continue;
+                if (recipe.isPresenceFluidInput(input)) {
+                    if (required.isEmpty()) return false;
+                    boolean present = false;
+                    for (int tank = 0; tank < fluids.size(); tank++) {
+                        if (recipe.matchesFluidInput(input, fluids.get(tank))) { present = true; break; }
+                    }
+                    if (!present) return false;
+                    continue;
+                }
+                if (required.isEmpty()) continue;
+                homogeneousFluids[input] = recipe.fluidTag(input) != null;
+                fluidDemand[input] = RecipeKeptInputs.fluidDemand(
+                        recipe.isCatalystFluidInput(input), required.getAmount(), parallel);
                 for (int tank = 0; tank < fluids.size(); tank++) {
                     fluidAccepts[input][tank] = recipe.matchesFluidInput(input, fluids.get(tank));
-                    present |= fluidAccepts[input][tank];
                 }
-                if (recipe.isPresenceFluidInput(input)) {
-                    if (!present) return false;
-                } else fluidDemand[input] = RecipeKeptInputs.fluidDemand(recipe.isCatalystFluidInput(input), required.getAmount(), parallel);
             }
             int[] fluidIdentities = new int[fluids.size()];
             for (int tank = 0; tank < fluids.size(); tank++) {
@@ -239,10 +255,6 @@ public final class RecipeInputs {
             }
             int[][] fluidPlan = IngredientAllocation.plan(fluidCounts, fluidDemand, fluidAccepts, fluidIdentities, homogeneousFluids);
             if (fluidPlan == null) return false;
-            for (int input = 0; input < itemPlan.length; input++) for (int slot = 0; slot < items.size(); slot++) {
-                itemCounts[slot] -= itemPlan[input][slot];
-                if (recipe.isCatalystInput(input)) retainedItems[slot] += itemPlan[input][slot];
-            }
             for (int input = 0; input < fluidPlan.length; input++) for (int tank = 0; tank < fluids.size(); tank++) {
                 fluidCounts[tank] -= fluidPlan[input][tank];
                 if (recipe.isCatalystFluidInput(input)) retainedFluids[tank] += fluidPlan[input][tank];

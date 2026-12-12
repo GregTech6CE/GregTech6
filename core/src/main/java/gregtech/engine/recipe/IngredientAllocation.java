@@ -6,54 +6,67 @@ public final class IngredientAllocation {
 
     /**
      * Each homogeneous requirement chooses one identity, but may consume it from multiple slots.
-     * Backtracking prevents a broad tag from stealing the only input accepted by a later slot.
+     * Non-homogeneous requirements may mix any accepting slots. Once homogeneous identities are
+     * chosen, {@link #planMixed} assigns all demands jointly so slot order or per-slot guards
+     * cannot strand a later requirement.
      */
     public static int[][] plan(
             int[] available, long[] demand, boolean[][] accepts, int[] identities, boolean[] homogeneous) {
-        int[][] taken = new int[demand.length][available.length];
-        return assign(0, available.clone(), demand, accepts, identities, homogeneous, taken) ? taken : null;
+        int[] homogeneousInputs = new int[demand.length];
+        int homogeneousCount = 0;
+        boolean[][] effectiveAccepts = new boolean[demand.length][];
+        for (int input = 0; input < demand.length; input++) {
+            if (demand[input] > 0 && homogeneous[input]) {
+                homogeneousInputs[homogeneousCount++] = input;
+                effectiveAccepts[input] = new boolean[available.length];
+            } else {
+                effectiveAccepts[input] = accepts[input];
+            }
+        }
+        return assign(0, homogeneousInputs, homogeneousCount, available, demand, accepts, identities, effectiveAccepts);
     }
 
-    private static boolean assign(
-            int input,
-            int[] remaining,
+    private static int[][] assign(
+            int index,
+            int[] homogeneousInputs,
+            int homogeneousCount,
+            int[] available,
             long[] demand,
             boolean[][] accepts,
             int[] identities,
-            boolean[] homogeneous,
-            int[][] taken) {
-        if (input == demand.length) return true;
-        if (demand[input] == 0) return assign(input + 1, remaining, demand, accepts, identities, homogeneous, taken);
-        for (int choice = 0; choice < remaining.length; choice++) {
-            if (remaining[choice] == 0 || !accepts[input][choice]) continue;
+            boolean[][] effectiveAccepts) {
+        if (index == homogeneousCount) return planMixed(available, demand, effectiveAccepts);
+        int input = homogeneousInputs[index];
+        for (int choice = 0; choice < available.length; choice++) {
+            if (available[choice] <= 0 || !accepts[input][choice]) continue;
+            int id = identities[choice];
             boolean repeated = false;
-            if (homogeneous[input])
-                for (int previous = 0; previous < choice; previous++) {
-                    if (remaining[previous] > 0
-                            && accepts[input][previous]
-                            && identities[previous] == identities[choice]) {
-                        repeated = true;
-                        break;
-                    }
+            for (int previous = 0; previous < choice; previous++) {
+                if (available[previous] > 0 && accepts[input][previous] && identities[previous] == id) {
+                    repeated = true;
+                    break;
                 }
+            }
             if (repeated) continue;
-            long needed = demand[input];
-            for (int slot = 0; slot < remaining.length && needed > 0; slot++) {
-                if (!accepts[input][slot] || homogeneous[input] && identities[slot] != identities[choice]) continue;
-                int count = (int) Math.min(needed, remaining[slot]);
-                remaining[slot] -= count;
-                taken[input][slot] = count;
-                needed -= count;
+            long supply = 0;
+            for (int slot = 0; slot < available.length; slot++) {
+                boolean allowed = accepts[input][slot] && identities[slot] == id;
+                effectiveAccepts[input][slot] = allowed;
+                if (allowed && available[slot] > 0) supply += available[slot];
             }
-            if (needed == 0 && assign(input + 1, remaining, demand, accepts, identities, homogeneous, taken))
-                return true;
-            for (int slot = 0; slot < remaining.length; slot++) {
-                remaining[slot] += taken[input][slot];
-                taken[input][slot] = 0;
-            }
-            if (!homogeneous[input]) break;
+            if (supply < demand[input]) continue;
+            int[][] plan = assign(
+                    index + 1,
+                    homogeneousInputs,
+                    homogeneousCount,
+                    available,
+                    demand,
+                    accepts,
+                    identities,
+                    effectiveAccepts);
+            if (plan != null) return plan;
         }
-        return false;
+        return null;
     }
 
     /**

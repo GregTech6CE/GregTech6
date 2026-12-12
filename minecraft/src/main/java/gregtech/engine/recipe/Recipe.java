@@ -40,7 +40,9 @@ public class Recipe {
 
     public net.minecraft.tags.TagKey<net.minecraft.world.item.Item> itemTag(int index) { return itemTags.get(index); }
     public net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> fluidTag(int index) { return fluidTags.get(index); }
-    public boolean hasTaggedInputs() { return !itemTags.isEmpty() || !fluidTags.isEmpty(); }
+    public boolean hasTaggedItemInputs() { return !itemTags.isEmpty(); }
+    public boolean hasTaggedFluidInputs() { return !fluidTags.isEmpty(); }
+    public boolean hasTaggedInputs() { return hasTaggedItemInputs() || hasTaggedFluidInputs(); }
 
     public boolean matchesFluidInput(int index, FluidStack available) {
         if (index < 0 || index >= fluidInputs.length || available == null || available.isEmpty()

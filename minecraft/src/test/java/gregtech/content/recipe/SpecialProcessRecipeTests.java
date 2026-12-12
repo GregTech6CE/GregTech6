@@ -296,6 +296,41 @@ public final class SpecialProcessRecipeTests {
                                 persulfateReagent.members(),
                                 new ItemStack[] {persulfateReagent.members().get(1).copy()}),
                 "reagent overlap check covers non-representative group members");
+        var removalJson = new java.util.LinkedHashMap<String, Boolean>();
+        removalJson.put("sodium_item", MachineRecipeOverlay.matchesRemoval(
+                gregtech.api.addon.recipe.MachineRecipeDocuments.removal(
+                        gregtech.engine.recipe.data.JsonMaps.object(
+                                "{\"map\":\"gt.recipe.bath\",\"item_inputs\":[{\"item\":\"gt6ce:dust_sodiumpersulfate\"}]}")),
+                persulfate));
+        removalJson.put("sodium_material", MachineRecipeOverlay.matchesRemoval(
+                gregtech.api.addon.recipe.MachineRecipeDocuments.removal(
+                        gregtech.engine.recipe.data.JsonMaps.object(
+                                "{\"map\":\"gt.recipe.bath\",\"item_inputs\":[{\"material\":\"SodiumPersulfate\",\"form\":\"dust\"}]}")),
+                persulfate));
+        removalJson.put("potassium_item", MachineRecipeOverlay.matchesRemoval(
+                gregtech.api.addon.recipe.MachineRecipeDocuments.removal(
+                        gregtech.engine.recipe.data.JsonMaps.object(
+                                "{\"map\":\"gt.recipe.bath\",\"item_inputs\":[{\"item\":\"gt6ce:dust_potassiumpersulfate\"}]}")),
+                persulfate));
+        removalJson.put("potassium_material", MachineRecipeOverlay.matchesRemoval(
+                gregtech.api.addon.recipe.MachineRecipeDocuments.removal(
+                        gregtech.engine.recipe.data.JsonMaps.object(
+                                "{\"map\":\"gt.recipe.bath\",\"item_inputs\":[{\"material\":\"PotassiumPersulfate\",\"form\":\"dust\"}]}")),
+                persulfate));
+        removalJson.put("copper_material", MachineRecipeOverlay.matchesRemoval(
+                gregtech.api.addon.recipe.MachineRecipeDocuments.removal(
+                        gregtech.engine.recipe.data.JsonMaps.object(
+                                "{\"map\":\"gt.recipe.bath\",\"item_inputs\":[{\"material\":\"Copper\",\"form\":\"dust\"}]}")),
+                persulfate));
+        helper.assertTrue(
+                removalJson.get("sodium_item") && removalJson.get("sodium_material"),
+                "representative persulfate dust matches removal via both item and material+form");
+        helper.assertTrue(
+                removalJson.get("potassium_item") && removalJson.get("potassium_material"),
+                "non-representative potassium persulfate dust matches removal via both item and material+form");
+        helper.assertFalse(
+                removalJson.get("copper_material"),
+                "unrelated copper dust material+form does not match persulfate bath removal");
 
         Recipe paper = null;
         for (String field : allWaters) {

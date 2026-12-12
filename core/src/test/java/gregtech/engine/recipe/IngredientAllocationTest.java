@@ -57,6 +57,47 @@ final class IngredientAllocationTest {
     }
 
     @Test
+    void planMixesNonHomogeneousDemandsWhileKeepingHomogeneousDemandsSingleIdentity() {
+        int[] available = {1, 1, 2};
+        long[] demand = {2, 2};
+        boolean[][] accepts = {
+            {true, true, false},
+            {false, false, true}
+        };
+        int[] identities = {0, 1, 2};
+        boolean[] homogeneous = {false, true};
+
+        var plan = IngredientAllocation.plan(available, demand, accepts, identities, homogeneous);
+        assertNotNull(plan, "non-homogeneous demand may combine distinct identities");
+        assertEquals(1, plan[0][0]);
+        assertEquals(1, plan[0][1]);
+        assertEquals(2, plan[1][2]);
+
+        boolean[] allHomogeneous = {true, true};
+        assertNull(
+                IngredientAllocation.plan(available, demand, accepts, identities, allHomogeneous),
+                "homogeneous demand must not mix distinct identities");
+    }
+
+    @Test
+    void planCoordinatesHomogeneousChoiceWithGuardedNonHomogeneousSlot() {
+        // Slots 0 and 1 share identity 0; only slot 0 satisfies the non-homogeneous guarded input.
+        int[] available = {1, 2};
+        long[] demand = {1, 1};
+        boolean[][] accepts = {
+            {true, false},
+            {true, true}
+        };
+        int[] identities = {0, 0};
+        boolean[] homogeneous = {false, true};
+
+        var plan = IngredientAllocation.plan(available, demand, accepts, identities, homogeneous);
+        assertNotNull(plan, "homogeneous demand must leave the guarded slot for the non-homogeneous demand");
+        assertEquals(1, plan[0][0]);
+        assertEquals(1, plan[1][1]);
+    }
+
+    @Test
     void randomFeasibleCasesAreFoundRegardlessOfColumnOrder() {
         var random = new Random(0x4A11C0DEL);
         for (int testCase = 0; testCase < 500; testCase++) {

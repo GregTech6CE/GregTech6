@@ -117,6 +117,118 @@ final class MachineRecipeMatchTest {
         assertFalse(MachineRecipeMatch.matches(spec, outputs("gt6ce:plate/steel"), tags));
     }
 
+    @Test
+    void materialFormMatchesTaggedInputSameAsItemId() {
+        var tags = new MachineRecipeMatch.TagQuery() {
+            @Override
+            public boolean itemInTag(String itemId, String tagId) {
+                return tagId.equals("gt6ce:bath_reagents/persulfate/dust")
+                        && (itemId.equals("gt6ce:dust_sodiumpersulfate")
+                                || itemId.equals("gt6ce:dust_potassiumpersulfate"));
+            }
+
+            @Override
+            public String materialItem(String material, String form) {
+                if (!form.equals("dust")) return null;
+                return switch (material) {
+                    case "SodiumPersulfate" -> "gt6ce:dust_sodiumpersulfate";
+                    case "PotassiumPersulfate" -> "gt6ce:dust_potassiumpersulfate";
+                    case "Copper" -> "gt6ce:dust_copper";
+                    default -> null;
+                };
+            }
+        };
+        var taggedRow = taggedInput("gt6ce:dust_sodiumpersulfate", "gt6ce:bath_reagents/persulfate/dust");
+
+        // Representative member matches identically via item ID and material+form.
+        assertTrue(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"item":"gt6ce:dust_sodiumpersulfate"}]}
+                        """), taggedRow, tags));
+        assertTrue(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"material":"SodiumPersulfate","form":"dust"}]}
+                        """), taggedRow, tags));
+
+        // Non-representative member matches identically via item ID and material+form.
+        assertTrue(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"item":"gt6ce:dust_potassiumpersulfate"}]}
+                        """), taggedRow, tags));
+        assertTrue(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"material":"PotassiumPersulfate","form":"dust"}]}
+                        """), taggedRow, tags));
+
+        // Non-member and unknown material do not match.
+        assertFalse(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"item":"gt6ce:dust_copper"}]}
+                        """), taggedRow, tags));
+        assertFalse(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"material":"Copper","form":"dust"}]}
+                        """), taggedRow, tags));
+        assertFalse(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"material":"Unknown","form":"dust"}]}
+                        """), taggedRow, tags));
+    }
+
+    private static MachineRecipeMatch.RecipeView taggedInput(String representativeItem, String tag) {
+        return new MachineRecipeMatch.RecipeView() {
+            public int inputItems() {
+                return 1;
+            }
+
+            public String inputItem(int index) {
+                return representativeItem;
+            }
+
+            @Override
+            public String inputItemTag(int index) {
+                return tag;
+            }
+
+            public int inputItemCount(int index) {
+                return 1;
+            }
+
+            public int inputFluids() {
+                return 0;
+            }
+
+            public String inputFluid(int index) {
+                return "";
+            }
+
+            public long inputFluidAmount(int index) {
+                return 0;
+            }
+
+            public int outputItems() {
+                return 0;
+            }
+
+            public String outputItem(int index) {
+                return "";
+            }
+
+            public int outputItemCount(int index) {
+                return 0;
+            }
+
+            public int outputItemChance(int index) {
+                return 0;
+            }
+
+            public int outputFluids() {
+                return 0;
+            }
+
+            public String outputFluid(int index) {
+                return "";
+            }
+
+            public long outputFluidAmount(int index) {
+                return 0;
+            }
+        };
+    }
+
     private static MachineRecipeRemovalDocument removal(String json) {
         return MachineRecipeDocuments.removal(JsonMaps.object(json));
     }

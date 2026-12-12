@@ -481,6 +481,10 @@ public final class MachineRecipeOverlay {
         }
     };
 
+    static boolean matchesRemoval(MachineRecipeRemovalDocument spec, Recipe recipe) {
+        return MachineRecipeMatch.matches(spec, view(recipe), TAG_QUERY);
+    }
+
     private static MachineRecipeMatch.RecipeView view(Recipe recipe) {
         var items = new ArrayList<ItemStack>();
         var itemCounts = new ArrayList<Integer>();

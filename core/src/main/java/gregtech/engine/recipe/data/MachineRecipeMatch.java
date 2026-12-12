@@ -124,13 +124,14 @@ public final class MachineRecipeMatch {
 
     private static boolean itemMatches(ItemComponent need, String item, String tag, int count, TagQuery tags) {
         if (need.count() != 0 && need.count() != count) return false;
+        String resolvedItem = need.item();
         if (need.material() != null) {
-            var resolved = tags.materialItem(need.material(), need.form());
-            return resolved != null && resolved.equals(item);
+            resolvedItem = tags.materialItem(need.material(), need.form());
+            if (resolvedItem == null) return false;
         }
         if (tag != null)
-            return need.tag() != null ? tags.itemTagsOverlap(need.tag(), tag) : tags.itemInTag(need.item(), tag);
-        if (need.item() != null) return need.item().equals(item);
+            return need.tag() != null ? tags.itemTagsOverlap(need.tag(), tag) : tags.itemInTag(resolvedItem, tag);
+        if (resolvedItem != null) return resolvedItem.equals(item);
         return tags.itemInTag(item, need.tag());
     }
 
