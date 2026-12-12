@@ -70,6 +70,6 @@ public final class MachineRecipeLifecycle {
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
         MachineRecipeOverlay.clear();
-        RecipePublication.clear();
+        RecipePublication.clear(event.getServer());
     }
 }

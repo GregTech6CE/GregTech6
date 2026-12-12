@@ -1,9 +1,10 @@
 package gregtech.content.recipe;
 
+import gregtech.engine.material.MaterialPublication;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.Set;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -16,7 +17,11 @@ import net.minecraft.world.item.crafting.RecipeManager;
  * scratch manager, so a failing generation never clears the live table half-way.</p>
  */
 public final class RecipePublication {
-    private static final Map<RecipeManager, java.util.Set<Object>> APPLIED = new WeakHashMap<>();
+    // A processed crafting table can coexist with a failed overlay. Only MaterialPublication
+    // records a successful overlay. Logins reuse the table. The next tag generation retries the overlay.
+    private static final Map<MinecraftServer, ProcessedTable> PROCESSED = new IdentityHashMap<>();
+
+    private record ProcessedTable(RecipeManager manager, Set<Object> rows) {}
 
     private RecipePublication() {}
 
@@ -28,13 +33,16 @@ public final class RecipePublication {
     static void publish(MinecraftServer server, boolean tagsUpdated) {
         RecipeManager manager = server.getRecipeManager();
         var current = manager.getRecipes();
-        var applied = APPLIED.get(manager);
-        boolean alreadyPublished = applied != null && applied.size() == current.size() && applied.containsAll(current);
-        if (alreadyPublished && !tagsUpdated) return;
+        var table = PROCESSED.get(server);
+        boolean sameTable = table != null
+                && table.manager() == manager
+                && table.rows().size() == current.size()
+                && table.rows().containsAll(current);
+        if (sameTable && !tagsUpdated) return;
         RegistryAccess access = server.registryAccess();
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
         working.replaceRecipes(current);
-        if (!alreadyPublished) {
+        if (!sameTable) {
             //? if >=1.21.1 {
             /*OvenRecipeLifecycle.contribute(working, access);
             *///?} else {
@@ -42,27 +50,25 @@ public final class RecipePublication {
             //?}
             dedup(working, access);
         }
-        MachineRecipeOverlay.apply(working, access);
+        var overlay = MachineRecipeOverlay.apply(working, access);
         MachineRecipeOverlay.publishFurnace(working, access);
         manager.replaceRecipes(working.getRecipes());
-        commitOverlay();
+        if (!overlay.failed() && !overlay.skipped()) {
+            MaterialPublication.commit(MachineRecipeOverlay.lastPublication());
+        }
         ShapelessRecipeTooltipIndex.rebuild(manager, access);
         var snapshot = Collections.newSetFromMap(new IdentityHashMap<>());
         snapshot.addAll(manager.getRecipes());
-        APPLIED.put(manager, snapshot);
+        PROCESSED.put(server, new ProcessedTable(manager, snapshot));
         // Indexes, previews and viewers read the committed generation, never a half-applied table.
         for (var map : gregtech.engine.recipe.RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
         MachineRecipeLifecycle.prebuild(server);
         com.mojang.logging.LogUtils.getLogger()
                 .info(
-                        "[gregtech] Published GT runtime recipes: {} rows",
-                        manager.getRecipes().size());
-    }
-
-    private static void commitOverlay() {
-        var result = MachineRecipeOverlay.lastResult();
-        if (!result.skipped() && !result.failed())
-            gregtech.engine.material.MaterialPublication.commit(MachineRecipeOverlay.lastPublication());
+                        "[gregtech] Processed {} runtime recipes for generation {} with {}",
+                        snapshot.size(),
+                        MachineRecipeOverlay.generation(),
+                        overlay.failed() ? "machine baseline" : "machine overlay");
     }
 
     /** Drops source rows that a generated row already covers; input rows keep the first identity. */
@@ -75,7 +81,7 @@ public final class RecipePublication {
     }
 
     /** Drops the generation snapshot after the server stops; the next world starts fresh. */
-    static void clear() {
-        APPLIED.clear();
+    static void clear(MinecraftServer server) {
+        PROCESSED.remove(server);
     }
 }
