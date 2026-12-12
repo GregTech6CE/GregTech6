@@ -57,7 +57,6 @@ public class FluidPipeBlock extends MaterialPipeBlock
     private static final BooleanProperty[] CONNECTIONS = {DOWN, UP, NORTH, SOUTH, WEST, EAST};
 
     private final PipeSpec spec;
-    private @Nullable Direction placementFace;
 
     @Override
     protected InteractionResult useBlock(
@@ -137,23 +136,9 @@ public class FluidPipeBlock extends MaterialPipeBlock
                 : null;
     }
 
-    /**
-     * The clicked face is the one the pipe links on placement. Only the server consumes it
-     * ({@link #setPlacedBy}), so only the server writes it: in single player the client's
-     * placement prediction shares this block instance, and a client write would otherwise decide
-     * the face the server connects.
-     */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        if (!ctx.getLevel().isClientSide) placementFace = ctx.getClickedFace();
         return GTWaterloggable.getStateForPlacement(defaultBlockState(), ctx);
-    }
-
-    @Nullable
-    Direction consumePlacementFace() {
-        Direction f = placementFace;
-        placementFace = null;
-        return f;
     }
 
     @Override
@@ -248,7 +233,9 @@ public class FluidPipeBlock extends MaterialPipeBlock
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        if (level.isClientSide || oldState.is(state.getBlock())) return;
+        if (level.isClientSide
+                || oldState.is(state.getBlock())
+                || gregtech.engine.block.PlacementClickContext.isPlacing(level, pos)) return;
         // onPlace runs before the block entity is registered, so it cannot read this pipe's own
         // state here. The placed-item path finishes in setPlacedBy; other paths reconnect on the
         // first server tick.
@@ -266,9 +253,8 @@ public class FluidPipeBlock extends MaterialPipeBlock
             net.minecraft.world.entity.LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) return;
         if (level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe) {
-            pipe.autoConnectOnPlace(consumePlacementFace());
+            pipe.autoConnectOnPlace(gregtech.engine.block.PlacementClickContext.clickedFace(level, pos));
         }
     }
 

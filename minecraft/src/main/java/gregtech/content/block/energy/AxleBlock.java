@@ -19,6 +19,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -74,7 +75,6 @@ public class AxleBlock extends GTBlock
     }
 
     private final AxleSpec spec;
-    private @Nullable Direction placementFace;
 
     public AxleBlock(AxleSpec spec, Properties properties) {
         super(properties);
@@ -90,13 +90,6 @@ public class AxleBlock extends GTBlock
 
     public static BooleanProperty propFor(Direction dir) {
         return DIR_TO_PROP.get(dir);
-    }
-
-    @Nullable
-    Direction consumePlacementFace() {
-        Direction f = placementFace;
-        placementFace = null;
-        return f;
     }
 
     /** Axles may only connect in a straight line: max 2 connections on the same axis. */
@@ -128,7 +121,6 @@ public class AxleBlock extends GTBlock
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        placementFace = context.getClickedFace();
         return GTWaterloggable.getStateForPlacement(defaultBlockState(), context);
     }
 
@@ -184,10 +176,20 @@ public class AxleBlock extends GTBlock
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        if (level.isClientSide || oldState.is(state.getBlock())) return;
-        Direction face = consumePlacementFace();
+        if (level.isClientSide
+                || oldState.is(state.getBlock())
+                || gregtech.engine.block.PlacementClickContext.isPlacing(level, pos)) return;
         BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof AxleBlockEntity axle) axle.autoConnectOnPlace(face);
+        if (be instanceof AxleBlockEntity axle) axle.autoConnectOnPlace(null);
+    }
+
+    @Override
+    public void setPlacedBy(
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.getBlockEntity(pos) instanceof AxleBlockEntity axle) {
+            axle.autoConnectOnPlace(gregtech.engine.block.PlacementClickContext.clickedFace(level, pos));
+        }
     }
 
     @Override

@@ -75,7 +75,9 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
     public void setBlockState(BlockState state) {
         int oldMask = connectionMask(getBlockState());
         super.setBlockState(state);
-        if (level != null && !level.isClientSide && connectionMask(state) != oldMask) connectionsChanged();
+        if (level == null || connectionMask(state) == oldMask) return;
+        if (level.isClientSide) requestModelDataUpdate();
+        else connectionsChanged();
     }
 
     protected final boolean isFaceManuallyDisconnected(Direction side) {

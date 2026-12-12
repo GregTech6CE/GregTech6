@@ -49,6 +49,16 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
         }
     }
 
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlockState(BlockState state) {
+        BlockState before = getBlockState();
+        super.setBlockState(state);
+        if (level != null && level.isClientSide && state != before) {
+            requestModelDataUpdate();
+        }
+    }
+
 //? if >=1.21.1 {
     /*@Override
     public net.neoforged.neoforge.client.model.data.ModelData getModelData() {

@@ -73,7 +73,8 @@ public final class LaserFiberBlock extends GTBlock
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
-        if (level.isClientSide || old.is(this)) return;
+        if (old.is(this) || (level.isClientSide && !gregtech.engine.block.PlacementClickContext.isPlacing(level, pos)))
+            return;
         var next = state;
         for (var side : Direction.values()) {
             var neighbor = pos.relative(side);
@@ -86,7 +87,8 @@ public final class LaserFiberBlock extends GTBlock
                     || level.getBlockState(neighbor).getBlock() instanceof LaserFiberBlock) {
                 next = next.setValue(ElectricWireBlock.propFor(side), true);
                 var other = level.getBlockState(neighbor);
-                if (other.getBlock() instanceof LaserFiberBlock)
+                if (other.getBlock() instanceof LaserFiberBlock
+                        && !other.getValue(ElectricWireBlock.propFor(side.getOpposite())))
                     level.setBlockAndUpdate(
                             neighbor, other.setValue(ElectricWireBlock.propFor(side.getOpposite()), true));
             }

@@ -123,7 +123,7 @@ public final class SignalWireBlock extends GTBlock
             net.minecraft.world.entity.LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof SignalWireBlockEntity)) return;
+        if (!(level.getBlockEntity(pos) instanceof SignalWireBlockEntity)) return;
         var requested = level.getBlockState(pos);
         if (!requested.is(this)) return;
         for (var side : Direction.values())

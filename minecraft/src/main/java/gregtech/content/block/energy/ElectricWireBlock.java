@@ -73,7 +73,6 @@ public class ElectricWireBlock extends GTBlock
     }
 
     private final WireSpec spec;
-    private @Nullable Direction placementFace;
 
     public ElectricWireBlock(WireSpec spec, Properties properties) {
         super(properties);
@@ -89,13 +88,6 @@ public class ElectricWireBlock extends GTBlock
 
     public static BooleanProperty propFor(Direction dir) {
         return DIR_TO_PROP.get(dir);
-    }
-
-    @Nullable
-    Direction consumePlacementFace() {
-        Direction f = placementFace;
-        placementFace = null;
-        return f;
     }
 
     @Override
@@ -114,7 +106,6 @@ public class ElectricWireBlock extends GTBlock
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        placementFace = context.getClickedFace();
         return GTWaterloggable.getStateForPlacement(defaultBlockState(), context);
     }
 
@@ -183,9 +174,10 @@ public class ElectricWireBlock extends GTBlock
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        if (level.isClientSide || oldState.is(state.getBlock())) return;
-        // Native onPlace may run before this wire's block entity is installed.
-        // Keep the clicked face for the post-installation BlockItem callback.
+        if (level.isClientSide
+                || oldState.is(state.getBlock())
+                || gregtech.engine.block.PlacementClickContext.isPlacing(level, pos)) return;
+        // Non-item placement connects here; BlockItem placement is skipped by isPlacing and handled in setPlacedBy.
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof ElectricWireBlockEntity wire) wire.autoConnectOnPlace(null);
     }
@@ -194,8 +186,7 @@ public class ElectricWireBlock extends GTBlock
     public void setPlacedBy(
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) return;
-        Direction face = consumePlacementFace();
+        Direction face = gregtech.engine.block.PlacementClickContext.clickedFace(level, pos);
         if (level.getBlockEntity(pos) instanceof ElectricWireBlockEntity wire) wire.autoConnectOnPlace(face);
     }
 

@@ -131,17 +131,8 @@ public final class LogisticsWireBlock extends GTBlock
         builder.add(PipeConnections.CONNECTIONS);
     }
 
-    private @javax.annotation.Nullable Direction placementFace;
-
-    private @javax.annotation.Nullable Direction consumePlacementFace() {
-        Direction face = placementFace;
-        placementFace = null;
-        return face;
-    }
-
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        if (!context.getLevel().isClientSide) placementFace = context.getClickedFace();
         return GTWaterloggable.getStateForPlacement(defaultBlockState(), context);
     }
 
@@ -162,7 +153,8 @@ public final class LogisticsWireBlock extends GTBlock
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
-        if (level.isClientSide || old.is(this) || placementFace != null) return;
+        if (level.isClientSide || old.is(this) || gregtech.engine.block.PlacementClickContext.isPlacing(level, pos))
+            return;
         connectOnPlace(level, pos, state, null, null);
     }
 
@@ -174,8 +166,7 @@ public final class LogisticsWireBlock extends GTBlock
             @javax.annotation.Nullable LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) return;
-        Direction clickedFace = consumePlacementFace();
+        Direction clickedFace = gregtech.engine.block.PlacementClickContext.clickedFace(level, pos);
         Player player = placer instanceof Player p ? p : null;
         connectOnPlace(
                 level, pos, level.getBlockState(pos), clickedFace == null ? null : clickedFace.getOpposite(), player);

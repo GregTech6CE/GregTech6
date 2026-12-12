@@ -22,6 +22,25 @@ public record PipeAutoConnections<T extends BlockEntity>(
         BiPredicate<T, Direction> declaredEndpoint,
         BiPredicate<T, Direction> capabilityEndpoint) {
 
+    interface PlacementWorld<P> {
+        boolean isClientSide();
+
+        boolean hasChunkAt(BlockPos pos);
+
+        boolean canConnect(BlockPos pos, Direction side);
+
+        @Nullable
+        P pipeAt(BlockPos pos);
+
+        boolean isConnected(BlockPos pos, Direction side);
+
+        boolean open(BlockPos pos, Direction side);
+
+        boolean isDeclaredEndpoint(P pipe, Direction side);
+
+        boolean isCapabilityEndpoint(P pipe, Direction side);
+    }
+
     public int connectionMask(BlockState state) {
         int mask = 0;
         for (Direction side : Direction.values()) {
@@ -33,54 +52,122 @@ public record PipeAutoConnections<T extends BlockEntity>(
 
     public void onPlace(T pipe, @Nullable Direction clickedFace) {
         Level level = pipe.getLevel();
-        if (level == null || level.isClientSide) return;
-        if (clickedFace != null) connect(level, pipe, clickedFace.getOpposite(), true);
-        for (Direction side : Direction.values()) connect(level, pipe, side, false);
+        if (level == null) return;
+        onPlace(levelWorld(level), manuallyDisconnected, pipe, pipe.getBlockPos(), clickedFace);
     }
 
     public boolean tryConnect(T pipe, Direction side) {
         Level level = pipe.getLevel();
-        return level != null && !level.isClientSide && connect(level, pipe, side, false);
+        if (level == null) return false;
+        return tryConnect(levelWorld(level), manuallyDisconnected, pipe, pipe.getBlockPos(), side);
     }
 
-    private boolean connect(Level level, T pipe, Direction side, boolean clickedSide) {
-        BlockPos pos = pipe.getBlockPos();
-        BlockPos adjacent = pos.relative(side);
-        if (manuallyDisconnected.test(pipe, side)
-                || !level.hasChunkAt(adjacent)
-                || !CoverConnections.canConnect(level, pos, side)) return false;
+    static <P> void onPlace(
+            PlacementWorld<P> world,
+            BiPredicate<P, Direction> manuallyDisconnected,
+            P pipe,
+            BlockPos pos,
+            @Nullable Direction clickedFace) {
+        if (clickedFace != null) connect(world, manuallyDisconnected, pipe, pos, clickedFace.getOpposite(), true);
+        for (Direction side : Direction.values()) connect(world, manuallyDisconnected, pipe, pos, side, false);
+    }
 
-        Neighbor neighbor = neighbor(level, pipe, adjacent, side, clickedSide);
+    static <P> boolean tryConnect(
+            PlacementWorld<P> world,
+            BiPredicate<P, Direction> manuallyDisconnected,
+            P pipe,
+            BlockPos pos,
+            Direction side) {
+        return !world.isClientSide() && connect(world, manuallyDisconnected, pipe, pos, side, false);
+    }
+
+    private static <P> boolean connect(
+            PlacementWorld<P> world,
+            BiPredicate<P, Direction> manuallyDisconnected,
+            P pipe,
+            BlockPos pos,
+            Direction side,
+            boolean clickedSide) {
+        BlockPos adjacent = pos.relative(side);
+        if (manuallyDisconnected.test(pipe, side) || !world.hasChunkAt(adjacent) || !world.canConnect(pos, side))
+            return false;
+
+        Neighbor neighbor = neighbor(world, manuallyDisconnected, pipe, adjacent, side, clickedSide);
         Action action = PipeConnectionRules.decide(clickedSide, neighbor);
         if (action == Action.NONE) return false;
 
-        boolean changed = open(level, pos, side);
-        if (action == Action.OPEN_BOTH && pipeType.isInstance(level.getBlockEntity(adjacent))) {
-            open(level, adjacent, side.getOpposite());
+        boolean changed = world.open(pos, side);
+        if (action == Action.OPEN_BOTH && world.pipeAt(adjacent) != null) {
+            world.open(adjacent, side.getOpposite());
         }
         return changed;
     }
 
-    private Neighbor neighbor(Level level, T pipe, BlockPos adjacent, Direction side, boolean clickedSide) {
-        BlockEntity entity = level.getBlockEntity(adjacent);
-        if (pipeType.isInstance(entity)) {
+    private static <P> Neighbor neighbor(
+            PlacementWorld<P> world,
+            BiPredicate<P, Direction> manuallyDisconnected,
+            P pipe,
+            BlockPos adjacent,
+            Direction side,
+            boolean clickedSide) {
+        P neighborPipe = world.pipeAt(adjacent);
+        if (neighborPipe != null) {
             Direction otherSide = side.getOpposite();
-            if (manuallyDisconnected.test(pipeType.cast(entity), otherSide)) return Neighbor.LOCKED_PIPE;
-            return level.getBlockState(adjacent).getValue(property.apply(otherSide))
-                    ? Neighbor.OPEN_PIPE
-                    : Neighbor.CLOSED_PIPE;
+            if (manuallyDisconnected.test(neighborPipe, otherSide)) return Neighbor.LOCKED_PIPE;
+            return world.isConnected(adjacent, otherSide) ? Neighbor.OPEN_PIPE : Neighbor.CLOSED_PIPE;
         }
-        if (declaredEndpoint.test(pipe, side)) return Neighbor.DECLARED_ENDPOINT;
+        if (world.isDeclaredEndpoint(pipe, side)) return Neighbor.DECLARED_ENDPOINT;
         // A capability can initialize a third-party handler. Probe it only on a placement click.
-        if (clickedSide && capabilityEndpoint.test(pipe, side)) return Neighbor.CAPABILITY_ENDPOINT;
+        if (clickedSide && world.isCapabilityEndpoint(pipe, side)) return Neighbor.CAPABILITY_ENDPOINT;
         return Neighbor.NONE;
     }
 
-    private boolean open(Level level, BlockPos pos, Direction side) {
-        BlockState state = level.getBlockState(pos);
-        BooleanProperty bit = property.apply(side);
-        if (state.getValue(bit)) return false;
-        level.setBlockAndUpdate(pos, state.setValue(bit, true));
-        return true;
+    private PlacementWorld<T> levelWorld(Level level) {
+        return new PlacementWorld<>() {
+            @Override
+            public boolean isClientSide() {
+                return level.isClientSide;
+            }
+
+            @Override
+            public boolean hasChunkAt(BlockPos pos) {
+                return level.hasChunkAt(pos);
+            }
+
+            @Override
+            public boolean canConnect(BlockPos pos, Direction side) {
+                return CoverConnections.canConnect(level, pos, side);
+            }
+
+            @Override
+            public @Nullable T pipeAt(BlockPos pos) {
+                BlockEntity entity = level.getBlockEntity(pos);
+                return pipeType.isInstance(entity) ? pipeType.cast(entity) : null;
+            }
+
+            @Override
+            public boolean isConnected(BlockPos pos, Direction side) {
+                return level.getBlockState(pos).getValue(property.apply(side));
+            }
+
+            @Override
+            public boolean open(BlockPos pos, Direction side) {
+                BlockState state = level.getBlockState(pos);
+                BooleanProperty bit = property.apply(side);
+                if (state.getValue(bit)) return false;
+                level.setBlockAndUpdate(pos, state.setValue(bit, true));
+                return true;
+            }
+
+            @Override
+            public boolean isDeclaredEndpoint(T pipe, Direction side) {
+                return declaredEndpoint.test(pipe, side);
+            }
+
+            @Override
+            public boolean isCapabilityEndpoint(T pipe, Direction side) {
+                return capabilityEndpoint.test(pipe, side);
+            }
+        };
     }
 }
