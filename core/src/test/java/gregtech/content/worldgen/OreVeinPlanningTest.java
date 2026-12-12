@@ -147,6 +147,16 @@ class OreVeinPlanningTest {
                         vein.allMaterials().stream().anyMatch(m -> m.getName().equals("Graphite")),
                         "Kimberlite diamond vein must not include Graphite");
             }
+            if (vein.name().equals("graphite")) {
+                assertEquals("Graphite", vein.top().getName(), "Graphite vein top should be Graphite");
+                assertEquals("Graphite", vein.between().getName(), "Graphite vein core layer should be Graphite");
+                assertEquals("Asbestos", vein.bottom().getName(), "Graphite vein bottom should carry Asbestos");
+            }
+            if (vein.name().equals("lapis")) {
+                assertFalse(
+                        vein.allMaterials().stream().anyMatch(m -> m.getName().equals("Calcite")),
+                        "Lapis vein must not place Calcite ore inside Marble/calcite host rock");
+            }
             if (vein.name().equals("rocksalt")) {
                 assertFalse(
                         vein.allMaterials().stream().anyMatch(m -> m.getName().equals("Lepidolite")),

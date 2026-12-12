@@ -247,17 +247,17 @@
         "host_rocks": ["Kimberlite"]
       },
       "graphite": {
-        "weights": [90, 100, 90, 100],
+        "weights": [105, 125, 110, 100],
         "shape": "LAYERED",
-        "spacing": 200,
+        "spacing": 172,
         "min_y": -56,
         "max_y": 12,
         "base_weight": 40,
-        "density": 3,
-        "size": 18,
+        "density": 4,
+        "size": 20,
         "top": "Graphite",
-        "bottom": "Graphite",
-        "between": "Asbestos",
+        "bottom": "Asbestos",
+        "between": "Graphite",
         "spread": "Talc",
         "spread_pool": ["Glauconite"],
         "host_rocks": ["Greenschist", "Slate"]
@@ -395,7 +395,7 @@
         "top": "Lazurite",
         "bottom": "Sodalite",
         "between": "Lapis",
-        "spread": "Calcite",
+        "spread": "Lapis",
         "host_rocks": ["Blueschist", "Marble", "GraniteBlack"]
       },
       "mica_pegmatite": {
