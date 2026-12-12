@@ -47,23 +47,31 @@ public final class AutocraftingRecipes {
         final List<CraftingRecipe> allowed, recent = new ArrayList<>();
 //?}
         final Map<ResourceLocation, Boolean> permissions = new HashMap<>();
+        final WireSizeRules.ActiveDynamicRecipes activeWireRecipes;
 //? if >=1.21.1 {
         /*Cache(List<RecipeHolder<CraftingRecipe>> recipes) {
-*///?} else {
-        Cache(List<CraftingRecipe> recipes) {
-//?}
             anchor = recipes.isEmpty() ? null : recipes.get(0);
             allowed = new ArrayList<>();
+            activeWireRecipes =
+                    WireSizeRules.ActiveDynamicRecipes.detect(recipes, RecipeHolder::id, RecipeHolder::value);
             for (var holder : recipes) {
-//? if >=1.21.1 {
-                /*var recipe = holder.value();
-*///?} else {
-                var recipe = holder;
-//?}
+                var recipe = holder.value();
                 if (!(recipe instanceof AutocraftableCraftingRecipe gt) || gt.isAutocraftableByGT())
-                allowed.add(holder);
+                    allowed.add(holder);
             }
         }
+*///?} else {
+        Cache(List<CraftingRecipe> recipes) {
+            anchor = recipes.isEmpty() ? null : recipes.get(0);
+            allowed = new ArrayList<>();
+            activeWireRecipes =
+                    WireSizeRules.ActiveDynamicRecipes.detect(recipes, CraftingRecipe::getId, r -> r);
+            for (var recipe : recipes) {
+                if (!(recipe instanceof AutocraftableCraftingRecipe gt) || gt.isAutocraftableByGT())
+                    allowed.add(recipe);
+            }
+        }
+//?}
     }
     private static final Map<RecipeManager, Cache> CACHES = new WeakHashMap<>();
 
@@ -107,8 +115,9 @@ public final class AutocraftingRecipes {
         if (recipe instanceof AutocraftableCraftingRecipe gt && !gt.isAutocraftableByGT()) return false;
         if (!(recipe instanceof AutocraftableCraftingRecipe)
                 && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(id)
-                && gregtech.content.recipe.FormConversionCraftingRecipeInjector.disallowsPlainRecipe(id, recipe,
-                        level.registryAccess())) return false;
+                && gregtech.content.recipe.FormConversionCraftingRecipeInjector.disallowsPlainRecipe(
+                        id, recipe, level.registryAccess(), cache.activeWireRecipes))
+            return false;
         return cache.permissions.computeIfAbsent(id, unused -> {
             if (level.getServer() == null) return true;
 //? if >=1.21.1 {

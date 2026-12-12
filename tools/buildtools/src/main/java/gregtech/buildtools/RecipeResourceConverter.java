@@ -25,7 +25,11 @@ public final class RecipeResourceConverter {
             "gt6ce:book_binding",
             "gt6ce:spike_conversion",
             "gt6ce:tape_repack",
-            "gt6ce:tool_repair");
+            "gt6ce:tool_repair",
+            "gt6ce:wire_merge",
+            "gt6ce:wire_split");
+    private static final Set<String> RESULTLESS_TYPES =
+            Set.of("gt6ce:tool_repair", "gt6ce:wire_merge", "gt6ce:wire_split");
 
     private RecipeResourceConverter() {}
 
@@ -43,7 +47,7 @@ public final class RecipeResourceConverter {
                 default -> out.add(entry.getKey(), entry.getValue());
             }
         }
-        if (!"gt6ce:tool_repair".equals(type) && !out.has("result"))
+        if (!RESULTLESS_TYPES.contains(type) && !out.has("result"))
             throw new ConversionException(resource, "missing result");
         return out;
     }

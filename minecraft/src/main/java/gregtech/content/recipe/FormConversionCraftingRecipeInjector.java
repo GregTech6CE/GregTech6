@@ -40,10 +40,19 @@ public final class FormConversionCraftingRecipeInjector {
             ResourceLocation id,
             net.minecraft.world.item.crafting.CraftingRecipe recipe,
             net.minecraft.core.RegistryAccess access) {
+        return disallowsPlainRecipe(id, recipe, access, WireSizeRules.ActiveDynamicRecipes.BOTH);
+    }
+
+    public static boolean disallowsPlainRecipe(
+            ResourceLocation id,
+            net.minecraft.world.item.crafting.CraftingRecipe recipe,
+            net.minecraft.core.RegistryAccess access,
+            WireSizeRules.ActiveDynamicRecipes activeWireRecipes) {
         return CraftingMaterialForms.replaces(
                 recipe,
                 access,
-                id != null && id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE));
+                id != null && id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE),
+                activeWireRecipes);
     }
 
     public static boolean disallowsPlainRecipe(
@@ -140,7 +149,6 @@ public final class FormConversionCraftingRecipeInjector {
         if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return false;
         String path = id.getPath();
         return path.startsWith("form_conversion/")
-                || path.startsWith("wire_sizes/")
                 || path.startsWith("pipe_sizes/")
                 || path.startsWith("hand_material/shapeless/cable/")
                 || path.startsWith("stone/")
@@ -164,15 +172,13 @@ public final class FormConversionCraftingRecipeInjector {
 
         registerOreConversions(sink, aliases);
 
-        int wireSizes = registerWireSizes(sink, aliases);
         int pipeSizes = registerPipeSizes(sink);
-        if (!REGISTERED.isEmpty() || wireSizes > 0 || pipeSizes > 0) sink.commit();
+        if (!REGISTERED.isEmpty() || pipeSizes > 0) sink.commit();
         if (sink.isDatapack()) {
             Mc.logger()
                     .info(
-                            "[gregtech] Native material grid recipes generated={} wire-size={} pipe-size={}",
+                            "[gregtech] Native material grid recipes generated={} pipe-size={}",
                             sink.writtenCount(),
-                            wireSizes,
                             pipeSizes);
         }
         Mc.logger()
@@ -200,61 +206,6 @@ public final class FormConversionCraftingRecipeInjector {
                     new ItemStack(entry.getValue().get(0)),
                     output);
         }
-    }
-
-    /**
-     * GT6 {@code Loader_Recipes_Handlers}: for every size pair {@code big % small == 0} with
-     * divisible sizes, the crafting grid combines fewer than ten small wires into one big wire
-     * and splits one big wire into all {@code tAmount} small ones (the machine
-     * variants run on the Loom and the Unboxinator). The port's wires are blocks, not material-prefix
-     * items, so these rows are built from the wire registry instead of the prefix tables.
-     */
-    private static int registerWireSizes(GeneratedCraftingSink sink, Map<ItemMaterialForm, List<Item>> aliases) {
-        java.util.Map<String, java.util.Map<Integer, net.minecraft.world.item.Item>> families =
-                new java.util.LinkedHashMap<>();
-        for (var entry : gregtech.content.registry.GTWires.allWires()) {
-            if (!entry.isPresent()) continue;
-            var block = entry.get();
-            families.computeIfAbsent(block.spec().id(), ignored -> new java.util.TreeMap<>())
-                    .put(block.spec().size(), block.asItem());
-        }
-        int added = 0;
-        for (var family : families.entrySet()) {
-            var sizes = family.getValue();
-            for (int big = 1; big <= 16; big++) {
-                var bigItem = sizes.get(big);
-                if (bigItem == null) continue;
-                int variants = 0;
-                for (int small = 1; small < big; small++) if (big % small == 0) variants++;
-                int offset = 0;
-                for (int small = 1; small < big; small++) {
-                    if (big % small != 0) continue;
-                    var selector = new FormConversionSelector(variants, offset++);
-                    var smallItem = sizes.get(small);
-                    if (smallItem == null) continue;
-                    int amount = big / small;
-                    // The source guards only XToY; the reverse 1ToY also allows 10..16 outputs.
-                    if (amount < 10)
-                        added += recipe(
-                                sink,
-                                aliases,
-                                new ItemStack(smallItem, amount),
-                                new ItemStack(bigItem),
-                                "wire_sizes/" + sanitize(family.getKey()) + "_" + small + "_to_" + big,
-                                false,
-                                FormConversionSelector.NONE);
-                    added += recipe(
-                            sink,
-                            aliases,
-                            new ItemStack(bigItem),
-                            new ItemStack(smallItem, amount),
-                            "wire_sizes/" + sanitize(family.getKey()) + "_" + big + "_to_" + small,
-                            false,
-                            selector);
-                }
-            }
-        }
-        return added;
     }
 
     /**
@@ -303,45 +254,20 @@ public final class FormConversionCraftingRecipeInjector {
         var big = family.getValue().get(from);
         var small = family.getValue().get(to);
         if (big == null || small == null) return 0;
-        return recipe(
+        return pipeRecipe(
                 sink,
-                Map.of(),
                 new ItemStack(big),
                 new ItemStack(small, count),
                 "pipe_sizes/" + sanitize(family.getKey()) + "_" + from.name().toLowerCase() + "_to_" + count + "x_"
-                        + to.name().toLowerCase(),
-                true,
-                FormConversionSelector.NONE);
+                        + to.name().toLowerCase());
     }
 
-    private static int recipe(
-            GeneratedCraftingSink sink,
-            Map<ItemMaterialForm, List<Item>> aliases,
-            ItemStack input,
-            ItemStack output,
-            String path,
-            boolean autocraftable,
-            FormConversionSelector selector) {
-        NonNullList<Ingredient> ingredients = NonNullList.withSize(
-                input.getCount(),
-                autocraftable ? Ingredient.of(input) : CraftingMaterialForms.ingredient(input, aliases));
-        var inputForm = autocraftable ? null : ItemMaterialForms.form(input);
+    private static int pipeRecipe(GeneratedCraftingSink sink, ItemStack input, ItemStack output, String path) {
+        NonNullList<Ingredient> ingredients = NonNullList.withSize(input.getCount(), Ingredient.of(input));
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, path);
         ItemStack result = ItemMaterialForms.canonical(output.copy());
-        if (!autocraftable && inputForm != null) {
-            sink.orderedFormConversion(
-                    id,
-                    "gt.wire_sizes",
-                    CraftingBookCategory.MISC,
-                    result,
-                    ingredients,
-                    selector,
-                    inputForm.prefix(),
-                    inputForm.material());
-        } else {
-            sink.toolShapeless(
-                    id, "gt.wire_sizes", CraftingBookCategory.MISC, result, ingredients, autocraftable, selector);
-        }
+        sink.toolShapeless(
+                id, "gt.pipe_sizes", CraftingBookCategory.MISC, result, ingredients, true, FormConversionSelector.NONE);
         REGISTERED.add(id.toString());
         return 1;
     }

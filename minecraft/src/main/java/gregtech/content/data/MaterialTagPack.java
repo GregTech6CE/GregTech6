@@ -454,6 +454,23 @@ public final class MaterialTagPack extends AbstractPackResources {
         });
         var gson=new com.google.gson.Gson(); var result=new HashMap<ResourceLocation,byte[]>();
         tags.forEach((path,values)->result.put(ResourceLocation.parse(path),gson.toJson(Map.of("replace",false,"values",gregtech.content.recipe.RecipeInputGroups.tagValues(path,preferredIron(path,compatibleValues(path,values,aliases))))).getBytes(StandardCharsets.UTF_8)));
+        String forgeItemPrefix = tagPath("forge:tags/items/");
+        for (String path : tags.keySet()) {
+            if (!path.startsWith(forgeItemPrefix) || !path.endsWith(".json")) continue;
+            String common = path.substring(forgeItemPrefix.length(), path.length() - ".json".length());
+            int slash = common.indexOf('/');
+            if (slash <= 0 || slash == common.length() - 1) continue;
+            String group = common.substring(0, slash);
+            String material = common.substring(slash + 1);
+            if (MaterialEquivalence.equivalentPrefixForCommonGroup(group) == null
+                    || aliases.containsValue(material)) continue;
+            ResourceLocation consumerId = ResourceLocation.parse(
+                    tagPath("gt6ce:tags/items/crafting_inputs/" + group + "/" + material + ".json"));
+            result.put(
+                    consumerId,
+                    gson.toJson(Map.of("replace", false, "values", craftingInputValues(group, material, aliases)))
+                            .getBytes(StandardCharsets.UTF_8));
+        }
         result.put(ResourceLocation.parse(tagPath("gt6ce:tags/items/ammunition/feathers.json")),gson.toJson(Map.of(
                 "replace",false,"values",List.of("minecraft:feather",
                         Map.of("id","#forge:feathers","required",false),
@@ -464,24 +481,69 @@ public final class MaterialTagPack extends AbstractPackResources {
         resources=Collections.unmodifiableMap(result); return resources;
     }
 
-    /** Legacy recipe tags accept native common additions; c tags retain their independent values. */
-    private static List<Object> compatibleValues(String path, Set<String> values, Map<String,String> aliases) {
+    /**
+     * Keeps {@code gt6ce:<prefix>/<mat>} tags pure leaf sets (never pointing back to {@code #forge:}
+     * or {@code #c:}) so external packs referencing {@code #gt6ce:} from common tags cannot form a
+     * tag cycle. Common {@code forge:} tags accept unidirectional optional {@code #gt6ce:} leaf
+     * additions (for 1:1 equivalent item groups), optional {@code #c:} additions, and one-way
+     * {@code canonical -> alternate} {@code #forge:} spelling aliases.
+     */
+    static List<Object> compatibleValues(String path, Set<String> values, Map<String, String> aliases) {
         var result = new ArrayList<Object>(values);
         String itemPrefix = tagPath("forge:tags/items/"), blockPrefix = tagPath("forge:tags/blocks/");
-        String prefix = path.startsWith(itemPrefix) ? itemPrefix
-                : path.startsWith(blockPrefix) ? blockPrefix : null;
+        boolean isItem = path.startsWith(itemPrefix);
+        String prefix = isItem ? itemPrefix : path.startsWith(blockPrefix) ? blockPrefix : null;
         if (prefix == null) return result;
         String common = path.substring(prefix.length(), path.length() - ".json".length());
+        if (isItem) {
+            int slash = common.indexOf('/');
+            if (slash > 0 && slash < common.length() - 1) {
+                String group = common.substring(0, slash);
+                String material = common.substring(slash + 1);
+                appendGtLeafTags(result, group, material);
+            }
+        }
         result.add(Map.of("id", "#c:" + common, "required", false));
         for (var alias : aliases.entrySet()) {
             String from = "/" + alias.getKey(), to = "/" + alias.getValue();
             if (common.endsWith(from)) {
-                result.add(Map.of("id", "#c:" + common.substring(0, common.length() - from.length()) + to, "required", false));
+                String alt = common.substring(0, common.length() - from.length()) + to;
+                // Canonical -> alternate only (key and value sets are disjoint), avoiding alias cycles.
+                result.add(Map.of("id", "#forge:" + alt, "required", false));
+                result.add(Map.of("id", "#c:" + alt, "required", false));
             } else if (common.endsWith(to)) {
                 result.add(Map.of("id", "#c:" + common.substring(0, common.length() - to.length()) + from, "required", false));
             }
         }
         return result;
+    }
+
+    /**
+     * Builds the in-degree-0 consumer tag {@code gt6ce:crafting_inputs/<group>/<material>} that
+     * unites {@code #gt6ce:}, {@code #forge:}, {@code #c:}, and spelling aliases without ever
+     * participating in a cycle with external {@code #forge:} or {@code #c:} packs.
+     */
+    static List<Object> craftingInputValues(String group, String material, Map<String, String> aliases) {
+        var result = new ArrayList<Object>();
+        appendGtLeafTags(result, group, material);
+        result.add(Map.of("id", "#forge:" + group + "/" + material, "required", false));
+        result.add(Map.of("id", "#c:" + group + "/" + material, "required", false));
+        String alt = aliases.get(material);
+        if (alt != null) {
+            result.add(Map.of("id", "#forge:" + group + "/" + alt, "required", false));
+            result.add(Map.of("id", "#c:" + group + "/" + alt, "required", false));
+        }
+        return result;
+    }
+
+    private static void appendGtLeafTags(List<Object> target, String group, String material) {
+        String eqPrefix = MaterialEquivalence.equivalentPrefixForCommonGroup(group);
+        if (eqPrefix == null) return;
+        String snake = MaterialPrefix.camelToSnake(eqPrefix);
+        target.add(Map.of("id", "#gt6ce:" + snake + "/" + material, "required", false));
+        if ("wireGt01".equals(eqPrefix)) {
+            target.add(Map.of("id", "#gt6ce:wire_01/" + material, "required", false));
+        }
     }
 
     private static Collection<?> preferredIron(String path, Collection<?> values) {

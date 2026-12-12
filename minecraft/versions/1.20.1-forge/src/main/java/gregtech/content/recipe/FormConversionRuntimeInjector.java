@@ -4,6 +4,7 @@ import gregtech.engine.material.ItemMaterialForms;
 import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -22,10 +23,13 @@ final class FormConversionRuntimeInjector {
     static void apply(List<Recipe<?>> recipes, RegistryAccess access) {
         synchronized (FormConversionCraftingRecipeInjector.class) {
             var previousGenerated = FormConversionCraftingRecipeInjector.snapshotRegistered();
+            var activeWireRecipes =
+                    WireSizeRules.ActiveDynamicRecipes.detect(recipes, Recipe::getId, Function.identity());
             int before = recipes.size();
             recipes.removeIf(recipe -> recipe instanceof CraftingRecipe crafting
                     && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(recipe.getId())
-                    && FormConversionCraftingRecipeInjector.disallowsPlainRecipe(recipe.getId(), crafting, access));
+                    && FormConversionCraftingRecipeInjector.disallowsPlainRecipe(
+                            recipe.getId(), crafting, access, activeWireRecipes));
             int removedPlain = before - recipes.size();
             // Regenerate only the rows this injector owns; other GT rows must survive the pass above.
             recipes.removeIf(recipe -> previousGenerated.contains(recipe.getId().toString()));

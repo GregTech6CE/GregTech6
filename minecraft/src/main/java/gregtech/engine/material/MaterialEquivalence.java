@@ -15,7 +15,12 @@ import net.minecraft.world.item.ItemStack;
 public final class MaterialEquivalence {
     public record Form(MaterialPrefix prefix, GTMaterial material) {}
 
-    private static final Map<String, String> COMMON = Map.ofEntries(
+    /**
+     * 1:1 equivalent common tag groups: safe both for exporting GT items into {@code #forge:}/{@code #c:}
+     * and for uniting {@code #gt6ce:}/{@code #forge:}/{@code #c:} under the acyclic consumer tag
+     * {@code #gt6ce:crafting_inputs/<group>/<mat>}.
+     */
+    private static final Map<String, String> EQUIVALENT_COMMON = Map.ofEntries(
             Map.entry("ingot", "ingots"),
             Map.entry("nugget", "nuggets"),
             Map.entry("dust", "dusts"),
@@ -32,9 +37,26 @@ public final class MaterialEquivalence {
             Map.entry("gearGtSmall", "small_gears"),
             Map.entry("foil", "foils"),
             Map.entry("wireGt01", "wires"),
-            Map.entry("oreRaw", "raw_materials"),
-            Map.entry("ore", "ores"),
             Map.entry("rawOreChunk", "raw_ore_chunks"));
+
+    /**
+     * Broader external common tag groups ({@code GT form ⊂ common tag}): GT forms export into these
+     * tags for cross-mod visibility, but crafting recipes must stay on narrow {@code #gt6ce:} form
+     * tags. {@code #forge:ores/*} also carries 2x {@code DenseOreBlock}, and
+     * {@code #forge:raw_materials/*} carries vanilla {@code raw_iron}/{@code raw_copper}/{@code raw_gold}.
+     */
+    private static final Map<String, String> EXPORT_ONLY_COMMON = Map.of(
+            "oreRaw", "raw_materials",
+            "ore", "ores");
+
+    private static final Map<String, String> COMMON = buildCommon();
+
+    private static Map<String, String> buildCommon() {
+        var map = new LinkedHashMap<String, String>(EQUIVALENT_COMMON.size() + EXPORT_ONLY_COMMON.size());
+        map.putAll(EQUIVALENT_COMMON);
+        map.putAll(EXPORT_ONLY_COMMON);
+        return Map.copyOf(map);
+    }
 
     private MaterialEquivalence() {}
 
@@ -78,9 +100,49 @@ public final class MaterialEquivalence {
         return forms(f).path();
     }
 
-    /** Canonical common tag group for a material prefix, or null when no common group is defined. */
+    /** Common tag path only for 1:1 equivalent groups safe to import into GT tags/ingredients. */
+    public static String equivalentTagPath(Form f) {
+        String group = EQUIVALENT_COMMON.get(f.prefix().getName());
+        return group == null ? null : group + "/" + materialName(f.material());
+    }
+
+    private static final Map<String, String> EQUIVALENT_COMMON_BY_SNAKE = buildEquivalentCommonBySnake();
+
+    private static Map<String, String> buildEquivalentCommonBySnake() {
+        var map = new LinkedHashMap<String, String>(EQUIVALENT_COMMON.size());
+        for (var entry : EQUIVALENT_COMMON.entrySet()) {
+            map.put(MaterialPrefix.camelToSnake(entry.getKey()), entry.getValue());
+        }
+        return Map.copyOf(map);
+    }
+
+    /** Canonical common tag group for a material prefix (including export-only broad groups), or null. */
     public static String commonGroup(String prefix) {
         return COMMON.get(prefix);
+    }
+
+    /** 1:1 equivalent common tag group safe to import into GT tags/ingredients, or null. */
+    public static String equivalentCommonGroup(String prefix) {
+        return EQUIVALENT_COMMON.get(prefix);
+    }
+
+    /**
+     * Single authoritative recipe ingredient tag for a material form: 1:1 equivalent groups read
+     * the pure consumer tag {@code gt6ce:crafting_inputs/<common>/<material>} (in-degree 0, uniting
+     * {@code #gt6ce:}, {@code #forge:}, {@code #c:}, and spelling aliases without creating tag
+     * cycles); export-only broad groups and GT-only forms stay on {@code gt6ce:<prefix_snake>/<material>}.
+     */
+    public static String canonicalRecipeTag(String prefix, String materialName) {
+        String common = EQUIVALENT_COMMON.get(prefix);
+        if (common == null) common = EQUIVALENT_COMMON_BY_SNAKE.get(prefix);
+        if (common != null) return "gt6ce:crafting_inputs/" + common + "/" + materialName;
+        return "gt6ce:" + MaterialPrefix.camelToSnake(prefix) + "/" + materialName;
+    }
+
+    /** Reverse lookup for 1:1 equivalent common tag groups only (excludes export-only broad groups). */
+    public static String equivalentPrefixForCommonGroup(String group) {
+        for (var entry : EQUIVALENT_COMMON.entrySet()) if (entry.getValue().equals(group)) return entry.getKey();
+        return null;
     }
 
     /** Reverse lookup used when reading a common tag group back into a prefix identity. */

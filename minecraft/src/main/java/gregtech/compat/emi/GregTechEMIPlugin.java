@@ -89,6 +89,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         FluidScreenStackProvider.register(registry);
         WoodenBucketLookupRecipe.register(registry);
         FormConversionEmiRecipe.register(registry);
+        WireSizeEmiRecipes.register(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
         for (var group : CraftingTableDisplay.tableGroups())
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);

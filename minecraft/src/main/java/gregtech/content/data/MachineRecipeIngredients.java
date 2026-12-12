@@ -243,14 +243,14 @@ public final class MachineRecipeIngredients {
     }
 
     private static Object registeredFormIngredient(MaterialPrefix prefix, GTMaterial material) {
-        String path = MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix, material));
         // Vanilla diamond has no standalone GT item when it is preferred by unification.
         if (!(prefix == MaterialPrefix.gem && material.resolve() == Materials.Diamond.resolve())
                 && (!prefix.isValidFor(material) || !hasMaterialItem(prefix, material))) {
             return null;
         }
-        if (path != null) return Map.of("tag", "forge:" + path);
-        return Map.of("tag", "gt6ce:" + prefix.getRegistryName() + "/" + MaterialEquivalence.materialName(material));
+        return Map.of(
+                "tag",
+                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(material)));
     }
 
     private static Object pipeIngredient(String sizeName, GTMaterial target) {

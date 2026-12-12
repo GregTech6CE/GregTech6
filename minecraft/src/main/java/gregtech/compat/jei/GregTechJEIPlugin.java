@@ -202,6 +202,9 @@ public final class GregTechJEIPlugin implements IModPlugin {
             registration.addTypedRecipeManagerPlugin(
                     AtlasCategory.type(kind), new AtlasVariantLookup(kind, () -> atlas));
         }
+        if (!LoaderHooks.isModLoaded("emi")) {
+            WireSizeJeiPlugin.registerPlugin(registration);
+        }
     }
 
     private final java.util.Set<MaterialAtlas.Page> knownOrePages = new java.util.LinkedHashSet<>();
@@ -319,7 +322,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
-        registration.addRecipeTransferHandler(new AdvancedCraftingTransferInfo());
+        WireSizeJeiPlugin.registerTransferHandlers(registration);
     }
 
     @Override
