@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.items.IItemHandler;
@@ -120,6 +121,16 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
         CompoundTag inventory = data.getCompound(BOTTLES_KEY).copy();
         inventory.putInt("Size", SLOTS);
         HandlerNbt.load(bottles, inventory, lookup);
+    }
+
+    /** Applies item-carried bottle stacks on the client placement frame before server sync arrives. */
+    public void previewClientContents(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
+        if (level == null || !level.isClientSide) return;
+        CompoundTag data = BlockEntityData.read(stack);
+        if (data == null || !data.contains(BOTTLES_KEY)) return;
+        loadData(data, lookup);
+        BlockState state = getBlockState();
+        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
     }
 
     /** Preserve a snapshot for vanilla playerDestroy, which requests loot after onRemove. */

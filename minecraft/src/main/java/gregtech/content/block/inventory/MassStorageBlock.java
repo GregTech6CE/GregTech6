@@ -3,6 +3,7 @@ package gregtech.content.block.inventory;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.GTHorizontalDirectionalBlock;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
+import gregtech.content.tool.PaintTargets;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -13,6 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -135,6 +137,17 @@ public class MassStorageBlock extends GTHorizontalDirectionalBlock
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new MassStorageBlockEntity(pos, state);
+    }
+
+    @Override
+    public void setPlacedBy(
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide) return;
+        if (level.getBlockEntity(pos) instanceof MassStorageBlockEntity storage) {
+            storage.previewClientContents(stack, level.registryAccess());
+        }
+        PaintTargets.previewClientPaint(level, pos, stack);
     }
 
     private ItemStack shell(MassStorageBlockEntity storage, @Nullable HolderLookup.Provider lookup) {

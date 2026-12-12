@@ -5,9 +5,11 @@ import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.GTMachineBlock;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.tool.PaintTargets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -95,6 +97,17 @@ public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, Sim
         return type == GTBlockEntities.MOLD.get()
                 ? (lvl, pos, st, be) -> MoldBlockEntity.serverTick(lvl, pos, st, (MoldBlockEntity) be)
                 : null;
+    }
+
+    @Override
+    public void setPlacedBy(
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide) return;
+        if (level.getBlockEntity(pos) instanceof MoldBlockEntity mold) {
+            mold.previewClientMoldShape(stack);
+        }
+        PaintTargets.previewClientPaint(level, pos, stack);
     }
 
     @Override

@@ -11,4 +11,9 @@ public interface Paintable {
     boolean isPainted();
 
     int getPaint();
+
+    /** Applies client-only placement preview paint without marking the chunk dirty or broadcasting. */
+    default boolean previewClientPaint(int rgb) {
+        return false;
+    }
 }

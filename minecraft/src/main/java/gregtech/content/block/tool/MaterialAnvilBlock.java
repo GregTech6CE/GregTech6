@@ -2,6 +2,7 @@ package gregtech.content.block.tool;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
+import gregtech.content.tool.PaintTargets;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import java.util.function.Supplier;
@@ -9,6 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.*;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -53,6 +55,13 @@ public final class MaterialAnvilBlock extends ShapedToolBlock implements EntityB
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new MaterialAnvilBlockEntity(pos, state);
+    }
+
+    @Override
+    public void setPlacedBy(
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.isClientSide) PaintTargets.previewClientPaint(level, pos, stack);
     }
 
     @Override
