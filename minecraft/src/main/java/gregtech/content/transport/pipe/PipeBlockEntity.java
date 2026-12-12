@@ -14,6 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -75,7 +76,12 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
     public void setBlockState(BlockState state) {
         int oldMask = connectionMask(getBlockState());
         super.setBlockState(state);
-        if (level != null && !level.isClientSide && connectionMask(state) != oldMask) connectionsChanged();
+        if (level == null || connectionMask(state) == oldMask) return;
+        if (level.isClientSide) {
+            requestModelDataUpdate();
+        } else {
+            connectionsChanged();
+        }
     }
 
     protected final boolean isFaceManuallyDisconnected(Direction side) {
@@ -88,6 +94,10 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
         if (next == manualDisconnects) return;
         manualDisconnects = next;
         setChanged();
+        if (level != null && !level.isClientSide) {
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        }
         manualDisconnectChanged();
     }
 
@@ -95,6 +105,10 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
 
     protected final void loadManualDisconnects(CompoundTag tag) {
         manualDisconnects = tag.getByte(MANUAL_DISCONNECTS) & 0x3F;
+    }
+
+    protected final void loadManualDisconnectsIfPresent(CompoundTag tag) {
+        if (tag.contains(MANUAL_DISCONNECTS)) loadManualDisconnects(tag);
     }
 
     protected final void saveManualDisconnects(CompoundTag tag) {

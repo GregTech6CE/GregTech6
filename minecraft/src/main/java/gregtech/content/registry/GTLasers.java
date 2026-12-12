@@ -2,6 +2,7 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.content.item.ConnectorBlockItem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -157,8 +158,12 @@ public final class GTLasers {
                         new gregtech.content.energy.LaserSpec(gregtech.content.energy.LaserSpec.Kind.ABSORBER, 5)));
 
         // N15: Laser Fiber Wire
-        LASER_FIBER_WIRE = reg(
-                registrar, "laser_fiber_wire", () -> new gregtech.content.block.energy.LaserFiberBlock(laserProps()));
+        LASER_FIBER_WIRE = registrar.block(
+                REGISTRY_NAMESPACE,
+                "laser_fiber_wire",
+                () -> new gregtech.content.block.energy.LaserFiberBlock(laserProps()),
+                bare -> new ConnectorBlockItem(bare, new Item.Properties()));
+        ALL.add(LASER_FIBER_WIRE);
 
         // N16: Quantum Energizers (QU energy)
         QUANTUM_ENERGIZER_EV = reg(

@@ -109,6 +109,18 @@ public final class PipeGeometry {
                 : NONE;
     }
 
+    /**
+     * Neighbor half-thickness as seen by a fluid pipe, ignoring adjacent pipes whose opposite face
+     * is not connected back (so one-sided open ends keep their end cap).
+     */
+    public static double connectedFluidNeighborHalf(BlockState state, Direction direction) {
+        double half = connectedPipeHalfOf(state, direction);
+        if (half != NONE) return half;
+        return state.getBlock() instanceof FluidConnectorGeometry connector
+                ? connector.fluidConnectorHalf(state, direction.getOpposite())
+                : NONE;
+    }
+
     /** A machine socket exposes its original attachment width to adjoining pipe geometry. */
     public interface FluidConnectorGeometry {
         double fluidConnectorHalf(BlockState state, Direction face);
@@ -125,9 +137,21 @@ public final class PipeGeometry {
         return state.getBlock() instanceof PipeConnectorGeometry pipe ? pipe.pipeHalfThickness() : NONE;
     }
 
+    /** Half-thickness of a pipe-family neighbor when its opposite face is connected back. */
+    public static double connectedPipeHalfOf(BlockState state, Direction towardNeighbor) {
+        return state.getBlock() instanceof PipeConnectorGeometry pipe
+                        && pipe.isConnected(state, towardNeighbor.getOpposite())
+                ? pipe.pipeHalfThickness()
+                : NONE;
+    }
+
     /** A fluid or item pipe exposes its half-thickness to adjoining pipe geometry. */
     public interface PipeConnectorGeometry {
         double pipeHalfThickness();
+
+        default boolean isConnected(BlockState state, Direction face) {
+            return true;
+        }
     }
 
     /** Half-thickness of a wire-family neighbor. */
@@ -136,9 +160,21 @@ public final class PipeGeometry {
         return state.getBlock() instanceof WireMaterialLike wire ? wire.spec().halfThickness() : NONE;
     }
 
+    /** Half-thickness of a wire-family neighbor when its opposite face is connected back. */
+    public static double connectedWireHalfOf(BlockState state, Direction towardNeighbor) {
+        if (state.getBlock() instanceof WireConnectorGeometry wire) {
+            return wire.isConnected(state, towardNeighbor.getOpposite()) ? wire.wireHalfThickness() : NONE;
+        }
+        return state.getBlock() instanceof WireMaterialLike wire ? wire.spec().halfThickness() : NONE;
+    }
+
     /** A wire with its own geometry exposes its half-thickness to adjoining wires. */
     public interface WireConnectorGeometry {
         double wireHalfThickness();
+
+        default boolean isConnected(BlockState state, Direction face) {
+            return true;
+        }
     }
 
     /** Half-thickness of an axle-family neighbor. */
@@ -146,8 +182,20 @@ public final class PipeGeometry {
         return state.getBlock() instanceof AxleConnectorGeometry axle ? axle.axleHalfThickness() : NONE;
     }
 
+    /** Half-thickness of an axle-family neighbor when its opposite face is connected back. */
+    public static double connectedAxleHalfOf(BlockState state, Direction towardNeighbor) {
+        return state.getBlock() instanceof AxleConnectorGeometry axle
+                        && axle.isConnected(state, towardNeighbor.getOpposite())
+                ? axle.axleHalfThickness()
+                : NONE;
+    }
+
     /** An axle-family neighbor exposes its half-thickness to adjoining pipe geometry. */
     public interface AxleConnectorGeometry {
         double axleHalfThickness();
+
+        default boolean isConnected(BlockState state, Direction face) {
+            return true;
+        }
     }
 }

@@ -88,7 +88,12 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     public void setBlockState(BlockState state) {
         int before = connectionMask(getBlockState());
         super.setBlockState(state);
-        if (level != null && !level.isClientSide && connectionMask(state) != before) ElectricNetworks.invalidate(this);
+        if (level == null || connectionMask(state) == before) return;
+        if (level.isClientSide) {
+            requestModelDataUpdate();
+        } else {
+            ElectricNetworks.invalidate(this);
+        }
     }
 
     private static int connectionMask(BlockState state) {
@@ -113,7 +118,7 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
      * facing toward this new wire (symmetry healing).
      */
     public void autoConnectOnPlace(@Nullable Direction clickedFace) {
-        if (level == null || level.isClientSide) return;
+        if (level == null) return;
 
         // First, connect to the clicked face
         if (clickedFace != null) {
@@ -293,8 +298,8 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
             halves[d.ordinal()] = level == null
                     ? (float) gregtech.engine.machine.PipeGeometry.NONE
-                    : (float) gregtech.engine.machine.PipeGeometry.wireHalfOf(
-                            level.getBlockState(worldPosition.relative(d)));
+                    : (float) gregtech.engine.machine.PipeGeometry.connectedWireHalfOf(
+                            level.getBlockState(worldPosition.relative(d)), d);
         }
 //? if >=1.21.1 {
         /*return net.neoforged.neoforge.client.model.data.ModelData.builder()

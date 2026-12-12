@@ -40,6 +40,7 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
 //?}
     private long timer, transferredSpeed, transferredPower, transferredEnergy, transferredLast;
     private int rotationDir, previousRotationDir;
+    private boolean placedByItem;
     public int rotationDirection() { return rotationDir; }
     public long transferredLast() { return transferredLast; }
     public long transferredPower() { return transferredPower; }
@@ -67,6 +68,26 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
         }
     }
 
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlockState(BlockState state) {
+        BlockState previous = getBlockState();
+        super.setBlockState(state);
+        if (level != null && level.isClientSide && state != previous) {
+            requestModelDataUpdate();
+        }
+    }
+
+    public void markPlacedByItem() {
+        placedByItem = true;
+    }
+
+    public boolean consumePlacedByItem() {
+        boolean was = placedByItem;
+        placedByItem = false;
+        return was;
+    }
+
     private static boolean canConnectTo(BlockEntity entity,Direction side) {
         IEnergyBlock energy = EnergyBlockViews.view(entity);
         return energy != null && (energy.isEnergyAcceptingFrom(GregTechTags.Energy.RU,side,true)
@@ -74,37 +95,38 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
     }
 
     public void autoConnectOnPlace(@Nullable Direction clickedFace) {
-        if (level == null || level.isClientSide) return;
+        if (level == null) return;
 
         // Determine the connection axis from the clicked face. Axles only connect
         // in straight lines (max 2 connections on the same axis).
         if (clickedFace != null) {
             Direction toNeighbor = clickedFace.getOpposite();
-            Direction.Axis axis = toNeighbor.getAxis();
             BlockPos neighborPos = worldPosition.relative(toNeighbor);
-            BlockEntity be = level.getBlockEntity(neighborPos);
+            if (level.hasChunkAt(neighborPos)) {
+                BlockEntity be = level.getBlockEntity(neighborPos);
 
-            BlockState state = getBlockState();
-            if (be instanceof AxleBlockEntity neighborAxle) {
-                // Connect to the clicked neighbor, but only if the neighbor's
-                // resulting state is a valid straight line.
-                BlockState neighborCandidate =
-                        neighborAxle.getBlockState().setValue(AxleBlock.propFor(clickedFace), true);
-                if (!AxleBlock.isValidConnectionState(neighborCandidate)) {
-                    return;
+                BlockState state = getBlockState();
+                if (be instanceof AxleBlockEntity neighborAxle) {
+                    // Connect to the clicked neighbor, but only if the neighbor's
+                    // resulting state is a valid straight line.
+                    BlockState neighborCandidate =
+                            neighborAxle.getBlockState().setValue(AxleBlock.propFor(clickedFace), true);
+                    if (!AxleBlock.isValidConnectionState(neighborCandidate)) {
+                        return;
+                    }
+                    state = state.setValue(AxleBlock.propFor(toNeighbor), true);
+                    level.setBlockAndUpdate(worldPosition, state);
+                    level.setBlockAndUpdate(neighborPos, neighborCandidate);
+                } else if (canConnectTo(be, clickedFace)) {
+                    state = state.setValue(AxleBlock.propFor(toNeighbor), true);
+                    level.setBlockAndUpdate(worldPosition, state);
                 }
-                state = state.setValue(AxleBlock.propFor(toNeighbor), true);
-                level.setBlockAndUpdate(worldPosition, state);
-                level.setBlockAndUpdate(neighborPos, neighborCandidate);
-            } else if (canConnectTo(be,clickedFace)) {
-                state = state.setValue(AxleBlock.propFor(toNeighbor), true);
-                level.setBlockAndUpdate(worldPosition, state);
             }
 
             // Also check the opposite direction on the same axis for through-connection
             Direction opposite = toNeighbor.getOpposite();
-            if (opposite != toNeighbor) {
-                BlockPos oppositePos = worldPosition.relative(opposite);
+            BlockPos oppositePos = worldPosition.relative(opposite);
+            if (level.hasChunkAt(oppositePos)) {
                 BlockEntity oppositeBe = level.getBlockEntity(oppositePos);
                 if (oppositeBe instanceof AxleBlockEntity oppositeAxle) {
                     BlockState currentState = getBlockState();
@@ -116,11 +138,11 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
                         level.setBlockAndUpdate(worldPosition, ourCandidate);
                         level.setBlockAndUpdate(oppositePos, oppositeCandidate);
                     }
-                } else if (canConnectTo(oppositeBe,opposite.getOpposite())) {
+                } else if (canConnectTo(oppositeBe, opposite.getOpposite())) {
                     BlockState currentState = getBlockState();
                     if (AxleBlock.isValidConnectionState(currentState.setValue(AxleBlock.propFor(opposite), true))) {
-                        level.setBlockAndUpdate(worldPosition,
-                                currentState.setValue(AxleBlock.propFor(opposite), true));
+                        level.setBlockAndUpdate(
+                                worldPosition, currentState.setValue(AxleBlock.propFor(opposite), true));
                     }
                 }
             }
@@ -128,6 +150,7 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
             // No clicked face: scan all directions but only auto-connect along one axis
             for (Direction dir : Direction.values()) {
                 BlockPos neighborPos = worldPosition.relative(dir);
+                if (!level.hasChunkAt(neighborPos)) continue;
                 BlockEntity be = level.getBlockEntity(neighborPos);
                 if (!(be instanceof AxleBlockEntity neighborAxle)) continue;
 
@@ -308,8 +331,8 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
         for (Direction d : Direction.values()) {
             halves[d.ordinal()] = level == null
                     ? (float) gregtech.engine.machine.PipeGeometry.NONE
-                    : (float) gregtech.engine.machine.PipeGeometry.axleHalfOf(
-                            level.getBlockState(worldPosition.relative(d)));
+                    : (float) gregtech.engine.machine.PipeGeometry.connectedAxleHalfOf(
+                            level.getBlockState(worldPosition.relative(d)), d);
         }
         return ModelData.builder()
                 .with(gregtech.engine.machine.PipeModelData.NEIGHBOR_HALVES, halves)

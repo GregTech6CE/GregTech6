@@ -49,6 +49,16 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
         }
     }
 
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlockState(BlockState state) {
+        BlockState previous = getBlockState();
+        super.setBlockState(state);
+        if (level != null && level.isClientSide && state != previous) {
+            requestModelDataUpdate();
+        }
+    }
+
 //? if >=1.21.1 {
     /*@Override
     public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
@@ -62,8 +72,13 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
         if (level != null)
             for (var side : Direction.values()) {
                 var pos = worldPosition.relative(side);
-                if (level.hasChunkAt(pos) && level.getBlockState(pos).getBlock() instanceof SignalWireBlock wire)
-                    halves[side.ordinal()] = wire.halfThickness();
+                if (level.hasChunkAt(pos)) {
+                    var neighbor = level.getBlockState(pos);
+                    if (neighbor.getBlock() instanceof SignalWireBlock wire
+                            && neighbor.getValue(ElectricWireBlock.propFor(side.getOpposite()))) {
+                        halves[side.ordinal()] = wire.halfThickness();
+                    }
+                }
             }
 
 //? if >=1.21.1 {

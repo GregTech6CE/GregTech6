@@ -3,7 +3,7 @@ package gregtech.content.registry;
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.content.block.machine.LogisticsWireBlock;
-import net.minecraft.world.item.BlockItem;
+import gregtech.content.item.ConnectorBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -23,6 +23,6 @@ public final class GTLogisticsWire {
                         .strength(1.0F, 2.0F)
                         .requiresCorrectToolForDrops()
                         .sound(SoundType.METAL)),
-                bare -> new BlockItem(bare, new Item.Properties()));
+                bare -> new ConnectorBlockItem(bare, new Item.Properties()));
     }
 }
