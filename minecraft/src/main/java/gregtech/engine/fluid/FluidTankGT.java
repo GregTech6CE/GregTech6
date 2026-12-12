@@ -9,6 +9,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 import java.util.Map;
+import java.util.function.ToLongFunction;
 
 /** Native fluid identity and persistence adapter over the shared long storage rules. */
 public class FluidTankGT implements IFluidHandler {
@@ -46,6 +47,11 @@ public class FluidTankGT implements IFluidHandler {
     }
 
     public FluidTankGT setAdjustableCapacity(Map<String, Long> v, long m) {
+        storage.adjustableCapacity(v, m);
+        return this;
+    }
+
+    public FluidTankGT setAdjustableCapacity(ToLongFunction<String> v, long m) {
         storage.adjustableCapacity(v, m);
         return this;
     }

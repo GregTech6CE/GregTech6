@@ -2,12 +2,14 @@ package gregtech.gametest;
 
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -125,6 +127,57 @@ public final class MachineRecipeExecutionTests {
             RecipeMap.unregister(noItemSlots);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void centrifugeFillsAndProcessesTaggedIsotopeWaters(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var waters = List.of("Water", "MnWtr", "DistW");
+        for (int index = 0; index < waters.size(); index++) {
+            String field = waters.get(index);
+            var pos = helper.absolutePos(new BlockPos(1 + index, 1, 1));
+            var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "centrifuge_titanium"));
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+            var water = DyeProcessingRecipes.fluid(field, 100_000);
+            IFluidHandler inputFace = null;
+            for (Direction side : Direction.values()) {
+                var candidate = fluidCapability(level, pos, side);
+                if (candidate != null && candidate.fill(water.copy(), IFluidHandler.FluidAction.SIMULATE) == 100_000) {
+                    inputFace = candidate;
+                    break;
+                }
+            }
+            helper.assertTrue(inputFace != null,
+                    "Centrifuge fluid capability did not expose 100,000 mB capacity for " + field);
+            helper.assertTrue(inputFace.fill(water.copy(), IFluidHandler.FluidAction.EXECUTE) == 100_000,
+                    "Centrifuge did not accept 100,000 mB of " + field);
+            helper.assertTrue(
+                    machine.getTanksInput()[0].getAmount() == 100_000
+                            && machine.getTanksInput()[0].capacity() >= 200_000,
+                    "Centrifuge input tank capacity did not scale for tagged fluid " + field);
+            helper.assertTrue(
+                    machine.doInject(machine.spec().energyTag(), null, machine.spec().energyInMax(), 1, true) == 1,
+                    "Centrifuge did not accept its rated energy packet for " + field);
+            BasicMachineBlockEntity.serverTick(level, pos, machine.getBlockState(), machine);
+            helper.assertTrue(
+                    machine.recipeDetails() != null
+                            && machine.getTanksInput()[0].getAmount() == 0
+                            && !machine.inspectionPendingFluids().isEmpty(),
+                    "Centrifuge did not start isotope processing and consume 100,000 mB of " + field);
+        }
+        helper.succeed();
+    }
+
+    private static IFluidHandler fluidCapability(
+            net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {
+//? if >=1.21.1 {
+        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, side);
+*///?} else {
+        return level.getBlockEntity(pos)
+                .getCapability(ForgeCapabilities.FLUID_HANDLER, side)
+                .orElse(null);
+//?}
     }
 
     private static void assertRefusedWithoutConsumption(GameTestHelper helper, BasicMachineBlockEntity machine, Recipe row) {

@@ -1,12 +1,13 @@
 package gregtech.engine.fluid;
 
 import java.util.Map;
+import java.util.function.ToLongFunction;
 
 /** Saltnya FluidTankGT long storage rules; the platform owns fluid identity and serialization. */
 public final class LongFluidStorage {
     private long capacity, amount;
     private boolean preventDraining, keepFilterOnEmpty, voidExcess;
-    private Map<String, Long> adjustableCapacity;
+    private ToLongFunction<String> adjustableCapacity;
     private long adjustableMultiplier = 1;
 
     public LongFluidStorage(long capacity) {
@@ -43,14 +44,18 @@ public final class LongFluidStorage {
     }
 
     public void adjustableCapacity(Map<String, Long> capacities, long multiplier) {
+        adjustableCapacity(capacities == null ? null : key -> capacities.getOrDefault(key, 0L), multiplier);
+    }
+
+    public void adjustableCapacity(ToLongFunction<String> capacities, long multiplier) {
         adjustableCapacity = capacities;
         adjustableMultiplier = multiplier;
     }
 
     public long capacity(String key) {
         if (key == null || adjustableCapacity == null) return Math.max(amount, capacity);
-        Long override = adjustableCapacity.get(key);
-        return override == null
+        long override = adjustableCapacity.applyAsLong(key);
+        return override <= 0
                 ? Math.max(amount, capacity)
                 : Math.max(override * adjustableMultiplier, Math.max(amount, capacity));
     }

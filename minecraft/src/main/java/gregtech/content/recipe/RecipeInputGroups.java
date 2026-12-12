@@ -106,7 +106,7 @@ public final class RecipeInputGroups {
     /** Water, mineral water and distilled water: any of them serves a recipe that consumes water. */
     public static Fluids waters() { return fluids("any_water", "Water", "MnWtr", "DistW"); }
 
-    /** Water and mineral water only, for rows whose product is distilled water itself. */
+    /** Water and mineral water only, for rows that exclude distilled water. */
     public static Fluids undistilledWaters() { return fluids("undistilled_water", "Water", "MnWtr"); }
 
     /** Named fluid groups that source tables may reference without depending on this class. */
