@@ -1,6 +1,7 @@
 package gregtech.content.registry;
 
 import gregtech.content.block.energy.AxleBlock;
+import gregtech.content.item.ConnectorBlockItem;
 import gregtech.content.material.generated.WoodMaterials;
 import gregtech.engine.energy.AxleSpec;
 import java.util.ArrayList;
@@ -40,7 +41,7 @@ public final class GTAxles {
                                 .noOcclusion()
                                 // Arms depend on neighbour thickness, so no per-state shape cache.
                                 .dynamicShape()),
-                axle -> new net.minecraft.world.item.BlockItem(
+                axle -> new ConnectorBlockItem(
                         axle, new Item.Properties().stacksTo(spec.size() <= 2 ? 64 : spec.size() == 3 ? 32 : 16)));
         ALL.add(block);
     }

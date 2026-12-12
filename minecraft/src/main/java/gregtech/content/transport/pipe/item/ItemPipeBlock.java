@@ -8,6 +8,7 @@ import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
+import gregtech.engine.transport.PlacementClickContext;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -51,7 +53,6 @@ public class ItemPipeBlock extends MaterialPipeBlock
     public static final BooleanProperty[] CONNECTIONS = {DOWN, UP, NORTH, SOUTH, WEST, EAST};
 
     private final ItemPipeSpec spec;
-    private @Nullable Direction placementFace;
 
     @Override
     protected InteractionResult useBlock(
@@ -100,6 +101,11 @@ public class ItemPipeBlock extends MaterialPipeBlock
     }
 
     @Override
+    public boolean isConnected(BlockState state, Direction face) {
+        return state.getValue(propFor(face));
+    }
+
+    @Override
     public String pipeSizeName() {
         return spec.size().name();
     }
@@ -126,23 +132,9 @@ public class ItemPipeBlock extends MaterialPipeBlock
                 : null;
     }
 
-    /**
-     * The clicked face is the one the pipe links on placement. Only the server consumes it
-     * ({@link #setPlacedBy}), so only the server writes it: in single player the client's
-     * placement prediction shares this block instance, and a client write would otherwise decide
-     * the face the server connects.
-     */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        if (!ctx.getLevel().isClientSide) placementFace = ctx.getClickedFace();
         return GTWaterloggable.getStateForPlacement(defaultBlockState(), ctx);
-    }
-
-    @Nullable
-    Direction consumePlacementFace() {
-        Direction f = placementFace;
-        placementFace = null;
-        return f;
     }
 
     @Override
@@ -183,7 +175,8 @@ public class ItemPipeBlock extends MaterialPipeBlock
         VoxelShape shape = Shapes.box(min, min, min, max, max, max);
         for (Direction dir : Direction.values()) {
             if (!state.getValue(propFor(dir))) continue;
-            double n = gregtech.engine.machine.PipeGeometry.pipeHalfOf(level.getBlockState(pos.relative(dir)));
+            double n = gregtech.engine.machine.PipeGeometry.connectedPipeHalfOf(
+                    level.getBlockState(pos.relative(dir)), dir);
             double[] box = gregtech.engine.machine.PipeGeometry.localArmBox(dir, half, n);
             if (box != null) shape = Shapes.or(shape, gregtech.engine.machine.PipeGeometry.boxShape(box));
         }
@@ -201,15 +194,10 @@ public class ItemPipeBlock extends MaterialPipeBlock
     /** The block entity exists by now: connect the clicked face and everything already adjacent. */
     @Override
     public void setPlacedBy(
-            Level level,
-            BlockPos pos,
-            BlockState state,
-            net.minecraft.world.entity.LivingEntity placer,
-            ItemStack stack) {
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) return;
         if (level.getBlockEntity(pos) instanceof ItemPipeBlockEntity pipe) {
-            pipe.autoConnectOnPlace(consumePlacementFace());
+            pipe.autoConnectOnPlace(PlacementClickContext.clickedFace(level, pos));
         }
     }
 
@@ -226,7 +214,7 @@ public class ItemPipeBlock extends MaterialPipeBlock
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        if (level.isClientSide || oldState.is(state.getBlock())) return;
+        if (level.isClientSide || oldState.is(state.getBlock()) || PlacementClickContext.isPlacing(level, pos)) return;
         // onPlace runs before the block entity is registered, so it cannot read this pipe's own
         // state here. The placed-item path finishes in setPlacedBy; other paths reconnect on the
         // first server tick.

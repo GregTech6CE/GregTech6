@@ -1,8 +1,12 @@
 package gregtech.gametest;
 
 import gregtech.content.block.energy.AxleBlock;
+import gregtech.content.block.energy.ElectricWireBlock;
+import gregtech.content.block.energy.LaserFiberBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
+import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlock;
+import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
 import gregtech.content.cover.PipeCoverHost;
@@ -15,12 +19,15 @@ import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.ToolInteractionSpec.ConnectionKind;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
+import gregtech.engine.transport.PlacementClickContext;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -29,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -443,6 +451,204 @@ public final class PipePlacementTests {
         helper.assertFalse(connected(helper, wire, logisticsProp(Direction.DOWN)),
                 "logistics wire placed against stone ground never opens its downward face");
         clear(helper, stone, wire);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void axlePlacementSnapshotReplayDoesNotMisconnectCrossAxis(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos floor = at(helper, 2, 0, 2);
+        BlockPos target = floor.above();
+        BlockPos eastAxle = target.east();
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        var axleState = block("axle_steel_2").defaultBlockState();
+        level.setBlockAndUpdate(eastAxle, axleState.setValue(AxleBlock.WEST, true));
+
+        // Simulate Forge/NeoForge BlockSnapshot capture and post-place onPlace(AIR) replay.
+        level.captureBlockSnapshots = true;
+        boolean placed;
+        try {
+            placed = place(helper, floor, Direction.UP, "axle_steel_2");
+        } finally {
+            level.captureBlockSnapshots = false;
+            level.capturedBlockSnapshots.clear();
+        }
+        helper.assertTrue(placed, "axle places on stone under snapshot capture");
+        level.getBlockState(target).onPlace(level, target, Blocks.AIR.defaultBlockState(), false);
+        for (Direction side : Direction.values()) {
+            helper.assertFalse(
+                    connected(helper, target, AxleBlock.propFor(side)),
+                    "snapshot replay must not auto-connect cross-axis axle face " + side);
+        }
+
+        // Clicking a closed axle directly must still open both sides via ConnectorBlockItem.
+        level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(eastAxle, axleState);
+        helper.assertTrue(place(helper, eastAxle, Direction.WEST, "axle_steel_2"), "axle places against closed peer");
+        helper.assertTrue(
+                connected(helper, target, AxleBlock.propFor(Direction.EAST))
+                        && connected(helper, eastAxle, AxleBlock.propFor(Direction.WEST)),
+                "clicking a closed axle opens both sides along the clicked axis");
+        clear(helper, floor, target, eastAxle);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void pipeManualDisconnectsSyncViaUpdateTag(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        int eastBit = 1 << Direction.EAST.ordinal();
+
+        BlockPos fluidPos = at(helper, 1, 1, 2);
+        var fluidState = block("pipe_tiny_steel").defaultBlockState();
+        level.setBlockAndUpdate(fluidPos, fluidState);
+        var fluidPipe = (FluidPipeBlockEntity) level.getBlockEntity(fluidPos);
+        helper.assertTrue(
+                (fluidPipe.getUpdatePacket().getTag().getByte("gt.manual_disconnects") & eastBit) == 0,
+                "fresh fluid pipe starts without manual disconnect bits");
+        fluidPipe.setFaceManuallyDisconnected(Direction.EAST, true);
+        var fluidObserver = new FluidPipeBlockEntity(fluidPos, fluidState);
+        applyUpdateTag(fluidObserver, fluidPipe.getUpdatePacket().getTag(), lookup);
+        helper.assertTrue(
+                (updateTag(fluidObserver, lookup).getByte("gt.manual_disconnects") & eastBit) != 0,
+                "fluid pipe observer preserves gt.manual_disconnects across handleUpdateTag");
+
+        BlockPos itemPos = at(helper, 3, 1, 2);
+        var itemState = block("item_pipe_medium_brass").defaultBlockState();
+        level.setBlockAndUpdate(itemPos, itemState);
+        var itemPipe = (ItemPipeBlockEntity) level.getBlockEntity(itemPos);
+        helper.assertTrue(
+                (itemPipe.getUpdatePacket().getTag().getByte("gt.manual_disconnects") & eastBit) == 0,
+                "fresh item pipe starts without manual disconnect bits");
+        itemPipe.setFaceManuallyDisconnected(Direction.EAST, true);
+        var itemObserver = new ItemPipeBlockEntity(itemPos, itemState);
+        applyUpdateTag(itemObserver, itemPipe.getUpdatePacket().getTag(), lookup);
+        helper.assertTrue(
+                (updateTag(itemObserver, lookup).getByte("gt.manual_disconnects") & eastBit) != 0,
+                "item pipe observer preserves gt.manual_disconnects across COVER_UPDATE handleUpdateTag");
+
+        clear(helper, fluidPos, itemPos);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void laserFiberPlacementFollowsClickedFaceAndOpenNeighbors(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos floor = at(helper, 2, 0, 2);
+        BlockPos second = floor.above();
+        BlockPos first = second.west();
+        var fiber = (LaserFiberBlock) block("laser_fiber_wire");
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(first, fiber.defaultBlockState());
+
+        // Clicking ground beside a closed fiber must leave both fibers disconnected (GT6 TileEntityBase09Connector).
+        helper.assertTrue(place(helper, floor, Direction.UP, "laser_fiber_wire"), "fiber places on stone ground");
+        helper.assertFalse(
+                connected(helper, second, ElectricWireBlock.propFor(Direction.WEST))
+                        || connected(helper, first, ElectricWireBlock.propFor(Direction.EAST)),
+                "ground-placed fiber does not connect to an adjacent closed fiber");
+
+        // Clicking the closed fiber's face opens both sides.
+        level.setBlockAndUpdate(second, Blocks.AIR.defaultBlockState());
+        helper.assertTrue(place(helper, first, Direction.EAST, "laser_fiber_wire"), "fiber places against peer face");
+        helper.assertTrue(
+                connected(helper, second, ElectricWireBlock.propFor(Direction.WEST))
+                        && connected(helper, first, ElectricWireBlock.propFor(Direction.EAST)),
+                "clicking a closed fiber connects both the new fiber and its clicked peer");
+
+        // Clicking ground beside an already-open fiber adopts that open face (symmetry healing).
+        level.setBlockAndUpdate(second, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(first, fiber.defaultBlockState().setValue(ElectricWireBlock.EAST, true));
+        helper.assertTrue(place(helper, floor, Direction.UP, "laser_fiber_wire"), "fiber places beside open peer");
+        helper.assertTrue(
+                connected(helper, second, ElectricWireBlock.propFor(Direction.WEST)),
+                "ground-placed fiber adopts an adjacent fiber face that is already open toward it");
+        clear(helper, floor, first, second);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void connectedGeometryKeepsEndCapWhenNeighborFaceIsClosed(GameTestHelper helper) {
+        var closedAxle = block("axle_steel_2").defaultBlockState();
+        var openAxle = closedAxle.setValue(AxleBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedAxleHalfOf(closedAxle, Direction.EAST)),
+                "unconnected adjacent axle keeps the open end cap on the facing axle");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedAxleHalfOf(openAxle, Direction.EAST)),
+                "mutually connected adjacent axle joins flush without an interior end cap");
+
+        var closedFluid = block("pipe_tiny_steel").defaultBlockState();
+        var openFluid = closedFluid.setValue(FluidPipeBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedFluidNeighborHalf(closedFluid, Direction.EAST)),
+                "unconnected adjacent fluid pipe keeps the open end cap");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedFluidNeighborHalf(openFluid, Direction.EAST)),
+                "mutually connected adjacent fluid pipe joins flush without an interior end cap");
+
+        var closedItem = block("item_pipe_medium_brass").defaultBlockState();
+        var openItem = closedItem.setValue(ItemPipeBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedPipeHalfOf(closedItem, Direction.EAST)),
+                "unconnected adjacent item pipe keeps the open end cap");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedPipeHalfOf(openItem, Direction.EAST)),
+                "mutually connected adjacent item pipe joins flush without an interior end cap");
+
+        var closedWire = block("wire_02_copper").defaultBlockState();
+        var openWire = closedWire.setValue(ElectricWireBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedWireHalfOf(closedWire, Direction.EAST)),
+                "unconnected adjacent electric wire keeps the open end cap");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedWireHalfOf(openWire, Direction.EAST)),
+                "mutually connected adjacent electric wire joins flush without an interior end cap");
+
+        var closedSignal = block("wire_01_redalloy").defaultBlockState();
+        var openSignal = closedSignal.setValue(ElectricWireBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedWireHalfOf(closedSignal, Direction.EAST)),
+                "unconnected adjacent signal wire keeps the open end cap");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedWireHalfOf(openSignal, Direction.EAST)),
+                "mutually connected adjacent signal wire joins flush without an interior end cap");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void wirePlacementUsesClickedFaceAndFailedPlacementLeavesNoContext(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos first = at(helper, 2, 1, 2);
+        BlockPos second = first.east();
+        level.setBlockAndUpdate(first, block("wire_02_copper").defaultBlockState());
+
+        helper.assertTrue(place(helper, first, Direction.EAST, "wire_02_copper"), "wire places against closed peer");
+        helper.assertTrue(
+                connected(helper, first, ElectricWireBlock.propFor(Direction.EAST))
+                        && connected(helper, second, ElectricWireBlock.propFor(Direction.WEST)),
+                "WireBlockItem exposes clicked face to open both wire ends");
+
+        // Blocked placement against an occupied target must fail cleanly without leaking click context.
+        BlockPos blocker = second.east();
+        level.setBlockAndUpdate(blocker, Blocks.STONE.defaultBlockState());
+        helper.assertFalse(place(helper, second, Direction.EAST, "pipe_tiny_steel"), "blocked pipe placement fails");
+        helper.assertTrue(
+                PlacementClickContext.clickedFace(level, blocker) == null,
+                "failed placement leaves no stale PlacementClickContext on current thread");
+        clear(helper, first, second, blocker);
+    }
+
+    private static CompoundTag updateTag(BlockEntity be, HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+        /*return be.getUpdateTag(lookup);
+*///?} else {
+        return be.getUpdateTag();
+//?}
+    }
+
+    private static void applyUpdateTag(BlockEntity be, CompoundTag tag, HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+        /*be.handleUpdateTag(tag, lookup);
+*///?} else {
+        be.handleUpdateTag(tag);
+//?}
     }
 
     private static Player mockPlayer(GameTestHelper helper) {

@@ -33,7 +33,7 @@ public record PipeAutoConnections<T extends BlockEntity>(
 
     public void onPlace(T pipe, @Nullable Direction clickedFace) {
         Level level = pipe.getLevel();
-        if (level == null || level.isClientSide) return;
+        if (level == null) return;
         if (clickedFace != null) connect(level, pipe, clickedFace.getOpposite(), true);
         for (Direction side : Direction.values()) connect(level, pipe, side, false);
     }

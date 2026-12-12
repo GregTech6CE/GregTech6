@@ -5,10 +5,12 @@ import gregtech.content.block.GTBlock;
 import gregtech.content.blockentity.energy.ElectricWireBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.WireSpec;
+import gregtech.engine.machine.PipeGeometry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
+import gregtech.engine.transport.PlacementClickContext;
 import gregtech.util.GTEntityHelper;
 import java.util.EnumMap;
 import java.util.List;
@@ -43,7 +45,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 electric wire block with pipe-style 6-way BooleanProperty connections and dynamic thickness. */
 public class ElectricWireBlock extends GTBlock
-        implements EntityBlock, SimpleWaterloggedBlock, gregtech.engine.energy.WireMaterialLike, ToolInteractionTarget {
+        implements EntityBlock,
+                SimpleWaterloggedBlock,
+                gregtech.engine.energy.WireMaterialLike,
+                PipeGeometry.WireConnectorGeometry,
+                ToolInteractionTarget {
     @Override
     protected InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -73,7 +79,6 @@ public class ElectricWireBlock extends GTBlock
     }
 
     private final WireSpec spec;
-    private @Nullable Direction placementFace;
 
     public ElectricWireBlock(WireSpec spec, Properties properties) {
         super(properties);
@@ -87,15 +92,18 @@ public class ElectricWireBlock extends GTBlock
         return spec;
     }
 
-    public static BooleanProperty propFor(Direction dir) {
-        return DIR_TO_PROP.get(dir);
+    @Override
+    public double wireHalfThickness() {
+        return spec.halfThickness();
     }
 
-    @Nullable
-    Direction consumePlacementFace() {
-        Direction f = placementFace;
-        placementFace = null;
-        return f;
+    @Override
+    public boolean isConnected(BlockState state, Direction face) {
+        return state.getValue(propFor(face));
+    }
+
+    public static BooleanProperty propFor(Direction dir) {
+        return DIR_TO_PROP.get(dir);
     }
 
     @Override
@@ -114,7 +122,6 @@ public class ElectricWireBlock extends GTBlock
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        placementFace = context.getClickedFace();
         return GTWaterloggable.getStateForPlacement(defaultBlockState(), context);
     }
 
@@ -148,7 +155,7 @@ public class ElectricWireBlock extends GTBlock
         VoxelShape shape = Shapes.box(min, min, min, max, max, max);
         for (Direction dir : Direction.values()) {
             if (!state.getValue(propFor(dir))) continue;
-            double n = gregtech.engine.machine.PipeGeometry.wireHalfOf(level.getBlockState(pos.relative(dir)));
+            double n = PipeGeometry.connectedWireHalfOf(level.getBlockState(pos.relative(dir)), dir);
             double[] box = gregtech.engine.machine.PipeGeometry.localArmBox(dir, half, n);
             if (box != null) shape = Shapes.or(shape, gregtech.engine.machine.PipeGeometry.boxShape(box));
         }
@@ -183,9 +190,9 @@ public class ElectricWireBlock extends GTBlock
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        if (level.isClientSide || oldState.is(state.getBlock())) return;
+        if (level.isClientSide || oldState.is(state.getBlock()) || PlacementClickContext.isPlacing(level, pos)) return;
         // Native onPlace may run before this wire's block entity is installed.
-        // Keep the clicked face for the post-installation BlockItem callback.
+        // The BlockItem placement path finishes in setPlacedBy with the clicked face.
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof ElectricWireBlockEntity wire) wire.autoConnectOnPlace(null);
     }
@@ -194,8 +201,7 @@ public class ElectricWireBlock extends GTBlock
     public void setPlacedBy(
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) return;
-        Direction face = consumePlacementFace();
+        Direction face = PlacementClickContext.clickedFace(level, pos);
         if (level.getBlockEntity(pos) instanceof ElectricWireBlockEntity wire) wire.autoConnectOnPlace(face);
     }
 
