@@ -9,6 +9,7 @@
     "AutoCollectDropMixin",
     "BaseSpawnerAccessor",
     "BlockEntityPaintMixin",
+    "BlockItemPlacementMixin",
     "ColoredBookLecternMixin",
     "ColoredBookUseMixin",
     "ComponentCoverCapabilitiesMixin",

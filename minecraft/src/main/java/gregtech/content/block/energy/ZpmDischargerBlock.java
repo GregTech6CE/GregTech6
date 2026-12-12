@@ -63,6 +63,16 @@ public final class ZpmDischargerBlock extends AutoToolBlock {
     }
 
     @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        BlockState state = super.getStateForPlacement(context);
+        if (state == null) return null;
+        return state.setValue(
+                LOADED,
+                ZpmDischargerBlockEntity.hasPackedModule(
+                        context.getItemInHand(), context.getLevel().registryAccess()));
+    }
+
+    @Override
     public BlockEntity newBlockEntity(BlockPos p, BlockState s) {
         return new ZpmDischargerBlockEntity(p, s);
     }
