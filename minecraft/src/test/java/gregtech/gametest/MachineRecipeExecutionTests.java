@@ -1,10 +1,15 @@
 package gregtech.gametest;
 
+import gregtech.api.addon.recipe.MaterialUnitIngredient;
+import gregtech.api.material.GTValues;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.recipe.DyeProcessingRecipes;
+import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.machine.BasicMachineSpec;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
@@ -165,6 +170,63 @@ public final class MachineRecipeExecutionTests {
                             && machine.getTanksInput()[0].getAmount() == 0
                             && !machine.inspectionPendingFluids().isEmpty(),
                     "Centrifuge did not start isotope processing and consume 100,000 mB of " + field);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void taggedFluidTankSizesStaySymmetricForMaterialUnitsAndRemoval(GameTestHelper helper) {
+        var map = new RecipeMap(RecipeMapSpec.builder("gt.test.recipe.tagged_tank_symmetry", "Test", "textures/gui/test")
+                .items(1, 0, 1).fluids(1, 0, 0).build());
+        var waters = RecipeInputGroups.waters();
+        var keys = List.of("Water", "MnWtr", "DistW").stream()
+                .map(field -> BuiltInRegistries.FLUID.getKey(DyeProcessingRecipes.fluid(field, 1).getFluid()).toString())
+                .toList();
+        try {
+            var direct = waters.apply(new Recipe(
+                    new ItemStack[] {new ItemStack(Items.COBBLESTONE)},
+                    new ItemStack[] {new ItemStack(Items.STONE)},
+                    null,
+                    new FluidStack[] {waters.stack(12_000)},
+                    null,
+                    20,
+                    16,
+                    0), 0);
+            helper.assertTrue(map.addRecipe(direct) == direct, "Tagged fixture row rejected");
+            for (String key : keys) {
+                helper.assertTrue(map.minTankSize(key) == 12_000L,
+                        "Expected 12,000 mB minTankSize for " + key + ", got " + map.minTankSize(key));
+            }
+            helper.assertTrue(map.removeAll(List.of(direct)) == 1, "Failed to remove tagged fixture row");
+            for (String key : keys) {
+                helper.assertTrue(map.minTankSize(key) == 0L,
+                        "Expected symmetric reset to 0 mB after removal for " + key + ", got " + map.minTankSize(key));
+            }
+
+            var template = waters.apply(new Recipe(
+                    new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
+                    new ItemStack[] {new ItemStack(Items.GOLD_INGOT)},
+                    null,
+                    new FluidStack[] {waters.stack(25_000)},
+                    null,
+                    20,
+                    16,
+                    0), 0);
+            var rule = new MaterialUnitRecipe(
+                    template, 0, GTMaterialRegistry.get("Iron"), GTValues.U, MaterialUnitIngredient.Rounding.EXACT_RATIO)
+                    .source(new ItemStack(Items.IRON_INGOT), GTValues.U);
+            helper.assertTrue(rule.publish(map) != null, "MaterialUnitRecipe fixture failed to publish");
+            for (String key : keys) {
+                helper.assertTrue(map.minTankSize(key) == 25_000L,
+                        "Expected 25,000 mB MaterialUnitRecipe minTankSize for " + key + ", got " + map.minTankSize(key));
+            }
+            rule.remove();
+            for (String key : keys) {
+                helper.assertTrue(map.minTankSize(key) == 0L,
+                        "Expected symmetric reset to 0 mB after MaterialUnitRecipe removal for " + key);
+            }
+        } finally {
+            RecipeMap.unregister(map);
         }
         helper.succeed();
     }

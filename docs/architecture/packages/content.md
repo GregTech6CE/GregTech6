@@ -82,7 +82,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `SharedSpecialProcessRows` 统一生成声明式酸浸配方，包括金、铜、锡、锡石的八条王水配方；`generated/GTOreRecipes` 不再重复注册这八条静态行。该表的原始转换工具未随仓库保存，本次按固定 GT6 提交 `3703e40308c8c030763fd6297dea8b210d2a77b1` 的 `Loader_Recipes_Ores` 与现存 typed target 局部收口，未重新生成整表。王水仍接收 1 份洁净矿或 9 份小份洁净矿，保留原有用量、流体产物和五个独立的 50% 副产物槽。
 
-过硫酸钠／钾、汞和火石浸洗仍由 `SharedOreWashingRows` 根据洗矿事实生成；它们处理碎矿并产出洁净矿，酸浸处理洁净矿并产出离心矿，属于不同阶段。过硫酸盐保留四种投料组合、900/100 mB 水（经 `gt6ce:any_water` 流体标签收敛三水，试剂经 `gt6ce:bath_reagents/persulfate/{dust,dusttiny}` 物品标签收敛钠／钾盐）和 144/16 tick 比例，不产生蒸汽。浸泡槽造纸继续接收具有 `WOOD` 属性的已注册材料粉末（排除石化木），以及树皮和纸粉，不以 `AnyWood` 固定成员缩小输入范围，流体输入同样统一为 `gt6ce:any_water`（125 mB）。
+过硫酸钠／钾、汞和火石浸洗仍由 `SharedOreWashingRows` 根据洗矿事实生成；它们处理碎矿并产出洁净矿，酸浸处理洁净矿并产出离心矿，属于不同阶段。过硫酸盐保留四种投料组合、900/100 mB 水（经 `gt6ce:any_water` 流体标签收敛三水，试剂经 `gt6ce:bath_reagents/persulfate/{dust,dusttiny}` 物品标签收敛钠／钾盐；若附属另行注册 `Pyrotheum`／`Octine`，火石族同样经 `gt6ce:bath_reagents/firestone/{dust,dusttiny}` 收敛，产物与试剂组成员重叠时退回逐成员具体试剂行以保证精确抵消）和 144/16 tick 比例，不产生蒸汽。浸泡槽造纸继续接收具有 `WOOD` 属性的已注册材料粉末（排除石化木），以及树皮和纸粉，不以 `AnyWood` 固定成员缩小输入范围，流体输入同样统一为 `gt6ce:any_water`（125 mB）。
 
 `SpecialProcessRecipeTests` 覆盖平台发布的附属流体绑定、不限形态的物品／流体试剂、缺失流体产物整行拒绝、王水完整产物与单一归属、过硫酸盐投料比例与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的水标签匹配及 IC2 冷却液的蒸馏水与未蒸馏水区分、43 种矿石的 86 条汞浴配方与汞相校验、钛／铁粉熔炼行，以及竹／橡胶木／处理木粉末的造纸输入；`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
 

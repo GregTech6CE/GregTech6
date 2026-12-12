@@ -60,11 +60,13 @@ public final class LongFluidStorage {
     }
 
     public long capacity(String key) {
-        if (key == null || adjustableCapacity == null) return Math.max(amount, capacity);
+        long base = Math.max(amount, capacity);
+        if (key == null || adjustableCapacity == null || adjustableMultiplier <= 0) return base;
         long override = adjustableCapacity.applyAsLong(key);
-        return override <= 0
-                ? Math.max(amount, capacity)
-                : Math.max(override * adjustableMultiplier, Math.max(amount, capacity));
+        if (override <= 0) return base;
+        long scaled =
+                override > Long.MAX_VALUE / adjustableMultiplier ? Long.MAX_VALUE : override * adjustableMultiplier;
+        return Math.max(scaled, base);
     }
 
     public long add(long offered, String key) {

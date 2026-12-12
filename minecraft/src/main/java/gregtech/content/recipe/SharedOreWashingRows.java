@@ -138,6 +138,7 @@ public final class SharedOreWashingRows {
                 // Retain a count-1 reagent cancelled against outputs[0] as a catalyst input.
                 if (inputs.length != 2
                         || outputs.length == 0
+                        || itemTags.containsKey(1)
                         || inputs[1].getCount() != 1
                         || !ItemStack.matches(inputs[1], outputs[0])
                         || hasOtherOverlap(inputs, outputs)) return null;
@@ -270,25 +271,47 @@ public final class SharedOreWashingRows {
                     ItemStack input = directForm(shape.input(), m, shape.inputCount());
                     if (input.isEmpty()) continue;
                     var waters = RecipeInputGroups.waters();
-                    out.add(new Definition(
-                            MachineRecipeMaps.Bath,
-                            REAGENT_BATH_OPTIMIZE,
-                            new ItemStack[] {input.copy(), reagent.stack().copy()},
-                            copies(outputs),
-                            new long[0],
-                            new FluidStack[] {waters.stack(shape.outputSize().waterMb())},
-                            copies(steam),
-                            shape.outputSize().ticks(),
-                            BATH_POWER,
-                            reagent.tag() == null ? Map.of() : Map.of(1, reagent.tag()),
-                            Map.of(0, waters.tag())));
+                    if (reagent.tag() != null && overlapsAnyMember(reagent.members(), outputs)) {
+                        for (ItemStack member : reagent.members()) {
+                            out.add(new Definition(
+                                    MachineRecipeMaps.Bath,
+                                    REAGENT_BATH_OPTIMIZE,
+                                    new ItemStack[] {input.copy(), member.copy()},
+                                    copies(outputs),
+                                    new long[0],
+                                    new FluidStack[] {waters.stack(shape.outputSize().waterMb())},
+                                    copies(steam),
+                                    shape.outputSize().ticks(),
+                                    BATH_POWER,
+                                    Map.of(),
+                                    Map.of(0, waters.tag())));
+                        }
+                    } else {
+                        out.add(new Definition(
+                                MachineRecipeMaps.Bath,
+                                REAGENT_BATH_OPTIMIZE,
+                                new ItemStack[] {input.copy(), reagent.stack().copy()},
+                                copies(outputs),
+                                new long[0],
+                                new FluidStack[] {waters.stack(shape.outputSize().waterMb())},
+                                copies(steam),
+                                shape.outputSize().ticks(),
+                                BATH_POWER,
+                                reagent.tag() == null ? Map.of() : Map.of(1, reagent.tag()),
+                                Map.of(0, waters.tag())));
+                    }
                 }
             }
         }
     }
 
     /** One reagent stack, or a representative and the input group of interchangeable reagents. */
-    record Reagent(ItemStack stack, ResourceLocation tag) {}
+    record Reagent(ItemStack stack, ResourceLocation tag, List<ItemStack> members) {}
+
+    static boolean overlapsAnyMember(List<ItemStack> members, ItemStack[] outputs) {
+        for (var member : members) for (var output : outputs) if (sameItem(member, output)) return true;
+        return false;
+    }
 
     /**
      * Loader_Recipes_Ores lists Sodium and Potassium Persulfate, and Firestone, Pyrotheum and Octine,
@@ -306,10 +329,10 @@ public final class SharedOreWashingRows {
             if (!stack.isEmpty()) stacks.add(stack);
         }
         if (stacks.isEmpty()) return null;
-        if (stacks.size() == 1) return new Reagent(stacks.get(0), null);
+        if (stacks.size() == 1) return new Reagent(stacks.get(0), null, List.of(stacks.get(0)));
         var group = RecipeInputGroups.items("bath_reagents/" + (persulfate ? "persulfate" : "firestone") + "/"
                 + shape.reagent().getName().toLowerCase(Locale.ROOT), stacks);
-        return new Reagent(group.stack(shape.reagentCount()), group.tag());
+        return new Reagent(group.stack(shape.reagentCount()), group.tag(), List.copyOf(stacks));
     }
 
     private static FluidStack fluid(String field, int amount) {

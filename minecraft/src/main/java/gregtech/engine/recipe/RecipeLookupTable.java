@@ -86,13 +86,16 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         final Map<Object, int[]> admission;
         /** Every row that declares this fluid as an input, including presence gates. */
         final Map<Fluid, int[]> fluidInputs;
+        /** Largest concrete fluid input amount declared per fluid across enabled non-fake rows. */
+        final Map<Fluid, Long> directFluidTankSizes;
         /** Largest fluid input amount declared against each fluid tag across enabled non-fake rows. */
         final Map<net.minecraft.tags.TagKey<Fluid>, Long> taggedFluidTankSizes;
 
         IndexState(Recipe[] snapshot, long composition, boolean livePredicates, boolean emptyOutputRows,
                    Map<Item, int[]> exactItems, Map<Fluid, int[]> exactFluids, int[] exactFallback,
                    Map<Object, int[]> alias, int[] aliasFallback, Map<Object, int[]> admission,
-                   Map<Fluid, int[]> fluidInputs, Map<net.minecraft.tags.TagKey<Fluid>, Long> taggedFluidTankSizes) {
+                   Map<Fluid, int[]> fluidInputs, Map<Fluid, Long> directFluidTankSizes,
+                   Map<net.minecraft.tags.TagKey<Fluid>, Long> taggedFluidTankSizes) {
             this.snapshot = snapshot;
             this.composition = composition;
             this.livePredicates = livePredicates;
@@ -104,6 +107,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             this.aliasFallback = aliasFallback;
             this.admission = admission;
             this.fluidInputs = fluidInputs;
+            this.directFluidTankSizes = directFluidTankSizes;
             this.taggedFluidTankSizes = taggedFluidTankSizes;
         }
 
@@ -338,6 +342,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
 
         // Include every accepted fluid identity, not just each tag's display representative.
         Map<Fluid, IntList> fluidInputBuckets = new IdentityHashMap<>();
+        Map<Fluid, Long> directFluidTankSizes = new IdentityHashMap<>();
         Map<net.minecraft.tags.TagKey<Fluid>, Long> taggedFluidTankSizes = new HashMap<>();
         var rowFluids = java.util.Collections.newSetFromMap(new IdentityHashMap<Fluid, Boolean>());
         for (int i = 0; i < n; i++) {
@@ -345,18 +350,22 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             Recipe row = snapshot[i];
             for (int slot = 0; slot < row.fluidInputs.length; slot++) {
                 var tag = row.fluidTag(slot);
+                FluidStack required = row.fluidInputs[slot];
+                boolean hasFluid = required != null
+                        && required.getFluid() != net.minecraft.world.level.material.Fluids.EMPTY;
+                boolean liveFluid = row.enabled && !row.fakeRecipe && hasFluid;
                 if (tag != null) {
                     for (var holder : net.minecraft.core.registries.BuiltInRegistries.FLUID.getTagOrEmpty(tag))
                         rowFluids.add(holder.value());
-                    FluidStack required = row.fluidInputs[slot];
-                    if (row.enabled && !row.fakeRecipe && required != null
-                            && required.getFluid() != net.minecraft.world.level.material.Fluids.EMPTY) {
+                    if (liveFluid) {
                         taggedFluidTankSizes.merge(tag, (long) Math.max(1, required.getAmount()), Math::max);
                     }
-                } else {
-                    FluidStack required = row.fluidInputs[slot];
-                    if (required != null && required.getFluid() != net.minecraft.world.level.material.Fluids.EMPTY)
-                        rowFluids.add(required.getFluid());
+                } else if (hasFluid) {
+                    rowFluids.add(required.getFluid());
+                    if (liveFluid) {
+                        directFluidTankSizes.merge(
+                                required.getFluid(), (long) Math.max(1, required.getAmount()), Math::max);
+                    }
                 }
             }
             for (Fluid fluid : rowFluids) fluidInputBuckets.computeIfAbsent(fluid, k -> new IntList()).add(i);
@@ -365,7 +374,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return new IndexState(snapshot, composition, livePredicates(snapshot), emptyOutputRows(snapshot),
                 freeze(itemBuckets), freeze(fluidBuckets), exactFallback.toArray(), freeze(aliasBuckets),
                 aliasFallback.toArray(), freeze(admissionBuckets), freeze(fluidInputBuckets),
-                Map.copyOf(taggedFluidTankSizes));
+                Collections.unmodifiableMap(directFluidTankSizes), Map.copyOf(taggedFluidTankSizes));
     }
 
     /** All-tag rows need one whole accepted domain as their exact-stage anchor. */
@@ -608,15 +617,16 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return rowsView(current, bucket);
     }
 
-    /** Largest fluid input amount required by any enabled non-fake fluid-tag row accepting {@code fluid}. */
-    long minTaggedTankSize(Fluid fluid) {
-        if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY || tagged.isEmpty()) return 0L;
-        var sizes = state().taggedFluidTankSizes;
-        if (sizes.isEmpty()) return 0L;
-        long max = 0L;
-        var holder = fluid.builtInRegistryHolder();
-        for (var entry : sizes.entrySet()) {
-            if (holder.is(entry.getKey())) max = Math.max(max, entry.getValue());
+    /** Largest fluid input amount required by any enabled non-fake row accepting {@code fluid}. */
+    long minTankSize(Fluid fluid) {
+        if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY || rows.isEmpty()) return 0L;
+        IndexState current = state();
+        long max = current.directFluidTankSizes.getOrDefault(fluid, 0L);
+        if (!current.taggedFluidTankSizes.isEmpty()) {
+            var holder = fluid.builtInRegistryHolder();
+            for (var entry : current.taggedFluidTankSizes.entrySet()) {
+                if (holder.is(entry.getKey())) max = Math.max(max, entry.getValue());
+            }
         }
         return max;
     }
