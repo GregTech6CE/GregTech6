@@ -633,6 +633,7 @@ public final class WorldgenDatapackConfig {
         if (name == null) return "";
         String trimmed = name.trim();
         if ("iodinesalt".equalsIgnoreCase(trimmed)) return "salt";
+        if ("gt6ce:chromite".equalsIgnoreCase(trimmed)) return "chromite";
         return trimmed;
     }
 

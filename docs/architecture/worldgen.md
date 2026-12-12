@@ -112,7 +112,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 公开枚举 `gregtech.api.addon.worldgen.HeightCoordinates`（详见 [材料与世界生成契约](../addon/contracts.md#材料与世界生成)）与 `GTOreVeins.Distribution` 区分两类高度声明：
 
-- **`HeightCoordinates.ABSOLUTE`**：`WorldgenNames#checkAbsoluteHeight` 允许 `[-2032, 2031]` 且 `minY <= maxY`，生成前与维度地形 `HeightRange` 求交，**大矿脉与散矿均为双闭区间 `[min, max]`**。主世界全部 43 条内置矿体（8 条整岩矿层 + 35 条围岩矿脉，`OVERWORLD_VEINS`）、下界 8 条大矿脉（`NETHER_VEINS`）、末地 5 条大矿脉（`END_VEINS`）均以 Datapack JSON 为唯一事实源并直接使用现代绝对双闭区间；内置主世界/下界/末地散矿同样使用现代绝对双闭区间。
+- **`HeightCoordinates.ABSOLUTE`**：`WorldgenNames#checkAbsoluteHeight` 允许 `[-2032, 2031]` 且 `minY <= maxY`，生成前与维度地形 `HeightRange` 求交，**大矿脉与散矿均为双闭区间 `[min, max]`**。主世界全部 44 条内置矿体（8 条整岩矿层 + 36 条围岩矿脉，`OVERWORLD_VEINS`）、下界 9 条大矿脉（`NETHER_VEINS`）、末地 5 条大矿脉（`END_VEINS`）均以 Datapack JSON 为唯一事实源并直接使用现代绝对双闭区间；内置主世界/下界/末地散矿同样使用现代绝对双闭区间。
 - **`HeightCoordinates.LEGACY`**：`WorldgenNames#checkHeight` 要求 `0..255` 且 `minY < maxY`；
   - 大矿脉映射后为双闭区间 `[legacyHeight(dim, minY), legacyHeight(dim, maxY)]`；
   - 旧坐标散矿（`GTOreVeins.Distribution.LEGACY`，用于沿用 6 参旧构造器的附属 `SmallOreDeclaration`）保持 GT6 原始的**半开区间 `[min, max)`** 语义，实现上取上界为 `Math.max(min, legacyHeight(dim, maxY) - 1)` 转为内部闭区间采样。
@@ -143,7 +143,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 三维度独立分层三档 3D 分布（`OreVeinLayout`）
 
-- **三档独立分层叠加（`OreVeinLayout.Scale`）**：主世界 35 条金属/宝石大矿脉（`ore_veins.json`，`spacing = 132..336`）与 8 条整块岩矿矿层（`ore_layers.json`，`spacing = 104..240`）、下界 8 条矿脉（`spacing = 128..288`）与末地 5 条矿脉（`spacing = 136..160`）均声明基准间距 `spacing`（按 `ore_veins.json` 中 `spacing_scale_percent` 缩放），附属矿脉由 `GTOreVeins#spacingFromWeight`（$\sqrt{2.6 \times 10^6 / \text{weight}}$，夹紧至 `[128, 384]`）单调映射。每条矿脉按固定顺序独立展开为三个尺寸档位（按维度加盐派生独立相位偏移）：
+- **三档独立分层叠加（`OreVeinLayout.Scale`）**：主世界 36 条金属/宝石大矿脉（`ore_veins.json`，`spacing = 132..336`）与 8 条整块岩矿矿层（`ore_layers.json`，`spacing = 104..240`）、下界 9 条矿脉（`spacing = 128..288`）与末地 5 条矿脉（`spacing = 136..160`）均声明基准间距 `spacing`（按 `ore_veins.json` 中 `spacing_scale_percent` 缩放），附属矿脉由 `GTOreVeins#spacingFromWeight`（$\sqrt{2.6 \times 10^6 / \text{weight}}$，夹紧至 `[128, 384]`）单调映射。每条矿脉按固定顺序独立展开为三个尺寸档位（按维度加盐派生独立相位偏移）：
   - **`LARGE`（低频富集大矿体）**：主世界间距为基准的 `2.55×`（深层 `-Y` 矿脉为 `2.20×`），下界为基准的 `0.90×`，末地为基准的 `2.05×`；半径约 `1.45×` 中型（上限 `MAX_RADIUS = 38`），垂直半高 `14..24` 格，填充率 `+8%`，配主干大宿主岩带（长半轴最高 `68` 格），生成地面指示物（矿石指示石 `3..5` 颗；带围岩时另配素色围岩石子 `1` 颗）；
   - **`MEDIUM`（中型主矿脉）**：主世界间距为基准的 `1.80×`（深层 `-Y` 矿脉为 `1.55×`），下界为基准的 `0.62×`，末地为基准的 `1.40×`；半径 `15..25` 格、垂直半高 `10..18` 格，配主力长条叠层宿主岩带（长半轴 `36..64` 格），生成地面指示物（矿石指示石 `2..3` 颗；带围岩时另配素色围岩石子 `1` 颗）；
   - **`SMALL`（高频紧凑小矿包）**：主世界间距为基准的 `0.38×`（深层 `-Y` 矿脉为 `0.34×`，下限 `40` 格），下界为基准的 `0.34×`、末地为基准的 `0.75×`；半径收束至 **`6..8` 格**、垂直半高 `4..7` 格，填充率 `+6%`，配紧凑斜带宿主岩带（长半轴 `14..28` 格），生成 `1` 颗矿石指示石（开阔低地向上限高 `25` 格以保持平地清爽，主世界林地与高海拔列沿用 `vein.MaxHeightAbove` 无额外封顶；带围岩时另配 `1` 颗素色围岩石子）。
@@ -152,7 +152,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
   - 声明了 `hostRocks` 的主世界矿脉（除原版石头宿主系的 `iron`、`jasper`、`tigereye` 外）按矿脉种子经 `OreVeinLayout#chooseHostRock` 从 `hostRocks` 中确定性选定 1 种岩石，并由 `StratumShape#formForHostRock` 匹配沉积叠层岩席、变质褶皱条带或火成窄岩墙+岩床；
   - 开启 `worldgen.veins.HostMatchingEnabled` 且 `intrusionHaloThickness > 0`（默认 `t = 3` 对应尺度因子 `1.0×`，可调范围 `0..6`）时，矿脉矿石自带该围岩宿主，并偏置嵌入沿走向拉长且带 3D 域扭曲的多层叠片宿主岩带中（沿走向偏置 `12%..32%`，矿体紧邻外围保留约 `2` 格薄过渡壳自然衔接，仅替换原版 `STONE`/`DEEPSLATE`）。
 - **下界与末地矿脉特化**：
-  - **下界（8 条热液/火山/耐火矿脉，`Y 12..112`）**：`nether_sulfur`（硫/黄铁/闪锌）、`nether_tetrahedrite`（黝铜/黄铜矿/辉锑/雄黄）、`nether_nickel`（镍黄铁/辉砷钴/黄铜矿）、`nether_redstone`（朱砂/红石/硫）、`nether_gold`（黄铁/金/砷黄铁）、`nether_saltpeter`（硝石/硼砂/盐/钾石盐）、`nether_refractory`（白钨/辉钼/钨酸盐/钼钙/钼铅）以及仅开启小型簇与基岩档的 `nether_efrine`（绿晶/远古残骸，`weights = [100, 0, 0, 100]`），采用更紧凑的三档系数（`0.34× / 0.62× / 0.90×`）并向中层洞壁延伸以对冲下界大空腔与熔岩海损耗；主世界对应 5 条脉（`tetrahedrite`、`redstone`、`sulfur_volcanic`、`nickel`、`gold`）同步适度放宽基准间距以凸显下界富集价值。下界与末地均启用 `requireLocalOre = true`，仅当矿脉在本区块实际落矿后才投送指示石。
+  - **下界（9 条热液/火山/耐火矿脉，`Y 12..112`）**：`nether_sulfur`（硫/黄铁/闪锌）、`nether_tetrahedrite`（黝铜/黄铜矿/辉锑/雄黄）、`nether_nickel`（镍黄铁/辉砷钴/黄铜矿）、`nether_redstone`（朱砂/红石/硫）、`nether_gold`（金）、`nether_arsenopyrite`（黄铁/砷黄铁）、`nether_saltpeter`（硝石/硼砂/盐/钾石盐）、`nether_refractory`（白钨/辉钼/钨酸盐/钼钙/钼铅）以及仅开启小型簇与基岩档的 `nether_efrine`（绿晶/远古残骸，`weights = [100, 0, 0, 100]`），采用更紧凑的三档系数（`0.34× / 0.62× / 0.90×`）并向中层洞壁延伸以对冲下界大空腔与熔岩海损耗；主世界对应矿脉（`tetrahedrite`、`redstone`、`sulfur_volcanic`、`nickel`、`gold`、`arsenopyrite`）同步适度放宽基准间距以凸显下界富集价值。下界与末地均启用 `requireLocalOre = true`，仅当矿脉在本区块实际落矿后才投送指示石。
   - **末地（5 条 `ORE_END` 矿脉，`Y 20..72`）**：`cassiterite`（锡石/黄锡/锌黄锡/钨锰）、`trinium`（特林金属）、`naquadah`（硅岩金属）、`platinum`（硫砷铂/砷铂/铱）、`molybdenum`（钼铅/辉钼/钼钙），高度区间贴合外岛末地石实体岩段，经 `VeinTerrain#fitStratified` 自动跳过虚空列。
   - **自定义附属维度**：非主世界/下界/末地的自定义附属维度继续使用 `RegionalPlan`。
 - **四种矿脉形态与稀疏密度公式**：
@@ -313,7 +313,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | `data/gt6ce/gt6ce_worldgen/rock_strata.json` | 16 条分层纯 GT 岩带（7 条浅中层沉积/变质岩带 + 9 条深层岩带：4 条深层火成岩墙 `-62..+12` 与 5 条深层变质岩带 `-62..+4`，深层均匀分布并带 `-4` 格贴底截断补偿，平滑覆盖 `-63..-1` 全段深板岩与浅/深过渡区）及 `shallow_percent` / `deep_percent` 密度倍率。 |
 | `data/gt6ce/gt6ce_worldgen/ore_layers.json` | 整块矿物层的**唯一事实源**（按维度分组，内置主世界 8 条：`coal` / `lignite` / `bauxite` / `oilshale` / `salt` / `rocksalt` / `gypsum` / `quartz`，其中 `gypsum` 为低频小型稀有矿层）：岩席本体即 100% 实心整块 `block_ore_*`（无外缘贫瘠矿壳，不另包普通围岩包壳，直接与其他岩层硬切交错），完整声明 `top`/`bottom`/`between`/`spread`/`spread_pool` 材料、间距、Y 范围、岩席尺寸以及 `weight`/`bedrock_weight`。 |
 | `data/gt6ce/gt6ce_worldgen/ore_veins.json` | 围岩型矿脉的**唯一事实源**：包含全局 `intrusion_halo_thickness`（默认 `3`）、`spacing_scale_percent`（默认 `100`），以及按维度（`minecraft:overworld`、`minecraft:the_nether`、`minecraft:the_end`）分组的完整矿脉定义（`top`/`bottom`/`between`/`spread`/`spread_pool`、`host_rocks`、`shape`、`spacing`、`min_y`/`max_y`、`density`/`size`）与四元整数权重 `weights: [small, medium, large, bedrock]`。前三位按 `spacing / sqrt(weight / 100)` 缩放各档间距（`0` 关闭该档）；第 4 位经 `BedrockVeinMapping` 归属表按 `divisor * 100 / weight` 折算对应维度的归属基岩矿除数（`0` 禁用专属基岩矿）。 |
-| `data/gt6ce/gt6ce_worldgen/small_ores.json` | 贫瘠散矿的**唯一事实源**：按维度（主世界 40 条、下界 18 条、末地 30 条）声明每条散矿的 `material`、`min_y`/`max_y`、`amount`、`distribution`（`UNIFORM`/`TRIANGLE`）、`chunk_chance_divisor` 与 `enabled` 开关。 |
+| `data/gt6ce/gt6ce_worldgen/small_ores.json` | 贫瘠散矿的**唯一事实源**：按维度（主世界 39 条、下界 17 条、末地 29 条）声明每条散矿的 `material`、`min_y`/`max_y`、`amount`、`distribution`（`UNIFORM`/`TRIANGLE`）、`chunk_chance_divisor` 与 `enabled` 开关。 |
 | `data/gt6ce/gt6ce_worldgen/bedrock_ores.json` | 基岩矿特例与归属表的**唯一事实源**：包含主世界历史基岩矿覆盖表 `overworld_overrides`（`material`/`divisor`/`flower`/`owners`）、附加归属 `explicit_owners`，以及按维度分组的固定基岩矿目录（如 `minecraft:the_nether`，其中 `efrine` 与 `ancientdebris` 归属 `nether_efrine`）。 |
 | `data/<ns>/gt6ce_worldgen/overrides/*.json` | 任意数据包或整合包可放置的增量局部补丁（按资源 ID 字典序合并），可只覆写想调整的 `indicators`、`strata`、`layers.<dim>.<id>`（整数、`[layer, bedrock]` 或局部字段对象）、`veins.<dim>.<id>`（`[small, medium, large, bedrock]` 简写或局部/完整定义对象）、`small_ores.<dim>.<id>`（布尔开关或局部字段对象）与 `bedrock_ores`，也可直接新增自定义条目；未列出的键自动沿用内置最新默认值。 |
 
