@@ -18,7 +18,6 @@ public final class MaterialBlockDefinitions {
     private MaterialBlockDefinitions() {}
 
     public static List<Definition> all() {
-        BlockPrefixRegistry.ensurePrefixesLoaded();
         var ids = new HashSet<String>();
         var result = new ArrayList<Definition>();
         var addonOres = new ArrayList<GTMaterial>();

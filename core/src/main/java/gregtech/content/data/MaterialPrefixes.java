@@ -7,7 +7,9 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockMaterialPrefix.MapColor;
 import gregtech.engine.prefix.BlockMaterialPrefix.SoundType;
 import gregtech.engine.prefix.PrefixRegistry;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
@@ -51,9 +53,10 @@ public class MaterialPrefixes {
     }
 
     private static final Map<String, Entry> REGISTRY = new LinkedHashMap<>();
+    private static final List<BlockMaterialPrefix> BLOCKS = new ArrayList<>();
 
     private static Entry register(String name) {
-        MaterialPrefix delegate = resolveDelegate(name);
+        MaterialPrefix delegate = MaterialPrefix.BUILT_INS.get(name);
         Entry entry = new Entry(name, delegate, null);
         REGISTRY.put(name, entry);
         return entry;
@@ -61,6 +64,7 @@ public class MaterialPrefixes {
 
     private static Entry registerBlock(BlockBuilder builder) {
         BlockMaterialPrefix prefix = builder.build();
+        BLOCKS.add(prefix);
         Entry entry = new Entry(builder.name, null, prefix);
         REGISTRY.put(builder.name, entry);
         return entry;
@@ -146,15 +150,6 @@ public class MaterialPrefixes {
 
     private static BlockBuilder block(String name) {
         return new BlockBuilder(name);
-    }
-
-    private static MaterialPrefix resolveDelegate(String name) {
-        for (MaterialPrefix prefix : PrefixRegistry.all()) {
-            if (prefix.getName().equals(name)) {
-                return prefix;
-            }
-        }
-        return null;
     }
 
     public static final Entry ore = register("ore"),
@@ -711,9 +706,13 @@ public class MaterialPrefixes {
     }
 
     public static Map<String, Entry> all() {
+        PrefixRegistry.requirePublished("Prefix catalog lookup");
         return Map.copyOf(REGISTRY);
     }
 
-    /** Runs the static item-delegate and block-prefix declarations. */
-    public static void bootstrap() {}
+    /** Publish both built-in directories in declaration order before materials and addon forms. */
+    public static void bootstrap() {
+        MaterialPrefix.bootstrap();
+        PrefixRegistry.publishBuiltins(MaterialPrefix.BUILT_INS.values(), BLOCKS);
+    }
 }

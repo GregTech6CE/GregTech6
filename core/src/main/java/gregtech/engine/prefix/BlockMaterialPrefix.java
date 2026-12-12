@@ -101,7 +101,7 @@ public final class BlockMaterialPrefix {
             String texturePath,
             String oreDictionary,
             Predicate<GTMaterial> validator) {
-        return new BlockMaterialPrefix(
+        var prefix = new BlockMaterialPrefix(
                 name,
                 displayName,
                 namePrefix,
@@ -120,6 +120,8 @@ public final class BlockMaterialPrefix {
                 texturePath,
                 oreDictionary,
                 false);
+        BlockPrefixRegistry.register(prefix);
+        return prefix;
     }
 
     BlockMaterialPrefix(
@@ -161,7 +163,6 @@ public final class BlockMaterialPrefix {
         this.addonTexturePath = addonTexturePath == null ? "" : addonTexturePath;
         this.oreDictionary = oreDictionary == null ? "" : oreDictionary;
         this.simplifiable = simplifiable;
-        BlockPrefixRegistry.register(this);
     }
 
     public static void bootstrap() {

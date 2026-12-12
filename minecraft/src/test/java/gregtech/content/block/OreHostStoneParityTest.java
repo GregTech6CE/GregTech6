@@ -30,6 +30,7 @@ final class OreHostStoneParityTest {
         } catch (IllegalStateException alreadyBound) {
             // Another test class in this JVM already bound loader presence.
         }
+        gregtech.content.data.MaterialPrefixes.bootstrap();
         GTMaterialRegistry.init();
         GTMaterialRegistry.postInit();
     }

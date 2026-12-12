@@ -16,6 +16,7 @@ public final class MaterialTestFixture {
         } catch (IllegalStateException alreadyBound) {
             // Another test class in this JVM bound the loader query first.
         }
+        gregtech.content.data.MaterialPrefixes.bootstrap();
         GTMaterialRegistry.init();
         GTMaterialRegistry.postInit();
         initialized = true;

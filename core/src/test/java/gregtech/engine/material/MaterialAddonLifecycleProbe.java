@@ -5,9 +5,11 @@ import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.worldgen.OreSourceCatalog;
-import gregtech.engine.addon.AddonCoreServices;
 import gregtech.engine.addon.AddonMaterials;
+import gregtech.engine.prefix.BlockPrefixRegistry;
+import gregtech.engine.prefix.PrefixRegistry;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.Set;
@@ -138,11 +140,32 @@ public final class MaterialAddonLifecycleProbe {
         }
     }
 
+    private static void expectUnpublished(Runnable lookup) {
+        try {
+            lookup.run();
+            throw new AssertionError("Prefix lookup succeeded before DATA");
+        } catch (IllegalStateException expected) {
+            if (!expected.getMessage().contains("DATA")) throw expected;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         System.setProperty("probe.scenario", args[0]);
         System.setProperty("probe.conflict", args[0]);
         ModData.bindPresence(id -> false);
-        AddonCoreServices.bind();
+        expectUnpublished(GTMaterialRegistry::init);
+        expectUnpublished(() -> PrefixRegistry.byName("dust"));
+        expectUnpublished(() -> BlockPrefixRegistry.byName("blockIngot"));
+        var dustPrefix = MaterialPrefix.dust;
+        var ingotBlock = MaterialPrefixes.blockIngot.getBlockDelegate();
+        expectUnpublished(PrefixRegistry::addonPrefixes);
+        expectUnpublished(BlockPrefixRegistry::all);
+        expectUnpublished(MaterialPrefixes::all);
+        MaterialPrefixes.bootstrap();
+        if (PrefixRegistry.byName("dust") != dustPrefix
+                || BlockPrefixRegistry.byName("blockIngot") != ingotBlock
+                || PrefixRegistry.byName("casingSmall") != MaterialPrefix.itemCasing)
+            throw new AssertionError("DATA must publish the declared item and block prefixes and their aliases");
         var directory = Files.createTempDirectory("gt6ce-addon-probe");
         var service = directory.resolve("META-INF/services/" + AddonMaterialContributor.class.getName());
         Files.createDirectories(service.getParent());

@@ -6,6 +6,8 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.generated.MaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.PrefixRegistry;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -15,6 +17,9 @@ import java.util.function.Predicate;
  * (parent prefixes before children).
  */
 public final class MaterialPrefix {
+    // Declaring constants must not publish them to readers before DATA.
+    static final Map<String, MaterialPrefix> BUILT_INS = new LinkedHashMap<>();
+
     /** Source associations for registered pipe blocks; never generate standalone form items. */
     public static final MaterialPrefix pipeTiny,
             pipeSmall,
@@ -354,7 +359,7 @@ public final class MaterialPrefix {
                 .simplifiable();
     }
 
-    /** Forces this class to load so static prefix fields register into {@link PrefixRegistry}. */
+    /** Verifies the built-in item declarations before publication. */
     public static void bootstrap() {
         if (dust == null || ingot == null || plate == null || gearGt == null || bulletGtLarge == null) {
             throw new IllegalStateException("MaterialPrefix constants failed to initialize");
@@ -389,6 +394,7 @@ public final class MaterialPrefix {
             String textureFileName,
             boolean hiddenFromCreative) {
         this(name, displayName, validator, parent, textureFileName, hiddenFromCreative, null, null, null, null, null);
+        BUILT_INS.put(name, this);
     }
 
     private MaterialPrefix(
@@ -415,7 +421,6 @@ public final class MaterialPrefix {
         this.textureNamespace = textureNamespace;
         this.texturePath = texturePath;
         this.registryName = camelToSnake(name);
-        PrefixRegistry.register(this);
     }
 
     /** Registers one addon prefix. {@code explicitWeight} is the per-item amount, already in {@link GTValues#U} units. */
@@ -428,7 +433,7 @@ public final class MaterialPrefix {
             String textureNamespace,
             String texturePath,
             Predicate<GTMaterial> validator) {
-        return new MaterialPrefix(
+        var prefix = new MaterialPrefix(
                 name,
                 tabLabel,
                 validator,
@@ -440,6 +445,8 @@ public final class MaterialPrefix {
                 displaySuffix,
                 textureNamespace,
                 texturePath);
+        PrefixRegistry.register(prefix);
+        return prefix;
     }
 
     private static MaterialPrefix def(String name, String displayName, Predicate<GTMaterial> validator) {

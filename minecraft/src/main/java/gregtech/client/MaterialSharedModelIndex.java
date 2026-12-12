@@ -9,7 +9,6 @@ import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.material.MaterialItemDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -73,7 +72,6 @@ public final class MaterialSharedModelIndex {
 
     /** Same list, resolved against the caller's own sprite probe. */
     public static List<BlockModel> blocks(Predicate<String> resourceExists) {
-        BlockPrefixRegistry.ensurePrefixesLoaded();
         Set<BlockModel> models = new LinkedHashSet<>();
         for (var block : BuiltInRegistries.BLOCK) {
             // Ore blocks render through OreBakedModel, which paints the host stone itself.

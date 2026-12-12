@@ -2,11 +2,13 @@ package gregtech.engine.prefix;
 
 import gregtech.content.data.MaterialPrefix;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
 public final class PrefixRegistry {
     private static final List<MaterialPrefix> ALL = new ArrayList<>();
+    private static volatile boolean published;
 
     /**
      * GT6 prefix names the port registers under a different name for the same form.
@@ -19,6 +21,18 @@ public final class PrefixRegistry {
     private static final java.util.Map<String, String> ALIASES = java.util.Map.of("casingSmall", "itemCasing");
 
     private PrefixRegistry() {}
+
+    public static synchronized void publishBuiltins(
+            Collection<MaterialPrefix> items, List<BlockMaterialPrefix> blocks) {
+        if (published) return;
+        ALL.addAll(items);
+        blocks.forEach(BlockPrefixRegistry::register);
+        published = true;
+    }
+
+    public static void requirePublished(String step) {
+        if (!published) throw new IllegalStateException(step + " requires DATA step MaterialPrefixes.bootstrap()");
+    }
 
     /** Source spelling for an identical renamed form, without loading material definitions. */
     public static String sourceName(String name) {
@@ -50,22 +64,13 @@ public final class PrefixRegistry {
 
     /** Addon prefixes in registration order: addon id, then declaration order. */
     public static List<MaterialPrefix> addonPrefixes() {
-        ensurePrefixesLoaded();
         var addon = new ArrayList<MaterialPrefix>();
-        for (MaterialPrefix prefix : ALL) if (prefix.isAddon()) addon.add(prefix);
+        for (MaterialPrefix prefix : all()) if (prefix.isAddon()) addon.add(prefix);
         return List.copyOf(addon);
     }
 
-    /**
-     * Must run MaterialPrefix static initializers before reading {@link #ALL}.
-     * Otherwise {@code PrefixRegistry.all()} returns empty and no items register.
-     */
-    public static void ensurePrefixesLoaded() {
-        MaterialPrefix.bootstrap();
-    }
-
     public static List<MaterialPrefix> all() {
-        ensurePrefixesLoaded();
+        requirePublished("Item prefix lookup");
         return Collections.unmodifiableList(ALL);
     }
 

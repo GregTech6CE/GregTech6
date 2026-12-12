@@ -9,6 +9,7 @@ import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.material.MaterialDefinitions;
 import gregtech.engine.addon.AddonCoreServices;
 import gregtech.engine.addon.AddonMaterials;
+import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
 import java.util.function.BiConsumer;
 
@@ -206,13 +207,14 @@ public final class GTMaterialRegistry {
         rejectFailed();
         if (phase == RegistrationPhase.READY) return;
         if (initializing) throw new IllegalStateException("Reentrant material initialization (" + phase + ")");
+        PrefixRegistry.requirePublished("MATERIALS: initialize materials");
         AddonCoreServices.bind();
         initializing = true;
         try {
+            // Contributors can resolve host provenance through ModData.of during collection.
+            ModReferences.GT.getClass();
             AddonMaterials.collectContributors();
             AddonMaterials.closeQueue();
-            // Host provenance metadata must exist before per-material references use ModData.of.
-            ModReferences.GT.getClass();
             definitionsOpen = true;
             try {
                 for (var declaration : MaterialDefinitions.declarations())
@@ -261,8 +263,12 @@ public final class GTMaterialRegistry {
 
     /** Compatibility bootstrap hook. All static fuel, acid and processing facts now link before READY. */
     public static void postInit() {
+        requireReady("Material post-init");
+    }
+
+    public static void requireReady(String step) {
         rejectFailed();
         if (phase != RegistrationPhase.READY)
-            throw new IllegalStateException("Materials are not ready (" + phase + ")");
+            throw new IllegalStateException(step + " requires MATERIALS to be ready (current phase " + phase + ")");
     }
 }
