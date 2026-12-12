@@ -4,6 +4,7 @@ import gregtech.content.cover.CoverConnections;
 import gregtech.content.transport.PipeConnectionRules;
 import gregtech.content.transport.PipeConnectionRules.Action;
 import gregtech.content.transport.PipeConnectionRules.Neighbor;
+import gregtech.engine.transport.PipeConnections;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
@@ -23,12 +24,7 @@ public record PipeAutoConnections<T extends BlockEntity>(
         BiPredicate<T, Direction> capabilityEndpoint) {
 
     public int connectionMask(BlockState state) {
-        int mask = 0;
-        for (Direction side : Direction.values()) {
-            BooleanProperty bit = property.apply(side);
-            if (state.hasProperty(bit) && state.getValue(bit)) mask |= 1 << side.ordinal();
-        }
-        return mask;
+        return PipeConnections.activeFaces(state, property);
     }
 
     public void onPlace(T pipe, @Nullable Direction clickedFace) {

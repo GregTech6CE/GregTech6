@@ -23,8 +23,10 @@ public final class PipeConnections {
 
     public static int activeFaces(BlockState state, Function<Direction, BooleanProperty> properties) {
         int mask = 0;
-        for (Direction side : Direction.values())
-            if (state.getValue(properties.apply(side))) mask |= 1 << side.ordinal();
+        for (Direction side : Direction.values()) {
+            BooleanProperty property = properties.apply(side);
+            if (state.hasProperty(property) && state.getValue(property)) mask |= 1 << side.ordinal();
+        }
         return mask;
     }
 }

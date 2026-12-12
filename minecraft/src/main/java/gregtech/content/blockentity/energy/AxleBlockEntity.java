@@ -7,6 +7,7 @@ import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.energy.IEnergyConductor;
+import gregtech.engine.transport.PipeConnections;
 import gregtech.content.block.energy.AxleBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -41,6 +42,7 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
     private long timer, transferredSpeed, transferredPower, transferredEnergy, transferredLast;
     private int rotationDir, previousRotationDir;
     private boolean placedByItem;
+    private boolean chunkUnloading;
     public int rotationDirection() { return rotationDir; }
     public long transferredLast() { return transferredLast; }
     public long transferredPower() { return transferredPower; }
@@ -64,29 +66,43 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
         super.onLoad();
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
-            gregtech.engine.machine.PipeModelData.refreshCrossChunkNeighbors(level, worldPosition);
+            gregtech.engine.machine.PipeModelData.refreshOnLoad(
+                    level, worldPosition, PipeConnections.activeFaces(getBlockState(), AxleBlock::propFor));
         }
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        chunkUnloading = false;
+    }
+
+    @Override
+    public void setRemoved() {
+        if (!isRemoved() && !chunkUnloading && level != null && level.isClientSide) {
+            gregtech.engine.machine.PipeModelData.refreshNeighbors(
+                    level, worldPosition, PipeConnections.activeFaces(getBlockState(), AxleBlock::propFor));
+        }
+        super.setRemoved();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        chunkUnloading = true;
+        super.onChunkUnloaded();
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
         BlockState previous = getBlockState();
-        int changed = connectionMask(previous) ^ connectionMask(state);
+        int changed = PipeConnections.activeFaces(previous, AxleBlock::propFor)
+                ^ PipeConnections.activeFaces(state, AxleBlock::propFor);
         super.setBlockState(state);
         if (level != null && level.isClientSide && state != previous) {
             requestModelDataUpdate();
             gregtech.engine.machine.PipeModelData.refreshNeighbors(level, worldPosition, changed);
         }
-    }
-
-    private static int connectionMask(BlockState state) {
-        int mask = 0;
-        for (Direction face : Direction.values()) {
-            var prop = AxleBlock.propFor(face);
-            if (state.hasProperty(prop) && state.getValue(prop)) mask |= 1 << face.ordinal();
-        }
-        return mask;
     }
 
     public void markPlacedByItem() {

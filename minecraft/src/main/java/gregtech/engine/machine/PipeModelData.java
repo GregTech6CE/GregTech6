@@ -28,21 +28,40 @@ public final class PipeModelData {
      */
     public static void refreshCrossChunkNeighbors(net.minecraft.world.level.Level level,
                                                   net.minecraft.core.BlockPos pos) {
-        if (level == null || !level.isClientSide) return;
-        refreshCrossChunkNeighbors(level, pos, npos -> {
-            net.minecraft.world.level.block.state.BlockState ns = level.getBlockState(npos);
-            level.sendBlockUpdated(npos, ns, ns, 8);
-        });
+        refreshOnLoad(level, pos, 0);
     }
 
     static void refreshCrossChunkNeighbors(net.minecraft.world.level.LevelReader level,
                                            net.minecraft.core.BlockPos pos,
                                            java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
+        refreshOnLoad(level, pos, 0, markDirty);
+    }
+
+    /**
+     * Client load refresh: notifies every cross-chunk neighbor (to fix chunk-load order) and
+     * every same-chunk neighbor along an active connection face (for newly added connectors whose
+     * server update arrived with {@code UPDATE_KNOWN_SHAPE} and bypassed {@code setBlockState}).
+     */
+    public static void refreshOnLoad(net.minecraft.world.level.Level level,
+                                     net.minecraft.core.BlockPos pos,
+                                     int activeMask) {
+        if (level == null || !level.isClientSide) return;
+        refreshOnLoad(level, pos, activeMask, npos -> {
+            net.minecraft.world.level.block.state.BlockState ns = level.getBlockState(npos);
+            level.sendBlockUpdated(npos, ns, ns, 8);
+        });
+    }
+
+    static void refreshOnLoad(net.minecraft.world.level.LevelReader level,
+                              net.minecraft.core.BlockPos pos,
+                              int activeMask,
+                              java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
         if (level == null || !level.isClientSide()) return;
         net.minecraft.world.level.ChunkPos myChunk = new net.minecraft.world.level.ChunkPos(pos);
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
             net.minecraft.core.BlockPos npos = pos.relative(d);
-            if (myChunk.equals(new net.minecraft.world.level.ChunkPos(npos))) continue;
+            boolean active = (activeMask & (1 << d.ordinal())) != 0;
+            if (!active && myChunk.equals(new net.minecraft.world.level.ChunkPos(npos))) continue;
             refreshNeighbor(level, npos, markDirty);
         }
     }

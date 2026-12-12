@@ -6,6 +6,7 @@ import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.energy.IEnergyConductor;
 import gregtech.engine.energy.WirePacketRules;
 import gregtech.engine.energy.WireSpec;
+import gregtech.engine.transport.PipeConnections;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -34,6 +35,7 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     private long timerBase;
     private long decayedSteps;
     private ElectricNetwork.Membership membership;
+    private boolean chunkUnloading;
 
     public ElectricWireBlockEntity(BlockPos pos, BlockState state) {
         super(GTWires.ELECTRIC_WIRE.get(), pos, state);
@@ -56,7 +58,8 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
         if (level == null) return;
         if (level.isClientSide) {
             requestModelDataUpdate();
-            gregtech.engine.machine.PipeModelData.refreshCrossChunkNeighbors(level, worldPosition);
+            gregtech.engine.machine.PipeModelData.refreshOnLoad(
+                    level, worldPosition, PipeConnections.activeFaces(getBlockState(), ElectricWireBlock::propFor));
         } else {
             // Counters and the burn cooldown are runtime-only and restart with the block entity.
             counterWindow = Long.MIN_VALUE;
@@ -71,13 +74,26 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     }
 
     @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        chunkUnloading = false;
+    }
+
+    @Override
     public void setRemoved() {
-        if (level != null && !level.isClientSide) ElectricNetworks.left(this);
+        boolean wasRemoved = isRemoved();
+        if (level != null && !level.isClientSide) {
+            ElectricNetworks.left(this);
+        } else if (!wasRemoved && !chunkUnloading && level != null) {
+            gregtech.engine.machine.PipeModelData.refreshNeighbors(
+                    level, worldPosition, PipeConnections.activeFaces(getBlockState(), ElectricWireBlock::propFor));
+        }
         super.setRemoved();
     }
 
     @Override
     public void onChunkUnloaded() {
+        chunkUnloading = true;
         if (level != null && !level.isClientSide) ElectricNetworks.left(this);
         super.onChunkUnloaded();
     }
@@ -86,8 +102,8 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     @Override
     @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
-        int before = connectionMask(getBlockState());
-        int after = connectionMask(state);
+        int before = PipeConnections.activeFaces(getBlockState(), ElectricWireBlock::propFor);
+        int after = PipeConnections.activeFaces(state, ElectricWireBlock::propFor);
         super.setBlockState(state);
         int changed = before ^ after;
         if (level == null || changed == 0) return;
@@ -97,15 +113,6 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
         } else {
             ElectricNetworks.invalidate(this);
         }
-    }
-
-    private static int connectionMask(BlockState state) {
-        int mask = 0;
-        for (Direction face : Direction.values()) {
-            var prop = ElectricWireBlock.propFor(face);
-            if (state.hasProperty(prop) && state.getValue(prop)) mask |= 1 << face.ordinal();
-        }
-        return mask;
     }
 
     public ElectricNetwork network() {

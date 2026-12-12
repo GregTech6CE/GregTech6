@@ -122,4 +122,38 @@ class PipeModelDataTest {
         assertEquals(List.of(crossChunk), markedDirty);
         verifyNoInteractions(sameConnector);
     }
+
+    @Test
+    void refreshOnLoadRefreshesCrossChunkAndActiveSameChunkNeighborsOnly() {
+        LevelReader level = mock(LevelReader.class);
+        when(level.isClientSide()).thenReturn(true);
+
+        // x=15 sits on the eastern boundary of chunk (0, 0): east is cross-chunk, west and north are same-chunk.
+        BlockPos edge = new BlockPos(15, 64, 8);
+        BlockPos crossChunk = edge.east();
+        BlockPos activeSameChunk = edge.west();
+        BlockPos inactiveSameChunk = edge.north();
+
+        BlockEntity crossConnector = mock(BlockEntity.class);
+        when(level.hasChunkAt(crossChunk)).thenReturn(true);
+        when(level.getBlockEntity(crossChunk)).thenReturn(crossConnector);
+        when(crossConnector.getModelData()).thenReturn(connectorModelData());
+
+        BlockEntity activeConnector = mock(BlockEntity.class);
+        when(level.hasChunkAt(activeSameChunk)).thenReturn(true);
+        when(level.getBlockEntity(activeSameChunk)).thenReturn(activeConnector);
+        when(activeConnector.getModelData()).thenReturn(connectorModelData());
+
+        BlockEntity inactiveConnector = mock(BlockEntity.class);
+        when(level.hasChunkAt(inactiveSameChunk)).thenReturn(true);
+        when(level.getBlockEntity(inactiveSameChunk)).thenReturn(inactiveConnector);
+
+        List<BlockPos> markedDirty = new ArrayList<>();
+        PipeModelData.refreshOnLoad(level, edge, 1 << Direction.WEST.ordinal(), markedDirty::add);
+
+        verify(crossConnector).requestModelDataUpdate();
+        verify(activeConnector).requestModelDataUpdate();
+        assertEquals(List.of(activeSameChunk, crossChunk), markedDirty);
+        verifyNoInteractions(inactiveConnector);
+    }
 }
