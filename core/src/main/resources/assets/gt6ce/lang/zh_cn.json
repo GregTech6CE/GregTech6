@@ -95761,6 +95761,8 @@
   "tag.item.gt6ce.technology.redstone": "红石",
   "tag.item.gt6ce.bath_reagents.persulfate.dust": "过硫酸盐粉",
   "tag.item.gt6ce.bath_reagents.persulfate.dusttiny": "小撮过硫酸盐粉",
+  "tag.item.gt6ce.bath_reagents.firestone.dust": "火石类浸洗粉",
+  "tag.item.gt6ce.bath_reagents.firestone.dusttiny": "小撮火石类浸洗粉",
   "tag.fluid.gt6ce.any_water": "任意水",
   "tag.fluid.gt6ce.undistilled_water": "未蒸馏水",
   "oredict.blockDustDyeBlack": "黑色染料粉块",

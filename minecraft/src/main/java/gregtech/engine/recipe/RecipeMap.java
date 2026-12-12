@@ -586,6 +586,7 @@ public class RecipeMap {
         recipeRows.clear();
         recipesByInputItem.clear();
         recipesByInputFluid.clear();
+        minimumInputTankSizes.clear();
         collisionIndex.clear();
         for (var recipe : baseline) add(recipe);
         return baseline.size();
@@ -895,11 +896,10 @@ public class RecipeMap {
     /** Minimum recommended tank size for a given fluid, or 0 if unknown. */
     public long minTankSize(String fluidKey) {
         if (fluidKey == null || fluidKey.isEmpty()) return 0L;
-        long size = minimumInputTankSizes.getOrDefault(fluidKey, 0L);
         var id = net.minecraft.resources.ResourceLocation.tryParse(fluidKey);
         var fluid = id == null ? Fluids.EMPTY : net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
-        if (fluid != Fluids.EMPTY) size = Math.max(size, lookupTable.minTaggedTankSize(fluid));
-        return size;
+        if (fluid == Fluids.EMPTY) return 0L;
+        return Math.max(lookupTable.minTankSize(fluid), MaterialUnitRecipeIndex.minTankSize(this, fluid));
     }
 
     /** Whether any registered recipe, including a rule family's generated row, accepts the item. */

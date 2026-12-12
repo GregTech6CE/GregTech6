@@ -13315,6 +13315,8 @@
   "tag.item.gt6ce.technology.redstone": "Redstone",
   "tag.item.gt6ce.bath_reagents.persulfate.dust": "Persulfate Dust",
   "tag.item.gt6ce.bath_reagents.persulfate.dusttiny": "Tiny Pile of Persulfate Dust",
+  "tag.item.gt6ce.bath_reagents.firestone.dust": "Firestone Reagent Dust",
+  "tag.item.gt6ce.bath_reagents.firestone.dusttiny": "Tiny Pile of Firestone Reagent Dust",
   "tag.fluid.gt6ce.any_water": "Any Water",
   "tag.fluid.gt6ce.undistilled_water": "Undistilled Water",
   "gt6ce.tag.part.aggregate": "Aggregate",

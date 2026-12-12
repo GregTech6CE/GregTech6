@@ -19,6 +19,7 @@ final class MaterialUnitRecipeIndex {
     private final Map<MaterialUnitRecipe, Set<Item>> sourceKeys = new IdentityHashMap<>();
     private final Map<GTMaterial, List<MaterialUnitRecipe>> byMaterial = new IdentityHashMap<>();
     private final Map<Item, List<MaterialUnitRecipe>> catalysts = new IdentityHashMap<>();
+    private int fluidRuleCount;
     private record Key(MaterialUnitRecipe rule, Item item) {}
     private final Map<Key, Recipe> batches = new LinkedHashMap<>(256, .75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<Key, Recipe> entry) { return size() > 256; }
@@ -32,7 +33,7 @@ final class MaterialUnitRecipeIndex {
         });
     }
     void add(MaterialUnitRecipe rule, Set<Item> items) {
-        sourceKeys.put(rule, items);
+        if (sourceKeys.put(rule, items) == null && rule.template.fluidInputs.length > 0) fluidRuleCount++;
         for (Item item : items) byItem.computeIfAbsent(item, ignored -> new ArrayList<>()).add(rule);
         byMaterial.computeIfAbsent(rule.material, ignored -> new ArrayList<>()).add(rule);
         for (int i = 0; i < rule.template.itemInputs.length; i++) if (i != rule.inputIndex)
@@ -47,9 +48,12 @@ final class MaterialUnitRecipeIndex {
     }
     void remove(MaterialUnitRecipe rule) {
         var keys = sourceKeys.remove(rule);
-        if (keys != null) for (Item key : keys) {
-            var list = byItem.get(key);
-            if (list != null) { list.remove(rule); if (list.isEmpty()) byItem.remove(key); }
+        if (keys != null) {
+            if (rule.template.fluidInputs.length > 0) fluidRuleCount = Math.max(0, fluidRuleCount - 1);
+            for (Item key : keys) {
+                var list = byItem.get(key);
+                if (list != null) { list.remove(rule); if (list.isEmpty()) byItem.remove(key); }
+            }
         }
         var materialRules = byMaterial.get(rule.material);
         if (materialRules != null) { materialRules.remove(rule); if (materialRules.isEmpty()) byMaterial.remove(rule.material); }
@@ -81,6 +85,26 @@ final class MaterialUnitRecipeIndex {
             for (int i = 0; i < rule.template.fluidInputs.length; i++)
                 if (rule.template.matchesFluidInput(i, fluid)) return true;
         return false;
+    }
+
+    /** Largest fluid input amount required by any active material-unit template accepting {@code fluid}. */
+    static long minTankSize(RecipeMap map, net.minecraft.world.level.material.Fluid fluid) {
+        if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return 0L;
+        var index = MAPS.get(map);
+        if (index == null || index.fluidRuleCount <= 0) return 0L;
+        long max = 0L;
+        var holder = fluid.builtInRegistryHolder();
+        for (var rule : index.sourceKeys.keySet()) {
+            if (!rule.active()) continue;
+            for (int i = 0; i < rule.template.fluidInputs.length; i++) {
+                var required = rule.template.fluidInputs[i];
+                if (required == null || required.getFluid() == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+                var tag = rule.template.fluidTag(i);
+                boolean matches = tag != null ? holder.is(tag) : required.getFluid() == fluid;
+                if (matches) max = Math.max(max, Math.max(1L, required.getAmount()));
+            }
+        }
+        return max;
     }
     private Recipe find(List<ItemStack> items, List<FluidStack> fluids) {
         long currentRevision = gregtech.engine.material.ItemMaterialRegistry.compositionRevision();

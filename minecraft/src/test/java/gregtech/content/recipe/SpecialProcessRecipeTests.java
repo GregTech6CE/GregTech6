@@ -288,6 +288,14 @@ public final class SpecialProcessRecipeTests {
                 "persulfate viewer item alternatives expose both sodium and potassium salts");
         helper.assertTrue(persulfate.viewerFluidInputAlternatives(0).size() == 3,
                 "persulfate viewer fluid alternatives expose all three waters");
+        var persulfateReagent = SharedOreWashingRows.reagent(
+                MaterialProcessingFlag.WASH_PERSULFATE, SourceOreWashingRules.bathShapes().get(0));
+        helper.assertTrue(
+                persulfateReagent != null && persulfateReagent.members().size() >= 2
+                        && SharedOreWashingRows.overlapsAnyMember(
+                                persulfateReagent.members(),
+                                new ItemStack[] {persulfateReagent.members().get(1).copy()}),
+                "reagent overlap check covers non-representative group members");
 
         Recipe paper = null;
         for (String field : allWaters) {
