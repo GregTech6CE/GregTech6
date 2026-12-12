@@ -187,6 +187,20 @@ public final class CraftingMaterialForms {
 
     /** {@code gtOwned} keeps the loader's own generated rows out of the plain-recipe replacement pass. */
     public static boolean replaces(CraftingRecipe recipe, RegistryAccess access, boolean gtOwned) {
+        return replaces(recipe, access, gtOwned, true, true);
+    }
+
+    /**
+     * Checks whether a plain crafting recipe is superseded by GT's generated form-conversion rows
+     * or by whichever dynamic bare-wire recipes ({@code gt6ce:wires/merge} / {@code gt6ce:wires/split})
+     * are currently active in the recipe table.
+     */
+    public static boolean replaces(
+            CraftingRecipe recipe,
+            RegistryAccess access,
+            boolean gtOwned,
+            boolean bareWireMergeActive,
+            boolean bareWireSplitActive) {
         if (gtOwned) return false;
         // Tool-aware serializers also wrap ordinary material rows. Only the selector
         // makes a single-input row position-sensitive; the marker alone must not keep
@@ -196,12 +210,13 @@ public final class CraftingMaterialForms {
                 && !(recipe instanceof ToolShapelessRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
         boolean shapeless = recipe instanceof ShapelessRecipe;
         if (!shapeless && !(recipe instanceof ShapedRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
-        // Bare wire recipes are replaced only when the dynamic wire rules cover every input
-        // candidate and match the exact output item, count, and components.
+        // Bare wire recipes are replaced only when the corresponding dynamic wire recipe is active,
+        // covers every input candidate, and matches the exact output item, count, and components.
         var resultStack = recipe.getResultItem(access);
         var outWire = WireSizeRules.bareWireSpec(resultStack);
         if (outWire != null) {
-            return replacesBareWire(recipe.getIngredients(), resultStack, outWire);
+            return replacesBareWire(
+                    recipe.getIngredients(), resultStack, outWire, bareWireMergeActive, bareWireSplitActive);
         }
         // A conversion always needs a material-form result; skip the ingredient forms when the
         // result cannot be one. Most generated tool and machine rows stop here.
@@ -236,7 +251,13 @@ public final class CraftingMaterialForms {
         return OriginalFormConversions.replaces(cells, width, height, shapeless, gtOwned, output);
     }
 
-    private static boolean replacesBareWire(List<Ingredient> ingredients, ItemStack resultStack, WireSpec outWire) {
+    private static boolean replacesBareWire(
+            List<Ingredient> ingredients,
+            ItemStack resultStack,
+            WireSpec outWire,
+            boolean bareWireMergeActive,
+            boolean bareWireSplitActive) {
+        if (!bareWireMergeActive && !bareWireSplitActive) return false;
         var sampleSlots = new ArrayList<ItemStack>(ingredients.size());
         for (var ingredient : ingredients) {
             if (ingredient == Ingredient.EMPTY) continue;
@@ -256,7 +277,9 @@ public final class CraftingMaterialForms {
             sampleSlots.add(new ItemStack(candidates[0].getItem()));
         }
         if (sampleSlots.isEmpty() || sampleSlots.size() > WireRecipePatterns.MAX_GRID_SLOTS) return false;
-        ItemStack dynamicResult = sampleSlots.size() == 1
+        boolean isSplit = sampleSlots.size() == 1;
+        if (isSplit ? !bareWireSplitActive : !bareWireMergeActive) return false;
+        ItemStack dynamicResult = isSplit
                 ? WireSizeRules.matchSplit(sampleSlots)
                 : WireSizeRules.matchMerge(sampleSlots);
         return !dynamicResult.isEmpty() && ItemStack.matches(dynamicResult, resultStack);

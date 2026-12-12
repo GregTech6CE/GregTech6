@@ -2,15 +2,18 @@ package gregtech.content.recipe;
 
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.engine.energy.WireSpec;
+import gregtech.platform.Mc;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -22,9 +25,22 @@ import org.jetbrains.annotations.Nullable;
  * excluded.</p>
  */
 public final class WireSizeRules {
+    public static final ResourceLocation MERGE_RECIPE_ID = Mc.gregtechId("wires/merge");
+    public static final ResourceLocation SPLIT_RECIPE_ID = Mc.gregtechId("wires/split");
+
     private static volatile Map<String, Map<Integer, Item>> cachedFamilies;
 
     private WireSizeRules() {}
+
+    /** True when the recipe entry is the active built-in dynamic bare-wire merge recipe. */
+    public static boolean isActiveBareWireMerge(@Nullable ResourceLocation id, @Nullable Recipe<?> recipe) {
+        return MERGE_RECIPE_ID.equals(id) && recipe instanceof WireMergeCraftingRecipe;
+    }
+
+    /** True when the recipe entry is the active built-in dynamic bare-wire split recipe. */
+    public static boolean isActiveBareWireSplit(@Nullable ResourceLocation id, @Nullable Recipe<?> recipe) {
+        return SPLIT_RECIPE_ID.equals(id) && recipe instanceof WireSplitCraftingRecipe;
+    }
 
     /** Returns the bare electric wire spec for {@code stack}, or null for insulated/non-wire items. */
     public static @Nullable WireSpec bareWireSpec(ItemStack stack) {

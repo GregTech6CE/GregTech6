@@ -15,10 +15,19 @@ final class FormConversionRecipeReplacement {
     static void apply(List<RecipeHolder<?>> recipes, RegistryAccess access) {
         synchronized (FormConversionCraftingRecipeInjector.class) {
             var previousGenerated = FormConversionCraftingRecipeInjector.snapshotRegistered();
+            boolean hasWireMerge = false;
+            boolean hasWireSplit = false;
+            for (var holder : recipes) {
+                if (WireSizeRules.isActiveBareWireMerge(holder.id(), holder.value())) hasWireMerge = true;
+                if (WireSizeRules.isActiveBareWireSplit(holder.id(), holder.value())) hasWireSplit = true;
+            }
+            boolean bareWireMergeActive = hasWireMerge;
+            boolean bareWireSplitActive = hasWireSplit;
             int before = recipes.size();
             recipes.removeIf(holder -> holder.value() instanceof CraftingRecipe crafting
                     && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(holder.id())
-                    && FormConversionCraftingRecipeInjector.disallowsPlainRecipe(holder.id(), crafting, access));
+                    && FormConversionCraftingRecipeInjector.disallowsPlainRecipe(
+                            holder.id(), crafting, access, bareWireMergeActive, bareWireSplitActive));
             int removed = before - recipes.size();
             int beforeRebind = recipes.size();
             recipes.removeIf(holder -> previousGenerated.contains(holder.id().toString())

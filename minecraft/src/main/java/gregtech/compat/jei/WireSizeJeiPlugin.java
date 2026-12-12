@@ -5,7 +5,6 @@ import gregtech.content.recipe.WireRecipePatterns;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.engine.energy.WireSpec;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -41,8 +40,8 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
  * duplicate stacks in slot hover tooltips.</p>
  */
 final class WireSizeJeiPlugin {
-    private static final ResourceLocation MERGE_ID = Mc.gregtechId("wires/merge");
-    private static final ResourceLocation SPLIT_ID = Mc.gregtechId("wires/split");
+    private static final ResourceLocation MERGE_ID = WireSizeRules.MERGE_RECIPE_ID;
+    private static final ResourceLocation SPLIT_ID = WireSizeRules.SPLIT_RECIPE_ID;
 
     private enum MergeViewKind {
         FIXED_TARGET,

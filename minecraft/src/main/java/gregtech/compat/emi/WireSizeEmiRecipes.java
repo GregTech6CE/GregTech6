@@ -40,8 +40,8 @@ import net.minecraft.world.item.crafting.RecipeManager;
  * the recipe tree.</p>
  */
 final class WireSizeEmiRecipes {
-    private static final ResourceLocation MERGE_ID = Mc.gregtechId("wires/merge");
-    private static final ResourceLocation SPLIT_ID = Mc.gregtechId("wires/split");
+    private static final ResourceLocation MERGE_ID = WireSizeRules.MERGE_RECIPE_ID;
+    private static final ResourceLocation SPLIT_ID = WireSizeRules.SPLIT_RECIPE_ID;
 
     private WireSizeEmiRecipes() {}
 

@@ -243,7 +243,7 @@ public final class MachineRecipeIngredients {
     }
 
     private static Object registeredFormIngredient(MaterialPrefix prefix, GTMaterial material) {
-        String path = MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix, material));
+        String path = MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(prefix, material));
         // Vanilla diamond has no standalone GT item when it is preferred by unification.
         if (!(prefix == MaterialPrefix.gem && material.resolve() == Materials.Diamond.resolve())
                 && (!prefix.isValidFor(material) || !hasMaterialItem(prefix, material))) {

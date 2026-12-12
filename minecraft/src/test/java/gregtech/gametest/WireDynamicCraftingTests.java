@@ -1,7 +1,9 @@
 package gregtech.gametest;
 
 import gregtech.content.data.CraftingBlueprintData;
+import gregtech.content.data.MachineRecipeIngredients;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.AutocraftingRecipes;
 import gregtech.content.recipe.CraftingMaterialForms;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
@@ -65,8 +67,8 @@ public final class WireDynamicCraftingTests {
             if ("gt6ce".equals(id.getNamespace()) && id.getPath().startsWith("wire_sizes/")) {
                 staticWireSizes++;
             }
-            if (recipe instanceof WireMergeCraftingRecipe m) merge = m;
-            if (recipe instanceof WireSplitCraftingRecipe s) split = s;
+            if (WireSizeRules.isActiveBareWireMerge(id, recipe)) merge = (WireMergeCraftingRecipe) recipe;
+            if (WireSizeRules.isActiveBareWireSplit(id, recipe)) split = (WireSplitCraftingRecipe) recipe;
         }
 
         helper.assertTrue(staticWireSizes == 0, "no static gt6ce:wire_sizes/* recipes remain (found " + staticWireSizes + ")");
@@ -116,11 +118,18 @@ public final class WireDynamicCraftingTests {
         assertNoCraft(helper, grid(3, 3, stack("cable_04_copper")), "insulated cable cannot split");
 
         // Third-party bare-wire recipe replacement deletes only recipes completely covered by dynamic rules.
+        var coveredMerge = shapeless(
+                stack("wire_03_copper"), Ingredient.of(item("wire_01_copper")), Ingredient.of(item("wire_02_copper")));
+        var coveredSplit = shapeless(new ItemStack(item("wire_01_copper"), 4), Ingredient.of(item("wire_04_copper")));
         helper.assertTrue(
-                CraftingMaterialForms.replaces(
-                        shapeless(stack("wire_03_copper"), Ingredient.of(item("wire_01_copper")), Ingredient.of(item("wire_02_copper"))),
-                        access),
+                CraftingMaterialForms.replaces(coveredMerge, access),
                 "exact covered merge recipe is replaced");
+        helper.assertFalse(
+                CraftingMaterialForms.replaces(coveredMerge, access, false, false, true),
+                "third-party merge recipe is preserved when dynamic merge is disabled");
+        helper.assertTrue(
+                CraftingMaterialForms.replaces(coveredMerge, access, false, true, false),
+                "third-party merge recipe is still replaced when only dynamic split is disabled");
         helper.assertFalse(
                 CraftingMaterialForms.replaces(
                         shapeless(
@@ -138,10 +147,28 @@ public final class WireDynamicCraftingTests {
                         access),
                 "third-party merge recipe with mixed-family candidates is preserved");
         helper.assertTrue(
-                CraftingMaterialForms.replaces(
-                        shapeless(new ItemStack(item("wire_01_copper"), 4), Ingredient.of(item("wire_04_copper"))),
-                        access),
+                CraftingMaterialForms.replaces(coveredSplit, access),
                 "exact covered split recipe is replaced");
+        helper.assertFalse(
+                CraftingMaterialForms.replaces(coveredSplit, access, false, true, false),
+                "third-party split recipe is preserved when dynamic split is disabled");
+        helper.assertTrue(
+                CraftingMaterialForms.replaces(coveredSplit, access, false, false, true),
+                "third-party split recipe is still replaced when only dynamic merge is disabled");
+        helper.assertFalse(
+                WireSizeRules.isActiveBareWireMerge(WireSizeRules.MERGE_RECIPE_ID, coveredMerge),
+                "plain recipe overriding gt6ce:wires/merge does not count as active dynamic merge");
+        helper.assertFalse(
+                WireSizeRules.isActiveBareWireSplit(WireSizeRules.SPLIT_RECIPE_ID, coveredSplit),
+                "plain recipe overriding gt6ce:wires/split does not count as active dynamic split");
+        helper.assertTrue(
+                java.util.Map.of("tag", "forge:plates/iron")
+                        .equals(MachineRecipeIngredients.resolve("mat:plate@Iron", Materials.Iron, 1)),
+                "machine ingredient uses #forge: for 1:1 equivalent material forms");
+        helper.assertTrue(
+                java.util.Map.of("tag", "gt6ce:ore_raw/iron")
+                        .equals(MachineRecipeIngredients.resolve("mat:oreRaw@Iron", Materials.Iron, 1)),
+                "machine ingredient stays on #gt6ce: for export-only broad groups");
         helper.assertFalse(
                 CraftingMaterialForms.replaces(
                         shapeless(new ItemStack(item("wire_01_copper"), 8), Ingredient.of(item("wire_04_copper"))),

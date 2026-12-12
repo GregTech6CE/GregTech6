@@ -5,6 +5,7 @@ import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.content.recipe.FormConversionDisplay;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
+import gregtech.platform.LoaderHooks;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
@@ -30,30 +31,34 @@ final class ToolCraftingDisplay {
             @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<ToolShapelessRecipe> holder) { return dimension(holder.value()); }
             @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<ToolShapelessRecipe> holder) { return dimension(holder.value()); }
         });
-        registration.getCraftingCategory().addExtension(WireMergeCraftingRecipe.class, new ICraftingCategoryExtension<WireMergeCraftingRecipe>() {
-            @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder,
-                    IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
-                WireSizeJeiPlugin.layoutMerge(builder, grid, focuses);
-            }
-            @Override public void onDisplayedIngredientsUpdate(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder,
-                    List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
-                WireSizeJeiPlugin.updateMerge(recipeSlots, focuses);
-            }
-            @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder) { return 0; }
-            @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder) { return 0; }
-        });
-        registration.getCraftingCategory().addExtension(WireSplitCraftingRecipe.class, new ICraftingCategoryExtension<WireSplitCraftingRecipe>() {
-            @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder,
-                    IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
-                WireSizeJeiPlugin.layoutSplit(builder, grid, focuses);
-            }
-            @Override public void onDisplayedIngredientsUpdate(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder,
-                    List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
-                WireSizeJeiPlugin.updateSplit(recipeSlots, focuses);
-            }
-            @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder) { return 0; }
-            @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder) { return 0; }
-        });
+        // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
+        // causes JEMI to bridge static empty-focus tin fallbacks (duplicate merge + wrong 2x split).
+        if (!LoaderHooks.isModLoaded("emi")) {
+            registration.getCraftingCategory().addExtension(WireMergeCraftingRecipe.class, new ICraftingCategoryExtension<WireMergeCraftingRecipe>() {
+                @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder,
+                        IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                    WireSizeJeiPlugin.layoutMerge(builder, grid, focuses);
+                }
+                @Override public void onDisplayedIngredientsUpdate(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder,
+                        List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
+                    WireSizeJeiPlugin.updateMerge(recipeSlots, focuses);
+                }
+                @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder) { return 0; }
+                @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder) { return 0; }
+            });
+            registration.getCraftingCategory().addExtension(WireSplitCraftingRecipe.class, new ICraftingCategoryExtension<WireSplitCraftingRecipe>() {
+                @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder,
+                        IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                    WireSizeJeiPlugin.layoutSplit(builder, grid, focuses);
+                }
+                @Override public void onDisplayedIngredientsUpdate(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder,
+                        List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
+                    WireSizeJeiPlugin.updateSplit(recipeSlots, focuses);
+                }
+                @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder) { return 0; }
+                @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder) { return 0; }
+            });
+        }
 *///?} else {
         record ShapedExtension(ToolShapedRecipe recipe) implements ICraftingCategoryExtension {
             @Override
@@ -99,38 +104,42 @@ final class ToolCraftingDisplay {
         }
         registration.getCraftingCategory().addCategoryExtension(ToolShapedRecipe.class, ShapedExtension::new);
         registration.getCraftingCategory().addCategoryExtension(ToolShapelessRecipe.class, ShapelessExtension::new);
-        registration.getCraftingCategory().addCategoryExtension(WireMergeCraftingRecipe.class, recipe -> new ICraftingCategoryExtension() {
-            @Override
-            public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
-                WireSizeJeiPlugin.layoutMerge(builder, grid, focuses);
-            }
+        // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
+        // causes JEMI to bridge static empty-focus tin fallbacks (duplicate merge + wrong 2x split).
+        if (!LoaderHooks.isModLoaded("emi")) {
+            registration.getCraftingCategory().addCategoryExtension(WireMergeCraftingRecipe.class, recipe -> new ICraftingCategoryExtension() {
+                @Override
+                public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                    WireSizeJeiPlugin.layoutMerge(builder, grid, focuses);
+                }
 
-            @Override
-            public void onDisplayedIngredientsUpdate(List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
-                WireSizeJeiPlugin.updateMerge(recipeSlots, focuses);
-            }
+                @Override
+                public void onDisplayedIngredientsUpdate(List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
+                    WireSizeJeiPlugin.updateMerge(recipeSlots, focuses);
+                }
 
-            @Override
-            public net.minecraft.resources.ResourceLocation getRegistryName() {
-                return recipe.getId();
-            }
-        });
-        registration.getCraftingCategory().addCategoryExtension(WireSplitCraftingRecipe.class, recipe -> new ICraftingCategoryExtension() {
-            @Override
-            public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
-                WireSizeJeiPlugin.layoutSplit(builder, grid, focuses);
-            }
+                @Override
+                public net.minecraft.resources.ResourceLocation getRegistryName() {
+                    return recipe.getId();
+                }
+            });
+            registration.getCraftingCategory().addCategoryExtension(WireSplitCraftingRecipe.class, recipe -> new ICraftingCategoryExtension() {
+                @Override
+                public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                    WireSizeJeiPlugin.layoutSplit(builder, grid, focuses);
+                }
 
-            @Override
-            public void onDisplayedIngredientsUpdate(List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
-                WireSizeJeiPlugin.updateSplit(recipeSlots, focuses);
-            }
+                @Override
+                public void onDisplayedIngredientsUpdate(List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
+                    WireSizeJeiPlugin.updateSplit(recipeSlots, focuses);
+                }
 
-            @Override
-            public net.minecraft.resources.ResourceLocation getRegistryName() {
-                return recipe.getId();
-            }
-        });
+                @Override
+                public net.minecraft.resources.ResourceLocation getRegistryName() {
+                    return recipe.getId();
+                }
+            });
+        }
 //?}
     }
 
