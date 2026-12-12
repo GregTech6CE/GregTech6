@@ -93,7 +93,7 @@ class OreVeinHostMatchingTest {
 
     @Test
     void eccentricIntrusionEnvelopeWrapsCoreAndStaysWithinReachForEveryShape() {
-        for (String shapeVein : List.of("iron", "bauxite", "gt6ce:chromite", "diamond")) {
+        for (String shapeVein : List.of("iron", "bauxite", "chromite", "diamond")) {
             var base =
                     new OreVeinLayout.Center(sampleVein(shapeVein), 32, -48, 555L, true).body(new HeightRange(-20, 20));
             var intrusive = base.withHostMatch(HostMatch.INTRUSION, "Basalt", 3);

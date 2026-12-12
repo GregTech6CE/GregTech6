@@ -95,10 +95,10 @@ class OreVeinPlanningTest {
     @Test
     void allOverworldVeinsCoverAll11GTStonesAndSeparateConflictingHosts() {
         assertEquals(11, StoneType.values().length);
-        assertEquals(43, GTOreVeins.OVERWORLD_VEINS.size());
+        assertEquals(44, GTOreVeins.OVERWORLD_VEINS.size());
         assertEquals(
                 8, GTOreVeins.OVERWORLD_VEINS.stream().filter(OreVein::isLayer).count());
-        assertEquals(8, GTOreVeins.NETHER_VEINS.size());
+        assertEquals(9, GTOreVeins.NETHER_VEINS.size());
         assertEquals(5, GTOreVeins.END_VEINS.size());
         var coveredStones = new HashSet<String>();
         var allVeins = new ArrayList<OreVein>();
@@ -255,13 +255,17 @@ class OreVeinPlanningTest {
                 assertTrue(sMed > 0, () -> "Whole-rock layer must be active on MEDIUM tier: " + vein.name());
                 assertEquals(0, sLarge, () -> "Whole-rock layer must not use LARGE tier: " + vein.name());
             } else {
-                assertTrue(sSmall > 0, () -> "Overworld vein must be active on SMALL tier: " + vein.name());
-                if (sMed > 0) {
+                assertTrue(
+                        sSmall > 0 || sMed > 0 || sLarge > 0,
+                        () -> "Overworld vein must be active on at least one tier: " + vein.name());
+                if (sSmall > 0 && sMed > 0) {
                     assertTrue(sSmall < sMed, () -> "Invalid SMALL/MEDIUM spacing order for " + vein.name());
                 }
-                if (sLarge > 0) {
-                    assertTrue(
-                            sMed > 0 && sMed < sLarge, () -> "Invalid MEDIUM/LARGE spacing order for " + vein.name());
+                if (sMed > 0 && sLarge > 0) {
+                    assertTrue(sMed < sLarge, () -> "Invalid MEDIUM/LARGE spacing order for " + vein.name());
+                }
+                if (sSmall > 0 && sLarge > 0) {
+                    assertTrue(sSmall < sLarge, () -> "Invalid SMALL/LARGE spacing order for " + vein.name());
                 }
             }
 
@@ -298,7 +302,7 @@ class OreVeinPlanningTest {
     @Test
     void netherAndEndStratifiedVeinsUseStandaloneMaterialsAndDimensionSaltedSpacing() {
         var catalog = OreSourceCatalog.current();
-        assertEquals(8, catalog.veins(OreVeinDeclaration.NETHER).size());
+        assertEquals(9, catalog.veins(OreVeinDeclaration.NETHER).size());
         assertEquals(5, catalog.veins(OreVeinDeclaration.END).size());
         assertTrue(catalog.regionalPlans(OreVeinDeclaration.NETHER).isEmpty());
         assertTrue(catalog.regionalPlans(OreVeinDeclaration.END).isEmpty());

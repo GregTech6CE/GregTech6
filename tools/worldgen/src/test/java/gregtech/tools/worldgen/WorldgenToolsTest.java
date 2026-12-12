@@ -29,8 +29,8 @@ class WorldgenToolsTest {
     @Test
     void spreadPoolOverlayUsesResolvedVoxelMaterial() {
         var catalog = WorldgenSampler.materialCatalog();
-        var copper = catalog.veins(OreVeinDeclaration.OVERWORLD).stream()
-                .filter(v -> v.name().equals("copper"))
+        var limonite = catalog.veins(OreVeinDeclaration.OVERWORLD).stream()
+                .filter(v -> v.name().equals("limonite"))
                 .findFirst()
                 .orElseThrow();
         var dioptase = Materials.Dioptase.resolve();
@@ -40,8 +40,8 @@ class WorldgenToolsTest {
                 OreWorldgenReport.oreColor(primarySpread, false),
                 "Dioptase and Azurite should map to distinct HSB hues");
 
-        var center = new OreVeinLayout.Center(copper, 0, 0, 4242L, true);
-        var body = center.body(new HeightRange(-16, 48));
+        var center = new OreVeinLayout.Center(limonite, 0, 0, 4242L, true);
+        var body = center.body(new HeightRange(-20, 56));
         assertNotNull(body);
 
         int r = body.radius();
@@ -67,7 +67,7 @@ class WorldgenToolsTest {
                 }
             }
         }
-        assertTrue(foundHorizontal > 0, "Expected at least one Dioptase SPREAD voxel in copper horizontal slice");
+        assertTrue(foundHorizontal > 0, "Expected at least one Dioptase SPREAD voxel in limonite horizontal slice");
 
         var verticalArea = new Area(0, 0, width, body.centerY());
         var vertical =
@@ -87,7 +87,7 @@ class WorldgenToolsTest {
                 }
             }
         }
-        assertTrue(foundVertical > 0, "Expected at least one Dioptase SPREAD voxel in copper vertical slice");
+        assertTrue(foundVertical > 0, "Expected at least one Dioptase SPREAD voxel in limonite vertical slice");
     }
 
     @Test
@@ -207,15 +207,15 @@ class WorldgenToolsTest {
                 .filter(v -> v.name().equals("cassiterite"))
                 .findFirst()
                 .orElseThrow();
-        var copper = veins.stream()
-                .filter(v -> v.name().equals("copper"))
+        var limonite = veins.stream()
+                .filter(v -> v.name().equals("limonite"))
                 .findFirst()
                 .orElseThrow();
 
         var largeCenter = new OreVeinLayout.Center(
                 cassiterite, 0, 0, 100L, true, OreVeinLayout.Scale.LARGE, OreVeinDeclaration.OVERWORLD);
         var smallCenter = new OreVeinLayout.Center(
-                copper, 0, 0, 200L, false, OreVeinLayout.Scale.SMALL, OreVeinDeclaration.OVERWORLD);
+                limonite, 0, 0, 200L, false, OreVeinLayout.Scale.SMALL, OreVeinDeclaration.OVERWORLD);
 
         var largeBody = largeCenter
                 .body(new HeightRange(-16, 48))
@@ -251,12 +251,12 @@ class WorldgenToolsTest {
     @Test
     void surveyChunkSkipsIndicatorsWhenOccludedBodyPlacesNothing() {
         var catalog = WorldgenSampler.materialCatalog();
-        var copper = catalog.veins(OreVeinDeclaration.OVERWORLD).stream()
-                .filter(v -> v.name().equals("copper"))
+        var limonite = catalog.veins(OreVeinDeclaration.OVERWORLD).stream()
+                .filter(v -> v.name().equals("limonite"))
                 .findFirst()
                 .orElseThrow();
         var center = new OreVeinLayout.Center(
-                copper, 8, 8, 4242L, true, OreVeinLayout.Scale.LARGE, OreVeinDeclaration.OVERWORLD);
+                limonite, 8, 8, 4242L, true, OreVeinLayout.Scale.LARGE, OreVeinDeclaration.OVERWORLD);
         var bodyAboveSurface =
                 center.body(new HeightRange(40, 56)).withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "Limestone", 4);
         assertNotNull(bodyAboveSurface);
