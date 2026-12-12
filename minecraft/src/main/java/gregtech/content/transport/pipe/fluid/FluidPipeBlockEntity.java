@@ -709,6 +709,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
             }
         }
         coverStore.load(tag, lookup);
+        loadCoverRuntime(tag);
     }
 
     @Override
@@ -724,6 +725,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
             tag.put(NBT_TANK_PREFIX + i, tankTag);
         }
         coverStore.save(tag, lookup);
+        saveCoverRuntime(tag);
     }
 
     @Override
@@ -738,6 +740,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
             tag.put(NBT_TANK_PREFIX + i, tankTag);
         }
         coverStore.save(tag, lookup);
+        saveCoverRuntime(tag);
     }
 
     // Counter lifetime is the existing native pipe tick interval, not tank occupancy.

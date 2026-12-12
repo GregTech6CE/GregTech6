@@ -29,6 +29,7 @@ import net.minecraftforge.common.util.LazyOptional;
 public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCoverHost {
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final String MANUAL_DISCONNECTS = "gt.manual_disconnects";
+    public static final String COVER_STOPPED = "gt.cover.stopped";
 
     protected final CoverStore coverStore = new CoverStore(this);
     private int manualDisconnects;
@@ -75,10 +76,13 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
     @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
         int oldMask = connectionMask(getBlockState());
+        int newMask = connectionMask(state);
         super.setBlockState(state);
-        if (level == null || connectionMask(state) == oldMask) return;
+        int changed = oldMask ^ newMask;
+        if (level == null || changed == 0) return;
         if (level.isClientSide) {
             requestModelDataUpdate();
+            PipeModelData.refreshNeighbors(level, worldPosition, changed);
         } else {
             connectionsChanged();
         }
@@ -113,6 +117,18 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
 
     protected final void saveManualDisconnects(CompoundTag tag) {
         tag.putByte(MANUAL_DISCONNECTS, (byte) manualDisconnects);
+    }
+
+    protected final void saveCoverRuntime(CompoundTag tag) {
+        if (coverStore.hasCovers()) tag.putBoolean(COVER_STOPPED, coverStore.stopped());
+    }
+
+    protected final void loadCoverRuntime(CompoundTag tag) {
+        if (tag.contains(COVER_STOPPED)) {
+            panels().restoreStopped(tag.getBoolean(COVER_STOPPED));
+        } else if (!coverStore.hasCovers() && coverStore.stopped()) {
+            panels().restoreStopped(false);
+        }
     }
 
     @Override

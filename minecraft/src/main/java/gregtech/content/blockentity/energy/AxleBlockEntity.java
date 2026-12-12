@@ -72,10 +72,21 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
     @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
         BlockState previous = getBlockState();
+        int changed = connectionMask(previous) ^ connectionMask(state);
         super.setBlockState(state);
         if (level != null && level.isClientSide && state != previous) {
             requestModelDataUpdate();
+            gregtech.engine.machine.PipeModelData.refreshNeighbors(level, worldPosition, changed);
         }
+    }
+
+    private static int connectionMask(BlockState state) {
+        int mask = 0;
+        for (Direction face : Direction.values()) {
+            var prop = AxleBlock.propFor(face);
+            if (state.hasProperty(prop) && state.getValue(prop)) mask |= 1 << face.ordinal();
+        }
+        return mask;
     }
 
     public void markPlacedByItem() {

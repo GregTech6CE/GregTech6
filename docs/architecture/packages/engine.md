@@ -53,8 +53,9 @@
 | `engine.recipe` | 游戏配方对象、输入匹配、查询表、产出与 GUI 布局 |
 | `engine.sensor` | 将游戏物品质量、机器进度等转为传感器源 |
 | `engine.tool` | 游戏工具类型、附魔、交互目标与实际操作适配 |
+| `engine.transport` | 管道与连接件的共享连接判定和放置点击面上下文（`PipeConnections`、`PlacementClickContext`） |
 
-版本节点另有同包补充，如 NeoForge 的 `engine.transport` 原生运输接入；检查[平台指南](platforms.md)及两个节点的实际类，不把共享包直接搬进 core。
+版本节点仅保留加载器相关的少量同包补充；检查[平台指南](platforms.md)及两个节点的实际类，不把共享包直接搬进 core。
 
 ## 多方块运行时
 
