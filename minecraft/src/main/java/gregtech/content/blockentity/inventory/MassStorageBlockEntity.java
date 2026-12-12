@@ -3,6 +3,7 @@ package gregtech.content.blockentity.inventory;
 import gregtech.api.machine.BlockFace;
 
 import gregtech.engine.inventory.MassStorageMaterialForms;
+import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 
@@ -16,6 +17,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -431,6 +433,20 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
         storage.restore(key.isEmpty() ? null : key, tag.getLong("gt.stored"));
         partialUnits = key.isEmpty() ? 0 : Math.max(0, tag.getLong("gt.partial_units"));
         clearFilterIfEmpty();
+    }
+
+    /** Applies item-carried tape, template, and count on the client placement frame before server sync arrives. */
+    public void previewClientContents(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
+        if (level == null || !level.isClientSide) return;
+        CompoundTag data = BlockEntityData.read(stack);
+        if (data == null) return;
+        if (!data.contains("gt.mode") && !data.contains("gt.stored") && !data.contains("gt.template")) return;
+        CompoundTag merged = NbtCompat.saveWithoutMetadata(this, lookup);
+        merged.merge(data);
+        loadData(merged, lookup);
+        requestModelDataUpdate();
+        BlockState state = getBlockState();
+        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
     }
 
     @Override

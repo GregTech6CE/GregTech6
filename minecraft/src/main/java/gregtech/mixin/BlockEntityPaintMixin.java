@@ -77,6 +77,20 @@ public abstract class BlockEntityPaintMixin implements Paintable {
         return gregtech$paint.color();
     }
 
+    @Override
+    public boolean previewClientPaint(int rgb) {
+        var self = gregtech$self();
+        var level = self.getLevel();
+        if (!gregtech$own() || level == null || !level.isClientSide) return false;
+        boolean changed = gregtech$paint.restore(true, rgb);
+        if (changed) {
+            self.requestModelDataUpdate();
+            var state = self.getBlockState();
+            level.sendBlockUpdated(self.getBlockPos(), state, state, Block.UPDATE_CLIENTS);
+        }
+        return changed;
+    }
+
     @Unique
     private void gregtech$write(CompoundTag tag) {
         if (!gregtech$own()) return;

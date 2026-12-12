@@ -5,6 +5,7 @@ import gregtech.content.food.SandwichIngredients;
 import gregtech.content.food.SandwichNutrition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTSandwich;
+import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
@@ -21,6 +22,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -74,6 +76,16 @@ public final class SandwichBlockEntity extends GTBlockEntity {
     public void normalizePlacedItem() {
         for (int i = 0; i < SLOTS; i++) if (!ingredients[i].isEmpty()) ingredients[i].setCount(1);
         changed();
+    }
+
+    /** Applies item-carried sandwich layers on the client placement frame before server sync arrives. */
+    public void previewClientContents(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
+        if (level == null || !level.isClientSide) return;
+        CompoundTag data = BlockEntityData.read(stack);
+        if (data == null || (!data.contains("Ingredients", Tag.TAG_LIST) && !data.contains("Redstone"))) return;
+        loadData(data, lookup);
+        BlockState state = getBlockState();
+        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
     }
 
     public ItemStack ingredient(int slot) {

@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -119,13 +120,12 @@ public final class SandwichBlock extends GTBlock implements EntityBlock, SimpleW
 
     @Override
     public void setPlacedBy(
-            Level level,
-            BlockPos pos,
-            BlockState state,
-            @Nullable net.minecraft.world.entity.LivingEntity player,
-            ItemStack stack) {
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity player, ItemStack stack) {
         super.setPlacedBy(level, pos, state, player, stack);
-        if (level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich) sandwich.normalizePlacedItem();
+        if (level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich) {
+            if (level.isClientSide) sandwich.previewClientContents(stack, level.registryAccess());
+            sandwich.normalizePlacedItem();
+        }
     }
 
     @Override

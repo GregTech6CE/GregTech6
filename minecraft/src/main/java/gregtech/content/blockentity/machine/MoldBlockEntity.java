@@ -12,6 +12,7 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.block.machine.MoldBlock;
+import gregtech.content.block.machine.MoldItemData;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTItems;
@@ -785,6 +786,19 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         moldShape = shape;
         syncToClient();
         return true;
+    }
+
+    /** Applies item-carried cavity shape on the client placement frame before server sync arrives. */
+    public void previewClientMoldShape(ItemStack stack) {
+        if (level == null || !level.isClientSide) return;
+        // Read only the cavity mask; loadData would also import crucible content,
+        // temperature, auto-pull, and redstone flags from the item.
+        int shape = MoldItemData.shape(stack);
+        if (shape == 0 || moldShape == shape) return;
+        moldShape = shape;
+        requestModelDataUpdate();
+        BlockState state = getBlockState();
+        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
     }
 
     // Accessors for interaction handler

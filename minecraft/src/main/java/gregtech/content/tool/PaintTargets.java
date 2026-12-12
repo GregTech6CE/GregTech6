@@ -2,6 +2,7 @@ package gregtech.content.tool;
 
 import gregtech.content.block.misc.FixedConstructionColor;
 import gregtech.content.registry.GTConstructionVariants;
+import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.tool.Paintable;
 import java.util.HashMap;
 import java.util.List;
@@ -10,9 +11,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 /** Spray target policy; color identities and actual block behavior remain owned by their registries. */
 public final class PaintTargets {
@@ -78,5 +82,22 @@ public final class PaintTargets {
             return FixedConstructionColor.recolor(level, pos, GTConstructionVariants.defaultColor(family));
         if (level.getBlockEntity(pos) instanceof Paintable target && target.unpaint()) return true;
         return grass(state.getBlock()) && level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+    }
+
+    /** Applies item-carried paint on the client placement frame before server sync arrives. */
+    public static void previewClientPaint(Level level, BlockPos pos, ItemStack stack) {
+        if (!level.isClientSide) return;
+        previewClientPaint(level.getBlockEntity(pos), stack);
+    }
+
+    /** Applies item-carried paint to a client block entity before server sync arrives. */
+    public static void previewClientPaint(@Nullable BlockEntity be, ItemStack stack) {
+        if (be == null || be.getLevel() == null || !be.getLevel().isClientSide) return;
+        var data = BlockEntityData.read(stack);
+        if (data == null || !data.getBoolean("gt.painted")) return;
+        if (be instanceof Paintable target) {
+            int color = data.contains("gt.color") ? data.getInt("gt.color") : 0xFFFFFF;
+            target.previewClientPaint(color);
+        }
     }
 }
