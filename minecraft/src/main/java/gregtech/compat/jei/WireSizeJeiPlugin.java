@@ -5,23 +5,38 @@ import gregtech.content.recipe.WireRecipePatterns;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.engine.energy.WireSpec;
+import gregtech.platform.LoaderHooks;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
+import mezz.jei.api.recipe.transfer.IRecipeTransferError;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import mezz.jei.api.registration.IAdvancedRegistration;
+import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -56,6 +71,33 @@ final class WireSizeJeiPlugin {
         registration.addTypedRecipeManagerPlugin(RecipeTypes.CRAFTING, new Lookup());
     }
 
+    /**
+     * Registers crafting transfer handlers that keep deterministic wire pages ({@code 2x = 1x + 1x}
+     * and {@code >1x} splits) transferable while disabling {@code +} on multi-partition rolling pages
+     * and empty-focus bookmarks whose real input slots are intentionally empty.
+     */
+    static void registerTransferHandlers(IRecipeTransferRegistration registration) {
+        var helper = registration.getTransferHelper();
+        registration.addRecipeTransferHandler(
+                new WireTransferGuard<>(
+                        helper, helper.createUnregisteredRecipeTransferHandler(new AdvancedCraftingTransferInfo())),
+                RecipeTypes.CRAFTING);
+        if (LoaderHooks.isModLoaded("emi")) return;
+        var craftingInfo = helper.createBasicRecipeTransferInfo(
+                CraftingMenu.class, MenuType.CRAFTING, RecipeTypes.CRAFTING, 1, 9, 10, 36);
+        registration.addRecipeTransferHandler(
+                new WireTransferGuard<>(helper, helper.createUnregisteredRecipeTransferHandler(craftingInfo)),
+                RecipeTypes.CRAFTING);
+        var playerInfo = helper.createBasicRecipeTransferInfo(
+                InventoryMenu.class, null, RecipeTypes.CRAFTING, 1, 4, 9, 36);
+        registration.addRecipeTransferHandler(
+                new WireTransferGuard<>(
+                        helper,
+                        new PlayerGridTransferAdapter<>(
+                                helper, helper.createUnregisteredRecipeTransferHandler(playerInfo))),
+                RecipeTypes.CRAFTING);
+    }
+
     static void layoutMerge(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
         builder.setShapeless();
         MergeView view = resolveMergeView(focuses);
@@ -67,7 +109,7 @@ final class WireSizeJeiPlugin {
         if (view.kind() == MergeViewKind.FIXED_TARGET) {
             Item resultItem = WireSizeRules.wireItem(view.family(), view.size());
             if (view.partitions().size() == 1) {
-                grid.createAndSetInputs(builder, deterministicInputs(view.family(), view.partitions().get(0)), 3, 3);
+                grid.createAndSetInputs(builder, deterministicInputs(view.family(), view.partitions().get(0)), 0, 0);
             } else {
                 grid.createAndSetInputs(
                         builder, Collections.nCopies(WireRecipePatterns.MAX_GRID_SLOTS, List.of()), 3, 3);
@@ -121,8 +163,12 @@ final class WireSizeJeiPlugin {
             return;
         }
         var outputSpec = focusedBareWire(focuses, RecipeIngredientRole.OUTPUT);
-        String family = outputSpec != null ? outputSpec.id() : firstCompleteFamily();
-        if (family == null) return;
+        if (outputSpec == null) {
+            grid.createAndSetInputs(builder, Collections.nCopies(WireRecipePatterns.MAX_GRID_SLOTS, List.of()), 3, 3);
+            grid.createAndSetOutputs(builder, List.of());
+            return;
+        }
+        String family = outputSpec.id();
         Item oneX = WireSizeRules.wireItem(family, WireRecipePatterns.MIN_SIZE);
         if (oneX == null) return;
 
@@ -169,16 +215,15 @@ final class WireSizeJeiPlugin {
         if (inputSpec != null && inputSpec.size() < WireRecipePatterns.MAX_SIZE) {
             return new MergeView(MergeViewKind.FIXED_BASE, inputSpec.id(), inputSpec.size(), List.of());
         }
-        String fallback = firstCompleteFamily();
-        if (fallback == null) return null;
-        var partitions = WireRecipePatterns.mergePartitionsForTarget(2, familySizes(fallback).keySet());
-        return new MergeView(MergeViewKind.FIXED_TARGET, fallback, 2, partitions);
+        // Empty focus (e.g. JEI recipe bookmarks) cannot recover the material/size of a shared
+        // dynamic recipe; avoid picking an arbitrary wire family for the player.
+        return null;
     }
 
     private static List<List<ItemStack>> deterministicInputs(String family, int[] parts) {
-        var slots = new ArrayList<List<ItemStack>>(WireRecipePatterns.MAX_GRID_SLOTS);
-        for (int i = 0; i < WireRecipePatterns.MAX_GRID_SLOTS; i++) {
-            Item wire = i < parts.length ? WireSizeRules.wireItem(family, parts[i]) : null;
+        var slots = new ArrayList<List<ItemStack>>(parts.length);
+        for (int part : parts) {
+            Item wire = WireSizeRules.wireItem(family, part);
             slots.add(wire == null ? List.of() : List.of(new ItemStack(wire)));
         }
         return slots;
@@ -226,14 +271,6 @@ final class WireSizeJeiPlugin {
                 .orElse(null);
     }
 
-    private static String firstCompleteFamily() {
-        for (var entry : WireSizeRules.bareWireFamilies().entrySet()) {
-            var sizes = entry.getValue();
-            if (sizes.containsKey(1) && sizes.containsKey(2)) return entry.getKey();
-        }
-        return null;
-    }
-
     private static Map<Integer, Item> familySizes(String family) {
         Map<Integer, Item> sizes = WireSizeRules.bareWireFamilies().get(family);
         return sizes == null ? Map.of() : sizes;
@@ -249,17 +286,132 @@ final class WireSizeJeiPlugin {
     }
 
     private static boolean canMergeTo(String family, int target) {
-        return !WireRecipePatterns.mergePartitionsForTarget(target, familySizes(family).keySet())
-                .isEmpty();
+        return WireRecipePatterns.hasMergePartitionForTarget(target, familySizes(family).keySet());
     }
 
     private static boolean canMergeUsing(String family, int base) {
-        return !WireRecipePatterns.mergeSamplesUsingByTarget(base, familySizes(family).keySet())
-                .isEmpty();
+        return WireRecipePatterns.hasMergeUsing(base, familySizes(family).keySet());
     }
 
     private static boolean canSplitFrom(String family, int size) {
         return size > WireRecipePatterns.MIN_SIZE && familySizes(family).containsKey(WireRecipePatterns.MIN_SIZE);
+    }
+
+    private static boolean isDynamicWireRecipe(Object recipe) {
+//? if >=1.21.1 {
+        /*Object unwrapped = recipe instanceof RecipeHolder<?> holder ? holder.value() : recipe;
+        return unwrapped instanceof WireMergeCraftingRecipe || unwrapped instanceof WireSplitCraftingRecipe;
+*///?} else {
+        return recipe instanceof WireMergeCraftingRecipe || recipe instanceof WireSplitCraftingRecipe;
+//?}
+    }
+
+    private static boolean hasAnyRealInput(IRecipeSlotsView recipeSlots) {
+        for (IRecipeSlotView slot : recipeSlots.getSlotViews(RecipeIngredientRole.INPUT)) {
+            if (!slot.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** Hides/disables {@code +} on dynamic wire views that intentionally leave real input slots empty. */
+    private static final class WireTransferGuard<C extends AbstractContainerMenu, R>
+            implements IRecipeTransferHandler<C, R> {
+        private final IRecipeTransferHandlerHelper helper;
+        private final IRecipeTransferHandler<C, R> delegate;
+
+        WireTransferGuard(IRecipeTransferHandlerHelper helper, IRecipeTransferHandler<C, R> delegate) {
+            this.helper = helper;
+            this.delegate = delegate;
+        }
+
+        @Override
+        public Class<? extends C> getContainerClass() {
+            return delegate.getContainerClass();
+        }
+
+        @Override
+        public Optional<MenuType<C>> getMenuType() {
+            return delegate.getMenuType();
+        }
+
+        @Override
+        public RecipeType<R> getRecipeType() {
+            return delegate.getRecipeType();
+        }
+
+        @Override
+        public IRecipeTransferError transferRecipe(
+                C container,
+                R recipe,
+                IRecipeSlotsView recipeSlots,
+                Player player,
+                boolean maxTransfer,
+                boolean doTransfer) {
+            if (isDynamicWireRecipe(recipe) && !hasAnyRealInput(recipeSlots)) {
+                return helper.createInternalError();
+            }
+            return delegate.transferRecipe(container, recipe, recipeSlots, player, maxTransfer, doTransfer);
+        }
+    }
+
+    /**
+     * Mirrors JEI's {@code PlayerRecipeTransferHandler}: JEI's {@code CraftingGridHelper} places
+     * 1..4-input shapeless recipes and 2x2 shaped recipes into indices {@code {0, 1, 3, 4}} of the
+     * 3x3 display grid, so non-empty slots outside that set do not fit in {@link InventoryMenu}.
+     */
+    private static final class PlayerGridTransferAdapter<R> implements IRecipeTransferHandler<InventoryMenu, R> {
+        private static final int[] PLAYER_GRID_SLOTS = {0, 1, 3, 4};
+
+        private final IRecipeTransferHandlerHelper helper;
+        private final IRecipeTransferHandler<InventoryMenu, R> delegate;
+
+        PlayerGridTransferAdapter(
+                IRecipeTransferHandlerHelper helper, IRecipeTransferHandler<InventoryMenu, R> delegate) {
+            this.helper = helper;
+            this.delegate = delegate;
+        }
+
+        @Override
+        public Class<? extends InventoryMenu> getContainerClass() {
+            return delegate.getContainerClass();
+        }
+
+        @Override
+        public Optional<MenuType<InventoryMenu>> getMenuType() {
+            return delegate.getMenuType();
+        }
+
+        @Override
+        public RecipeType<R> getRecipeType() {
+            return delegate.getRecipeType();
+        }
+
+        @Override
+        public IRecipeTransferError transferRecipe(
+                InventoryMenu container,
+                R recipe,
+                IRecipeSlotsView recipeSlots,
+                Player player,
+                boolean maxTransfer,
+                boolean doTransfer) {
+            if (!helper.recipeTransferHasServerSupport()) {
+                return helper.createUserErrorWithTooltip(
+                        Component.translatable("jei.tooltip.error.recipe.transfer.no.server"));
+            }
+            List<IRecipeSlotView> inputSlots = recipeSlots.getSlotViews(RecipeIngredientRole.INPUT);
+            for (int i = 0; i < inputSlots.size(); i++) {
+                if (i != 0 && i != 1 && i != 3 && i != 4 && !inputSlots.get(i).isEmpty()) {
+                    return helper.createUserErrorWithTooltip(
+                            Component.translatable("jei.tooltip.error.recipe.transfer.too.large.player.inventory"));
+                }
+            }
+            var filtered = new ArrayList<IRecipeSlotView>(4);
+            for (int index : PLAYER_GRID_SLOTS) {
+                if (index < inputSlots.size()) filtered.add(inputSlots.get(index));
+            }
+            return delegate.transferRecipe(
+                    container, recipe, helper.createRecipeSlotsView(filtered), player, maxTransfer, doTransfer);
+        }
     }
 
     private abstract static class BaseLookup<R> implements ISimpleRecipeManagerPlugin<R> {

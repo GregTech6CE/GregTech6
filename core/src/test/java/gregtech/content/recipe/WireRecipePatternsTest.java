@@ -109,5 +109,11 @@ class WireRecipePatternsTest {
         assertNotNull(WireRecipePatterns.sampleMergeUsing(2, partial, random));
         assertNull(WireRecipePatterns.sampleMergeForTarget(3, Set.of(2, 3), random));
         assertNull(WireRecipePatterns.sampleMergeUsing(4, partial, random));
+
+        assertTrue(WireRecipePatterns.hasMergePartitionForTarget(4, Set.of(2, 4)));
+        assertTrue(WireRecipePatterns.hasMergeUsing(2, Set.of(2, 4)));
+        assertFalse(WireRecipePatterns.hasMergePartitionForTarget(3, Set.of(2, 3)));
+        assertFalse(WireRecipePatterns.hasMergeUsing(4, Set.of(2, 4)));
+        assertFalse(WireRecipePatterns.hasMergeUsing(16, ALL_SIZES));
     }
 }

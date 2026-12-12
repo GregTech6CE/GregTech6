@@ -35,6 +35,28 @@ public final class WireRecipePatterns {
         return MERGE_PARTITIONS_BY_TARGET.get(target);
     }
 
+    /** True if at least one valid merge partition sums to {@code target} using {@code availableSizes}. */
+    public static boolean hasMergePartitionForTarget(int target, Set<Integer> availableSizes) {
+        var all = mergePartitionsForTarget(target);
+        if (all.isEmpty() || availableSizes.isEmpty()) return false;
+        for (int[] parts : all) {
+            if (allSizesPresent(availableSizes, parts)) return true;
+        }
+        return false;
+    }
+
+    /** True if {@code base} participates in at least one valid merge combination within {@code availableSizes}. */
+    public static boolean hasMergeUsing(int base, Set<Integer> availableSizes) {
+        if (base < MIN_SIZE || base >= MAX_SIZE || !availableSizes.contains(base)) return false;
+        for (int target = base + 1; target <= MAX_SIZE; target++) {
+            if (!availableSizes.contains(target)) continue;
+            for (int[] parts : mergePartitionsForTarget(target)) {
+                if (indexOf(parts, base) >= 0 && allSizesPresent(availableSizes, parts)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Partitions summing to {@code target} whose every wire size is present in {@code availableSizes}. */
     public static List<int[]> mergePartitionsForTarget(int target, Set<Integer> availableSizes) {
         var all = mergePartitionsForTarget(target);

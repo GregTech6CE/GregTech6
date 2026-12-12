@@ -40,21 +40,19 @@ public final class FormConversionCraftingRecipeInjector {
             ResourceLocation id,
             net.minecraft.world.item.crafting.CraftingRecipe recipe,
             net.minecraft.core.RegistryAccess access) {
-        return disallowsPlainRecipe(id, recipe, access, true, true);
+        return disallowsPlainRecipe(id, recipe, access, WireSizeRules.ActiveDynamicRecipes.BOTH);
     }
 
     public static boolean disallowsPlainRecipe(
             ResourceLocation id,
             net.minecraft.world.item.crafting.CraftingRecipe recipe,
             net.minecraft.core.RegistryAccess access,
-            boolean bareWireMergeActive,
-            boolean bareWireSplitActive) {
+            WireSizeRules.ActiveDynamicRecipes activeWireRecipes) {
         return CraftingMaterialForms.replaces(
                 recipe,
                 access,
                 id != null && id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE),
-                bareWireMergeActive,
-                bareWireSplitActive);
+                activeWireRecipes);
     }
 
     public static boolean disallowsPlainRecipe(

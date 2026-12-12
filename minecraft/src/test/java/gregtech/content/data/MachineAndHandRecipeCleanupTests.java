@@ -47,9 +47,9 @@ public final class MachineAndHandRecipeCleanupTests {
                         .equals(MachineRecipeIngredients.resolve("mat:ingot@Brick", steel, 1)),
                 "Brick ingot resolves to minecraft:brick");
         helper.assertTrue(
-                Map.of("tag", "forge:plates/steel")
+                Map.of("tag", "gt6ce:crafting_inputs/plates/steel")
                         .equals(MachineRecipeIngredients.resolve("mat:plate@Steel", steel, 1)),
-                "Steel plate resolves to forge:plates/steel tag");
+                "Steel plate resolves to gt6ce:crafting_inputs/plates/steel tag");
         helper.assertTrue(
                 Map.of("item", "gt6ce:casing_machine_steel")
                         .equals(MachineRecipeIngredients.resolve("block:casingMachine@Steel", steel, 1)),

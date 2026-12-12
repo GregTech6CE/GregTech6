@@ -47,33 +47,31 @@ public final class AutocraftingRecipes {
         final List<CraftingRecipe> allowed, recent = new ArrayList<>();
 //?}
         final Map<ResourceLocation, Boolean> permissions = new HashMap<>();
-        final boolean bareWireMergeActive;
-        final boolean bareWireSplitActive;
+        final WireSizeRules.ActiveDynamicRecipes activeWireRecipes;
 //? if >=1.21.1 {
         /*Cache(List<RecipeHolder<CraftingRecipe>> recipes) {
-*///?} else {
-        Cache(List<CraftingRecipe> recipes) {
-//?}
             anchor = recipes.isEmpty() ? null : recipes.get(0);
             allowed = new ArrayList<>();
-            boolean mergeActive = false;
-            boolean splitActive = false;
+            activeWireRecipes =
+                    WireSizeRules.ActiveDynamicRecipes.detect(recipes, RecipeHolder::id, RecipeHolder::value);
             for (var holder : recipes) {
-//? if >=1.21.1 {
-                /*var id = holder.id();
                 var recipe = holder.value();
-*///?} else {
-                var id = holder.getId();
-                var recipe = holder;
-//?}
-                if (WireSizeRules.isActiveBareWireMerge(id, recipe)) mergeActive = true;
-                if (WireSizeRules.isActiveBareWireSplit(id, recipe)) splitActive = true;
                 if (!(recipe instanceof AutocraftableCraftingRecipe gt) || gt.isAutocraftableByGT())
-                allowed.add(holder);
+                    allowed.add(holder);
             }
-            bareWireMergeActive = mergeActive;
-            bareWireSplitActive = splitActive;
         }
+*///?} else {
+        Cache(List<CraftingRecipe> recipes) {
+            anchor = recipes.isEmpty() ? null : recipes.get(0);
+            allowed = new ArrayList<>();
+            activeWireRecipes =
+                    WireSizeRules.ActiveDynamicRecipes.detect(recipes, CraftingRecipe::getId, r -> r);
+            for (var recipe : recipes) {
+                if (!(recipe instanceof AutocraftableCraftingRecipe gt) || gt.isAutocraftableByGT())
+                    allowed.add(recipe);
+            }
+        }
+//?}
     }
     private static final Map<RecipeManager, Cache> CACHES = new WeakHashMap<>();
 
@@ -118,7 +116,7 @@ public final class AutocraftingRecipes {
         if (!(recipe instanceof AutocraftableCraftingRecipe)
                 && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(id)
                 && gregtech.content.recipe.FormConversionCraftingRecipeInjector.disallowsPlainRecipe(
-                        id, recipe, level.registryAccess(), cache.bareWireMergeActive, cache.bareWireSplitActive))
+                        id, recipe, level.registryAccess(), cache.activeWireRecipes))
             return false;
         return cache.permissions.computeIfAbsent(id, unused -> {
             if (level.getServer() == null) return true;

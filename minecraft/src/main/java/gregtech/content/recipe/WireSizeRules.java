@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -31,6 +32,31 @@ public final class WireSizeRules {
     private static volatile Map<String, Map<Integer, Item>> cachedFamilies;
 
     private WireSizeRules() {}
+
+    /** Active status of the built-in dynamic bare-wire merge and split recipes in a recipe table. */
+    public record ActiveDynamicRecipes(boolean mergeActive, boolean splitActive) {
+        public static final ActiveDynamicRecipes BOTH = new ActiveDynamicRecipes(true, true);
+
+        public boolean anyActive() {
+            return mergeActive || splitActive;
+        }
+
+        public static <T> ActiveDynamicRecipes detect(
+                Iterable<T> entries,
+                Function<T, ResourceLocation> idExtractor,
+                Function<T, Recipe<?>> recipeExtractor) {
+            boolean merge = false;
+            boolean split = false;
+            for (T entry : entries) {
+                ResourceLocation id = idExtractor.apply(entry);
+                Recipe<?> recipe = recipeExtractor.apply(entry);
+                if (isActiveBareWireMerge(id, recipe)) merge = true;
+                if (isActiveBareWireSplit(id, recipe)) split = true;
+                if (merge && split) return BOTH;
+            }
+            return new ActiveDynamicRecipes(merge, split);
+        }
+    }
 
     /** True when the recipe entry is the active built-in dynamic bare-wire merge recipe. */
     public static boolean isActiveBareWireMerge(@Nullable ResourceLocation id, @Nullable Recipe<?> recipe) {
@@ -67,9 +93,9 @@ public final class WireSizeRules {
     /** All registered bare electric wire families keyed by {@link WireSpec#id()} and sorted by size. */
     public static Map<String, Map<Integer, Item>> bareWireFamilies() {
         var existing = cachedFamilies;
-        if (existing != null && !existing.isEmpty()) return existing;
+        if (existing != null) return existing;
         synchronized (WireSizeRules.class) {
-            if (cachedFamilies != null && !cachedFamilies.isEmpty()) return cachedFamilies;
+            if (cachedFamilies != null) return cachedFamilies;
             var families = new LinkedHashMap<String, Map<Integer, Item>>();
             for (var item : BuiltInRegistries.ITEM) {
                 WireSpec spec = bareWireSpec(item);

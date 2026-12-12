@@ -322,7 +322,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
-        registration.addRecipeTransferHandler(new AdvancedCraftingTransferInfo());
+        WireSizeJeiPlugin.registerTransferHandlers(registration);
     }
 
     @Override

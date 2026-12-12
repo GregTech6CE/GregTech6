@@ -17,7 +17,8 @@ public final class MaterialEquivalence {
 
     /**
      * 1:1 equivalent common tag groups: safe both for exporting GT items into {@code #forge:}/{@code #c:}
-     * and for reading {@code #forge:<group>/<mat>} as a recipe's single authoritative ingredient tag.
+     * and for uniting {@code #gt6ce:}/{@code #forge:}/{@code #c:} under the acyclic consumer tag
+     * {@code #gt6ce:crafting_inputs/<group>/<mat>}.
      */
     private static final Map<String, String> EQUIVALENT_COMMON = Map.ofEntries(
             Map.entry("ingot", "ingots"),
@@ -127,15 +128,21 @@ public final class MaterialEquivalence {
 
     /**
      * Single authoritative recipe ingredient tag for a material form: 1:1 equivalent groups read
-     * {@code forge:<common>/<material>} (which unidirectionally aggregates GT items, {@code #c:},
-     * and spelling aliases without creating cycles with {@code #gt6ce:}); all other forms read
-     * {@code gt6ce:<prefix_snake>/<material>}.
+     * the pure consumer tag {@code gt6ce:crafting_inputs/<common>/<material>} (in-degree 0, uniting
+     * {@code #gt6ce:}, {@code #forge:}, {@code #c:}, and spelling aliases without creating tag
+     * cycles); export-only broad groups and GT-only forms stay on {@code gt6ce:<prefix_snake>/<material>}.
      */
     public static String canonicalRecipeTag(String prefix, String materialName) {
         String common = EQUIVALENT_COMMON.get(prefix);
         if (common == null) common = EQUIVALENT_COMMON_BY_SNAKE.get(prefix);
-        if (common != null) return "forge:" + common + "/" + materialName;
+        if (common != null) return "gt6ce:crafting_inputs/" + common + "/" + materialName;
         return "gt6ce:" + MaterialPrefix.camelToSnake(prefix) + "/" + materialName;
+    }
+
+    /** Reverse lookup for 1:1 equivalent common tag groups only (excludes export-only broad groups). */
+    public static String equivalentPrefixForCommonGroup(String group) {
+        for (var entry : EQUIVALENT_COMMON.entrySet()) if (entry.getValue().equals(group)) return entry.getKey();
+        return null;
     }
 
     /** Reverse lookup used when reading a common tag group back into a prefix identity. */

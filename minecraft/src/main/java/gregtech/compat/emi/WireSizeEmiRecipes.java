@@ -5,10 +5,12 @@ import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiPatternCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;
+import dev.emi.emi.api.render.EmiTexture;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.GeneratedSlotWidget;
 import dev.emi.emi.api.widget.SlotWidget;
+import dev.emi.emi.api.widget.WidgetHolder;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireRecipePatterns;
 import gregtech.content.recipe.WireSizeRules;
@@ -60,7 +62,6 @@ final class WireSizeEmiRecipes {
             String family = entry.getKey();
             Map<Integer, Item> sizes = entry.getValue();
             Item oneX = sizes.get(WireRecipePatterns.MIN_SIZE);
-            if (oneX == null) continue;
 
             var largerSizes = new ArrayList<Integer>();
             for (int size = WireRecipePatterns.MIN_SIZE + 1; size <= WireRecipePatterns.MAX_SIZE; size++) {
@@ -68,7 +69,7 @@ final class WireSizeEmiRecipes {
             }
             if (largerSizes.isEmpty()) continue;
 
-            if (hasSplit) {
+            if (hasSplit && oneX != null) {
                 // 1x R: sequential rolling split 2x..16x -> 2..16 x 1x
                 registry.addRecipe(new SplitToOneRecipe(
                         oneX, sizes, List.copyOf(largerSizes), Mc.gregtechId("/wire_split_r/" + family)));
@@ -97,7 +98,7 @@ final class WireSizeEmiRecipes {
                                 Mc.gregtechId("/wire_merge_r/" + family + "/" + target)));
                     }
                 }
-                if (hasSplit) {
+                if (hasSplit && oneX != null) {
                     // >1x U: deterministic split target -> target x 1x
                     registry.addRecipe(new SplitFromSizeRecipe(
                             sizes.get(target),
@@ -161,13 +162,7 @@ final class WireSizeEmiRecipes {
         public SlotWidget getInputWidget(int slot, int x, int y) {
             if (slot != 0) return new SlotWidget(EmiStack.EMPTY, x, y);
             return new GeneratedSlotWidget(
-                    random -> {
-                        Item wire = sizes.get(sizeFor(random));
-                        return wire == null ? EmiStack.EMPTY : EmiStack.of(wire);
-                    },
-                    unique,
-                    x,
-                    y);
+                    random -> EmiStack.of(sizes.get(sizeFor(random))), unique, x, y);
         }
 
         @Override
@@ -194,9 +189,7 @@ final class WireSizeEmiRecipes {
             return new GeneratedSlotWidget(
                     random -> {
                         int[] parts = partsSupplier.apply(random);
-                        if (slot >= parts.length) return EmiStack.EMPTY;
-                        Item wire = sizes.get(parts[slot]);
-                        return wire == null ? EmiStack.EMPTY : EmiStack.of(wire);
+                        return slot >= parts.length ? EmiStack.EMPTY : EmiStack.of(sizes.get(parts[slot]));
                     },
                     unique,
                     x,
@@ -263,13 +256,19 @@ final class WireSizeEmiRecipes {
         @Override
         public SlotWidget getOutputWidget(int x, int y) {
             return new GeneratedSlotWidget(
-                    random -> {
-                        Item wire = sizes.get(pick(random).outputSize());
-                        return wire == null ? EmiStack.EMPTY : EmiStack.of(wire);
-                    },
-                    unique,
-                    x,
-                    y);
+                    random -> EmiStack.of(sizes.get(pick(random).outputSize())), unique, x, y);
+        }
+
+        @Override
+        public void addWidgets(WidgetHolder widgets) {
+            widgets.addTexture(EmiTexture.EMPTY_ARROW, 60, 18);
+            widgets.addTexture(EmiTexture.SHAPELESS, 97, 0);
+            for (int i = 0; i < 9; i++) {
+                widgets.add(getInputWidget(i, (i % 3) * 18, (i / 3) * 18));
+            }
+            // Omit recipeContext(this): getOutputs() is intentionally empty, so attaching recipeContext
+            // would let EMI's view-stack-tree keybind invoke BoM.setGoal(this) and crash MaterialTree.
+            widgets.add(getOutputWidget(92, 14).large(true));
         }
     }
 
@@ -279,8 +278,13 @@ final class WireSizeEmiRecipes {
     }
 
     private static final class SplitFromSizeRecipe extends EmiCraftingRecipe {
+        private final EmiStack inputStack;
+        private final EmiStack displayOutput;
+
         SplitFromSizeRecipe(Item wire, Item oneX, int size, ResourceLocation id) {
             super(List.of(EmiStack.of(wire)), EmiStack.of(oneX, size), id, true);
+            this.inputStack = EmiStack.of(wire);
+            this.displayOutput = EmiStack.of(oneX, size);
         }
 
         @Override
@@ -289,8 +293,25 @@ final class WireSizeEmiRecipes {
         }
 
         @Override
+        public boolean supportsRecipeTree() {
+            return false;
+        }
+
+        @Override
         public boolean canFit(int width, int height) {
             return width * height >= 1;
+        }
+
+        @Override
+        public void addWidgets(WidgetHolder widgets) {
+            widgets.addTexture(EmiTexture.EMPTY_ARROW, 60, 18);
+            widgets.addTexture(EmiTexture.SHAPELESS, 97, 0);
+            for (int i = 0; i < 9; i++) {
+                widgets.addSlot(i == 0 ? inputStack : EmiStack.EMPTY, (i % 3) * 18, (i / 3) * 18);
+            }
+            // Omit recipeContext(this) so EMI's view-stack-tree keybind cannot invoke BoM.setGoal(this)
+            // while getOutputs() is empty.
+            widgets.addSlot(displayOutput, 92, 14).large(true);
         }
     }
 

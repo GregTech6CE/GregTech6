@@ -219,16 +219,20 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         /*CraftingContainer template = grid(pattern);
         var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template.asCraftInput(), level, lastRecipeId).orElse(null);
         if (displayed == null) return null;
-        lastRecipeId = displayed.id();
-        cachedRecipeIdentity = displayed;
+        // Special/dynamic recipes (such as bare-wire merge/split) match across materials and must
+        // not preempt more specific custom recipes via lastRecipeId on subsequent grid changes.
+        lastRecipeId = displayed.value().isSpecial() ? null : displayed.id();
+        cachedRecipeIdentity = lastRecipeId == null ? null : displayed;
         cachedPreview = displayed.value().assemble(template.asCraftInput(), level.registryAccess()).copy();
 *///?} else {
         CraftingContainer template = grid(pattern);
         var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template, level,
                 lastRecipeId).map(com.mojang.datafixers.util.Pair::getSecond).orElse(null);
         if (displayed == null) return null;
-        lastRecipeId = displayed.getId();
-        cachedRecipeIdentity = displayed;
+        // Special/dynamic recipes (such as bare-wire merge/split) match across materials and must
+        // not preempt more specific custom recipes via lastRecipeId on subsequent grid changes.
+        lastRecipeId = displayed.isSpecial() ? null : displayed.getId();
+        cachedRecipeIdentity = lastRecipeId == null ? null : displayed;
         cachedPreview = displayed.assemble(template, level.registryAccess()).copy();
 //?}
         for (int i = 0; i < SIZE; i++) after[i] = inventory.getStackInSlot(i).copy();

@@ -650,10 +650,8 @@ public final class OriginalHandCraftingRows {
         if (material == null || !material.isValid() || GTItems.getStack(prefix, material, 1).isEmpty()) {
             return Ingredient.EMPTY;
         }
-        String path = MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(prefix, material));
-        ResourceLocation tagId = path != null
-                ? ResourceLocation.fromNamespaceAndPath("forge", path)
-                : id(prefix.getRegistryName() + "/" + MaterialEquivalence.materialName(material));
+        ResourceLocation tagId = ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(
+                prefix.getName(), MaterialEquivalence.materialName(material)));
         return Ingredient.of(ItemTags.create(tagId));
     }
 

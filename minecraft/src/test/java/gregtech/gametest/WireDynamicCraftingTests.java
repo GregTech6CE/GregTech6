@@ -1,5 +1,7 @@
 package gregtech.gametest;
 
+import com.google.gson.JsonElement;
+import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.data.CraftingBlueprintData;
 import gregtech.content.data.MachineRecipeIngredients;
 import gregtech.content.data.MachineRecipeMaps;
@@ -10,15 +12,19 @@ import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.content.registry.GTTechnological;
+import gregtech.platform.Mc;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.TransientCraftingContainer;
@@ -31,9 +37,14 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import com.mojang.serialization.JsonOps;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -121,15 +132,25 @@ public final class WireDynamicCraftingTests {
         var coveredMerge = shapeless(
                 stack("wire_03_copper"), Ingredient.of(item("wire_01_copper")), Ingredient.of(item("wire_02_copper")));
         var coveredSplit = shapeless(new ItemStack(item("wire_01_copper"), 4), Ingredient.of(item("wire_04_copper")));
+        var mergeDisabled = new WireSizeRules.ActiveDynamicRecipes(false, true);
+        var splitDisabled = new WireSizeRules.ActiveDynamicRecipes(true, false);
         helper.assertTrue(
                 CraftingMaterialForms.replaces(coveredMerge, access),
                 "exact covered merge recipe is replaced");
         helper.assertFalse(
-                CraftingMaterialForms.replaces(coveredMerge, access, false, false, true),
+                CraftingMaterialForms.replaces(coveredMerge, access, false, mergeDisabled),
                 "third-party merge recipe is preserved when dynamic merge is disabled");
         helper.assertTrue(
-                CraftingMaterialForms.replaces(coveredMerge, access, false, true, false),
+                CraftingMaterialForms.replaces(coveredMerge, access, false, splitDisabled),
                 "third-party merge recipe is still replaced when only dynamic split is disabled");
+        helper.assertFalse(
+                CraftingMaterialForms.replaces(
+                        shapelessWithKeptInput(
+                                stack("wire_03_aluminium"),
+                                Ingredient.of(item("wire_01_aluminium")),
+                                Ingredient.of(item("wire_02_aluminium"))),
+                        access),
+                "custom shapeless subclass with kept-ingredient leftovers is preserved");
         helper.assertFalse(
                 CraftingMaterialForms.replaces(
                         shapeless(
@@ -150,10 +171,10 @@ public final class WireDynamicCraftingTests {
                 CraftingMaterialForms.replaces(coveredSplit, access),
                 "exact covered split recipe is replaced");
         helper.assertFalse(
-                CraftingMaterialForms.replaces(coveredSplit, access, false, true, false),
+                CraftingMaterialForms.replaces(coveredSplit, access, false, splitDisabled),
                 "third-party split recipe is preserved when dynamic split is disabled");
         helper.assertTrue(
-                CraftingMaterialForms.replaces(coveredSplit, access, false, false, true),
+                CraftingMaterialForms.replaces(coveredSplit, access, false, mergeDisabled),
                 "third-party split recipe is still replaced when only dynamic merge is disabled");
         helper.assertFalse(
                 WireSizeRules.isActiveBareWireMerge(WireSizeRules.MERGE_RECIPE_ID, coveredMerge),
@@ -162,9 +183,9 @@ public final class WireDynamicCraftingTests {
                 WireSizeRules.isActiveBareWireSplit(WireSizeRules.SPLIT_RECIPE_ID, coveredSplit),
                 "plain recipe overriding gt6ce:wires/split does not count as active dynamic split");
         helper.assertTrue(
-                java.util.Map.of("tag", "forge:plates/iron")
+                java.util.Map.of("tag", "gt6ce:crafting_inputs/plates/iron")
                         .equals(MachineRecipeIngredients.resolve("mat:plate@Iron", Materials.Iron, 1)),
-                "machine ingredient uses #forge: for 1:1 equivalent material forms");
+                "machine ingredient uses #gt6ce:crafting_inputs/ for 1:1 equivalent material forms");
         helper.assertTrue(
                 java.util.Map.of("tag", "gt6ce:ore_raw/iron")
                         .equals(MachineRecipeIngredients.resolve("mat:oreRaw@Iron", Materials.Iron, 1)),
@@ -232,10 +253,79 @@ public final class WireDynamicCraftingTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void advancedCraftingTableKeepsCustomWirePriorityAcrossMaterialSwitches(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("advanced_crafting_table")).defaultBlockState());
+        var table = (AdvancedCraftingTableBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(table != null, "advanced crafting table placed");
+
+        ResourceLocation customId = ResourceLocation.fromNamespaceAndPath("testpack", "lead_join");
+        ShapelessRecipe customLead = shapeless(
+                customId,
+                new ItemStack(item("wire_03_lead"), 2),
+                Ingredient.of(item("wire_01_lead")),
+                Ingredient.of(item("wire_02_lead")));
+//? if >=1.21.1 {
+        /*List<RecipeHolder<?>> original = List.copyOf(manager.getRecipes());
+        var updated = new ArrayList<RecipeHolder<?>>(original.size() + 1);
+        updated.add(new RecipeHolder<>(customId, customLead));
+        updated.addAll(original);
+*///?} else {
+        List<Recipe<?>> original = List.copyOf(manager.getRecipes());
+        var updated = new ArrayList<Recipe<?>>(original.size() + 1);
+        updated.add(customLead);
+        updated.addAll(original);
+//?}
+        manager.replaceRecipes(updated);
+        try {
+            table.items().setStackInSlot(21, stack("wire_01_lead"));
+            table.items().setStackInSlot(22, stack("wire_02_lead"));
+            ItemStack firstLeadPreview = table.preview();
+            ItemStack firstLeadOut = table.craftOutput();
+            helper.assertTrue(
+                    firstLeadPreview.is(item("wire_03_lead"))
+                            && firstLeadPreview.getCount() == 2
+                            && firstLeadOut.is(item("wire_03_lead"))
+                            && firstLeadOut.getCount() == 2,
+                    "initial custom lead recipe produces 2x 3x lead wire, got " + firstLeadPreview + " / " + firstLeadOut);
+
+            table.items().setStackInSlot(21, stack("wire_01_copper"));
+            table.items().setStackInSlot(22, stack("wire_02_copper"));
+            ItemStack copperPreview = table.preview();
+            ItemStack copperOut = table.craftOutput();
+            helper.assertTrue(
+                    copperPreview.is(item("wire_03_copper"))
+                            && copperPreview.getCount() == 1
+                            && copperOut.is(item("wire_03_copper"))
+                            && copperOut.getCount() == 1,
+                    "copper merge produces 1x 3x copper wire, got " + copperPreview + " / " + copperOut);
+
+            table.items().setStackInSlot(21, stack("wire_01_lead"));
+            table.items().setStackInSlot(22, stack("wire_02_lead"));
+            ItemStack secondLeadPreview = table.preview();
+            ItemStack secondLeadOut = table.craftOutput();
+            helper.assertTrue(
+                    secondLeadPreview.is(item("wire_03_lead"))
+                            && secondLeadPreview.getCount() == 2
+                            && secondLeadOut.is(item("wire_03_lead"))
+                            && secondLeadOut.getCount() == 2,
+                    "returning to custom lead recipe still produces 2x 3x lead wire (not preempted by cached gt6ce:wires/merge), got "
+                            + secondLeadPreview + " / " + secondLeadOut);
+        } finally {
+            manager.replaceRecipes(original);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void formConversionAndHandRecipesEmitSingleTagWithoutDuplicateItems(GameTestHelper helper) {
         var level = helper.getLevel();
         var manager = level.getRecipeManager();
         int checked = 0;
+        CraftingRecipe copperPlateTiny = null;
+        CraftingRecipe smallSteelAxle = null;
 
         for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
 //? if >=1.21.1 {
@@ -247,15 +337,22 @@ public final class WireDynamicCraftingTests {
 //?}
             if (!"gt6ce".equals(id.getNamespace())) continue;
             String path = id.getPath();
+            if (path.equals("hand_material/craft/plate_tiny/copper")) copperPlateTiny = recipe;
+            if (path.equals("hand/axle/axle_steel_1")) smallSteelAxle = recipe;
             if (!path.startsWith("form_conversion/")
                     && !path.startsWith("hand_material/")
-                    && !path.startsWith("hand/axle/")) {
+                    && !path.startsWith("hand/axle/")
+                    && !path.startsWith("hand/storage/")
+                    && !path.startsWith("hand/cell/")
+                    && !path.startsWith("machines/basic/")) {
                 continue;
             }
             for (Ingredient ingredient : recipe.getIngredients()) {
                 if (ingredient.isEmpty()) continue;
+                ItemStack[] candidates = ingredient.getItems();
+                helper.assertTrue(candidates.length > 0, "non-empty bound candidates in " + id);
                 var seen = new HashSet<Item>();
-                for (ItemStack candidate : ingredient.getItems()) {
+                for (ItemStack candidate : candidates) {
                     if (candidate.isEmpty()) continue;
                     helper.assertTrue(
                             seen.add(candidate.getItem()),
@@ -265,21 +362,90 @@ public final class WireDynamicCraftingTests {
             checked++;
         }
         helper.assertTrue(checked > 50, "checked form_conversion/hand_material/axle recipes (found " + checked + ")");
+        helper.assertTrue(copperPlateTiny != null, "found gt6ce:hand_material/craft/plate_tiny/copper");
+        helper.assertTrue(smallSteelAxle != null, "found gt6ce:hand/axle/axle_steel_1");
+
+        // Verify representative recipes serialize to the single acyclic consumer tag and match native forms.
+        assertRecipeHasSingleTagIngredient(
+                helper, copperPlateTiny, "gt6ce:crafting_inputs/plates/copper", stack("plate_copper"));
+        assertRecipeHasSingleTagIngredient(
+                helper, smallSteelAxle, "gt6ce:crafting_inputs/rods/steel", stack("stick_steel"));
+
+        // Verify the consumer tags are bound live in the registry and include GT's native items.
+        var copperTag = ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/plates/copper"));
+        var steelTag = ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/rods/steel"));
+        helper.assertTrue(stack("plate_copper").is(copperTag), "plate_copper is bound in gt6ce:crafting_inputs/plates/copper");
+        helper.assertTrue(stack("stick_steel").is(steelTag), "stick_steel is bound in gt6ce:crafting_inputs/rods/steel");
         helper.succeed();
     }
 
+    private static void assertRecipeHasSingleTagIngredient(
+            GameTestHelper helper, CraftingRecipe recipe, String expectedTag, ItemStack expectedMember) {
+        boolean matchedTag = false;
+        for (Ingredient ingredient : recipe.getIngredients()) {
+            if (ingredient.isEmpty() || !ingredient.test(expectedMember)) continue;
+            JsonElement json = serializeIngredient(ingredient);
+            if (json.isJsonObject()
+                    && json.getAsJsonObject().has("tag")
+                    && expectedTag.equals(json.getAsJsonObject().get("tag").getAsString())) {
+                matchedTag = true;
+                break;
+            }
+        }
+        helper.assertTrue(
+                matchedTag,
+                "expected single-tag ingredient #" + expectedTag + " matching " + expectedMember);
+    }
+
+    private static JsonElement serializeIngredient(Ingredient ingredient) {
+//? if >=1.21.1 {
+        /*return Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow();
+*///?} else {
+        return ingredient.toJson();
+//?}
+    }
+
     private static ShapelessRecipe shapeless(ItemStack result, Ingredient... inputs) {
+        return shapeless(ResourceLocation.fromNamespaceAndPath("testpack", "wire_test"), result, inputs);
+    }
+
+    private static ShapelessRecipe shapeless(ResourceLocation id, ItemStack result, Ingredient... inputs) {
         NonNullList<Ingredient> list = NonNullList.create();
         Collections.addAll(list, inputs);
 //? if >=1.21.1 {
         /*return new ShapelessRecipe("", CraftingBookCategory.MISC, result, list);
 *///?} else {
+        return new ShapelessRecipe(id, "", CraftingBookCategory.MISC, result, list);
+//?}
+    }
+
+    /** Custom ShapelessRecipe subclass simulating KubeJS keepIngredient leftovers. */
+    private static ShapelessRecipe shapelessWithKeptInput(ItemStack result, Ingredient... inputs) {
+        NonNullList<Ingredient> list = NonNullList.create();
+        Collections.addAll(list, inputs);
+//? if >=1.21.1 {
+        /*return new ShapelessRecipe("", CraftingBookCategory.MISC, result, list) {
+            @Override
+            public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+                var remaining = NonNullList.withSize(input.size(), ItemStack.EMPTY);
+                if (input.size() > 0) remaining.set(0, input.getItem(0).copyWithCount(1));
+                return remaining;
+            }
+        };
+*///?} else {
         return new ShapelessRecipe(
-                ResourceLocation.fromNamespaceAndPath("testpack", "wire_test"),
+                ResourceLocation.fromNamespaceAndPath("testpack", "wire_keep"),
                 "",
                 CraftingBookCategory.MISC,
                 result,
-                list);
+                list) {
+            @Override
+            public NonNullList<ItemStack> getRemainingItems(CraftingContainer input) {
+                var remaining = NonNullList.withSize(input.getContainerSize(), ItemStack.EMPTY);
+                if (input.getContainerSize() > 0) remaining.set(0, input.getItem(0).copyWithCount(1));
+                return remaining;
+            }
+        };
 //?}
     }
 

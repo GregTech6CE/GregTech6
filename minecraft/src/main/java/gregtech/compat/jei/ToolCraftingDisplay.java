@@ -32,7 +32,7 @@ final class ToolCraftingDisplay {
             @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<ToolShapelessRecipe> holder) { return dimension(holder.value()); }
         });
         // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
-        // causes JEMI to bridge static empty-focus tin fallbacks (duplicate merge + wrong 2x split).
+        // lets JEMI bridge empty-focus static recipes that collide with EMI's dynamic wire pages.
         if (!LoaderHooks.isModLoaded("emi")) {
             registration.getCraftingCategory().addExtension(WireMergeCraftingRecipe.class, new ICraftingCategoryExtension<WireMergeCraftingRecipe>() {
                 @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<WireMergeCraftingRecipe> holder,
@@ -105,7 +105,7 @@ final class ToolCraftingDisplay {
         registration.getCraftingCategory().addCategoryExtension(ToolShapedRecipe.class, ShapedExtension::new);
         registration.getCraftingCategory().addCategoryExtension(ToolShapelessRecipe.class, ShapelessExtension::new);
         // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
-        // causes JEMI to bridge static empty-focus tin fallbacks (duplicate merge + wrong 2x split).
+        // lets JEMI bridge empty-focus static recipes that collide with EMI's dynamic wire pages.
         if (!LoaderHooks.isModLoaded("emi")) {
             registration.getCraftingCategory().addCategoryExtension(WireMergeCraftingRecipe.class, recipe -> new ICraftingCategoryExtension() {
                 @Override

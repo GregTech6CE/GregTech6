@@ -57,11 +57,12 @@ public final class CraftingMaterialForms {
                 .toList();
         var candidateTags = new ArrayList<ResourceLocation>();
         String material = MaterialEquivalence.materialName(GTMaterialRegistry.get(expected.material()));
-        // Prefer the common forge: tag for 1:1 equivalent groups (which unidirectionally aggregates
-        // GT's item, #c:, and spelling aliases without creating cycles with #gt6ce:). Export-only
-        // broad groups (ore, oreRaw) and GT-only prefixes stay on their #gt6ce: tags.
+        // Prefer the acyclic consumer tag gt6ce:crafting_inputs/<common>/<material> for 1:1
+        // equivalent groups (uniting #gt6ce:, #forge:, #c:, and spelling aliases with in-degree 0).
+        // Export-only broad groups (ore, oreRaw) and GT-only prefixes stay on #gt6ce:<prefix>/<mat>.
         String common = MaterialEquivalence.equivalentCommonGroup(expected.prefix());
         if (common != null) {
+            candidateTags.add(ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/" + common + "/" + material));
             candidateTags.add(ResourceLocation.fromNamespaceAndPath("forge", common + "/" + material));
             candidateTags.add(ResourceLocation.fromNamespaceAndPath("c", common + "/" + material));
             String alternate = MaterialTagAliases.alternate(material);
@@ -112,24 +113,24 @@ public final class CraftingMaterialForms {
 
     /**
      * Resolves a material form ingredient to a single authoritative tag without mixing overlapping
-     * namespace tags. 1:1 equivalent groups select {@code #forge:<common>/<material>} first (which
-     * unidirectionally aggregates GT's canonical item, {@code #c:}, and spelling aliases); non-equivalent
-     * forms select {@code #gt6ce:<prefix>/<material>}. Any explicit alias item absent from the chosen
+     * namespace tags. 1:1 equivalent groups select the acyclic consumer tag
+     * {@code #gt6ce:crafting_inputs/<common>/<material>} first (uniting {@code #gt6ce:},
+     * {@code #forge:}, {@code #c:}, and spelling aliases with in-degree 0); non-equivalent forms
+     * select {@code #gt6ce:<prefix>/<material>}. Any explicit alias item absent from the chosen
      * bound tag is still preserved.
      */
     static IngredientChoice resolveChoice(
             List<ResourceLocation> explicitItems,
             List<ResourceLocation> candidateTags,
             boolean tagsBound,
-            Function<ResourceLocation, Collection<ResourceLocation>> tagMembers) {
+            Function<ResourceLocation, Set<ResourceLocation>> tagMembers) {
         var uniqueTags = new LinkedHashSet<>(candidateTags);
         if (!tagsBound && !uniqueTags.isEmpty()) {
             return new IngredientChoice(uniqueTags.iterator().next(), List.of());
         }
         for (var tag : uniqueTags) {
-            var members = tagMembers.apply(tag);
-            if (members != null && !members.isEmpty()) {
-                var memberSet = members instanceof Set<ResourceLocation> set ? set : new HashSet<>(members);
+            var memberSet = tagMembers.apply(tag);
+            if (!memberSet.isEmpty()) {
                 var uncovered = new LinkedHashSet<ResourceLocation>();
                 for (var id : explicitItems) {
                     if (!memberSet.contains(id)) uncovered.add(id);
@@ -187,7 +188,7 @@ public final class CraftingMaterialForms {
 
     /** {@code gtOwned} keeps the loader's own generated rows out of the plain-recipe replacement pass. */
     public static boolean replaces(CraftingRecipe recipe, RegistryAccess access, boolean gtOwned) {
-        return replaces(recipe, access, gtOwned, true, true);
+        return replaces(recipe, access, gtOwned, WireSizeRules.ActiveDynamicRecipes.BOTH);
     }
 
     /**
@@ -199,8 +200,7 @@ public final class CraftingMaterialForms {
             CraftingRecipe recipe,
             RegistryAccess access,
             boolean gtOwned,
-            boolean bareWireMergeActive,
-            boolean bareWireSplitActive) {
+            WireSizeRules.ActiveDynamicRecipes activeWireRecipes) {
         if (gtOwned) return false;
         // Tool-aware serializers also wrap ordinary material rows. Only the selector
         // makes a single-input row position-sensitive; the marker alone must not keep
@@ -210,13 +210,14 @@ public final class CraftingMaterialForms {
                 && !(recipe instanceof ToolShapelessRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
         boolean shapeless = recipe instanceof ShapelessRecipe;
         if (!shapeless && !(recipe instanceof ShapedRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
-        // Bare wire recipes are replaced only when the corresponding dynamic wire recipe is active,
-        // covers every input candidate, and matches the exact output item, count, and components.
+        // Bare wire recipes are replaced only when the recipe has plain static crafting semantics
+        // (no custom subclass leftovers or scripted KubeJS actions), the corresponding dynamic wire
+        // recipe is active, every input candidate is covered, and the output matches identically.
         var resultStack = recipe.getResultItem(access);
         var outWire = WireSizeRules.bareWireSpec(resultStack);
         if (outWire != null) {
-            return replacesBareWire(
-                    recipe.getIngredients(), resultStack, outWire, bareWireMergeActive, bareWireSplitActive);
+            return hasPlainStaticCraftingSemantics(recipe)
+                    && replacesBareWire(recipe.getIngredients(), resultStack, outWire, activeWireRecipes);
         }
         // A conversion always needs a material-form result; skip the ingredient forms when the
         // result cannot be one. Most generated tool and machine rows stop here.
@@ -251,13 +252,26 @@ public final class CraftingMaterialForms {
         return OriginalFormConversions.replaces(cells, width, height, shapeless, gtOwned, output);
     }
 
+    private static boolean hasPlainStaticCraftingSemantics(CraftingRecipe recipe) {
+        Class<?> type = recipe.getClass();
+        if (type == ShapelessRecipe.class
+                || type == ShapedRecipe.class
+                || type == ToolShapedRecipe.class
+                || type == ToolShapelessRecipe.class) {
+            return true;
+        }
+        var serializer = BuiltInRegistries.RECIPE_SERIALIZER.getKey(recipe.getSerializer());
+        return serializer != null
+                && serializer.getNamespace().equals("kubejs")
+                && gregtech.compat.kubejs.CraftingCompositionSupport.hasFixedInputsAndOutput(recipe);
+    }
+
     private static boolean replacesBareWire(
             List<Ingredient> ingredients,
             ItemStack resultStack,
             WireSpec outWire,
-            boolean bareWireMergeActive,
-            boolean bareWireSplitActive) {
-        if (!bareWireMergeActive && !bareWireSplitActive) return false;
+            WireSizeRules.ActiveDynamicRecipes activeWireRecipes) {
+        if (!activeWireRecipes.anyActive()) return false;
         var sampleSlots = new ArrayList<ItemStack>(ingredients.size());
         for (var ingredient : ingredients) {
             if (ingredient == Ingredient.EMPTY) continue;
@@ -278,7 +292,7 @@ public final class CraftingMaterialForms {
         }
         if (sampleSlots.isEmpty() || sampleSlots.size() > WireRecipePatterns.MAX_GRID_SLOTS) return false;
         boolean isSplit = sampleSlots.size() == 1;
-        if (isSplit ? !bareWireSplitActive : !bareWireMergeActive) return false;
+        if (isSplit ? !activeWireRecipes.splitActive() : !activeWireRecipes.mergeActive()) return false;
         ItemStack dynamicResult = isSplit
                 ? WireSizeRules.matchSplit(sampleSlots)
                 : WireSizeRules.matchMerge(sampleSlots);
