@@ -1,17 +1,25 @@
 package gregtech.engine.addon;
 
 import gregtech.api.addon.AddonFailures;
-import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.material.*;
+import gregtech.api.addon.recipe.AddonCrucibleContributor;
 import gregtech.api.addon.recipe.CrucibleReactionDeclaration;
 import gregtech.api.addon.recipe.CrucibleReactionRemoval;
+import gregtech.api.addon.worldgen.AddonWorldgenContributor;
 import gregtech.api.addon.worldgen.BedrockOreDeclaration;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
+import gregtech.api.internal.AddonNames;
+import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
+import gregtech.api.material.MaterialComposition;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.MaterialTarget;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.worldgen.AddonOreVeins;
@@ -113,39 +121,53 @@ public final class AddonMaterials {
         if (closed) throw new IllegalStateException("Addon material contributors are closed");
         collected = true;
         Objects.requireNonNull(loader, "loader");
-        for (AddonMaterialContributor contributor : ServiceLoader.load(AddonMaterialContributor.class, loader)) {
+        var materials = providers(AddonMaterialContributor.class, loader, AddonMaterialContributor::addonId);
+        var reactions = providers(AddonCrucibleContributor.class, loader, AddonCrucibleContributor::addonId);
+        var deposits = providers(AddonWorldgenContributor.class, loader, AddonWorldgenContributor::addonId);
+        var owners = new LinkedHashSet<>(materials.keySet());
+        owners.addAll(reactions.keySet());
+        owners.addAll(deposits.keySet());
+        for (String owner : owners) {
+            var contributor = materials.get(owner);
+            var crucible = reactions.get(owner);
+            var worldgen = deposits.get(owner);
             try {
-                List<MaterialDeclaration> declarations = contributor.materials();
-                warnDeclarationIssues(contributor.addonId(), declarations);
-                contributor.materialInfo(MaterialInfoRegistry.addonRegistrar(contributor.addonId()));
+                List<MaterialDeclaration> declarations = contributor == null ? List.of() : contributor.materials();
+                warnDeclarationIssues(owner, declarations);
+                if (contributor != null) contributor.materialInfo(MaterialInfoRegistry.addonRegistrar(owner));
                 enqueue(
-                        contributor.addonId(),
+                        owner,
                         definitions(declarations),
-                        contributor::link,
-                        contributor.smeltingTargets(),
-                        contributor.smeltingTargetRemovals(),
-                        contributor.crucibleReactions(),
-                        contributor.crucibleRemovals(),
-                        contributor.prefixes(),
+                        contributor == null ? null : contributor::link,
+                        contributor == null ? List.of() : contributor.smeltingTargets(),
+                        contributor == null ? List.of() : contributor.smeltingTargetRemovals(),
+                        crucible == null ? List.of() : crucible.crucibleReactions(),
+                        crucible == null ? List.of() : crucible.crucibleRemovals(),
+                        contributor == null ? List.of() : contributor.prefixes(),
                         oreDeclarations(declarations),
-                        contributor.oreVeins(),
-                        contributor.smallOres(),
-                        contributor.bedrockOres(),
+                        worldgen == null ? List.of() : worldgen.oreVeins(),
+                        worldgen == null ? List.of() : worldgen.smallOres(),
+                        worldgen == null ? List.of() : worldgen.bedrockOres(),
                         formTags(declarations));
             } catch (RuntimeException | Error failure) {
-                throw AddonFailures.of(
-                        "Addon material contributor failed: "
-                                + contributor.getClass().getName(),
-                        failure);
+                throw AddonFailures.of("Early addon declarations failed: " + owner, failure);
             }
         }
     }
 
+    private static <T> Map<String, T> providers(
+            Class<T> service, ClassLoader loader, java.util.function.Function<T, String> owner) {
+        Map<String, T> providers = new LinkedHashMap<>();
+        for (T provider : ServiceLoader.load(service, loader)) {
+            String id = AddonNames.requireAddonId(owner.apply(provider));
+            if (providers.putIfAbsent(id, provider) != null)
+                throw new IllegalStateException("Duplicate " + service.getSimpleName() + " for " + id);
+        }
+        return providers;
+    }
+
     private static void warnDeclarationIssues(String addonId, List<MaterialDeclaration> declarations) {
         for (MaterialDeclaration declaration : declarations) {
-            if (declaration.id() != 0)
-                GTMaterialRegistry.warn("Addon '" + addonId + "' material '" + declaration.name()
-                        + "' declared numeric id " + declaration.id() + "; the id is ignored");
             if (declaration.meltingPoint() > declaration.boilingPoint())
                 GTMaterialRegistry.warn("Addon '" + addonId + "' material '" + declaration.name()
                         + "' melts above its boiling point (" + declaration.meltingPoint()
@@ -186,10 +208,6 @@ public final class AddonMaterials {
                 forms.add("LIQUID");
                 builder.liquid().processingFlags(MaterialProcessingFlag.THERMAL_LIQUID);
             }
-            if (declaration.has(MaterialDeclaration.Feature.CENTRIFUGE))
-                builder.properties(MaterialProperty.DECOMPOSABLE, MaterialProperty.CENTRIFUGE);
-            if (declaration.has(MaterialDeclaration.Feature.ELECTROLYZER))
-                builder.properties(MaterialProperty.DECOMPOSABLE, MaterialProperty.ELECTROLYSER);
             definitions.add(builder.forms(forms.toArray(String[]::new)).build());
         }
         return List.copyOf(definitions);
@@ -239,7 +257,9 @@ public final class AddonMaterials {
         var ores = new ArrayList<OreDeclaration>();
         for (MaterialDeclaration declaration : declarations) {
             if (!declaration.has(MaterialDeclaration.Feature.ORES)) continue;
-            ores.add(new OreDeclaration(GTMaterial.sanitize(declaration.name()), declaration.oreByproducts()));
+            ores.add(new OreDeclaration(
+                    GTMaterial.sanitize(declaration.name()),
+                    declaration.oreByproducts().stream().map(MaterialKey::name).toList()));
         }
         return List.copyOf(ores);
     }
@@ -508,7 +528,8 @@ public final class AddonMaterials {
         boolean positive = false;
         for (PrefixCondition condition : declaration.conditions()) if (condition.positive()) positive = true;
         var selected = Collections.newSetFromMap(new IdentityHashMap<GTMaterial, Boolean>());
-        for (String name : declaration.materials()) {
+        for (MaterialKey key : declaration.materials()) {
+            String name = key.name();
             GTMaterial found = GTMaterialRegistry.get(name);
             if (!found.isValid())
                 throw new IllegalStateException("Addon '" + addonId + "' prefix '" + declaration.name()
@@ -541,7 +562,8 @@ public final class AddonMaterials {
                 if (matches) selected.add(material);
             }
         }
-        for (String name : declaration.excludedMaterials()) {
+        for (MaterialKey key : declaration.excludedMaterials()) {
+            String name = key.name();
             GTMaterial found = GTMaterialRegistry.get(name);
             if (found.isValid()) selected.remove(found.resolve());
         }
@@ -619,7 +641,8 @@ public final class AddonMaterials {
             for (SmeltingTargetDeclaration target : submission.smeltingTargets)
                 applySmelting(submission.addonId, target, smeltingAssigned);
             for (SmeltingTargetRemoval removal : submission.smeltingTargetRemovals) {
-                smeltingRemovals.add(material(submission.addonId, removal.material(), "smelting target removal"));
+                smeltingRemovals.add(
+                        material(submission.addonId, removal.material().name(), "smelting target removal"));
             }
             for (CrucibleReactionDeclaration reaction : submission.crucibleReactions) {
                 explicit.add(new CrucibleReactions.AddonRow(
@@ -635,7 +658,7 @@ public final class AddonMaterials {
             }
         });
         for (GTMaterial material : smeltingRemovals) {
-            MaterialInfoTool.updateProcess(
+            MaterialBridge.updateProcess(
                     new MaterialKey(material.getName()), MaterialProcessKeys.SMELTING, Optional.empty());
             material.remove(MaterialProperty.MELTING);
         }
@@ -653,7 +676,7 @@ public final class AddonMaterials {
         var parts = new ArrayList<CrucibleReactions.Part>();
         for (MaterialComposition.Part part : composition.parts()) {
             parts.add(new CrucibleReactions.Part(
-                    material(addonId, part.material(), "composition"), part.amount() / GTValues.U));
+                    material(addonId, part.material().name(), "composition"), part.amount() / GTValues.U));
         }
         derived.add(new CrucibleReactions.AddonRow(
                 addonId, new CrucibleReactions.Reaction(material, composition.divider(), List.copyOf(parts))));
@@ -661,10 +684,10 @@ public final class AddonMaterials {
 
     private static GTMaterial applyComposition(
             String addonId, MaterialComposition composition, IdentityHashMap<GTMaterial, Boolean> flags) {
-        GTMaterial material = material(addonId, composition.material(), "composition");
+        GTMaterial material = material(addonId, composition.material().name(), "composition");
         var components = new ArrayList<MaterialComponent>();
         for (MaterialComposition.Part part : composition.parts()) {
-            GTMaterial component = material(addonId, part.material(), "composition");
+            GTMaterial component = material(addonId, part.material().name(), "composition");
             if (component == material)
                 throw new IllegalStateException(
                         "Addon '" + addonId + "' composition of '" + material.getName() + "' lists itself");
@@ -700,12 +723,12 @@ public final class AddonMaterials {
 
     private static void applySmelting(
             String addonId, SmeltingTargetDeclaration declaration, Set<GTMaterial> smeltingAssigned) {
-        GTMaterial material = material(addonId, declaration.material(), "smelting target");
-        GTMaterial target = material(addonId, declaration.target(), "smelting target");
+        GTMaterial material = material(addonId, declaration.material().name(), "smelting target");
+        GTMaterial target = material(addonId, declaration.target().name(), "smelting target");
         var key = new MaterialKey(material.getName());
-        var current = MaterialInfoTool.currentProcess(key, MaterialProcessKeys.SMELTING)
-                .map(MaterialProcessRule::value);
-        GTMaterial currentTarget = current.flatMap(value -> MaterialInfoTool.findMaterial(value.material()))
+        var current =
+                MaterialBridge.currentProcess(key, MaterialProcessKeys.SMELTING).map(MaterialProcessRule::value);
+        GTMaterial currentTarget = current.flatMap(value -> MaterialBridge.findMaterial(value.material()))
                 .orElse(material)
                 .resolve();
         long currentAmount = current.map(MaterialTarget::amount).orElse(0L);
@@ -719,7 +742,7 @@ public final class AddonMaterials {
                     + "' does not match the existing target");
         if (untouched) {
             var replacement = new MaterialTarget(new MaterialKey(target.getName()), declaration.amount());
-            MaterialInfoTool.updateProcess(
+            MaterialBridge.updateProcess(
                     key, MaterialProcessKeys.SMELTING, Optional.of(MaterialProcessRule.anyForm(replacement)));
             material.put(MaterialProperty.MELTING);
             smeltingAssigned.add(material);

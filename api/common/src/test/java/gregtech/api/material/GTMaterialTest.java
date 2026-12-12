@@ -1,11 +1,10 @@
 package gregtech.api.material;
 
-import gregtech.api.addon.material.FuelRule;
-import gregtech.api.addon.material.MaterialInfoTool;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKeys;
-import gregtech.api.addon.material.MaterialTarget;
-import gregtech.api.addon.material.OreProcessingRule;
+import gregtech.api.internal.material.MaterialBridge;
+import gregtech.api.material.process.FuelRule;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialTarget;
+import gregtech.api.material.process.OreProcessingRule;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -95,8 +94,8 @@ class GTMaterialTest {
         assertSame(target, material.getTargetPulverMaterial());
         assertSame(target, material.getTargetCrushingMaterial());
         assertSame(target, material.getTargetSmeltingMaterial());
-        var residue = FuelMaterialHelper.rule(material).orElseThrow().residue().orElseThrow();
-        assertSame(target, MaterialInfoTool.findMaterial(residue.material()).orElseThrow().resolve());
+        var residue = MaterialBridge.currentFuel(material).orElseThrow().residue().orElseThrow();
+        assertSame(target, MaterialBridge.findMaterial(residue.material()).orElseThrow().resolve());
         assertSame(target, material.getByProducts().get(0));
         assertSame(target, material.getCompositionComponents().get(0).material());
         assertEquals("Target", alias.getResolvedTooltipChemical());

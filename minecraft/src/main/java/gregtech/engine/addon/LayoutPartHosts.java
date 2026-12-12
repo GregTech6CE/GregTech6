@@ -1,10 +1,10 @@
 package gregtech.engine.addon;
 
 import gregtech.api.addon.AddonFailures;
-import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.machine.AddonMachineContributor;
 import gregtech.api.addon.platform.LayoutPartContributor;
 import gregtech.api.addon.platform.PartBehavior;
+import gregtech.api.internal.AddonNames;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.ServiceLoader;

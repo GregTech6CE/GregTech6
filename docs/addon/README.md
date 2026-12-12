@@ -51,7 +51,9 @@
 
 | SPI | 所在层 | 作用与收集时机 |
 | --- | --- | --- |
-| [AddonMaterialContributor](../../api/common/src/main/java/gregtech/api/addon/material/AddonMaterialContributor.java) | `:api` | 材料开放期提交材料、前缀、元数据、加工规则与矿物生成声明；`link()` 在内置材料链接后执行 |
+| [AddonMaterialContributor](../../api/common/src/main/java/gregtech/api/addon/material/AddonMaterialContributor.java) | `:api` | 材料开放期提交材料、前缀、元数据和加工规则；`link()` 在内置材料链接后执行 |
+| [AddonCrucibleContributor](../../api/common/src/main/java/gregtech/api/addon/recipe/AddonCrucibleContributor.java) | `:api` | 材料开放期收集坩埚反应与移除声明，链接后解析 |
+| [AddonWorldgenContributor](../../api/common/src/main/java/gregtech/api/addon/worldgen/AddonWorldgenContributor.java) | `:api` | 材料开放期收集矿脉、小矿和基岩矿，链接后解析 |
 | [AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java) | `:api` | 材料就绪后、机器注册前提交配方表、机器、多方块布局、部件、管道与压缩气罐声明 |
 | [MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java) | `:api` | 内置机器规格冻结前提交内置机器变体的显式参数覆盖 |
 | [BehaviorMachineContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/BehaviorMachineContributor.java) | SDK | 平台侧提供行为机实例工厂（按已放置方块实体创建） |

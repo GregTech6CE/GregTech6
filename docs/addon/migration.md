@@ -8,7 +8,8 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.15.0**（当前） | 退役 `MaterialProperty` 的固态形态与生成标记，统一使用材料声明和形态视图 |
+| **1.16.0**（当前） | 分离材料读写契约、坩埚和世界生成服务，统一声明键，移除历史签名。附属须迁移并重新编译 |
+| **1.15.0** | 退役 `MaterialProperty` 的固态形态与生成标记，统一使用材料声明和形态视图 |
 | **1.14.0** | 移除自 `1.12.0` 起弃用的运行时版本查询成员（`GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()`）；版本约束统一交由加载器依赖范围与配套 SDK |
 | **1.13.0** | `gregtech.api.addon.worldgen` 新增 `BedrockOreDeclaration`，`AddonMaterialContributor` 新增默认方法 `bedrockOres()`，支持在标准或自定义维度声明自然基岩矿与可选指示花 |
 | **1.12.0** | `OreVeinDeclaration` 新增 `hostRocks` 与 `.withHostRocks(...)`（兼容旧 11/12 参构造器）；`AddonFluids` 新增只读查询 `simple(...)` |
@@ -20,6 +21,22 @@
 | **1.6.0** | 确立 `MaterialCatalogView`、`MaterialMetadata`、`MaterialTagDeclaration`、`MaterialGroupDeclaration` 与 `GregTechMaterials.resolve(...)` |
 | **1.3.0** | 新增显式多方块绑定 `withStructure(layout)`、`StructureConstraint`、`StructurePorts`、`StructureAccess.cells()`、结构边沿回调与 `AddonStructures.diagnose` |
 
+## 1.16.0 材料 API 迁移
+
+本次调整不兼容旧源码和二进制签名。更新 API 及对应平台 SDK 后，请修改导入、声明和服务文件，重新编译所有使用这些类型的附属。继续使用原来的材料名、前缀名与所有者 ID，存档标识和网络格式无需转换。
+
+| 之前的用法 | 迁移方式 |
+| --- | --- |
+| 从 `gregtech.api.addon.material` 导入所有材料类型 | 仅声明与注册留在原包。键、成分、信息和 `GregTechMaterials` 从 `gregtech.api.material` 导入。形态与 `GregTechPrefixes` 在 `.form`，组键在 `.group`，元数据与属性键在 `.property`，加工规则在 `.process`，快照及只读接口在 `.view` |
+| `MaterialInfoTool.Registrar`、`tool()`、`composition()` | 注册参数改成 `MaterialRegistrar`，查询使用 `GregTechMaterials.tool(key)` 和 `GregTechMaterials.composition(key)`。燃料、熔炼和工具 Helper 只接受 `MaterialKey` |
+| `MaterialDeclaration` 数值 ID、字符串材料引用 | 用 `MaterialDeclaration.builder(name)`，宿主分配 ID。直接构造时传 `MaterialKey`、`FormKey` 及相应键列表。成分、熔炼目标和前缀列表返回键，取原名用 `.name()` |
+| 带 shape 的方块前缀重载 | 用 `PrefixDeclaration.builder(name)` 配置显示名、数量、贴图及材料，再调用 `.block(tagPath).build()`，仅支持立方体 |
+| 重复声明工艺输入形态、流体数量 | 用 `SpecialProcessMethod.builder(namespace, path)` 和 `SpecialProcessValue.Target.builder()`。目标的 `rule()` 从输入数量表派生形态集合。流体输出使用 `FluidOutput(material, millibuckets, phases)`，按顺序传入相态键 |
+| 材料服务中的 `crucibleReactions()` 和 `crucibleRemovals()` | 实现 `gregtech.api.addon.recipe.AddonCrucibleContributor` |
+| 材料服务中的 `oreVeins()`、`smallOres()`、`bedrockOres()` | 实现 `gregtech.api.addon.worldgen.AddonWorldgenContributor` |
+
+为每个使用的接口创建 `META-INF/services/<接口全限定名>`，逐行填写实现类全限定名。只在原材料服务保留同名方法会导致宿主无法发现这些反应或矿物声明。无需使用 `gregtech.api.internal` 下的宿主绑定接口。
+
 ## 旧入口迁移表
 
 升级前请按目标加载器与运行时构建重新编译附属，并替换以下旧入口：
@@ -29,13 +46,13 @@
 | `MaterialProperty` 中的 `DUST`、`INGOT`、`GEM`、`ORE`、`UNIT`、`BOULE`、`TOOL_HEAD` 及全部 `GENERATE_*` | 1.15.0 移除，对应元数据 Flag 一并移除 | 用 `MaterialDeclaration` 声明基础形态，通过 `catalog().forms().rules(material)` 查定义期资格，或通过 `catalog().formBindings().find(material)` 查实际绑定 |
 | `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` / `GregTechAddon.Context.apiVersion()` | 1.14.0 移除 | 使用加载器依赖范围与配套 SDK 固定版本，不再在运行时按版本号分支 |
 | `GregTechMaterialContributor` | 已移除 | `AddonMaterialContributor` |
-| `AddonMaterialContributor` 的 `forms()` / `compositions()` / `metadata()` / `materialTags()` / `materialGroups()` / `processes()` 与 `MaterialInfoTool.forAddon()` | 已移除 | 在 `AddonMaterialContributor.materialInfo(Registrar)` 中通过 typed registrar 提交 |
+| `AddonMaterialContributor` 的 `forms()` / `compositions()` / `metadata()` / `materialTags()` / `materialGroups()` / `processes()` 与 `MaterialInfoTool.forAddon()` | 已移除 | 在 `AddonMaterialContributor.materialInfo(MaterialRegistrar)` 中通过 typed registrar 提交 |
 | `GregTechMaterials.find(String)` / `Material.resolve()` | 1.10.0 移除 | 在 `link()` 或就绪后用 `GregTechMaterials.resolve(name)` 获取 `Optional<MaterialKey>`，就绪后经 `catalog().find(key)` 读 `MaterialView` |
 | `GregTechMaterials.find(int)` / `all()` / `invalid()` | 1.10.0 移除 | 就绪后枚举 `catalog().materials()`，必要时比对 `MaterialView.info().id()` |
 | `Material.mass()` | 1.10.0 移除 | 在 `MaterialView` 上读取 `property(MaterialProperties.MASS)` |
 | 接受旧 `Material` 句柄的 `Registrar` 重载与 `CrucibleMold.fillMold(Material, ...)` | 1.10.0 移除 | 传入 `MaterialKey` |
 | `BehaviorMachineMenuView.energy()` | 1.10.0 弃用 | `storedEnergy()`（返回完整 `long`） |
-| `MaterialDeclaration.centrifuge()` / `electrolyzer()` | 1.8.0 弃用 | 在 `materialInfo(Registrar)` 注册 `MaterialProcessKeys.DECOMPOSITION` |
+| `MaterialDeclaration.centrifuge()` / `electrolyzer()` | 1.16.0 移除 | 在 `materialInfo(MaterialRegistrar)` 注册 `MaterialProcessKeys.DECOMPOSITION` |
 | `AddonMachineContributor.structureLayouts()` / KubeJS `addLayout()` | 1.3.0 弃用，现已移除 | `controller.withStructure(layout)` |
 | `StructureLayout` 三参、`LayoutCell` 六参构造器 | 1.3.0 弃用，现已移除 | 布局 builder、`LayoutCell.at` / `relative` 或完整构造器 |
 | `gregtech.engine.recipe.data` 内部文档类 | 1.7.0 移出 | 公开包 `gregtech.api.addon.recipe` |
@@ -48,6 +65,6 @@
 - 配方机与燃料发电机未暴露自定义 Screen / Renderer SPI（需要自定义界面或渲染时应使用 `BehaviorMachine`）。
 - 无生产环境的生命周期 `reset` 入口（需要全新生命周期的测试须使用独立 JVM）。
 - 以下类型属于宿主安装契约或内部专用模型，不属于附属可扩展 API，严禁依赖或替换：
-  - 宿主服务绑定接口：`AddonRuntime.Services`、`AddonPlatform.Services`、`AddonLoader.Services`、`MaterialInfoTool.Host`
+  - 宿主服务绑定接口：`AddonRuntime.Services`、`AddonPlatform.Services`、`AddonLoader.Services`、`MaterialBridge.Host`
   - 内部元数据与宿主专用类：`ModData`、`InstalledService`、`StructureGrid`、`RecipeMapSpec`
   - 移动到 API 包的可变模型或内部辅助类不自动获得长期兼容保证。

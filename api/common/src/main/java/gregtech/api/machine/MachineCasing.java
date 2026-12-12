@@ -1,6 +1,6 @@
 package gregtech.api.machine;
 
-import gregtech.api.addon.AddonNames;
+import gregtech.api.internal.AddonNames;
 import org.jspecify.annotations.Nullable;
 
 /**

@@ -1,6 +1,6 @@
 package gregtech.api.mod;
 
-import gregtech.api.addon.InstalledService;
+import gregtech.api.internal.InstalledService;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;

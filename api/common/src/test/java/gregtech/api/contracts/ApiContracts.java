@@ -3,19 +3,11 @@ package gregtech.api.contracts;
 import gregtech.api.addon.AddonLimits;
 import gregtech.api.addon.GregTechAddon;
 import gregtech.api.addon.GregTechAddons;
-import gregtech.api.addon.InstalledService;
 import gregtech.api.addon.machine.BehaviorMachine;
 import gregtech.api.addon.machine.CompressedGasTankDeclaration;
 import gregtech.api.addon.machine.LayoutPart;
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialComposition;
 import gregtech.api.addon.material.MaterialDeclaration;
 import gregtech.api.addon.material.MaterialFormRequest;
-import gregtech.api.addon.material.MaterialInfoTool;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKeys;
-import gregtech.api.addon.material.MaterialTarget;
-import gregtech.api.addon.material.OreProcessingRule;
 import gregtech.api.addon.material.PrefixDeclaration;
 import gregtech.api.addon.material.SmeltingTargetDeclaration;
 import gregtech.api.addon.pipe.FluidPipeDeclaration;
@@ -34,15 +26,22 @@ import gregtech.api.addon.worldgen.SmallOreDeclaration;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.energy.GTVoltageTiers;
+import gregtech.api.internal.InstalledService;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.machine.MachineCasing;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.machine.MachineFaceMasks;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialComposition;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialSentinels;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.api.material.MaterialToolHelper;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialTarget;
+import gregtech.api.material.process.OreProcessingRule;
 import gregtech.api.mod.ModData;
 import gregtech.api.multiblock.CellMatch;
 import gregtech.api.multiblock.LayoutRepeat;
@@ -167,10 +166,30 @@ public final class ApiContracts {
                 type.getDeclaredConstructors();
                 type.getDeclaredMethods();
                 type.getDeclaredFields();
+                if (name.startsWith("gregtech/api/material/") || name.startsWith("gregtech/api/addon/material/")) {
+                    for (var method : type.getDeclaredMethods()) {
+                        if (java.lang.reflect.Modifier.isPublic(method.getModifiers()))
+                            checkMaterialSignature(type, method.toGenericString());
+                    }
+                    for (var constructor : type.getConstructors())
+                        checkMaterialSignature(type, constructor.toGenericString());
+                    for (var field : type.getFields())
+                        checkMaterialSignature(type, field.toGenericString());
+                }
                 classes++;
             }
         }
         check(classes > 0, "API JAR has no classes");
+    }
+
+    private static void checkMaterialSignature(Class<?> owner, String signature) {
+        check(!signature.contains("gregtech.api.internal."), "Host binding in material API: " + signature);
+        if (owner.getPackageName().startsWith("gregtech.api.material")) {
+            check(!signature.contains("gregtech.api.addon."), "Material model depends on addon SPI: " + signature);
+        } else {
+            check(!signature.contains("gregtech.api.addon.recipe.")
+                    && !signature.contains("gregtech.api.addon.worldgen."), "Mixed early services: " + signature);
+        }
     }
 
     private static void checkEnergyContracts() {
@@ -325,8 +344,8 @@ public final class ApiContracts {
         reject(() -> new PrefixDeclaration("ingot", "", " Ingot", GTValues.U, "material/ingot", List.of("Iron"), null));
         reject(() -> new PrefixDeclaration(
                 "ingot", "", " Ingot", GTValues.U, "material/ingot", List.of("Iron"), Set.of(), null));
-        reject(() -> new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, null, Set.of(), List.of()));
-        reject(() -> new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), null));
+        reject(() -> new MaterialDeclaration(new MaterialKey("TestMaterial"), "Test", 0xFFFFFF, 0, 0, 1, null, Set.of(), List.of()));
+        reject(() -> new MaterialDeclaration(new MaterialKey("TestMaterial"), "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), null));
         reject(() ->
                 LayoutPart.builder("part", "Iron").hardness(1).texture(null).build());
         reject(() -> new MaterialFormRequest(" Iron", "ingot"));
@@ -352,13 +371,11 @@ public final class ApiContracts {
         check(
                 MaterialDeclaration.builder("TestMaterial").build().features().isEmpty(),
                 "A material with no forms is valid");
-        reject(() -> new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, "", null, List.of()));
+        reject(() -> new MaterialDeclaration(new MaterialKey("TestMaterial"), "Test", 0xFFFFFF, 0, 0, 1, "", null, List.of()));
         reject(() ->
-                new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), List.of("Iron")));
+                new MaterialDeclaration(new MaterialKey("TestMaterial"), "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), List.of(new MaterialKey("Iron"))));
         reject(() -> MaterialDeclaration.builder("TestMaterial").gas().liquid().build());
-        reject(() -> new MaterialDeclaration(
-                0,
-                "TestMaterial",
+        reject(() -> new MaterialDeclaration(new MaterialKey("TestMaterial"),
                 "Test",
                 0xFFFFFF,
                 0,
@@ -372,7 +389,7 @@ public final class ApiContracts {
         check(
                 material.tool().equals(new gregtech.api.material.MaterialToolProfile(0, 1F, 0, 0)),
                 "A material exposes a read-only default tool profile");
-        check(MaterialInfoTool.tool(new MaterialKey("Test")).isEmpty(), "An unavailable tool index must be empty");
+        check(GregTechMaterials.tool(new MaterialKey("Test")).isEmpty(), "An unavailable tool index must be empty");
         check(
                 MaterialToolHelper.profile(new MaterialKey("Test")).isEmpty(),
                 "Unknown or unavailable material tool queries must be empty");

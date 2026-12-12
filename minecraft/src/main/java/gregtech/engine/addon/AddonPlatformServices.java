@@ -1,13 +1,13 @@
 package gregtech.engine.addon;
 
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.addon.platform.AddonPlatform;
 import gregtech.api.addon.platform.AddonTool;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.addon.recipe.SelectorTags;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialKey;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;

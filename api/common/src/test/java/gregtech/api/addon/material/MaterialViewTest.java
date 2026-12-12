@@ -1,9 +1,24 @@
 package gregtech.api.addon.material;
 
-import org.junit.jupiter.api.Test;
-
+import gregtech.api.material.DataKey;
+import gregtech.api.material.MaterialInfo;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.group.MaterialGroupKey;
+import gregtech.api.material.process.MaterialDecompositionRule;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.property.MaterialMetadata;
+import gregtech.api.material.property.PropertyKey;
+import gregtech.api.material.view.MaterialCatalogView;
+import gregtech.api.material.view.MaterialFormRulesView;
+import gregtech.api.material.view.MaterialProcessesView;
+import gregtech.api.material.view.MaterialTagsView;
+import gregtech.api.material.view.MaterialView;
 import java.util.ArrayList;
 import java.util.Set;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 

@@ -6,7 +6,7 @@
 
 - **唯一类型化声明**：分解权限由宿主机过程 `MaterialProcessKeys.DECOMPOSITION` 承载 `MaterialDecompositionRule`，一次声明涵盖三类事实：`routes`（允许的 `Route.CENTRIFUGE` / `Route.ELECTROLYSER` 集合）、`fluids`（每个相态 `LIQUID` / `GAS` 至多一条 `FluidBinding(phase, fluid, sourceUnits, millibuckets)`）及 `keepSolidInput`（原生流体绑定可用时是否仍保留固体粉末输入兜底）。
 - **内置目录覆盖与完整性检查**：内置材料的分解规则集中定义在 `DecompositionMaterials`，由 `MaterialDefinitions` 在目录收集阶段附加到规范声明；`DecompositionMaterials.validateConsumed(...)` 按 `(id, name)` 反向核查全部来源行，孤儿行、重复键或与规范所有者路线不一致会在初始化阶段直接报错。因成分依赖停注材料而无法成立的条目明确保持无分解能力，不伪造替代组成。
-- **废除双向补全**：旧 `CENTRIFUGE`、`ELECTROLYSER` 与 `DECOMPOSABLE` 在规范材料目录中不再作为权限源头，仅在 `MaterialInfoRegistry` 冻结时由类型化分解规则**单向回写**为兼容标记；第三方附属仅在缺失类型化 `MaterialDecompositionRule` 时才按旧快捷标记生成默认兼容规则，绝不与显式规则求并集。
+- **废除双向补全**：旧 `CENTRIFUGE`、`ELECTROLYSER` 与 `DECOMPOSABLE` 在规范材料目录中不再作为权限源头，仅在 `MaterialInfoRegistry` 冻结时由类型化分解规则**单向回写**为兼容标记；附属声明只接受类型化分解规则。宿主内部仍可在缺失显式规则时读取旧标记，绝不与显式规则求并集。
 
 ## 纯计划计算与精确换算
 

@@ -3,7 +3,12 @@ package gregtech.content.material.catalog;
 import static gregtech.content.material.catalog.SpecialProcessData.Phase;
 import static gregtech.content.material.catalog.SpecialProcessData.Tail;
 
-import gregtech.api.addon.material.*;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.material.SpecialProcessMethods;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;

@@ -1,16 +1,16 @@
 package gregtech.engine.material;
 
-import gregtech.api.addon.material.FuelRule;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKey;
-import gregtech.api.addon.material.MaterialProcessKeys;
-import gregtech.api.addon.material.MaterialProcessRule;
-import gregtech.api.addon.material.MaterialTarget;
-import gregtech.api.addon.material.OreProcessingRule;
 import gregtech.api.material.AtomicProperties;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.api.material.MaterialToolProfile;
+import gregtech.api.material.process.FuelRule;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.MaterialTarget;
+import gregtech.api.material.process.OreProcessingRule;
 import gregtech.content.data.generated.MaterialForms;
 import java.util.ArrayList;
 import java.util.EnumSet;

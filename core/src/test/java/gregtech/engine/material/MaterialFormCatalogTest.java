@@ -2,8 +2,12 @@ package gregtech.engine.material;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import gregtech.api.addon.material.*;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormKind;
+import gregtech.api.material.form.MaterialFormRule;
 import gregtech.content.book.GTMaterialDictionaryPages;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MaterialPrefix;

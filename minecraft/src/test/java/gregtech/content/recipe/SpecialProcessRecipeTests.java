@@ -1,11 +1,11 @@
 package gregtech.content.recipe;
 
-import gregtech.api.addon.material.FormKey;
-import gregtech.api.addon.material.MaterialFormBinding;
-import gregtech.api.addon.material.MaterialFormKind;
-import gregtech.api.addon.material.MaterialFormsView;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.SpecialProcessValue;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormKind;
+import gregtech.api.material.view.MaterialFormsView;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
@@ -89,8 +89,7 @@ public final class SpecialProcessRecipeTests {
                 "output uses the published identity and exact mB");
         helper.assertTrue(recipe.outputChances[0] == 5000, "item chance is preserved");
 
-        var missingOutput = new SpecialProcessValue.FluidOutput(custom,
-                List.of(new SpecialProcessValue.FormCount(new FormKey("gas"), 1)), 123);
+        var missingOutput = new SpecialProcessValue.FluidOutput(custom, 123, List.of(new FormKey("gas")));
         var invalid = new SpecialProcessValue.Target(Map.of(input, 1), List.of(itemOutput), List.of(missingOutput), 37, 256, 0);
         result = SharedSpecialProcessRows.build(target, input, 1, invalid,
                 new SharedSpecialProcessRows.ReagentSelector(custom, Set.of(liquid)), new SharedSpecialProcessRows.Resolver(forms));

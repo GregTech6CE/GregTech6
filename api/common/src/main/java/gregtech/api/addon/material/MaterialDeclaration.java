@@ -1,7 +1,7 @@
 package gregtech.api.addon.material;
 
-import gregtech.api.addon.AddonNames;
-
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialKey;
 import java.util.*;
 
 /**
@@ -9,14 +9,11 @@ import java.util.*;
  * This is the recommended declaration entry for addons; generated materials are read through
  * {@link GregTechMaterials}.
  *
- * @param id numeric material id; declarations from {@link #builder(String)} use 0, meaning the host assigns the
- *           real id at startup. Read it back from {@code GregTechMaterials.catalog()}.
  * @param features generated forms and processing opt-ins; see {@link Feature}
  * @param oreByproducts ore-processing byproducts in GregTech's order; the first is the wash byproduct
  */
 public record MaterialDeclaration(
-        int id,
-        String name,
+        MaterialKey key,
         String displayName,
         int color,
         int meltingPoint,
@@ -24,7 +21,7 @@ public record MaterialDeclaration(
         float density,
         String formula,
         Set<Feature> features,
-        List<String> oreByproducts
+        List<MaterialKey> oreByproducts
 ) {
     /** One generated form or processing opt-in of a material. */
     public enum Feature {
@@ -48,29 +45,11 @@ public record MaterialDeclaration(
          */
         POLYMER,
         /** {@code wireFine} requests only. This does not add the electric wire blocks. */
-        WIRES,
-        /**
-         * Legacy shortcut for a default Centrifuge decomposition rule.
-         *
-         * @deprecated Register a {@link MaterialDecompositionRule} through
-         *     {@link MaterialInfoTool.Registrar#registerProcess(MaterialProcessDeclaration)}.
-         */
-        @Deprecated(since = "1.8.0", forRemoval = false)
-        CENTRIFUGE,
-        /**
-         * Legacy shortcut for a default Electrolyzer decomposition rule.
-         *
-         * @deprecated Register a {@link MaterialDecompositionRule} through
-         *     {@link MaterialInfoTool.Registrar#registerProcess(MaterialProcessDeclaration)}.
-         */
-        @Deprecated(since = "1.8.0", forRemoval = false)
-        ELECTROLYZER
+        WIRES
     }
 
     public MaterialDeclaration {
-        if (id < 0 || id >= 10_000) throw new IllegalArgumentException("Material ID must be 0..9999: " + id);
-        if (!AddonNames.matches(AddonNames.MATERIAL, name))
-            throw new IllegalArgumentException("Use a stable, readable material name: " + name);
+        String name = key.name();
         if (displayName == null || displayName.isBlank() || (color & 0xFF00_0000) != 0)
             throw new IllegalArgumentException("Material requires a display name and RGB color: " + name);
         if (meltingPoint < 0 || boilingPoint < 0 || !Float.isFinite(density) || density < 0)
@@ -92,10 +71,8 @@ public record MaterialDeclaration(
         oreByproducts = List.copyOf(oreByproducts);
         if (!features.contains(Feature.ORES) && !oreByproducts.isEmpty())
             throw new IllegalArgumentException("Ore byproducts require ores: " + name);
-        var seenByproducts = new HashSet<String>();
-        for (String byproduct : oreByproducts) {
-            if (!AddonNames.matches(AddonNames.MATERIAL, byproduct))
-                throw new IllegalArgumentException("Use a material name for an ore byproduct of " + name);
+        var seenByproducts = new HashSet<MaterialKey>();
+        for (MaterialKey byproduct : oreByproducts) {
             if (!seenByproducts.add(byproduct))
                 throw new IllegalArgumentException("Repeats an ore byproduct '" + byproduct + "' for " + name);
         }
@@ -108,10 +85,9 @@ public record MaterialDeclaration(
     }
 
     /** Declares a material by name. GregTech assigns the numeric id at startup. */
-    public static Builder builder(String name) { return new Builder(0, name); }
+    public static Builder builder(String name) { return new Builder(name); }
 
     public static final class Builder {
-        private final int id;
         private final String name;
         private String displayName;
         private int color = 0xFFFFFF;
@@ -122,8 +98,7 @@ public record MaterialDeclaration(
         private final EnumSet<Feature> features = EnumSet.noneOf(Feature.class);
         private List<String> oreByproducts = List.of();
 
-        private Builder(int id, String name) {
-            this.id = id;
+        private Builder(String name) {
             this.name = name;
             this.displayName = name;
         }
@@ -154,14 +129,6 @@ public record MaterialDeclaration(
         /** @see Feature#WIRES */
         public Builder wires() { features.add(Feature.WIRES); return this; }
 
-        /** @see Feature#CENTRIFUGE */
-        @Deprecated(since = "1.8.0", forRemoval = false)
-        public Builder centrifuge() { features.add(Feature.CENTRIFUGE); return this; }
-
-        /** @see Feature#ELECTROLYZER */
-        @Deprecated(since = "1.8.0", forRemoval = false)
-        public Builder electrolyzer() { features.add(Feature.ELECTROLYZER); return this; }
-
         /**
          * Ore-processing byproducts, in GregTech's order. The first is the wash byproduct.
          * Calling this also turns {@link #ores()} on.
@@ -175,8 +142,10 @@ public record MaterialDeclaration(
         }
 
         public MaterialDeclaration build() {
-            return new MaterialDeclaration(id, name, displayName, color, meltingPoint, boilingPoint, density,
-                    formula, features, oreByproducts);
+            return new MaterialDeclaration(new MaterialKey(name), displayName, color, meltingPoint, boilingPoint, density,
+                    formula, features, oreByproducts.stream().map(MaterialKey::new).toList());
         }
     }
+
+    public String name() { return key.name(); }
 }

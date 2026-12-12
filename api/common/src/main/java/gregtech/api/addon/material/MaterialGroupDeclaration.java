@@ -1,5 +1,7 @@
 package gregtech.api.addon.material;
 
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.group.MaterialGroupKey;
 import java.util.Set;
 
 /** A substitution group composed of real materials and other substitution groups.

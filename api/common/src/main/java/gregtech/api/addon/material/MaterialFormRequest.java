@@ -1,15 +1,21 @@
 package gregtech.api.addon.material;
 
-import gregtech.api.addon.AddonNames;
+import gregtech.api.internal.AddonNames;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
 
 /** One extra material form of a prefix GregTech already generates. A new prefix is a {@link PrefixDeclaration}. */
-public record MaterialFormRequest(String materialName, String prefixName) {
+public record MaterialFormRequest(MaterialKey material, FormKey form) {
     public MaterialFormRequest {
-        if (materialName == null || prefixName == null || materialName.isEmpty() || prefixName.isEmpty())
-            throw new IllegalArgumentException("A material form needs a material name and a prefix name");
-        if (!AddonNames.matches(AddonNames.MATERIAL, materialName))
-            throw new IllegalArgumentException("Use a material name: " + materialName);
-        if (!AddonNames.matches(AddonNames.PREFIX_NAME, prefixName))
-            throw new IllegalArgumentException("Invalid prefix name: " + prefixName);
+        java.util.Objects.requireNonNull(material, "material");
+        if (!AddonNames.matches(AddonNames.PREFIX_NAME, form.name()))
+            throw new IllegalArgumentException("Invalid prefix name: " + form.name());
     }
+
+    public MaterialFormRequest(String material, String prefix) {
+        this(new MaterialKey(material), new FormKey(prefix));
+    }
+
+    public String materialName() { return material.name(); }
+    public String prefixName() { return form.name(); }
 }

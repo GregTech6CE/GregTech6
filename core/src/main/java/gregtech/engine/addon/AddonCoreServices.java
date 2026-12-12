@@ -1,9 +1,9 @@
 package gregtech.engine.addon;
 
-import gregtech.api.addon.AddonRuntime;
-import gregtech.api.addon.material.MaterialCatalogView;
-import gregtech.api.addon.material.MaterialInfoTool;
-import gregtech.api.addon.material.MaterialKey;
+import gregtech.api.internal.AddonRuntime;
+import gregtech.api.internal.material.MaterialBridge;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.view.MaterialCatalogView;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialViews;
@@ -20,7 +20,7 @@ public final class AddonCoreServices {
     public static synchronized void bind() {
         if (bound) return;
         AddonRuntime.bind(new Services());
-        MaterialInfoTool.bindHost(MaterialInfoRegistry.host());
+        MaterialBridge.bindHost(MaterialInfoRegistry.host());
         bound = true;
     }
 

@@ -1,6 +1,6 @@
 package gregtech.api.addon.recipe;
 
-import gregtech.api.addon.material.MaterialCatalogView;
+import gregtech.api.material.view.MaterialCatalogView;
 
 /**
  * A read-only snapshot of the molten material a crucible controller exposes.

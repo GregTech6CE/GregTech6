@@ -1,6 +1,6 @@
 package gregtech.api.addon.recipe;
 
-import gregtech.api.addon.AddonNames;
+import gregtech.api.internal.AddonNames;
 
 /**
  * An immutable recipe table declaration. {@link #machine(String)} and {@link #fuel(String)}

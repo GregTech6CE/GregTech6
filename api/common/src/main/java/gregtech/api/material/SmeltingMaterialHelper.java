@@ -1,21 +1,13 @@
 package gregtech.api.material;
 
-import gregtech.api.addon.material.*;
-
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.MaterialTarget;
 import java.util.Optional;
 
 /** Smelting queries for callers that must not depend on the legacy GTMaterial field layout. */
 public final class SmeltingMaterialHelper {
     private SmeltingMaterialHelper() {}
-
-    @Deprecated(since = "1.7.0", forRemoval = false)
-    public static Optional<MaterialTarget> target(GTMaterial material) {
-        if (material == null || !material.isValid()) return Optional.empty();
-        return MaterialInfoTool.currentProcess(
-                        new MaterialKey(material.resolve().getName()), MaterialProcessKeys.SMELTING)
-                .map(MaterialProcessRule::value)
-                .filter(target -> target.amount() > 0);
-    }
 
     public static Optional<MaterialTarget> target(MaterialKey material) {
         return GregTechMaterials.processes()
