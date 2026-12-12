@@ -328,4 +328,80 @@ public final class EnergyDeviceBehaviorTests {
                 "the converter consumes its input even without an output receiver");
         helper.succeed();
     }
+
+    @GameTest(template = "test_empty")
+    public static void zpmDischargerPlacementDerivesLoadedAndFacingBeforeFirstTick(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var dischargerBlock = gregtech.content.registry.GTLasers.ZPM_DISCHARGER_BASIC.get();
+        var item = (net.minecraft.world.item.BlockItem) dischargerBlock.asItem();
+
+        BlockPos floorA = helper.absolutePos(new BlockPos(1, 0, 1));
+        BlockPos posA = floorA.above();
+        BlockPos floorB = helper.absolutePos(new BlockPos(3, 0, 1));
+        BlockPos posB = floorB.above();
+        level.setBlockAndUpdate(floorA, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(floorB, Blocks.STONE.defaultBlockState());
+
+//? if >=1.21.1 {
+        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var packedInventory = new net.neoforged.neoforge.items.ItemStackHandler(1);
+*///?} else {
+        var player = helper.makeMockPlayer();
+        var packedInventory = new net.minecraftforge.items.ItemStackHandler(1);
+//?}
+        player.setXRot(0.0F);
+        player.setYRot(90.0F);
+        player.setYHeadRot(90.0F);
+
+        ItemStack packedStack = new ItemStack(item);
+        packedInventory.setStackInSlot(0, gregtech.content.energy.ZpmEnergy.charged());
+        CompoundTag packedData = new CompoundTag();
+        packedData.put(
+                gregtech.content.blockentity.energy.ZpmDischargerBlockEntity.INVENTORY_KEY,
+                gregtech.engine.stack.HandlerNbt.save(packedInventory, level.registryAccess()));
+        gregtech.engine.stack.BlockEntityData.write(
+                packedStack, packedData, gregtech.content.registry.GTBlockEntities.ZPM_DISCHARGER.get());
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, packedStack);
+        var packedCtx = new net.minecraft.world.item.context.BlockPlaceContext(
+                level,
+                player,
+                InteractionHand.MAIN_HAND,
+                packedStack,
+                new BlockHitResult(Vec3.atCenterOf(floorA), Direction.UP, floorA, false));
+        helper.assertTrue(
+                item.place(packedCtx).consumesAction(),
+                "placing a packed ZPM discharger succeeds through BlockItem#place");
+
+        var placedPacked = level.getBlockState(posA);
+        helper.assertTrue(
+                placedPacked.is(dischargerBlock)
+                        && placedPacked.getValue(gregtech.content.block.energy.ZpmDischargerBlock.LOADED)
+                        && !placedPacked.getValue(gregtech.content.block.energy.ZpmDischargerBlock.ACTIVE)
+                        && placedPacked.getValue(DirectionalBlock.FACING) == Direction.EAST,
+                "packed discharger sets LOADED=true and inherits facing before the first server tick");
+
+        ItemStack emptyStack = new ItemStack(item);
+        player.setItemInHand(InteractionHand.MAIN_HAND, emptyStack);
+        var emptyCtx = new net.minecraft.world.item.context.BlockPlaceContext(
+                level,
+                player,
+                InteractionHand.MAIN_HAND,
+                emptyStack,
+                new BlockHitResult(Vec3.atCenterOf(floorB), Direction.UP, floorB, false));
+        helper.assertTrue(
+                item.place(emptyCtx).consumesAction(),
+                "placing an empty ZPM discharger succeeds through BlockItem#place");
+
+        var placedEmpty = level.getBlockState(posB);
+        helper.assertTrue(
+                placedEmpty.is(dischargerBlock)
+                        && !placedEmpty.getValue(gregtech.content.block.energy.ZpmDischargerBlock.LOADED)
+                        && placedEmpty.getValue(DirectionalBlock.FACING) == Direction.EAST,
+                "empty discharger keeps LOADED=false and inherits facing on placement");
+
+        level.setBlockAndUpdate(posA, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(posB, Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
 }
