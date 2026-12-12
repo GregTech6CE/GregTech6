@@ -459,13 +459,29 @@ public final class SpecialProcessRecipeTests {
                     m.getName() + " tiny mercury bath amount/duration");
         }
         helper.assertTrue(tagged > 0, "mercury wash flags exist");
-        helper.assertTrue(ores == 43, "mercury bath ores: " + ores);
-        helper.assertTrue(recipes == 86, "mercury bath rows: " + recipes);
+        helper.assertTrue(ores == 45, "mercury bath ores: " + ores);
+        helper.assertTrue(recipes == 90, "mercury bath rows: " + recipes);
         long registered = SharedOreWashingRows.owned().stream()
                 .filter(row -> row.fluidInputs.length == 1)
                 .filter(row -> row.fluidInputs[0] != null && row.fluidInputs[0].getFluid() == mercury.getFluid())
                 .count();
-        helper.assertTrue(registered == 86, "registered mercury bath rows: " + registered);
+        helper.assertTrue(registered == 90, "registered mercury bath rows: " + registered);
+        var silverTiny = GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, GTMaterialRegistry.get("Silver"), 1);
+        for (String rubySilver : List.of("Pyrargyrite", "Proustite")) {
+            var rubyRows = SharedOreWashingRows.definitions(List.of(GTMaterialRegistry.get(rubySilver))).stream()
+                    .filter(row -> row.map() == MachineRecipeMaps.Bath)
+                    .filter(row -> row.fluidInputs().length == 1 && !row.fluidInputs()[0].isEmpty())
+                    .filter(row -> row.fluidInputs()[0].getFluid() == mercury.getFluid())
+                    .toList();
+            helper.assertTrue(rubyRows.size() == 2, rubySilver + " mercury bath rows: " + rubyRows.size());
+            for (var row : rubyRows) {
+                for (int i = 1; i < row.outputs().length; i++) {
+                    helper.assertTrue(
+                            row.outputs()[i].is(silverTiny.getItem()),
+                            rubySilver + " mercury byproduct must be Silver: " + row.outputs()[i]);
+                }
+            }
+        }
         helper.assertTrue(copperRows.size() == 2, "Copper mercury bath rows: " + copperRows.size());
         var goldTiny = GTItems.getStack(MaterialPrefix.crushedPurifiedTiny, GTMaterialRegistry.get("Gold"), 1);
         for (var row : copperRows) {

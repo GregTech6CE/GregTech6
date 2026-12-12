@@ -1651,6 +1651,50 @@ public final class OreMaterials {
                 .byproducts("Molybdenite", "Scheelite")
                 .forms("DUSTS", "ORES", "PLANTS")
                 .build());
+        result.add(MaterialDefinition.builder(9905, "Proustite")
+                .displayName("Proustite")
+                .color(0xE02430)
+                .texture(MaterialTextureSet.RUBY)
+                .meltingPointKelvin(763)
+                .boilingPointKelvin(1506)
+                .density(6.2114F)
+                .chemicalFormula("Ag₃AsS₃")
+                .atomicProperties(43, 43, 55, 0)
+                .alpha(255)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
+                .localName("Proustite")
+                .smelting("Silver", 216216000L)
+                .composition(
+                        7L,
+                        new MaterialInfoDefinition.Part("Silver", 1945944000L),
+                        new MaterialInfoDefinition.Part("Arsenic", 648648000L),
+                        new MaterialInfoDefinition.Part("Sulfur", 1945944000L))
+                .byproducts("Pyrargyrite", "Galena", "Realgar", "Silver")
+                .forms("DUSTS", "GEMS", "ORES", "PLANTS")
+                .build());
+        result.add(MaterialDefinition.builder(9904, "Pyrargyrite")
+                .displayName("Pyrargyrite")
+                .color(0x6E1428)
+                .texture(MaterialTextureSet.RUBY)
+                .meltingPointKelvin(758)
+                .boilingPointKelvin(1616)
+                .density(6.3413F)
+                .chemicalFormula("Ag₃SbS₃")
+                .atomicProperties(43, 43, 55, 0)
+                .alpha(255)
+                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
+                .localName("Pyrargyrite")
+                .smelting("Silver", 216216000L)
+                .composition(
+                        7L,
+                        new MaterialInfoDefinition.Part("Silver", 1945944000L),
+                        new MaterialInfoDefinition.Part("Antimony", 648648000L),
+                        new MaterialInfoDefinition.Part("Sulfur", 1945944000L))
+                .byproducts("Proustite", "Galena", "Stibnite", "Silver")
+                .forms("DUSTS", "GEMS", "ORES", "PLANTS")
+                .build());
         result.add(MaterialDefinition.builder(9125, "Pyrite")
                 .displayName("Pyrite")
                 .color(0xFFE650)
