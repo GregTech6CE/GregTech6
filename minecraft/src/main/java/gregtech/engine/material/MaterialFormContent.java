@@ -1,10 +1,10 @@
 package gregtech.engine.material;
 
-import gregtech.api.addon.material.FormKey;
-import gregtech.api.addon.material.MaterialFormBinding;
-import gregtech.api.addon.material.MaterialFormKind;
-import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormKind;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;

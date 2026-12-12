@@ -1,8 +1,8 @@
 package gregtech.engine.machine;
 
 import gregtech.api.addon.AddonLimits;
-import gregtech.api.addon.AddonNames;
 import gregtech.api.energy.EnergyType;
+import gregtech.api.internal.AddonNames;
 import gregtech.api.machine.EnergyRange;
 import gregtech.api.machine.IoTarget;
 import gregtech.api.machine.MachineFace;

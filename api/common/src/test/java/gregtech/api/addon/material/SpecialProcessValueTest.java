@@ -1,10 +1,18 @@
 package gregtech.api.addon.material;
 
-import org.junit.jupiter.api.Test;
-
+import gregtech.api.material.DataKey;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.SpecialProcessMethod;
+import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.api.material.view.MaterialCatalogView;
+import gregtech.api.material.view.MaterialTagsView;
+import gregtech.api.material.view.MaterialView;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -40,19 +48,15 @@ final class SpecialProcessValueTest {
     }
 
     @Test
-    void fluidOutputUsesOneAmountAndPreservesLegacyForms() {
+    void fluidOutputUsesOneAmountAndPreservesPhaseOrder() {
         var water = new MaterialKey("Water");
         var liquid = new FormKey("liquid");
         var gas = new FormKey("gas");
-        var legacyForms = List.of(
-                new SpecialProcessValue.FormCount(liquid, 5), new SpecialProcessValue.FormCount(gas, 2));
-        var legacy = new SpecialProcessValue.FluidOutput(water, legacyForms, 250);
-        var phaseOnly = new SpecialProcessValue.FluidOutput(water, 250, List.of(liquid, gas));
-
-        assertEquals(legacyForms, legacy.forms());
-        assertEquals(legacy, new SpecialProcessValue.FluidOutput(water, legacyForms, 250));
-        assertEquals(legacy.phases(), phaseOnly.phases());
-        assertEquals(legacy.millibuckets(), phaseOnly.millibuckets());
+        var output = new SpecialProcessValue.FluidOutput(water, 250, List.of(liquid, gas));
+        assertEquals(List.of(liquid, gas), output.phases());
+        assertEquals(250, output.millibuckets());
+        assertThrows(IllegalArgumentException.class,
+                () -> new SpecialProcessValue.FluidOutput(water, 250, List.of()));
     }
 
     @Test
@@ -85,5 +89,22 @@ final class SpecialProcessValueTest {
         };
 
         assertThrows(UnsupportedOperationException.class, catalog::specialProcesses);
+    }
+
+    @Test
+    void targetBuilderDerivesFormsAndFreezesQuantities() {
+        var method = SpecialProcessMethod.builder("example", "wash")
+                .recipeMap("gt.recipe.bath").displayNameKey("example.wash").build();
+        var dust = new FormKey("dust");
+        var builder = SpecialProcessValue.Target.builder()
+                .input(dust, 2).item(new MaterialKey("Iron"), dust, 1)
+                .reagentAmount(100).duration(20).euPerTick(4);
+        var target = builder.build();
+        var rule = target.rule();
+        builder.input(new FormKey("ingot"), 3);
+        assertEquals(java.util.Set.of(dust), rule.forms());
+        assertEquals(Map.of(dust, 2), target.inputCounts());
+        assertEquals(target, method.process().type().cast(rule.value()));
+        assertThrows(IllegalArgumentException.class, () -> builder.input(dust, 1));
     }
 }

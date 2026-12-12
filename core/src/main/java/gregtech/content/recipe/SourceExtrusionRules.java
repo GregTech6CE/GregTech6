@@ -1,9 +1,9 @@
 package gregtech.content.recipe;
 
-import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
+import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;

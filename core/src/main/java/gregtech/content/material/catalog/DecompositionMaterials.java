@@ -1,8 +1,8 @@
 package gregtech.content.material.catalog;
 
-import gregtech.api.addon.material.MaterialDecompositionRule;
-import gregtech.api.addon.material.MaterialDecompositionRule.Route;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.process.MaterialDecompositionRule;
+import gregtech.api.material.process.MaterialDecompositionRule.Route;
 import gregtech.engine.material.MaterialDefinition;
 import java.util.*;
 

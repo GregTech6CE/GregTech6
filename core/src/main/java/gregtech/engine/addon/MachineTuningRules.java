@@ -1,7 +1,7 @@
 package gregtech.engine.addon;
 
-import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.machine.MachineTuning;
+import gregtech.api.internal.AddonNames;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;

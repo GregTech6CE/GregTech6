@@ -2,13 +2,13 @@ package gregtech.engine.recipe;
 
 import static gregtech.api.material.GTValues.U;
 
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialDecompositionRule;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialComponent;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
+import gregtech.api.material.process.MaterialDecompositionRule;
+import gregtech.api.material.process.MaterialProcessKeys;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

@@ -1,11 +1,11 @@
 package gregtech.engine.material;
 
-import gregtech.api.addon.material.FuelRule;
-import gregtech.api.addon.material.MaterialProcessKeys;
-import gregtech.api.addon.material.MaterialProcessRule;
-import gregtech.api.addon.material.MaterialTarget;
-import gregtech.api.addon.material.OreProcessingRule;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.process.FuelRule;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.MaterialTarget;
+import gregtech.api.material.process.OreProcessingRule;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -91,7 +91,7 @@ final class MaterialLinker {
     }
 
     private static <T> T first(
-            MaterialDefinition.Declaration declaration, gregtech.api.addon.material.MaterialProcessKey<T> key) {
+            MaterialDefinition.Declaration declaration, gregtech.api.material.process.MaterialProcessKey<T> key) {
         return declaration
                 .info()
                 .processes()

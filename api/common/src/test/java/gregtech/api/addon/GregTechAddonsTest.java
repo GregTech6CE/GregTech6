@@ -1,5 +1,6 @@
 package gregtech.api.addon;
 
+import gregtech.api.internal.AddonNames;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;

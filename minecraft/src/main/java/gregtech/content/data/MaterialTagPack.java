@@ -1,7 +1,7 @@
 package gregtech.content.data;
 
-import gregtech.api.addon.material.MaterialFormKind;
-import gregtech.api.addon.material.SpecialProcessValue;
+import gregtech.api.material.form.MaterialFormKind;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.recipe.SpecialProcessForms;
 import gregtech.content.recipe.TechnologyIngredients;

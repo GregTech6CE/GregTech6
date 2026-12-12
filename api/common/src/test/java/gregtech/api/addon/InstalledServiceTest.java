@@ -1,5 +1,6 @@
 package gregtech.api.addon;
 
+import gregtech.api.internal.InstalledService;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

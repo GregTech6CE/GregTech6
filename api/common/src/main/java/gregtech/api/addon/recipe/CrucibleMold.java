@@ -1,7 +1,7 @@
 package gregtech.api.addon.recipe;
 
-import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.machine.BlockFace;
+import gregtech.api.material.MaterialKey;
 
 /**
  * The addon-facing target of a molten-material pour.

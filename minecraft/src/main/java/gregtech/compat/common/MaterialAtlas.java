@@ -1,7 +1,7 @@
 package gregtech.compat.common;
 
-import gregtech.api.addon.material.MaterialFormKind;
-import gregtech.api.addon.material.MaterialKey;
+import gregtech.api.material.form.MaterialFormKind;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialDataRules;
@@ -17,7 +17,7 @@ import gregtech.engine.stack.RegistryContext;
 import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.api.addon.material.GregTechMaterials;
+import gregtech.api.material.GregTechMaterials;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.tool.GTToolHelper;
@@ -239,8 +239,8 @@ public final class MaterialAtlas {
             boolean ambientGas = MaterialDataRules.ambientPhase(m) == MaterialDataRules.AmbientPhase.GAS;
             int best = Integer.MAX_VALUE;
             var forms = new ArrayList<>(bindings.find(new MaterialKey(m.getName())));
-            forms.sort(Comparator.comparing((gregtech.api.addon.material.MaterialFormBinding f) -> f.form().name())
-                    .thenComparing(gregtech.api.addon.material.MaterialFormBinding::id));
+            forms.sort(Comparator.comparing((gregtech.api.material.form.MaterialFormBinding f) -> f.form().name())
+                    .thenComparing(gregtech.api.material.form.MaterialFormBinding::id));
             for (var form : forms) {
                 String prefix = form.form().name();
                 if (ambientGas && prefix.equals("scrapGt")) continue;
@@ -262,7 +262,7 @@ public final class MaterialAtlas {
         for (var entry : entries.values()) {
             if (entry.forms.stream().noneMatch(form -> form.prefix().equals("crushed"))) continue;
             processes.findSingle(new MaterialKey(entry.material.getName()),
-                    gregtech.api.addon.material.MaterialProcessKeys.ORE_PROCESSING).ifPresent(rule -> {
+                    gregtech.api.material.process.MaterialProcessKeys.ORE_PROCESSING).ifPresent(rule -> {
                 for (var key : rule.value().byproducts()) {
                     var material = GTMaterialRegistry.get(key.name());
                     var stack = gregtech.util.OM.dustOrIngot(material, gregtech.api.material.GTValues.U);

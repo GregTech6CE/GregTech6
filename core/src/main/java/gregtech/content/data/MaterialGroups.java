@@ -1,9 +1,9 @@
 package gregtech.content.data;
 
-import gregtech.api.addon.material.DataKey;
-import gregtech.api.addon.material.MaterialGroupKey;
-import gregtech.api.addon.material.MaterialKey;
+import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.group.MaterialGroupKey;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialViews;
 import java.util.Collections;

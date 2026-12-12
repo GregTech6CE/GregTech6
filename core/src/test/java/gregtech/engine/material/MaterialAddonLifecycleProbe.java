@@ -1,14 +1,32 @@
 package gregtech.engine.material;
 
 import gregtech.api.addon.material.*;
+import gregtech.api.addon.recipe.AddonCrucibleContributor;
+import gregtech.api.addon.recipe.CrucibleReactionDeclaration;
+import gregtech.api.addon.worldgen.AddonWorldgenContributor;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
+import gregtech.api.material.DataKey;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialComposition;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.group.MaterialGroupKey;
+import gregtech.api.material.process.MaterialDecompositionRule;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.SpecialProcessMethod;
+import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.api.material.property.MaterialMetadata;
+import gregtech.api.material.property.PropertyKey;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.addon.AddonMaterials;
+import gregtech.engine.machine.crucible.CrucibleReactions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -29,7 +47,7 @@ public final class MaterialAddonLifecycleProbe {
     private static final PropertyKey<String> PROPERTY =
             new PropertyKey<>(new DataKey("alpha_addon", "probe_value"), String.class);
 
-    public static final class Alpha implements AddonMaterialContributor {
+    public static final class Alpha implements AddonMaterialContributor, AddonWorldgenContributor {
         private boolean identified;
 
         public String addonId() {
@@ -89,7 +107,7 @@ public final class MaterialAddonLifecycleProbe {
             }
         }
 
-        public void materialInfo(MaterialInfoTool.Registrar registrar) {
+        public void materialInfo(MaterialRegistrar registrar) {
             registrar.registerProcess(
                     new MaterialKey("SharedMaterial"), PROCESS, MaterialProcessRule.anyForm("published"));
             if ("foreign_host".equals(System.getProperty("probe.scenario"))) {
@@ -142,6 +160,21 @@ public final class MaterialAddonLifecycleProbe {
         }
     }
 
+    public static final class AlloyOnly implements AddonCrucibleContributor {
+        public String addonId() {
+            return "alloy_only";
+        }
+
+        public List<CrucibleReactionDeclaration> crucibleReactions() {
+            return List.of(new CrucibleReactionDeclaration(
+                    "SharedMaterial",
+                    2,
+                    List.of(
+                            new CrucibleReactionDeclaration.Part("Iron", 1),
+                            new CrucibleReactionDeclaration.Part("Copper", 1))));
+        }
+    }
+
     public static final class Beta implements AddonMaterialContributor {
         public String addonId() {
             return "beta_addon";
@@ -188,6 +221,8 @@ public final class MaterialAddonLifecycleProbe {
         var directory = Files.createTempDirectory("gt6ce-addon-probe");
         var service = directory.resolve("META-INF/services/" + AddonMaterialContributor.class.getName());
         Files.createDirectories(service.getParent());
+        Files.writeString(service.resolveSibling(AddonWorldgenContributor.class.getName()), Alpha.class.getName());
+        Files.writeString(service.resolveSibling(AddonCrucibleContributor.class.getName()), AlloyOnly.class.getName());
         Files.writeString(service, Alpha.class.getName() + "\n" + Beta.class.getName() + "\n");
         try (var loader = new java.net.URLClassLoader(
                 new java.net.URL[] {directory.toUri().toURL()}, MaterialAddonLifecycleProbe.class.getClassLoader())) {
@@ -228,6 +263,9 @@ public final class MaterialAddonLifecycleProbe {
         if (items.get(items.size() - 1) != PrefixRegistry.byName("probeDust")
                 || blocks.get(blocks.size() - 1) != BlockPrefixRegistry.byName("probeBlock"))
             throw new AssertionError("Addon prefixes must follow the built-in item and block prefixes");
+        if (CrucibleReactions.allRecipes().stream()
+                .noneMatch(row -> row.output() == GTMaterialRegistry.get("SharedMaterial") && row.yield() == 2))
+            throw new AssertionError("A recipe-only service must resolve another addon's material");
         var ore = GTMaterialRegistry.get("ProbeOre");
         var veins = OreSourceCatalog.current().veins(ORE_DIMENSION);
         var smallOres = OreSourceCatalog.current().smallOres(ORE_DIMENSION);
@@ -273,7 +311,7 @@ public final class MaterialAddonLifecycleProbe {
                     != 1) throw new AssertionError("decomposition on existing material was not published");
             if (!AddonMaterials.accepts("Iron", "dust"))
                 throw new AssertionError("form on existing material was not accepted");
-            if (MaterialInfoTool.composition(new MaterialKey("Iron")).isEmpty())
+            if (GregTechMaterials.composition(new MaterialKey("Iron")).isEmpty())
                 throw new AssertionError("composition on existing material was not published");
         }
     }

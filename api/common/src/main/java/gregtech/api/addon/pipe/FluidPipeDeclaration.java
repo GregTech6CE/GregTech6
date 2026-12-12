@@ -1,6 +1,6 @@
 package gregtech.api.addon.pipe;
 
-import gregtech.api.addon.AddonNames;
+import gregtech.api.internal.AddonNames;
 
 /**
  * One addon fluid-pipe material. GregTech expands it into the seven built-in sizes,

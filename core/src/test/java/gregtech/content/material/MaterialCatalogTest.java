@@ -2,17 +2,17 @@ package gregtech.content.material;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProperties;
-import gregtech.api.addon.material.MaterialTarget;
-import gregtech.api.addon.material.OreProcessingRule;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.CrushingMaterialHelper;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.OreProcessingMaterialHelper;
 import gregtech.api.material.PulverizationMaterialHelper;
+import gregtech.api.material.process.MaterialTarget;
+import gregtech.api.material.process.OreProcessingRule;
+import gregtech.api.material.property.MaterialProperties;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.fluid.FluidDefinitions;
@@ -310,7 +310,7 @@ class MaterialCatalogTest {
         var aquaRegia = MaterialFluidUnits.explicit("AquaRegia", "liquid").orElseThrow();
         assertTrue(GregTechMaterials.catalog()
                 .specialProcesses()
-                .find(new gregtech.api.addon.material.DataKey("gt6ce", "special_process/aqua_regia_leaching"))
+                .find(new gregtech.api.material.DataKey("gt6ce", "special_process/aqua_regia_leaching"))
                 .isPresent());
         assertTrue(
                 processes
@@ -319,11 +319,11 @@ class MaterialCatalogTest {
                                 gregtech.content.material.SpecialProcessMethods.AQUA_REGIA_LEACHING)
                         .stream()
                         .anyMatch(rule ->
-                                rule.value() instanceof gregtech.api.addon.material.SpecialProcessValue.Target));
+                                rule.value() instanceof gregtech.api.material.process.SpecialProcessValue.Target));
         assertTrue(processes
                 .find(new MaterialKey("AquaRegia"), gregtech.content.material.SpecialProcessMethods.AQUA_REGIA_LEACHING)
                 .stream()
-                .anyMatch(rule -> rule.value() instanceof gregtech.api.addon.material.SpecialProcessValue.Reagent));
+                .anyMatch(rule -> rule.value() instanceof gregtech.api.material.process.SpecialProcessValue.Reagent));
         assertEquals("GenLiquid_AquaRegia", aquaRegia.fluidField());
         assertEquals(1000, aquaRegia.referenceMillibuckets());
         for (var phase : gregtech.content.material.catalog.SpecialProcessData.Phase.values()) {
@@ -682,7 +682,7 @@ class MaterialCatalogTest {
 
     private static long processCount(
             java.util.List<gregtech.engine.material.MaterialDefinition.Declaration> declarations,
-            gregtech.api.addon.material.MaterialProcessKey<?> key) {
+            gregtech.api.material.process.MaterialProcessKey<?> key) {
         return declarations.stream()
                 .filter(declaration -> !declaration.info().processes().find(key).isEmpty())
                 .count();

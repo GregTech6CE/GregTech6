@@ -1,7 +1,20 @@
 package gregtech.api.contracts;
 
 import gregtech.api.addon.material.*;
-
+import gregtech.api.material.DataKey;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialInfo;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.group.MaterialGroupKey;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.SpecialProcessMethod;
+import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.api.material.property.MaterialMetadata;
+import gregtech.api.material.property.MaterialProperties;
+import gregtech.api.material.view.MaterialGroupView;
+import gregtech.api.material.view.MaterialSnapshot;
+import gregtech.api.material.view.MaterialView;
 import java.util.List;
 
 /** Only the delivered API JAR participates in this consumer. */
@@ -17,7 +30,7 @@ final class MaterialViewContracts {
         AddonMaterialContributor contributor = new AddonMaterialContributor() {
             public String addonId() { return "consumer"; }
             public List<MaterialDeclaration> materials() { return List.of(); }
-            public void materialInfo(MaterialInfoTool.Registrar registrar) {
+            public void materialInfo(MaterialRegistrar registrar) {
                 registrar.registerMetadata(new MaterialMetadataDeclaration("Iron", metadata));
                 registrar.registerTagDeclaration(new MaterialTagDeclaration(new DataKey("consumer", "metal"), java.util.Set.of()));
                 registrar.registerGroup(new MaterialGroupDeclaration(

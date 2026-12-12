@@ -1,12 +1,12 @@
 package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
-import gregtech.api.addon.material.FormKey;
-import gregtech.api.addon.material.MaterialDecompositionRule;
-import gregtech.api.addon.material.MaterialProcessRule;
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKeys;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.process.MaterialDecompositionRule;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.GTMaterial;
 import gregtech.bootstrap.InitializationStep;
 import gregtech.content.data.MachineRecipeMaps;

@@ -1,17 +1,20 @@
 package gregtech.api.material;
 
-import gregtech.api.addon.material.*;
+import gregtech.api.internal.material.MaterialBridge;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.MaterialTarget;
+import gregtech.api.material.process.OreProcessingRule;
 import gregtech.api.mod.ModData;
+import java.util.*;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
-
-import java.util.*;
 
 /**
  * Core material definition, analogous to GregTech {@code OreDictMaterial}.
  * <p>
  * Host-side mutable runtime model. The canonical host authoring model is {@code MaterialDefinition}.
- * Addons declare materials through {@link MaterialDeclaration} and query them through
+ * Addons declare materials through {@code MaterialDeclaration} and query them through
  * {@link GregTechMaterials#catalog() immutable catalog views}. The setters are for host
  * initialization and are not thread-safe. Every material is frozen before the registry becomes
  * READY, and a frozen instance rejects every mutator with {@link IllegalStateException}.
@@ -143,22 +146,22 @@ public final class GTMaterial {
 
     @Deprecated(since = "1.5.0", forRemoval = false)
     public int getToolTypes() {
-        return MaterialToolHelper.legacyTypes(this);
+        return tool().types();
     }
 
     @Deprecated(since = "1.5.0", forRemoval = false)
     public int getToolQuality() {
-        return MaterialToolHelper.legacyQuality(this);
+        return tool().quality();
     }
 
     @Deprecated(since = "1.5.0", forRemoval = false)
     public float getToolSpeed() {
-        return MaterialToolHelper.legacySpeed(this);
+        return tool().speed();
     }
 
     @Deprecated(since = "1.5.0", forRemoval = false)
     public long getToolDurability() {
-        return MaterialToolHelper.legacyDurability(this);
+        return tool().durability();
     }
 
     /** GT6 {@code mByProducts}; ordered ore-processing byproducts, resolved on read. */
@@ -168,7 +171,7 @@ public final class GTMaterial {
                 .map(OreProcessingRule::byproducts)
                 .orElse(List.of())
                 .stream()
-                .flatMap(key -> MaterialInfoTool.findMaterial(key).stream())
+                .flatMap(key -> MaterialBridge.findMaterial(key).stream())
                 .map(GTMaterial::resolve)
                 .toList();
     }
@@ -228,7 +231,7 @@ public final class GTMaterial {
     /** @deprecated Read tool data through {@link MaterialToolHelper#profile(MaterialKey)}. */
     @Deprecated(since = "1.7.0", forRemoval = false)
     public MaterialToolProfile tool() {
-        return MaterialToolHelper.profile(this);
+        return MaterialBridge.legacyProfile(this);
     }
 
     public Set<MaterialProperty> getProperties() {
@@ -340,12 +343,12 @@ public final class GTMaterial {
     }
 
     public boolean hasComposition() {
-        return infoKey().flatMap(MaterialInfoTool::currentComposition).isPresent();
+        return infoKey().flatMap(MaterialBridge::currentComposition).isPresent();
     }
 
     public long getCompositionDivider() {
         return infoKey()
-                .flatMap(MaterialInfoTool::currentComposition)
+                .flatMap(MaterialBridge::currentComposition)
                 .map(MaterialComposition::divider)
                 .orElse(0L);
     }
@@ -353,11 +356,11 @@ public final class GTMaterial {
     /** Composition with each component's material resolved through {@link #resolve()}. */
     public List<MaterialComponent> getCompositionComponents() {
         return infoKey()
-                .flatMap(MaterialInfoTool::currentComposition)
+                .flatMap(MaterialBridge::currentComposition)
                 .map(MaterialComposition::parts)
                 .orElse(List.of())
                 .stream()
-                .flatMap(part -> MaterialInfoTool.findMaterial(new MaterialKey(part.material()))
+                .flatMap(part -> MaterialBridge.findMaterial(part.material())
                         .stream()
                         .map(material -> new MaterialComponent(material.resolve(), part.amount())))
                 .toList();
@@ -384,7 +387,7 @@ public final class GTMaterial {
             }
         }
         if (parts.isEmpty()) {
-            MaterialInfoTool.updateComposition(materialKey(), java.util.Optional.empty());
+            MaterialBridge.updateComposition(materialKey(), java.util.Optional.empty());
             return this;
         }
         if (divider <= 0) {
@@ -392,10 +395,10 @@ public final class GTMaterial {
             for (var component : parts) total = Math.addExact(total, component.amount());
             divider = Math.max(1L, total / GTValues.U);
         }
-        boolean crucible = MaterialInfoTool.currentComposition(materialKey())
+        boolean crucible = MaterialBridge.currentComposition(materialKey())
                 .map(MaterialComposition::crucible)
                 .orElse(false);
-        MaterialInfoTool.updateComposition(
+        MaterialBridge.updateComposition(
                 materialKey(),
                 java.util.Optional.of(
                         new MaterialComposition(materialKey().name(), divider, parts, crucible)));
@@ -504,27 +507,27 @@ public final class GTMaterial {
     }
 
     private <T> java.util.Optional<T> currentTarget(
-            gregtech.api.addon.material.MaterialProcessKey<T> process) {
+            gregtech.api.material.process.MaterialProcessKey<T> process) {
         return infoKey()
-                .flatMap(key -> MaterialInfoTool.currentProcess(key, process))
+                .flatMap(key -> MaterialBridge.currentProcess(key, process))
                 .map(MaterialProcessRule::value);
     }
 
-    private GTMaterial targetOrSelf(gregtech.api.addon.material.MaterialProcessKey<MaterialTarget> process) {
+    private GTMaterial targetOrSelf(gregtech.api.material.process.MaterialProcessKey<MaterialTarget> process) {
         return currentTarget(process)
-                .flatMap(target -> MaterialInfoTool.findMaterial(target.material()))
+                .flatMap(target -> MaterialBridge.findMaterial(target.material()))
                 .map(GTMaterial::resolve)
                 .orElse(this);
     }
 
-    private long targetAmount(gregtech.api.addon.material.MaterialProcessKey<MaterialTarget> process) {
+    private long targetAmount(gregtech.api.material.process.MaterialProcessKey<MaterialTarget> process) {
         long fallback = process == MaterialProcessKeys.SMELTING ? 0L : GTValues.U;
         return currentTarget(process).map(MaterialTarget::amount).orElse(fallback);
     }
 
     private <T> GTMaterial updateProcess(
-            gregtech.api.addon.material.MaterialProcessKey<T> process, @Nullable T value) {
-        MaterialInfoTool.updateProcess(
+            gregtech.api.material.process.MaterialProcessKey<T> process, @Nullable T value) {
+        MaterialBridge.updateProcess(
                 materialKey(),
                 process,
                 value == null

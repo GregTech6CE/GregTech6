@@ -1,7 +1,8 @@
 package gregtech.api.material;
 
-import gregtech.api.addon.material.*;
-
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.MaterialTarget;
 import java.util.Optional;
 
 /** Ordinary material recycling and pulverization target queries. */
