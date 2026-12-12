@@ -22,16 +22,28 @@ class WorldgenIndicatorConfigTest {
     void surfaceIndicatorsDefaultMatchesGt6Policy() {
         assertEquals(SurfaceIndicatorSettings.DEFAULTS, GregTechConfig.surfaceIndicators());
         assertTrue(GregTechConfig.Rule.INDICATORS_ENABLED.enabled());
-        assertTrue(GregTechConfig.Rule.SURFACE_INDICATORS.enabled());
-        assertTrue(GregTechConfig.Rule.LAYER_INDICATORS.enabled());
-        assertTrue(GregTechConfig.Rule.VEIN_INDICATORS.enabled());
-        assertTrue(GregTechConfig.Rule.BEDROCK_INDICATORS.enabled());
-        assertTrue(GregTechConfig.Rule.FLUID_SPRING_INDICATORS.enabled());
+        var active = WorldgenDatapackConfig.current().indicators();
+        assertTrue(active.surfaceEnabled());
+        assertTrue(active.layerEnabled());
+        assertTrue(active.veinEnabled());
+        assertTrue(active.bedrockEnabled());
+        assertTrue(active.fluidSpringEnabled());
     }
 
     @Test
     void oreVeinsDefaultMatchesGt6Policy() {
         assertEquals(OreVeinSettings.DEFAULTS, GregTechConfig.oreVeins());
+    }
+
+    @Test
+    void intrusiveOreRejectsForeignHostStrataAndAcceptsBaseOrMatchingHost() {
+        var andesite = gregtech.content.block.OreHostStone.ANDESITE;
+        var basalt = gregtech.content.block.OreHostStone.BASALT;
+        assertTrue(
+                GTOreBlockResolver.canHostIntrusiveOre(true, gregtech.content.block.OreHostStone.DEEPSLATE, andesite));
+        assertTrue(GTOreBlockResolver.canHostIntrusiveOre(false, andesite, andesite));
+        assertFalse(GTOreBlockResolver.canHostIntrusiveOre(false, basalt, andesite));
+        assertFalse(GTOreBlockResolver.canHostIntrusiveOre(false, null, andesite));
     }
 
     @Test

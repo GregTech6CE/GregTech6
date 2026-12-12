@@ -67,12 +67,8 @@ public final class GTRockPocketFeature extends Feature<NoneFeatureConfiguration>
     }
 
     private static boolean touches(RockPocketLayout.Body body, ChunkPos chunk) {
-        var center = body.center();
-        int reach = body.reach();
-        return center.x() + reach >= chunk.getMinBlockX()
-                && center.x() - reach <= chunk.getMaxBlockX()
-                && center.z() + reach >= chunk.getMinBlockZ()
-                && center.z() - reach <= chunk.getMaxBlockZ();
+        return body.intersectsArea(
+                chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ());
     }
 
     private static boolean placeBody(
@@ -83,11 +79,10 @@ public final class GTRockPocketFeature extends Feature<NoneFeatureConfiguration>
             BlockPos.MutableBlockPos cursor) {
         ChunkPos pos = chunk.getPos();
         var center = body.center();
-        int reach = body.reach();
-        int minX = Math.max(pos.getMinBlockX(), center.x() - reach);
-        int minZ = Math.max(pos.getMinBlockZ(), center.z() - reach);
-        int maxX = Math.min(pos.getMaxBlockX(), center.x() + reach);
-        int maxZ = Math.min(pos.getMaxBlockZ(), center.z() + reach);
+        int minX = Math.max(pos.getMinBlockX(), body.minBlockX());
+        int minZ = Math.max(pos.getMinBlockZ(), body.minBlockZ());
+        int maxX = Math.min(pos.getMaxBlockX(), body.maxBlockX());
+        int maxZ = Math.min(pos.getMaxBlockZ(), body.maxBlockZ());
         int minY = Math.max(level.getMinBuildHeight(), body.minY());
         int maxY = Math.min(level.getMaxBuildHeight() - 1, body.maxY());
         BlockState stoneState = GTBlocks.getStoneState(center.spec().stone(), StoneVariant.STONE);
@@ -95,9 +90,9 @@ public final class GTRockPocketFeature extends Feature<NoneFeatureConfiguration>
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 for (int y = minY; y <= maxY; y++) {
-                    if (!body.contains(x, y, z)) continue;
                     cursor.set(x, y, z);
                     if (isPocketTarget(chunk.getBlockState(cursor))
+                            && body.contains(x, y, z)
                             && GTOreBlockResolver.setInChunk(level, chunk, cursor, stoneState)) {
                         placed = true;
                     }

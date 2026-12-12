@@ -124,7 +124,11 @@ public class WorldgenInfoData {
                 if (stratified) {
                     var settings = new OreVeinSettings(true, 3, summary.veinSpacingScalePercent());
                     int spacing = vein.effectiveSpacing(dimension, settings, OreVeinLayout.Scale.MEDIUM);
-                    lines.add(Component.translatable("gt6ce.jei.info.vein_spacing", spacing));
+                    if (spacing <= 0) spacing = vein.effectiveSpacing(dimension, settings, OreVeinLayout.Scale.LARGE);
+                    if (spacing <= 0) spacing = vein.effectiveSpacing(dimension, settings, OreVeinLayout.Scale.SMALL);
+                    if (spacing > 0) {
+                        lines.add(Component.translatable("gt6ce.jei.info.vein_spacing", spacing));
+                    }
                 } else if (vein.weight() > 0) {
                     double percent = 100.0 * vein.weight() / Math.max(1, totalWeight);
                     String label = end ? "chance" : "bonus_vein_share";

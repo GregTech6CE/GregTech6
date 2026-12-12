@@ -48,9 +48,9 @@ final class VirtualResourcesIntegrityTest {
     private static final int MAX_STATIC_JSON = 450;
     private static final int EXPECTED_STATIC_MODELS = 320;
     private static final int EXPECTED_STATIC_BLOCKSTATES = 100;
-    private static final int EXPECTED_VIRTUAL_MODELS = 6035;
+    private static final int EXPECTED_VIRTUAL_MODELS = 5875;
     private static final int EXPECTED_MODEL_TSV_ROWS = 4279;
-    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1972;
+    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1908;
     private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1229;
     private static final int EXPECTED_BLOCKSTATE_KINDS = 6;
     private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;

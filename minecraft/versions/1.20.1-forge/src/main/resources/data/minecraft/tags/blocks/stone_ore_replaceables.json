@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "gt6ce:stone_marble_stone",
+    "gt6ce:stone_limestone_stone",
+    "gt6ce:stone_greenschist_stone",
+    "gt6ce:stone_blueschist_stone",
+    "gt6ce:stone_quartzite_stone",
+    "gt6ce:stone_slate_stone",
+    "gt6ce:stone_shale_stone"
+  ]
+}

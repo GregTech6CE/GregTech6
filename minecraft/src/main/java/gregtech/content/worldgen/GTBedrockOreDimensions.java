@@ -20,6 +20,10 @@ public final class GTBedrockOreDimensions {
 
     private GTBedrockOreDimensions() {}
 
+    static void clearCache() {
+        CACHE.clear();
+    }
+
     record Generation(int density, List<BedrockOre> ores) {}
 
     private record Settings(
@@ -30,7 +34,8 @@ public final class GTBedrockOreDimensions {
             List<? extends String> disabledDimensions,
             List<? extends String> disabledOres,
             List<? extends String> disabledDepths,
-            List<? extends String> overrides) {}
+            List<? extends String> overrides,
+            WorldgenDatapackConfig datapack) {}
 
     private record Resolved(Settings settings, Generation generation) {}
 
@@ -58,7 +63,8 @@ public final class GTBedrockOreDimensions {
                 disabledDimensions,
                 GregTechConfig.disabledBedrockOres(),
                 GregTechConfig.disabledBedrockDepths(),
-                GregTechConfig.bedrockChanceOverrides());
+                GregTechConfig.bedrockChanceOverrides(),
+                WorldgenDatapackConfig.current());
         var previous = CACHE.get(dimension);
         if (previous != null && previous.settings().equals(settings)) return previous.generation();
         var generated = resolve(dimension, settings);
@@ -93,7 +99,8 @@ public final class GTBedrockOreDimensions {
                         disabledDimensions,
                         disabledOres,
                         disabledDepths,
-                        overrides));
+                        overrides,
+                        WorldgenDatapackConfig.current()));
     }
 
     private static Generation resolve(String dimension, Settings settings) {
@@ -117,7 +124,15 @@ public final class GTBedrockOreDimensions {
             if (disabledOres.contains(ore.name())
                     || disabledOres.contains(material)
                     || disabledDepths.contains(key(ore.depth().name()))) continue;
-            int divisor = overrides.getOrDefault(ore.name(), overrides.getOrDefault(material, ore.chance()));
+            Integer explicit = overrides.containsKey(ore.name()) ? overrides.get(ore.name()) : overrides.get(material);
+            int divisor;
+            if (explicit != null) {
+                divisor = explicit;
+            } else {
+                int weightPercent = BedrockVeinMapping.weightPercent(dimension, ore, settings.datapack());
+                if (weightPercent <= 0) continue;
+                divisor = WorldgenDatapackConfig.scaleBedrockDivisor(ore.chance(), weightPercent);
+            }
             ores.add(divisor == ore.chance() ? ore : ore.withChance(divisor));
         }
         return ores.isEmpty() ? EMPTY : new Generation(settings.density(), List.copyOf(ores));

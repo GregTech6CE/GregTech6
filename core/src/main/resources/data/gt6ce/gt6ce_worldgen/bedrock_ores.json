@@ -1,0 +1,55 @@
+{
+  "overworld_overrides": {
+    "diamond": { "material": "Diamond", "divisor": 128000, "flower": "flower_pandanus_candelabrum", "owners": ["diamond"] },
+    "tungstate": { "material": "Tungstate", "divisor": 96000, "flower": "flower_tungstus", "owners": ["tungstate"] },
+    "ferberite": { "material": "Ferberite", "divisor": 96000, "flower": "flower_tungstus", "owners": ["tungstate"] },
+    "wolframite": { "material": "Wolframite", "divisor": 96000, "flower": "flower_tungstus", "owners": ["tungstate"] },
+    "stolzite": { "material": "Stolzite", "divisor": 96000, "flower": "flower_tungstus", "owners": ["tungstate"] },
+    "scheelite": { "material": "Scheelite", "divisor": 96000, "flower": "flower_tungstus", "owners": ["tungstate"] },
+    "huebnerite": { "material": "Huebnerite", "divisor": 96000, "flower": "flower_tungstus", "owners": ["tungstate"] },
+    "russellite": { "material": "Russellite", "divisor": 96000, "flower": "flower_tungstus", "owners": ["tungstate"] },
+    "pinalite": { "material": "Pinalite", "divisor": 96000, "flower": "flower_tungstus", "owners": ["tungstate"] },
+    "uraninite": { "material": "Uraninite", "divisor": 60000, "flower": "flower_tufted_evening_primrose", "owners": ["pitchblende"] },
+    "pitchblende": { "material": "Pitchblende", "divisor": 60000, "flower": "flower_thompsons_locoweed", "owners": ["pitchblende"] },
+    "gold_a": { "material": "Gold", "divisor": 32000, "flower": "flower_altered_andesite_buckwheat", "owners": ["gold"] },
+    "gold_b": { "material": "Gold", "divisor": 32000, "flower": "flower_desert_trumpet", "owners": ["gold"] },
+    "cooperite": { "material": "Cooperite", "divisor": 16000, "flower": "flower_narcissus_sheldonia", "owners": ["platinum"] },
+    "copper": { "material": "Copper", "divisor": 16000, "flower": "flower_copper_plant", "owners": ["copper"] },
+    "monazite": { "material": "Monazite", "divisor": 16000, "flower": "flower_vindicator_flower", "owners": ["monazite"] },
+    "powellite": { "material": "Powellite", "divisor": 14000, "flower": "flower_orechid", "owners": ["molybdenum"] },
+    "bastnasite": { "material": "Bastnasite", "divisor": 8000, "flower": "flower_vindicator_flower", "owners": ["monazite"] },
+    "arsenopyrite": { "material": "Arsenopyrite", "divisor": 8000, "flower": "flower_sagebrush", "owners": ["gold"] },
+    "redstone": { "material": "Redstone", "divisor": 7000, "flower": "flower_prince_s_plume", "owners": ["redstone"] },
+    "vanadium": { "material": "VanadiumPentoxide", "divisor": 6000, "flower": "flower_orechid" },
+    "galena": { "material": "Galena", "divisor": 6000, "flower": "flower_crosby_buckwheat", "owners": ["galena"] },
+    "coal": { "material": "Coal", "divisor": 5000, "flower": "flower_orechid", "owners": ["coal"] },
+    "graphite": { "material": "Graphite", "divisor": 5000, "flower": "flower_orechid", "owners": ["graphite"] },
+    "stibnite": { "material": "Stibnite", "divisor": 4000, "flower": "flower_four_wing_saltbush", "owners": ["tetrahedrite"] },
+    "hematite": { "material": "Hematite", "divisor": 4000, "flower": "flower_orechid", "owners": ["iron"] },
+    "sphalerite": { "material": "Sphalerite", "divisor": 3000, "flower": "flower_viola_calaminaria", "owners": ["chalcopyrite"] },
+    "smithsonite": { "material": "Smithsonite", "divisor": 3000, "flower": "flower_viola_calaminaria", "owners": ["chalcopyrite"] },
+    "pentlandite": { "material": "Pentlandite", "divisor": 3000, "flower": "flower_thlaspi_lereschianum", "owners": ["nickel"] },
+    "saltpeter": { "material": "Niter", "divisor": 3000, "flower": "flower_orechid", "owners": ["mica_pegmatite"] },
+    "bauxite": { "material": "Bauxite", "divisor": 2000, "flower": "flower_orechid", "owners": ["bauxite"] },
+    "cassiterite": { "material": "Cassiterite", "divisor": 2000, "flower": "flower_orechid", "owners": ["cassiterite"] },
+    "chalcopyrite": { "material": "Chalcopyrite", "divisor": 2000, "flower": "flower_alpine_catchfly", "owners": ["chalcopyrite"] }
+  },
+  "explicit_owners": {
+    "pyrite": ["chalcopyrite", "gold"],
+    "chromite": ["gt6ce:chromite"],
+    "coltan": ["tantalum"],
+    "lignite": ["lignite"],
+    "salt": ["salt"],
+    "sylvite": ["rocksalt"],
+    "gypsum": ["gypsum"]
+  },
+  "dimensions": {
+    "minecraft:the_nether": {
+      "glowstone": { "material": "Glowstone", "divisor": 4000 },
+      "netherquartz": { "material": "NetherQuartz", "divisor": 2000 },
+      "ancientdebris": { "material": "AncientDebris", "divisor": 4000, "owners": ["nether_efrine"] },
+      "efrine": { "material": "Efrine", "divisor": 2000, "owners": ["nether_efrine"] },
+      "firestone": { "material": "Firestone", "divisor": 8000 }
+    }
+  }
+}

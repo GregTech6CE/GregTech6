@@ -53,9 +53,7 @@ public enum OreHostStone implements StringRepresentable {
     KIMBERLITE("stone_kimberlite", "Kimberlite", "oreKimberlite", "material.gt6ce.kimberlite"),
     QUARTZITE("stone_quartzite", "Quartzite", "oreQuartzite", "material.gt6ce.quartzite"),
     SLATE("stone_slate", "Slate", "oreSlate", "material.gt6ce.slate"),
-    SHALE("stone_shale", "Shale", "oreShale", "material.gt6ce.shale"),
-    GYPSUM("stone_gypsum", "Gypsum", "oreGypsum", "material.gt6ce.gypsum"),
-    SALT("stone_salt", "Salt", "oreSalt", "material.gt6ce.salt");
+    SHALE("stone_shale", "Shale", "oreShale", "material.gt6ce.shale");
 
     /** Four loose sediment hosts ({@code DUST_ORE}): self-drop ores with dedicated sifting rows. */
     public static final List<OreHostStone> SEDIMENTS = List.of(SAND, RED_SAND, GRAVEL, MUD);
@@ -63,7 +61,7 @@ public enum OreHostStone implements StringRepresentable {
     /** Hosts listed in the creative tab and EMI/JEI sidebar when hidden ore hosts stay off. */
     public static final List<OreHostStone> CATALOG_HOSTS = List.of(STONE, SAND, RED_SAND, GRAVEL, MUD);
 
-    /** All mineable ore host rocks (vanilla rocks, sediments, and all 13 GT stones, excluding bedrock). */
+    /** All mineable ore host rocks (vanilla rocks, sediments, and all 11 GT stones, excluding bedrock). */
     public static final List<OreHostStone> NON_BEDROCK_HOSTS =
             java.util.Arrays.stream(values()).filter(host -> !host.isBedrock()).toList();
 
@@ -129,8 +127,6 @@ public enum OreHostStone implements StringRepresentable {
             case QUARTZITE -> StoneType.QUARTZITE;
             case SLATE -> StoneType.SLATE;
             case SHALE -> StoneType.SHALE;
-            case GYPSUM -> StoneType.GYPSUM;
-            case SALT -> StoneType.SALT;
             default -> null;
         };
     }

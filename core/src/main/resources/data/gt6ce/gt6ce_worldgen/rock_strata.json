@@ -1,0 +1,25 @@
+{
+  "shallow_percent": 100,
+  "deep_percent": 100,
+  "strata": [
+    { "id": "limestone", "stone": "LIMESTONE", "form": "SLAB", "spacing": 96, "min_y": -12, "max_y": 88, "distribution": "TRIANGLE", "half_length": [42, 58], "half_width": [15, 23], "half_height": [5, 8] },
+    { "id": "shale", "stone": "SHALE", "form": "SLAB", "spacing": 96, "min_y": -12, "max_y": 88, "distribution": "TRIANGLE", "half_length": [42, 58], "half_width": [15, 23], "half_height": [5, 8] },
+
+    { "id": "marble", "stone": "MARBLE", "form": "BAND", "spacing": 104, "min_y": -20, "max_y": 72, "distribution": "TRIANGLE", "half_length": [44, 62], "half_width": [12, 18], "half_height": [6, 10] },
+    { "id": "slate", "stone": "SLATE", "form": "BAND", "spacing": 120, "min_y": -20, "max_y": 72, "distribution": "TRIANGLE", "half_length": [40, 56], "half_width": [11, 17], "half_height": [6, 10] },
+    { "id": "quartzite", "stone": "QUARTZITE", "form": "BAND", "spacing": 116, "min_y": -20, "max_y": 76, "distribution": "TRIANGLE", "half_length": [40, 56], "half_width": [11, 17], "half_height": [6, 10] },
+    { "id": "greenschist", "stone": "GREENSCHIST", "form": "BAND", "spacing": 132, "min_y": -24, "max_y": 64, "distribution": "TRIANGLE", "half_length": [38, 52], "half_width": [10, 16], "half_height": [6, 9] },
+    { "id": "blueschist", "stone": "BLUESCHIST", "form": "BAND", "spacing": 128, "min_y": -20, "max_y": 72, "distribution": "TRIANGLE", "half_length": [38, 52], "half_width": [10, 16], "half_height": [6, 9] },
+
+    { "id": "granite_black", "stone": "GRANITE_BLACK", "form": "DIKE", "spacing": 84, "min_y": -62, "max_y": 8, "distribution": "UNIFORM", "half_length": [36, 52], "half_width": [7, 10], "half_height": [12, 17] },
+    { "id": "granite_red", "stone": "GRANITE_RED", "form": "DIKE", "spacing": 84, "min_y": -62, "max_y": 8, "distribution": "UNIFORM", "half_length": [36, 52], "half_width": [7, 10], "half_height": [12, 17] },
+    { "id": "komatiite", "stone": "KOMATIITE", "form": "DIKE", "spacing": 68, "min_y": -62, "max_y": 12, "distribution": "UNIFORM", "half_length": [36, 52], "half_width": [8, 12], "half_height": [11, 16] },
+    { "id": "kimberlite", "stone": "KIMBERLITE", "form": "DIKE", "spacing": 108, "min_y": -62, "max_y": 4, "distribution": "UNIFORM", "half_length": [28, 42], "half_width": [7, 10], "half_height": [12, 17] },
+
+    { "id": "slate_deep", "stone": "SLATE", "form": "BAND", "spacing": 64, "min_y": -62, "max_y": 4, "distribution": "UNIFORM", "half_length": [42, 60], "half_width": [12, 19], "half_height": [6, 10] },
+    { "id": "greenschist_deep", "stone": "GREENSCHIST", "form": "BAND", "spacing": 64, "min_y": -62, "max_y": 4, "distribution": "UNIFORM", "half_length": [42, 60], "half_width": [12, 19], "half_height": [6, 10] },
+    { "id": "blueschist_deep", "stone": "BLUESCHIST", "form": "BAND", "spacing": 68, "min_y": -62, "max_y": 2, "distribution": "UNIFORM", "half_length": [42, 60], "half_width": [12, 19], "half_height": [6, 10] },
+    { "id": "marble_deep", "stone": "MARBLE", "form": "BAND", "spacing": 72, "min_y": -62, "max_y": 2, "distribution": "UNIFORM", "half_length": [42, 60], "half_width": [12, 19], "half_height": [6, 10] },
+    { "id": "quartzite_deep", "stone": "QUARTZITE", "form": "BAND", "spacing": 76, "min_y": -62, "max_y": 0, "distribution": "UNIFORM", "half_length": [42, 60], "half_width": [12, 19], "half_height": [6, 10] }
+  ]
+}

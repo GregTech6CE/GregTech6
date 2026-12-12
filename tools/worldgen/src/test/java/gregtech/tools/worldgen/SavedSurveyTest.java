@@ -80,11 +80,10 @@ class SavedSurveyTest {
     }
 
     @Test
-    void rockPocketSpecIndicesMatchSpecsOrder() {
+    void rockPocketSpecIndicesMapEverySpecToItsStoneType() {
         WorldgenSampler.materialCatalog();
-        for (int i = 0; i < RockPocketLayout.SPECS.size(); i++) {
-            var spec = RockPocketLayout.SPECS.get(i);
-            assertEquals(i, WorldgenSampler.specLayerIndex(spec.stone()), spec.materialName());
+        for (var spec : RockPocketLayout.SPECS) {
+            assertEquals(spec.stone().ordinal(), WorldgenSampler.specLayerIndex(spec.stone()), spec.id());
         }
     }
 }

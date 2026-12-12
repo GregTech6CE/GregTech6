@@ -1,8 +1,8 @@
 # 矿物与岩石生成
 
-本文档说明 GT6CE 当前世界生成（主世界独立分层大矿脉、偏心围岩包壳、纯 GT 岩体、散矿、钶钽矿区、基岩矿、流体泉与地表指示物）的架构分层、核心不变量、三端共享规则入口、网络快照同步、找矿勘探边界以及服务端配置项。后续算法改动与特性扩展必须遵守文内核心不变量。
+本文档说明 GT6CE 当前世界生成（主世界独立分层大矿脉、狭长层叠宿主岩带、纯 GT 岩带、散矿、钶钽矿区、基岩矿、流体泉与地表指示物）的架构分层、核心不变量、三端共享规则入口、网络快照同步、找矿勘探边界以及服务端配置项。后续算法改动与特性扩展必须遵守文内核心不变量。
 
-按需阅读：[区块顺序与零邻区读取](#1-区块顺序无关性与零邻区读取不变量) · [确定性与三端共享入口](#2-无状态-worldgenrandom-确定性与三端强一致契约) · [Feature 管线与互斥](#3-feature-执行管线顺序与互斥协议) · [旧 Y 坐标映射](#4-旧-y-坐标映射与现代绝对高度语义) · [纯岩体与贫瘠矿边缘](#5-纯-gt-岩体与贫瘠矿边缘规则) · [大矿脉独立分层与地形贴合](#6-主世界下界与末地独立分层大矿脉与-veinterrain-贴合算法) · [基岩矿与配置优先级](#7-基岩矿推导深度平衡与配置优先级) · [地表指示物与渲染契约](#8-五路地面指示物生成源与-rockblock-状态渲染契约) · [矿石宿主解析](#9-矿石宿主解析与无方块实体存储) · [快照同步与找矿边界](#10-服务端快照同步查看器生命周期与两阶段找矿边界) · [服务器配置总表](#服务器配置总表)。
+按需阅读：[区块顺序与零邻区读取](#1-区块顺序无关性与零邻区读取不变量) · [确定性与三端共享入口](#2-无状态-worldgenrandom-确定性与三端强一致契约) · [Feature 管线与互斥](#3-feature-执行管线顺序与互斥协议) · [旧 Y 坐标映射](#4-旧-y-坐标映射与现代绝对高度语义) · [纯岩体与贫瘠矿边缘](#5-纯-gt-岩体与贫瘠矿边缘规则) · [大矿脉独立分层与地形贴合](#6-主世界下界与末地独立分层大矿脉与-veinterrain-贴合算法) · [基岩矿与配置优先级](#7-基岩矿推导深度平衡与配置优先级) · [地表指示物与渲染契约](#8-五路地面指示物生成源与-rockblock-状态渲染契约) · [矿石宿主解析](#9-矿石宿主解析与无方块实体存储) · [快照同步与找矿边界](#10-服务端快照同步查看器生命周期与两阶段找矿边界) · [服务器配置与 Datapack 数据](#服务器配置与-datapack-世界生成数据)。
 
 ---
 
@@ -11,12 +11,12 @@
 世界生成结果不得依赖区块加载或装饰的先后顺序，禁止在核心矿物与岩石生成阶段跨区块读取邻区方块来反推地质结构。
 
 1. **大矿脉按最大触达半径全覆盖、按固定声明顺序只写本区块**：
-   - `GTOreVeinFeature` 对主世界、下界与末地统一经 `OreVeinLayout#stratifiedCentersInArea` 按固定尺寸档位顺序（`LARGE` → `MEDIUM` → `SMALL`）与固定矿脉声明顺序，按各档位精确外扩半径（上限 `OreVeinLayout.MAX_REACH = 49` 格，覆盖矿脉本体与偏心围岩包壳）枚举全部可能触及当前区块的独立分层中心；非原版自定义附属维度沿用 `RegionalPlan`。
-   - 经 `touches(body, chunkPos)`（按 `body.reach()`）过滤后，`placeBody` 将迭代范围裁剪至 `[max(chunkMin, center - reach), min(chunkMax, center + reach)]`，只写入本区块内的矿石、偏心围岩与地表指示物。
+   - `GTOreVeinFeature` 对主世界、下界与末地统一经 `OreVeinLayout#stratifiedCentersInArea` 按固定尺寸档位顺序（`LARGE` → `MEDIUM` → `SMALL`）与固定矿脉声明顺序，按各档位精确外扩半径（上限 `OreVeinLayout.MAX_REACH = 120` 格，覆盖矿脉本体与狭长层叠宿主岩带）枚举全部可能触及当前区块的独立分层中心；非原版自定义附属维度沿用 `RegionalPlan`。
+   - 经 `touches(body, chunkPos)`（调用 `Body#intersectsArea` 做旋转包围盒 OBB 精确剔除）过滤后，`placeBody` 将迭代范围裁剪至 `[max(chunkMin, body.minBlockX/Z), min(chunkMax, body.maxBlockX/Z)]`，只写入本区块内的矿石、宿主岩带与地表指示物。
    - 固定档位与声明顺序配合“永不覆写已有异种 `OreBlock` / `DenseOreBlock`”的写边界，确保 3D 重叠矿脉在任意区块生成顺序下完全一致。
    - 全部三档矿脉（`LARGE` / `MEDIUM` / `SMALL`）的地表指示石与浅层围岩石子均由 `VeinIndicatorPlanner`（实现共享接口 `SurfaceIndicatorPlanner<M>`）基于矿脉全局种子生成确定性落点，再经 `placeInChunk` / `placeHostPebblesInChunk` 裁剪到本区块，严禁按区块本地状态或生成顺序补放。
-2. **纯 GT 岩体按最大触达半径只写本区块且永不覆写矿脉**：
-   - `GTRockPocketFeature` 在 `gt_ore_veins` 之后运行，按 `±RockPocketLayout.MAX_REACH`（`28` 格）按固定 `SPECS` 顺序枚举中心，裁剪至当前区块且只替换未被占用的 `Blocks.STONE` / `Blocks.DEEPSLATE`。
+2. **纯 GT 岩带按最大触达半径只写本区块且永不覆写矿脉**：
+   - `GTRockPocketFeature` 在 `gt_ore_veins` 之后运行，按 `±RockPocketLayout.MAX_REACH`（`86` 格）按固定 `SPECS` 顺序枚举中心，经 `Body#intersectsArea` 做 OBB 剔除并裁剪至当前区块，且只替换未被占用的 `Blocks.STONE` / `Blocks.DEEPSLATE`。
 3. **基岩矿 3×3 邻区指示物确定性重放**：
    - `GTBedrockOreFeature#place` 遍历以当前区块为中心的 3×3 邻区：仅对本区块调用 `placeVein` 放置基岩矿体；对 3×3 内所有命中 `BedrockDepositLayout#hits` 的来源区块均调用 `BedrockIndicatorPlacement#place`。
    - `BedrockIndicatorPlacement` 使用独立于矿体随机流的种子 `BedrockDepositLayout#indicatorSeed(depositSeed)`，经 `BedrockIndicatorPlanner#placeInChunk(targetX, targetZ, ...)` 重放完整三环散落坐标与花朵偏好掷点，仅写入落在本区块内的指示花或粗矿石子，避免跨区块写方块。
@@ -45,7 +45,7 @@
 | --- | --- | --- | --- | --- |
 | 无状态种子与随机 | `WorldgenRandom#domain`、`Domain`、`named`、`at`、`atY`、`step`、`of`；`SpecialOreDeposits#coltanCenter`、`coltanFieldSeed`、`coltanCoreSeed`；`BedrockDepositLayout#dimensionSeed`、`depositSeed`、`indicatorSeed`、`hits` | `GTOreVeinFeature`、`GTRockPocketFeature`、`GTColtanFeature`、`GTBedrockOreFeature`、`GTFluidSpringsFeature` | `WorldgenProspecting` | `OreSurveyChunk`、`OreWorldgenReport` |
 | 矿源总目录 | `OreSourceCatalog#current`、`veins`、`regionalPlans`、`smallOres`、`bedrockOres`、`sources`、`materialsWithSources` | `GTOreVeinFeature`、`GTSmallOreFeature`、`GTBedrockOreDimensions` | `WorldgenLocate`、`WorldgenProspecting` | `WorldgenSurvey`、`OreWorldgenReport` |
-| 纯 GT 岩体 | `RockPocketLayout#SPECS`、`centersInArea`、`fit`、`Body#contains`、`Body#surfacePebbles` | `GTRockPocketFeature` | — | `WorldgenSampler`、`WorldgenSurvey`、`OreSurveyChunk` |
+| 纯 GT 岩带与共享地质条带 | `StratumShape#Ribbon`、`formForHostRock`；`RockPocketLayout#SPECS`、`centersInArea`、`fit`、`Body#intersectsArea`、`Body#contains`、`Body#surfacePebbles` | `GTRockPocketFeature`、`GTOreVeinFeature` | — | `WorldgenSampler`、`WorldgenSurvey`、`OreSurveyChunk`、`OreWorldgenReport` |
 | 地表指示与石子规划 | `SurfaceIndicatorPlanner`（`BedrockIndicatorPlanner`、`VeinIndicatorPlanner`）；`VeinIndicatorPlanner#planHostPebbles`、`placeHostPebblesInChunk`；`SurfaceIndicatorSettings` | `GTOreVeinFeature`、`GTRockPocketFeature`、`BedrockIndicatorPlacement`、`GTRockPlacement` | — | `OreSurveyChunk`、`WorldgenSurvey` |
 | 大矿脉分布、围岩与几何 | `OreVeinLayout#stratifiedCentersInArea`、`overworldCentersInArea`、`usesStratifiedLayout`、`stratifiedCenter`、`phase`、`chooseHostRock`、`regionCells`、`regionalPlans`、`RegionalPlan#centers`、`weightedCenter`、`selectVein`、`Center#fit`、`Center#body`、`Body#column`、`Body#containsIntrusion`、`Column#sample`、`Column#material`、`Shape#forVein`；`OreVeinSettings`；`GTOreVeins#spacingFromWeight`、`reserveHeights`、`reservePlacement`、`selectionWeight` | `GTOreVeinFeature`、`VeinTerrain` | `WorldgenProspecting` | `WorldgenSampler`、`WorldgenSurvey`、`OreSurveyChunk`、`OreWorldgenReport` |
 | 高度换算与散矿 | `WorldgenHeights#overworldHeight`、`legacyHeight`；`OrePlacementSink`；`GTOreVeins.SmallOre#attempts`、`heights`、`scatter` | `GTSmallOreFeature`、`GTOreVeinFeature`、`GTBumbleHivesFeature`、`GTDungeonLayout` | `WorldgenProspecting` | `WorldgenSurvey`、`OreSurveyChunk` |
@@ -82,8 +82,9 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
    - `gt_small_ores` 与 `gt_coltan` 随后运行，可在原版岩石、矿脉围岩与纯 GT 岩体中自然承宿，跳过任何已有 `OreBlock` 与方块实体。
 2. **大矿脉覆写边界（`GTOreVeinFeature#placeOre`）**：
    - 当目标位置已是 `DenseOreBlock`（如 `RockOreBlock`）时，仅在同材料时返回已落位，严禁覆写异种材料；当目标位置已是 `OreBlock` 时，**严禁覆写异种材料矿石或基岩矿（`OreBlock#isBedrockOre`）**，仅当同材料且已有方块为贫瘠矿（`ore.isSmall()`）而当前采样为标准矿（`!small`）时，允许就地升级为标准矿（或对应整块 `block_ore_*`）。
-   - 主世界标准矿核采样（`!small`）若命中 GT6 原版 8 种整块岩矿材料（`SpecialOreDefinitions#overworldRockOreBlockId`：`Coal`、`Lignite`、`Salt`、`Sylvite`、`Bauxite`、`OilShale`、`Gypsum`、`MilkyQuartz`），通过 `GTOreBlockResolver#resolveOverworldRockOre` 直接写入对应 `RockOreBlock`（`block_ore_*`）；其外缘 `FRINGE` 采样（`small = true`）仍以嵌入宿主岩的贫瘠小矿（`OreBlock`）过渡。其余材料走 `GTOreBlockResolver#resolve(host, material, small)`（拒绝一切含方块实体或非宿主方块）。
-   - **偏心围岩包壳覆写边界（`GTOreBlockResolver#isNaturalIntrusionTarget`）**：矿脉写入围岩包壳（`Body#containsIntrusion`）时，**仅允许替换普通自然岩石**（`GTStoneBlock` 的 `STONE` 变体与原版基础岩石），严禁覆盖空气、流体、基岩、方块实体、松散沉积物或任何已有矿石方块；若浅层侵入替换了素色地表石子正下方的普通自然岩石，同步更新上方 `Appearance.MATERIAL` 石子的岩石材料。
+   - 主世界标准矿核采样（`!small`）若命中 GT6 原版 8 种整块岩矿材料（`SpecialOreDefinitions#overworldRockOreBlockId`：`Coal`、`Lignite`、`Salt`、`Sylvite`、`Bauxite`、`OilShale`、`Gypsum`、`MilkyQuartz`），通过 `GTOreBlockResolver#resolveOverworldRockOre` 直接写入对应 `RockOreBlock`（`block_ore_*`）；整块矿层本身不生成外缘贫瘠矿壳，保持与其他岩层直接硬切交错。其余材料走 `GTOreBlockResolver#resolve(host, material, small)`（拒绝一切含方块实体或非宿主方块）。
+   - **宿主岩带覆写与防串岩边界（`GTOreBlockResolver#isNaturalIntrusionTarget` / `GTOreBlockResolver#canHostIntrusiveOre`）**：矿脉写入宿主岩带（`Body#containsIntrusion`）时，**仅允许替换未占用的原版基底岩石**（主世界仅限 `Blocks.STONE` / `Blocks.DEEPSLATE`，下界/末地仅限 `Blocks.NETHERRACK` / `Blocks.END_STONE`），严格避让原版花岗岩/闪长岩/安山岩/凝灰岩、紫水晶晶洞、滴水石、外模组岩石、空气、流体、基岩、方块实体、松散沉积物与一切已有矿石；同样，带专属 `host_rocks` 的侵入矿脉在落矿时也仅允许在未占用原版基底岩或同种目标宿主岩中生成，遇到其他矿脉的异种宿主岩带直接跳过，防止交叠矿脉相互串岩；若浅层侵入替换了素色地表石子正下方的原版基底岩石，同步更新上方 `Appearance.MATERIAL` 石子的岩石材料。
+   - **跨模组可替换标签**：11 种原生 GT 岩石（仅 `StoneVariant.STONE`）在双平台同步注册至 `#minecraft:base_stone_overworld`、`#minecraft:overworld_carver_replaceables`，并按深浅分别注册至 `#minecraft:stone_ore_replaceables`（7 种沉积与变质岩）和 `#minecraft:deepslate_ore_replaceables`（4 种深层火成岩），使其他模组的矿石与地下特征可在 GT 大岩带内正常生成。
 3. **基岩底板占位与流体泉双阶段避让**：
    - `GTBedrockOreFeature#floorContents` 扫描当前区块最底层 `floor = level.getMinBuildHeight()` 上 `x/z ∈ [3..12]`（10×10 范围，覆盖流体泉全部泉眼落点及基岩矿核心 `5..10`），区分 `BedrockOccupancy.NONE`、`ORE`、`SPRING`。
    - `GTBedrockOreFeature#placeVein`（自然基岩矿、钶钽核心、地牢基岩矿房共用）若检测到 `SPRING` 则立即放弃；若检测到 `ORE`（例如 `gt_coltan` 先于 `gt_bedrock_ores` 落核，或同区块命中多条自然基岩矿），允许共享基岩底板但将 `prepare` 置为 `false`，不再清刷上方既有矿体。
@@ -111,7 +112,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 公开枚举 `gregtech.api.addon.worldgen.HeightCoordinates`（详见 [材料与世界生成契约](../addon/contracts.md#材料与世界生成)）与 `GTOreVeins.Distribution` 区分两类高度声明：
 
-- **`HeightCoordinates.ABSOLUTE`**：`WorldgenNames#checkAbsoluteHeight` 允许 `[-2032, 2031]` 且 `minY <= maxY`，生成前与维度地形 `HeightRange` 求交，**大矿脉与散矿均为双闭区间 `[min, max]`**。主世界全部 40 条内置大矿脉（`OVERWORLD_VEINS`）、下界 7 条大矿脉（`NETHER_VEINS`）、末地 5 条大矿脉（`END_VEINS`）与内置主世界/下界/末地散矿均直接使用现代绝对双闭区间。
+- **`HeightCoordinates.ABSOLUTE`**：`WorldgenNames#checkAbsoluteHeight` 允许 `[-2032, 2031]` 且 `minY <= maxY`，生成前与维度地形 `HeightRange` 求交，**大矿脉与散矿均为双闭区间 `[min, max]`**。主世界全部 43 条内置矿体（8 条整岩矿层 + 35 条围岩矿脉，`OVERWORLD_VEINS`）、下界 8 条大矿脉（`NETHER_VEINS`）、末地 5 条大矿脉（`END_VEINS`）均以 Datapack JSON 为唯一事实源并直接使用现代绝对双闭区间；内置主世界/下界/末地散矿同样使用现代绝对双闭区间。
 - **`HeightCoordinates.LEGACY`**：`WorldgenNames#checkHeight` 要求 `0..255` 且 `minY < maxY`；
   - 大矿脉映射后为双闭区间 `[legacyHeight(dim, minY), legacyHeight(dim, maxY)]`；
   - 旧坐标散矿（`GTOreVeins.Distribution.LEGACY`，用于沿用 6 参旧构造器的附属 `SmallOreDeclaration`）保持 GT6 原始的**半开区间 `[min, max)`** 语义，实现上取上界为 `Math.max(min, legacyHeight(dim, maxY) - 1)` 转为内部闭区间采样。
@@ -120,19 +121,20 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ## 5. 纯 GT 岩体与贫瘠矿边缘规则
 
-### 纯 GT 岩体（`RockPocketLayout` / `GTRockPocketFeature`）
+### 纯 GT 岩带（`RockPocketLayout` / `StratumShape` / `GTRockPocketFeature`）
 
-主世界以原版石头与深板岩（约占地下基岩柱 85%）为地质基底；全部 **13 种 GT 独有 `StoneType`** 除充当对应矿脉的偏心围岩包壳外，还通过 `RockPocketLayout` 以独立分层 3D 方式生成无矿纯岩体，并在浅层向地表抛撒素色石子，使纯岩体与含矿围岩在地面自然共存：
+主世界保留约 55% 原版石头与深板岩作为基底，GT 岩层（矿脉宿主岩带 + 纯 GT 岩带）合占约 35%～45%；全部 **11 种 GT 独有 `StoneType`** 既按地质共生关系充当对应矿脉的狭长层叠宿主岩带（玄武岩与绿片岩、黑花岗岩与红花岗岩均严格分离），也通过 `RockPocketLayout` 共用 `StratumShape.Ribbon`（3D 低频域扭曲 + 多层错位叠片/分叉）生成无矿纯岩带，并在浅层向地表抛撒素色石子，使有矿岩带与无矿纯岩带在地下和地面自然共存：
 
-| 形态（`RockPocketLayout.Form`） | 覆盖岩种（13 种 `StoneType`） | 典型深度与空间几何特征 |
+| 形态（`RockPocketLayout.Form` / `StratumShape.Form`） | 覆盖岩种（11 种 `StoneType`） | 典型深度与空间几何特征 |
 | --- | --- | --- |
-| `SLAB`（沉积薄板） | `Limestone`、`Shale`、`Gypsum`、`Salt`（4 种） | `-12..+88`；倾斜扁平透镜体 |
-| `BAND`（变质褶皱带） | `Marble`、`Slate`、`Quartzite`、`Greenschist`、`Blueschist`（5 种） | `-32..+76`；正弦弯曲与起伏的窄带 |
-| `DIKE`（火成窄岩墙） | `GraniteBlack`、`GraniteRed`、`Komatiite`、`Kimberlite`（4 种） | `-56..+24`；高陡、水平总宽约 8～12 格，深层挖道易绕行 |
+| `SLAB`（沉积倾斜叠层岩席） | `Limestone`、`Shale`（2 种） | `-12..+88`；全长约 84～116 格，主岩席叠加上/下错位薄夹层与波浪起伏 |
+| `BAND`（变质狭长褶皱条带） | `Marble`、`Slate`、`Quartzite`、`Greenschist`、`Blueschist`（5 种） | 浅中层 `-24..+76`、深层 `-62..+4`；全长约 76～124 格，S 型褶皱弯曲并带约 16° 分叉副带 |
+| `DIKE`（火成陡倾窄岩墙+岩床） | `GraniteBlack`、`GraniteRed`、`Komatiite`、`Kimberlite`（4 种） | `-62..+12`；走向全长约 56～104 格，水平窄（约 12～20 格，挖道易绕行）并附带薄水平岩床分支 |
 
-### 大矿脉贫瘠矿边缘与保底核心
+### 大矿脉贫瘠矿边缘、整块矿层与保底核心
 
-- 在 `OreVeinLayout.Body#column` / `Column#sample` 中，归一化形状距离达到边缘阈值（`MEDIUM` / `LARGE` 为 `distance >= 0.80`，`SMALL` 为 `distance >= 0.85`）输出 `FRINGE`（贫瘠矿 `oreSmall`），其余输出 `CORE`（标准矿 `ore`，其中 8 种原版岩矿材料在主世界输出对应整块 `block_ore_*`）。
+- 在 `OreVeinLayout.Body#column` / `Column#sample` 中，常规金属矿脉归一化形状距离达到边缘阈值（`MEDIUM` / `LARGE` 为 `distance >= 0.80`，`SMALL` 为 `distance >= 0.85`）输出 `FRINGE`（贫瘠矿 `oreSmall`），其余输出 `CORE`（标准矿 `ore`）。
+- **整块岩矿矿层（`ore_layers.json` / `OreVeinLayout#isWholeRockSeam`）**：`coal`、`lignite`、`bauxite`、`oilshale`、`salt`、`rocksalt`、`gypsum`、`quartz` 8 条主世界矿层直接以 GT6 整块矿岩（`block_ore_*`）作为实心 `StratumShape.Ribbon` 带状岩体（默认 `fill_percent = 100`，无外缘贫瘠矿过渡壳、直接与周边岩层硬切交错），伴生副矿按 `spread_percent`（`1%..3%`）点缀嵌生；其中 `coal`、`lignite`、`oilshale` 三条燃料矿层各自独立成层，互不混杂。
 - 保底矿脉（`center.guaranteed()`）在中心 `3×3×3` 盒内（`|x - cx| <= 1 && |z - cz| <= 1 && |y - cy| <= 1`）无条件输出标准矿 `CORE`，按 `((x - cx) & 1) + 2 * ((z - cz) & 1)` 循环分配 `BOTTOM` / `BETWEEN` / `TOP` / `SPREAD` 四角色；若矿脉声明了多伴生 `spreadPool`，`Column#material(y, sample)` 按坐标种子确定性选取对应矿物。
 
 ---
@@ -141,17 +143,17 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 三维度独立分层三档 3D 分布（`OreVeinLayout`）
 
-- **三档独立分层叠加（`OreVeinLayout.Scale`）**：主世界（40 条，`spacing = 144..336`）、下界（7 条，`spacing = 112..176`）与末地（5 条，`spacing = 104..144`）内置矿脉均声明基准间距 `spacing`（按 `worldgen.veins.SpacingScalePercent` 缩放），附属矿脉由 `GTOreVeins#spacingFromWeight`（$\sqrt{2.6 \times 10^6 / \text{weight}}$，夹紧至 `[128, 384]`）单调映射。每条矿脉按固定顺序独立展开为三个尺寸档位（按维度加盐派生独立相位偏移）：
-  - **`LARGE`（低频富集大矿体）**：主世界间距为基准的 `2.55×`（深层 `-Y` 矿脉为 `2.20×`），下界为基准的 `0.90×`，末地为基准的 `1.45×`；半径约 `1.45×` 中型（上限 `MAX_RADIUS = 34`），垂直半高 `14..24` 格，填充率 `+8%`，围岩厚度 `+1` 格，生成地面指示物（矿石指示石 `3..5` 颗；带围岩时另配素色围岩石子 `1` 颗）；
-  - **`MEDIUM`（中型主矿脉）**：主世界间距为基准的 `1.80×`（深层 `-Y` 矿脉为 `1.55×`），下界为基准的 `0.62×`，末地直接取基准 `1.00×`；半径 `15..21` 格、垂直半高 `10..18` 格与默认围岩厚度，生成地面指示物（矿石指示石 `2..3` 颗；带围岩时另配素色围岩石子 `1` 颗）；
-  - **`SMALL`（高频紧凑小矿包）**：主世界间距为基准的 `0.38×`（深层 `-Y` 矿脉为 `0.34×`，下限 `40` 格），下界为基准的 `0.34×`、末地为 `0.55×`；半径收束至 **`6..8` 格**、垂直半高 `4..7` 格，填充率 `+6%`，围岩收薄至 `1..2` 格，生成 `1` 颗矿石指示石（开阔低地向上限高 `25` 格以保持平地清爽，主世界林地与高海拔列沿用 `vein.MaxHeightAbove` 无额外封顶；带围岩时另配 `1` 颗素色围岩石子）。
-- **深层 `-Y` 倾斜与相位错开**：深层矿脉（`OreVein#isDeepOverworld`，中心低于 `Y = 0`）收紧基准间距并将高度窗口锚定至深板岩层，使 `-Y` 区间单位体积矿石密度显著高于表层以鼓励纵深探索。每个 `(dimension, vein, scale)` 层以 `WorldgenRandom` 派生独立随机相位 `(phaseX, phaseZ) ∈ [0, spacing)²`，在每个 `spacing × spacing` 单元内留出 `margin = max(8, spacing / 8)` 边界后确定性落点；矿脉垂直中心在可用岩带内采用**三角分布**（`Distribution.TRIANGLE`），允许不同矿脉在三维空间自然交叠。
-- **偏心围岩包壳（`HostMatch.INTRUSION`）**：
-  - 声明了 `hostRocks` 的主世界矿脉（除无限制的通用 `iron`、`copper` 外）按矿脉种子经 `OreVeinLayout#chooseHostRock` 从 `hostRocks` 中确定性选定 1 种岩石；
-  - 开启 `worldgen.veins.HostMatchingEnabled` 且 `intrusionHaloThickness > 0`（默认 `t = 3`）时，矿脉矿石自带该围岩宿主，并在外围按外扩形状生成近似偏心 3D 围岩包壳（`ECCENTRICITY_RATIO = 0.65`，中型默认 `t = 3` 时薄侧约 `1.2..2.8` 格、厚侧约 `5.2..6.8` 格，覆盖矿脉主体与保底核且矿核偏置一侧，受离散曲线边界、地形削切与矿脉交叠影响不作逐方块包一格承诺）。
+- **三档独立分层叠加（`OreVeinLayout.Scale`）**：主世界 35 条金属/宝石大矿脉（`ore_veins.json`，`spacing = 132..336`）与 8 条整块岩矿矿层（`ore_layers.json`，`spacing = 104..240`）、下界 8 条矿脉（`spacing = 128..288`）与末地 5 条矿脉（`spacing = 136..160`）均声明基准间距 `spacing`（按 `ore_veins.json` 中 `spacing_scale_percent` 缩放），附属矿脉由 `GTOreVeins#spacingFromWeight`（$\sqrt{2.6 \times 10^6 / \text{weight}}$，夹紧至 `[128, 384]`）单调映射。每条矿脉按固定顺序独立展开为三个尺寸档位（按维度加盐派生独立相位偏移）：
+  - **`LARGE`（低频富集大矿体）**：主世界间距为基准的 `2.55×`（深层 `-Y` 矿脉为 `2.20×`），下界为基准的 `0.90×`，末地为基准的 `2.05×`；半径约 `1.45×` 中型（上限 `MAX_RADIUS = 38`），垂直半高 `14..24` 格，填充率 `+8%`，配主干大宿主岩带（长半轴最高 `68` 格），生成地面指示物（矿石指示石 `3..5` 颗；带围岩时另配素色围岩石子 `1` 颗）；
+  - **`MEDIUM`（中型主矿脉）**：主世界间距为基准的 `1.80×`（深层 `-Y` 矿脉为 `1.55×`），下界为基准的 `0.62×`，末地为基准的 `1.40×`；半径 `15..25` 格、垂直半高 `10..18` 格，配主力长条叠层宿主岩带（长半轴 `36..64` 格），生成地面指示物（矿石指示石 `2..3` 颗；带围岩时另配素色围岩石子 `1` 颗）；
+  - **`SMALL`（高频紧凑小矿包）**：主世界间距为基准的 `0.38×`（深层 `-Y` 矿脉为 `0.34×`，下限 `40` 格），下界为基准的 `0.34×`、末地为基准的 `0.75×`；半径收束至 **`6..8` 格**、垂直半高 `4..7` 格，填充率 `+6%`，配紧凑斜带宿主岩带（长半轴 `14..28` 格），生成 `1` 颗矿石指示石（开阔低地向上限高 `25` 格以保持平地清爽，主世界林地与高海拔列沿用 `vein.MaxHeightAbove` 无额外封顶；带围岩时另配 `1` 颗素色围岩石子）。
+- **深层 `-Y` 倾斜与相位错开**：深层矿脉（`OreVein#isDeepOverworld`，中心低于 `Y = 0`）收紧基准间距并将高度窗口下延至 `-60..-52`，垂直中心在深层改用均匀分布（`Distribution.UNIFORM`，下限放宽至 `low + min(halfHeight, 2)`，上限仍严守 `high - halfHeight` 以不突破地表安全边距），避免深层 `DIKE` 矿脉中心被挤到中段而造成 `-63..-40` 底层矿石与围岩真空；浅中层矿脉继续采用三角分布（`Distribution.TRIANGLE`）。每个 `(dimension, vein, scale)` 层以 `WorldgenRandom` 派生独立随机相位 `(phaseX, phaseZ) ∈ [0, spacing)²`，在每个 `spacing × spacing` 单元内留出 `margin = max(8, spacing / 8)` 边界后确定性落点。
+- **狭长层叠宿主岩带（`HostMatch.INTRUSION` + `StratumShape.Ribbon`）**：
+  - 声明了 `hostRocks` 的主世界矿脉（除原版石头宿主系的 `iron`、`jasper`、`tigereye` 外）按矿脉种子经 `OreVeinLayout#chooseHostRock` 从 `hostRocks` 中确定性选定 1 种岩石，并由 `StratumShape#formForHostRock` 匹配沉积叠层岩席、变质褶皱条带或火成窄岩墙+岩床；
+  - 开启 `worldgen.veins.HostMatchingEnabled` 且 `intrusionHaloThickness > 0`（默认 `t = 3` 对应尺度因子 `1.0×`，可调范围 `0..6`）时，矿脉矿石自带该围岩宿主，并偏置嵌入沿走向拉长且带 3D 域扭曲的多层叠片宿主岩带中（沿走向偏置 `12%..32%`，矿体紧邻外围保留约 `2` 格薄过渡壳自然衔接，仅替换原版 `STONE`/`DEEPSLATE`）。
 - **下界与末地矿脉特化**：
-  - **下界（7 条热液/火山/耐火矿脉，`Y 12..112`）**：`nether_sulfur`（硫/黄铁/闪锌）、`nether_tetrahedrite`（黝铜/铜/辉锑）、`nether_nickel`（硅镁镍/镍/辉钴/镍黄铁）、`nether_redstone`（朱砂/红石/红宝石/硫）、`nether_gold`（黄铁/黄铜/毒砂/金）、`nether_saltpeter`（硝石/硼砂/盐/钾盐/石棉）、`nether_refractory`（白钨/辉钼/钨酸/铌钽铁/钼铅/钼钙），全部使用原生 GT6 矿物，采用更紧凑的三档系数（`0.34× / 0.62× / 0.90×`）并向中层洞壁延伸以对冲下界大空腔与熔岩海损耗；主世界对应 5 条脉（`tetrahedrite`、`redstone`、`sulfur_volcanic`、`nickel`、`gold`）同步适度放宽基准间距以凸显下界富集价值。下界与末地均启用 `requireLocalOre = true`，仅当矿脉在本区块实际落矿后才投送指示石。
-  - **末地（5 条 `ORE_END` 矿脉，`Y 20..72`）**：`cassiterite`、`trinium`、`naquadah`、`platinum`、`molybdenum`，高度区间贴合外岛末地石实体岩段，经 `VeinTerrain#fitStratified` 自动跳过虚空列。
+  - **下界（8 条热液/火山/耐火矿脉，`Y 12..112`）**：`nether_sulfur`（硫/黄铁/闪锌）、`nether_tetrahedrite`（黝铜/黄铜矿/辉锑/雄黄）、`nether_nickel`（镍黄铁/辉砷钴/黄铜矿）、`nether_redstone`（朱砂/红石/硫）、`nether_gold`（黄铁/金/砷黄铁）、`nether_saltpeter`（硝石/硼砂/盐/钾石盐）、`nether_refractory`（白钨/辉钼/钨酸盐/钼钙/钼铅）以及仅开启小型簇与基岩档的 `nether_efrine`（绿晶/远古残骸，`weights = [100, 0, 0, 100]`），采用更紧凑的三档系数（`0.34× / 0.62× / 0.90×`）并向中层洞壁延伸以对冲下界大空腔与熔岩海损耗；主世界对应 5 条脉（`tetrahedrite`、`redstone`、`sulfur_volcanic`、`nickel`、`gold`）同步适度放宽基准间距以凸显下界富集价值。下界与末地均启用 `requireLocalOre = true`，仅当矿脉在本区块实际落矿后才投送指示石。
+  - **末地（5 条 `ORE_END` 矿脉，`Y 20..72`）**：`cassiterite`（锡石/黄锡/锌黄锡/钨锰）、`trinium`（特林金属）、`naquadah`（硅岩金属）、`platinum`（硫砷铂/砷铂/铱）、`molybdenum`（钼铅/辉钼/钼钙），高度区间贴合外岛末地石实体岩段，经 `VeinTerrain#fitStratified` 自动跳过虚空列。
   - **自定义附属维度**：非主世界/下界/末地的自定义附属维度继续使用 `RegionalPlan`。
 - **四种矿脉形态与稀疏密度公式**：
 
@@ -163,7 +165,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | `CLUSTER` | `5 / 11 / 15` | 多团簇、存在高度差的矿体 |
 
   - 常规密度（`density > 1`）：基础填充率 `fill = min(92, 43 + 6 * min(6, density) + scale.fillBonus())`，体素实际保留概率为 `fill - (int)(25 * distance)`（百分比）。
-  - **`density == 1` 稀疏矿脉公式**（如末地 `trinium`）：沿用 GT6 双轴独立掷点等价公式，`spanX = radius + |x - center.x|`、`spanZ = radius + |z - center.z|`、`fill = 100 * (spanX + spanZ - 1) / (spanX * spanZ)`，且体素采样不再按距离衰减。
+  - **`density == 1` 稀疏矿脉公式**（供稀疏自定义矿脉或 `density: 1` 覆写使用）：沿用 GT6 双轴独立掷点等价公式，`spanX = radius + |x - center.x|`、`spanZ = radius + |z - center.z|`、`fill = 100 * (spanX + spanZ - 1) / (spanX * spanZ)`，且体素采样不再按距离衰减。
 
 ### `VeinTerrain` 地形贴合与海底回退
 
@@ -179,9 +181,9 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 主世界派生与下界定表（`OreSourceCatalog` / `GTBedrockOres`）
 
-- **主世界候选并集**：`OreSourceCatalog.Builder#deriveOverworldBedrock` 将**主世界全部大矿脉（含附属）的上层 `top` 与下层 `bottom` 主矿集合**，与 **`GTBedrockOres.historicalMaterials()`（`OVERRIDES` 中 32 种历史材料 / 33 条矿床，其中 `Gold` 对应 `gold_a` 与 `gold_b` 两朵指示花）**取并集并按材料名排序生成。
-- **基准分母与指示花**：命中 `OVERRIDES` 的材料沿用历史矿床名、基准分母与指示花 ID；未命中且主矿最大权重 `primaryVeinWeight > 0`（且小写名不与 `HISTORICAL_NAMES` 冲突）的材料自动派生，基准分母取 `max(8000, 1_600_000 / primaryVeinWeight)`，无指示花（`flowerId = null`）。
-- **下界基岩矿**：`GTBedrockOres#registerNether` 固定注册 5 种（无指示花）：`glowstone`（4000）、`netherquartz`（2000）、`ancientdebris`（4000）、`efrine`（2000）、`firestone`（8000）。
+- **主世界候选并集**：`OreSourceCatalog.Builder#deriveOverworldBedrock` 将**主世界全部大矿脉（含附属）的上层 `top` 与下层 `bottom` 主矿集合**，与 **`GTBedrockOres#historicalMaterials()`（源自 `bedrock_ores.json` `overworld_overrides` 中 32 种历史材料 / 33 条矿床，其中 `Gold` 对应 `gold_a` 与 `gold_b` 两朵指示花）**取并集并按材料名排序生成。
+- **基准分母与指示花**：命中 `bedrock_ores.json` `overworld_overrides` 的材料沿用历史矿床名、基准分母与指示花 ID；未命中且主矿最大权重 `primaryVeinWeight > 0`（且小写名不与 `overworld_overrides` 冲突）的材料自动派生，基准分母取 `max(8000, 1_600_000 / primaryVeinWeight)`，无指示花（`flowerId = null`）。
+- **下界与固定维度基岩矿**：`GTBedrockOres#registerFixedDimensions` 从 `bedrock_ores.json` `dimensions` 加载固定维度基岩矿（默认含下界 5 种、无指示花：`glowstone` 4000、`netherquartz` 2000、`ancientdebris` 4000、`efrine` 2000、`firestone` 8000；其中 `efrine` 与 `ancientdebris` 归属 `nether_efrine`，受其第 4 位基岩权重调控）。
 - **附属自定义维度基岩矿（API 1.13）**：附属可通过 `AddonMaterialContributor#bedrockOres()` 提交 `BedrockOreDeclaration`，由 `AddonOreVeins` 解析后写入 `OreSourceCatalog`。非主世界自定义维度直接使用声明的 `chanceDivisor`（不做主世界深度平衡修正），按目标维度的 `Level#getMinBuildHeight()` 探测基岩底板，并支持完整 `namespace:path` 指示花方块 ID（方块缺失时自动退回粗矿石子）。
 
 ### 深度平衡修正（`OreSourceCatalog#applyDepth`）
@@ -217,11 +219,11 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 | 生成源 | 实现类 | 配置门控 | 放置与内容规则 |
 | --- | --- | --- | --- |
-| **1. 矿脉探矿指示石** | `GTOreVeinFeature`、`VeinIndicatorPlanner`、`GTRockPlacement#placeVeinMarker` | 随 `worldgen.geology`、`worldgen.indicators.Enabled` 与 `worldgen.indicators.vein.Enabled`；由 `vein.DensityPercent`（默认 `100`）、`vein.MaxHeightAbove`（默认 `0` 无上限）与 `vein.MaxDepthBelow`（默认 `0` 无上限）调参；覆盖 `SMALL` / `MEDIUM` / `LARGE` 全部三档 | 由 `VeinIndicatorPlanner` 为三档矿脉在有效水平足迹内确定性规划带条纹矿石指示石（100% 密度基准：小型 `1` 颗、中型 `2..3` 颗、大型 `3..5` 颗，按 `DensityPercent` 确定性随机舍入缩放；按 `{TOP, TOP, BOTTOM, BETWEEN, SPREAD}` 池抽角色，支持 `spreadPool`），裁剪至本区块后在**区块内 3×3 邻域**（中心优先，其次四邻与对角，严禁越区）先**向上搜索**、全部受阻再**向下回退**（表示该 X-Z 竖柱存在矿脉，不限定上下方向，3×3 保证垂直矿井即可暴露邻接面）：中型/大型沿 `vein.MaxHeightAbove`（默认 `0` 无上限）优先落于矿脉上方首个洞穴自然地面，无洞穴阻断则直达地表或湖/海底（含水）；小型在开阔低地向上限高 `25` 格（避免平地被大量中深层小矿包铺满），在主世界林地（森林、针叶林、丛林、风袭森林、樱花树林、红树林沼泽、疏林恶地及常见跨模组林地标签）与高海拔地形（`surfaceY >= seaLevel + 27`，即标准主世界 `Y >= 90`，或山地/丘陵/恶地群系标签）放开至沿用 `vein.MaxHeightAbove`（默认 `0` 无上限）以提升高起伏地形的矿种覆盖率；向上受阻（如下界顶棚矿脉）时自 `veinMinY - 1` 沿 `vein.MaxDepthBelow`（默认 `0` 无上限）向下落于首个可站立洞穴自然地面。自然承托涵盖 `OVERWORLD_CARVER_REPLACEABLES`、`SCULK_REPLACEABLE`、`DIRT`、`SAND`、`TERRACOTTA`、`SNOW`、`ICE`、`NYLIUM`、`BASE_STONE_NETHER`、滴水石块、平滑玄武岩、幽匿块、`OreBlock` 与 `DenseOreBlock` 等现代 MC 全版本自然地表方块，跳过流体/原木/树叶/疣块、遇下界 `Y=127` 基岩顶停止，不覆盖已有指示石 |
-| **2. 地质围岩与纯岩体素色石子** | `GTOreVeinFeature`、`GTRockPocketFeature`、`VeinIndicatorPlanner#planHostPebbles`、`RockPocketLayout.Body#surfacePebbles`、`GTRockPlacement#placeHostPebble` | 随 `worldgen.geology`、`worldgen.indicators.Enabled` 与 `worldgen.indicators.layer.Enabled`（纯岩体另受 `worldgen.rock_pockets.Enabled` 约束）；由 `layer.DensityPercent`（默认 `100`）与 `layer.MaxHeightAbove`（默认 `25`）调参 | 偏心围岩矿脉（三档均为 100% 密度基准 `1` 颗）与纯 GT 岩体（100% 密度基准 `1` 颗）各自确定性规划对应岩石的素色石子（`Appearance.MATERIAL`），在区块内 3×3 邻域内按 `layer.MaxHeightAbove`（默认 `25` 格，`0` 表示无上限）优先向上、受阻再向下搜寻首个洞穴自然地面或浅层地表/湖底 |
-| **3. 基岩矿三环指示物** | `GTBedrockOreFeature`、`BedrockIndicatorPlanner`、`BedrockIndicatorPlacement` | 随 `worldgen.bedrock_ores`、自然基岩矿配置、`worldgen.indicators.Enabled` 与 `worldgen.indicators.bedrock.Enabled`；由 `bedrock.DensityPercent`（默认 `100`）与 `bedrock.FlowerChancePercent` 调参 | 由 `BedrockIndicatorPlanner`（实现 `SurfaceIndicatorPlanner`）在 3×3 区块内分三环抛撒（100% 密度对应 8×8 4 次、16×16 8 次、32×32 16 次，共 28 次）：主世界沿 `WORLD_SURFACE` 遇流体即弃，有指示花时按 `bedrockFlowerChancePercent`（默认 `75%`）优先放花，否则或花无法存活时回退为 `oreRaw` 粗矿石子（`Appearance.MATERIAL` + `rawOre=true`）；下界在 `terrainTop - 2` 下方寻顶棚下含两格空气的坚固平台放 `oreRaw` 石子 |
-| **4. 普通地表散落石子与下界散落物** | `GTRocksFeature`（主世界）、`GTNetherScatterFeature`（下界）、`TerrainWorldgenRules#litter` | `worldgen.indicators.Enabled` 与 `worldgen.indicators.surface.Enabled`；由 `surface.DensityPercent`（默认 `100`）调参 | 主世界温带群系（`ROCK_BIOMES`）100% 密度下每区块选 1 格掷 `1/3`（1/2 普通石子、11/24 燧石、1/24 磁铁矿石子）；下界跳过半数区块，100% 密度下每区块 16 次向下 40 格射线，按 1/24 基底表放置石英/萤石宝石或石子、远古残骸粗矿、燧石、玄武岩、黑石、黑曜石 |
-| **5. 流体泉地表指示草方块** | `GTFluidSpringsFeature#indicators` | 随 `worldgen.fluid_springs`、`worldgen.indicators.Enabled` 与 `worldgen.indicators.fluid_spring.Enabled`；由 `fluid_spring.DensityPercent`（默认 `100`）调参 | 地下流体泉生成后在地表对应位置生成变色 GT 草方块草斑（100% 密度基准为 6 处草斑，关闭指示物开关后不影响地下流体泉本体） |
+| **1. 矿脉探矿指示石** | `GTOreVeinFeature`、`VeinIndicatorPlanner`、`GTRockPlacement#placeVeinMarker` | 随 `worldgen.geology` 与 `worldgen.indicators.Enabled`；细项归 `indicators.json` 中 `vein.enabled`、`vein.density_percent`（默认 `100`）、`vein.max_height_above`（默认 `0` 无上限）与 `vein.max_depth_below`（默认 `0` 无上限）；覆盖 `SMALL` / `MEDIUM` / `LARGE` 全部三档 | 由 `VeinIndicatorPlanner` 为三档矿脉在有效水平足迹内确定性规划带条纹矿石指示石（100% 密度基准：小型 `1` 颗、中型 `2..3` 颗、大型 `3..5` 颗，按 `density_percent` 确定性随机舍入缩放；按 `{TOP, TOP, BOTTOM, BETWEEN, SPREAD}` 池抽角色，支持 `spreadPool`），裁剪至本区块后在**区块内 3×3 邻域**（中心优先，其次四邻与对角，严禁越区）先**向上搜索**、全部受阻再**向下回退**（表示该 X-Z 竖柱存在矿脉，不限定上下方向，3×3 保证垂直矿井即可暴露邻接面）：中型/大型沿 `vein.max_height_above`（默认 `0` 无上限）优先落于矿脉上方首个洞穴自然地面，无洞穴阻断则直达地表或湖/海底（含水）；小型在开阔低地向上限高 `25` 格（避免平地被大量中深层小矿包铺满），在主世界林地（森林、针叶林、丛林、风袭森林、樱花树林、红树林沼泽、疏林恶地及常见跨模组林地标签）与高海拔地形（`surfaceY >= seaLevel + 27`，即标准主世界 `Y >= 90`，或山地/丘陵/恶地群系标签）放开至沿用 `vein.max_height_above`（默认 `0` 无上限）以提升高起伏地形的矿种覆盖率；向上受阻（如下界顶棚矿脉）时自 `veinMinY - 1` 沿 `vein.max_depth_below`（默认 `0` 无上限）向下落于首个可站立洞穴自然地面。自然承托涵盖 `OVERWORLD_CARVER_REPLACEABLES`、`SCULK_REPLACEABLE`、`DIRT`、`SAND`、`TERRACOTTA`、`SNOW`、`ICE`、`NYLIUM`、`BASE_STONE_NETHER`、滴水石块、平滑玄武岩、幽匿块、`OreBlock` 与 `DenseOreBlock` 等现代 MC 全版本自然地表方块，跳过流体/原木/树叶/疣块、遇下界 `Y=127` 基岩顶停止，不覆盖已有指示石 |
+| **2. 地质围岩与纯岩体素色石子** | `GTOreVeinFeature`、`GTRockPocketFeature`、`VeinIndicatorPlanner#planHostPebbles`、`RockPocketLayout.Body#surfacePebbles`、`GTRockPlacement#placeHostPebble` | 随 `worldgen.geology` 与 `worldgen.indicators.Enabled`（纯岩体另受 `worldgen.rock_pockets.Enabled` 约束）；细项归 `indicators.json` 中 `layer.enabled`、`layer.density_percent`（默认 `100`）与 `layer.max_height_above`（默认 `25`） | 偏心围岩矿脉（三档均为 100% 密度基准 `1` 颗）与纯 GT 岩体（100% 密度基准 `1` 颗）各自确定性规划对应岩石的素色石子（`Appearance.MATERIAL`），在区块内 3×3 邻域内按 `layer.max_height_above`（默认 `25` 格，`0` 表示无上限）优先向上、受阻再向下搜寻首个洞穴自然地面或浅层地表/湖底 |
+| **3. 基岩矿三环指示物** | `GTBedrockOreFeature`、`BedrockIndicatorPlanner`、`BedrockIndicatorPlacement` | 随 `worldgen.bedrock_ores`、自然基岩矿配置与 `worldgen.indicators.Enabled`；细项归 `indicators.json` 中 `bedrock.enabled`、`bedrock.density_percent`（默认 `100`）与 `bedrock.flower_chance_percent`（默认 `75`） | 由 `BedrockIndicatorPlanner`（实现 `SurfaceIndicatorPlanner`）在 3×3 区块内分三环抛撒（100% 密度对应 8×8 4 次、16×16 8 次、32×32 16 次，共 28 次）：主世界沿 `WORLD_SURFACE` 遇流体即弃，有指示花时按 `bedrockFlowerChancePercent`（默认 `75%`）优先放花，否则或花无法存活时回退为 `oreRaw` 粗矿石子（`Appearance.MATERIAL` + `rawOre=true`）；下界在 `terrainTop - 2` 下方寻顶棚下含两格空气的坚固平台放 `oreRaw` 石子 |
+| **4. 普通地表散落石子与下界散落物** | `GTRocksFeature`（主世界）、`GTNetherScatterFeature`（下界）、`TerrainWorldgenRules#litter` | 随 `worldgen.indicators.Enabled`；细项归 `indicators.json` 中 `surface.enabled` 与 `surface.density_percent`（默认 `100`） | 主世界温带群系（`ROCK_BIOMES`）100% 密度下每区块选 1 格掷 `1/3`（1/2 普通石子、11/24 燧石、1/24 磁铁矿石子）；下界跳过半数区块，100% 密度下每区块 16 次向下 40 格射线，按 1/24 基底表放置石英/萤石宝石或石子、远古残骸粗矿、燧石、玄武岩、黑石、黑曜石 |
+| **5. 流体泉地表指示草方块** | `GTFluidSpringsFeature#indicators` | 随 `worldgen.fluid_springs` 与 `worldgen.indicators.Enabled`；细项归 `indicators.json` 中 `fluid_spring.enabled` 与 `fluid_spring.density_percent`（默认 `100`） | 地下流体泉生成后在地表对应位置生成变色 GT 草方块草斑（100% 密度基准为 6 处草斑，关闭指示物开关后不影响地下流体泉本体） |
 
 ### `RockBlock` 状态、方块实体与渲染契约
 
@@ -242,24 +244,24 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 ### 无方块实体状态设计（`OreBlock` / `OreHostStone`）
 
 - `OreBlock` 刻意**不实现 `EntityBlock`**，避免大量矿石方块各自创建方块实体和 `WorldGenRegion` 的 `DUMMY` 占位标签开销。
-- 所有背景宿主通过方块状态属性 `OreBlock.STONE`（`EnumProperty<OreHostStone>`）直接存储，共 **28 种 `OreHostStone`**：
+- 所有背景宿主通过方块状态属性 `OreBlock.STONE`（`EnumProperty<OreHostStone>`）直接存储，共 **26 种 `OreHostStone`**：
   - **11 种原版与特殊宿主**：`STONE`、`GRANITE`、`DIORITE`、`ANDESITE`、`BASALT`、`DEEPSLATE`、`TUFF`、`SANDSTONE`、`NETHERRACK`、`END_STONE`、`BEDROCK`（其中花岗岩、闪长岩、安山岩、玄武岩地层均直接使用原版方块 `minecraft:granite`/`diorite`/`andesite`/`basalt`）；
   - **4 种松散沉积矿砂宿主（`isSediment() == true`）**：`SAND`、`RED_SAND`、`GRAVEL`、`MUD`（对应 GT6 `DUST_ORE`）；
-  - **13 种 GT6 原生岩石**：`GRANITE_BLACK`、`GRANITE_RED`、`MARBLE`、`LIMESTONE`、`KOMATIITE`、`GREENSCHIST`、`BLUESCHIST`、`KIMBERLITE`、`QUARTZITE`、`SLATE`、`SHALE`、`GYPSUM`、`SALT`。
+  - **11 种 GT6 原生岩石**：`GRANITE_BLACK`、`GRANITE_RED`、`MARBLE`、`LIMESTONE`、`KOMATIITE`、`GREENSCHIST`、`BLUESCHIST`、`KIMBERLITE`、`QUARTZITE`、`SLATE`、`SHALE`。
 - 物品形态的宿主通过 `OreBlock#withStone` 仅写入 `BlockStateTag`（1.20.1）/ `DataComponents.BLOCK_STATE`（1.21.1），不再写入 `BlockEntityTag`（确保无方块实体的矿石物品正常参与材料回收）；`OreBlock#stoneOfStack` 优先读状态组件并保留旧存档 `BlockEntityTag` 的只读兼容。
 
 ### 宿主解析分层与快路径边界（`GTOreBlockResolver`）
 
 | 方法 | 识别范围 | 设计边界 |
 | --- | --- | --- |
-| `stoneOf(BlockState)` | 原版岩石（含虫蚀石/凝灰岩/深板岩/下界岩/玄武岩/黑石→玄武岩宿主/末地石）、三类砂岩（`SANDSTONE` / `CUT_SANDSTONE` / `CHISELED_SANDSTONE`）、GT 原生岩块（`StoneVariant.STONE`）以及 `DEEPSLATE_ORE_REPLACEABLES`（优先）/ `STONE_ORE_REPLACEABLES` / `BASE_STONE_OVERWORLD` / `BASE_STONE_NETHER` 标签 | 拒绝 `hasBlockEntity()` 与任何 `OreBlock`；**刻意永不匹配 `Blocks.BEDROCK`** |
+| `stoneOf(BlockState)` | 原版岩石（含虫蚀石/凝灰岩/深板岩/下界岩/玄武岩/黑石→玄武岩宿主/末地石）、三类砂岩（`SANDSTONE` / `CUT_SANDSTONE` / `CHISELED_SANDSTONE`）、**优先匹配的 GT 原生岩块（`StoneVariant.STONE`）**，以及兜底的 `DEEPSLATE_ORE_REPLACEABLES`（优先）/ `STONE_ORE_REPLACEABLES` / `BASE_STONE_OVERWORLD` / `BASE_STONE_NETHER` 标签 | GT 原生岩石判定早于通用可替换矿石标签，确保加入可替换标签后 GT 矿石仍保留精确岩种纹理；拒绝 `hasBlockEntity()` 与任何 `OreBlock`；**刻意永不匹配 `Blocks.BEDROCK`** |
 | `sedimentOf(BlockState)` | `SAND`、`RED_SAND`、`GRAVEL`、`MUD` 四类松散沉积物 | `oreHost(BlockState)` 依次查 `stoneOf` → `sedimentOf`，供大矿脉、散矿、钶钽矿区与 `VeinTerrain` 统一解析 |
 | `placeBedrockOre(...)` | 仅 `pos.getY() == level.getMinBuildHeight()` 且方块为 `Blocks.BEDROCK` | 仅供 `GTBedrockOreFeature` 写入 `OreHostStone.BEDROCK`，禁止普通矿脉误写基岩 |
 | `setInChunk(...)` | `GTOreVeinFeature`、`GTRockPocketFeature` 批量写入快路径 | 仅当 `level.getClass() == WorldGenRegion.class` 且 `!state.hasBlockEntity()` 时经 `region.ensureCanWrite(pos)` + `chunk.setBlockState(pos, state, false)` 直写并补调 `onBlockStateChange`、移除旧方块实体与 `markPosForPostprocessing`；面对自定义/包装 `WorldGenLevel` 或带方块实体的目标状态自动回退 `level.setBlock(pos, state, Block.UPDATE_CLIENTS)` |
 
 ### 退役宿主状态解码
 
-`OreHostStone#property()` 覆写 `EnumProperty#getValue`，`OreHostStone#byId` 同步查 `RetiredStoneIds#hostTarget`：对已统一为原版岩石的 4 种旧宿主（`stone_granite`、`stone_diorite`、`stone_andesite`、`stone_basalt`）分别平滑解码为原版 `GRANITE`、`DIORITE`、`ANDESITE`、`BASALT`；对 8 种已退役兼容岩石宿主（`stone_chalk`、`stone_dolomite`、`stone_gabbro`、`stone_gneiss`、`stone_sylvite`、`stone_rhyolite`、`stone_talc`、`stone_oilshale`）统一解码为 `OreHostStone.STONE`，确保旧存档加载时保留矿石方块与其余状态属性。`stone_prismarine_light` 与 `stone_prismarine_dark` 不保留旧存档映射。
+`OreHostStone#property()` 覆写 `EnumProperty#getValue`，`OreHostStone#byId` 同步查 `RetiredStoneIds#hostTarget`：对已统一为原版岩石的 4 种旧宿主（`stone_granite`、`stone_diorite`、`stone_andesite`、`stone_basalt`）分别平滑解码为原版 `GRANITE`、`DIORITE`、`ANDESITE`、`BASALT`；对 8 种已退役兼容岩石宿主（`stone_chalk`、`stone_dolomite`、`stone_gabbro`、`stone_gneiss`、`stone_sylvite`、`stone_rhyolite`、`stone_talc`、`stone_oilshale`）统一解码为 `OreHostStone.STONE`，确保旧存档加载时保留矿石方块与其余状态属性。`stone_prismarine_light`、`stone_prismarine_dark`、`stone_gypsum` 与 `stone_salt` 均不保留旧存档映射（见[物品移除](../decisions/parity/item-removal.md)）。
 
 ---
 
@@ -267,7 +269,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 服务端快照与线协议（`OreGenerationSummary` / `PacketSyncOreGeneration`）
 
-1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`bedrock`/`coltan`/`blackSand`/`netherDeposits`），结合 `terrainHeights`、服务器配置（含 `worldgen.deposits` 与 `worldgen.veins.SpacingScalePercent`）与地牢结构集状态，生成包含 `dimensions`、`bedrock`、`bedrockDensity`、`specialDeposits` 与 `veinSpacingScalePercent` 的不可变快照。
+1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`bedrock`/`coltan`/`blackSand`/`netherDeposits`），结合 `terrainHeights`、服务器配置（含 `worldgen.deposits`）与当前 `WorldgenDatapackConfig`（含 `ore_veins.json` 的 `spacing_scale_percent`）及地牢结构集状态，生成包含 `dimensions`、`bedrock`、`bedrockDensity`、`specialDeposits` 与 `veinSpacingScalePercent` 的不可变快照。
 2. **触发时机与网络通道**：
    - 在 `OnDatapackSyncEvent`（玩家登录与 `/reload`）下发给目标玩家或全体在线玩家；
    - Forge 1.20.1 注册独立可选通道 `GTPackets.ORE_GENERATION`（`gt6ce:ore_generation`，协议 `"3"`，`acceptMissingOr`）；NeoForge 1.21.1 在 `MachinePayloads` 注册 `.optional()` 的 `playToClient` payload `gt6ce:ore_generation`（版本 `"3"`）；
@@ -279,7 +281,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
    - **联机环境要求客户端与服务端 GT6CE 版本一致**（主同步通道协议强校验）。
    - **默认目录回退**：当客户端尚未收到服务端 `PacketSyncOreGeneration` 快照时（例如登录前构建或服务端未下发可选快照），`OreGenerationSummary#current()` 自动回退至本地 `OreSourceCatalog`、默认维度高度（`OreSourceCatalog#defaultTerrain`）与本地配置的默认目录快照展示，不会导致查看器世界生成页空白或崩溃。
 5. **查看器刷新、全宿主索引与断线清理（`RecipeViewerRefresh` / `WorldgenInfoData`）**：
-   - `WorldgenInfoData` 通过 `MixedVein#aliases`、`collectOreAliases`、`collectSmallOreAliases`、`collectSpecialSiteAliases` 与 `collectBedrockAliases` 索引全部 27 种非基岩宿主（`OreHostStone.NON_BEDROCK_HOSTS`）的标准矿与贫瘠矿以及 8 种整块岩矿（`gt6ce:block_ore_*`），使 JEI 与 EMI 对任意岩石宿主的矿石均可按 R/U 反查所属矿脉与散矿页，并按服务端同步的 `veinSpacingScalePercent` 展示三维度分层矿脉间距。
+   - `WorldgenInfoData` 通过 `MixedVein#aliases`、`collectOreAliases`、`collectSmallOreAliases`、`collectSpecialSiteAliases` 与 `collectBedrockAliases` 索引全部 25 种非基岩宿主（`OreHostStone.NON_BEDROCK_HOSTS`）的标准矿与贫瘠矿以及 8 种整块岩矿（`gt6ce:block_ore_*`），使 JEI 与 EMI 对任意岩石宿主的矿石均可按 R/U 反查所属矿脉与散矿页，并按服务端同步的 `veinSpacingScalePercent` 展示三维度分层矿脉间距。
    - 单装 JEI 时由 `GregTechJEIPlugin` 通过 `RecipeViewerRefresh#beginBuild` / `finishBuild` 与客户端 tick 监听 `OreGenerationSummary#received()` 变化，经公开 `IRecipeManager` 刷新矿物图鉴与多方块页（详见[runtime 查看器刷新](packages/runtime.md#查看器的失败恢复)）；EMI 遵循 0 反射/0 Mixin 原则，在原生重载调用 `GregTechEMIPlugin#register` 时读取 `OreGenerationSummary#current()`。
    - 客户端触发 `ClientPlayerNetworkEvent.LoggingOut` 时，`RecipeViewerRefresh#disconnected` 递增代数、清空刷新回调并调用 `OreGenerationSummary#acceptClientSummary(null)`，彻底丢弃上一服务端快照，防止跨服或切档后残留错误矿源信息。
 
@@ -296,43 +298,51 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ---
 
-## 服务器配置总表
+## 服务器配置与 Datapack 世界生成数据
 
-所有服务端世界生成配置均位于 `GT6CE/common.toml`（仅作用于随后新生成的区块；全部 `worldgen.*` 键在 `GregTechConfig` 中均标记 `worldRestart`，`general.DisableVanillaOres` 因隶属 `general.` 分组未调用 `worldRestart()`，修改后仍建议重启或重载以同步 `OreVeinifier` 与图鉴快照）。
+世界生成配置采用 **“顶层总开关归 `GT6CE/common.toml`，细粒度权重与参数归 Datapack JSON”** 的分层管理方式：
+
+### 1. Datapack JSON（`data/gt6ce/gt6ce_worldgen/` 与 `data/<ns>/gt6ce_worldgen/overrides/`）
+
+内置默认值位于 `data/gt6ce/gt6ce_worldgen/`，由 `WorldgenDatapackLoader`（`SimpleJsonResourceReloadListener`，目录名 `gt6ce_worldgen`，与原版 `worldgen/` 目录完全隔离）在世界加载与 `/reload` 时自动加载并注入 `WorldgenDatapackConfig`（服务端停机时自动重置回内置默认），与 `:core` 及 `:worldgen-tools` 共享同一套数据模型。全部权重均采用整数百分比（`100 = 1×` 基准，`0` 表示关闭该条目或档位）：
+
+| 数据文件 | 职责 |
+| --- | --- |
+| `data/gt6ce/gt6ce_worldgen/indicators.json` | 5 路地面指示物（`surface` / `layer` / `vein` / `bedrock` / `fluid_spring`）的启用状态、密度百分比、向上/向下搜寻限高与基岩指示花概率。 |
+| `data/gt6ce/gt6ce_worldgen/rock_strata.json` | 16 条分层纯 GT 岩带（7 条浅中层沉积/变质岩带 + 9 条深层岩带：4 条深层火成岩墙 `-62..+12` 与 5 条深层变质岩带 `-62..+4`，深层均匀分布并带 `-4` 格贴底截断补偿，平滑覆盖 `-63..-1` 全段深板岩与浅/深过渡区）及 `shallow_percent` / `deep_percent` 密度倍率。 |
+| `data/gt6ce/gt6ce_worldgen/ore_layers.json` | 整块矿物层的**唯一事实源**（按维度分组，内置主世界 8 条：`coal` / `lignite` / `bauxite` / `oilshale` / `salt` / `rocksalt` / `gypsum` / `quartz`，其中 `gypsum` 为低频小型稀有矿层）：岩席本体即 100% 实心整块 `block_ore_*`（无外缘贫瘠矿壳，不另包普通围岩包壳，直接与其他岩层硬切交错），完整声明 `top`/`bottom`/`between`/`spread`/`spread_pool` 材料、间距、Y 范围、岩席尺寸以及 `weight`/`bedrock_weight`。 |
+| `data/gt6ce/gt6ce_worldgen/ore_veins.json` | 围岩型矿脉的**唯一事实源**：包含全局 `intrusion_halo_thickness`（默认 `3`）、`spacing_scale_percent`（默认 `100`），以及按维度（`minecraft:overworld`、`minecraft:the_nether`、`minecraft:the_end`）分组的完整矿脉定义（`top`/`bottom`/`between`/`spread`/`spread_pool`、`host_rocks`、`shape`、`spacing`、`min_y`/`max_y`、`density`/`size`）与四元整数权重 `weights: [small, medium, large, bedrock]`。前三位按 `spacing / sqrt(weight / 100)` 缩放各档间距（`0` 关闭该档）；第 4 位经 `BedrockVeinMapping` 归属表按 `divisor * 100 / weight` 折算对应维度的归属基岩矿除数（`0` 禁用专属基岩矿）。 |
+| `data/gt6ce/gt6ce_worldgen/small_ores.json` | 贫瘠散矿的**唯一事实源**：按维度（主世界 40 条、下界 18 条、末地 30 条）声明每条散矿的 `material`、`min_y`/`max_y`、`amount`、`distribution`（`UNIFORM`/`TRIANGLE`）、`chunk_chance_divisor` 与 `enabled` 开关。 |
+| `data/gt6ce/gt6ce_worldgen/bedrock_ores.json` | 基岩矿特例与归属表的**唯一事实源**：包含主世界历史基岩矿覆盖表 `overworld_overrides`（`material`/`divisor`/`flower`/`owners`）、附加归属 `explicit_owners`，以及按维度分组的固定基岩矿目录（如 `minecraft:the_nether`，其中 `efrine` 与 `ancientdebris` 归属 `nether_efrine`）。 |
+| `data/<ns>/gt6ce_worldgen/overrides/*.json` | 任意数据包或整合包可放置的增量局部补丁（按资源 ID 字典序合并），可只覆写想调整的 `indicators`、`strata`、`layers.<dim>.<id>`（整数、`[layer, bedrock]` 或局部字段对象）、`veins.<dim>.<id>`（`[small, medium, large, bedrock]` 简写或局部/完整定义对象）、`small_ores.<dim>.<id>`（布尔开关或局部字段对象）与 `bedrock_ores`，也可直接新增自定义条目；未列出的键自动沿用内置最新默认值。 |
+
+### 2. `GT6CE/common.toml` 顶层开关总表
+
+`GT6CE/common.toml` 保留简洁的顶层开关与维度过滤（仅作用于随后新生成的区块；全部 `worldgen.*` 键标记 `worldRestart`）：
 
 | 配置键 | 默认值 / 范围 | 作用与交互说明 |
 | --- | --- | --- |
-| `worldgen.geology` | `true` | 开启主世界大矿脉、纯 GT 岩体、散矿与钶钽矿区（不含自然基岩矿，但钶钽矿区及其基岩核要求本项开启）。 |
+| `worldgen.geology` | `true` | 开启主世界整块矿物层、大矿脉、纯 GT 岩带、散矿与钶钽矿区（不含自然基岩矿，但钶钽矿区及其基岩核要求本项开启）。 |
 | `worldgen.bedrock_ores` | `true` | 基岩矿总开关：控制自然基岩矿及其指示物，同时控制钶钽基岩核心与地牢基岩矿房。 |
 | `worldgen.deposits` | `true` | 开启黏土坑、泥炭、磁铁矿黑沙与下界红黏土/水晶/石英层等露天与沉积矿床。 |
 | `worldgen.fluid_springs` | `true` | 开启主世界底层流体泉及其地表指示草方块。 |
 | `worldgen.fluid_springs_probability` | `100`（`1..1,000,000`） | 流体泉基础概率分母，按 `FluidSprings.ALL` 各自权重缩放（原油 `400`、天然气/岩浆 `200`、地热水 `100`）。 |
-| `worldgen.indicators.Enabled` | `true` | 全部 5 路地面指示物与散落石子的一键总开关（关闭后全部停用）。 |
-| `worldgen.indicators.surface.Enabled`、`DensityPercent` | `true`、`100`（`0..400`） | 主世界普通地表散落石子（`GTRocksFeature`，100% 密度基准为每区块 1 次 × 1/3）与下界散落物（`GTNetherScatterFeature`）的开关与密度百分比（`0` 关闭）。 |
-| `worldgen.indicators.layer.Enabled`、`DensityPercent` | `true`、`100`（`0..400`） | 矿脉偏心围岩与纯 GT 岩体素色岩石石子（`placeHostPebble`）的开关与密度百分比（`100` = 单体围岩与纯岩体各最多 `1` 颗）。 |
-| `worldgen.indicators.layer.MaxHeightAbove` | `25`（`0..384`） | 围岩与纯岩体素色石子自矿体向上搜索洞穴地面或地表的高度上限（`0` 表示无上限）。 |
-| `worldgen.indicators.vein.Enabled`、`DensityPercent` | `true`、`100`（`0..400`） | 大矿脉带条纹矿石指示石（`placeVeinMarker`）的开关与密度百分比（`100` = 小型 `1` 颗 / 中型 `2..3` 颗 / 大型 `3..5` 颗）。 |
-| `worldgen.indicators.vein.MaxHeightAbove`、`MaxDepthBelow` | `0`（`0..384`）、`0`（`0..384`） | 矿脉指示石在区块内 3×3 邻域中优先向上搜索的上限（`0` 无上限；小型矿脉在开阔低地另封顶 `25` 格，主世界林地与高海拔地形沿用本配置不额外封顶），以及向上全部受阻后向下回退搜索的深度上限（`0` 无上限，使指示石表示当前 X-Z 竖柱存在矿脉而不限定上下方向）。 |
-| `worldgen.indicators.bedrock.Enabled`、`DensityPercent` | `true`、`100`（`0..400`） | 基岩矿三环指示花与粗矿石子的开关与密度百分比（`100` = 三环 28 次投点，不影响基岩矿本体）。 |
-| `worldgen.indicators.bedrock.FlowerChancePercent` | `75`（`0..100`） | 具备指示花的基岩矿优先尝试放花（失败后回退粗矿石子）的百分比概率。 |
-| `worldgen.indicators.fluid_spring.Enabled`、`DensityPercent` | `true`、`100`（`0..400`） | 流体泉地表指示草方块的开关与密度百分比（`100` = 6 处草斑，不影响地下流体泉本体）。 |
-| `worldgen.veins.Enabled` | `true` | 大矿脉独立开关（仍需开启 `worldgen.geology`）；关闭后停用所有维度的大矿脉并从图鉴与 `/locate gt6ce vein` 中隐藏，但不影响纯岩体与散矿。 |
-| `worldgen.veins.DisabledDimensions` | `[]` | 按维度 ID 禁用大矿脉（如 `minecraft:overworld`，支持 `*`）；被禁维度仍保留纯岩体与散矿，其余维度大矿脉正常生成。 |
-| `worldgen.veins.HostMatchingEnabled` | `true` | 为声明了 `hostRocks` 的主世界大矿脉生成偏心围岩包壳；关闭后全部矿脉直接嵌入周围原版岩石。 |
-| `worldgen.veins.IntrusionHaloThickness` | `3`（`0..6`） | 主世界大矿脉偏心围岩包壳的基准厚度（中型使用 `t`，默认 `t = 3` 时薄侧约 `1.2..2.8` 格、厚侧约 `5.2..6.8` 格；小型收束至 `1..2` 格，大型取 `t + 1`；设为 `0` 关闭包壳）。 |
-| `worldgen.veins.SpacingScalePercent` | `100`（`50..200`） | 主世界、下界与末地各矿种独立分层间距的百分比缩放（调小更密，调大更稀疏）。 |
-| `worldgen.rock_pockets.Enabled` | `true` | 主世界纯 GT 岩体独立开关（仍需开启 `worldgen.geology`）。 |
+| `worldgen.indicators.Enabled` | `true` | 全部 5 路地面指示物的一键总开关；各管线细项由 `data/gt6ce/gt6ce_worldgen/indicators.json`（或 `data/<ns>/gt6ce_worldgen/overrides/*.json`）管理。 |
+| `worldgen.veins.Enabled` | `true` | 整块矿物层与大矿脉独立开关（仍需开启 `worldgen.geology`）；关闭后停用所有维度并从图鉴与 `/locate gt6ce vein` 隐藏。 |
+| `worldgen.veins.DisabledDimensions` | `[]` | 按维度 ID 禁用大矿脉与矿物层（如 `minecraft:overworld`，支持 `*`）。 |
+| `worldgen.veins.HostMatchingEnabled` | `true` | 为声明了 `hostRocks` 的主世界嵌入式矿脉生成狭长层叠宿主岩带；关闭后全部矿脉直接嵌入周围岩石。 |
+| `worldgen.rock_pockets.Enabled` | `true` | 主世界纯 GT 岩带独立开关（仍需开启 `worldgen.geology`）；岩带参数由 `rock_strata.json` 管理。 |
 | `worldgen.dungeons` | `true` | 开启 GT 大型地下地牢生成及其结构定位目标（同时影响 `DUNGEON_BEDROCK` 是否进入快照与找矿）。 |
 | `worldgen.dungeon.Room.Mining_Bedrock` | `true` | 开启地牢基岩矿房；实际生效还需同时开启 `worldgen.dungeons` 与 `worldgen.bedrock_ores`。 |
 | `worldgen.bedrock.DensityPercent` | `100`（`0..400`） | 自然基岩矿整体密度百分比；设为 `0` 关闭全部随机自然基岩矿（不影响钶钽/地牢基岩核心）。 |
 | `worldgen.bedrock.DisabledDimensions` | `[]` | 按维度 ID 禁用自然基岩矿（如 `minecraft:the_nether`，支持 `*`），不影响钶钽/地牢基岩核心。 |
 | `worldgen.bedrock.DisabledOres` | `[]` | 按矿床名或材料名禁用自然基岩矿，支持 `*` 禁用全部自然矿床。 |
 | `worldgen.bedrock.DisabledDepths` | `[]` | 按深度分组禁用自然基岩矿，接受 `shallow`、`deep`、`neutral`。 |
-| `worldgen.bedrock.ChanceOverrides` | `[]` | 覆盖深度平衡后的自然基岩矿分母（格式 `name=divisor` 或 `material=divisor`，如 `gold_b=16000`），随后再应用 `DensityPercent`。 |
-| `general.DisableVanillaOres` | `true` | 禁用原版普通矿石（含 `OreVeinifier` 巨型铜/铁矿脉），并影响主世界基岩矿深度平衡统计；下界金矿与远古残骸由下方独立开关控制。 |
+| `worldgen.bedrock.ChanceOverrides` | `[]` | 显式覆盖自然基岩矿分母（格式 `name=divisor` 或 `material=divisor`，高于 Datapack 第 4 位权重），随后再应用 `DensityPercent`。 |
+| `general.DisableVanillaOres` | `true` | 禁用原版普通矿石（含 `OreVeinifier` 巨型铜/铁矿脉），并影响主世界基岩矿深度平衡统计。 |
 | `worldgen.DisableVanillaDecorativeStone` | `false` | 是否在新生成区块中禁用原版花岗岩、闪长岩、安山岩矿团（默认保留原版装饰石）。 |
 | `worldgen.GenerateNetherGoldOre` | `true` | 独立于 `general.DisableVanillaOres` 控制原版下界金矿生成。 |
-| `worldgen.GenerateAncientDebris` | `true` | 独立于 `general.DisableVanillaOres` 控制原版远古残骸生成。 |
+| `worldgen.GenerateAncientDebris` | `false` | 独立于 `general.DisableVanillaOres` 控制原版远古残骸生成（默认关闭，改由下界 `nether_efrine` 小型簇、下界散落物与下界基岩矿产出）。 |
 
 ---
 

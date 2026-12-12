@@ -176,16 +176,18 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
     }
 
     private boolean vein(Body body, int minX, int minZ) {
-        var center = body.center();
         boolean intrusive = body.isIntrusive();
         String host = intrusive ? body.intrusionHost() : null;
-        int reach = intrusive ? body.reach() : body.radius();
         int loY = Math.max(BOTTOM + 1, intrusive ? body.haloMinY() : body.minY());
         int hiY = Math.min(top, intrusive ? body.haloMaxY() : body.maxY());
         if (loY > hiY) return false;
+        int loX = Math.max(minX, body.minBlockX());
+        int hiX = Math.min(minX + 15, body.maxBlockX());
+        int loZ = Math.max(minZ, body.minBlockZ());
+        int hiZ = Math.min(minZ + 15, body.maxBlockZ());
         boolean placed = false;
-        for (int x = Math.max(minX, center.x() - reach); x <= Math.min(minX + 15, center.x() + reach); x++) {
-            for (int z = Math.max(minZ, center.z() - reach); z <= Math.min(minZ + 15, center.z() + reach); z++) {
+        for (int x = loX; x <= hiX; x++) {
+            for (int z = loZ; z <= hiZ; z++) {
                 var column = body.column(x, z);
                 if (!intrusive && column == null) continue;
                 int position = index(x, loY, z);
@@ -193,8 +195,17 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
                     var ore = column != null ? column.sample(y) : null;
                     if (ore != null) {
                         var material = column.material(y, ore);
-                        if (minerals[position] == null
-                                || (!ore.small() && minerals[position] == material && forms[position] == POOR)) {
+                        boolean naturalTarget = rockKind[position] == ROCK_VANILLA;
+                        boolean compatibleHost = !intrusive
+                                || naturalTarget
+                                || ((rockKind[position] == ROCK_VEIN_HALO || rockKind[position] == ROCK_VEIN_ORE)
+                                        && host.equals(rockName[position]));
+                        boolean allowedTarget = body.isLayer() ? naturalTarget : compatibleHost;
+                        if (allowedTarget
+                                && (minerals[position] == null
+                                        || (!ore.small()
+                                                && minerals[position] == material
+                                                && forms[position] == POOR))) {
                             byte form = ore.small()
                                     ? POOR
                                     : SpecialOreDefinitions.overworldRockOreBlockId(material.getName()) != null
@@ -207,11 +218,12 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
                         }
                         continue;
                     }
-                    if (intrusive && minerals[position] == null && body.containsIntrusion(x, y, z)) {
-                        if (rockKind[position] == ROCK_VANILLA) {
-                            rockKind[position] = ROCK_VEIN_HALO;
-                            rockName[position] = host;
-                        }
+                    if (intrusive
+                            && rockKind[position] == ROCK_VANILLA
+                            && minerals[position] == null
+                            && body.containsIntrusion(x, y, z)) {
+                        rockKind[position] = ROCK_VEIN_HALO;
+                        rockName[position] = host;
                     }
                 }
             }
@@ -221,14 +233,17 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
 
     private boolean pocket(RockPocketLayout.Body body, int minX, int minZ) {
         var center = body.center();
-        int reach = body.reach();
         int loY = Math.max(BOTTOM + 1, body.minY());
         int hiY = Math.min(top, body.maxY());
         if (loY > hiY) return false;
         String stone = center.spec().materialName();
+        int loX = Math.max(minX, body.minBlockX());
+        int hiX = Math.min(minX + 15, body.maxBlockX());
+        int loZ = Math.max(minZ, body.minBlockZ());
+        int hiZ = Math.min(minZ + 15, body.maxBlockZ());
         boolean placed = false;
-        for (int x = Math.max(minX, center.x() - reach); x <= Math.min(minX + 15, center.x() + reach); x++) {
-            for (int z = Math.max(minZ, center.z() - reach); z <= Math.min(minZ + 15, center.z() + reach); z++) {
+        for (int x = loX; x <= hiX; x++) {
+            for (int z = loZ; z <= hiZ; z++) {
                 int position = index(x, loY, z);
                 for (int y = loY; y <= hiY; y++, position++) {
                     // Pure rock pockets only replace untouched vanilla base rock — never veins or halos.

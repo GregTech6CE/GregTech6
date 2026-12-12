@@ -5,6 +5,7 @@ import static gregtech.tools.worldgen.WorldgenSampler.BOTTOM;
 import static gregtech.tools.worldgen.WorldgenSampler.TOP;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.content.worldgen.BedrockVeinMapping;
 import gregtech.content.worldgen.GTOreVeins;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreSourceCatalog;
@@ -13,6 +14,7 @@ import gregtech.content.worldgen.OreVeinLayout.Body;
 import gregtech.content.worldgen.OreVeinLayout.HostMatch;
 import gregtech.content.worldgen.OreVeinSettings;
 import gregtech.content.worldgen.RockPocketLayout;
+import gregtech.content.worldgen.WorldgenDatapackConfig;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -103,7 +105,17 @@ public final class WorldgenSurvey {
         ores.forEach(material -> minerals.put(material, new Mineral()));
         var chunk = new OreSurveyChunk(seed, area.top());
         var smallOres = catalog.smallOres(DIMENSION);
-        var bedrock = catalog.bedrockOres(DIMENSION, GEOLOGY, new HeightRange(BOTTOM, area.top()), source -> true);
+        var datapack = WorldgenDatapackConfig.current();
+        var bedrock =
+                catalog.bedrockOres(DIMENSION, GEOLOGY, new HeightRange(BOTTOM, area.top()), source -> true).stream()
+                        .map(ore -> {
+                            int w = BedrockVeinMapping.weightPercent(ore, datapack);
+                            if (w <= 0) return null;
+                            int div = WorldgenDatapackConfig.scaleBedrockDivisor(ore.chance(), w);
+                            return div == ore.chance() ? ore : ore.withChance(div);
+                        })
+                        .filter(java.util.Objects::nonNull)
+                        .toList();
         var markers = new OreSurveyChunk.MarkerTotals();
         var volumes = new OreSurveyChunk.RockVolumeTotals();
         var veinHosts = new TreeMap<String, long[]>();
@@ -198,7 +210,7 @@ public final class WorldgenSurvey {
         var fittedBodies = new ArrayList<Body>();
         for (var center : OreVeinLayout.overworldCentersInArea(
                 seed, catalog.veins(DIMENSION), settings, minX, minZ, maxX, maxZ)) {
-            var band = center.vein().heights(DIMENSION).intersect(terrain);
+            var band = center.vein().heights(DIMENSION, settings).intersect(terrain);
             Body body = fitSyntheticVein(center, band, rock, terrain.max(), settings, false);
             if (body == null) {
                 var reserve = GTOreVeins.reserveHeights(DIMENSION, center.vein().name(), terrain);
@@ -246,6 +258,9 @@ public final class WorldgenSurvey {
             OreVeinSettings settings,
             boolean reserve) {
         if (range.isEmpty()) return null;
+        if (center.vein().isLayer()) {
+            return center.fit(center.x(), center.z(), range, rock, surfaceY, reserve, HostMatch.UNRESTRICTED, null, 0);
+        }
         String host = settings.hostMatchingEnabled() ? OreVeinLayout.chooseHostRock(center) : null;
         if (host == null || settings.intrusionHaloThickness() <= 0) {
             return center.fit(center.x(), center.z(), range, rock, surfaceY, reserve, HostMatch.UNRESTRICTED, null, 0);
@@ -273,14 +288,17 @@ public final class WorldgenSurvey {
         for (var center : RockPocketLayout.centersInArea(seed, minX, minZ, maxX, maxZ)) {
             var body = RockPocketLayout.fit(center, terrain, area.top());
             if (body == null) continue;
-            int reach = body.reach();
-            int cMinX = Math.max(0, ((center.x() - reach) >> 4) - area.x());
-            int cMaxX = Math.min(area.side() - 1, ((center.x() + reach) >> 4) - area.x());
-            int cMinZ = Math.max(0, ((center.z() - reach) >> 4) - area.z());
-            int cMaxZ = Math.min(area.side() - 1, ((center.z() + reach) >> 4) - area.z());
+            int cMinX = Math.max(0, (body.minBlockX() >> 4) - area.x());
+            int cMaxX = Math.min(area.side() - 1, (body.maxBlockX() >> 4) - area.x());
+            int cMinZ = Math.max(0, (body.minBlockZ() >> 4) - area.z());
+            int cMaxZ = Math.min(area.side() - 1, (body.maxBlockZ() >> 4) - area.z());
             for (int x = cMinX; x <= cMaxX; x++) {
+                int chunkMinX = (area.x() + x) << 4;
                 for (int z = cMinZ; z <= cMaxZ; z++) {
-                    chunks.get(area.chunkIndex(x, z)).add(body);
+                    int chunkMinZ = (area.z() + z) << 4;
+                    if (body.intersectsArea(chunkMinX, chunkMinZ, chunkMinX + 15, chunkMinZ + 15)) {
+                        chunks.get(area.chunkIndex(x, z)).add(body);
+                    }
                 }
             }
         }
@@ -288,14 +306,19 @@ public final class WorldgenSurvey {
     }
 
     private static void addBody(List<List<Body>> chunks, Area area, Body body) {
-        var center = body.center();
-        int reach = body.reach();
-        int minX = Math.max(0, ((center.x() - reach) >> 4) - area.x());
-        int maxX = Math.min(area.side() - 1, ((center.x() + reach) >> 4) - area.x());
-        int minZ = Math.max(0, ((center.z() - reach) >> 4) - area.z());
-        int maxZ = Math.min(area.side() - 1, ((center.z() + reach) >> 4) - area.z());
-        for (int x = minX; x <= maxX; x++)
-            for (int z = minZ; z <= maxZ; z++) chunks.get(area.chunkIndex(x, z)).add(body);
+        int minX = Math.max(0, (body.minBlockX() >> 4) - area.x());
+        int maxX = Math.min(area.side() - 1, (body.maxBlockX() >> 4) - area.x());
+        int minZ = Math.max(0, (body.minBlockZ() >> 4) - area.z());
+        int maxZ = Math.min(area.side() - 1, (body.maxBlockZ() >> 4) - area.z());
+        for (int x = minX; x <= maxX; x++) {
+            int chunkMinX = (area.x() + x) << 4;
+            for (int z = minZ; z <= maxZ; z++) {
+                int chunkMinZ = (area.z() + z) << 4;
+                if (body.intersectsArea(chunkMinX, chunkMinZ, chunkMinX + 15, chunkMinZ + 15)) {
+                    chunks.get(area.chunkIndex(x, z)).add(body);
+                }
+            }
+        }
     }
 
     private static void writeRockVolumes(Path directory, OreSurveyChunk.RockVolumeTotals volumes) throws IOException {

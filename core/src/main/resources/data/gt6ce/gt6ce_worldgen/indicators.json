@@ -1,0 +1,26 @@
+{
+  "surface": {
+    "enabled": true,
+    "density_percent": 100
+  },
+  "layer": {
+    "enabled": true,
+    "density_percent": 100,
+    "max_height_above": 25
+  },
+  "vein": {
+    "enabled": true,
+    "density_percent": 100,
+    "max_height_above": 0,
+    "max_depth_below": 0
+  },
+  "bedrock": {
+    "enabled": true,
+    "density_percent": 100,
+    "flower_chance_percent": 75
+  },
+  "fluid_spring": {
+    "enabled": true,
+    "density_percent": 100
+  }
+}

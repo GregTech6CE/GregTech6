@@ -26,6 +26,16 @@ class MaterialRegistrationTest {
                                 .getLocation()
                                 .toURI())
                         .toString());
+            var bundledWorldgen = gregtech.content.worldgen.WorldgenDatapackConfig.class.getResource(
+                    "/data/gt6ce/gt6ce_worldgen/indicators.json");
+            if (bundledWorldgen != null && "file".equals(bundledWorldgen.getProtocol())) {
+                Path root = Path.of(bundledWorldgen.toURI())
+                        .getParent()
+                        .getParent()
+                        .getParent()
+                        .getParent();
+                classpath.add(root.toString());
+            }
             var process = new ProcessBuilder(
                             Path.of(System.getProperty("java.home"), "bin", "java")
                                     .toString(),

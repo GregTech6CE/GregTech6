@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "gt6ce:stone_granite_black_stone",
+    "gt6ce:stone_granite_red_stone",
+    "gt6ce:stone_komatiite_stone",
+    "gt6ce:stone_kimberlite_stone"
+  ]
+}

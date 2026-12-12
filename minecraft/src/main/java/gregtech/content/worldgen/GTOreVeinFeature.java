@@ -115,12 +115,8 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean touches(OreVeinLayout.Body body, ChunkPos chunk) {
-        var center = body.center();
-        int reach = body.reach();
-        return center.x() + reach >= chunk.getMinBlockX()
-                && center.x() - reach <= chunk.getMaxBlockX()
-                && center.z() + reach >= chunk.getMinBlockZ()
-                && center.z() - reach <= chunk.getMaxBlockZ();
+        return body.intersectsArea(
+                chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ());
     }
 
     private static boolean placeBody(
@@ -134,36 +130,32 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         ChunkPos pos = chunk.getPos();
         IntrusionStone intrusion =
                 body.isIntrusive() ? GTOreBlockResolver.resolveIntrusionStone(body.intrusionHost()) : null;
-        int reach = intrusion != null ? body.reach() : body.radius();
-        int minX = Math.max(pos.getMinBlockX(), center.x() - reach);
-        int minZ = Math.max(pos.getMinBlockZ(), center.z() - reach);
-        int maxX = Math.min(pos.getMaxBlockX(), center.x() + reach);
-        int maxZ = Math.min(pos.getMaxBlockZ(), center.z() + reach);
+        int minX = Math.max(pos.getMinBlockX(), body.minBlockX());
+        int minZ = Math.max(pos.getMinBlockZ(), body.minBlockZ());
+        int maxX = Math.min(pos.getMaxBlockX(), body.maxBlockX());
+        int maxZ = Math.min(pos.getMaxBlockZ(), body.maxBlockZ());
         int haloMinY = Math.max(level.getMinBuildHeight(), body.haloMinY());
         int haloMaxY = Math.min(level.getMaxBuildHeight() - 1, body.haloMaxY());
         var cursor = new BlockPos.MutableBlockPos();
         var above = new BlockPos.MutableBlockPos();
         boolean placedOre = false;
         boolean placedAny = false;
+        boolean wholeRockLayer = body.isLayer();
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 var column = body.column(x, z);
                 if (intrusion == null) {
                     if (column == null) continue;
-                    for (int y = body.minY(); y <= body.maxY(); y++) {
+                    int loY = Math.max(level.getMinBuildHeight(), body.minY());
+                    int hiY = Math.min(level.getMaxBuildHeight() - 1, body.maxY());
+                    for (int y = loY; y <= hiY; y++) {
+                        cursor.set(x, y, z);
+                        BlockState host = chunk.getBlockState(cursor);
+                        if (wholeRockLayer && !GTOreBlockResolver.isNaturalIntrusionTarget(host)) continue;
                         var sample = column.sample(y);
                         if (sample == null) continue;
                         GTMaterial material = column.material(y, sample);
-                        cursor.set(x, y, z);
-                        if (placeOre(
-                                level,
-                                chunk,
-                                cursor,
-                                chunk.getBlockState(cursor),
-                                material,
-                                sample.small(),
-                                null,
-                                overworld)) {
+                        if (placeOre(level, chunk, cursor, host, material, sample.small(), null, overworld)) {
                             placedOre = true;
                             placedAny = true;
                         }
@@ -184,7 +176,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                                 continue;
                             }
                         }
-                        if (body.containsIntrusion(x, y, z) && GTOreBlockResolver.isNaturalIntrusionTarget(host)) {
+                        if (GTOreBlockResolver.isNaturalIntrusionTarget(host) && body.containsIntrusion(x, y, z)) {
                             if (!host.is(intrusion.state().getBlock())
                                     && GTOreBlockResolver.setInChunk(level, chunk, cursor, intrusion.state())) {
                                 placedAny = true;
@@ -291,14 +283,17 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             return upgrade != null && GTOreBlockResolver.setInChunk(level, chunk, pos, upgrade.state());
         }
         if (rockOre != null) {
-            boolean replaceable = (intrusion != null && GTOreBlockResolver.isNaturalIntrusionTarget(host))
-                    || GTOreBlockResolver.oreHost(host) != null;
+            boolean replaceable = intrusion != null
+                    ? GTOreBlockResolver.canHostIntrusiveOre(host, intrusion)
+                    : GTOreBlockResolver.oreHost(host) != null;
             return replaceable && GTOreBlockResolver.setInChunk(level, chunk, pos, rockOre);
         }
-        GTOreBlockResolver.OrePlacement placement =
-                intrusion != null && GTOreBlockResolver.isNaturalIntrusionTarget(host)
-                        ? GTOreBlockResolver.resolve(intrusion.host(), material, small)
-                        : GTOreBlockResolver.resolve(host, material, small);
+        if (intrusion != null) {
+            if (!GTOreBlockResolver.canHostIntrusiveOre(host, intrusion)) return false;
+            GTOreBlockResolver.OrePlacement placement = GTOreBlockResolver.resolve(intrusion.host(), material, small);
+            return placement != null && GTOreBlockResolver.setInChunk(level, chunk, pos, placement.state());
+        }
+        GTOreBlockResolver.OrePlacement placement = GTOreBlockResolver.resolve(host, material, small);
         return placement != null && GTOreBlockResolver.setInChunk(level, chunk, pos, placement.state());
     }
 }

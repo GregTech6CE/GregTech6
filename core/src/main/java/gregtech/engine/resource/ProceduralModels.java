@@ -299,9 +299,7 @@ public final class ProceduralModels {
             new StoneSpec("stone_kimberlite", "gt.stone.kimberlite"),
             new StoneSpec("stone_quartzite", "gt.stone.quartzite"),
             new StoneSpec("stone_slate", "gt.stone.slate"),
-            new StoneSpec("stone_shale", "gt.stone.shale"),
-            new StoneSpec("stone_gypsum", "gt.stone.gypsum"),
-            new StoneSpec("stone_salt", "gt.stone.salt"));
+            new StoneSpec("stone_shale", "gt.stone.shale"));
 
     public static List<StoneSpec> stoneSpecs() {
         return STONE_SPECS;

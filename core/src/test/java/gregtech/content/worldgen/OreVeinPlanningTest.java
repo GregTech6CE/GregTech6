@@ -28,11 +28,12 @@ import org.junit.jupiter.api.Test;
 
 /** Unit tests for 3D stratified vein determinism, standalone GT6 mineral coverage, and addon weight mapping. */
 class OreVeinPlanningTest {
-    private static final Set<String> VALID_HOSTS = buildValidHosts();
+    private static Set<String> validHosts;
 
     @BeforeAll
     static void initMaterials() {
         MaterialTestFixture.ensureInitialized();
+        validHosts = buildValidHosts();
     }
 
     @Test
@@ -92,9 +93,12 @@ class OreVeinPlanningTest {
     }
 
     @Test
-    void allOverworldVeinsCoverAll13GTStonesAndValidActiveMaterials() {
-        assertEquals(40, GTOreVeins.OVERWORLD_VEINS.size());
-        assertEquals(7, GTOreVeins.NETHER_VEINS.size());
+    void allOverworldVeinsCoverAll11GTStonesAndSeparateConflictingHosts() {
+        assertEquals(11, StoneType.values().length);
+        assertEquals(43, GTOreVeins.OVERWORLD_VEINS.size());
+        assertEquals(
+                8, GTOreVeins.OVERWORLD_VEINS.stream().filter(OreVein::isLayer).count());
+        assertEquals(8, GTOreVeins.NETHER_VEINS.size());
         assertEquals(5, GTOreVeins.END_VEINS.size());
         var coveredStones = new HashSet<String>();
         var allVeins = new ArrayList<OreVein>();
@@ -110,7 +114,7 @@ class OreVeinPlanningTest {
             }
             for (String rock : vein.hostRocks()) {
                 assertTrue(
-                        VALID_HOSTS.contains(rock),
+                        validHosts.contains(rock),
                         () -> "Vein " + vein.name() + " references unsupported wall rock: " + rock);
                 coveredStones.add(rock);
             }
@@ -119,6 +123,35 @@ class OreVeinPlanningTest {
             assertTrue(
                     coveredStones.contains(stone.material().getName()),
                     () -> "GT stone type not covered by any Overworld vein hostRocks: " + stone);
+        }
+        var excludedOverworldMaterials =
+                Set.of("BluePhosphorus", "Silver", "Palladium", "Molybdenum", "Neodymium", "Thorium", "Zinc", "Nickel");
+        for (OreVein vein : GTOreVeins.OVERWORLD_VEINS) {
+            var hosts = Set.copyOf(vein.hostRocks());
+            assertFalse(
+                    hosts.contains("Greenschist") && hosts.contains("Basalt"),
+                    () -> "Greenschist and Basalt should not share vein " + vein.name());
+            assertFalse(
+                    hosts.contains("GraniteBlack") && hosts.contains("GraniteRed"),
+                    () -> "GraniteBlack and GraniteRed should not share vein " + vein.name());
+            for (GTMaterial mat : vein.allMaterials()) {
+                assertFalse(
+                        excludedOverworldMaterials.contains(mat.getName()),
+                        () -> "Unexpected non-GT6-stratum material in Overworld vein "
+                                + vein.name()
+                                + ": "
+                                + mat.getName());
+            }
+            if (vein.name().equals("diamond")) {
+                assertFalse(
+                        vein.allMaterials().stream().anyMatch(m -> m.getName().equals("Graphite")),
+                        "Kimberlite diamond vein must not include Graphite");
+            }
+            if (vein.name().equals("rocksalt")) {
+                assertFalse(
+                        vein.allMaterials().stream().anyMatch(m -> m.getName().equals("Lepidolite")),
+                        "Sylvite rocksalt layer must not include Lepidolite");
+            }
         }
     }
 
@@ -211,10 +244,26 @@ class OreVeinPlanningTest {
         assertTrue(redstone.isDeepOverworld());
 
         for (OreVein vein : GTOreVeins.OVERWORLD_VEINS) {
-            int sSmall = vein.effectiveSpacing(OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.SMALL);
-            int sMed = vein.effectiveSpacing(OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.MEDIUM);
-            int sLarge = vein.effectiveSpacing(OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.LARGE);
-            assertTrue(sSmall < sMed && sMed < sLarge, () -> "Invalid tier spacing order for " + vein.name());
+            int sSmall = vein.effectiveSpacing(
+                    OreVeinDeclaration.OVERWORLD, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.SMALL);
+            int sMed = vein.effectiveSpacing(
+                    OreVeinDeclaration.OVERWORLD, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.MEDIUM);
+            int sLarge = vein.effectiveSpacing(
+                    OreVeinDeclaration.OVERWORLD, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.LARGE);
+            if (vein.isLayer()) {
+                assertEquals(0, sSmall, () -> "Whole-rock layer must not use SMALL tier: " + vein.name());
+                assertTrue(sMed > 0, () -> "Whole-rock layer must be active on MEDIUM tier: " + vein.name());
+                assertEquals(0, sLarge, () -> "Whole-rock layer must not use LARGE tier: " + vein.name());
+            } else {
+                assertTrue(sSmall > 0, () -> "Overworld vein must be active on SMALL tier: " + vein.name());
+                if (sMed > 0) {
+                    assertTrue(sSmall < sMed, () -> "Invalid SMALL/MEDIUM spacing order for " + vein.name());
+                }
+                if (sLarge > 0) {
+                    assertTrue(
+                            sMed > 0 && sMed < sLarge, () -> "Invalid MEDIUM/LARGE spacing order for " + vein.name());
+                }
+            }
 
             var smallCenter = new Center(vein, 0, 0, 123L, true, OreVeinLayout.Scale.SMALL);
             var medCenter = new Center(vein, 0, 0, 123L, true, OreVeinLayout.Scale.MEDIUM);
@@ -249,7 +298,7 @@ class OreVeinPlanningTest {
     @Test
     void netherAndEndStratifiedVeinsUseStandaloneMaterialsAndDimensionSaltedSpacing() {
         var catalog = OreSourceCatalog.current();
-        assertEquals(7, catalog.veins(OreVeinDeclaration.NETHER).size());
+        assertEquals(8, catalog.veins(OreVeinDeclaration.NETHER).size());
         assertEquals(5, catalog.veins(OreVeinDeclaration.END).size());
         assertTrue(catalog.regionalPlans(OreVeinDeclaration.NETHER).isEmpty());
         assertTrue(catalog.regionalPlans(OreVeinDeclaration.END).isEmpty());
@@ -257,22 +306,22 @@ class OreVeinPlanningTest {
         for (OreVein vein : GTOreVeins.NETHER_VEINS) {
             assertEquals(HeightCoordinates.ABSOLUTE, vein.coordinates());
             assertTrue(vein.minY() >= 10 && vein.maxY() <= 116);
-            for (GTMaterial mat : vein.allMaterials()) {
-                assertNotEquals(
-                        Materials.Efrine.resolve(),
-                        mat.resolve(),
-                        "Nether large veins must not introduce external compat material Efrine");
-            }
             int sSmall = vein.effectiveSpacing(
                     OreVeinDeclaration.NETHER, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.SMALL);
             int sMed = vein.effectiveSpacing(
                     OreVeinDeclaration.NETHER, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.MEDIUM);
             int sLarge = vein.effectiveSpacing(
                     OreVeinDeclaration.NETHER, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.LARGE);
-            assertTrue(
-                    sMed < vein.baseSpacing(),
-                    () -> "Nether medium spacing should tighten base spacing for " + vein.name());
-            assertTrue(sSmall < sMed && sMed < sLarge);
+            if ("nether_efrine".equals(vein.name())) {
+                assertTrue(sSmall > 0, "nether_efrine should remain enabled in SMALL tier");
+                assertEquals(0, sMed, "nether_efrine should disable MEDIUM tier");
+                assertEquals(0, sLarge, "nether_efrine should disable LARGE tier");
+            } else {
+                assertTrue(
+                        sMed < vein.baseSpacing(),
+                        () -> "Nether medium spacing should tighten base spacing for " + vein.name());
+                assertTrue(sSmall < sMed && sMed < sLarge);
+            }
         }
 
         for (OreVein vein : GTOreVeins.END_VEINS) {
@@ -284,7 +333,14 @@ class OreVeinPlanningTest {
                     vein.effectiveSpacing(OreVeinDeclaration.END, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.MEDIUM);
             int sLarge =
                     vein.effectiveSpacing(OreVeinDeclaration.END, OreVeinSettings.DEFAULTS, OreVeinLayout.Scale.LARGE);
-            assertEquals(vein.baseSpacing(), sMed);
+            int expectedMed = WorldgenDatapackConfig.scaleSpacingByWeight(
+                    (int) Math.round(vein.baseSpacing() * 1.40),
+                    OreVeinSettings.DEFAULTS
+                            .veinWeight(OreVeinDeclaration.END, vein.name())
+                            .medium(),
+                    GTOreVeins.MIN_SMALL_SPACING,
+                    GTOreVeins.MAX_LARGE_SPACING);
+            assertEquals(expectedMed, sMed);
             assertTrue(sSmall < sMed && sMed < sLarge);
         }
 

@@ -2,6 +2,7 @@ package gregtech.content.worldgen;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
+import gregtech.content.block.SpecialOreDefinitions;
 import gregtech.content.worldgen.GTOreVeins.Distribution;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.GTOreVeins.OreVein;
@@ -18,13 +19,15 @@ import java.util.function.IntPredicate;
  */
 public final class OreVeinLayout {
     public static final int CELL_SIZE = 48;
-    public static final int MAX_RADIUS = 34;
-    /** Maximum horizontal block reach from a vein center including the eccentric intrusion envelope. */
-    public static final int MAX_REACH = MAX_RADIUS + 2 * OreVeinSettings.MAX_INTRUSION_HALO + 3;
+    public static final int MAX_RADIUS = 38;
+    /** Maximum horizontal block reach from a vein center including an elongated host-rock stratum band. */
+    public static final int MAX_REACH = 120;
 
     private static final int CENTER_MARGIN = 7;
-    private static final int INTRUSION_NOISE_SCALE = 4;
-    private static final double ECCENTRICITY_RATIO = 0.65;
+    private static final double TIGHT_WRAP_PADDING = 2.0;
+    private static final double MAX_RIBBON_HALF_LENGTH = 68.0;
+    private static final double MAX_RIBBON_HALF_WIDTH = 24.0;
+    private static final double MAX_RIBBON_HALF_HEIGHT = 18.0;
     private static final WorldgenRandom.Domain PHASE_DOMAIN = WorldgenRandom.domain("vein.phase");
     private static final WorldgenRandom.Domain STRATIFIED_CELL_DOMAIN = WorldgenRandom.domain("vein.stratified_cell");
     private static final WorldgenRandom.Domain HOST_DOMAIN = WorldgenRandom.domain("vein.host");
@@ -34,6 +37,7 @@ public final class OreVeinLayout {
     private static final WorldgenRandom.Domain CELL_DOMAIN = WorldgenRandom.domain("vein.cell");
     private static final WorldgenRandom.Domain CENTER_DOMAIN = WorldgenRandom.domain("vein.center");
     private static final WorldgenRandom.Domain BODY_DOMAIN = WorldgenRandom.domain("vein.body");
+    private static final WorldgenRandom.Domain INTRUSION_WARP_DOMAIN = WorldgenRandom.domain("vein.intrusion_warp");
     private static final WorldgenRandom.Domain INTRUSION_DOMAIN = WorldgenRandom.domain("vein.intrusion");
 
     private OreVeinLayout() {}
@@ -99,11 +103,7 @@ public final class OreVeinLayout {
 
         public int intrusionThickness(int baseThickness) {
             if (baseThickness <= 0) return 0;
-            return switch (this) {
-                case MEDIUM -> baseThickness;
-                case SMALL -> Math.max(1, Math.min(2, baseThickness / 2));
-                case LARGE -> Math.min(OreVeinSettings.MAX_INTRUSION_HALO, baseThickness + 1);
-            };
+            return Math.min(OreVeinSettings.MAX_INTRUSION_HALO, baseThickness);
         }
 
         public int fillBonus() {
@@ -124,58 +124,9 @@ public final class OreVeinLayout {
         private static final Shape[] ALL = values();
 
         public static Shape forVein(String name) {
-            return switch (name) {
-                case "iron",
-                        "copper",
-                        "redstone",
-                        "tetrahedrite",
-                        "gold",
-                        "sphalerite",
-                        "nether_tetrahedrite",
-                        "nether_redstone",
-                        "nether_gold" -> VEINED;
-                case "titanium",
-                        "tungstate",
-                        "nickel",
-                        "pitchblende",
-                        "monazite",
-                        "tantalum",
-                        "gt6ce:chromite",
-                        "nether_nickel",
-                        "nether_refractory" -> DIKE;
-                case "platinum",
-                        "molybdenum",
-                        "diamond",
-                        "garnet",
-                        "peridot",
-                        "sapphire",
-                        "sapphire2",
-                        "sulfur_volcanic",
-                        "topaz_gem",
-                        "jasper",
-                        "tigereye",
-                        "trinium" -> CLUSTER;
-                case "coal",
-                        "oilshale",
-                        "fluorite",
-                        "mica_pegmatite",
-                        "apatite",
-                        "lapis",
-                        "bauxite",
-                        "iodinesalt",
-                        "rocksalt",
-                        "asbestos",
-                        "galena",
-                        "quartz",
-                        "cassiterite",
-                        "manganese",
-                        "beryllium",
-                        "beryllium2",
-                        "naquadah",
-                        "nether_sulfur",
-                        "nether_saltpeter" -> LAYERED;
-                default -> ALL[WorldgenRandom.domain(name).rng(0L).nextInt(ALL.length)];
-            };
+            String configured = WorldgenDatapackConfig.current().shapeName(name);
+            if (configured != null) return Shape.valueOf(configured);
+            return ALL[WorldgenRandom.domain(name).rng(0L).nextInt(ALL.length)];
         }
     }
 
@@ -262,11 +213,57 @@ public final class OreVeinLayout {
         return OreVeinDeclaration.OVERWORLD.equals(dimension) ? scaleKey : dimension + ":" + scaleKey;
     }
 
-    /** Maximum horizontal reach for a vein's eccentric envelope at thickness {@code t}. */
-    private static int maxHaloMargin(int thickness) {
-        if (thickness <= 0) return 0;
-        double bound = thickness + 1.0 + Math.min(1.0, 0.4 * thickness) + ECCENTRICITY_RATIO * thickness;
-        return (int) Math.ceil(bound);
+    /** Whether this deposit is a whole-rock ore layer or generates whole-rock ore blocks as its core. */
+    public static boolean isWholeRockSeam(OreVein vein) {
+        if (vein == null) return false;
+        return vein.isLayer() || isRockOre(vein.top()) || isRockOre(vein.between());
+    }
+
+    private static boolean isRockOre(GTMaterial material) {
+        if (material == null) return false;
+        GTMaterial resolved = material.resolve();
+        String name = resolved == null ? null : resolved.getName();
+        return SpecialOreDefinitions.overworldRockOreBlockId(name) != null;
+    }
+
+    /** Conservative horizontal search pad for a whole-rock ore layer ribbon. */
+    private static int maxLayerSearchPad(String dimension, OreVein vein, OreVeinSettings settings) {
+        var spec = settings != null ? settings.layerSpec(dimension, vein.name()) : null;
+        double maxL = spec != null ? spec.maxHalfLength() : 48.0;
+        double maxW = spec != null ? spec.maxHalfWidth() : 20.0;
+        double boundU = 1.17 * maxL;
+        double boundW = 1.30 * maxW;
+        return Math.min(MAX_REACH, (int) Math.ceil(Math.hypot(boundU, boundW)) + 2);
+    }
+
+    /** Conservative horizontal search pad for a vein's ore body and elongated host-rock stratum. */
+    private static int maxSearchPad(Scale scale, int radius, int thickness) {
+        if (thickness <= 0) return radius;
+        double tScale = haloScaleFactor(thickness);
+        double maxL = switch (scale) {
+            case SMALL -> clamp(radius * 2.55 * tScale, 14.0, 28.0);
+            case MEDIUM -> clamp(radius * 2.65 * tScale, 36.0, 64.0);
+            case LARGE -> clamp(radius * 2.45 * tScale, 48.0, MAX_RIBBON_HALF_LENGTH);
+        };
+        double maxW = switch (scale) {
+            case SMALL -> clamp(radius * 0.92 * tScale, 6.0, 11.0);
+            case MEDIUM -> clamp(radius * 0.92 * tScale, 12.0, 23.0);
+            case LARGE -> clamp(radius * 0.90 * tScale, 15.0, MAX_RIBBON_HALF_WIDTH);
+        };
+        double boundU = 1.15 * maxL + 0.30 * maxW;
+        double boundW = 0.29 * maxL + 1.30 * maxW;
+        double maxEcc = Math.hypot(0.32 * maxL, 0.18 * maxW);
+        int ribbonPad = (int) Math.ceil(Math.hypot(boundU, boundW) + maxEcc);
+        int wrapPad = (int) Math.ceil(radius + TIGHT_WRAP_PADDING + 1.0);
+        return Math.min(MAX_REACH, Math.max(ribbonPad, wrapPad));
+    }
+
+    private static double haloScaleFactor(int thickness) {
+        return 0.50 + thickness / 6.0;
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     /**
@@ -296,12 +293,19 @@ public final class OreVeinLayout {
         var centers = new ArrayList<Center>();
         for (Scale scale : Scale.OVERWORLD_ORDER) {
             for (OreVein vein : veins) {
-                int mediumRadius = 5 + Math.min(MAX_RADIUS - 5, (int) (2L * vein.size() / 3));
-                int haloT = settings.hostMatchingEnabled() && !vein.hostRocks().isEmpty()
-                        ? scale.intrusionThickness(settings.intrusionHaloThickness())
-                        : 0;
-                int pad = Math.min(MAX_REACH, scale.radiusFor(mediumRadius) + maxHaloMargin(haloT));
                 int spacing = vein.effectiveSpacing(dimension, settings, scale);
+                if (spacing <= 0) continue;
+                int pad;
+                if (vein.isLayer()) {
+                    pad = maxLayerSearchPad(dimension, vein, settings);
+                } else {
+                    int mediumRadius = 5 + Math.min(MAX_RADIUS - 5, (int) (2L * vein.size() / 3));
+                    int haloT =
+                            settings.hostMatchingEnabled() && !vein.hostRocks().isEmpty()
+                                    ? scale.intrusionThickness(settings.intrusionHaloThickness())
+                                    : 0;
+                    pad = maxSearchPad(scale, scale.radiusFor(mediumRadius), haloT);
+                }
                 Phase phase = phase(worldSeed, dimensionSeedKey(dimension, scale.seedKey(vein.name())), spacing);
                 int minCellX = Math.floorDiv(minX - pad - phase.x(), spacing);
                 int maxCellX = Math.floorDiv(maxX + pad - phase.x(), spacing);
@@ -471,6 +475,30 @@ public final class OreVeinLayout {
                 HostMatch hostMatch,
                 String intrusionHost,
                 int intrusionThickness) {
+            return fit(
+                    x,
+                    z,
+                    range,
+                    bands,
+                    surfaceY,
+                    reserve,
+                    hostMatch,
+                    intrusionHost,
+                    intrusionThickness,
+                    vein.isLayer() ? WorldgenDatapackConfig.current().layer(vein.name()) : null);
+        }
+
+        public Body fit(
+                int x,
+                int z,
+                HeightRange range,
+                List<HeightRange> bands,
+                int surfaceY,
+                boolean reserve,
+                HostMatch hostMatch,
+                String intrusionHost,
+                int intrusionThickness,
+                WorldgenDatapackConfig.LayerSpec layerSpec) {
             if (bands.isEmpty()) return null;
             var usable = reserve
                     ? GTOreVeins.reservePlacement(range, surfaceY)
@@ -484,20 +512,86 @@ public final class OreVeinLayout {
                     best = intersection;
             }
             if (best == null) return null;
-            var body = new Center(vein, x, z, seed, guaranteed, scale).body(best);
+            var body = new Center(vein, x, z, seed, guaranteed, scale).body(best, layerSpec);
+            if (body == null) return null;
+            if (body.isLayer()) return body;
             int scaledHalo = scale.intrusionThickness(intrusionThickness);
-            return body == null ? null : body.withHostMatch(hostMatch, intrusionHost, scaledHalo);
+            return body.withHostMatch(hostMatch, intrusionHost, scaledHalo);
         }
 
         public Body body(HeightRange band) {
+            return body(band, vein.isLayer() ? WorldgenDatapackConfig.current().layer(vein.name()) : null);
+        }
+
+        public Body body(HeightRange band, WorldgenDatapackConfig.LayerSpec spec) {
             if (band.isEmpty()) return null;
             int low = band.min();
             int high = band.max();
+            var rng = BODY_DOMAIN.rng(seed);
+            if (vein.isLayer()) {
+                int minL = spec != null ? spec.minHalfLength() : 28;
+                int maxL = spec != null ? spec.maxHalfLength() : 42;
+                int minW = spec != null ? spec.minHalfWidth() : 10;
+                int maxW = spec != null ? spec.maxHalfWidth() : 16;
+                int minH = spec != null ? spec.minHalfHeight() : 4;
+                int maxH = spec != null ? spec.maxHalfHeight() : 7;
+                int fillPercent = spec != null ? spec.fillPercent() : 100;
+                int spreadPercent = spec != null ? spec.spreadPercent() : 3;
+                int halfLength = minL + rng.nextInt(maxL - minL + 1);
+                int halfWidth = minW + rng.nextInt(maxW - minW + 1);
+                int rawHalf = minH + rng.nextInt(maxH - minH + 1);
+                int halfHeight = Math.min(rawHalf, Math.max(2, (high - low) / 2));
+                int y = Distribution.TRIANGLE.sample(
+                        low + halfHeight, Math.max(low + halfHeight, high - halfHeight), rng::nextInt);
+                double yaw = Math.toRadians(rng.nextInt(360));
+                double cos = Math.cos(yaw);
+                double sin = Math.sin(yaw);
+                double dip = (rng.nextDouble() * 2.0 - 1.0) * 0.30;
+                double crossDip = (rng.nextDouble() * 2.0 - 1.0) * 0.12;
+                var layerRibbon = StratumShape.Ribbon.of(
+                        StratumShape.Form.SLAB,
+                        x,
+                        y,
+                        z,
+                        cos,
+                        sin,
+                        halfLength,
+                        halfWidth,
+                        halfHeight,
+                        dip,
+                        crossDip,
+                        INTRUSION_WARP_DOMAIN.seed(seed),
+                        INTRUSION_DOMAIN.seed(seed));
+                return new Body(
+                        this,
+                        Shape.LAYERED,
+                        halfLength,
+                        y,
+                        halfHeight,
+                        cos,
+                        sin,
+                        HostMatch.UNRESTRICTED,
+                        null,
+                        0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        null,
+                        layerRibbon,
+                        fillPercent,
+                        spreadPercent);
+            }
             Shape shape = Shape.forVein(vein.name());
             int maxHalfHeight = scale.maxHalfHeight(shape);
             int halfHeight = Math.min(maxHalfHeight, (high - low) / 2);
-            var rng = BODY_DOMAIN.rng(seed);
-            int y = Distribution.TRIANGLE.sample(low + halfHeight, high - halfHeight, rng::nextInt);
+            int y;
+            if (vein.isDeepOverworld()) {
+                int sampleMin = low + Math.min(halfHeight, 2);
+                int sampleMax = Math.max(sampleMin, high - halfHeight);
+                y = Distribution.UNIFORM.sample(sampleMin, sampleMax, rng::nextInt);
+            } else {
+                y = Distribution.TRIANGLE.sample(low + halfHeight, high - halfHeight, rng::nextInt);
+            }
             double yaw = Math.toRadians(rng.nextInt(360));
             return new Body(this, shape, radius(), y, halfHeight, Math.cos(yaw), Math.sin(yaw));
         }
@@ -516,12 +610,39 @@ public final class OreVeinLayout {
             int intrusionThickness,
             double haloEccX,
             double haloEccY,
-            double haloEccZ) {
+            double haloEccZ,
+            StratumShape.Ribbon hostRibbon,
+            StratumShape.Ribbon layerRibbon,
+            int layerFillPercent,
+            int layerSpreadPercent) {
         public Body(Center center, Shape shape, int radius, int centerY, int halfHeight, double cos, double sin) {
-            this(center, shape, radius, centerY, halfHeight, cos, sin, HostMatch.UNRESTRICTED, null, 0, 0.0, 0.0, 0.0);
+            this(
+                    center,
+                    shape,
+                    radius,
+                    centerY,
+                    halfHeight,
+                    cos,
+                    sin,
+                    HostMatch.UNRESTRICTED,
+                    null,
+                    0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    null,
+                    null,
+                    0,
+                    0);
+        }
+
+        /** Whether this deposit is a whole-rock ore layer whose geological stratum itself is solid ore. */
+        public boolean isLayer() {
+            return layerRibbon != null;
         }
 
         public Body withHostMatch(HostMatch match, String host, int thickness) {
+            if (isLayer()) return this;
             int clamped = match == HostMatch.INTRUSION && host != null
                     ? Math.max(0, Math.min(OreVeinSettings.MAX_INTRUSION_HALO, thickness))
                     : 0;
@@ -529,13 +650,62 @@ public final class OreVeinLayout {
             double eccX = 0.0;
             double eccY = 0.0;
             double eccZ = 0.0;
+            StratumShape.Ribbon ribbon = null;
             if (effectiveHost != null) {
                 var rng = HALO_OFFSET_DOMAIN.rng(center.seed());
-                double eccH = ECCENTRICITY_RATIO * clamped;
-                double phi = rng.nextDouble() * (2.0 * Math.PI);
-                eccX = eccH * Math.cos(phi);
-                eccZ = eccH * Math.sin(phi);
-                eccY = (rng.nextDouble() * 2.0 - 1.0) * Math.min(1.5, 0.45 * clamped);
+                double tScale = haloScaleFactor(clamped);
+                StratumShape.Form form = StratumShape.formForHostRock(effectiveHost, shape);
+                double l = switch (center.scale()) {
+                    case SMALL -> clamp(radius * (2.20 + 0.35 * rng.nextDouble()) * tScale, 14.0, 28.0);
+                    case MEDIUM -> clamp(radius * (2.30 + 0.35 * rng.nextDouble()) * tScale, 36.0, 64.0);
+                    case LARGE ->
+                        clamp(radius * (2.15 + 0.30 * rng.nextDouble()) * tScale, 48.0, MAX_RIBBON_HALF_LENGTH);
+                };
+                double w = switch (center.scale()) {
+                    case SMALL -> clamp(radius * (0.78 + 0.14 * rng.nextDouble()) * tScale, 6.0, 11.0);
+                    case MEDIUM -> clamp(radius * (0.78 + 0.14 * rng.nextDouble()) * tScale, 12.0, 23.0);
+                    case LARGE ->
+                        clamp(radius * (0.76 + 0.14 * rng.nextDouble()) * tScale, 15.0, MAX_RIBBON_HALF_WIDTH);
+                };
+                double hh = Math.max(3, halfHeight);
+                double h = switch (center.scale()) {
+                    case SMALL -> clamp(hh * (1.05 + 0.20 * rng.nextDouble()) * tScale, 5.0, 9.0);
+                    case MEDIUM -> clamp(hh * (0.85 + 0.15 * rng.nextDouble()) * tScale, 7.0, 13.0);
+                    case LARGE -> clamp(hh * (0.82 + 0.16 * rng.nextDouble()) * tScale, 9.0, 16.0);
+                };
+                if (form == StratumShape.Form.DIKE) {
+                    w = Math.max(5.0, w * 0.65);
+                    h = Math.min(MAX_RIBBON_HALF_HEIGHT, h * 1.40);
+                }
+                // Slight strike deviation (+/-22 deg) so the ore body sits organically along or oblique to the host
+                // band.
+                double baseYaw = Math.atan2(sin, cos);
+                double yawDelta = Math.toRadians((rng.nextDouble() * 2.0 - 1.0) * 22.0);
+                double rCos = Math.cos(baseYaw + yawDelta);
+                double rSin = Math.sin(baseYaw + yawDelta);
+                // Off-center vein placement along the elongated host band (12%..32% of halfLength).
+                double signU = rng.nextBoolean() ? 1.0 : -1.0;
+                double eccU = signU * (0.12 + 0.20 * rng.nextDouble()) * l;
+                double eccW = (rng.nextDouble() * 2.0 - 1.0) * 0.18 * w;
+                eccX = eccU * rCos - eccW * rSin;
+                eccZ = eccU * rSin + eccW * rCos;
+                eccY = (rng.nextDouble() * 2.0 - 1.0) * 0.22 * h;
+                double dip = (rng.nextDouble() * 2.0 - 1.0) * 0.34;
+                double crossDip = (rng.nextDouble() * 2.0 - 1.0) * 0.14;
+                ribbon = StratumShape.Ribbon.of(
+                        form,
+                        center.x() + eccX,
+                        centerY + eccY,
+                        center.z() + eccZ,
+                        rCos,
+                        rSin,
+                        l,
+                        w,
+                        h,
+                        dip,
+                        crossDip,
+                        INTRUSION_WARP_DOMAIN.seed(center.seed()),
+                        INTRUSION_DOMAIN.seed(center.seed()));
             }
             return new Body(
                     center,
@@ -550,73 +720,110 @@ public final class OreVeinLayout {
                     clamped,
                     eccX,
                     eccY,
-                    eccZ);
+                    eccZ,
+                    ribbon,
+                    null,
+                    0,
+                    0);
         }
 
         public boolean isIntrusive() {
-            return hostMatch == HostMatch.INTRUSION && intrusionHost != null && intrusionThickness > 0;
+            return !isLayer()
+                    && hostMatch == HostMatch.INTRUSION
+                    && intrusionHost != null
+                    && intrusionThickness > 0
+                    && hostRibbon != null;
         }
 
-        /** Maximum block padding beyond the ore shape needed to contain the eccentric intrusion halo. */
+        /** Maximum horizontal padding beyond the ore radius needed to cover the elongated host stratum. */
         public int haloMargin() {
             if (!isIntrusive()) return 0;
-            double eccH = Math.hypot(haloEccX, haloEccZ);
-            double maxHoriz = intrusionThickness + 1.0 + Math.min(1.0, 0.4 * intrusionThickness) + eccH;
-            double maxVert = intrusionThickness + 1.0 + Math.min(1.0, 0.4 * intrusionThickness) + Math.abs(haloEccY);
-            return (int) Math.ceil(Math.max(maxHoriz, maxVert));
+            int wrapMargin = (int) Math.ceil(TIGHT_WRAP_PADDING) + 1;
+            int ribbonReach = (int) Math.ceil(Math.hypot(haloEccX, haloEccZ) + hostRibbon.reach());
+            return Math.max(wrapMargin, ribbonReach - radius);
         }
 
-        /** Maximum horizontal reach from {@code center} (ore body plus any eccentric wall-rock envelope). */
+        /** Maximum horizontal reach from {@code center} (ore body/layer plus any host-rock stratum). */
         public int reach() {
-            return radius + haloMargin();
+            if (isLayer()) return Math.min(MAX_REACH, layerRibbon.reach());
+            if (!isIntrusive()) return radius;
+            return Math.min(MAX_REACH, radius + haloMargin());
+        }
+
+        public int minBlockX() {
+            if (isLayer()) return layerRibbon.minBlockX();
+            int oreMin = center.x() - (isIntrusive() ? radius + (int) Math.ceil(TIGHT_WRAP_PADDING) + 1 : radius);
+            return isIntrusive() ? Math.min(oreMin, hostRibbon.minBlockX()) : oreMin;
+        }
+
+        public int maxBlockX() {
+            if (isLayer()) return layerRibbon.maxBlockX();
+            int oreMax = center.x() + (isIntrusive() ? radius + (int) Math.ceil(TIGHT_WRAP_PADDING) + 1 : radius);
+            return isIntrusive() ? Math.max(oreMax, hostRibbon.maxBlockX()) : oreMax;
+        }
+
+        public int minBlockZ() {
+            if (isLayer()) return layerRibbon.minBlockZ();
+            int oreMin = center.z() - (isIntrusive() ? radius + (int) Math.ceil(TIGHT_WRAP_PADDING) + 1 : radius);
+            return isIntrusive() ? Math.min(oreMin, hostRibbon.minBlockZ()) : oreMin;
+        }
+
+        public int maxBlockZ() {
+            if (isLayer()) return layerRibbon.maxBlockZ();
+            int oreMax = center.z() + (isIntrusive() ? radius + (int) Math.ceil(TIGHT_WRAP_PADDING) + 1 : radius);
+            return isIntrusive() ? Math.max(oreMax, hostRibbon.maxBlockZ()) : oreMax;
+        }
+
+        /** Tight horizontal intersection check covering both the ore body/layer and any oriented host stratum. */
+        public boolean intersectsArea(int minX, int minZ, int maxX, int maxZ) {
+            if (isLayer()) return layerRibbon.intersectsArea(minX, minZ, maxX, maxZ);
+            int wrapR = isIntrusive() ? radius + (int) Math.ceil(TIGHT_WRAP_PADDING) + 1 : radius;
+            boolean hitsOre = center.x() + wrapR >= minX
+                    && center.x() - wrapR <= maxX
+                    && center.z() + wrapR >= minZ
+                    && center.z() - wrapR <= maxZ;
+            if (hitsOre) return true;
+            return isIntrusive() && hostRibbon.intersectsArea(minX, minZ, maxX, maxZ);
         }
 
         public int minY() {
-            return centerY - halfHeight;
+            return isLayer() ? layerRibbon.minY() : centerY - halfHeight;
         }
 
         public int maxY() {
-            return centerY + halfHeight;
+            return isLayer() ? layerRibbon.maxY() : centerY + halfHeight;
         }
 
         public int haloMinY() {
-            return minY() - haloMargin();
+            if (!isIntrusive()) return minY();
+            int wrapMin = minY() - (int) Math.ceil(TIGHT_WRAP_PADDING) - 1;
+            return Math.min(wrapMin, hostRibbon.minY());
         }
 
         public int haloMaxY() {
-            return maxY() + haloMargin();
+            if (!isIntrusive()) return maxY();
+            int wrapMax = maxY() + (int) Math.ceil(TIGHT_WRAP_PADDING) + 1;
+            return Math.max(wrapMax, hostRibbon.maxY());
         }
 
         /**
-         * Whether {@code (x, y, z)} lies inside this vein's approximate eccentric wall-rock envelope.
-         * At default thickness {@code t = 3}, one side averages ~1.5..2.5 blocks while the opposite
-         * side extends ~5..6.5 blocks; the expanded shape covers the ore coordinates and guaranteed
-         * core rather than guaranteeing a strict per-voxel 1-block shell on every discrete face.
+         * Whether {@code (x, y, z)} lies inside this vein's elongated multi-lamina host-rock stratum
+         * or the thin transition wrap directly adjoining the ore body.
          */
         public boolean containsIntrusion(int x, int y, int z) {
             if (!isIntrusive()) return false;
-            int margin = haloMargin();
-            if (y < minY() - margin || y > maxY() + margin) return false;
+            if (y < haloMinY() || y > haloMaxY()) return false;
+            if (hostRibbon.contains(x, y, z)) return true;
             int dxBlocks = x - center.x();
             int dzBlocks = z - center.z();
-            int reach = radius + margin;
-            if (dxBlocks * dxBlocks + dzBlocks * dzBlocks > reach * reach) return false;
-            double localT = localIntrusionThickness(x, y, z);
-            if (center.guaranteed()) {
-                double coreLimit = 1.0 + Math.max(1.0, localT - Math.hypot(haloEccX, haloEccZ));
-                if (Math.abs(dxBlocks) <= coreLimit
-                        && Math.abs(dzBlocks) <= coreLimit
-                        && Math.abs(y - centerY) <= coreLimit) {
-                    return true;
-                }
-            }
-            // Eccentric shifted shell (thin on one side, thicker on the opposite side).
-            if (inExpandedShape(dxBlocks - haloEccX, y - centerY - haloEccY, dzBlocks - haloEccZ, localT)) {
+            int wrapR = radius + (int) Math.ceil(TIGHT_WRAP_PADDING) + 1;
+            if (dxBlocks * dxBlocks + dzBlocks * dzBlocks > wrapR * wrapR) return false;
+            int dy = y - centerY;
+            if (Math.abs(dy) > halfHeight + (int) Math.ceil(TIGHT_WRAP_PADDING) + 1) return false;
+            if (center.guaranteed() && Math.abs(dxBlocks) <= 2 && Math.abs(dzBlocks) <= 2 && Math.abs(dy) <= 2) {
                 return true;
             }
-            // Baseline unshifted expansion around the ore shape to keep the thin side approximately wrapped.
-            double minWrap = Math.max(1.0, localT - Math.hypot(haloEccX, haloEccZ));
-            return inExpandedShape(dxBlocks, y - centerY, dzBlocks, minWrap);
+            return inExpandedShape(dxBlocks, dy, dzBlocks, TIGHT_WRAP_PADDING);
         }
 
         private boolean inExpandedShape(double dxBlocks, double dy, double dzBlocks, double expand) {
@@ -667,34 +874,28 @@ public final class OreVeinLayout {
             };
         }
 
-        private double localIntrusionThickness(int x, int y, int z) {
-            long noiseSeed = INTRUSION_DOMAIN.seed(center.seed());
-            int gx = Math.floorDiv(x, INTRUSION_NOISE_SCALE);
-            int gy = Math.floorDiv(y, INTRUSION_NOISE_SCALE);
-            int gz = Math.floorDiv(z, INTRUSION_NOISE_SCALE);
-            double fx = smooth(Math.floorMod(x, INTRUSION_NOISE_SCALE) / (double) INTRUSION_NOISE_SCALE);
-            double fy = smooth(Math.floorMod(y, INTRUSION_NOISE_SCALE) / (double) INTRUSION_NOISE_SCALE);
-            double fz = smooth(Math.floorMod(z, INTRUSION_NOISE_SCALE) / (double) INTRUSION_NOISE_SCALE);
-            long s00 = WorldgenRandom.at(noiseSeed, gx, gz);
-            long s10 = WorldgenRandom.at(noiseSeed, gx + 1, gz);
-            long s01 = WorldgenRandom.at(noiseSeed, gx, gz + 1);
-            long s11 = WorldgenRandom.at(noiseSeed, gx + 1, gz + 1);
-            double c000 = WorldgenRandom.of(WorldgenRandom.atY(s00, gy)).nextDouble();
-            double c100 = WorldgenRandom.of(WorldgenRandom.atY(s10, gy)).nextDouble();
-            double c010 = WorldgenRandom.of(WorldgenRandom.atY(s00, gy + 1)).nextDouble();
-            double c110 = WorldgenRandom.of(WorldgenRandom.atY(s10, gy + 1)).nextDouble();
-            double c001 = WorldgenRandom.of(WorldgenRandom.atY(s01, gy)).nextDouble();
-            double c101 = WorldgenRandom.of(WorldgenRandom.atY(s11, gy)).nextDouble();
-            double c011 = WorldgenRandom.of(WorldgenRandom.atY(s01, gy + 1)).nextDouble();
-            double c111 = WorldgenRandom.of(WorldgenRandom.atY(s11, gy + 1)).nextDouble();
-            double near = lerp(lerp(c000, c100, fx), lerp(c010, c110, fx), fy);
-            double far = lerp(lerp(c001, c101, fx), lerp(c011, c111, fx), fy);
-            double jitter = 2.0 * lerp(near, far, fz) - 1.0;
-            double spread = Math.min(1.0, intrusionThickness * 0.4);
-            return intrusionThickness + 1.0 + jitter * spread;
-        }
-
         public Column column(int x, int z) {
+            if (isLayer()) {
+                if (x < layerRibbon.minBlockX()
+                        || x > layerRibbon.maxBlockX()
+                        || z < layerRibbon.minBlockZ()
+                        || z > layerRibbon.maxBlockZ()) {
+                    return null;
+                }
+                Role core = center.guaranteed() && Math.abs(x - center.x()) <= 1 && Math.abs(z - center.z()) <= 1
+                        ? ROLES[((x - center.x()) & 1) + 2 * ((z - center.z()) & 1)]
+                        : null;
+                return new Column(
+                        this,
+                        x,
+                        z,
+                        0.0,
+                        3.0,
+                        0.0,
+                        WorldgenRandom.at(center.seed(), x, z),
+                        core,
+                        layerFillPercent > 0 ? layerFillPercent : 100);
+            }
             double dx = (x - center.x()) / (double) radius;
             double dz = (z - center.z()) / (double) radius;
             if (dx * dx + dz * dz > 1) return null;
@@ -732,18 +933,22 @@ public final class OreVeinLayout {
                     : null;
             if (core == null && Math.min(primary, secondary) > 1) return null;
             int density = center.vein().density();
+            boolean wholeRockSeam = isWholeRockSeam(center.vein());
             // GT6 rolls each horizontal axis independently for sparse deposits such as End trinium.
             int fill;
             if (density == 1) {
                 int spanX = radius + Math.abs(x - center.x());
                 int spanZ = radius + Math.abs(z - center.z());
                 fill = 100 * (spanX + spanZ - 1) / (spanX * spanZ);
+            } else if (wholeRockSeam) {
+                fill = Math.min(
+                        96, 84 + 2 * Math.min(6, density) + center.scale().fillBonus());
             } else {
                 fill = Math.min(
                         92, 43 + 6 * Math.min(6, density) + center.scale().fillBonus());
             }
             return new Column(
-                    this, primary, secondary, heightShift, WorldgenRandom.at(center.seed(), x, z), core, fill);
+                    this, x, z, primary, secondary, heightShift, WorldgenRandom.at(center.seed(), x, z), core, fill);
         }
     }
 
@@ -785,27 +990,47 @@ public final class OreVeinLayout {
     }
 
     public record Column(
-            Body body, double primary, double secondary, double heightShift, long seed, Role core, int fill) {
+            Body body,
+            int x,
+            int z,
+            double primary,
+            double secondary,
+            double heightShift,
+            long seed,
+            Role core,
+            int fill) {
         public Sample sample(int y) {
             if (y < body.minY() || y > body.maxY()) return null;
             if (core != null && Math.abs(y - body.centerY()) <= 1) return CORE[core.ordinal()];
-            double v = (y - body.centerY()) / (double) Math.max(1, body.halfHeight()) - heightShift;
-            double distance = switch (body.shape()) {
-                case VEINED -> Math.min(primary + sq(v / 0.62), secondary + sq((v + 0.16) / 0.53));
-                case LAYERED -> primary + sq(v / 0.57);
-                case DIKE -> primary + sq(v / 0.90);
-                case CLUSTER -> Math.min(primary + sq((v + 0.19) / 0.76), secondary + sq((v - 0.24) / 0.68));
-            };
-            if (distance > 1) return null;
+            double v;
+            double distance;
+            if (body.isLayer()) {
+                distance = body.layerRibbon().normalizedDistance(x, y, z);
+                if (distance > 1.0) return null;
+                v = (y - body.centerY()) / (double) Math.max(1, body.halfHeight());
+            } else {
+                v = (y - body.centerY()) / (double) Math.max(1, body.halfHeight()) - heightShift;
+                distance = switch (body.shape()) {
+                    case VEINED -> Math.min(primary + sq(v / 0.62), secondary + sq((v + 0.16) / 0.53));
+                    case LAYERED -> primary + sq(v / 0.57);
+                    case DIKE -> primary + sq(v / 0.90);
+                    case CLUSTER -> Math.min(primary + sq((v + 0.19) / 0.76), secondary + sq((v - 0.24) / 0.68));
+                };
+                if (distance > 1.0) return null;
+            }
             var rng = WorldgenRandom.of(WorldgenRandom.atY(seed, y));
-            int chance = body.center().vein().density() == 1 ? fill : fill - (int) (25 * distance);
-            if (rng.nextInt(100) >= chance) return null;
+            boolean wholeRockLayer = body.isLayer();
+            int chance =
+                    wholeRockLayer ? fill : (body.center().vein().density() == 1 ? fill : fill - (int) (25 * distance));
+            if (chance < 100 && rng.nextInt(100) >= chance) return null;
             Role role;
             if (body.halfHeight() == 0) role = ROLES[rng.nextInt(ROLES.length)];
-            else if (rng.nextInt(7) == 0) role = Role.SPREAD;
+            else if (wholeRockLayer ? rng.nextInt(100) < body.layerSpreadPercent() : rng.nextInt(7) == 0)
+                role = Role.SPREAD;
             else if (v < -0.18) role = Role.BOTTOM;
             else if (v > 0.18) role = Role.TOP;
             else role = Role.BETWEEN;
+            if (wholeRockLayer) return CORE[role.ordinal()];
             double fringeThreshold = body.center().scale() == Scale.SMALL ? 0.85 : 0.80;
             return (distance >= fringeThreshold ? FRINGE : CORE)[role.ordinal()];
         }
@@ -820,13 +1045,5 @@ public final class OreVeinLayout {
 
     private static double sq(double value) {
         return value * value;
-    }
-
-    private static double smooth(double value) {
-        return value * value * (3.0 - 2.0 * value);
-    }
-
-    private static double lerp(double start, double end, double weight) {
-        return start + (end - start) * weight;
     }
 }

@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.content.material.Materials;
-import gregtech.content.material.generated.OreMaterials;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreVeinLayout;
 import gregtech.content.worldgen.RockPocketLayout;
@@ -25,19 +24,19 @@ class WorldgenToolsTest {
     @Test
     void spreadPoolOverlayUsesResolvedVoxelMaterial() {
         var catalog = WorldgenSampler.materialCatalog();
-        var cassiterite = catalog.veins(OreVeinDeclaration.OVERWORLD).stream()
-                .filter(v -> v.name().equals("cassiterite"))
+        var copper = catalog.veins(OreVeinDeclaration.OVERWORLD).stream()
+                .filter(v -> v.name().equals("copper"))
                 .findFirst()
                 .orElseThrow();
         var dioptase = Materials.Dioptase.resolve();
-        var primarySpread = OreMaterials.Cassiterite.resolve();
+        var primarySpread = Materials.Azurite.resolve();
         assertNotEquals(
                 OreWorldgenReport.oreColor(dioptase, false),
                 OreWorldgenReport.oreColor(primarySpread, false),
-                "Dioptase and Cassiterite should map to distinct HSB hues");
+                "Dioptase and Azurite should map to distinct HSB hues");
 
-        var center = new OreVeinLayout.Center(cassiterite, 0, 0, 4242L, true);
-        var body = center.body(new HeightRange(24, 92));
+        var center = new OreVeinLayout.Center(copper, 0, 0, 4242L, true);
+        var body = center.body(new HeightRange(-16, 48));
         assertNotNull(body);
 
         int r = body.radius();
@@ -63,7 +62,7 @@ class WorldgenToolsTest {
                 }
             }
         }
-        assertTrue(foundHorizontal > 0, "Expected at least one Dioptase SPREAD voxel in cassiterite horizontal slice");
+        assertTrue(foundHorizontal > 0, "Expected at least one Dioptase SPREAD voxel in copper horizontal slice");
 
         var verticalArea = new Area(0, 0, width, body.centerY());
         var vertical =
@@ -83,7 +82,7 @@ class WorldgenToolsTest {
                 }
             }
         }
-        assertTrue(foundVertical > 0, "Expected at least one Dioptase SPREAD voxel in cassiterite vertical slice");
+        assertTrue(foundVertical > 0, "Expected at least one Dioptase SPREAD voxel in copper vertical slice");
     }
 
     @Test
@@ -121,9 +120,10 @@ class WorldgenToolsTest {
         var pockets = WorldgenSampler.fitPockets(73L, area);
         assertFalse(pockets.isEmpty(), "Expected rock pockets in 128x128 sample area");
 
-        int[] palette = new int[RockPocketLayout.SPECS.size() + 1];
+        int stoneCount = gregtech.content.block.stone.StoneType.values().length;
+        int[] palette = new int[stoneCount + 1];
         palette[0] = 0x818181;
-        for (int i = 0; i < RockPocketLayout.SPECS.size(); i++) {
+        for (int i = 0; i < stoneCount; i++) {
             palette[i + 1] = 0x101010 * (i + 1);
         }
 

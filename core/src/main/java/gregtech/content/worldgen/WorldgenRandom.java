@@ -56,6 +56,11 @@ public final class WorldgenRandom {
         return new SplittableRandom(seed + pack(x, z));
     }
 
+    /** Deterministic unit double in {@code [0, 1)} for lattice-noise corners via JDK {@link SplittableRandom}. */
+    public static double unitDouble(long seed) {
+        return new SplittableRandom(seed).nextDouble();
+    }
+
     private static long pack(int x, int z) {
         return ((long) x << 32) | Integer.toUnsignedLong(z);
     }

@@ -53,8 +53,6 @@ public final class OreHostFacts {
             throw new IllegalStateException("Duplicate host sandstone");
         if (result.put("tuff", new HostProfile("oreTuff", null, 0, false)) != null)
             throw new IllegalStateException("Duplicate host tuff");
-        portHost(result, "gypsum", "Gypsum");
-        portHost(result, "salt", "Salt");
         return Map.copyOf(result);
     }
 
@@ -67,12 +65,5 @@ public final class OreHostFacts {
         var profile = new HostProfile(prefix, canonicalName, 4 * U, adjusted);
         for (String host : nativeHostIds)
             if (result.put(host, profile) != null) throw new IllegalStateException("Duplicate host " + host);
-    }
-
-    private static void portHost(Map<String, HostProfile> result, String stone, String name) {
-        String host = "stone_" + stone;
-        String prefix = "portOre" + Character.toUpperCase(stone.charAt(0)) + stone.substring(1);
-        if (result.put(host, new HostProfile(prefix, name, 4 * U, false)) != null)
-            throw new IllegalStateException("Duplicate host " + host);
     }
 }

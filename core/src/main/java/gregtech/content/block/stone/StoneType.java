@@ -64,10 +64,7 @@ public enum StoneType {
             0,
             false),
     SLATE("slate", "gt.stone.slate", gregtech.content.material.generated.StoneMaterials.Slate, 0.75F, 0.50F, 1, false),
-    SHALE("shale", "gt.stone.shale", gregtech.content.material.generated.StoneMaterials.Shale, 0.75F, 0.50F, 0, false),
-    // These strata use material-tinted limestone textures.
-    GYPSUM("gypsum", "gt.stone.gypsum", Materials.Gypsum, 0.75F, 0.50F, 0, false),
-    SALT("salt", "gt.stone.salt", Materials.Salt, 0.75F, 0.50F, 0, false);
+    SHALE("shale", "gt.stone.shale", gregtech.content.material.generated.StoneMaterials.Shale, 0.75F, 0.50F, 0, false);
 
     private final String id;
     private final String textureFolder;

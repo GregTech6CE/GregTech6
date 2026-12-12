@@ -4,7 +4,6 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
-import gregtech.content.block.RockOreBlock;
 import gregtech.content.block.SpecialOreDefinitions;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.StoneType;
@@ -81,21 +80,34 @@ public final class GTOreBlockResolver {
     }
 
     /**
-     * Ordinary natural stone that a guaranteed vein's intrusion halo may replace.
-     * Deliberately excludes air, fluids, bedrock, block entities, sediments, and all existing ore blocks.
+     * Untouched base matrix rock that a vein's host-rock stratum may replace.
+     * Restricts Overworld wall-rock writes to vanilla stone and deepslate so vanilla variant
+     * stones, geodes, dripstone, modded stones, fluids, bedrock, block entities and existing ores
+     * are preserved untouched.
      */
     public static boolean isNaturalIntrusionTarget(BlockState state) {
-        return !state.hasBlockEntity()
-                && state.getFluidState().isEmpty()
-                && !state.is(Blocks.BEDROCK)
-                && !(state.getBlock() instanceof OreBlock)
-                && !(state.getBlock() instanceof DenseOreBlock)
-                && !(state.getBlock() instanceof RockOreBlock)
-                && isBaseRock(state);
+        return state.is(Blocks.STONE)
+                || state.is(Blocks.DEEPSLATE)
+                || state.is(Blocks.NETHERRACK)
+                || state.is(Blocks.END_STONE);
     }
 
     /** Resolved wall-rock block state and matching ore host for an intrusive vein envelope. */
     public record IntrusionStone(BlockState state, OreHostStone host) {}
+
+    /**
+     * Whether an intrusive vein with a declared wall-rock host may place ore at {@code host}:
+     * allows untouched base stone (converted to the vein's host rock) or an already matching host
+     * rock, and skips foreign rock strata so overlapping veins never cross-contaminate hosts.
+     */
+    public static boolean canHostIntrusiveOre(BlockState host, IntrusionStone intrusion) {
+        return canHostIntrusiveOre(isNaturalIntrusionTarget(host), stoneOf(host), intrusion.host());
+    }
+
+    static boolean canHostIntrusiveOre(
+            boolean naturalTarget, @Nullable OreHostStone currentHost, OreHostStone intrusionHost) {
+        return naturalTarget || currentHost == intrusionHost;
+    }
 
     /** Resolves a host rock material name (for example {@code "Basalt"} or {@code "Deepslate"}) to its natural block and ore host. */
     @Nullable
@@ -243,12 +255,14 @@ public final class GTOreBlockResolver {
         // GT6 ore.normal.sandstone: sandstone-hosted ores have the sandstone host and no gangue.
         if (host.is(Blocks.SANDSTONE) || host.is(Blocks.CUT_SANDSTONE) || host.is(Blocks.CHISELED_SANDSTONE))
             return OreHostStone.SANDSTONE;
-        // Deepslate before stone; modded base stone also resolves to the stone host.
-        if (host.is(BlockTags.DEEPSLATE_ORE_REPLACEABLES)) return OreHostStone.DEEPSLATE;
-        if (host.is(BlockTags.STONE_ORE_REPLACEABLES)) return OreHostStone.STONE;
+        // Match GT stones before generic ore-replaceable tags so GT ores placed in tagged GT strata retain their stone
+        // texture.
         if (host.getBlock() instanceof GTStoneBlock stone && stone.variant() == StoneVariant.STONE) {
             return OreHostStone.of(stone.stoneType());
         }
+        // Deepslate before stone; modded base stone also resolves to the stone host.
+        if (host.is(BlockTags.DEEPSLATE_ORE_REPLACEABLES)) return OreHostStone.DEEPSLATE;
+        if (host.is(BlockTags.STONE_ORE_REPLACEABLES)) return OreHostStone.STONE;
         if (host.is(BlockTags.BASE_STONE_OVERWORLD)) return OreHostStone.STONE;
         return null;
     }

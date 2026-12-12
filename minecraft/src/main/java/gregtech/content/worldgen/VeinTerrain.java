@@ -51,17 +51,19 @@ final class VeinTerrain {
         if (bands.isEmpty()) return null;
         int surfaceY = bands.get(bands.size() - 1).max();
         String dimension = level.getLevel().dimension().location().toString();
-        String host = settings.hostMatchingEnabled() ? OreVeinLayout.chooseHostRock(center) : null;
+        boolean layer = center.vein().isLayer();
+        String host = !layer && settings.hostMatchingEnabled() ? OreVeinLayout.chooseHostRock(center) : null;
         int halo = host != null ? settings.intrusionHaloThickness() : 0;
         HostMatch match = halo > 0 ? HostMatch.INTRUSION : HostMatch.UNRESTRICTED;
 
-        var range = center.vein().heights(dimension).intersect(terrain);
-        Body body = center.fit(center.x(), center.z(), range, bands, surfaceY, false, match, host, halo);
+        var layerSpec = layer ? settings.layerSpec(dimension, center.vein().name()) : null;
+        var range = center.vein().heights(dimension, settings).intersect(terrain);
+        Body body = center.fit(center.x(), center.z(), range, bands, surfaceY, false, match, host, halo, layerSpec);
         if (body != null) return body;
 
         var reserve = GTOreVeins.reserveHeights(dimension, center.vein(), terrain);
         if (reserve.isEmpty()) return null;
-        return center.fit(center.x(), center.z(), reserve.get(), bands, surfaceY, true, match, host, halo);
+        return center.fit(center.x(), center.z(), reserve.get(), bands, surfaceY, true, match, host, halo, layerSpec);
     }
 
     /** Highest natural rock Y in {@code (x, z)} within {@code terrain}, or {@link Integer#MIN_VALUE} when void. */

@@ -7,121 +7,133 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pure (ore-free) local GT rock bodies scattered independently across the Overworld.
+ * Pure (ore-free) elongated GT rock strata scattered independently across the Overworld.
  *
- * <p>Covers all 13 GT {@link StoneType} stones using three geological forms:
- * tilted sedimentary slabs ({@link Form#SLAB}), folded metamorphic bands ({@link Form#BAND}),
- * and steep igneous dikes/pipes ({@link Form#DIKE}). Placed after ore veins without replacing
- * ores or vein envelopes, breaking strict stone-equals-ore path dependence while keeping
- * the Overworld predominantly vanilla stone and deepslate.
+ * <p>Covers all 11 GT {@link StoneType} stones across shallow sedimentary/metamorphic bands and deep
+ * igneous/metamorphic strata loaded from {@code data/gt6ce/gt6ce_worldgen/rock_strata.json} via
+ * {@link WorldgenDatapackConfig}. Placed after ore veins without replacing ores, vein host bands,
+ * vanilla variant stones or modded stones, breaking strict stone-equals-ore path dependence.
  */
 public final class RockPocketLayout {
-    public static final int MAX_REACH = 28;
-    private static final int NOISE_SCALE = 4;
+    /** Upper horizontal reach bound across all specs after elongation, splay and domain warping. */
+    public static final int MAX_REACH = 86;
+
+    private static final int MIN_EFFECTIVE_SPACING = 32;
+    private static final int MAX_EFFECTIVE_SPACING = 512;
     private static final WorldgenRandom.Domain PHASE_DOMAIN = WorldgenRandom.domain("rock_pocket.phase");
     private static final WorldgenRandom.Domain CELL_DOMAIN = WorldgenRandom.domain("rock_pocket.cell");
     private static final WorldgenRandom.Domain CENTER_DOMAIN = WorldgenRandom.domain("rock_pocket.center");
     private static final WorldgenRandom.Domain BODY_DOMAIN = WorldgenRandom.domain("rock_pocket.body");
+    private static final WorldgenRandom.Domain WARP_DOMAIN = WorldgenRandom.domain("rock_pocket.warp");
     private static final WorldgenRandom.Domain NOISE_DOMAIN = WorldgenRandom.domain("rock_pocket.noise");
     private static final WorldgenRandom.Domain PEBBLE_DOMAIN = WorldgenRandom.domain("rock_pocket.pebbles");
 
     private RockPocketLayout() {}
 
     public enum Form {
-        /** Tilted thin sedimentary lens/slab (Limestone, Shale, Gypsum, Salt). */
-        SLAB,
-        /** Folded undulating metamorphic rock band (Marble, Slate, Quartzite, Greenschist, Blueschist). */
-        BAND,
-        /** Steep narrow igneous dike or intrusive pipe (GraniteBlack, GraniteRed, Komatiite, Kimberlite). */
-        DIKE
+        /** Tilted multi-lamina sedimentary sheet (Limestone, Shale). */
+        SLAB(StratumShape.Form.SLAB),
+        /** Elongated folded and bifurcating metamorphic ribbon (Marble, Slate, Quartzite, Greenschist, Blueschist). */
+        BAND(StratumShape.Form.BAND),
+        /** Steep narrow igneous dike with a lateral sill (GraniteBlack, GraniteRed, Komatiite, Kimberlite). */
+        DIKE(StratumShape.Form.DIKE);
+
+        private final StratumShape.Form stratumForm;
+
+        Form(StratumShape.Form stratumForm) {
+            this.stratumForm = stratumForm;
+        }
+
+        StratumShape.Form stratumForm() {
+            return stratumForm;
+        }
     }
 
     public record Spec(
+            String id,
             StoneType stone,
             Form form,
             int spacing,
             int minY,
             int maxY,
-            int minRadius,
-            int maxRadius,
+            Distribution distribution,
+            int minHalfLength,
+            int maxHalfLength,
+            int minHalfWidth,
+            int maxHalfWidth,
             int minHalfHeight,
             int maxHalfHeight) {
+        public Spec {
+            id = id == null || id.isBlank() ? stone.name().toLowerCase(java.util.Locale.ROOT) : id;
+            distribution = distribution == null ? Distribution.TRIANGLE : distribution;
+        }
+
         public String materialName() {
             return stone.material().getName();
         }
+
+        /** Whether this stratum band primarily populates the negative-Y deepslate zone. */
+        public boolean isDeep() {
+            return (minY + maxY) < 0;
+        }
     }
 
-    public static final List<Spec> SPECS = List.of(
-            // Sedimentary slabs (4)
-            new Spec(StoneType.LIMESTONE, Form.SLAB, 96, -12, 88, 15, 22, 5, 8),
-            new Spec(StoneType.SHALE, Form.SLAB, 96, -12, 88, 15, 22, 5, 8),
-            new Spec(StoneType.GYPSUM, Form.SLAB, 160, -8, 76, 13, 19, 4, 7),
-            new Spec(StoneType.SALT, Form.SLAB, 160, -4, 76, 13, 19, 4, 7),
-            // Metamorphic folded bands (5)
-            new Spec(StoneType.MARBLE, Form.BAND, 96, -28, 72, 17, 25, 6, 10),
-            new Spec(StoneType.SLATE, Form.BAND, 136, -28, 72, 16, 24, 6, 10),
-            new Spec(StoneType.QUARTZITE, Form.BAND, 136, -24, 76, 16, 24, 6, 9),
-            new Spec(StoneType.GREENSCHIST, Form.BAND, 152, -32, 64, 15, 22, 6, 9),
-            new Spec(StoneType.BLUESCHIST, Form.BAND, 144, -24, 72, 15, 22, 6, 9),
-            // Igneous hard-rock dikes / pipes (4) — narrow horizontally so tunnels easily bypass them
-            new Spec(StoneType.GRANITE_BLACK, Form.DIKE, 104, -56, 20, 14, 20, 9, 13),
-            new Spec(StoneType.GRANITE_RED, Form.DIKE, 104, -56, 20, 14, 20, 9, 13),
-            new Spec(StoneType.KOMATIITE, Form.DIKE, 96, -56, 24, 14, 20, 8, 12),
-            new Spec(StoneType.KIMBERLITE, Form.DIKE, 168, -56, 16, 11, 16, 9, 13));
+    /** Bundled default strata list from {@code data/gt6ce/gt6ce_worldgen/rock_strata.json}. */
+    public static final List<Spec> SPECS =
+            WorldgenDatapackConfig.defaults().strata().specs();
+
+    /** Currently active strata configuration (bundled defaults or loaded datapack overrides). */
+    public static WorldgenDatapackConfig.StrataConfig activeConfig() {
+        return WorldgenDatapackConfig.current().strata();
+    }
 
     public record Center(Spec spec, int x, int z, long seed) {}
 
     public record Pebble(int x, int z, String material) implements SurfaceIndicatorPlanner.Marker {}
 
-    public record Body(Center center, int radius, int centerY, int halfHeight, double cos, double sin) {
+    public record Body(
+            Center center,
+            int radius,
+            int centerY,
+            int halfHeight,
+            double cos,
+            double sin,
+            StratumShape.Ribbon ribbon) {
         public int minY() {
-            return centerY - halfHeight - 2;
+            return ribbon.minY();
         }
 
         public int maxY() {
-            return centerY + halfHeight + 2;
+            return ribbon.maxY();
         }
 
         public int reach() {
-            return radius + 2;
+            return ribbon.reach();
+        }
+
+        public int minBlockX() {
+            return ribbon.minBlockX();
+        }
+
+        public int maxBlockX() {
+            return ribbon.maxBlockX();
+        }
+
+        public int minBlockZ() {
+            return ribbon.minBlockZ();
+        }
+
+        public int maxBlockZ() {
+            return ribbon.maxBlockZ();
+        }
+
+        /** Oriented bounding-box intersection test against horizontal rectangle {@code [minX..maxX] × [minZ..maxZ]}. */
+        public boolean intersectsArea(int minX, int minZ, int maxX, int maxZ) {
+            return ribbon.intersectsArea(minX, minZ, maxX, maxZ);
         }
 
         public boolean contains(int x, int y, int z) {
-            if (y < minY() || y > maxY()) return false;
-            int dx = x - center.x();
-            int dz = z - center.z();
-            int r = reach();
-            if (dx * dx + dz * dz > r * r) return false;
-            double u = dx * cos + dz * sin;
-            double w = dz * cos - dx * sin;
-            double uc = Math.max(-1.0, Math.min(1.0, u / radius));
-            double wc = Math.max(-1.0, Math.min(1.0, w / radius));
-            double hh = Math.max(1, halfHeight);
-            double dy = y - centerY;
-            double jitter = 1.0 + 0.16 * noise(x, y, z);
-            double dist = switch (center.spec().form()) {
-                case SLAB -> {
-                    double shift = 0.36 * uc * hh;
-                    yield sq(u / (radius * jitter))
-                            + sq(w / (0.72 * radius * jitter))
-                            + sq((dy - shift) / (0.85 * hh * jitter));
-                }
-                case BAND -> {
-                    double wiggle = 0.22 * Math.sin(3.6 * uc) * radius;
-                    double shift = 0.28 * Math.sin(3.2 * uc) * hh;
-                    yield sq(u / (radius * jitter))
-                            + sq((w - wiggle) / (0.34 * radius * jitter))
-                            + sq((dy - shift) / (0.78 * hh * jitter));
-                }
-                case DIKE -> {
-                    double shift = 0.18 * wc * hh;
-                    // Narrow horizontally (total ~8..12 blocks wide) and steeper vertically.
-                    yield sq(u / (0.28 * radius * jitter))
-                            + sq(w / (0.55 * radius * jitter))
-                            + sq((dy - shift) / (0.95 * hh * jitter));
-                }
-            };
-            return dist <= 1.0;
+            return ribbon.contains(x, y, z);
         }
 
         /** Plans 1 deterministic plain rock pebble above a pocket's footprint at 100% layer indicator density. */
@@ -139,7 +151,7 @@ public final class RockPocketLayout {
             var pebbles = new ArrayList<Pebble>(count);
             int cx = center.x();
             int cz = center.z();
-            int span = Math.max(2, radius * 2 / 3);
+            int span = Math.max(2, Math.min(20, radius / 2));
             String material = center.spec().materialName();
             for (int i = 0; i < count; i++) {
                 int px = cx + rng.nextInt(2 * span + 1) - span;
@@ -148,47 +160,29 @@ public final class RockPocketLayout {
             }
             return List.copyOf(pebbles);
         }
-
-        private double noise(int x, int y, int z) {
-            long noiseSeed = NOISE_DOMAIN.seed(center.seed());
-            int gx = Math.floorDiv(x, NOISE_SCALE);
-            int gy = Math.floorDiv(y, NOISE_SCALE);
-            int gz = Math.floorDiv(z, NOISE_SCALE);
-            double fx = smooth(Math.floorMod(x, NOISE_SCALE) / (double) NOISE_SCALE);
-            double fy = smooth(Math.floorMod(y, NOISE_SCALE) / (double) NOISE_SCALE);
-            double fz = smooth(Math.floorMod(z, NOISE_SCALE) / (double) NOISE_SCALE);
-            long s00 = WorldgenRandom.at(noiseSeed, gx, gz);
-            long s10 = WorldgenRandom.at(noiseSeed, gx + 1, gz);
-            long s01 = WorldgenRandom.at(noiseSeed, gx, gz + 1);
-            long s11 = WorldgenRandom.at(noiseSeed, gx + 1, gz + 1);
-            double c000 = WorldgenRandom.of(WorldgenRandom.atY(s00, gy)).nextDouble();
-            double c100 = WorldgenRandom.of(WorldgenRandom.atY(s10, gy)).nextDouble();
-            double c010 = WorldgenRandom.of(WorldgenRandom.atY(s00, gy + 1)).nextDouble();
-            double c110 = WorldgenRandom.of(WorldgenRandom.atY(s10, gy + 1)).nextDouble();
-            double c001 = WorldgenRandom.of(WorldgenRandom.atY(s01, gy)).nextDouble();
-            double c101 = WorldgenRandom.of(WorldgenRandom.atY(s11, gy)).nextDouble();
-            double c011 = WorldgenRandom.of(WorldgenRandom.atY(s01, gy + 1)).nextDouble();
-            double c111 = WorldgenRandom.of(WorldgenRandom.atY(s11, gy + 1)).nextDouble();
-            double near = lerp(lerp(c000, c100, fx), lerp(c010, c110, fx), fy);
-            double far = lerp(lerp(c001, c101, fx), lerp(c011, c111, fx), fy);
-            return 2.0 * lerp(near, far, fz) - 1.0;
-        }
     }
 
-    /** All pure rock pocket centers whose maximum reach can intersect {@code [minX..maxX] × [minZ..maxZ]}. */
+    /** All active pure rock stratum centers whose maximum reach can intersect {@code [minX..maxX] × [minZ..maxZ]}. */
     public static List<Center> centersInArea(long worldSeed, int minX, int minZ, int maxX, int maxZ) {
+        return centersInArea(worldSeed, activeConfig(), minX, minZ, maxX, maxZ);
+    }
+
+    /** All pure rock stratum centers for {@code config} whose maximum reach can intersect the area. */
+    public static List<Center> centersInArea(
+            long worldSeed, WorldgenDatapackConfig.StrataConfig config, int minX, int minZ, int maxX, int maxZ) {
         var centers = new ArrayList<Center>();
         int pad = MAX_REACH;
-        for (Spec spec : SPECS) {
-            int spacing = spec.spacing();
-            var phaseRng = WorldgenRandom.of(WorldgenRandom.named(
-                    PHASE_DOMAIN.seed(worldSeed), spec.stone().name()));
+        for (Spec spec : config.specs()) {
+            int weight = config.densityPercentFor(spec);
+            int spacing = WorldgenDatapackConfig.scaleSpacingByWeight(
+                    spec.spacing(), weight, MIN_EFFECTIVE_SPACING, MAX_EFFECTIVE_SPACING);
+            if (spacing <= 0) continue;
+            var phaseRng = WorldgenRandom.of(WorldgenRandom.named(PHASE_DOMAIN.seed(worldSeed), spec.id()));
             int phaseX = phaseRng.nextInt(spacing);
             int phaseZ = phaseRng.nextInt(spacing);
             int margin = Math.max(8, spacing / 8);
             int span = Math.max(1, spacing - 2 * margin);
-            long specSeed = WorldgenRandom.named(
-                    CELL_DOMAIN.seed(worldSeed), spec.stone().name());
+            long specSeed = WorldgenRandom.named(CELL_DOMAIN.seed(worldSeed), spec.id());
             int minCellX = Math.floorDiv(minX - pad - phaseX, spacing);
             int maxCellX = Math.floorDiv(maxX + pad - phaseX, spacing);
             int minCellZ = Math.floorDiv(minZ - pad - phaseZ, spacing);
@@ -208,31 +202,43 @@ public final class RockPocketLayout {
         return centers;
     }
 
-    /** Fits a planned pocket center to the column's usable vertical rock range. */
+    /** Fits a planned pure rock stratum center to the column's usable vertical rock range. */
     public static Body fit(Center center, HeightRange terrain, int surfaceY) {
         Spec spec = center.spec();
         var usable = new HeightRange(spec.minY(), Math.min(spec.maxY(), surfaceY - GTOreVeins.SURFACE_MARGIN))
                 .intersect(terrain);
         if (usable.isEmpty()) return null;
         var rng = BODY_DOMAIN.rng(center.seed());
-        int radius = spec.minRadius() + rng.nextInt(spec.maxRadius() - spec.minRadius() + 1);
+        int halfLength = spec.minHalfLength() + rng.nextInt(spec.maxHalfLength() - spec.minHalfLength() + 1);
+        int halfWidth = spec.minHalfWidth() + rng.nextInt(spec.maxHalfWidth() - spec.minHalfWidth() + 1);
         int rawHalf = spec.minHalfHeight() + rng.nextInt(spec.maxHalfHeight() - spec.minHalfHeight() + 1);
-        int halfHeight = Math.min(rawHalf, (usable.max() - usable.min()) / 2);
+        int halfHeight = Math.min(rawHalf, Math.max(2, (usable.max() - usable.min()) / 2));
         if (halfHeight < 2) return null;
-        int centerY = Distribution.TRIANGLE.sample(usable.min() + halfHeight, usable.max() - halfHeight, rng::nextInt);
+        // Deep uniform bands sample slightly below usable.min() to offset bedrock clipping near Y = -64,
+        // and inset half of halfHeight at the top so the -15..-1 transition has no gap.
+        boolean deepUniform = spec.distribution() == Distribution.UNIFORM && spec.isDeep();
+        int sampleMin = deepUniform ? usable.min() - 4 : usable.min() + halfHeight;
+        int sampleMax = Math.max(sampleMin, usable.max() - (deepUniform ? halfHeight / 2 : halfHeight));
+        int centerY = spec.distribution().sample(sampleMin, sampleMax, rng::nextInt);
         double yaw = Math.toRadians(rng.nextInt(360));
-        return new Body(center, radius, centerY, halfHeight, Math.cos(yaw), Math.sin(yaw));
-    }
-
-    private static double sq(double value) {
-        return value * value;
-    }
-
-    private static double smooth(double value) {
-        return value * value * (3.0 - 2.0 * value);
-    }
-
-    private static double lerp(double start, double end, double weight) {
-        return start + (end - start) * weight;
+        double cos = Math.cos(yaw);
+        double sin = Math.sin(yaw);
+        double dip = (rng.nextDouble() * 2.0 - 1.0) * 0.34;
+        double crossDip = (rng.nextDouble() * 2.0 - 1.0) * 0.14;
+        var ribbon = StratumShape.Ribbon.of(
+                spec.form().stratumForm(),
+                center.x(),
+                centerY,
+                center.z(),
+                cos,
+                sin,
+                halfLength,
+                halfWidth,
+                halfHeight,
+                dip,
+                crossDip,
+                WARP_DOMAIN.seed(center.seed()),
+                NOISE_DOMAIN.seed(center.seed()));
+        return new Body(center, halfLength, centerY, halfHeight, cos, sin, ribbon);
     }
 }

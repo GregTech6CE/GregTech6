@@ -99,4 +99,41 @@ final class OreHostStoneParityTest {
             assertEquals(spec.registryId(), host.id());
         }
     }
+
+    @Test
+    void naturalGtStonesAreTaggedForOverworldOreAndCarverCompatibility() throws Exception {
+        var loader = OreHostStoneParityTest.class.getClassLoader();
+        String tagDir = loader.getResource("data/minecraft/tags/block/base_stone_overworld.json") != null
+                ? "data/minecraft/tags/block/"
+                : "data/minecraft/tags/blocks/";
+        Set<String> allNaturalIds = Arrays.stream(StoneType.values())
+                .map(type -> "gt6ce:" + type.registryId() + "_stone")
+                .collect(Collectors.toSet());
+        Set<String> baseStone = readTagValues(tagDir + "base_stone_overworld.json");
+        Set<String> carver = readTagValues(tagDir + "overworld_carver_replaceables.json");
+        Set<String> stoneOre = readTagValues(tagDir + "stone_ore_replaceables.json");
+        Set<String> deepslateOre = readTagValues(tagDir + "deepslate_ore_replaceables.json");
+
+        assertEquals(allNaturalIds, baseStone);
+        assertEquals(allNaturalIds, carver);
+        assertEquals(7, stoneOre.size());
+        assertEquals(4, deepslateOre.size());
+        var oreUnion = new java.util.HashSet<>(stoneOre);
+        oreUnion.addAll(deepslateOre);
+        assertEquals(allNaturalIds, oreUnion);
+        assertTrue(stoneOre.stream().noneMatch(deepslateOre::contains));
+    }
+
+    private static Set<String> readTagValues(String resourcePath) throws Exception {
+        try (var stream = OreHostStoneParityTest.class.getClassLoader().getResourceAsStream(resourcePath)) {
+            assertNotNull(stream, "Missing block tag resource: " + resourcePath);
+            String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            var root = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+            var values = new java.util.HashSet<String>();
+            for (var el : root.getAsJsonArray("values")) {
+                values.add(el.getAsString());
+            }
+            return values;
+        }
+    }
 }

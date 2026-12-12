@@ -95,6 +95,9 @@ public final class OreSourceCatalog {
     }
 
     private static volatile OreSourceCatalog linked;
+    private static volatile Map<String, List<OreVein>> publishedAddonVeins = Map.of();
+    private static volatile Map<String, List<SmallOre>> publishedAddonSmallOres = Map.of();
+    private static volatile Map<String, List<BedrockOre>> publishedAddonBedrockOres = Map.of();
 
     private final Set<GTMaterial> oreForms;
     private final Map<GTMaterial, Set<Source>> sources;
@@ -145,9 +148,18 @@ public final class OreSourceCatalog {
             Map<String, List<OreVein>> veins,
             Map<String, List<SmallOre>> smallOres,
             Map<String, List<BedrockOre>> bedrockOres) {
+        publishedAddonVeins = veins;
+        publishedAddonSmallOres = smallOres;
+        publishedAddonBedrockOres = bedrockOres;
         linked = veins.isEmpty() && smallOres.isEmpty() && bedrockOres.isEmpty()
                 ? builtins
                 : build(veins, smallOres, bedrockOres);
+    }
+
+    /** Rebuilds the linked catalog from the active {@link WorldgenDatapackConfig} while preserving addon entries. */
+    public static void reloadDatapack() {
+        if (linked == null) return;
+        linked = build(publishedAddonVeins, publishedAddonSmallOres, publishedAddonBedrockOres);
     }
 
     /** Creates an isolated catalog snapshot with extra addon entries for tests without mutating {@link #current()}. */
@@ -258,17 +270,18 @@ public final class OreSourceCatalog {
             Map<String, List<SmallOre>> addonSmallOres,
             Map<String, List<BedrockOre>> addonBedrockOres) {
         var builder = new Builder();
-        for (OreVein vein : GTOreVeins.OVERWORLD_VEINS) builder.vein(OVERWORLD, vein);
-        for (OreVein vein : GTOreVeins.NETHER_VEINS) builder.vein(NETHER, vein);
-        for (OreVein vein : GTOreVeins.END_VEINS) builder.vein(END, vein);
+        var datapack = WorldgenDatapackConfig.current();
+        for (String dimension : datapack.depositDimensions()) {
+            for (OreVein vein : datapack.veins(dimension)) builder.vein(dimension, vein);
+        }
         addonVeins.forEach((dimension, rows) -> rows.forEach(vein -> builder.vein(dimension, vein)));
-        GTOreVeins.OVERWORLD_SMALL_ORES.forEach(ore -> builder.smallOre(OVERWORLD, ore));
-        GTOreVeins.NETHER_SMALL_ORES.forEach(ore -> builder.smallOre(NETHER, ore));
-        GTOreVeins.END_SMALL_ORES.forEach(ore -> builder.smallOre(END, ore));
+        for (String dimension : datapack.smallOreDimensions()) {
+            for (SmallOre ore : datapack.smallOres(dimension)) builder.smallOre(dimension, ore);
+        }
         addonSmallOres.forEach((dimension, rows) -> rows.forEach(ore -> builder.smallOre(dimension, ore)));
 
         builder.deriveOverworldBedrock();
-        GTBedrockOres.registerNether(builder);
+        GTBedrockOres.registerFixedDimensions(builder);
         addonBedrockOres.forEach((dimension, rows) -> rows.forEach(
                 ore -> builder.bedrock(dimension, ore.name(), ore.material(), ore.chance(), ore.flowerId())));
         builder.specialDeposits();

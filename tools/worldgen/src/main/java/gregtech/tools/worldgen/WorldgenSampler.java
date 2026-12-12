@@ -110,8 +110,8 @@ public final class WorldgenSampler {
         var oldField = legacy ? new LegacyStrata(seed, args.length == 8 ? Path.of(args[7].substring(10)) : null) : null;
         var layers = legacy
                 ? oldField.layers()
-                : RockPocketLayout.SPECS.stream()
-                        .map(spec -> new Layer(spec.materialName(), false, false))
+                : PocketIndex.STONES.stream()
+                        .map(stone -> new Layer(stone.material().getName(), false, false))
                         .toList();
         int[] palette = new int[layers.size() + 1];
         palette[0] = color("Host");
@@ -152,12 +152,13 @@ public final class WorldgenSampler {
     }
 
     private static final class PocketIndex {
+        private static final List<StoneType> STONES = List.of(StoneType.values());
         private static final Map<StoneType, Integer> BY_STONE = build();
 
         private static Map<StoneType, Integer> build() {
             var map = new EnumMap<StoneType, Integer>(StoneType.class);
-            for (int i = 0; i < RockPocketLayout.SPECS.size(); i++) {
-                map.put(RockPocketLayout.SPECS.get(i).stone(), i);
+            for (int i = 0; i < STONES.size(); i++) {
+                map.put(STONES.get(i), i);
             }
             return Map.copyOf(map);
         }
@@ -189,12 +190,11 @@ public final class WorldgenSampler {
         for (var body : pockets) {
             if (sliceY < body.minY() || sliceY > body.maxY()) continue;
             var center = body.center();
-            int reach = body.reach();
             int layer = specLayerIndex(center.spec().stone());
-            int minX = Math.max(area.minX(), center.x() - reach);
-            int maxX = Math.min(area.maxX(), center.x() + reach);
-            int minZ = Math.max(area.minZ(), center.z() - reach);
-            int maxZ = Math.min(area.maxZ(), center.z() + reach);
+            int minX = Math.max(area.minX(), body.minBlockX());
+            int maxX = Math.min(area.maxX(), body.maxBlockX());
+            int minZ = Math.max(area.minZ(), body.minBlockZ());
+            int maxZ = Math.min(area.maxZ(), body.maxBlockZ());
             for (int x = minX; x <= maxX; x++) {
                 int dx = x - area.minX();
                 for (int z = minZ; z <= maxZ; z++) {
@@ -231,14 +231,16 @@ public final class WorldgenSampler {
         var claimed = new boolean[width * height];
         for (var body : pockets) {
             var center = body.center();
-            int reach = body.reach();
-            int fixedDelta =
-                    axis == Axis.X ? Math.abs(area.centerZ() - center.z()) : Math.abs(area.centerX() - center.x());
-            if (fixedDelta > reach) continue;
+            if (axis == Axis.X) {
+                if (area.centerZ() < body.minBlockZ() || area.centerZ() > body.maxBlockZ()) continue;
+            } else {
+                if (area.centerX() < body.minBlockX() || area.centerX() > body.maxBlockX()) continue;
+            }
             int layer = specLayerIndex(center.spec().stone());
-            int middle = axis == Axis.X ? center.x() - area.minX() : center.z() - area.minZ();
-            int minOffset = Math.max(0, middle - reach);
-            int maxOffset = Math.min(width - 1, middle + reach);
+            int minOffset =
+                    Math.max(0, axis == Axis.X ? body.minBlockX() - area.minX() : body.minBlockZ() - area.minZ());
+            int maxOffset = Math.min(
+                    width - 1, axis == Axis.X ? body.maxBlockX() - area.minX() : body.maxBlockZ() - area.minZ());
             int minY = Math.max(BOTTOM, body.minY());
             int maxY = Math.min(TOP, body.maxY());
             for (int offset = minOffset; offset <= maxOffset; offset++) {
@@ -344,7 +346,7 @@ public final class WorldgenSampler {
         }
     }
 
-    private static int color(String material) {
+    static int color(String material) {
         return switch (material) {
             case "Host", "Stone" -> 0x818181;
             case "Deepslate" -> 0x44434C;
