@@ -7,8 +7,8 @@ import gregtech.api.signal.GtSignalReceiver;
 import gregtech.api.signal.GtSignalSource;
 import gregtech.content.block.energy.*;
 import gregtech.content.blockentity.GTBlockEntity;
-
 import gregtech.content.registry.GTSignalWires;
+import gregtech.engine.transport.PipeConnections;
 
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
@@ -35,6 +35,7 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
     private long signal, solvedTick = Long.MIN_VALUE;
     private int mode;
     private Direction received;
+    private boolean chunkUnloading;
 
     public SignalWireBlockEntity(BlockPos pos, BlockState state) {
         super(GTSignalWires.SIGNAL_WIRE.get(), pos, state);
@@ -45,7 +46,42 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
         super.onLoad();
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
-            gregtech.engine.machine.PipeModelData.refreshCrossChunkNeighbors(level, worldPosition);
+            gregtech.engine.machine.PipeModelData.refreshOnLoad(
+                    level, worldPosition, PipeConnections.activeFaces(getBlockState(), ElectricWireBlock::propFor));
+        }
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        chunkUnloading = false;
+    }
+
+    @Override
+    public void setRemoved() {
+        if (!isRemoved() && !chunkUnloading && level != null && level.isClientSide) {
+            gregtech.engine.machine.PipeModelData.refreshNeighbors(
+                    level, worldPosition, PipeConnections.activeFaces(getBlockState(), ElectricWireBlock::propFor));
+        }
+        super.setRemoved();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        chunkUnloading = true;
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlockState(BlockState state) {
+        BlockState previous = getBlockState();
+        int changed = PipeConnections.activeFaces(previous, ElectricWireBlock::propFor)
+                ^ PipeConnections.activeFaces(state, ElectricWireBlock::propFor);
+        super.setBlockState(state);
+        if (level != null && level.isClientSide && state != previous) {
+            requestModelDataUpdate();
+            gregtech.engine.machine.PipeModelData.refreshNeighbors(level, worldPosition, changed);
         }
     }
 
@@ -58,12 +94,14 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
 //?}
 
         float[] halves = new float[6];
-        java.util.Arrays.fill(halves, -1);
+        java.util.Arrays.fill(halves, (float) gregtech.engine.machine.PipeGeometry.NONE);
         if (level != null)
             for (var side : Direction.values()) {
                 var pos = worldPosition.relative(side);
-                if (level.hasChunkAt(pos) && level.getBlockState(pos).getBlock() instanceof SignalWireBlock wire)
-                    halves[side.ordinal()] = wire.halfThickness();
+                if (level.hasChunkAt(pos)) {
+                    halves[side.ordinal()] = (float) gregtech.engine.machine.PipeGeometry.connectedWireHalfOf(
+                            level.getBlockState(pos), side);
+                }
             }
 
 //? if >=1.21.1 {

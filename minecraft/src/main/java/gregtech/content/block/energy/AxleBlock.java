@@ -10,6 +10,7 @@ import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
+import gregtech.engine.transport.PlacementClickContext;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -74,7 +76,6 @@ public class AxleBlock extends GTBlock
     }
 
     private final AxleSpec spec;
-    private @Nullable Direction placementFace;
 
     public AxleBlock(AxleSpec spec, Properties properties) {
         super(properties);
@@ -90,13 +91,6 @@ public class AxleBlock extends GTBlock
 
     public static BooleanProperty propFor(Direction dir) {
         return DIR_TO_PROP.get(dir);
-    }
-
-    @Nullable
-    Direction consumePlacementFace() {
-        Direction f = placementFace;
-        placementFace = null;
-        return f;
     }
 
     /** Axles may only connect in a straight line: max 2 connections on the same axis. */
@@ -128,7 +122,6 @@ public class AxleBlock extends GTBlock
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        placementFace = context.getClickedFace();
         return GTWaterloggable.getStateForPlacement(defaultBlockState(), context);
     }
 
@@ -161,7 +154,8 @@ public class AxleBlock extends GTBlock
         VoxelShape shape = Shapes.box(min, min, min, max, max, max);
         for (Direction dir : Direction.values()) {
             if (!state.getValue(propFor(dir))) continue;
-            double n = gregtech.engine.machine.PipeGeometry.axleHalfOf(level.getBlockState(pos.relative(dir)));
+            double n = gregtech.engine.machine.PipeGeometry.connectedAxleHalfOf(
+                    level.getBlockState(pos.relative(dir)), dir);
             double[] box = gregtech.engine.machine.PipeGeometry.localArmBox(dir, half, n);
             if (box != null) shape = Shapes.or(shape, gregtech.engine.machine.PipeGeometry.boxShape(box));
         }
@@ -184,10 +178,21 @@ public class AxleBlock extends GTBlock
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        if (level.isClientSide || oldState.is(state.getBlock())) return;
-        Direction face = consumePlacementFace();
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof AxleBlockEntity axle) axle.autoConnectOnPlace(face);
+        if (level.isClientSide || oldState.is(state.getBlock()) || PlacementClickContext.isPlacing(level, pos)) return;
+        // Skip snapshot replay after BlockItem#place already ran setPlacedBy with the clicked face.
+        if (level.getBlockEntity(pos) instanceof AxleBlockEntity axle && !axle.consumePlacedByItem()) {
+            axle.autoConnectOnPlace(null);
+        }
+    }
+
+    @Override
+    public void setPlacedBy(
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.getBlockEntity(pos) instanceof AxleBlockEntity axle) {
+            if (!level.isClientSide && level.captureBlockSnapshots) axle.markPlacedByItem();
+            axle.autoConnectOnPlace(PlacementClickContext.clickedFace(level, pos));
+        }
     }
 
     @Override
@@ -198,6 +203,11 @@ public class AxleBlock extends GTBlock
     @Override
     public double axleHalfThickness() {
         return spec.halfThickness();
+    }
+
+    @Override
+    public boolean isConnected(BlockState state, Direction face) {
+        return state.getValue(propFor(face));
     }
 
     @Override

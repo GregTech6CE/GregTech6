@@ -1,26 +1,41 @@
 package gregtech.gametest;
 
 import gregtech.content.block.energy.AxleBlock;
+import gregtech.content.block.energy.ElectricWireBlock;
+import gregtech.content.block.energy.LaserConverterBlock;
+import gregtech.content.block.energy.LaserFiberBlock;
+import gregtech.content.blockentity.energy.AxleBlockEntity;
+import gregtech.content.blockentity.energy.ElectricWireBlockEntity;
+import gregtech.content.blockentity.energy.SignalWireBlockEntity;
+import gregtech.content.cover.CoverConnections;
+import gregtech.content.transport.pipe.PipeBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
+import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlock;
+import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
 import gregtech.content.cover.PipeCoverHost;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.tool.ElectricWrenchHarvest;
+import gregtech.engine.machine.PipeConnectionGeometry;
 import gregtech.engine.machine.PipeGeometry;
+import gregtech.engine.machine.PipeModelData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.ToolInteractionSpec.ConnectionKind;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
+import gregtech.engine.transport.PlacementClickContext;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -29,6 +44,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -443,6 +459,569 @@ public final class PipePlacementTests {
         helper.assertFalse(connected(helper, wire, logisticsProp(Direction.DOWN)),
                 "logistics wire placed against stone ground never opens its downward face");
         clear(helper, stone, wire);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void axlePlacementSnapshotReplayDoesNotMisconnectCrossAxis(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos floor = at(helper, 2, 0, 2);
+        BlockPos target = floor.above();
+        BlockPos eastAxle = target.east();
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        var axleState = block("axle_steel_2").defaultBlockState();
+        level.setBlockAndUpdate(eastAxle, axleState.setValue(AxleBlock.WEST, true));
+
+        // Simulate Forge/NeoForge BlockSnapshot capture and post-place onPlace(AIR) replay.
+        level.captureBlockSnapshots = true;
+        boolean placed;
+        try {
+            placed = place(helper, floor, Direction.UP, "axle_steel_2");
+        } finally {
+            level.captureBlockSnapshots = false;
+            level.capturedBlockSnapshots.clear();
+        }
+        helper.assertTrue(placed, "axle places on stone under snapshot capture");
+        level.getBlockState(target).onPlace(level, target, Blocks.AIR.defaultBlockState(), false);
+        for (Direction side : Direction.values()) {
+            helper.assertFalse(
+                    connected(helper, target, AxleBlock.propFor(side)),
+                    "snapshot replay must not auto-connect cross-axis axle face " + side);
+        }
+
+        // Clicking a closed axle directly must still open both sides via ConnectorBlockItem.
+        level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(eastAxle, axleState);
+        helper.assertTrue(place(helper, eastAxle, Direction.WEST, "axle_steel_2"), "axle places against closed peer");
+        helper.assertTrue(
+                connected(helper, target, AxleBlock.propFor(Direction.EAST))
+                        && connected(helper, eastAxle, AxleBlock.propFor(Direction.WEST)),
+                "clicking a closed axle opens both sides along the clicked axis");
+        clear(helper, floor, target, eastAxle);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void pipeManualDisconnectsSyncViaUpdateTag(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        int eastBit = 1 << Direction.EAST.ordinal();
+
+        BlockPos fluidPos = at(helper, 1, 1, 2);
+        var fluidState = block("pipe_tiny_steel").defaultBlockState();
+        level.setBlockAndUpdate(fluidPos, fluidState);
+        var fluidPipe = (FluidPipeBlockEntity) level.getBlockEntity(fluidPos);
+        helper.assertTrue(
+                (fluidPipe.getUpdatePacket().getTag().getByte("gt.manual_disconnects") & eastBit) == 0,
+                "fresh fluid pipe starts without manual disconnect bits");
+        fluidPipe.setFaceManuallyDisconnected(Direction.EAST, true);
+        var fluidObserver = new FluidPipeBlockEntity(fluidPos, fluidState);
+        applyUpdateTag(fluidObserver, fluidPipe.getUpdatePacket().getTag(), lookup);
+        helper.assertTrue(
+                (updateTag(fluidObserver, lookup).getByte("gt.manual_disconnects") & eastBit) != 0,
+                "fluid pipe observer preserves gt.manual_disconnects across handleUpdateTag");
+
+        BlockPos itemPos = at(helper, 3, 1, 2);
+        var itemState = block("item_pipe_medium_brass").defaultBlockState();
+        level.setBlockAndUpdate(itemPos, itemState);
+        var itemPipe = (ItemPipeBlockEntity) level.getBlockEntity(itemPos);
+        helper.assertTrue(
+                (itemPipe.getUpdatePacket().getTag().getByte("gt.manual_disconnects") & eastBit) == 0,
+                "fresh item pipe starts without manual disconnect bits");
+        itemPipe.setFaceManuallyDisconnected(Direction.EAST, true);
+        var itemObserver = new ItemPipeBlockEntity(itemPos, itemState);
+        applyUpdateTag(itemObserver, itemPipe.getUpdatePacket().getTag(), lookup);
+        helper.assertTrue(
+                (updateTag(itemObserver, lookup).getByte("gt.manual_disconnects") & eastBit) != 0,
+                "item pipe observer preserves gt.manual_disconnects across COVER_UPDATE handleUpdateTag");
+
+        clear(helper, fluidPos, itemPos);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void laserFiberPlacementFollowsClickedFaceAndOpenNeighbors(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos floor = at(helper, 2, 0, 2);
+        BlockPos second = floor.above();
+        BlockPos first = second.west();
+        var fiber = (LaserFiberBlock) block("laser_fiber_wire");
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(first, fiber.defaultBlockState());
+
+        // Clicking ground beside a closed fiber must leave both fibers disconnected (GT6 TileEntityBase09Connector).
+        helper.assertTrue(place(helper, floor, Direction.UP, "laser_fiber_wire"), "fiber places on stone ground");
+        helper.assertFalse(
+                connected(helper, second, ElectricWireBlock.propFor(Direction.WEST))
+                        || connected(helper, first, ElectricWireBlock.propFor(Direction.EAST)),
+                "ground-placed fiber does not connect to an adjacent closed fiber");
+
+        // Clicking the closed fiber's face opens both sides.
+        level.setBlockAndUpdate(second, Blocks.AIR.defaultBlockState());
+        helper.assertTrue(place(helper, first, Direction.EAST, "laser_fiber_wire"), "fiber places against peer face");
+        helper.assertTrue(
+                connected(helper, second, ElectricWireBlock.propFor(Direction.WEST))
+                        && connected(helper, first, ElectricWireBlock.propFor(Direction.EAST)),
+                "clicking a closed fiber connects both the new fiber and its clicked peer");
+
+        // Clicking ground beside an already-open fiber adopts that open face (symmetry healing).
+        level.setBlockAndUpdate(second, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(first, fiber.defaultBlockState().setValue(ElectricWireBlock.EAST, true));
+        helper.assertTrue(place(helper, floor, Direction.UP, "laser_fiber_wire"), "fiber places beside open peer");
+        helper.assertTrue(
+                connected(helper, second, ElectricWireBlock.propFor(Direction.WEST)),
+                "ground-placed fiber adopts an adjacent fiber face that is already open toward it");
+
+        // LU energy port: clicking ground beside the LU output stays disconnected, clicking the LU face connects,
+        // and clicking a non-LU side stays disconnected.
+        level.setBlockAndUpdate(second, Blocks.AIR.defaultBlockState());
+        BlockPos sideFloor = first.north().below();
+        BlockPos sideSlot = first.north();
+        level.setBlockAndUpdate(sideFloor, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(
+                first, block("flux_laser_lv").defaultBlockState().setValue(LaserConverterBlock.FACING, Direction.EAST));
+        helper.assertTrue(place(helper, floor, Direction.UP, "laser_fiber_wire"), "fiber places beside LU port");
+        helper.assertFalse(
+                connected(helper, second, ElectricWireBlock.propFor(Direction.WEST)),
+                "ground-placed fiber does not auto-connect to an adjacent LU port");
+        level.setBlockAndUpdate(second, Blocks.AIR.defaultBlockState());
+        helper.assertTrue(place(helper, first, Direction.EAST, "laser_fiber_wire"), "fiber places on LU port face");
+        helper.assertTrue(
+                connected(helper, second, ElectricWireBlock.propFor(Direction.WEST)),
+                "clicking an LU output face connects the laser fiber");
+        helper.assertTrue(place(helper, first, Direction.NORTH, "laser_fiber_wire"), "fiber places on non-LU face");
+        helper.assertFalse(
+                connected(helper, sideSlot, ElectricWireBlock.propFor(Direction.SOUTH)),
+                "clicking a non-LU face of a laser converter does not connect the laser fiber");
+        clear(helper, floor, first, second, sideFloor, sideSlot);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void connectedGeometryKeepsEndCapWhenNeighborFaceIsClosed(GameTestHelper helper) {
+        var closedAxle = block("axle_steel_2").defaultBlockState();
+        var openAxle = closedAxle.setValue(AxleBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedAxleHalfOf(closedAxle, Direction.EAST)),
+                "unconnected adjacent axle keeps the open end cap on the facing axle");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedAxleHalfOf(openAxle, Direction.EAST)),
+                "mutually connected adjacent axle joins flush without an interior end cap");
+
+        var closedFluid = block("pipe_tiny_steel").defaultBlockState();
+        var openFluid = closedFluid.setValue(FluidPipeBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedFluidNeighborHalf(closedFluid, Direction.EAST)),
+                "unconnected adjacent fluid pipe keeps the open end cap");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedFluidNeighborHalf(openFluid, Direction.EAST)),
+                "mutually connected adjacent fluid pipe joins flush without an interior end cap");
+
+        var closedItem = block("item_pipe_medium_brass").defaultBlockState();
+        var openItem = closedItem.setValue(ItemPipeBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedPipeHalfOf(closedItem, Direction.EAST)),
+                "unconnected adjacent item pipe keeps the open end cap");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedPipeHalfOf(openItem, Direction.EAST)),
+                "mutually connected adjacent item pipe joins flush without an interior end cap");
+
+        var closedWire = block("wire_02_copper").defaultBlockState();
+        var openWire = closedWire.setValue(ElectricWireBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedWireHalfOf(closedWire, Direction.EAST)),
+                "unconnected adjacent electric wire keeps the open end cap");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedWireHalfOf(openWire, Direction.EAST)),
+                "mutually connected adjacent electric wire joins flush without an interior end cap");
+
+        var closedSignal = block("wire_01_redalloy").defaultBlockState();
+        var openSignal = closedSignal.setValue(ElectricWireBlock.WEST, true);
+        helper.assertTrue(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedWireHalfOf(closedSignal, Direction.EAST)),
+                "unconnected adjacent signal wire keeps the open end cap");
+        helper.assertFalse(
+                PipeGeometry.hasEndCap(PipeGeometry.connectedWireHalfOf(openSignal, Direction.EAST)),
+                "mutually connected adjacent signal wire joins flush without an interior end cap");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void wirePlacementUsesClickedFaceAndFailedPlacementLeavesNoContext(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos first = at(helper, 2, 1, 2);
+        BlockPos second = first.east();
+        level.setBlockAndUpdate(first, block("wire_02_copper").defaultBlockState());
+
+        helper.assertTrue(place(helper, first, Direction.EAST, "wire_02_copper"), "wire places against closed peer");
+        helper.assertTrue(
+                connected(helper, first, ElectricWireBlock.propFor(Direction.EAST))
+                        && connected(helper, second, ElectricWireBlock.propFor(Direction.WEST)),
+                "WireBlockItem exposes clicked face to open both wire ends");
+
+        // Blocked placement against an occupied target must fail cleanly without leaking click context.
+        BlockPos blocker = second.east();
+        level.setBlockAndUpdate(blocker, Blocks.STONE.defaultBlockState());
+        helper.assertFalse(place(helper, second, Direction.EAST, "pipe_tiny_steel"), "blocked pipe placement fails");
+        helper.assertTrue(
+                PlacementClickContext.clickedFace(level, blocker) == null,
+                "failed placement leaves no stale PlacementClickContext on current thread");
+        clear(helper, first, second, blocker);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void electricAndSignalWireShareConnectedGeometrySymmetry(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos electricPos = at(helper, 2, 1, 2);
+        BlockPos signalPos = electricPos.east();
+        var electricOpen = block("wire_02_copper").defaultBlockState().setValue(ElectricWireBlock.EAST, true);
+        var signalOpen = block("wire_01_redalloy").defaultBlockState().setValue(ElectricWireBlock.WEST, true);
+        level.setBlockAndUpdate(electricPos, electricOpen);
+        level.setBlockAndUpdate(signalPos, signalOpen);
+
+        var electricBe = (ElectricWireBlockEntity) level.getBlockEntity(electricPos);
+        var signalBe = (SignalWireBlockEntity) level.getBlockEntity(signalPos);
+        float[] electricHalves = electricBe.getModelData().get(PipeModelData.NEIGHBOR_HALVES);
+        float[] signalHalves = signalBe.getModelData().get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                electricHalves != null && Math.abs(electricHalves[Direction.EAST.ordinal()] - 1.0f) < 1e-4f,
+                "thick electric wire sees connected thin signal wire half-width");
+        helper.assertTrue(
+                signalHalves != null && Math.abs(signalHalves[Direction.WEST.ordinal()] - 1.5f) < 1e-4f,
+                "thin signal wire sees connected thick electric wire half-width");
+        double[] thickArm = PipeConnectionGeometry.renderArm(0, true, 1.5, electricHalves[Direction.EAST.ordinal()]);
+        double[] thinArm = PipeConnectionGeometry.renderArm(0, false, 1.0, signalHalves[Direction.WEST.ordinal()]);
+        helper.assertTrue(thickArm == null, "thick electric wire defers arm rendering to thin signal wire");
+        helper.assertTrue(
+                Arrays.equals(thinArm, new double[] {-6.5, 7.0, 7.0, 7.0, 9.0, 9.0}),
+                "thin signal wire extends to x=-6.5 (thick electric core east face) with zero gap");
+
+        // Closing the electric wire's east face must return NONE so the signal wire restores its end cap.
+        level.setBlockAndUpdate(electricPos, block("wire_02_copper").defaultBlockState());
+        float[] closedSignalHalves = signalBe.getModelData().get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                closedSignalHalves != null && PipeGeometry.hasEndCap(closedSignalHalves[Direction.WEST.ordinal()]),
+                "signal wire restores its end cap once the adjacent electric wire closes");
+
+        // On client, toggling the electric wire without neighbor updateShape() must refresh the signal wire's
+        // cached ModelData and schedule a client rerender flag (8).
+        var clientLevel = new ClientConnectorRefreshLevel(level);
+        var electricClosed = block("wire_02_copper").defaultBlockState();
+        var clientElectric = new ElectricWireBlockEntity(electricPos, electricClosed);
+        var clientSignal = new SignalWireBlockEntity(signalPos, signalOpen);
+        clientLevel.put(electricPos, electricClosed, clientElectric);
+        clientLevel.put(signalPos, signalOpen, clientSignal);
+        float[] initialSignalCache = clientLevel.cachedModelData(signalPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                initialSignalCache != null && PipeGeometry.hasEndCap(initialSignalCache[Direction.WEST.ordinal()]),
+                "cached signal wire ModelData starts at NONE before electric wire opens");
+
+        clientLevel.clearRecordedUpdates();
+        clientLevel.applyServerStateUpdate(electricPos, electricOpen);
+        float[] refreshedSignalCache = clientLevel.cachedModelData(signalPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(signalPos).contains(8),
+                "opening electric wire marks adjoining signal wire dirty with client rerender flag 8");
+        helper.assertTrue(
+                refreshedSignalCache != null && Math.abs(refreshedSignalCache[Direction.WEST.ordinal()] - 1.5f) < 1e-4f,
+                "adjoining signal wire cached ModelData refreshes automatically after flags=19 style update");
+        clear(helper, electricPos, signalPos);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void nativePipesSyncCoverControllerStoppedStateForShutterPrediction(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        BlockPos fluidPos = at(helper, 2, 1, 2);
+        BlockPos fluidRedstonePos = fluidPos.south();
+        BlockPos itemPos = at(helper, 4, 1, 2);
+        BlockPos itemRedstonePos = itemPos.south();
+        ItemStack controller = new ItemStack(BuiltInRegistries.ITEM.get(id("cover_controller")));
+        ItemStack shutter = new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover")));
+
+        // Fluid pipe: controller with no redstone stops covers -> shutter closed on both server and synced client.
+        var fluidState = block("pipe_tiny_steel").defaultBlockState();
+        level.setBlockAndUpdate(fluidPos, fluidState);
+        var serverFluid = (FluidPipeBlockEntity) level.getBlockEntity(fluidPos);
+        helper.assertTrue(
+                serverFluid.attachCover(Direction.SOUTH, controller.copy())
+                        && serverFluid.attachCover(Direction.EAST, shutter.copy()),
+                "controller and shutter attach to fluid pipe");
+        helper.assertTrue(
+                serverFluid.panels().stopped() && serverFluid.panels().shuttered(Direction.EAST),
+                "server fluid pipe shutter is closed while controller is unpowered");
+
+        var clientFluid = new FluidPipeBlockEntity(fluidPos, fluidState);
+        CompoundTag fluidClosedTag = updateTag(serverFluid, lookup);
+        helper.assertTrue(
+                fluidClosedTag.getBoolean(PipeBlockEntity.COVER_STOPPED),
+                "fluid pipe update tag carries gt.cover.stopped=true");
+        applyUpdateTag(clientFluid, fluidClosedTag, lookup);
+        helper.assertTrue(
+                clientFluid.panels().stopped() && CoverConnections.blocks(clientFluid, Direction.EAST),
+                "synced fluid pipe client replica sees shutter as closed");
+
+        // Powering the controller flips stopped=false on server tick and syncs to client replica.
+        level.setBlockAndUpdate(fluidRedstonePos, Blocks.REDSTONE_BLOCK.defaultBlockState());
+        serverFluid.panels().beforeTick();
+        helper.assertFalse(
+                serverFluid.panels().stopped() || serverFluid.panels().shuttered(Direction.EAST),
+                "powering controller opens fluid pipe shutter on server");
+        CompoundTag fluidOpenTag = updateTag(serverFluid, lookup);
+        helper.assertFalse(
+                fluidOpenTag.getBoolean(PipeBlockEntity.COVER_STOPPED),
+                "fluid pipe update tag carries gt.cover.stopped=false after redstone change");
+        applyUpdateTag(clientFluid, fluidOpenTag, lookup);
+        helper.assertFalse(
+                clientFluid.panels().stopped() || CoverConnections.blocks(clientFluid, Direction.EAST),
+                "synced fluid pipe client replica sees shutter as open after redstone change");
+
+        // Item pipe: same first-sync, redstone-toggle, and cover-removal reset guarantees.
+        var itemState = block("item_pipe_medium_brass").defaultBlockState();
+        level.setBlockAndUpdate(itemPos, itemState);
+        var serverItem = (ItemPipeBlockEntity) level.getBlockEntity(itemPos);
+        helper.assertTrue(
+                serverItem.attachCover(Direction.SOUTH, controller.copy())
+                        && serverItem.attachCover(Direction.EAST, shutter.copy()),
+                "controller and shutter attach to item pipe");
+        var clientItem = new ItemPipeBlockEntity(itemPos, itemState);
+        CompoundTag itemClosedTag = updateTag(serverItem, lookup);
+        helper.assertTrue(
+                itemClosedTag.getBoolean(PipeBlockEntity.COVER_STOPPED),
+                "item pipe update tag carries gt.cover.stopped=true");
+        applyUpdateTag(clientItem, itemClosedTag, lookup);
+        helper.assertTrue(
+                clientItem.panels().stopped() && CoverConnections.blocks(clientItem, Direction.EAST),
+                "synced item pipe client replica sees shutter as closed");
+
+        level.setBlockAndUpdate(itemRedstonePos, Blocks.REDSTONE_BLOCK.defaultBlockState());
+        serverItem.panels().beforeTick();
+        applyUpdateTag(clientItem, updateTag(serverItem, lookup), lookup);
+        helper.assertFalse(
+                clientItem.panels().stopped() || CoverConnections.blocks(clientItem, Direction.EAST),
+                "synced item pipe client replica sees shutter as open after redstone change");
+
+        // Removing all covers clears stopped on both server and client even when gt.cover.stopped is omitted.
+        level.setBlockAndUpdate(itemRedstonePos, Blocks.AIR.defaultBlockState());
+        serverItem.panels().beforeTick();
+        applyUpdateTag(clientItem, updateTag(serverItem, lookup), lookup);
+        helper.assertTrue(clientItem.panels().stopped(), "client replica tracks re-stopped state before removal");
+        serverItem.removeCover(Direction.SOUTH);
+        serverItem.removeCover(Direction.EAST);
+        applyUpdateTag(clientItem, updateTag(serverItem, lookup), lookup);
+        helper.assertFalse(clientItem.panels().stopped(), "removing all covers resets client replica stopped flag");
+
+        clear(helper, fluidPos, fluidRedstonePos, itemPos, itemRedstonePos);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void axleToggleUpdatesThinNeighborAndDirectPlacementLeavesNoStaleFlag(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos floor = at(helper, 2, 0, 2);
+        BlockPos thickFloor = floor.east();
+        BlockPos thinPos = floor.above();
+        BlockPos thickPos = thinPos.east();
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(thickFloor, Blocks.STONE.defaultBlockState());
+
+        // Direct BlockItem placement outside snapshot capture must not leave an unconsumed placedByItem flag.
+        helper.assertTrue(place(helper, floor, Direction.UP, "axle_steel_1"), "thin axle places directly on stone");
+        var thinBe = (AxleBlockEntity) level.getBlockEntity(thinPos);
+        helper.assertFalse(
+                thinBe.consumePlacedByItem(),
+                "direct non-snapshot server placement does not retain stale placedByItem state");
+
+        // Open thin east, then place thick axle on eastern floor so its west side stays closed -> thin reports NONE.
+        level.setBlockAndUpdate(thinPos, block("axle_steel_1").defaultBlockState().setValue(AxleBlock.EAST, true));
+        helper.assertTrue(place(helper, thickFloor, Direction.UP, "axle_steel_2"), "thick axle places on east stone");
+        helper.assertFalse(
+                connected(helper, thickPos, AxleBlock.WEST), "ground-placed thick axle keeps its west side closed");
+        float[] beforeHalves = thinBe.getModelData().get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                beforeHalves != null && PipeGeometry.hasEndCap(beforeHalves[Direction.EAST.ordinal()]),
+                "thin axle keeps NONE before thick neighbor opens west");
+
+        // Real client ModelDataManager transition matching flags=19 (skipping neighbor updateShape()):
+        // toggling the thick axle west open must refresh the same-chunk thin axle cache and mark it dirty (flag 8).
+        var thinOpen = block("axle_steel_1").defaultBlockState().setValue(AxleBlock.EAST, true);
+        var thickClosed = block("axle_steel_2").defaultBlockState();
+        var thickOpen = thickClosed.setValue(AxleBlock.WEST, true);
+        var clientLevel = new ClientConnectorRefreshLevel(level);
+        var clientThin = new AxleBlockEntity(thinPos, thinOpen);
+        var clientThick = new AxleBlockEntity(thickPos, thickClosed);
+        clientLevel.put(thinPos, thinOpen, clientThin);
+        clientLevel.put(thickPos, thickClosed, clientThick);
+        float[] cachedBefore = clientLevel.cachedModelData(thinPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                cachedBefore != null && PipeGeometry.hasEndCap(cachedBefore[Direction.EAST.ordinal()]),
+                "cached thin axle ModelData starts at NONE while thick west is closed");
+
+        clientLevel.clearRecordedUpdates();
+        clientLevel.applyServerStateUpdate(thickPos, thickOpen);
+        float[] cachedThinAfter = clientLevel.cachedModelData(thinPos).get(PipeModelData.NEIGHBOR_HALVES);
+        float[] cachedThickAfter = clientLevel.cachedModelData(thickPos).get(PipeModelData.NEIGHBOR_HALVES);
+        double thinHalf = ((AxleBlock) thinOpen.getBlock()).axleHalfThickness();
+        double thickHalf = ((AxleBlock) thickOpen.getBlock()).axleHalfThickness();
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(thinPos).contains(8),
+                "opening thick axle marks same-chunk thin axle dirty with client rerender flag 8");
+        helper.assertTrue(
+                cachedThinAfter != null
+                        && Math.abs(cachedThinAfter[Direction.EAST.ordinal()] - (float) thickHalf) < 1e-4f,
+                "same-chunk thin axle cached ModelData refreshes automatically when thick axle opens west");
+        helper.assertTrue(
+                cachedThickAfter != null
+                        && Math.abs(cachedThickAfter[Direction.WEST.ordinal()] - (float) thinHalf) < 1e-4f,
+                "thick axle cached ModelData sees thin neighbor after west opens");
+        double[] thinArm =
+                PipeConnectionGeometry.renderArm(0, true, thinHalf, cachedThinAfter[Direction.EAST.ordinal()]);
+        double[] thickArm =
+                PipeConnectionGeometry.renderArm(0, false, thickHalf, cachedThickAfter[Direction.WEST.ordinal()]);
+        helper.assertTrue(thickArm == null, "thick axle omits its own arm when joined to thinner axle");
+        helper.assertTrue(
+                Arrays.equals(thinArm, new double[] {11.0, 5.0, 5.0, 19.5, 11.0, 11.0}),
+                "refreshed thin axle arm reaches x=19.5 (thick axle core west face) with zero gap");
+        clear(helper, floor, thickFloor, thinPos, thickPos);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void sameChunkConnectorAddAndRemoveRefreshesAdjoiningModelData(GameTestHelper helper) {
+        var level = helper.getLevel();
+        helper.assertTrue(
+                PipeConnections.activeFaces(Blocks.STONE.defaultBlockState(), AxleBlock::propFor) == 0,
+                "PipeConnections.activeFaces ignores states without connector properties");
+
+        // Same-chunk wire_01_copper[east=true] (half=1.0) followed by fresh cable_01_redalloy[west=true] (half=2.0).
+        BlockPos thinWirePos = at(helper, 2, 1, 2);
+        BlockPos thickSignalPos = thinWirePos.east();
+        var thinWireState = block("wire_01_copper").defaultBlockState().setValue(ElectricWireBlock.EAST, true);
+        var thickSignalState = block("cable_01_redalloy").defaultBlockState().setValue(ElectricWireBlock.WEST, true);
+
+        var clientLevel = new ClientConnectorRefreshLevel(level);
+        clientLevel.put(thinWirePos, thinWireState, new ElectricWireBlockEntity(thinWirePos, thinWireState));
+        float[] thinBeforeAdd = clientLevel.cachedModelData(thinWirePos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                thinBeforeAdd != null && PipeGeometry.hasEndCap(thinBeforeAdd[Direction.EAST.ordinal()]),
+                "existing thin copper wire caches NONE before same-chunk thick signal wire is added");
+
+        clientLevel.clearRecordedUpdates();
+        clientLevel.addFresh(
+                thickSignalPos, thickSignalState, new SignalWireBlockEntity(thickSignalPos, thickSignalState));
+        float[] thinAfterAdd = clientLevel.cachedModelData(thinWirePos).get(PipeModelData.NEIGHBOR_HALVES);
+        float[] thickAfterAdd = clientLevel.cachedModelData(thickSignalPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(thinWirePos).contains(8),
+                "adding same-chunk thick signal wire marks adjoining thin copper wire dirty with flag 8");
+        helper.assertTrue(
+                thinAfterAdd != null && Math.abs(thinAfterAdd[Direction.EAST.ordinal()] - 2.0f) < 1e-4f,
+                "thin copper wire refreshes cached neighbor half to 2.0 on same-chunk signal wire addition");
+        helper.assertTrue(
+                thickAfterAdd != null && Math.abs(thickAfterAdd[Direction.WEST.ordinal()] - 1.0f) < 1e-4f,
+                "fresh thick signal wire sees adjoining thin copper wire half 1.0");
+        double[] thinAddArm =
+                PipeConnectionGeometry.renderArm(0, true, 1.0, thinAfterAdd[Direction.EAST.ordinal()]);
+        double[] thickAddArm =
+                PipeConnectionGeometry.renderArm(0, false, 2.0, thickAfterAdd[Direction.WEST.ordinal()]);
+        helper.assertTrue(thickAddArm == null, "thick signal wire omits west arm while joined to thinner copper wire");
+        helper.assertTrue(
+                Arrays.equals(thinAddArm, new double[] {9.0, 7.0, 7.0, 22.0, 9.0, 9.0}),
+                "refreshed thin copper wire extends to x=22.0 (thick signal core west face) with zero gap");
+
+        // Removing the thin copper wire to air must refresh the thick signal wire back to NONE so its arm restores.
+        clientLevel.clearRecordedUpdates();
+        clientLevel.removeBlock(thinWirePos);
+        float[] thickAfterRemove = clientLevel.cachedModelData(thickSignalPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(thickSignalPos).contains(8),
+                "removing same-chunk thin copper wire marks adjoining thick signal wire dirty with flag 8");
+        helper.assertTrue(
+                thickAfterRemove != null && PipeGeometry.hasEndCap(thickAfterRemove[Direction.WEST.ordinal()]),
+                "thick signal wire resets cached west half to NONE after thin copper wire removal");
+        double[] restoredArm =
+                PipeConnectionGeometry.renderArm(0, false, 2.0, thickAfterRemove[Direction.WEST.ordinal()]);
+        double[] expectedRestoredArm = {0.0, 6.0, 6.0, 6.0, 10.0, 10.0};
+        boolean armMatches = restoredArm != null && restoredArm.length == expectedRestoredArm.length;
+        for (int i = 0; armMatches && i < expectedRestoredArm.length; i++) {
+            armMatches = Math.abs(restoredArm[i] - expectedRestoredArm[i]) < 1e-6;
+        }
+        helper.assertTrue(
+                armMatches, "thick signal wire restores its west arm to x=0..6 after thin neighbor is removed");
+
+        // Chunk unload (onChunkUnloaded before setRemoved) must not trigger spurious neighbor rerenders.
+        BlockPos unloadNeighborPos = thickSignalPos.east();
+        var unloadNeighborState = block("cable_01_redalloy")
+                .defaultBlockState()
+                .setValue(ElectricWireBlock.WEST, true);
+        var thickBothState = thickSignalState.setValue(ElectricWireBlock.EAST, true);
+        clientLevel.applyServerStateUpdate(thickSignalPos, thickBothState);
+        clientLevel.put(
+                unloadNeighborPos,
+                unloadNeighborState,
+                new SignalWireBlockEntity(unloadNeighborPos, unloadNeighborState));
+        clientLevel.clearRecordedUpdates();
+        clientLevel.unloadChunkBlock(thickSignalPos);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(unloadNeighborPos).isEmpty(),
+                "chunk unload does not schedule spurious rerenders on adjoining connectors");
+
+        // Verify same-chunk add and remove on axles and fluid pipes as well.
+        BlockPos axleThinPos = at(helper, 2, 1, 4);
+        BlockPos axleThickPos = axleThinPos.east();
+        var axleThinState = block("axle_steel_1").defaultBlockState().setValue(AxleBlock.EAST, true);
+        var axleThickState = block("axle_steel_2").defaultBlockState().setValue(AxleBlock.WEST, true);
+        clientLevel.put(axleThinPos, axleThinState, new AxleBlockEntity(axleThinPos, axleThinState));
+        clientLevel.clearRecordedUpdates();
+        clientLevel.addFresh(axleThickPos, axleThickState, new AxleBlockEntity(axleThickPos, axleThickState));
+        float[] axleThinAfterAdd = clientLevel.cachedModelData(axleThinPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(axleThinPos).contains(8)
+                        && axleThinAfterAdd != null
+                        && Math.abs(axleThinAfterAdd[Direction.EAST.ordinal()] - 4.5f) < 1e-4f,
+                "same-chunk fresh thick axle refreshes adjoining thin axle cache to 4.5");
+        clientLevel.clearRecordedUpdates();
+        clientLevel.removeBlock(axleThinPos);
+        float[] axleThickAfterRemove = clientLevel.cachedModelData(axleThickPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(axleThickPos).contains(8)
+                        && axleThickAfterRemove != null
+                        && PipeGeometry.hasEndCap(axleThickAfterRemove[Direction.WEST.ordinal()]),
+                "removing same-chunk thin axle resets adjoining thick axle cache to NONE");
+
+        BlockPos pipeThinPos = at(helper, 2, 1, 6);
+        BlockPos pipeThickPos = pipeThinPos.east();
+        var pipeThinState = block("pipe_tiny_steel").defaultBlockState().setValue(FluidPipeBlock.EAST, true);
+        var pipeThickState = block("pipe_medium_steel").defaultBlockState().setValue(FluidPipeBlock.WEST, true);
+        double thickPipeHalf = ((FluidPipeBlock) pipeThickState.getBlock()).pipeHalfThickness();
+        clientLevel.put(pipeThinPos, pipeThinState, new FluidPipeBlockEntity(pipeThinPos, pipeThinState));
+        clientLevel.clearRecordedUpdates();
+        clientLevel.addFresh(pipeThickPos, pipeThickState, new FluidPipeBlockEntity(pipeThickPos, pipeThickState));
+        float[] pipeThinAfterAdd = clientLevel.cachedModelData(pipeThinPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(pipeThinPos).contains(8)
+                        && pipeThinAfterAdd != null
+                        && Math.abs(pipeThinAfterAdd[Direction.EAST.ordinal()] - (float) thickPipeHalf) < 1e-4f,
+                "same-chunk fresh medium pipe refreshes adjoining tiny pipe cache");
+        clientLevel.clearRecordedUpdates();
+        clientLevel.removeBlock(pipeThinPos);
+        float[] pipeThickAfterRemove = clientLevel.cachedModelData(pipeThickPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(pipeThickPos).contains(8)
+                        && pipeThickAfterRemove != null
+                        && PipeGeometry.hasEndCap(pipeThickAfterRemove[Direction.WEST.ordinal()]),
+                "removing same-chunk tiny pipe resets adjoining medium pipe cache to NONE");
+        helper.succeed();
+    }
+
+    private static CompoundTag updateTag(BlockEntity be, HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+        /*return be.getUpdateTag(lookup);
+*///?} else {
+        return be.getUpdateTag();
+//?}
+    }
+
+    private static void applyUpdateTag(BlockEntity be, CompoundTag tag, HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+        /*be.handleUpdateTag(tag, lookup);
+*///?} else {
+        be.handleUpdateTag(tag);
+//?}
     }
 
     private static Player mockPlayer(GameTestHelper helper) {

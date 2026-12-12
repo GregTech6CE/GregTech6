@@ -11,7 +11,9 @@ import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
+import gregtech.engine.transport.PlacementClickContext;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
@@ -131,17 +133,8 @@ public final class LogisticsWireBlock extends GTBlock
         builder.add(PipeConnections.CONNECTIONS);
     }
 
-    private @javax.annotation.Nullable Direction placementFace;
-
-    private @javax.annotation.Nullable Direction consumePlacementFace() {
-        Direction face = placementFace;
-        placementFace = null;
-        return face;
-    }
-
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        if (!context.getLevel().isClientSide) placementFace = context.getClickedFace();
         return GTWaterloggable.getStateForPlacement(defaultBlockState(), context);
     }
 
@@ -162,20 +155,15 @@ public final class LogisticsWireBlock extends GTBlock
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
-        if (level.isClientSide || old.is(this) || placementFace != null) return;
+        if (level.isClientSide || old.is(this) || PlacementClickContext.isPlacing(level, pos)) return;
         connectOnPlace(level, pos, state, null, null);
     }
 
     @Override
     public void setPlacedBy(
-            Level level,
-            BlockPos pos,
-            BlockState state,
-            @javax.annotation.Nullable LivingEntity placer,
-            ItemStack stack) {
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide) return;
-        Direction clickedFace = consumePlacementFace();
+        Direction clickedFace = PlacementClickContext.clickedFace(level, pos);
         Player player = placer instanceof Player p ? p : null;
         connectOnPlace(
                 level, pos, level.getBlockState(pos), clickedFace == null ? null : clickedFace.getOpposite(), player);
@@ -202,7 +190,9 @@ public final class LogisticsWireBlock extends GTBlock
                 boolean connectedThere = neighbor.getValue(opposite);
                 if (wantsConnect && !connectedThere) {
                     level.setBlockAndUpdate(neighborPos, neighbor.setValue(opposite, true));
-                    if (placer instanceof ServerPlayer sp && (placedSide == null || side != placedSide))
+                    if (!level.isClientSide
+                            && placer instanceof ServerPlayer sp
+                            && (placedSide == null || side != placedSide))
                         sp.connection.send(new ClientboundBlockUpdatePacket(level, neighborPos));
                 }
                 if (wantsConnect || connectedThere) updatedState = updatedState.setValue(property, true);

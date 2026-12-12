@@ -709,6 +709,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
             }
         }
         coverStore.load(tag, lookup);
+        loadCoverRuntime(tag);
     }
 
     @Override
@@ -724,6 +725,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
             tag.put(NBT_TANK_PREFIX + i, tankTag);
         }
         coverStore.save(tag, lookup);
+        saveCoverRuntime(tag);
     }
 
     @Override
@@ -731,12 +733,14 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
         super.writeUpdateTag(tag, lookup);
         tag.putLong(NBT_TEMPERATURE, temperature);
         tag.putLong(NBT_TRANSFERRED, transferredAmount);
+        saveManualDisconnects(tag);
         for (int i = 0; i < tanks.length; i++) {
             CompoundTag tankTag = new CompoundTag();
             NbtCompat.writeTank(tanks[i],tankTag,lookup);
             tag.put(NBT_TANK_PREFIX + i, tankTag);
         }
         coverStore.save(tag, lookup);
+        saveCoverRuntime(tag);
     }
 
     // Counter lifetime is the existing native pipe tick interval, not tank occupancy.
@@ -759,7 +763,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
     }
     @Override
     protected double neighborHalf(BlockState state, Direction side) {
-        return gregtech.engine.machine.PipeGeometry.fluidNeighborHalf(state, side);
+        return gregtech.engine.machine.PipeGeometry.connectedFluidNeighborHalf(state, side);
     }
 
     @Override

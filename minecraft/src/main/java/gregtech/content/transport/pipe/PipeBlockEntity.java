@@ -14,6 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -28,9 +29,11 @@ import net.minecraftforge.common.util.LazyOptional;
 public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCoverHost {
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final String MANUAL_DISCONNECTS = "gt.manual_disconnects";
+    public static final String COVER_STOPPED = "gt.cover.stopped";
 
     protected final CoverStore coverStore = new CoverStore(this);
     private int manualDisconnects;
+    private boolean chunkUnloading;
 
     protected PipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -52,20 +55,32 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
         if (level == null) return;
         if (level.isClientSide) {
             requestModelDataUpdate();
-            PipeModelData.refreshCrossChunkNeighbors(level, worldPosition);
+            PipeModelData.refreshOnLoad(level, worldPosition, connectionMask(getBlockState()));
         } else {
             joinedLevel();
         }
     }
 
     @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        chunkUnloading = false;
+    }
+
+    @Override
     public void setRemoved() {
-        if (level != null && !level.isClientSide) leftLevel();
+        boolean wasRemoved = isRemoved();
+        if (level != null && !level.isClientSide) {
+            leftLevel();
+        } else if (!wasRemoved && !chunkUnloading && level != null) {
+            PipeModelData.refreshNeighbors(level, worldPosition, connectionMask(getBlockState()));
+        }
         super.setRemoved();
     }
 
     @Override
     public void onChunkUnloaded() {
+        chunkUnloading = true;
         if (level != null && !level.isClientSide) leftLevel();
         super.onChunkUnloaded();
     }
@@ -74,8 +89,16 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
     @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
         int oldMask = connectionMask(getBlockState());
+        int newMask = connectionMask(state);
         super.setBlockState(state);
-        if (level != null && !level.isClientSide && connectionMask(state) != oldMask) connectionsChanged();
+        int changed = oldMask ^ newMask;
+        if (level == null || changed == 0) return;
+        if (level.isClientSide) {
+            requestModelDataUpdate();
+            PipeModelData.refreshNeighbors(level, worldPosition, changed);
+        } else {
+            connectionsChanged();
+        }
     }
 
     protected final boolean isFaceManuallyDisconnected(Direction side) {
@@ -88,6 +111,10 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
         if (next == manualDisconnects) return;
         manualDisconnects = next;
         setChanged();
+        if (level != null && !level.isClientSide) {
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        }
         manualDisconnectChanged();
     }
 
@@ -97,8 +124,24 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
         manualDisconnects = tag.getByte(MANUAL_DISCONNECTS) & 0x3F;
     }
 
+    protected final void loadManualDisconnectsIfPresent(CompoundTag tag) {
+        if (tag.contains(MANUAL_DISCONNECTS)) loadManualDisconnects(tag);
+    }
+
     protected final void saveManualDisconnects(CompoundTag tag) {
         tag.putByte(MANUAL_DISCONNECTS, (byte) manualDisconnects);
+    }
+
+    protected final void saveCoverRuntime(CompoundTag tag) {
+        if (coverStore.hasCovers()) tag.putBoolean(COVER_STOPPED, coverStore.stopped());
+    }
+
+    protected final void loadCoverRuntime(CompoundTag tag) {
+        if (tag.contains(COVER_STOPPED)) {
+            panels().restoreStopped(tag.getBoolean(COVER_STOPPED));
+        } else if (!coverStore.hasCovers() && coverStore.stopped()) {
+            panels().restoreStopped(false);
+        }
     }
 
     @Override

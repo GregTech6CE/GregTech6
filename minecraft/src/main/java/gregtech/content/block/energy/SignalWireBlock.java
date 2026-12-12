@@ -81,6 +81,11 @@ public final class SignalWireBlock extends GTBlock
     }
 
     @Override
+    public boolean isConnected(BlockState state, Direction face) {
+        return state.getValue(ElectricWireBlock.propFor(face));
+    }
+
+    @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
         return GTWaterloggable.getStateForPlacement(
                 defaultBlockState()
@@ -123,7 +128,7 @@ public final class SignalWireBlock extends GTBlock
             net.minecraft.world.entity.LivingEntity placer,
             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof SignalWireBlockEntity)) return;
+        if (!(level.getBlockEntity(pos) instanceof SignalWireBlockEntity)) return;
         var requested = level.getBlockState(pos);
         if (!requested.is(this)) return;
         for (var side : Direction.values())
@@ -243,10 +248,7 @@ public final class SignalWireBlock extends GTBlock
         var shape = Block.box(minimum, minimum, minimum, maximum, maximum, maximum);
         for (var side : Direction.values()) {
             if (!state.getValue(ElectricWireBlock.propFor(side))) continue;
-            var neighbor = level.getBlockState(pos.relative(side));
-            double neighborHalf = neighbor.getBlock() instanceof SignalWireBlock wire
-                    ? wire.halfThickness()
-                    : gregtech.engine.machine.PipeGeometry.NONE;
+            double neighborHalf = PipeGeometry.connectedWireHalfOf(level.getBlockState(pos.relative(side)), side);
             double[] box = gregtech.engine.machine.PipeGeometry.localArmBox(side, half, neighborHalf);
             if (box != null) shape = Shapes.or(shape, gregtech.engine.machine.PipeGeometry.boxShape(box));
         }

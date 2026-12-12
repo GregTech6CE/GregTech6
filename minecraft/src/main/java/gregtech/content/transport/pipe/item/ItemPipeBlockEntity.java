@@ -145,7 +145,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
 
     @Override
     protected double neighborHalf(BlockState state, Direction side) {
-        return gregtech.engine.machine.PipeGeometry.pipeHalfOf(state);
+        return gregtech.engine.machine.PipeGeometry.connectedPipeHalfOf(state, side);
     }
 
     @Override
@@ -754,6 +754,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         super.loadData(tag, lookup);
         if (tag.contains(COVER_UPDATE, Tag.TAG_COMPOUND)) {
             coverStore.load(tag.getCompound(COVER_UPDATE), lookup);
+            loadCoverRuntime(tag);
+            loadManualDisconnectsIfPresent(tag);
             return;
         }
         disabledInputs = tag.contains(NBT_DISABLED_INPUTS) ? tag.getByte(NBT_DISABLED_INPUTS) : 0;
@@ -770,6 +772,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         loadOrigins(tag);
         splitLegacyStacks();
         coverStore.load(tag, lookup);
+        loadCoverRuntime(tag);
         // /data and structure tools can replace an already-loaded pipe's inventory or covers.
         if (level != null && !level.isClientSide) ItemPipeNetworks.joined(this);
     }
@@ -805,6 +808,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         saveInventory(itemsTag, lookup);
         tag.put(NBT_ITEMS, itemsTag);
         coverStore.save(tag, lookup);
+        saveCoverRuntime(tag);
     }
 
     @Override
@@ -814,6 +818,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         coverStore.save(covers, lookup);
         // Forge drops an empty packet tag. Keep a snapshot even when the last cover was removed.
         tag.put(COVER_UPDATE, covers);
+        saveCoverRuntime(tag);
+        saveManualDisconnects(tag);
     }
 
     public long getTransferredThisSecond() {
