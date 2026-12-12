@@ -112,7 +112,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 公开枚举 `gregtech.api.addon.worldgen.HeightCoordinates`（详见 [材料与世界生成契约](../addon/contracts.md#材料与世界生成)）与 `GTOreVeins.Distribution` 区分两类高度声明：
 
-- **`HeightCoordinates.ABSOLUTE`**：`WorldgenNames#checkAbsoluteHeight` 允许 `[-2032, 2031]` 且 `minY <= maxY`，生成前与维度地形 `HeightRange` 求交，**大矿脉与散矿均为双闭区间 `[min, max]`**。主世界全部 44 条内置矿体（8 条整岩矿层 + 36 条围岩矿脉，`OVERWORLD_VEINS`）、下界 9 条大矿脉（`NETHER_VEINS`）、末地 5 条大矿脉（`END_VEINS`）均以 Datapack JSON 为唯一事实源并直接使用现代绝对双闭区间；内置主世界/下界/末地散矿同样使用现代绝对双闭区间。
+- **`HeightCoordinates.ABSOLUTE`**：`WorldgenNames#checkAbsoluteHeight` 允许 `[-2032, 2031]` 且 `minY <= maxY`，生成前与维度地形 `HeightRange` 求交，**大矿脉与散矿均为双闭区间 `[min, max]`**。主世界全部 45 条内置矿体（8 条整岩矿层 + 37 条围岩矿脉，`OVERWORLD_VEINS`）、下界 9 条大矿脉（`NETHER_VEINS`）、末地 5 条大矿脉（`END_VEINS`）均以 Datapack JSON 为唯一事实源并直接使用现代绝对双闭区间；内置主世界/下界/末地散矿同样使用现代绝对双闭区间。
 - **`HeightCoordinates.LEGACY`**：`WorldgenNames#checkHeight` 要求 `0..255` 且 `minY < maxY`；
   - 大矿脉映射后为双闭区间 `[legacyHeight(dim, minY), legacyHeight(dim, maxY)]`；
   - 旧坐标散矿（`GTOreVeins.Distribution.LEGACY`，用于沿用 6 参旧构造器的附属 `SmallOreDeclaration`）保持 GT6 原始的**半开区间 `[min, max)`** 语义，实现上取上界为 `Math.max(min, legacyHeight(dim, maxY) - 1)` 转为内部闭区间采样。
