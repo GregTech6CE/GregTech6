@@ -2,7 +2,6 @@ package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
 import gregtech.bootstrap.InitializationStep;
-import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.nuclear.ReactorRodRecipes;
 import gregtech.content.tool.AnvilRecipeDefinitions;
 import gregtech.engine.mod.SetupOnce;
@@ -61,8 +60,6 @@ public final class MachineRecipeBootstrap {
         register("ReactorRodRecipes", ReactorRodRecipes::register);
         runStep("AlloyRecipeLoader", new AlloyRecipeLoader());
         runStep("DecompositionRecipeLoader", new DecompositionRecipeLoader());
-        // Idempotent assertion; Forge also runs it during base-data initialization.
-        runStep("fuel maps", FuelRecipeMaps::bootstrap);
         runStep("FuelRecipeLoader", new FuelRecipeLoader());
         register("ConcreteMixerRecipes", ConcreteMixerRecipes::register);
         register("DynamiteMixerRecipes", DynamiteMixerRecipes::register);

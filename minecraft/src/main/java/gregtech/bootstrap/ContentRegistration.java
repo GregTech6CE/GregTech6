@@ -9,10 +9,8 @@ import org.slf4j.Logger;
 /**
  * The single ordering of GT6's shared content families.
  *
- * <p>Both platform entries call {@link #bootstrap(ContentRegistrar, PlatformContent)} once, in this
- * order, and submit the deferred registers they hold afterwards. Platform-only families are queued
- * through {@link PlatformContent} at the phase they belong to, so a family never has one entry point
- * per platform and the shared order never has a second copy.
+ * <p>{@link GregTechBootstrap} queues these families before attaching the deferred registers.
+ * Platform-only families join the same order through {@link PlatformContent}.
  *
  * <p>The order encodes the dependencies the families have on each other: materials and prefixes are
  * ready before this runs; block items exist before block entities, menus and capabilities are built;
@@ -40,6 +38,7 @@ public final class ContentRegistration {
     }
 
     public static void bootstrap(ContentRegistrar registrar, PlatformContent platform) {
+        gregtech.engine.material.GTMaterialRegistry.requireReady("CONTENT: register items");
         registerItems(registrar);
         registerBlocks(registrar, platform);
         registerMachines(registrar);

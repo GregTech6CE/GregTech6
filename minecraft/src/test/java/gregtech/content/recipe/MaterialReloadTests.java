@@ -2,11 +2,16 @@ package gregtech.content.recipe;
 
 import gregtech.api.addon.recipe.MachineRecipeDocuments;
 import gregtech.api.material.GTValues;
+import gregtech.content.block.BlackSandDefinitions;
+import gregtech.content.block.DenseOreBlock;
+import gregtech.content.block.SpecialOreDefinitions;
+import gregtech.content.block.wood.FallenLogBlock;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.CraftingItemCompositions;
 import gregtech.content.material.generated.WoodMaterials;
 import gregtech.content.registry.GTItems;
+import gregtech.content.registry.SpecialOreBlocks;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
@@ -22,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +40,7 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.MapColor;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
@@ -50,6 +57,34 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class MaterialReloadTests {
     private MaterialReloadTests() {}
+
+    @GameTest(template = "test_empty", batch = "recipe_bootstrap")
+    public static void surfaceBlocksAndPlatformCompositions(GameTestHelper helper) {
+        for (String id : List.of("log_dry", "log_rotten", "log_mossy", "log_frozen")) {
+            var log = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", id));
+            helper.assertTrue(log instanceof FallenLogBlock && log.asItem() == item(id)
+                    && !SpecialOreBlocks.contains(log)
+                    && log.defaultBlockState().getMapColor(helper.getLevel(), BlockPos.ZERO) == MapColor.WOOD,
+                    id + " must be a wooden surface log with its own item");
+        }
+        for (String id : BlackSandDefinitions.IDS) {
+            var sand = ItemMaterialRegistry.base(item(id)).orElseThrow();
+            helper.assertTrue(sand.material() == GTMaterialRegistry.get(BlackSandDefinitions.SPECS.get(id).material())
+                    && sand.amount() == 9 * GTValues.U, id + " must contain nine units of its mineral");
+        }
+        for (String icon : SpecialOreDefinitions.ORDERED_ICONS) {
+            String id = icon.startsWith("ore_") ? "block_" + icon : icon;
+            var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", id));
+            var data = ItemMaterialRegistry.base(item(id)).orElseThrow();
+            helper.assertTrue(block instanceof DenseOreBlock ore && SpecialOreBlocks.contains(block)
+                    && data.prefix() == MaterialPrefix.oreDense && data.material() == ore.material(),
+                    id + " must keep the dense ore composition of its registered block");
+        }
+        var plate = ItemMaterialRegistry.base(item("planks_treated")).orElseThrow();
+        helper.assertTrue(plate.prefix() == MaterialPrefix.plate && plate.material() == WoodMaterials.WoodTreated
+                && plate.amount() == GTValues.U, "the treated plank must remain one treated wood plate");
+        helper.succeed();
+    }
 
 //? if >=1.21.1 {
 /*    @GameTest(template = "test_empty", batch = "material_reload", timeoutTicks = 200)

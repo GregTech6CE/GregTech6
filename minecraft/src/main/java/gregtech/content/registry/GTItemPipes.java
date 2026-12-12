@@ -8,9 +8,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.world.item.Item;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.IEventBus;
-*///?}
 
 /** Native item pipe registrations populated by ItemPipeDefinitions from the shared catalog. */
 public final class GTItemPipes {
@@ -50,11 +47,7 @@ public final class GTItemPipes {
     }
 
 //? if >=1.21.1 {
-    /*public static void submit(IEventBus bus) {
-        bus.addListener(GTItemPipes::capabilities);
-    }
-
-    private static void capabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+    /*public static void capabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                 GTBlockEntities.ITEM_PIPE.get(), (be, side) -> be.capabilityHandler(side));
     }

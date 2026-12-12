@@ -2,17 +2,13 @@ package gregtech.platform.neoforge.fluid;
 
 import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.Direction;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 /** Neo fluid capabilities for display items, portable vessels and the smelting crucible. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class FluidCapabilities {
     private FluidCapabilities() {}
 
-    @SubscribeEvent
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,

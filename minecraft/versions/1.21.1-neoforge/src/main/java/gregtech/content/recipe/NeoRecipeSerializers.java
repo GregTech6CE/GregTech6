@@ -45,7 +45,7 @@ public final class NeoRecipeSerializers {
                     () -> new net.neoforged.neoforge.common.crafting.IngredientType<>(
                             QuarterFluidCraftingIngredient.CODEC));
 
-    static {
+    public static void queue() {
         SERIALIZERS.register("tool_repair", () -> GTToolRepairRecipe.SERIALIZER);
         SERIALIZERS.register("spike_conversion", () -> SpikeConversionRecipe.SERIALIZER);
         SERIALIZERS.register("tape_repack", () -> TapeRepackRecipe.SERIALIZER);
@@ -62,7 +62,7 @@ public final class NeoRecipeSerializers {
         SERIALIZERS.register("machine_removal", () -> MachineDatapackRecipe.REMOVAL);
     }
 
-    public static void register(IEventBus bus) {
+    public static void submit(IEventBus bus) {
         MachineDatapackRecipe.TYPES.register(bus);
         INGREDIENTS.register(bus);
         SERIALIZERS.register(bus);

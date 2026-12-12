@@ -2,15 +2,11 @@ package gregtech.platform.neoforge.energy;
 
 import gregtech.content.blockentity.machine.*;
 import gregtech.content.registry.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.*;
 
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class EngineCapabilities {
     private EngineCapabilities() {}
 
-    @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(

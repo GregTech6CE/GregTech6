@@ -23,8 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 //? if >=1.21.1 {
-/*import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.*;
+/*import net.neoforged.neoforge.capabilities.*;
 *///?}
 
 /**
@@ -49,11 +48,7 @@ public final class GTEnergyNodes {
     }
 
 //? if >=1.21.1 {
-    /*public static void submit(IEventBus bus) {
-        bus.addListener(GTEnergyNodes::capabilities);
-    }
-
-    private static void capabilities(RegisterCapabilitiesEvent event) {
+    /*public static void capabilities(RegisterCapabilitiesEvent event) {
         var type = ENERGY_NODE.get();
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, type,
                 EnergyNodeBlockEntity::energyCapability);
