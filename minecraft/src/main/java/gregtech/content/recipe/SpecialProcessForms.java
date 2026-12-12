@@ -1,8 +1,8 @@
 package gregtech.content.recipe;
 
-import gregtech.api.addon.material.FormKey;
-import gregtech.api.addon.material.MaterialFormBinding;
-import gregtech.api.addon.material.MaterialFormKind;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormKind;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

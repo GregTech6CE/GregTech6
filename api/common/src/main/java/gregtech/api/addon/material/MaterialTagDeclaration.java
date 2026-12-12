@@ -1,5 +1,6 @@
 package gregtech.api.addon.material;
 
+import gregtech.api.material.DataKey;
 import java.util.Set;
 
 /** A descriptive material tag and the same-kind tags whose members it includes.

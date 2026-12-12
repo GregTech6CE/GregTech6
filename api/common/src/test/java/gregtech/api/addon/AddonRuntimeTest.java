@@ -1,5 +1,6 @@
 package gregtech.api.addon;
 
+import gregtech.api.internal.AddonRuntime;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;

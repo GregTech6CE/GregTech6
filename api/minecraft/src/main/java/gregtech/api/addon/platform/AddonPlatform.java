@@ -1,8 +1,8 @@
 package gregtech.api.addon.platform;
 
-import gregtech.api.addon.InstalledService;
-import gregtech.api.addon.material.GregTechMaterials;
 import gregtech.api.energy.EnergyType;
+import gregtech.api.internal.InstalledService;
+import gregtech.api.material.GregTechMaterials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -48,9 +48,9 @@ public final class AddonPlatform {
         /** Integrated circuit {@code configuration}, or an empty stack when that item is not registered yet. */
         ItemStack selectorTag(int configuration);
 
-        java.util.Optional<gregtech.api.addon.material.MaterialKey> toolHead(ItemStack stack);
+        java.util.Optional<gregtech.api.material.MaterialKey> toolHead(ItemStack stack);
 
-        void visitMaterialProducts(java.util.function.BiConsumer<gregtech.api.addon.material.MaterialKey, ItemStack> visitor);
+        void visitMaterialProducts(java.util.function.BiConsumer<gregtech.api.material.MaterialKey, ItemStack> visitor);
 
         boolean matchesTool(ItemStack stack, AddonTool tool);
 

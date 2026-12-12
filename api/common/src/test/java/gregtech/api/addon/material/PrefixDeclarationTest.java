@@ -14,7 +14,7 @@ class PrefixDeclarationTest {
         PrefixDeclaration prefix = new PrefixDeclaration(
                 "ingot", "", " Ingot", GTValues.U, "material/ingot",
                 List.of("Iron", "CertusQuartz"), Set.of());
-        assertEquals(List.of("Iron", "CertusQuartz"), prefix.materials());
+        assertEquals(List.of("Iron", "CertusQuartz"), prefix.materials().stream().map(gregtech.api.material.MaterialKey::name).toList());
     }
 
     @Test
@@ -32,5 +32,16 @@ class PrefixDeclarationTest {
         assertThrows(IllegalArgumentException.class, () -> new PrefixDeclaration(
                 "ingot", "", " Ingot", GTValues.U, "material/ingot",
                 List.of("Iron"), Set.of(), List.of("bad name")));
+    }
+
+    @Test
+    void builderValidatesUnitsAndFreezesMaterialKeys() {
+        var builder = PrefixDeclaration.builder("plateExample")
+                .display("", " Plate").amount(GTValues.U).texture("example/plate").material("Iron");
+        var prefix = builder.build();
+        builder.material("Gold");
+        assertEquals(List.of(new gregtech.api.material.MaterialKey("Iron")), prefix.materials());
+        assertEquals("plateExample", prefix.key().name());
+        assertThrows(IllegalArgumentException.class, () -> builder.amount(1).build());
     }
 }

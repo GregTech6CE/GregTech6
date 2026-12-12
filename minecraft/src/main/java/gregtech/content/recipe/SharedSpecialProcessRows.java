@@ -1,13 +1,13 @@
 package gregtech.content.recipe;
 
 
-import gregtech.api.addon.material.FormKey;
-import gregtech.api.addon.material.MaterialFormBinding;
-import gregtech.api.addon.material.MaterialFormsView;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKey;
-import gregtech.api.addon.material.SpecialProcessMethod;
-import gregtech.api.addon.material.SpecialProcessValue;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.view.MaterialFormsView;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.SpecialProcessMethod;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -203,7 +203,7 @@ public final class SharedSpecialProcessRows {
     private record MethodRules(
             SpecialProcessMethod method, List<TargetSelector> targets, List<ReagentSelector> reagents) {}
 
-    private static List<MethodRules> methodRules(gregtech.api.addon.material.MaterialCatalogView catalog) {
+    private static List<MethodRules> methodRules(gregtech.api.material.view.MaterialCatalogView catalog) {
         var targets = new LinkedHashMap<MaterialProcessKey<?>, List<TargetSelector>>();
         var reagents = new LinkedHashMap<MaterialProcessKey<?>, List<ReagentSelector>>();
         for (var material : catalog.materials()) {

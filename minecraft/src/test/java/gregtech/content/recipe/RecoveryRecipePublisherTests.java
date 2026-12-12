@@ -1,5 +1,12 @@
 package gregtech.content.recipe;
 
+import gregtech.api.material.DataKey;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.SpecialProcessMethod;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
@@ -37,7 +44,7 @@ public final class RecoveryRecipePublisherTests {
         @Override public void link() {
             GTMaterialRegistry.get(WOOD).put(MaterialProperty.WOOD);
         }
-        @Override public void materialInfo(MaterialInfoTool.Registrar registrar) {
+        @Override public void materialInfo(MaterialRegistrar registrar) {
             registrar.registerForm("Cinnabar", "dust");
             registrar.registerSpecialProcess(new SpecialProcessMethod(PROCESS, "gt.recipe.bath", "probe.alias"));
             var input = new FormKey("crushedPurified");

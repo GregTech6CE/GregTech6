@@ -1,9 +1,9 @@
 package gregtech.content.material;
 
-import gregtech.api.addon.material.DataKey;
-import gregtech.api.addon.material.MaterialProcessKey;
-import gregtech.api.addon.material.SpecialProcessMethod;
-import gregtech.api.addon.material.SpecialProcessValue;
+import gregtech.api.material.DataKey;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.SpecialProcessMethod;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.engine.material.MaterialInfoRegistry;
 import java.util.List;
 

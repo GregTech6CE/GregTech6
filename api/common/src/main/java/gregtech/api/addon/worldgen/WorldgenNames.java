@@ -1,6 +1,6 @@
 package gregtech.api.addon.worldgen;
 
-import gregtech.api.addon.AddonNames;
+import gregtech.api.internal.AddonNames;
 
 /** Shared checks for ore-vein and small-ore declarations. */
 final class WorldgenNames {

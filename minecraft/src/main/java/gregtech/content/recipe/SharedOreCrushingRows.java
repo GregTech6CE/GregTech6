@@ -2,7 +2,7 @@ package gregtech.content.recipe;
 
 import static gregtech.content.recipe.SourceOreCrushingRules.*;
 
-import gregtech.api.addon.material.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.block.DenseOreBlock;
@@ -369,7 +369,7 @@ public final class SharedOreCrushingRows {
                 hexoriumKind(name));
     }
 
-    private static boolean hasByproduct(gregtech.api.addon.material.OreProcessingRule oreRule, String targetName) {
+    private static boolean hasByproduct(gregtech.api.material.process.OreProcessingRule oreRule, String targetName) {
         return oreRule.byproducts().stream()
                 .map(key -> GTMaterialRegistry.get(key.name()))
                 .filter(GTMaterial::isValid)

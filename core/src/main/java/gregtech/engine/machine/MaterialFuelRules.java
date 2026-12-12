@@ -1,6 +1,6 @@
 package gregtech.engine.machine;
 
-import gregtech.api.material.FuelMaterialHelper;
+import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
@@ -23,7 +23,7 @@ public final class MaterialFuelRules {
     }
 
     public static int ashTinyCount(GTMaterial material, long itemAmount) {
-        return FuelMaterialHelper.rule(material)
+        return MaterialBridge.currentFuel(material)
                 .flatMap(rule -> rule.residue())
                 .map(residue -> ashTinyCount(residue.amount(), itemAmount))
                 .orElse(0);
@@ -37,7 +37,7 @@ public final class MaterialFuelRules {
         var merged = new ArrayList<AshPile>();
         for (MaterialComponent component : components) {
             GTMaterial material = component.material().resolve();
-            var residue = FuelMaterialHelper.rule(material)
+            var residue = MaterialBridge.currentFuel(material)
                     .flatMap(rule -> rule.residue())
                     .orElse(null);
             if (residue == null) continue;
@@ -74,7 +74,7 @@ public final class MaterialFuelRules {
             return 0;
         }
         long burnTime =
-                FuelMaterialHelper.rule(mat).map(rule -> rule.burnTime()).orElse(0L);
+                MaterialBridge.currentFuel(mat).map(rule -> rule.burnTime()).orElse(0L);
         if (mat.getName().equals("Bark")) burnTime = Math.max(100, burnTime);
         if (burnTime <= 0 && prefix == null) {
             return 0;
@@ -114,13 +114,13 @@ public final class MaterialFuelRules {
         long time = 0;
         for (var part : gregtech.content.block.BlockMaterialWeights.contained(material, prefix))
             time += scaleUnits(
-                    FuelMaterialHelper.rule(part.material())
+                    MaterialBridge.currentFuel(part.material())
                             .map(rule -> rule.burnTime())
                             .orElse(0L),
                     GTValues.U,
                     part.amount());
         if (prefix == gregtech.engine.prefix.BlockMaterialPrefix.blockRaw)
-            time = FuelMaterialHelper.rule(material.resolve())
+            time = MaterialBridge.currentFuel(material.resolve())
                             .map(rule -> rule.burnTime())
                             .orElse(0L)
                     * 10;

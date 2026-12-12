@@ -1,8 +1,8 @@
 package gregtech.engine.material;
 
-import gregtech.api.addon.material.MaterialProcessKey;
-import gregtech.api.addon.material.MaterialProcessRule;
 import gregtech.api.material.MaterialToolProfile;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessRule;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,7 +97,7 @@ public record MaterialInfoDefinition(
         public Processes {
             var copied = new LinkedHashMap<MaterialProcessKey<?>, List<MaterialProcessRule<?>>>();
             rules.forEach((key, values) -> {
-                if (key.cardinality() == gregtech.api.addon.material.MaterialProcessCardinality.SINGLE
+                if (key.cardinality() == gregtech.api.material.process.MaterialProcessCardinality.SINGLE
                         && values.size() != 1)
                     throw new IllegalArgumentException("Single-valued process " + key.id()
                             + " must have exactly one rule, found " + values.size());
@@ -115,7 +115,7 @@ public record MaterialInfoDefinition(
         }
 
         public <T> java.util.Optional<MaterialProcessRule<T>> findSingle(MaterialProcessKey<T> key) {
-            if (key.cardinality() != gregtech.api.addon.material.MaterialProcessCardinality.SINGLE)
+            if (key.cardinality() != gregtech.api.material.process.MaterialProcessCardinality.SINGLE)
                 return java.util.Optional.empty();
             var values = find(key);
             return values.size() == 1 ? java.util.Optional.of(values.get(0)) : java.util.Optional.empty();

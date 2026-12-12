@@ -2,10 +2,10 @@
 package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
-import gregtech.api.addon.material.FuelRule;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKeys;
-import gregtech.api.addon.material.MaterialProcessRule;
+import gregtech.api.material.process.FuelRule;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;

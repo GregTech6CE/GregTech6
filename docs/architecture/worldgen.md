@@ -184,7 +184,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 - **主世界候选并集**：`OreSourceCatalog.Builder#deriveOverworldBedrock` 将**主世界全部大矿脉（含附属）的上层 `top` 与下层 `bottom` 主矿集合**，与 **`GTBedrockOres#historicalMaterials()`（源自 `bedrock_ores.json` `overworld_overrides` 中 32 种历史材料 / 33 条矿床，其中 `Gold` 对应 `gold_a` 与 `gold_b` 两朵指示花）**取并集并按材料名排序生成。
 - **基准分母与指示花**：命中 `bedrock_ores.json` `overworld_overrides` 的材料沿用历史矿床名、基准分母与指示花 ID；未命中且主矿最大权重 `primaryVeinWeight > 0`（且小写名不与 `overworld_overrides` 冲突）的材料自动派生，基准分母取 `max(8000, 1_600_000 / primaryVeinWeight)`，无指示花（`flowerId = null`）。
 - **下界与固定维度基岩矿**：`GTBedrockOres#registerFixedDimensions` 从 `bedrock_ores.json` `dimensions` 加载固定维度基岩矿（默认含下界 5 种、无指示花：`glowstone` 4000、`netherquartz` 2000、`ancientdebris` 4000、`efrine` 2000、`firestone` 8000；其中 `efrine` 与 `ancientdebris` 归属 `nether_efrine`，受其第 4 位基岩权重调控）。
-- **附属自定义维度基岩矿（API 1.13）**：附属可通过 `AddonMaterialContributor#bedrockOres()` 提交 `BedrockOreDeclaration`，由 `AddonOreVeins` 解析后写入 `OreSourceCatalog`。非主世界自定义维度直接使用声明的 `chanceDivisor`（不做主世界深度平衡修正），按目标维度的 `Level#getMinBuildHeight()` 探测基岩底板，并支持完整 `namespace:path` 指示花方块 ID（方块缺失时自动退回粗矿石子）。
+- **附属自定义维度基岩矿**：附属可通过 `AddonWorldgenContributor#bedrockOres()` 提交 `BedrockOreDeclaration`，由 `AddonOreVeins` 解析后写入 `OreSourceCatalog`。非主世界自定义维度直接使用声明的 `chanceDivisor`（不做主世界深度平衡修正），按目标维度的 `Level#getMinBuildHeight()` 探测基岩底板，并支持完整 `namespace:path` 指示花方块 ID（方块缺失时自动退回粗矿石子）。
 
 ### 深度平衡修正（`OreSourceCatalog#applyDepth`）
 

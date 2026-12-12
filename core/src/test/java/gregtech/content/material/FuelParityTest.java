@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import gregtech.api.material.FuelMaterialHelper;
+import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
@@ -85,7 +85,7 @@ class FuelParityTest {
     private static void assertFuel(
             GTMaterial material, long burnTime, GTMaterial ash, long ashAmount, boolean flammable, boolean melting) {
         assertTrue(material.isValid(), material.getName());
-        var rule = FuelMaterialHelper.rule(material).orElseThrow();
+        var rule = MaterialBridge.currentFuel(material).orElseThrow();
         assertEquals(burnTime, rule.burnTime(), material.getName() + " typed burn time");
         assertEquals(
                 ash == null ? 0 : ashAmount,

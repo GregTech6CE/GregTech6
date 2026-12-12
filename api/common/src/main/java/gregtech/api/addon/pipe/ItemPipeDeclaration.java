@@ -1,6 +1,6 @@
 package gregtech.api.addon.pipe;
 
-import gregtech.api.addon.AddonNames;
+import gregtech.api.internal.AddonNames;
 
 /**
  * One addon item-pipe material. GregTech expands it into the six built-in sizes,

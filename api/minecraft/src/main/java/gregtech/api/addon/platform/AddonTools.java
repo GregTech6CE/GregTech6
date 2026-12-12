@@ -13,7 +13,7 @@ public final class AddonTools {
     }
 
     /** Actual head on an assembled hand or electric tool, including its native default when applicable. */
-    public static java.util.Optional<gregtech.api.addon.material.MaterialKey> headMaterial(ItemStack stack) {
+    public static java.util.Optional<gregtech.api.material.MaterialKey> headMaterial(ItemStack stack) {
         return stack == null || stack.isEmpty() ? java.util.Optional.empty() : AddonPlatform.services().toolHead(stack);
     }
 

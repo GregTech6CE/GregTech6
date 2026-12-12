@@ -1,8 +1,8 @@
 package gregtech.api.addon.platform;
 
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.addon.recipe.SelectorTags;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialKey;
 import net.minecraft.world.item.ItemStack;
 
 /**

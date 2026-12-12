@@ -5,7 +5,7 @@ package gregtech.api.addon.platform;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 //?}
-import gregtech.api.addon.InstalledService;
+import gregtech.api.internal.InstalledService;
 import net.minecraft.world.level.material.Fluid;
 import org.jspecify.annotations.Nullable;
 

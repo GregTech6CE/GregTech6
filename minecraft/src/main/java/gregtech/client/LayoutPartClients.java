@@ -29,7 +29,7 @@ public final class LayoutPartClients {
                 throw gregtech.api.addon.AddonFailures.of(
                         "Part client failed: " + client.getClass().getName(), failure);
             }
-            if (!gregtech.api.addon.AddonNames.isAddonId(id))
+            if (!gregtech.api.internal.AddonNames.isAddonId(id))
                 throw new IllegalStateException(
                         "Part client has no addon id: " + client.getClass().getName());
             Set<String> names;

@@ -1,10 +1,6 @@
 package gregtech.api.addon.material;
 
-import gregtech.api.addon.recipe.CrucibleReactionDeclaration;
-import gregtech.api.addon.recipe.CrucibleReactionRemoval;
-import gregtech.api.addon.worldgen.BedrockOreDeclaration;
-import gregtech.api.addon.worldgen.OreVeinDeclaration;
-import gregtech.api.addon.worldgen.SmallOreDeclaration;
+import gregtech.api.material.GregTechMaterials;
 import java.util.List;
 
 /**
@@ -43,48 +39,11 @@ public interface AddonMaterialContributor {
         return List.of();
     }
 
-    /** Explicit crucible alloy rows, in addition to composition-derived rows. */
-    default List<CrucibleReactionDeclaration> crucibleReactions() {
-        return List.of();
-    }
-
-    /**
-     * Crucible rows to drop, applied after every addon's additions.
-     * An empty input list drops every row of that output. A miss warns and does not fail startup.
-     */
-    default List<CrucibleReactionRemoval> crucibleRemovals() {
-        return List.of();
-    }
-
-    /**
-     * Large ore veins. GregTech appends them after the built-in veins of the same dimension.
-     * A name that already exists in that dimension fails startup. Return pure data.
-     */
-    default List<OreVeinDeclaration> oreVeins() {
-        return List.of();
-    }
-
-    /**
-     * Small ores. GregTech appends them after the built-in small ores of the same dimension.
-     * A name that already exists in that dimension fails startup. Return pure data.
-     */
-    default List<SmallOreDeclaration> smallOres() {
-        return List.of();
-    }
-
-    /**
-     * Natural bedrock ore deposits. GregTech appends them after the built-in bedrock ores of the
-     * same dimension. A name that already exists in that dimension fails startup. Return pure data.
-     */
-    default List<BedrockOreDeclaration> bedrockOres() {
-        return List.of();
-    }
-
     /**
      * Typed auxiliary registration for this material session. The registrar is owned by
      * {@link #addonId()} and closes when material definitions are frozen.
      */
-    default void materialInfo(MaterialInfoTool.Registrar registrar) {}
+    default void materialInfo(MaterialRegistrar registrar) {}
 
     /**
      * Other cross-material links. Use {@link GregTechMaterials#resolve(String)} to resolve material

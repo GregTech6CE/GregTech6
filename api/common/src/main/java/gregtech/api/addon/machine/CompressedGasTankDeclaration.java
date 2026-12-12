@@ -1,7 +1,7 @@
 package gregtech.api.addon.machine;
 
 import gregtech.api.addon.AddonLimits;
-import gregtech.api.addon.AddonNames;
+import gregtech.api.internal.AddonNames;
 
 /**
  * One compressed gas drum. Capacity is the stored millibuckets, not a multiplier.

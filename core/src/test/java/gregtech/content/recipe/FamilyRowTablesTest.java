@@ -2,8 +2,8 @@ package gregtech.content.recipe;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.RecyclablePrefixes;
 import gregtech.content.material.ExternalMaterialForms;
