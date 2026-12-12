@@ -894,6 +894,7 @@ public class RecipeMap {
 
     /** Minimum recommended tank size for a given fluid, or 0 if unknown. */
     public long minTankSize(String fluidKey) {
+        if (fluidKey == null || fluidKey.isEmpty()) return 0L;
         long size = minimumInputTankSizes.getOrDefault(fluidKey, 0L);
         var id = net.minecraft.resources.ResourceLocation.tryParse(fluidKey);
         var fluid = id == null ? Fluids.EMPTY : net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
