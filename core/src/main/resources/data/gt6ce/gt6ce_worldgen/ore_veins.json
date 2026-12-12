@@ -200,6 +200,21 @@
         "spread": "Grossular",
         "host_rocks": ["Basalt"]
       },
+      "magnetite": {
+        "weights": [95, 115, 90, 0],
+        "shape": "DIKE",
+        "spacing": 192,
+        "min_y": -58,
+        "max_y": 8,
+        "base_weight": 45,
+        "density": 3,
+        "size": 20,
+        "top": "Magnetite",
+        "bottom": "Magnetite",
+        "between": "VanadiumMagnetite",
+        "spread": "Ilmenite",
+        "host_rocks": ["Komatiite"]
+      },
       "titanium": {
         "weights": [90, 100, 90, 100],
         "shape": "DIKE",

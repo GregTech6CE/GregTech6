@@ -95,7 +95,7 @@ class OreVeinPlanningTest {
     @Test
     void allOverworldVeinsCoverAll11GTStonesAndSeparateConflictingHosts() {
         assertEquals(11, StoneType.values().length);
-        assertEquals(44, GTOreVeins.OVERWORLD_VEINS.size());
+        assertEquals(45, GTOreVeins.OVERWORLD_VEINS.size());
         assertEquals(
                 8, GTOreVeins.OVERWORLD_VEINS.stream().filter(OreVein::isLayer).count());
         assertEquals(9, GTOreVeins.NETHER_VEINS.size());
@@ -198,6 +198,7 @@ class OreVeinPlanningTest {
                 "TigerIron",
                 "Topaz",
                 "Trona",
+                "VanadiumMagnetite",
                 "Vermiculite",
                 "WhiteFluorite",
                 "Wolframite",
