@@ -44,7 +44,14 @@ public final class LongFluidStorage {
     }
 
     public void adjustableCapacity(Map<String, Long> capacities, long multiplier) {
-        adjustableCapacity(capacities == null ? null : key -> capacities.getOrDefault(key, 0L), multiplier);
+        adjustableCapacity(
+                capacities == null
+                        ? null
+                        : key -> {
+                            Long value = capacities.get(key);
+                            return value == null ? 0L : value;
+                        },
+                multiplier);
     }
 
     public void adjustableCapacity(ToLongFunction<String> capacities, long multiplier) {
