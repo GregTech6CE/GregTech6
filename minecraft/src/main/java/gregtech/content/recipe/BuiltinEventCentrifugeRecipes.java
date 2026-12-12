@@ -11,14 +11,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 //? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
+/*import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 //?}
 
@@ -27,13 +23,11 @@ import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
  * eggs, vanilla slime balls, and sticky goo. Runs once on load-complete so existing bootstrap
  * and addon rows retain priority.
  */
-@EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class BuiltinEventCentrifugeRecipes {
     private static final SetupOnce SETUP = new SetupOnce();
 
     private BuiltinEventCentrifugeRecipes() {}
 
-    @SubscribeEvent
     public static void loadComplete(FMLLoadCompleteEvent event) {
         java.util.Objects.requireNonNull(event, "load-complete event").enqueueWork(
                 BuiltinEventCentrifugeRecipes::registerAfterNativeLoad);

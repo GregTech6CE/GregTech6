@@ -27,6 +27,14 @@ public final class LoaderHooks {
         return ModList.get().isLoaded(modId);
     }
 
+    public static String addonApiVersion() {
+        return ModList.get()
+                .getModContainerById(gregtech.engine.mod.GregTechIdentity.MOD_ID)
+                .map(container -> container.getModInfo().getModProperties().get("apiVersion"))
+                .map(Object::toString)
+                .orElse("unknown");
+    }
+
     public static String loaderId() {
 //? if >=1.21.1 {
 /*        return "neoforge";

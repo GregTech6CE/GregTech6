@@ -1,25 +1,34 @@
 package gregtech.platform.forge;
 
-import gregtech.bootstrap.ContentRegistration;
+import gregtech.GregTechConfig;
+import gregtech.api.material.GTValues;
+import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.bootstrap.content.FluidBootstrap;
 import gregtech.bootstrap.content.ToolBootstrap;
+import gregtech.content.recipe.ForgePotionBrewing;
 import gregtech.content.registry.*;
-import gregtech.content.worldgen.GTFeatures;
+import gregtech.content.worldgen.GTSurfaceFlora;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.network.GTPackets;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLPaths;
 
-/**
- * Forge-only content families, queued inside the shared order, plus the one submission point for the
- * shared and addon deferred registers.
- */
-public final class ForgeContent implements ContentRegistration.PlatformContent {
-    private final IEventBus bus;
+public final class ForgeContent implements PlatformBootstrap {
+    private final FMLJavaModLoadingContext context;
 
-    public ForgeContent(IEventBus bus) {
-        this.bus = bus;
+    public ForgeContent(FMLJavaModLoadingContext context) {
+        this.context = context;
     }
 
-    public void bootstrap() {
-        ContentRegistration.bootstrap(ContentRegistrar.shared(), this);
+    @Override
+    public void bind() {
+        GTPackets.register();
+        GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
+        context.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC, GregTechConfig.COMMON_FILE);
+        context.registerConfig(ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC, GregTechConfig.CLIENT_FILE);
     }
 
     @Override
@@ -31,23 +40,30 @@ public final class ForgeContent implements ContentRegistration.PlatformContent {
         GTMiscBlocks.registerAll(registrar);
     }
 
-    /** Attaches every shared, addon and platform content register exactly once. */
-    public void submit() {
-        GTFluids.FLUID_TYPES.register(bus);
-        GTFluids.FLUIDS.register(bus);
-        GTFluids.registerAddonFluids(bus);
+    @Override
+    public void queueRecipes() {
+        ToolBootstrap.register();
+    }
+
+    @Override
+    public void submit(IEventBus bus) {
         ToolBootstrap.submit(bus);
-        GTItems.ITEMS.register(bus);
-        GTItems.registerAddonItems(bus);
-        GTBlocks.BLOCKS.register(bus);
-        GTBlocks.BLOCK_ITEMS.register(bus);
-        GTBlocks.registerAddonBlocks(bus);
-        GTBlockEntities.register(bus);
-        GTCreativeTabs.TABS.register(bus);
-        GTSounds.REGISTRY.register(bus);
-        GTMenuTypes.submit(bus);
-        GTProjectiles.register(bus);
-        GTFeatures.register(bus);
         GTEnchantments.register(bus);
+        bus.addListener((FMLLoadCompleteEvent event) -> ForgePotionBrewing.probe());
+    }
+
+    @Override
+    public void registerCompositions() {
+        for (String colour : GTSurfaceFlora.GLOWTUS_COLOURS) {
+            var glowtus = GTSurfaceFlora.glowtus(colour);
+            if (glowtus == null) throw new IllegalStateException("Missing glowtus_" + colour);
+            ItemMaterialRegistry.register(
+                    glowtus.asItem(), null, gregtech.content.material.Materials.Glowstone, GTValues.U4);
+        }
+    }
+
+    @Override
+    public void registerVanillaInteractions() {
+        ForgePotionBrewing.registerExtraIngredients();
     }
 }

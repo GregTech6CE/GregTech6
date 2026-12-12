@@ -4,8 +4,6 @@ import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.content.block.*;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.MaterialItemCompositions;
-import gregtech.engine.material.ItemMaterialRegistry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -67,16 +65,5 @@ public final class GTSpecialOreBlocks {
                         .sound(SoundType.GLASS),
                 icon,
                 Character.toUpperCase(slug.charAt(0)) + slug.substring(1));
-    }
-
-    public static void registerCompositions() {
-        for (var holder : ALL) {
-            MaterialItemCompositions.registerOreBlockComposition(holder.get());
-        }
-        ItemMaterialRegistry.register(
-                GTItems.getStack(MaterialPrefix.plate, gregtech.content.material.generated.WoodMaterials.WoodTreated)
-                        .getItem(),
-                MaterialPrefix.plate,
-                gregtech.content.material.generated.WoodMaterials.WoodTreated);
     }
 }

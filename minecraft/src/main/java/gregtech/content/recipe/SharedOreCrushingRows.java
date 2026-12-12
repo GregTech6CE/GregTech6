@@ -113,19 +113,11 @@ public final class SharedOreCrushingRows {
 
     static List<DenseOre> denseOreBlocks() {
         var out = new ArrayList<DenseOre>();
-//? if >=1.21.1 {
-        /*for (var entry : gregtech.content.registry.GTSpecialOreBlocks.all()) {
-            if (entry.isBound() && entry.get() instanceof DenseOreBlock denseOre) {
-                out.add(new DenseOre(entry.get(), denseOre.material().resolve()));
-            }
-        }
-*///?} else {
-        for (var entry : gregtech.content.registry.GTIconSetBlocks.all()) {
+        for (var entry : gregtech.content.registry.SpecialOreBlocks.all()) {
             if (entry.isPresent() && entry.get() instanceof DenseOreBlock denseOre) {
                 out.add(new DenseOre(entry.get(), denseOre.material().resolve()));
             }
         }
-//?}
         return out;
     }
 

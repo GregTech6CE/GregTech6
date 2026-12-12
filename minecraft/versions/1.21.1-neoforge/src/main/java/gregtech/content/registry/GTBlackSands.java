@@ -9,16 +9,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 public final class GTBlackSands {
     private GTBlackSands() {}
 
-    public static void registerCompositions() {
-        for (String id : BlackSandDefinitions.IDS) {
-            var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(REGISTRY_NAMESPACE, id));
-            if (block instanceof BlackSandBlock sand)
-                gregtech.engine.material.ItemMaterialRegistry.register(
-                        sand.asItem(), null, sand.material(), gregtech.api.material.GTValues.U * 9);
-        }
-    }
-
     public static void initialize(ContentRegistrar registrar) {
         for (String id : BlackSandDefinitions.IDS) {
             var block = registrar.block(

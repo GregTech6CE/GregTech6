@@ -2,6 +2,7 @@ package gregtech.content.material;
 
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
+import gregtech.content.block.BlackSandBlock;
 import gregtech.content.block.BlockMaterialWeights;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
@@ -13,6 +14,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.plant.BedrockFlowers;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
+import gregtech.content.registry.SpecialOreBlocks;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemCompositionSource;
@@ -80,9 +82,11 @@ public final class MaterialItemCompositions {
         for (var holder : GTBlocks.allEntries()) {
             if (!holder.isPresent()) continue;
             Block block = holder.get();
-            if (block instanceof gregtech.content.block.OreBlock
-                    || block instanceof gregtech.content.block.DenseOreBlock
-                    || block instanceof gregtech.content.block.BlackSandBlock) continue;
+            if (block instanceof OreBlock || block instanceof DenseOreBlock) continue;
+            if (block instanceof BlackSandBlock sand) {
+                ItemMaterialRegistry.register(sand.asItem(), null, sand.material(), GTValues.U * 9);
+                continue;
+            }
             List<MaterialComponent> weights;
             if (block instanceof MaterialBlockLike material) {
                 weights = BlockMaterialWeights.contained(material.material(), material.prefix());
@@ -118,6 +122,10 @@ public final class MaterialItemCompositions {
 
     private static void registerOwnedOreCompositions() {
         for (var holder : GTBlocks.allEntries()) {
+            if (holder.isPresent()) registerOreBlockComposition(holder.get());
+        }
+        // Crystal and rock ores use the platform's icon catalog, outside the material-form index.
+        for (var holder : SpecialOreBlocks.all()) {
             if (holder.isPresent()) registerOreBlockComposition(holder.get());
         }
     }

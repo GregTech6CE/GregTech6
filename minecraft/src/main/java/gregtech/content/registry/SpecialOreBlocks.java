@@ -1,5 +1,6 @@
 package gregtech.content.registry;
 
+import java.util.List;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -9,13 +10,15 @@ import net.minecraft.world.level.block.Block;
 public final class SpecialOreBlocks {
     private SpecialOreBlocks() {}
 
-    public static boolean contains(Block block) {
+    public static List<RegisteredBlock<Block>> all() {
 //? if >=1.21.1 {
-/*        return GTSpecialOreBlocks.all().stream()
-                .anyMatch(holder -> holder.isBound() && holder.get() == block);
+/*        return GTSpecialOreBlocks.all();
 *///?} else {
-        return GTIconSetBlocks.all().stream()
-                .anyMatch(holder -> holder.isPresent() && holder.get() == block);
+        return GTIconSetBlocks.all();
 //?}
+    }
+
+    public static boolean contains(Block block) {
+        return all().stream().anyMatch(holder -> holder.isPresent() && holder.get() == block);
     }
 }

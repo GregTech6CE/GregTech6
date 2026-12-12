@@ -8,20 +8,14 @@ import gregtech.content.registry.BehaviorMachineRegistration;
 import gregtech.content.registry.CompressedGasTankRegistration;
 import gregtech.content.registry.FuelGeneratorRegistration;
 import gregtech.content.registry.GTBasicMachines;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
-/** NeoForge capabilities and payload wiring for the shared machine catalogs. */
+/** NeoForge capabilities for the shared machine catalogs. */
 public final class BasicMachineRegistries {
     private BasicMachineRegistries() {}
 
-    public static void submit(IEventBus bus) {
-        bus.addListener(BasicMachineRegistries::capabilities);
-        bus.addListener(gregtech.network.MachinePayloads::register);
-    }
-
-    private static void capabilities(RegisterCapabilitiesEvent event) {
+    public static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
                 gregtech.content.registry.GTBlockEntities.BUMBLIARY.get(),

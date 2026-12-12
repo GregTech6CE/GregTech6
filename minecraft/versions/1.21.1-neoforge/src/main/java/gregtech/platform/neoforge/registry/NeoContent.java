@@ -1,27 +1,38 @@
 package gregtech.platform.neoforge.registry;
 
-import gregtech.bootstrap.ContentRegistration;
+import gregtech.GregTechConfig;
+import gregtech.bootstrap.PlatformBootstrap;
+import gregtech.content.recipe.NeoRecipeSerializers;
 import gregtech.content.registry.*;
-import gregtech.content.worldgen.GTFeatures;
+import gregtech.content.transport.fluid.FluidTransportRegistries;
+import gregtech.network.MachinePayloads;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
+import gregtech.platform.neoforge.energy.EngineCapabilities;
+import gregtech.platform.neoforge.energy.LaserCapabilities;
+import gregtech.platform.neoforge.fluid.FluidCapabilities;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
+import gregtech.platform.neoforge.logistics.*;
 import gregtech.platform.neoforge.machine.BasicMachineRegistries;
+import gregtech.platform.neoforge.smeltery.SmelteryItemCapabilities;
 import gregtech.platform.neoforge.smeltery.SmelteryRegistries;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
-/**
- * NeoForge-only content families, queued inside the shared order, plus the one submission point for
- * the shared and addon deferred registers.
- */
-public final class NeoContent implements ContentRegistration.PlatformContent {
-    private final IEventBus bus;
+public final class NeoContent implements PlatformBootstrap {
+    private final ModContainer container;
 
-    public NeoContent(IEventBus bus) {
-        this.bus = bus;
+    public NeoContent(ModContainer container) {
+        this.container = container;
     }
 
-    public void bootstrap() {
-        ContentRegistration.bootstrap(ContentRegistrar.shared(), this);
+    @Override
+    public void bind() {
+        GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
+        container.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC, GregTechConfig.COMMON_FILE);
+        container.registerConfig(ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC, GregTechConfig.CLIENT_FILE);
     }
 
     @Override
@@ -40,27 +51,36 @@ public final class NeoContent implements ContentRegistration.PlatformContent {
         GTRemainingIconBlocks.initialize(registrar);
     }
 
-    /** Attaches every shared, addon and platform content register exactly once. */
-    public void submit() {
-        FluidRegistries.submit(bus);
-        GTSounds.REGISTRY.register(bus);
-        BasicMachineRegistries.submit(bus);
-        SmelteryRegistries.submit(bus);
+    @Override
+    public void queueRecipes() {
+        NeoRecipeSerializers.queue();
+    }
+
+    @Override
+    public void submit(IEventBus bus) {
         GTEnchantmentEffectTypes.submit(bus);
-        GTItems.ITEMS.register(bus);
-        GTItems.registerAddonItems(bus);
-        GTBlocks.BLOCKS.register(bus);
-        GTBlocks.BLOCK_ITEMS.register(bus);
-        GTBlocks.registerAddonBlocks(bus);
-        GTBlockEntities.register(bus);
-        GTMenuTypes.submit(bus);
         GTToolBlocks.submit(bus);
-        GTEnergyNodes.submit(bus);
-        GTItemPipes.submit(bus);
         GTRadiationProtection.MATERIALS.register(bus);
-        GTCreativeTabs.TABS.register(bus);
-        GTProjectiles.register(bus);
-        GTFeatures.register(bus);
-        gregtech.content.recipe.NeoRecipeSerializers.register(bus);
+        NeoRecipeSerializers.submit(bus);
+        bus.addListener(MachinePayloads::register);
+        bus.addListener(NeoContent::capabilities);
+    }
+
+    private static void capabilities(RegisterCapabilitiesEvent event) {
+        BasicMachineRegistries.capabilities(event);
+        SmelteryRegistries.capabilities(event);
+        GTEnergyNodes.capabilities(event);
+        GTItemPipes.capabilities(event);
+        FluidTransportRegistries.capabilities(event);
+        EngineCapabilities.register(event);
+        LaserCapabilities.capabilities(event);
+        FluidCapabilities.register(event);
+        BookShelfCapabilities.capabilities(event);
+        CraftingTableCapabilities.capabilities(event);
+        LongDistanceCapabilities.capabilities(event);
+        MetalChestCapabilities.capabilities(event);
+        StorageCapabilities.register(event);
+        StorageContainerCapabilities.capabilities(event);
+        SmelteryItemCapabilities.register(event);
     }
 }
