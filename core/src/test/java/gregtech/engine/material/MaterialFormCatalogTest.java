@@ -3,10 +3,12 @@ package gregtech.engine.material;
 import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.addon.material.*;
+import gregtech.api.material.MaterialProperty;
 import gregtech.content.book.GTMaterialDictionaryPages;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.MaterialForms;
+import gregtech.content.material.MaterialDefinitions;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.List;
@@ -124,8 +126,33 @@ class MaterialFormCatalogTest {
         assertDictionaryState("Water", "liquid");
         assertDictionaryState("Lava", "liquid");
         assertDictionaryState("Diesel", "liquid");
+        assertDictionaryState("Biomass", "liquid");
+        assertDictionaryState("FreshWater", "liquid");
+        assertDictionaryState("HolyWater", "liquid");
+        assertDictionaryState("SeaWater", "liquid");
         assertDictionaryState("HydrogenPeroxide", "gas");
         assertDictionaryState("Iron", "solid");
+    }
+
+    @Test
+    void liquidCatalogMaterialsDoNotCarryGasProperty() {
+        for (var declaration : MaterialDefinitions.declarations()) {
+            if (!declaration.info().relations().forms().contains("LIQUID")) continue;
+            assertFalse(
+                    declaration.material().properties().contains(MaterialProperty.GAS),
+                    () -> declaration.name() + " declares LIQUID form but still carries MaterialProperty.GAS");
+        }
+        for (String name : List.of("Water", "Lava", "Diesel", "Biomass", "FreshWater", "HolyWater")) {
+            var material = GTMaterialRegistry.get(name);
+            assertFalse(material.has(MaterialProperty.GAS), name);
+            assertTrue(material.has(MaterialProperty.LIQUID), name);
+            var propertiesPage = GTMaterialDictionaryPages.pages(material, m -> null, m -> null).stream()
+                    .filter(page -> page.startsWith("Properties:\n"))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("Missing Properties page for " + name));
+            assertTrue(propertiesPage.contains("liquid"), propertiesPage);
+            assertFalse(propertiesPage.contains("gas"), propertiesPage);
+        }
     }
 
     private static void assertDictionaryState(String material, String state) {

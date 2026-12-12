@@ -181,7 +181,8 @@ public final class AddonMaterials {
             if (declaration.has(MaterialDeclaration.Feature.GAS)) {
                 forms.add("GASES");
                 builder.gas();
-            } else if (declaration.has(MaterialDeclaration.Feature.LIQUID)) {
+            }
+            if (declaration.has(MaterialDeclaration.Feature.LIQUID)) {
                 forms.add("LIQUID");
                 builder.liquid().processingFlags(MaterialProcessingFlag.THERMAL_LIQUID);
             }

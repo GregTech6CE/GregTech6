@@ -28,7 +28,7 @@ public record MaterialDeclaration(
 ) {
     /** One generated form or processing opt-in of a material. */
     public enum Feature {
-        /** Dust, the small and tiny dusts, and the unit flag. This is what generates dust items. */
+        /** Dust, plus the small and tiny dusts. This is what generates dust items. */
         DUST,
         GAS,
         LIQUID,
@@ -82,6 +82,8 @@ public record MaterialDeclaration(
             copiedFeatures.add(feature);
         }
         features = Collections.unmodifiableSet(copiedFeatures);
+        if (features.contains(Feature.GAS) && features.contains(Feature.LIQUID))
+            throw new IllegalArgumentException("Declare one ambient fluid phase for " + name);
         if (formula == null)
             throw new IllegalArgumentException("Material formula must not be null for " + name
                     + "; pass an empty string");

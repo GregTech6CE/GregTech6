@@ -355,6 +355,18 @@ public final class ApiContracts {
         reject(() -> new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, "", null, List.of()));
         reject(() ->
                 new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), List.of("Iron")));
+        reject(() -> MaterialDeclaration.builder("TestMaterial").gas().liquid().build());
+        reject(() -> new MaterialDeclaration(
+                0,
+                "TestMaterial",
+                "Test",
+                0xFFFFFF,
+                0,
+                0,
+                1,
+                "",
+                Set.of(MaterialDeclaration.Feature.GAS, MaterialDeclaration.Feature.LIQUID),
+                List.of()));
 
         GTMaterial material = new GTMaterial(1, "Test", "Test", 0xFFFFFF);
         check(
