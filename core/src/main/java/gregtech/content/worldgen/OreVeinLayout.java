@@ -144,6 +144,16 @@ public final class OreVeinLayout {
         return null;
     }
 
+    private static OreVein selectVein(List<OreVein> veins, int[] weights, int roll) {
+        if (roll < 0) throw new IllegalArgumentException("Negative ore vein roll");
+        for (int i = 0; i < veins.size(); i++) {
+            int weight = weights[i];
+            if (roll < weight) return veins.get(i);
+            roll -= weight;
+        }
+        return null;
+    }
+
     /** Splits {@code rockBands} into contiguous sub-intervals where {@code predicate.test(y - bottomY)} holds. */
     public static List<HeightRange> subBands(List<HeightRange> rockBands, int bottomY, IntPredicate predicate) {
         if (rockBands.isEmpty()) return List.of();
@@ -350,13 +360,16 @@ public final class OreVeinLayout {
         private final String dimension;
         private final List<OreVein> primary;
         private final List<OreVein> weighted;
+        private final int[] weights;
         private final int totalWeight;
         private final int cells;
 
-        private RegionalPlan(String dimension, List<OreVein> primary, List<OreVein> weighted, int totalWeight) {
+        private RegionalPlan(
+                String dimension, List<OreVein> primary, List<OreVein> weighted, int[] weights, int totalWeight) {
             this.dimension = dimension == null || dimension.isBlank() ? OreVeinDeclaration.OVERWORLD : dimension;
             this.primary = List.copyOf(primary);
             this.weighted = List.copyOf(weighted);
+            this.weights = weights.clone();
             this.totalWeight = totalWeight;
             cells = regionCells(primary);
         }
@@ -369,16 +382,46 @@ public final class OreVeinLayout {
             return primary.stream().anyMatch(vein -> vein.name().equals(name));
         }
 
+        int totalWeight() {
+            return totalWeight;
+        }
+
+        int weightOf(String name) {
+            for (int i = 0; i < weighted.size(); i++) {
+                if (weighted.get(i).name().equals(name)) return weights[i];
+            }
+            return 0;
+        }
+
         public List<Center> centers(long worldSeed, int regionX, int regionZ) {
-            return regionalCenters(worldSeed, dimension, regionX, regionZ, cells, primary, weighted, totalWeight);
+            return regionalCenters(
+                    worldSeed, dimension, regionX, regionZ, cells, primary, weighted, weights, totalWeight);
         }
     }
 
+    static int regionalWeight(String dimension, OreVein vein, WorldgenDatapackConfig datapack) {
+        var weights = datapack == null
+                ? WorldgenDatapackConfig.VeinWeights.BASE
+                : datapack.veinWeights(dimension, vein.name());
+        int percent = weights.medium() > 0 ? weights.medium() : Math.max(weights.small(), weights.large());
+        if (percent <= 0) return 0;
+        if (percent == WorldgenDatapackConfig.BASE_WEIGHT) return vein.weight();
+        long scaled = Math.round(vein.weight() * (percent / (double) WorldgenDatapackConfig.BASE_WEIGHT));
+        return (int) Math.max(1L, Math.min(Integer.MAX_VALUE / 4L, scaled));
+    }
+
     /** Regional plans are retained for custom addon dimensions; Overworld, Nether and End use stratified spacing. */
-    static List<RegionalPlan> regionalPlans(String dimension, List<OreVein> veins, List<OreVein> addons) {
-        if (usesStratifiedLayout(dimension)) return List.of();
-        int totalWeight = GTOreVeins.selectionWeight(dimension, veins);
-        return List.of(new RegionalPlan(dimension, veins, veins, totalWeight));
+    static List<RegionalPlan> regionalPlans(String dimension, List<OreVein> veins, WorldgenDatapackConfig datapack) {
+        if (usesStratifiedLayout(dimension) || veins.isEmpty()) return List.of();
+        int[] weights = new int[veins.size()];
+        long totalWeight = GTOreVeins.selectionWeight(dimension, List.of());
+        for (int i = 0; i < veins.size(); i++) {
+            int w = regionalWeight(dimension, veins.get(i), datapack);
+            weights[i] = w;
+            totalWeight += w;
+        }
+        return List.of(
+                new RegionalPlan(dimension, veins, veins, weights, (int) Math.min(Integer.MAX_VALUE, totalWeight)));
     }
 
     private static int[] cellOrder(long seed, int side) {
@@ -403,6 +446,7 @@ public final class OreVeinLayout {
             int side,
             List<OreVein> veins,
             List<OreVein> weighted,
+            int[] weights,
             int totalWeight) {
         long regionSeed = WorldgenRandom.at(REGION_DOMAIN.seed(worldSeed), regionX, regionZ);
         var guaranteed = new OreVein[side * side];
@@ -423,7 +467,7 @@ public final class OreVeinLayout {
             } else if (totalWeight > 0) {
                 var rng = WorldgenRandom.of(seed);
                 if (rng.nextInt(8) == 0) {
-                    vein = selectVein(weighted, rng.nextInt(totalWeight));
+                    vein = selectVein(weighted, weights, rng.nextInt(totalWeight));
                     if (vein != null) centers.add(center(vein, x, z, seed, false, dimension));
                 }
             }

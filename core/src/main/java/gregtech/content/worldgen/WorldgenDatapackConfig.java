@@ -396,6 +396,10 @@ public final class WorldgenDatapackConfig {
             chunkChanceDivisor = Math.max(1, Math.min(1000, chunkChanceDivisor));
         }
 
+        public static SmallOreSpec toggleOnly(boolean enabled) {
+            return new SmallOreSpec(enabled, "", 0, 64, 1, Distribution.UNIFORM, 1);
+        }
+
         public SmallOreSpec withEnabled(boolean newEnabled) {
             return new SmallOreSpec(newEnabled, material, minY, maxY, amount, distribution, chunkChanceDivisor);
         }
@@ -789,6 +793,14 @@ public final class WorldgenDatapackConfig {
             if (resolved != null) out.add(resolved);
         });
         return List.copyOf(out);
+    }
+
+    /** Whether an addon-contributed small ore {@code name} in {@code dimension} stays enabled under datapack overrides. */
+    public boolean isSmallOreEnabled(String dimension, String name) {
+        var specs = smallOresByDimension.get(dimension);
+        if (specs == null || name == null) return true;
+        SmallOreSpec spec = specs.get(name.trim());
+        return spec == null || (spec.enabled() && spec.amount() > 0);
     }
 
     public BedrockConfig bedrock() {
@@ -1403,11 +1415,7 @@ public final class WorldgenDatapackConfig {
             Object val = entry.getValue();
             SmallOreSpec existing = target.get(key);
             if (val instanceof Boolean b) {
-                if (existing == null) {
-                    warn.accept("Ignoring boolean toggle for unknown small ore: " + key);
-                    continue;
-                }
-                target.put(key, existing.withEnabled(b));
+                target.put(key, existing != null ? existing.withEnabled(b) : SmallOreSpec.toggleOnly(b));
             } else if (val instanceof Map<?, ?> obj) {
                 var m = asMap(obj);
                 boolean enabled = readBool(m, "enabled", existing == null || existing.enabled());

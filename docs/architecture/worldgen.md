@@ -197,7 +197,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
   - `depthBalance < 0` → `Depth.DEEP`，分母乘 **`3 / 4`**（提高深层稀有矿在基岩层的频次）；
   - `depthBalance == 0` → `Depth.NEUTRAL`，分母不变。
 
-### 六级配置优先级（`GTBedrockOreDimensions`）
+### 七级配置优先级（`GTBedrockOreDimensions`）
 
 自然基岩矿按以下固定顺序逐级生效：
 
@@ -206,7 +206,8 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 3. **`worldgen.bedrock.DisabledDimensions`**：按维度 ID（大小写不敏感，如 `minecraft:the_nether`，支持 `*`）关闭该维度的自然基岩矿；
 4. **`worldgen.bedrock.DisabledOres`**：按矿床名或材料名（大小写不敏感）禁用，支持通配符 `*` 禁用全部自然基岩矿；
 5. **`worldgen.bedrock.DisabledDepths`**：按深度分组名（`shallow` / `deep` / `neutral`）整体禁用；
-6. **`worldgen.bedrock.ChanceOverrides`**：`deposit_name=divisor` 或 `material=divisor`（矿床名优先于材料名，例如 `gold_b=16000` 覆盖 `gold=32000`），替换深度修正后的分母，再交由第 2 级的 `DensityPercent` 缩放。
+6. **数据包矿脉第 4 元基岩权重 / 整岩层 `bedrock_weight`（`BedrockVeinMapping#weightPercent` + `WorldgenDatapackConfig#scaleBedrockDivisor`）**：当未命中第 7 级显式 `ChanceOverrides` 时，取归属矿脉/岩层的最大基岩权重百分比——`0` 直接禁用该基岩矿，正值则按 `round(divisor * 100 / weightPercent)` 缩放深度修正后的分母；
+7. **`worldgen.bedrock.ChanceOverrides`**：`deposit_name=divisor` 或 `material=divisor`（矿床名优先于材料名，例如 `gold_b=16000` 覆盖 `gold=32000`），优先级高于第 6 级数据包基岩权重，直接替换深度修正后的分母，再交由第 2 级的 `DensityPercent` 缩放。
 
 > [!IMPORTANT]
 > **特殊基岩矿不受自然基岩矿调参影响**：钶钽中心基岩核心（`GTColtanFeature`）与地牢基岩矿房（`GTDungeonChunkRoomMiningBedrock`）直接调用 `GTBedrockOreFeature#placeVein`，仅受 `worldgen.bedrock_ores` 总开关及各自所属特性开关（`worldgen.geology` 或 `worldgen.dungeons` + `worldgen.dungeon.Room.Mining_Bedrock`）控制，不受 `DensityPercent`、`DisabledDimensions`、`DisabledOres`、`DisabledDepths`、`ChanceOverrides` 限制。

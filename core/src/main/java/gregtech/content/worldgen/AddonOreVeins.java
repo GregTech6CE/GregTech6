@@ -97,16 +97,26 @@ public final class AddonOreVeins {
     }
 
     private static void claimBuiltIn(Map<Key, String> taken, OreSourceCatalog builtins) {
-        for (OreVein vein : GTOreVeins.OVERWORLD_VEINS)
-            taken.put(new Key(OreVeinDeclaration.OVERWORLD, "large", vein.name()), "a built-in vein");
-        for (OreVein vein : GTOreVeins.END_VEINS)
-            taken.put(new Key(OreVeinDeclaration.END, "large", vein.name()), "a built-in vein");
-        for (SmallOre ore : GTOreVeins.OVERWORLD_SMALL_ORES)
-            taken.put(new Key(SmallOreDeclaration.OVERWORLD, "small", ore.name()), "a built-in vein");
-        for (SmallOre ore : GTOreVeins.NETHER_SMALL_ORES)
-            taken.put(new Key(SmallOreDeclaration.NETHER, "small", ore.name()), "a built-in vein");
-        for (SmallOre ore : GTOreVeins.END_SMALL_ORES)
-            taken.put(new Key(SmallOreDeclaration.END, "small", ore.name()), "a built-in vein");
+        for (String dimension : builtins.veinDimensions()) {
+            for (OreVein vein : builtins.veins(dimension)) {
+                taken.put(new Key(dimension, "large", vein.name()), "a built-in vein");
+            }
+        }
+        var defaults = WorldgenDatapackConfig.defaults();
+        defaults.layersByDimension()
+                .forEach((dimension, layers) -> layers.keySet()
+                        .forEach(name -> taken.putIfAbsent(new Key(dimension, "large", name), "a built-in vein")));
+        defaults.veinSpecsByDimension()
+                .forEach((dimension, veins) -> veins.keySet()
+                        .forEach(name -> taken.putIfAbsent(new Key(dimension, "large", name), "a built-in vein")));
+        for (String dimension : builtins.smallOreDimensions()) {
+            for (SmallOre ore : builtins.smallOres(dimension)) {
+                taken.put(new Key(dimension, "small", ore.name()), "a built-in vein");
+            }
+        }
+        defaults.smallOresByDimension()
+                .forEach((dimension, ores) -> ores.keySet()
+                        .forEach(name -> taken.putIfAbsent(new Key(dimension, "small", name), "a built-in vein")));
         for (String dimension : builtins.bedrockDimensions()) {
             for (BedrockOre ore : builtins.bedrockOres(dimension, OreSourceCatalog.Geology.DISABLED)) {
                 taken.put(new Key(dimension, "bedrock", ore.name()), "a built-in bedrock ore");

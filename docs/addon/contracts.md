@@ -13,7 +13,7 @@
 - **所有权与命名空间隔离**：自定义 tag、替代组、过程键与 property key 必须使用自身 addon ID 作为命名空间。附属可给已有材料附加本命名空间的描述性 tag，但不可覆盖已有材料的基础定义，也不能借此篡改其他材料的形态、属性或加工能力；重名、跨所有者冲突、未知引用、同 key 异类型与包含环都在启动期失败，不依赖加载顺序解决。
 - **定义期规则与实际绑定分离**：`catalog().forms()` 暴露冻结的定义期形态规则，`catalog().formBindings()` 在平台注册与标签裁决后暴露实际物品/方块/流体绑定（含显式统一化物品）。分类 tag 只表达描述关系，不自动派生形态、燃料、回收或分解能力；替代组只供显式声明组匹配的消费者使用。
 - **加工与分解权威**：新代码统一通过 `materialInfo(MaterialInfoTool.Registrar)` 注册元数据、分组、分解与特殊工艺。`MaterialProcessKeys.DECOMPOSITION` 是离心/电解分解路线的唯一类型化权威（旧快捷方法仅在无类型化规则时回退一次，不求并集）；`SpecialProcessMethod` 的试剂与产物按已发布实际形态解析，必需产物无法解析时整行拒绝，同时存在物品与流体形态时须显式限定试剂形态避免数量单位歧义。
-- **矿物与基岩矿生成**：大矿脉、散矿与基岩矿均通过 `AddonMaterialContributor` 提交，支持现代绝对高度（`HeightCoordinates.ABSOLUTE`）、大矿脉宿主岩石偏好（`hostRocks`）与自定义维度基岩矿（`BedrockOreDeclaration`）。宿主内置数据包只为部分标准维度挂载生成特性（主世界/末地大矿脉、主世界/下界/末地散矿、主世界/下界基岩矿）；向未内置挂载的目标维度（含自定义维度）投放时，附属必须自行通过目标加载器的 biome modifier 挂载对应的 `gt6ce:gt_ore_veins`、`gt6ce:gt_small_ores` 或 `gt6ce:gt_bedrock_ores` placed feature，否则声明不会生效。
+- **矿物与基岩矿生成**：大矿脉、散矿与基岩矿均通过 `AddonMaterialContributor` 提交，支持现代绝对高度（`HeightCoordinates.ABSOLUTE`）、大矿脉宿主岩石偏好（`hostRocks`）与自定义维度基岩矿（`BedrockOreDeclaration`）。宿主内置数据包只为部分标准维度挂载生成特性（主世界/下界/末地大矿脉与散矿、主世界/下界基岩矿）；向未内置挂载的目标维度（含自定义维度）投放时，附属必须自行通过目标加载器的 biome modifier 挂载对应的 `gt6ce:gt_ore_veins`、`gt6ce:gt_small_ores` 或 `gt6ce:gt_bedrock_ores` placed feature，否则声明不会生效。
 
 ## 机器、多方块与行为
 

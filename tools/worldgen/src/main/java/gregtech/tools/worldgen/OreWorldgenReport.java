@@ -6,10 +6,13 @@ import static gregtech.tools.worldgen.WorldgenSampler.TOP;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.worldgen.BedrockDepositLayout;
+import gregtech.content.worldgen.BedrockVeinMapping;
+import gregtech.content.worldgen.GTBedrockOres.BedrockOre;
 import gregtech.content.worldgen.GTOreVeins;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.OreVeinLayout;
 import gregtech.content.worldgen.OreVeinSettings;
+import gregtech.content.worldgen.WorldgenDatapackConfig;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.tools.worldgen.WorldgenSampler.Area;
 import gregtech.tools.worldgen.WorldgenSampler.Axis;
@@ -79,17 +82,10 @@ final class OreWorldgenReport {
                     .formatted(vein.name(), body.shape(), center.x(), body.centerY(), center.z(), center.guaranteed()));
             if (projection != null) projection.add(body);
         }
-        // Paint vein host-rock strata first, then ores on top (matching in-game precedence over pure pockets).
-        for (var body : fittedBodies) {
-            overlayHostHorizontal(body, area, horizontal);
-            overlayHostVertical(body, area, Axis.X, xy);
-            overlayHostVertical(body, area, Axis.Z, zy);
-        }
-        for (var body : fittedBodies) {
-            overlayHorizontal(body, area, horizontal);
-            overlayVertical(body, area, Axis.X, xy);
-            overlayVertical(body, area, Axis.Z, zy);
-        }
+        // Paint veins in placement order (LARGE -> MEDIUM -> SMALL) with first-write & compatible-host rules.
+        overlayHorizontal(fittedBodies, area, horizontal);
+        overlayVertical(fittedBodies, area, Axis.X, xy);
+        overlayVertical(fittedBodies, area, Axis.Z, zy);
         Files.writeString(output.resolve("vein-centers.csv"), pointCsv);
         Files.writeString(output.resolve("vein-distances.csv"), distances(centers, minX, minZ, area.width()));
         ImageIO.write(horizontal, "png", output.resolve("ore-horizontal.png").toFile());
@@ -155,83 +151,109 @@ final class OreWorldgenReport {
         }
     }
 
-    static void overlayHostHorizontal(OreVeinLayout.Body body, Area area, BufferedImage image) {
-        if (!body.isIntrusive()) return;
+    private static final class SliceCanvas {
+        private static final byte EMPTY = 0, HALO = 1, POOR_ORE = 2, FULL_ORE = 3;
+
+        private final BufferedImage image;
+        private final int width;
+        private final byte[] kind;
+        private final String[] host;
+        private final GTMaterial[] material;
+
+        private SliceCanvas(BufferedImage image) {
+            this.image = image;
+            this.width = image.getWidth();
+            int size = width * image.getHeight();
+            this.kind = new byte[size];
+            this.host = new String[size];
+            this.material = new GTMaterial[size];
+        }
+
+        private void paint(int px, int py, OreVeinLayout.Body body, OreVeinLayout.Column column, int x, int y, int z) {
+            int idx = px + py * width;
+            var sample = column != null && y >= body.minY() && y <= body.maxY() ? column.sample(y) : null;
+            boolean intrusive = body.isIntrusive();
+            String bodyHost = intrusive ? body.intrusionHost() : null;
+            if (sample != null) {
+                boolean naturalTarget = kind[idx] == EMPTY;
+                boolean compatibleHost = !intrusive || naturalTarget || bodyHost.equals(host[idx]);
+                boolean allowedTarget = body.isLayer() ? naturalTarget : compatibleHost;
+                var mat = column.material(y, sample);
+                if (allowedTarget
+                        && (kind[idx] < POOR_ORE
+                                || (!sample.small() && kind[idx] == POOR_ORE && material[idx] == mat))) {
+                    image.setRGB(px, py, oreColor(column, y, sample));
+                    kind[idx] = sample.small() ? POOR_ORE : FULL_ORE;
+                    host[idx] = bodyHost;
+                    material[idx] = mat;
+                }
+                return;
+            }
+            if (intrusive
+                    && kind[idx] == EMPTY
+                    && y >= body.haloMinY()
+                    && y <= body.haloMaxY()
+                    && body.containsIntrusion(x, y, z)) {
+                image.setRGB(px, py, WorldgenSampler.color(bodyHost));
+                kind[idx] = HALO;
+                host[idx] = bodyHost;
+            }
+        }
+    }
+
+    static void overlayHorizontal(List<OreVeinLayout.Body> bodies, Area area, BufferedImage image) {
+        var canvas = new SliceCanvas(image);
         int y = area.sliceY();
-        if (y < body.haloMinY() || y > body.haloMaxY()) return;
-        int color = WorldgenSampler.color(body.intrusionHost());
-        int minX = Math.max(area.minX(), body.minBlockX());
-        int maxX = Math.min(area.maxX(), body.maxBlockX());
-        int minZ = Math.max(area.minZ(), body.minBlockZ());
-        int maxZ = Math.min(area.maxZ(), body.maxBlockZ());
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                if (body.containsIntrusion(x, y, z)) {
-                    image.setRGB(x - area.minX(), z - area.minZ(), color);
+        for (var body : bodies) {
+            int loY = body.isIntrusive() ? body.haloMinY() : body.minY();
+            int hiY = body.isIntrusive() ? body.haloMaxY() : body.maxY();
+            if (y < loY || y > hiY) continue;
+            int minX = Math.max(area.minX(), body.minBlockX());
+            int maxX = Math.min(area.maxX(), body.maxBlockX());
+            int minZ = Math.max(area.minZ(), body.minBlockZ());
+            int maxZ = Math.min(area.maxZ(), body.maxBlockZ());
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    var column = body.column(x, z);
+                    if (!body.isIntrusive() && column == null) continue;
+                    canvas.paint(x - area.minX(), z - area.minZ(), body, column, x, y, z);
                 }
             }
         }
     }
 
-    static void overlayHostVertical(OreVeinLayout.Body body, Area area, Axis axis, BufferedImage image) {
-        if (!body.isIntrusive()) return;
-        if (axis == Axis.X) {
-            if (area.centerZ() < body.minBlockZ() || area.centerZ() > body.maxBlockZ()) return;
-        } else {
-            if (area.centerX() < body.minBlockX() || area.centerX() > body.maxBlockX()) return;
-        }
-        int color = WorldgenSampler.color(body.intrusionHost());
-        int minOffset = Math.max(0, axis == Axis.X ? body.minBlockX() - area.minX() : body.minBlockZ() - area.minZ());
-        int maxOffset = Math.min(
-                area.width() - 1, axis == Axis.X ? body.maxBlockX() - area.minX() : body.maxBlockZ() - area.minZ());
-        int minY = Math.max(BOTTOM, body.haloMinY());
-        int maxY = Math.min(TOP, body.haloMaxY());
-        for (int offset = minOffset; offset <= maxOffset; offset++) {
-            int x = axis.x(area, offset);
-            int z = axis.z(area, offset);
-            for (int y = minY; y <= maxY; y++) {
-                if (body.containsIntrusion(x, y, z)) {
-                    image.setRGB(offset, TOP - y, color);
+    static void overlayVertical(List<OreVeinLayout.Body> bodies, Area area, Axis axis, BufferedImage image) {
+        var canvas = new SliceCanvas(image);
+        for (var body : bodies) {
+            if (axis == Axis.X) {
+                if (area.centerZ() < body.minBlockZ() || area.centerZ() > body.maxBlockZ()) continue;
+            } else {
+                if (area.centerX() < body.minBlockX() || area.centerX() > body.maxBlockX()) continue;
+            }
+            int minOffset =
+                    Math.max(0, axis == Axis.X ? body.minBlockX() - area.minX() : body.minBlockZ() - area.minZ());
+            int maxOffset = Math.min(
+                    area.width() - 1, axis == Axis.X ? body.maxBlockX() - area.minX() : body.maxBlockZ() - area.minZ());
+            int minY = Math.max(BOTTOM, body.isIntrusive() ? body.haloMinY() : body.minY());
+            int maxY = Math.min(TOP, body.isIntrusive() ? body.haloMaxY() : body.maxY());
+            for (int offset = minOffset; offset <= maxOffset; offset++) {
+                int x = axis.x(area, offset);
+                int z = axis.z(area, offset);
+                var column = body.column(x, z);
+                if (!body.isIntrusive() && column == null) continue;
+                for (int y = minY; y <= maxY; y++) {
+                    canvas.paint(offset, TOP - y, body, column, x, y, z);
                 }
             }
         }
     }
 
     static void overlayHorizontal(OreVeinLayout.Body body, Area area, BufferedImage image) {
-        int y = area.sliceY();
-        if (y < body.minY() || y > body.maxY()) return;
-        int minX = Math.max(area.minX(), body.minBlockX());
-        int maxX = Math.min(area.maxX(), body.maxBlockX());
-        int minZ = Math.max(area.minZ(), body.minBlockZ());
-        int maxZ = Math.min(area.maxZ(), body.maxBlockZ());
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                var column = body.column(x, z);
-                var sample = column == null ? null : column.sample(y);
-                if (sample != null) image.setRGB(x - area.minX(), z - area.minZ(), oreColor(column, y, sample));
-            }
-        }
+        overlayHorizontal(List.of(body), area, image);
     }
 
     static void overlayVertical(OreVeinLayout.Body body, Area area, Axis axis, BufferedImage image) {
-        if (axis == Axis.X) {
-            if (area.centerZ() < body.minBlockZ() || area.centerZ() > body.maxBlockZ()) return;
-        } else {
-            if (area.centerX() < body.minBlockX() || area.centerX() > body.maxBlockX()) return;
-        }
-        int minOffset = Math.max(0, axis == Axis.X ? body.minBlockX() - area.minX() : body.minBlockZ() - area.minZ());
-        int maxOffset = Math.min(
-                area.width() - 1, axis == Axis.X ? body.maxBlockX() - area.minX() : body.maxBlockZ() - area.minZ());
-        int minY = Math.max(BOTTOM, body.minY());
-        int maxY = Math.min(TOP, body.maxY());
-        for (int offset = minOffset; offset <= maxOffset; offset++) {
-            var column = body.column(axis.x(area, offset), axis.z(area, offset));
-            if (column == null) continue;
-            for (int y = minY; y <= maxY; y++) {
-                var sample = column.sample(y);
-                if (sample != null) image.setRGB(offset, TOP - y, oreColor(column, y, sample));
-            }
-        }
+        overlayVertical(List.of(body), area, axis, image);
     }
 
     static int oreColor(OreVeinLayout.Column column, int y, OreVeinLayout.Sample sample) {
@@ -321,6 +343,23 @@ final class OreWorldgenReport {
         return chunks;
     }
 
+    static List<BedrockOre> effectiveOverworldBedrock(
+            OreSourceCatalog catalog, GTOreVeins.HeightRange terrain, WorldgenDatapackConfig datapack) {
+        var available = terrain == null
+                ? catalog.bedrockOres(DIMENSION, OreSourceCatalog.Geology.WITHOUT_VANILLA_ORES)
+                : catalog.bedrockOres(
+                        DIMENSION, OreSourceCatalog.Geology.WITHOUT_VANILLA_ORES, terrain, source -> true);
+        return available.stream()
+                .map(ore -> {
+                    int weight = BedrockVeinMapping.weightPercent(ore, datapack);
+                    if (weight <= 0) return null;
+                    int divisor = WorldgenDatapackConfig.scaleBedrockDivisor(ore.chance(), weight);
+                    return divisor == ore.chance() ? ore : ore.withChance(divisor);
+                })
+                .filter(java.util.Objects::nonNull)
+                .toList();
+    }
+
     private static int bedrock(Path output, long seed, Area area, Graphics2D plan) throws IOException {
         int firstX = area.minX() >> 4, firstZ = area.minZ() >> 4;
         int width = (area.maxX() >> 4) - firstX + 1;
@@ -329,7 +368,7 @@ final class OreWorldgenReport {
         var points = new StringBuilder("material,chunk_x,chunk_z\n");
         plan.setColor(new Color(0x68DEDF));
         long bedrockSeed = BedrockDepositLayout.dimensionSeed(seed, DIMENSION);
-        var deposits = OreSourceCatalog.current().bedrockOres(DIMENSION, OreSourceCatalog.Geology.WITHOUT_VANILLA_ORES);
+        var deposits = effectiveOverworldBedrock(OreSourceCatalog.current(), null, WorldgenDatapackConfig.current());
         for (int dx = 0; dx < width; dx++) {
             for (int dz = 0; dz < height; dz++) {
                 int count = 0;

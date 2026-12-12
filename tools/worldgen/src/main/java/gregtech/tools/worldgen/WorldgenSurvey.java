@@ -5,7 +5,6 @@ import static gregtech.tools.worldgen.WorldgenSampler.BOTTOM;
 import static gregtech.tools.worldgen.WorldgenSampler.TOP;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.worldgen.BedrockVeinMapping;
 import gregtech.content.worldgen.GTOreVeins;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreSourceCatalog;
@@ -107,15 +106,7 @@ public final class WorldgenSurvey {
         var smallOres = catalog.smallOres(DIMENSION);
         var datapack = WorldgenDatapackConfig.current();
         var bedrock =
-                catalog.bedrockOres(DIMENSION, GEOLOGY, new HeightRange(BOTTOM, area.top()), source -> true).stream()
-                        .map(ore -> {
-                            int w = BedrockVeinMapping.weightPercent(ore, datapack);
-                            if (w <= 0) return null;
-                            int div = WorldgenDatapackConfig.scaleBedrockDivisor(ore.chance(), w);
-                            return div == ore.chance() ? ore : ore.withChance(div);
-                        })
-                        .filter(java.util.Objects::nonNull)
-                        .toList();
+                OreWorldgenReport.effectiveOverworldBedrock(catalog, new HeightRange(BOTTOM, area.top()), datapack);
         var markers = new OreSurveyChunk.MarkerTotals();
         var volumes = new OreSurveyChunk.RockVolumeTotals();
         var veinHosts = new TreeMap<String, long[]>();

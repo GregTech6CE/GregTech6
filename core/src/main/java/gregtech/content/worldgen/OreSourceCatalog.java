@@ -106,12 +106,11 @@ public final class OreSourceCatalog {
     private final Map<String, List<RegionalPlan>> regionalPlans;
     private final Map<String, List<SmallOre>> smallOres;
 
-    private OreSourceCatalog(Builder builder, Map<String, List<OreVein>> addonVeins) {
+    private OreSourceCatalog(Builder builder, WorldgenDatapackConfig datapack) {
         veins = freeze(builder.veins);
         var plans = new LinkedHashMap<String, List<RegionalPlan>>();
-        veins.forEach((dimension, entries) -> plans.put(
-                dimension,
-                OreVeinLayout.regionalPlans(dimension, entries, addonVeins.getOrDefault(dimension, List.of()))));
+        veins.forEach((dimension, entries) ->
+                plans.put(dimension, OreVeinLayout.regionalPlans(dimension, entries, datapack)));
         regionalPlans = Map.copyOf(plans);
         smallOres = freeze(builder.smallOres);
         oreForms = Collections.unmodifiableSet(builder.oreForms);
@@ -129,6 +128,10 @@ public final class OreSourceCatalog {
 
     static OreSourceCatalog linkedOrNull() {
         return linked;
+    }
+
+    static List<OreVein> publishedAddonVeins(String dimension) {
+        return publishedAddonVeins.getOrDefault(dimension, List.of());
     }
 
     static OreSourceCatalog installBuiltins() {
@@ -277,18 +280,27 @@ public final class OreSourceCatalog {
         for (OreVein bedrockOnly : datapack.bedrockOnlyVeins(OVERWORLD)) {
             builder.bedrockPrimaryWeights(bedrockOnly);
         }
-        addonVeins.forEach((dimension, rows) -> rows.forEach(vein -> builder.vein(dimension, vein)));
+        addonVeins.forEach((dimension, rows) -> rows.forEach(vein -> {
+            var weights = datapack.veinWeights(dimension, vein.name());
+            if (weights.anyVeinTierEnabled()) {
+                builder.vein(dimension, vein);
+            } else if (OVERWORLD.equals(dimension) && weights.bedrock() > 0) {
+                builder.bedrockPrimaryWeights(vein);
+            }
+        }));
         for (String dimension : datapack.smallOreDimensions()) {
             for (SmallOre ore : datapack.smallOres(dimension)) builder.smallOre(dimension, ore);
         }
-        addonSmallOres.forEach((dimension, rows) -> rows.forEach(ore -> builder.smallOre(dimension, ore)));
+        addonSmallOres.forEach((dimension, rows) -> rows.forEach(ore -> {
+            if (datapack.isSmallOreEnabled(dimension, ore.name())) builder.smallOre(dimension, ore);
+        }));
 
         builder.deriveOverworldBedrock();
         GTBedrockOres.registerFixedDimensions(builder);
         addonBedrockOres.forEach((dimension, rows) -> rows.forEach(
                 ore -> builder.bedrock(dimension, ore.name(), ore.material(), ore.chance(), ore.flowerId())));
         builder.specialDeposits();
-        return new OreSourceCatalog(builder, addonVeins);
+        return new OreSourceCatalog(builder, datapack);
     }
 
     static final class Builder {

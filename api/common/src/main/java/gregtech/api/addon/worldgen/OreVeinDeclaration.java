@@ -11,7 +11,7 @@ import java.util.Objects;
  * dimensions use them as absolute Y values. Select {@link HeightCoordinates#ABSOLUTE} to declare
  * modern coordinates directly, including negative Y.
  * {@code dimension} accepts any resource location. The host's large-vein feature must be registered
- * for that dimension; the built-in biome modifiers cover the overworld and the end.
+ * for that dimension; the built-in biome modifiers cover the overworld, the nether and the end.
  * {@code hostRocks} lists candidate wall-rock material names (for example {@code "Basalt"} or
  * {@code "GraniteBlack"}); an empty list leaves the vein unrestricted in natural stone. In the
  * Overworld, each vein center deterministically picks one entry from {@code hostRocks} for its

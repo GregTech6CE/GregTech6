@@ -79,6 +79,9 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
     final byte[] forms;
     private final byte[] rockKind;
     private final String[] rockName;
+    private final long[] oreColumns = new long[4];
+    private final long[] hostColumns = new long[4];
+    private final long[] rockColumns = new long[4];
     private GTMaterial bedrockMaterial;
 
     OreSurveyChunk(long seed, int top) {
@@ -110,22 +113,39 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
         int minZ = chunkZ << 4;
 
         for (var body : veins) {
-            vein(body, minX, minZ);
+            int placedFlags = vein(body, minX, minZ);
+            boolean placedOre = (placedFlags & 1) != 0;
+            boolean placedHost = (placedFlags & 2) != 0;
+            if (!placedOre && !placedHost) continue;
             var planner = new VeinIndicatorPlanner(body, indicators);
-            markers.veinIndicators += planner.placeInChunk(
-                    chunkX,
-                    chunkZ,
-                    marker -> indicators.allowsVeinMarkerAt(
-                            top, body.minY(), body.maxY(), body.center().scale()));
-            markers.veinHostPebbles += planner.placeHostPebblesInChunk(
-                    chunkX, chunkZ, pebble -> indicators.allowsLayerPebbleAt(top, body.haloMinY(), body.haloMaxY()));
+            if (placedOre && indicators.effectiveVeinDensity() > 0) {
+                int oreNeighborRadius = body.isLayer() ? 0 : 1;
+                markers.veinIndicators += planner.placeInChunk(
+                        chunkX,
+                        chunkZ,
+                        marker -> hasColumnNear(oreColumns, marker.x(), marker.z(), oreNeighborRadius)
+                                && indicators.allowsVeinMarkerAt(
+                                        top,
+                                        body.minY(),
+                                        body.maxY(),
+                                        body.center().scale()));
+            }
+            if (placedHost && body.isIntrusive() && indicators.effectiveLayerDensity() > 0) {
+                markers.veinHostPebbles += planner.placeHostPebblesInChunk(
+                        chunkX,
+                        chunkZ,
+                        pebble -> hasColumnNear(hostColumns, pebble.x(), pebble.z(), 1)
+                                && indicators.allowsLayerPebbleAt(top, body.haloMinY(), body.haloMaxY()));
+            }
         }
 
         for (var pocket : pockets) {
-            pocket(pocket, minX, minZ);
+            if (!pocket(pocket, minX, minZ)) continue;
             if (indicators.allowsLayerPebbleAt(top, pocket.minY(), pocket.maxY())) {
                 for (var pebble : pocket.surfacePebbles(indicators)) {
-                    if ((pebble.x() >> 4) == chunkX && (pebble.z() >> 4) == chunkZ) {
+                    if ((pebble.x() >> 4) == chunkX
+                            && (pebble.z() >> 4) == chunkZ
+                            && hasColumnNear(rockColumns, pebble.x(), pebble.z(), 1)) {
                         markers.rockPocketPebbles++;
                     }
                 }
@@ -175,17 +195,20 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
         }
     }
 
-    private boolean vein(Body body, int minX, int minZ) {
+    private int vein(Body body, int minX, int minZ) {
+        Arrays.fill(oreColumns, 0L);
+        Arrays.fill(hostColumns, 0L);
         boolean intrusive = body.isIntrusive();
         String host = intrusive ? body.intrusionHost() : null;
         int loY = Math.max(BOTTOM + 1, intrusive ? body.haloMinY() : body.minY());
         int hiY = Math.min(top, intrusive ? body.haloMaxY() : body.maxY());
-        if (loY > hiY) return false;
+        if (loY > hiY) return 0;
         int loX = Math.max(minX, body.minBlockX());
         int hiX = Math.min(minX + 15, body.maxBlockX());
         int loZ = Math.max(minZ, body.minBlockZ());
         int hiZ = Math.min(minZ + 15, body.maxBlockZ());
-        boolean placed = false;
+        boolean placedOre = false;
+        boolean placedHost = false;
         for (int x = loX; x <= hiX; x++) {
             for (int z = loZ; z <= hiZ; z++) {
                 var column = body.column(x, z);
@@ -195,6 +218,20 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
                     var ore = column != null ? column.sample(y) : null;
                     if (ore != null) {
                         var material = column.material(y, ore);
+                        boolean existingSameOre = !body.isLayer()
+                                && minerals[position] == material
+                                && forms[position] != BEDROCK
+                                && forms[position] != BEDROCK_SMALL
+                                && (ore.small() || forms[position] != POOR);
+                        if (existingSameOre) {
+                            placedOre = true;
+                            markColumn(oreColumns, x, z);
+                            if (intrusive) {
+                                placedHost = true;
+                                markColumn(hostColumns, x, z);
+                            }
+                            continue;
+                        }
                         boolean naturalTarget = rockKind[position] == ROCK_VANILLA;
                         boolean compatibleHost = !intrusive
                                 || naturalTarget
@@ -214,24 +251,34 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
                             put(position, material, form);
                             rockKind[position] = ROCK_VEIN_ORE;
                             rockName[position] = host;
-                            placed = true;
+                            placedOre = true;
+                            markColumn(oreColumns, x, z);
+                            if (intrusive) {
+                                placedHost = true;
+                                markColumn(hostColumns, x, z);
+                            }
                         }
                         continue;
                     }
-                    if (intrusive
-                            && rockKind[position] == ROCK_VANILLA
-                            && minerals[position] == null
-                            && body.containsIntrusion(x, y, z)) {
-                        rockKind[position] = ROCK_VEIN_HALO;
-                        rockName[position] = host;
+                    if (intrusive && body.containsIntrusion(x, y, z)) {
+                        if (rockKind[position] == ROCK_VEIN_HALO && host.equals(rockName[position])) {
+                            placedHost = true;
+                            markColumn(hostColumns, x, z);
+                        } else if (rockKind[position] == ROCK_VANILLA && minerals[position] == null) {
+                            rockKind[position] = ROCK_VEIN_HALO;
+                            rockName[position] = host;
+                            placedHost = true;
+                            markColumn(hostColumns, x, z);
+                        }
                     }
                 }
             }
         }
-        return placed;
+        return (placedOre ? 1 : 0) | (placedHost ? 2 : 0);
     }
 
     private boolean pocket(RockPocketLayout.Body body, int minX, int minZ) {
+        Arrays.fill(rockColumns, 0L);
         var center = body.center();
         int loY = Math.max(BOTTOM + 1, body.minY());
         int hiY = Math.min(top, body.maxY());
@@ -241,21 +288,48 @@ final class OreSurveyChunk implements BedrockDepositLayout.VeinSink {
         int hiX = Math.min(minX + 15, body.maxBlockX());
         int loZ = Math.max(minZ, body.minBlockZ());
         int hiZ = Math.min(minZ + 15, body.maxBlockZ());
-        boolean placed = false;
+        boolean hasRock = false;
         for (int x = loX; x <= hiX; x++) {
             for (int z = loZ; z <= hiZ; z++) {
                 int position = index(x, loY, z);
                 for (int y = loY; y <= hiY; y++, position++) {
+                    if (!body.contains(x, y, z)) continue;
                     // Pure rock pockets only replace untouched vanilla base rock — never veins or halos.
-                    if (rockKind[position] == ROCK_VANILLA && minerals[position] == null && body.contains(x, y, z)) {
+                    if ((rockKind[position] == ROCK_POCKET || rockKind[position] == ROCK_VEIN_HALO)
+                            && stone.equals(rockName[position])) {
+                        hasRock = true;
+                        markColumn(rockColumns, x, z);
+                    } else if (rockKind[position] == ROCK_VANILLA && minerals[position] == null) {
                         rockKind[position] = ROCK_POCKET;
                         rockName[position] = stone;
-                        placed = true;
+                        hasRock = true;
+                        markColumn(rockColumns, x, z);
                     }
                 }
             }
         }
-        return placed;
+        return hasRock;
+    }
+
+    private static void markColumn(long[] bits, int worldX, int worldZ) {
+        int idx = ((worldX & 15) << 4) | (worldZ & 15);
+        bits[idx >>> 6] |= 1L << (idx & 63);
+    }
+
+    private static boolean hasColumnNear(long[] bits, int worldX, int worldZ, int radius) {
+        int lx = worldX & 15;
+        int lz = worldZ & 15;
+        if (hasColumn(bits, lx, lz)) return true;
+        if (radius <= 0) return false;
+        return (lx > 0 && hasColumn(bits, lx - 1, lz))
+                || (lx < 15 && hasColumn(bits, lx + 1, lz))
+                || (lz > 0 && hasColumn(bits, lx, lz - 1))
+                || (lz < 15 && hasColumn(bits, lx, lz + 1));
+    }
+
+    private static boolean hasColumn(long[] bits, int localX, int localZ) {
+        int idx = (localX << 4) | localZ;
+        return (bits[idx >>> 6] & (1L << (idx & 63))) != 0L;
     }
 
     private void basalVein(int minX, int minZ, GTMaterial material, IntUnaryOperator random) {

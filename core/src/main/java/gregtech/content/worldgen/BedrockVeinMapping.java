@@ -38,6 +38,10 @@ public final class BedrockVeinMapping {
                 addPrimaryName(map, spec.bottom(), name);
             });
         }
+        for (var addonVein : OreSourceCatalog.publishedAddonVeins(dimension)) {
+            addPrimaryName(map, addonVein.top().resolve().getName(), addonVein.name());
+            addPrimaryName(map, addonVein.bottom().resolve().getName(), addonVein.name());
+        }
         var frozen = new LinkedHashMap<String, List<String>>(map.size());
         map.forEach((k, v) -> frozen.put(k, List.copyOf(v)));
         return Map.copyOf(frozen);
