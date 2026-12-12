@@ -754,6 +754,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         super.loadData(tag, lookup);
         if (tag.contains(COVER_UPDATE, Tag.TAG_COMPOUND)) {
             coverStore.load(tag.getCompound(COVER_UPDATE), lookup);
+            loadCoverRuntime(tag);
             loadManualDisconnectsIfPresent(tag);
             return;
         }
@@ -771,6 +772,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         loadOrigins(tag);
         splitLegacyStacks();
         coverStore.load(tag, lookup);
+        loadCoverRuntime(tag);
         // /data and structure tools can replace an already-loaded pipe's inventory or covers.
         if (level != null && !level.isClientSide) ItemPipeNetworks.joined(this);
     }
@@ -806,6 +808,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         saveInventory(itemsTag, lookup);
         tag.put(NBT_ITEMS, itemsTag);
         coverStore.save(tag, lookup);
+        saveCoverRuntime(tag);
     }
 
     @Override
@@ -815,6 +818,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         coverStore.save(covers, lookup);
         // Forge drops an empty packet tag. Keep a snapshot even when the last cover was removed.
         tag.put(COVER_UPDATE, covers);
+        saveCoverRuntime(tag);
         saveManualDisconnects(tag);
     }
 

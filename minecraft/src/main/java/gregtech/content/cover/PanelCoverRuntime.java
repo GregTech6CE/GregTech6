@@ -231,11 +231,11 @@ public final class PanelCoverRuntime {
         if (!server()) return;
         boolean wasStopped = stopped;
         refreshStopped();
-        if (wasStopped != stopped)
+        boolean changed = wasStopped != stopped;
+        if (changed)
             for (var face : Direction.values())
                 if (PanelCover.of(host.getCover(face)) == PanelCover.SHUTTER)
                     CoverConnections.update(host, face, !shuttered(face));
-        boolean changed = false;
         for (var side : Direction.values()) {
             var stack = host.getCover(side);
             var c = control(side);

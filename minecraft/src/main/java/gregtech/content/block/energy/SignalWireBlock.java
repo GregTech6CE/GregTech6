@@ -248,11 +248,7 @@ public final class SignalWireBlock extends GTBlock
         var shape = Block.box(minimum, minimum, minimum, maximum, maximum, maximum);
         for (var side : Direction.values()) {
             if (!state.getValue(ElectricWireBlock.propFor(side))) continue;
-            var neighbor = level.getBlockState(pos.relative(side));
-            double neighborHalf = neighbor.getBlock() instanceof SignalWireBlock wire
-                            && neighbor.getValue(ElectricWireBlock.propFor(side.getOpposite()))
-                    ? wire.halfThickness()
-                    : PipeGeometry.NONE;
+            double neighborHalf = PipeGeometry.connectedWireHalfOf(level.getBlockState(pos.relative(side)), side);
             double[] box = gregtech.engine.machine.PipeGeometry.localArmBox(side, half, neighborHalf);
             if (box != null) shape = Shapes.or(shape, gregtech.engine.machine.PipeGeometry.boxShape(box));
         }

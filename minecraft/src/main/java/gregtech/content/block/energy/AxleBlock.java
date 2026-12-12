@@ -190,7 +190,7 @@ public class AxleBlock extends GTBlock
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level.getBlockEntity(pos) instanceof AxleBlockEntity axle) {
-            if (!level.isClientSide) axle.markPlacedByItem();
+            if (!level.isClientSide && level.captureBlockSnapshots) axle.markPlacedByItem();
             axle.autoConnectOnPlace(PlacementClickContext.clickedFace(level, pos));
         }
     }

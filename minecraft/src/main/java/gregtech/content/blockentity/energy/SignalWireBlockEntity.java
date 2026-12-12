@@ -53,10 +53,21 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
     @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
         BlockState previous = getBlockState();
+        int changed = connectionMask(previous) ^ connectionMask(state);
         super.setBlockState(state);
         if (level != null && level.isClientSide && state != previous) {
             requestModelDataUpdate();
+            gregtech.engine.machine.PipeModelData.refreshNeighbors(level, worldPosition, changed);
         }
+    }
+
+    private static int connectionMask(BlockState state) {
+        int mask = 0;
+        for (Direction face : Direction.values()) {
+            var prop = ElectricWireBlock.propFor(face);
+            if (state.hasProperty(prop) && state.getValue(prop)) mask |= 1 << face.ordinal();
+        }
+        return mask;
     }
 
 //? if >=1.21.1 {
@@ -68,16 +79,13 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
 //?}
 
         float[] halves = new float[6];
-        java.util.Arrays.fill(halves, -1);
+        java.util.Arrays.fill(halves, (float) gregtech.engine.machine.PipeGeometry.NONE);
         if (level != null)
             for (var side : Direction.values()) {
                 var pos = worldPosition.relative(side);
                 if (level.hasChunkAt(pos)) {
-                    var neighbor = level.getBlockState(pos);
-                    if (neighbor.getBlock() instanceof SignalWireBlock wire
-                            && neighbor.getValue(ElectricWireBlock.propFor(side.getOpposite()))) {
-                        halves[side.ordinal()] = wire.halfThickness();
-                    }
+                    halves[side.ordinal()] = (float) gregtech.engine.machine.PipeGeometry.connectedWireHalfOf(
+                            level.getBlockState(pos), side);
                 }
             }
 

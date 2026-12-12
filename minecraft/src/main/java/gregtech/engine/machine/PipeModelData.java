@@ -29,18 +29,59 @@ public final class PipeModelData {
     public static void refreshCrossChunkNeighbors(net.minecraft.world.level.Level level,
                                                   net.minecraft.core.BlockPos pos) {
         if (level == null || !level.isClientSide) return;
+        refreshCrossChunkNeighbors(level, pos, npos -> {
+            net.minecraft.world.level.block.state.BlockState ns = level.getBlockState(npos);
+            level.sendBlockUpdated(npos, ns, ns, 8);
+        });
+    }
+
+    static void refreshCrossChunkNeighbors(net.minecraft.world.level.LevelReader level,
+                                           net.minecraft.core.BlockPos pos,
+                                           java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
+        if (level == null || !level.isClientSide()) return;
         net.minecraft.world.level.ChunkPos myChunk = new net.minecraft.world.level.ChunkPos(pos);
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
             net.minecraft.core.BlockPos npos = pos.relative(d);
             if (myChunk.equals(new net.minecraft.world.level.ChunkPos(npos))) continue;
-            if (!level.hasChunkAt(npos)) continue;
-            net.minecraft.world.level.block.entity.BlockEntity nbe = level.getBlockEntity(npos);
-            if (nbe == null) continue;
-            if (nbe.getModelData().has(NEIGHBOR_HALVES)) {
-                nbe.requestModelDataUpdate();
-                net.minecraft.world.level.block.state.BlockState ns = level.getBlockState(npos);
-                level.sendBlockUpdated(npos, ns, ns, 8);
-            }
+            refreshNeighbor(level, npos, markDirty);
+        }
+    }
+
+    /**
+     * Client neighbor refresh: server block updates arrive with {@code UPDATE_KNOWN_SHAPE},
+     * skipping {@code updateShape()} on adjoining blocks. When a connector toggles connection
+     * faces, poke those adjoining connectors so thin-into-thick extensions recompute immediately.
+     */
+    public static void refreshNeighbors(net.minecraft.world.level.Level level,
+                                        net.minecraft.core.BlockPos pos,
+                                        int changedMask) {
+        if (level == null || !level.isClientSide || changedMask == 0) return;
+        refreshNeighbors(level, pos, changedMask, npos -> {
+            net.minecraft.world.level.block.state.BlockState ns = level.getBlockState(npos);
+            level.sendBlockUpdated(npos, ns, ns, 8);
+        });
+    }
+
+    static void refreshNeighbors(net.minecraft.world.level.LevelReader level,
+                                 net.minecraft.core.BlockPos pos,
+                                 int changedMask,
+                                 java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
+        if (level == null || !level.isClientSide() || changedMask == 0) return;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if ((changedMask & (1 << d.ordinal())) == 0) continue;
+            refreshNeighbor(level, pos.relative(d), markDirty);
+        }
+    }
+
+    private static void refreshNeighbor(net.minecraft.world.level.LevelReader level,
+                                        net.minecraft.core.BlockPos npos,
+                                        java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
+        if (!level.hasChunkAt(npos)) return;
+        net.minecraft.world.level.block.entity.BlockEntity nbe = level.getBlockEntity(npos);
+        if (nbe == null) return;
+        if (nbe.getModelData().has(NEIGHBOR_HALVES)) {
+            nbe.requestModelDataUpdate();
+            markDirty.accept(npos);
         }
     }
 }

@@ -87,10 +87,13 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     @SuppressWarnings("deprecation")
     public void setBlockState(BlockState state) {
         int before = connectionMask(getBlockState());
+        int after = connectionMask(state);
         super.setBlockState(state);
-        if (level == null || connectionMask(state) == before) return;
+        int changed = before ^ after;
+        if (level == null || changed == 0) return;
         if (level.isClientSide) {
             requestModelDataUpdate();
+            gregtech.engine.machine.PipeModelData.refreshNeighbors(level, worldPosition, changed);
         } else {
             ElectricNetworks.invalidate(this);
         }
@@ -99,7 +102,8 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     private static int connectionMask(BlockState state) {
         int mask = 0;
         for (Direction face : Direction.values()) {
-            if (state.getValue(ElectricWireBlock.propFor(face))) mask |= 1 << face.ordinal();
+            var prop = ElectricWireBlock.propFor(face);
+            if (state.hasProperty(prop) && state.getValue(prop)) mask |= 1 << face.ordinal();
         }
         return mask;
     }
