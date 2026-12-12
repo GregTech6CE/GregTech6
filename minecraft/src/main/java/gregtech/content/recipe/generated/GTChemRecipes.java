@@ -46,6 +46,12 @@ public final class GTChemRecipes {
         ChemRecipeResolver.logSummary("GT6 chemistry recipes (" + published + " source rows resolved)");
     }
 
+    static List<ChemRecipe> roastingDefinitions() {
+        var recipes = new GTChemRecipes();
+        recipes.roastingRows();
+        return List.copyOf(recipes.rows);
+    }
+
     private void run() {
         waterRows();
         saltAndAcidRows();
@@ -1816,6 +1822,8 @@ public final class GTChemRecipes {
         roastSulfide(419, false, "Tetrahedrite", "Oxygen", 938, U(9, 8), byproduct("Cu", U(3, 8)), byproduct("Sb", U(1, 8)), byproduct("Fe2O3", U(5, 16)));
         roastSulfide(420, false, "Stannite", "Oxygen", 1188, U(3, 2), byproduct("Cu", U(1, 4)), byproduct("Sn", U(1, 8)), byproduct("Fe2O3", U(5, 16)));
         roastSulfide(421, false, "Kesterite", "Oxygen", 1000, U(3, 2), byproduct("Cu", U(1, 4)), byproduct("Zn", U(1, 8)), byproduct("Sn", U(1, 8)));
+        roastSulfide("gt6ce/ruby_silver:Pyrargyrite", false, "Pyrargyrite", "Oxygen", 858, U(9, 7), byproduct("Ag", U(3, 7)), byproduct("Sb", U(1, 7)));
+        roastSulfide("gt6ce/ruby_silver:Proustite", false, "Proustite", "Oxygen", 858, U(9, 7), byproduct("Ag", U(3, 7)), byproduct("As", U(1, 7)));
 
         row("Roasting", 16, 128, 423)
                 .item(dust("Li", U(1)))
@@ -1915,6 +1923,8 @@ public final class GTChemRecipes {
             roastSulfide(457, true, "Tetrahedrite", air, 4000, U(9, 8), byproduct("Cu", U(3, 8)), byproduct("Sb", U(1, 8)), byproduct("Fe2O3", U(5, 16)));
             roastSulfide(458, true, "Stannite", air, 5000, U(3, 2), byproduct("Cu", U(1, 4)), byproduct("Sn", U(1, 8)), byproduct("Fe2O3", U(5, 16)));
             roastSulfide(459, true, "Kesterite", air, 4000, U(3, 2), byproduct("Cu", U(1, 4)), byproduct("Zn", U(1, 8)), byproduct("Sn", U(1, 8)));
+            roastSulfide("gt6ce/ruby_silver:Pyrargyrite", true, "Pyrargyrite", air, 4000, U(9, 7), byproduct("Ag", U(3, 7)), byproduct("Sb", U(1, 7)));
+            roastSulfide("gt6ce/ruby_silver:Proustite", true, "Proustite", air, 4000, U(9, 7), byproduct("Ag", U(3, 7)), byproduct("As", U(1, 7)));
 
             row("Roasting", false, 16, 16, SOURCE + "460/" + air)
                     .item(form("dust", "S", 1))
@@ -1958,7 +1968,18 @@ public final class GTChemRecipes {
             int mb,
             MaterialAmount so2,
             Byproduct... byproducts) {
-        Row row = row("Roasting", false, 16, 512, SOURCE + line + "/" + oxidizer)
+        roastSulfide(SOURCE + line, air, ore, oxidizer, mb, so2, byproducts);
+    }
+
+    private void roastSulfide(
+            String source,
+            boolean air,
+            String ore,
+            String oxidizer,
+            int mb,
+            MaterialAmount so2,
+            Byproduct... byproducts) {
+        Row row = row("Roasting", false, 16, 512, source + "/" + oxidizer)
                 .item(dust(ore, U(1)))
                 .fluid(nativeFluid(oxidizer, mb))
                 .out(gas("SO2", so2));

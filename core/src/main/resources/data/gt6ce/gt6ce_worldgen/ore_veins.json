@@ -124,6 +124,21 @@
         "spread": "Lead",
         "host_rocks": ["Granite", "Andesite"]
       },
+      "ruby_silver": {
+        "weights": [95, 145, 45, 100],
+        "shape": "VEINED",
+        "spacing": 176,
+        "min_y": -52,
+        "max_y": 16,
+        "base_weight": 45,
+        "density": 3,
+        "size": 18,
+        "top": "Pyrargyrite",
+        "bottom": "Proustite",
+        "between": "Pyrargyrite",
+        "spread": "Galena",
+        "host_rocks": ["Andesite", "Tuff"]
+      },
       "sulfur_volcanic": {
         "weights": [0, 0, 55, 60],
         "shape": "CLUSTER",

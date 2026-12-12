@@ -95,7 +95,7 @@ class OreVeinPlanningTest {
     @Test
     void allOverworldVeinsCoverAll11GTStonesAndSeparateConflictingHosts() {
         assertEquals(11, StoneType.values().length);
-        assertEquals(45, GTOreVeins.OVERWORLD_VEINS.size());
+        assertEquals(46, GTOreVeins.OVERWORLD_VEINS.size());
         assertEquals(
                 8, GTOreVeins.OVERWORLD_VEINS.stream().filter(OreVein::isLayer).count());
         assertEquals(9, GTOreVeins.NETHER_VEINS.size());
@@ -431,6 +431,64 @@ class OreVeinPlanningTest {
                 List.of());
         assertTrue(GTOreVeins.reserveHeights(OreVeinDeclaration.OVERWORLD, addonDeep, deepOceanTerrain)
                 .isEmpty());
+    }
+
+    @Test
+    void rubySilverMaterialsAndVeinFollowClosedProcessingLoop() {
+        GTMaterial pyrargyrite = GTMaterialRegistry.requireInstalled("Pyrargyrite");
+        GTMaterial proustite = GTMaterialRegistry.requireInstalled("Proustite");
+        GTMaterial silver = GTMaterialRegistry.requireInstalled("Silver");
+
+        assertEquals(9904, pyrargyrite.getId());
+        assertEquals(9905, proustite.getId());
+        assertEquals(silver, pyrargyrite.getTargetSmeltingMaterial().resolve());
+        assertEquals(silver, proustite.getTargetSmeltingMaterial().resolve());
+        assertEquals(gregtech.api.material.GTValues.U3, pyrargyrite.getTargetSmeltingAmount());
+        assertEquals(gregtech.api.material.GTValues.U3, proustite.getTargetSmeltingAmount());
+
+        assertTrue(gregtech.engine.material.MaterialInfoRegistry.hasProcessingFlag(
+                pyrargyrite, gregtech.engine.material.MaterialProcessingFlag.BLACKLISTED_SMELTER));
+        assertTrue(gregtech.engine.material.MaterialInfoRegistry.hasProcessingFlag(
+                proustite, gregtech.engine.material.MaterialProcessingFlag.BLACKLISTED_SMELTER));
+        assertFalse(gregtech.engine.material.MaterialInfoRegistry.hasProcessingFlag(
+                pyrargyrite, gregtech.engine.material.MaterialProcessingFlag.WASH_MERCURY));
+        assertFalse(gregtech.engine.material.MaterialInfoRegistry.hasProcessingFlag(
+                proustite, gregtech.engine.material.MaterialProcessingFlag.WASH_MERCURY));
+
+        assertEquals(
+                silver,
+                gregtech.content.recipe.SourceOreWashingRules.selectByproduct(
+                        pyrargyrite,
+                        pyrargyrite.getByProducts().stream()
+                                .map(GTMaterial::resolve)
+                                .toList(),
+                        candidate -> gregtech.engine.material.MaterialInfoRegistry.hasProcessingFlag(
+                                candidate, gregtech.engine.material.MaterialProcessingFlag.WASH_MERCURY),
+                        candidate -> true));
+        assertEquals(
+                silver,
+                gregtech.content.recipe.SourceOreWashingRules.selectByproduct(
+                        proustite,
+                        proustite.getByProducts().stream()
+                                .map(GTMaterial::resolve)
+                                .toList(),
+                        candidate -> gregtech.engine.material.MaterialInfoRegistry.hasProcessingFlag(
+                                candidate, gregtech.engine.material.MaterialProcessingFlag.WASH_MERCURY),
+                        candidate -> true));
+
+        OreVein vein = GTOreVeins.OVERWORLD_VEINS.stream()
+                .filter(v -> "ruby_silver".equals(v.name()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(List.of("Andesite", "Tuff"), vein.hostRocks());
+        assertEquals(pyrargyrite, vein.top().resolve());
+        assertEquals(proustite, vein.bottom().resolve());
+        assertEquals(pyrargyrite, vein.between().resolve());
+        assertEquals("Galena", vein.spread().resolve().getName());
+
+        var catalog = OreSourceCatalog.current();
+        assertFalse(catalog.sources(pyrargyrite).isEmpty());
+        assertFalse(catalog.sources(proustite).isEmpty());
     }
 
     private static Set<String> buildValidHosts() {
