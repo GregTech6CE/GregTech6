@@ -124,7 +124,11 @@ public final class OreVeinLayout {
         private static final Shape[] ALL = values();
 
         public static Shape forVein(String name) {
-            String configured = WorldgenDatapackConfig.current().shapeName(name);
+            return forVein(OreVeinDeclaration.OVERWORLD, name);
+        }
+
+        public static Shape forVein(String dimension, String name) {
+            String configured = WorldgenDatapackConfig.current().shapeName(dimension, name);
             if (configured != null) return Shape.valueOf(configured);
             return ALL[WorldgenRandom.domain(name).rng(0L).nextInt(ALL.length)];
         }
@@ -206,7 +210,7 @@ public final class OreVeinLayout {
         var rng = CENTER_DOMAIN.rng(seed);
         int x = cellX * spacing + phase.x() + margin + rng.nextInt(span);
         int z = cellZ * spacing + phase.z() + margin + rng.nextInt(span);
-        return new Center(vein, x, z, seed, true, scale);
+        return new Center(vein, x, z, seed, true, scale, dimension);
     }
 
     private static String dimensionSeedKey(String dimension, String scaleKey) {
@@ -343,12 +347,14 @@ public final class OreVeinLayout {
     }
 
     public static final class RegionalPlan {
+        private final String dimension;
         private final List<OreVein> primary;
         private final List<OreVein> weighted;
         private final int totalWeight;
         private final int cells;
 
-        private RegionalPlan(List<OreVein> primary, List<OreVein> weighted, int totalWeight) {
+        private RegionalPlan(String dimension, List<OreVein> primary, List<OreVein> weighted, int totalWeight) {
+            this.dimension = dimension == null || dimension.isBlank() ? OreVeinDeclaration.OVERWORLD : dimension;
             this.primary = List.copyOf(primary);
             this.weighted = List.copyOf(weighted);
             this.totalWeight = totalWeight;
@@ -364,7 +370,7 @@ public final class OreVeinLayout {
         }
 
         public List<Center> centers(long worldSeed, int regionX, int regionZ) {
-            return regionalCenters(worldSeed, regionX, regionZ, cells, primary, weighted, totalWeight);
+            return regionalCenters(worldSeed, dimension, regionX, regionZ, cells, primary, weighted, totalWeight);
         }
     }
 
@@ -372,7 +378,7 @@ public final class OreVeinLayout {
     static List<RegionalPlan> regionalPlans(String dimension, List<OreVein> veins, List<OreVein> addons) {
         if (usesStratifiedLayout(dimension)) return List.of();
         int totalWeight = GTOreVeins.selectionWeight(dimension, veins);
-        return List.of(new RegionalPlan(veins, veins, totalWeight));
+        return List.of(new RegionalPlan(dimension, veins, veins, totalWeight));
     }
 
     private static int[] cellOrder(long seed, int side) {
@@ -391,6 +397,7 @@ public final class OreVeinLayout {
 
     private static List<Center> regionalCenters(
             long worldSeed,
+            String dimension,
             int regionX,
             int regionZ,
             int side,
@@ -412,12 +419,12 @@ public final class OreVeinLayout {
             long seed = WorldgenRandom.at(CELL_DOMAIN.seed(worldSeed), x, z);
             OreVein vein = guaranteed[cell];
             if (vein != null) {
-                centers.add(center(vein, x, z, seed, true));
+                centers.add(center(vein, x, z, seed, true, dimension));
             } else if (totalWeight > 0) {
                 var rng = WorldgenRandom.of(seed);
                 if (rng.nextInt(8) == 0) {
                     vein = selectVein(weighted, rng.nextInt(totalWeight));
-                    if (vein != null) centers.add(center(vein, x, z, seed, false));
+                    if (vein != null) centers.add(center(vein, x, z, seed, false, dimension));
                 }
             }
         }
@@ -429,24 +436,29 @@ public final class OreVeinLayout {
         if (totalWeight <= 0) return null;
         long seed = WorldgenRandom.at(CELL_DOMAIN.seed(worldSeed), x, z);
         OreVein vein = selectVein(veins, WorldgenRandom.of(seed).nextInt(totalWeight));
-        return vein == null ? null : center(vein, x, z, seed, false);
+        return vein == null ? null : center(vein, x, z, seed, false, OreVeinDeclaration.OVERWORLD);
     }
 
-    private static Center center(OreVein vein, int cellX, int cellZ, long seed, boolean guaranteed) {
+    private static Center center(OreVein vein, int cellX, int cellZ, long seed, boolean guaranteed, String dimension) {
         int width = CELL_SIZE - CENTER_MARGIN * 2;
         var rng = CENTER_DOMAIN.rng(seed);
         int x = cellX * CELL_SIZE + CENTER_MARGIN + rng.nextInt(width);
         int z = cellZ * CELL_SIZE + CENTER_MARGIN + rng.nextInt(width);
-        return new Center(vein, x, z, seed, guaranteed);
+        return new Center(vein, x, z, seed, guaranteed, Scale.MEDIUM, dimension);
     }
 
-    public record Center(OreVein vein, int x, int z, long seed, boolean guaranteed, Scale scale) {
+    public record Center(OreVein vein, int x, int z, long seed, boolean guaranteed, Scale scale, String dimension) {
         public Center(OreVein vein, int x, int z, long seed, boolean guaranteed) {
-            this(vein, x, z, seed, guaranteed, Scale.MEDIUM);
+            this(vein, x, z, seed, guaranteed, Scale.MEDIUM, OreVeinDeclaration.OVERWORLD);
+        }
+
+        public Center(OreVein vein, int x, int z, long seed, boolean guaranteed, Scale scale) {
+            this(vein, x, z, seed, guaranteed, scale, OreVeinDeclaration.OVERWORLD);
         }
 
         public Center {
             scale = scale == null ? Scale.MEDIUM : scale;
+            dimension = dimension == null || dimension.isBlank() ? OreVeinDeclaration.OVERWORLD : dimension;
         }
 
         public int radius() {
@@ -485,7 +497,7 @@ public final class OreVeinLayout {
                     hostMatch,
                     intrusionHost,
                     intrusionThickness,
-                    vein.isLayer() ? WorldgenDatapackConfig.current().layer(vein.name()) : null);
+                    vein.isLayer() ? WorldgenDatapackConfig.current().layer(dimension, vein.name()) : null);
         }
 
         public Body fit(
@@ -512,7 +524,7 @@ public final class OreVeinLayout {
                     best = intersection;
             }
             if (best == null) return null;
-            var body = new Center(vein, x, z, seed, guaranteed, scale).body(best, layerSpec);
+            var body = new Center(vein, x, z, seed, guaranteed, scale, dimension).body(best, layerSpec);
             if (body == null) return null;
             if (body.isLayer()) return body;
             int scaledHalo = scale.intrusionThickness(intrusionThickness);
@@ -520,7 +532,7 @@ public final class OreVeinLayout {
         }
 
         public Body body(HeightRange band) {
-            return body(band, vein.isLayer() ? WorldgenDatapackConfig.current().layer(vein.name()) : null);
+            return body(band, vein.isLayer() ? WorldgenDatapackConfig.current().layer(dimension, vein.name()) : null);
         }
 
         public Body body(HeightRange band, WorldgenDatapackConfig.LayerSpec spec) {
@@ -581,7 +593,7 @@ public final class OreVeinLayout {
                         fillPercent,
                         spreadPercent);
             }
-            Shape shape = Shape.forVein(vein.name());
+            Shape shape = Shape.forVein(dimension, vein.name());
             int maxHalfHeight = scale.maxHalfHeight(shape);
             int halfHeight = Math.min(maxHalfHeight, (high - low) / 2);
             int y;
@@ -876,15 +888,12 @@ public final class OreVeinLayout {
 
         public Column column(int x, int z) {
             if (isLayer()) {
-                if (x < layerRibbon.minBlockX()
-                        || x > layerRibbon.maxBlockX()
-                        || z < layerRibbon.minBlockZ()
-                        || z > layerRibbon.maxBlockZ()) {
-                    return null;
-                }
                 Role core = center.guaranteed() && Math.abs(x - center.x()) <= 1 && Math.abs(z - center.z()) <= 1
                         ? ROLES[((x - center.x()) & 1) + 2 * ((z - center.z()) & 1)]
                         : null;
+                if (core == null && !layerRibbon.containsColumn(x, z)) {
+                    return null;
+                }
                 return new Column(
                         this,
                         x,

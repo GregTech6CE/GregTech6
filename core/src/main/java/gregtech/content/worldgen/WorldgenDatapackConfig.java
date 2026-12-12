@@ -59,8 +59,26 @@ public final class WorldgenDatapackConfig {
             "QUARTZITE",
             "SLATE",
             "SHALE");
+    private static final Map<String, Map<String, Object>> BUNDLED_PARSED_DOCS = loadBundledParsedDocs();
     private static final WorldgenDatapackConfig DEFAULTS = loadBundledDefaults();
     private static volatile WorldgenDatapackConfig active = DEFAULTS;
+    private static volatile SyncPayload activeSyncPayload = SyncPayload.EMPTY;
+
+    /** Raw datapack overrides synced from dedicated servers so multiplayer recipe viewers match server worldgen. */
+    public record SyncPayload(Map<String, String> baseDocs, List<String> overrideDocs) {
+        public static final SyncPayload EMPTY = new SyncPayload(Map.of(), List.of());
+
+        public SyncPayload {
+            baseDocs = baseDocs == null || baseDocs.isEmpty()
+                    ? Map.of()
+                    : Collections.unmodifiableMap(new LinkedHashMap<>(baseDocs));
+            overrideDocs = overrideDocs == null || overrideDocs.isEmpty() ? List.of() : List.copyOf(overrideDocs);
+        }
+
+        public boolean isEmpty() {
+            return baseDocs.isEmpty() && overrideDocs.isEmpty();
+        }
+    }
 
     /** Per-tier integer-percent weights {@code [small, medium, large, bedrock]} ({@code 100 = 1x}, {@code 0 = off}). */
     public record VeinWeights(int small, int medium, int large, int bedrock) {
@@ -157,6 +175,14 @@ public final class WorldgenDatapackConfig {
                     spreadPercent);
         }
 
+        public boolean isLayerEnabled() {
+            return weight > 0;
+        }
+
+        public boolean isBedrockEnabled() {
+            return bedrockWeight > 0;
+        }
+
         public boolean hasMaterials() {
             return !top.isEmpty() && !bottom.isEmpty() && !between.isEmpty() && !spread.isEmpty();
         }
@@ -240,6 +266,14 @@ public final class WorldgenDatapackConfig {
                     spread,
                     spreadPool,
                     hostRocks);
+        }
+
+        public boolean isVeinEnabled() {
+            return weights.anyVeinTierEnabled();
+        }
+
+        public boolean isBedrockEnabled() {
+            return weights.bedrock() > 0;
         }
 
         public boolean hasMaterials() {
@@ -499,8 +533,9 @@ public final class WorldgenDatapackConfig {
     private final Map<String, Map<String, VeinWeights>> veinsByDimension;
     private final Map<String, Map<String, SmallOreSpec>> smallOresByDimension;
     private final BedrockConfig bedrock;
-    private final Map<String, String> shapeByDeposit;
+    private final Map<String, Map<String, String>> shapeByDimension;
     private final Map<String, List<OreVein>> resolvedVeinsCache = new ConcurrentHashMap<>();
+    private final Map<String, List<OreVein>> resolvedBedrockOnlyCache = new ConcurrentHashMap<>();
     private final Map<String, List<SmallOre>> resolvedSmallOresCache = new ConcurrentHashMap<>();
 
     private WorldgenDatapackConfig(
@@ -520,20 +555,24 @@ public final class WorldgenDatapackConfig {
         this.layersByDimension = freezeNested(layersByDimension);
         this.veinSpecsByDimension = freezeNested(veinSpecsByDimension);
         var weightsOuter = new LinkedHashMap<String, Map<String, VeinWeights>>(veinSpecsByDimension.size());
-        var shapes = new LinkedHashMap<String, String>();
-        layersByDimension.forEach((dim, inner) -> inner.keySet().forEach(name -> shapes.putIfAbsent(name, "LAYERED")));
+        var shapesOuter = new LinkedHashMap<String, Map<String, String>>();
+        layersByDimension.forEach((dim, inner) -> {
+            var dimShapes = shapesOuter.computeIfAbsent(dim, ignored -> new LinkedHashMap<>());
+            inner.keySet().forEach(name -> dimShapes.putIfAbsent(name, "LAYERED"));
+        });
         veinSpecsByDimension.forEach((dim, inner) -> {
             var weightsInner = new LinkedHashMap<String, VeinWeights>(inner.size());
+            var dimShapes = shapesOuter.computeIfAbsent(dim, ignored -> new LinkedHashMap<>());
             inner.forEach((name, spec) -> {
                 weightsInner.put(name, spec.weights());
-                if (!spec.shape().isEmpty()) shapes.putIfAbsent(name, spec.shape());
+                if (!spec.shape().isEmpty()) dimShapes.putIfAbsent(name, spec.shape());
             });
             weightsOuter.put(dim, Collections.unmodifiableMap(weightsInner));
         });
         this.veinsByDimension = Collections.unmodifiableMap(weightsOuter);
         this.smallOresByDimension = freezeNested(smallOresByDimension);
         this.bedrock = bedrock == null ? BedrockConfig.EMPTY : bedrock;
-        this.shapeByDeposit = Collections.unmodifiableMap(shapes);
+        this.shapeByDimension = freezeNested(shapesOuter);
     }
 
     private static <T> Map<String, Map<String, T>> freezeNested(Map<String, Map<String, T>> source) {
@@ -557,11 +596,32 @@ public final class WorldgenDatapackConfig {
     }
 
     public static void install(WorldgenDatapackConfig config) {
+        install(config, SyncPayload.EMPTY);
+    }
+
+    public static void install(WorldgenDatapackConfig config, SyncPayload syncPayload) {
         active = config == null ? DEFAULTS : config;
+        activeSyncPayload = syncPayload == null ? SyncPayload.EMPTY : syncPayload;
+    }
+
+    public static SyncPayload currentSyncPayload() {
+        return activeSyncPayload;
     }
 
     public static void resetToDefaults() {
         active = DEFAULTS;
+        activeSyncPayload = SyncPayload.EMPTY;
+    }
+
+    /** Whether {@code json} is structurally identical to the bundled default document {@code docName}. */
+    public static boolean isBundledDefault(String docName, String json) {
+        var expected = BUNDLED_PARSED_DOCS.get(docName);
+        if (expected == null || json == null) return false;
+        try {
+            return expected.equals(JsonMaps.object(json));
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     /** Canonicalizes legacy vein aliases (such as {@code "iodinesalt"} -> {@code "salt"}). */
@@ -633,13 +693,14 @@ public final class WorldgenDatapackConfig {
         return resolvedVeinsCache.computeIfAbsent(dimension, dim -> resolveVeins(dim, ignored -> {}));
     }
 
-    /** Resolves layers and veins for {@code dimension}, reporting unknown material references via {@code warn}. */
+    /** Resolves enabled layers and veins for {@code dimension}, reporting unknown material references via {@code warn}. */
     public List<OreVein> resolveVeins(String dimension, Consumer<String> warn) {
         Consumer<String> sink = warn == null ? ignored -> {} : warn;
         var out = new ArrayList<OreVein>();
         var layers = layersByDimension.get(dimension);
         if (layers != null) {
             layers.forEach((name, spec) -> {
+                if (!spec.isLayerEnabled()) return;
                 OreVein resolved = spec.resolve(name, sink);
                 if (resolved != null) out.add(resolved);
             });
@@ -647,6 +708,7 @@ public final class WorldgenDatapackConfig {
         var veins = veinSpecsByDimension.get(dimension);
         if (veins != null) {
             veins.forEach((name, spec) -> {
+                if (!spec.isVeinEnabled()) return;
                 OreVein resolved = spec.resolve(name, sink);
                 if (resolved != null) out.add(resolved);
             });
@@ -654,9 +716,53 @@ public final class WorldgenDatapackConfig {
         return List.copyOf(out);
     }
 
-    /** Returns the configured shape name ({@code VEINED/LAYERED/DIKE/CLUSTER}) for a deposit, or {@code null}. */
+    /**
+     * Resolves deposits in {@code dimension} whose ordinary tiers are disabled ({@code 0}) while their
+     * bedrock weight stays positive, so Overworld bedrock derivation preserves primary weights without
+     * registering disabled deposits as ordinary veins.
+     */
+    public List<OreVein> bedrockOnlyVeins(String dimension) {
+        return resolvedBedrockOnlyCache.computeIfAbsent(dimension, dim -> {
+            Consumer<String> sink = ignored -> {};
+            var out = new ArrayList<OreVein>();
+            var layers = layersByDimension.get(dim);
+            if (layers != null) {
+                layers.forEach((name, spec) -> {
+                    if (spec.isLayerEnabled() || !spec.isBedrockEnabled()) return;
+                    OreVein resolved = spec.resolve(name, sink);
+                    if (resolved != null) out.add(resolved);
+                });
+            }
+            var veins = veinSpecsByDimension.get(dim);
+            if (veins != null) {
+                veins.forEach((name, spec) -> {
+                    if (spec.isVeinEnabled() || !spec.isBedrockEnabled()) return;
+                    OreVein resolved = spec.resolve(name, sink);
+                    if (resolved != null) out.add(resolved);
+                });
+            }
+            return List.copyOf(out);
+        });
+    }
+
+    /** Returns the configured shape name ({@code VEINED/LAYERED/DIKE/CLUSTER}) for a deposit in {@code dimension}, or {@code null}. */
+    public String shapeName(String dimension, String depositName) {
+        String key = canonicalDepositName(depositName);
+        var dimShapes = shapeByDimension.get(dimension);
+        return dimShapes == null ? null : dimShapes.get(key);
+    }
+
+    /** Returns the configured shape name for a deposit, checking Overworld first then other dimensions. */
     public String shapeName(String depositName) {
-        return shapeByDeposit.get(canonicalDepositName(depositName));
+        String overworld = shapeName(OreVeinDeclaration.OVERWORLD, depositName);
+        if (overworld != null) return overworld;
+        String key = canonicalDepositName(depositName);
+        for (var entry : shapeByDimension.entrySet()) {
+            if (OreVeinDeclaration.OVERWORLD.equals(entry.getKey())) continue;
+            String found = entry.getValue().get(key);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     public Map<String, Map<String, SmallOreSpec>> smallOresByDimension() {
@@ -864,6 +970,15 @@ public final class WorldgenDatapackConfig {
                 veinMap,
                 smallOreMap,
                 new BedrockConfig(bedrockOverworld, bedrockOwners, bedrockDims));
+    }
+
+    private static Map<String, Map<String, Object>> loadBundledParsedDocs() {
+        var docs = new LinkedHashMap<String, Map<String, Object>>(6);
+        for (String doc : List.of(
+                INDICATORS_DOC, ROCK_STRATA_DOC, ORE_LAYERS_DOC, ORE_VEINS_DOC, SMALL_ORES_DOC, BEDROCK_ORES_DOC)) {
+            docs.put(doc, JsonMaps.object(readBundled(doc + ".json")));
+        }
+        return Collections.unmodifiableMap(docs);
     }
 
     private static WorldgenDatapackConfig loadBundledDefaults() {

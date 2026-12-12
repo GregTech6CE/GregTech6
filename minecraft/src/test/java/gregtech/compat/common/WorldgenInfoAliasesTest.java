@@ -205,4 +205,72 @@ class WorldgenInfoAliasesTest {
         verify(sink).addExplicitBlock("minecraft:raw_iron");
         verifyNoMoreInteractions(sink);
     }
+
+    @Test
+    void veinAliasHostsNarrowIntrusiveVeinsAndWholeRockLayersOutOfSediments() {
+        GTMaterial mat = material("Cassiterite");
+        var intrusive = new gregtech.content.worldgen.GTOreVeins.OreVein(
+                "cassiterite",
+                -32,
+                64,
+                40,
+                4,
+                20,
+                mat,
+                mat,
+                mat,
+                mat,
+                gregtech.api.addon.worldgen.HeightCoordinates.ABSOLUTE,
+                160,
+                List.of("GraniteBlack", "GraniteRed"),
+                List.of(mat),
+                gregtech.content.worldgen.GTOreVeins.DepositKind.VEIN);
+        var intrusiveHosts =
+                WorldgenInfoData.veinAliasHosts(gregtech.api.addon.worldgen.OreVeinDeclaration.OVERWORLD, intrusive);
+        assertEquals(
+                List.of(
+                        OreHostStone.GRANITE_BLACK,
+                        OreHostStone.GRANITE_RED,
+                        OreHostStone.STONE,
+                        OreHostStone.DEEPSLATE),
+                intrusiveHosts);
+        for (var sediment : OreHostStone.SEDIMENTS) {
+            org.junit.jupiter.api.Assertions.assertFalse(intrusiveHosts.contains(sediment));
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(intrusiveHosts.contains(OreHostStone.SANDSTONE));
+
+        var layer = new gregtech.content.worldgen.GTOreVeins.OreVein(
+                "coal",
+                16,
+                80,
+                40,
+                4,
+                24,
+                mat,
+                mat,
+                mat,
+                mat,
+                gregtech.api.addon.worldgen.HeightCoordinates.ABSOLUTE,
+                160,
+                List.of(),
+                List.of(mat),
+                gregtech.content.worldgen.GTOreVeins.DepositKind.LAYER);
+        var layerHosts =
+                WorldgenInfoData.veinAliasHosts(gregtech.api.addon.worldgen.OreVeinDeclaration.OVERWORLD, layer);
+        assertEquals(List.of(OreHostStone.STONE, OreHostStone.DEEPSLATE), layerHosts);
+
+        var endHosts = WorldgenInfoData.veinAliasHosts(
+                gregtech.api.addon.worldgen.OreVeinDeclaration.END,
+                new gregtech.content.worldgen.GTOreVeins.OreVein("cassiterite", 10, 60, 40, 4, 20, mat, mat, mat, mat));
+        assertEquals(List.of(OreHostStone.END_STONE), endHosts);
+
+        // Whole-rock layer alias emission skips fringe small ores.
+        WorldgenInfoData.collectOreAliases(
+                mat, "gt6ce:block_ore_anthracite", layerHosts, false, sink, () -> material("Iron"));
+        verify(sink).addRaw(mat);
+        verify(sink).addCatalogOres(mat, layerHosts);
+        verify(sink).addCrushed(mat);
+        verify(sink).addExplicitBlock("gt6ce:block_ore_anthracite");
+        verifyNoMoreInteractions(sink);
+    }
 }

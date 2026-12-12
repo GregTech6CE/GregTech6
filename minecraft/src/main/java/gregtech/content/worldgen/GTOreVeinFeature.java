@@ -79,7 +79,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         for (var center : centers) {
             var body = VeinTerrain.fitStratified(level, generator, center, terrain, settings);
             if (body != null && touches(body, pos)) {
-                placed |= placeBody(level, chunk, body, indicators, !overworld, overworld);
+                placed |= placeBody(level, chunk, body, indicators, overworld);
             }
         }
         return placed;
@@ -106,8 +106,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 var region = VeinTerrain.region(level, plan, bounds, settings, x, z);
                 for (var center : region.centers()) {
                     var body = region.body(level, generator, center);
-                    if (body != null && touches(body, pos))
-                        placed |= placeBody(level, chunk, body, indicators, false, false);
+                    if (body != null && touches(body, pos)) placed |= placeBody(level, chunk, body, indicators, false);
                 }
             }
         }
@@ -124,7 +123,6 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             ChunkAccess chunk,
             OreVeinLayout.Body body,
             SurfaceIndicatorSettings indicators,
-            boolean requireLocalOre,
             boolean overworld) {
         var center = body.center();
         ChunkPos pos = chunk.getPos();
@@ -139,7 +137,10 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         var cursor = new BlockPos.MutableBlockPos();
         var above = new BlockPos.MutableBlockPos();
         boolean placedOre = false;
+        boolean placedHost = false;
         boolean placedAny = false;
+        long[] oreColumns = new long[4];
+        long[] hostColumns = new long[4];
         boolean wholeRockLayer = body.isLayer();
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
@@ -158,6 +159,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                         if (placeOre(level, chunk, cursor, host, material, sample.small(), null, overworld)) {
                             placedOre = true;
                             placedAny = true;
+                            markColumn(oreColumns, x, z);
                         }
                     }
                 } else {
@@ -169,17 +171,25 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                             GTMaterial material = column.material(y, sample);
                             if (placeOre(level, chunk, cursor, host, material, sample.small(), intrusion, overworld)) {
                                 placedOre = true;
+                                placedHost = true;
                                 placedAny = true;
+                                markColumn(oreColumns, x, z);
+                                markColumn(hostColumns, x, z);
                                 if (GTOreBlockResolver.isNaturalIntrusionTarget(host)) {
                                     syncOverlyingPebble(level, chunk, above.set(x, y + 1, z), body.intrusionHost());
                                 }
                                 continue;
                             }
                         }
-                        if (GTOreBlockResolver.isNaturalIntrusionTarget(host) && body.containsIntrusion(x, y, z)) {
-                            if (!host.is(intrusion.state().getBlock())
+                        if (body.containsIntrusion(x, y, z)) {
+                            if (host.is(intrusion.state().getBlock())) {
+                                placedHost = true;
+                                markColumn(hostColumns, x, z);
+                            } else if (GTOreBlockResolver.isNaturalIntrusionTarget(host)
                                     && GTOreBlockResolver.setInChunk(level, chunk, cursor, intrusion.state())) {
+                                placedHost = true;
                                 placedAny = true;
+                                markColumn(hostColumns, x, z);
                                 syncOverlyingPebble(level, chunk, above.set(x, y + 1, z), body.intrusionHost());
                             }
                         }
@@ -187,54 +197,77 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if (!requireLocalOre || placedOre) {
-            boolean veinIndicators = indicators.effectiveVeinDensity() > 0;
-            boolean layerIndicators = body.isIntrusive() && indicators.effectiveLayerDensity() > 0;
-            if (veinIndicators || layerIndicators) {
-                var planner = new VeinIndicatorPlanner(body, indicators);
-                if (veinIndicators) {
-                    var biomePos = overworld && center.scale() == OreVeinLayout.Scale.SMALL
-                            ? new BlockPos.MutableBlockPos()
-                            : null;
-                    placedAny |= planner.placeInChunk(
-                                    pos.x,
-                                    pos.z,
-                                    marker -> GTRockPlacement.placeVeinMarker(
-                                            level,
-                                            chunk,
-                                            marker.x(),
-                                            marker.z(),
-                                            marker.role()
-                                                    .material(
-                                                            center.vein(),
-                                                            WorldgenRandom.at(center.seed(), marker.x(), marker.z())),
-                                            body.minY(),
-                                            body.maxY(),
-                                            center.scale(),
-                                            biomePos != null
-                                                    && isWoodedOrHighlandSurface(
-                                                            level, chunk, marker.x(), marker.z(), biomePos),
-                                            indicators))
-                            > 0;
-                }
-                if (layerIndicators) {
-                    placedAny |= planner.placeHostPebblesInChunk(
-                                    pos.x,
-                                    pos.z,
-                                    pebble -> GTRockPlacement.placeHostPebble(
-                                            level,
-                                            chunk,
-                                            pebble.x(),
-                                            pebble.z(),
-                                            pebble.hostRock(),
-                                            body.haloMinY(),
-                                            body.haloMaxY(),
-                                            indicators))
-                            > 0;
-                }
+        boolean veinIndicators = placedOre && indicators.effectiveVeinDensity() > 0;
+        boolean layerIndicators = placedHost && body.isIntrusive() && indicators.effectiveLayerDensity() > 0;
+        if (veinIndicators || layerIndicators) {
+            var planner = new VeinIndicatorPlanner(body, indicators);
+            if (veinIndicators) {
+                var biomePos = overworld && center.scale() == OreVeinLayout.Scale.SMALL
+                        ? new BlockPos.MutableBlockPos()
+                        : null;
+                int oreNeighborRadius = wholeRockLayer ? 0 : 1;
+                placedAny |= planner.placeInChunk(
+                                pos.x,
+                                pos.z,
+                                marker -> hasColumnNear(oreColumns, marker.x(), marker.z(), oreNeighborRadius)
+                                        && GTRockPlacement.placeVeinMarker(
+                                                level,
+                                                chunk,
+                                                marker.x(),
+                                                marker.z(),
+                                                marker.role()
+                                                        .material(
+                                                                center.vein(),
+                                                                WorldgenRandom.at(
+                                                                        center.seed(), marker.x(), marker.z())),
+                                                body.minY(),
+                                                body.maxY(),
+                                                center.scale(),
+                                                biomePos != null
+                                                        && isWoodedOrHighlandSurface(
+                                                                level, chunk, marker.x(), marker.z(), biomePos),
+                                                indicators))
+                        > 0;
+            }
+            if (layerIndicators) {
+                placedAny |= planner.placeHostPebblesInChunk(
+                                pos.x,
+                                pos.z,
+                                pebble -> hasColumnNear(hostColumns, pebble.x(), pebble.z(), 1)
+                                        && GTRockPlacement.placeHostPebble(
+                                                level,
+                                                chunk,
+                                                pebble.x(),
+                                                pebble.z(),
+                                                pebble.hostRock(),
+                                                body.haloMinY(),
+                                                body.haloMaxY(),
+                                                indicators))
+                        > 0;
             }
         }
         return placedAny;
+    }
+
+    static void markColumn(long[] bits, int worldX, int worldZ) {
+        int idx = ((worldX & 15) << 4) | (worldZ & 15);
+        bits[idx >>> 6] |= 1L << (idx & 63);
+    }
+
+    static boolean hasColumnNear(long[] bits, int worldX, int worldZ, int radius) {
+        int lx = worldX & 15;
+        int lz = worldZ & 15;
+        if (hasColumn(bits, lx, lz)) return true;
+        if (radius <= 0) return false;
+        return (lx > 0 && hasColumn(bits, lx - 1, lz))
+                || (lx < 15 && hasColumn(bits, lx + 1, lz))
+                || (lz > 0 && hasColumn(bits, lx, lz - 1))
+                || (lz < 15 && hasColumn(bits, lx, lz + 1));
+    }
+
+    private static boolean hasColumn(long[] bits, int lx, int lz) {
+        int idx = (lx << 4) | lz;
+        return (bits[idx >>> 6] & (1L << (idx & 63))) != 0L;
     }
 
     private static boolean isWoodedOrHighlandSurface(

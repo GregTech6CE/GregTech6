@@ -311,4 +311,78 @@ class SurfaceIndicatorPlannerTest {
             assertTrue(new VeinIndicatorPlanner(body, disabledByMaster).plan().isEmpty());
         }
     }
+
+    @Test
+    void layerMarkersHostPebblesAndRockPocketPebblesStayInsideRotatedRibbonAndChunkBounds() {
+        var coalLayer = WorldgenDatapackConfig.defaults().veins("minecraft:overworld").stream()
+                .filter(v -> "coal".equals(v.name()))
+                .findFirst()
+                .orElseThrow();
+        var coalSpec = WorldgenDatapackConfig.defaults().layer("minecraft:overworld", "coal");
+        for (int i = 0; i < 300; i++) {
+            long seed = WorldgenRandom.step(202601L, i);
+            var body = new OreVeinLayout.Center(coalLayer, i * 19, -i * 23, seed, true, OreVeinLayout.Scale.LARGE)
+                    .body(new HeightRange(16, 80), coalSpec);
+            assertNotNull(body);
+            var markers = new VeinIndicatorPlanner(body, SurfaceIndicatorSettings.DEFAULTS).plan();
+            assertFalse(markers.isEmpty());
+            for (var m : markers) {
+                var col = body.column(m.x(), m.z());
+                assertNotNull(col, "Layer marker must fall on a live rotated ribbon column");
+                boolean hasOre = false;
+                for (int y = body.minY(); y <= body.maxY(); y++) {
+                    if (col.sample(y) != null) {
+                        hasOre = true;
+                        break;
+                    }
+                }
+                assertTrue(hasOre, "Layer marker column must contain at least one ore voxel");
+                int chunkMinX = (m.x() >> 4) << 4;
+                int chunkMinZ = (m.z() >> 4) << 4;
+                assertTrue(
+                        body.intersectsArea(chunkMinX, chunkMinZ, chunkMinX + 15, chunkMinZ + 15),
+                        "Layer marker chunk must pass body.intersectsArea");
+            }
+        }
+
+        // Narrow DIKE intrusive vein host pebbles must sit on actual hostRibbon columns and intersecting chunks.
+        for (int i = 0; i < 300; i++) {
+            long seed = WorldgenRandom.step(202602L, i);
+            var body = new OreVeinLayout.Center(SAMPLE_VEIN, i * 17, i * 29, seed, true, OreVeinLayout.Scale.LARGE)
+                    .body(new HeightRange(-40, 20))
+                    .withHostMatch(OreVeinLayout.HostMatch.INTRUSION, "GraniteBlack", 3);
+            assertNotNull(body);
+            var pebbles = new VeinIndicatorPlanner(body, SurfaceIndicatorSettings.DEFAULTS).planHostPebbles();
+            for (var p : pebbles) {
+                assertTrue(
+                        body.hostRibbon().containsColumn(p.x(), p.z()),
+                        "Host pebble must sit directly above a rotated hostRibbon column");
+                int chunkMinX = (p.x() >> 4) << 4;
+                int chunkMinZ = (p.z() >> 4) << 4;
+                assertTrue(
+                        body.intersectsArea(chunkMinX, chunkMinZ, chunkMinX + 15, chunkMinZ + 15),
+                        "Host pebble chunk must pass body.intersectsArea");
+            }
+        }
+
+        // Pure rock pocket pebbles across SLAB/BAND/DIKE must sit on real ribbon columns and intersecting chunks.
+        for (var spec : RockPocketLayout.SPECS) {
+            for (int i = 0; i < 40; i++) {
+                long seed = WorldgenRandom.step(202603L + spec.id().hashCode(), i);
+                var center = new RockPocketLayout.Center(spec, i * 31, -i * 17, seed);
+                var body = RockPocketLayout.fit(center, new HeightRange(-64, 120), 96);
+                if (body == null) continue;
+                for (var p : body.surfacePebbles(SurfaceIndicatorSettings.DEFAULTS)) {
+                    assertTrue(
+                            body.ribbon().containsColumn(p.x(), p.z()),
+                            "Rock pocket pebble must sit directly above a rotated ribbon column");
+                    int chunkMinX = (p.x() >> 4) << 4;
+                    int chunkMinZ = (p.z() >> 4) << 4;
+                    assertTrue(
+                            body.intersectsArea(chunkMinX, chunkMinZ, chunkMinX + 15, chunkMinZ + 15),
+                            "Rock pocket pebble chunk must pass body.intersectsArea");
+                }
+            }
+        }
+    }
 }

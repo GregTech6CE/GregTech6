@@ -269,21 +269,21 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 服务端快照与线协议（`OreGenerationSummary` / `PacketSyncOreGeneration`）
 
-1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`bedrock`/`coltan`/`blackSand`/`netherDeposits`），结合 `terrainHeights`、服务器配置（含 `worldgen.deposits`）与当前 `WorldgenDatapackConfig`（含 `ore_veins.json` 的 `spacing_scale_percent`）及地牢结构集状态，生成包含 `dimensions`、`bedrock`、`bedrockDensity`、`specialDeposits` 与 `veinSpacingScalePercent` 的不可变快照。
+1. **快照采集**：`OreGenerationSummary#capture(MinecraftServer)` 遍历服务端已加载维度，利用弱引用缓存 `WeakHashMap<ChunkGenerator, Features>` 读取各维度实际挂载的 Feature（`veins`/`smallOres`/`bedrock`/`coltan`/`blackSand`/`netherDeposits`），结合 `terrainHeights`、服务器配置（含 `worldgen.deposits`）与当前 `WorldgenDatapackConfig`（含 `ore_veins.json` 的 `spacing_scale_percent`）及地牢结构集状态，生成包含 `dimensions`、`bedrock`、`bedrockDensity`、`specialDeposits` 与 `veinSpacingScalePercent` 的不可变快照；同时附带当前生效的 `WorldgenDatapackConfig.SyncPayload`（仅传输相对内置默认有改动的 `gt6ce_worldgen` 基础文档与 `overrides/*.json` 补丁，无覆写时为空负载）。
 2. **触发时机与网络通道**：
    - 在 `OnDatapackSyncEvent`（玩家登录与 `/reload`）下发给目标玩家或全体在线玩家；
-   - Forge 1.20.1 注册独立可选通道 `GTPackets.ORE_GENERATION`（`gt6ce:ore_generation`，协议 `"3"`，`acceptMissingOr`）；NeoForge 1.21.1 在 `MachinePayloads` 注册 `.optional()` 的 `playToClient` payload `gt6ce:ore_generation`（版本 `"3"`）；
-   - 解码端对所有集合计数执行 `0..4096` 上限校验。
+   - Forge 1.20.1 注册独立可选通道 `GTPackets.ORE_GENERATION`（`gt6ce:ore_generation`，协议 `"4"`，`acceptMissingOr`）；NeoForge 1.21.1 在 `MachinePayloads` 注册 `.optional()` 的 `playToClient` payload `gt6ce:ore_generation`（版本 `"4"`）；
+   - 解码端对所有集合计数执行上限校验（汇总表 `0..4096`，数据包基础文档 `0..16`、补丁 `0..256`、单文档最大 `262144` 字符）。
 3. **特殊矿点序列化规则**：
    - `specialDeposits` 按 `OreSourceCatalog.Kind#name()` 字符串名与高度范围序列化（校验 `Kind#specialDeposit()`），不依赖枚举 `ordinal()` 或手写数字编号表；解码端遇到未知或已退役名称时静默跳过，避免新增或移除特殊矿点破坏协议解析。
 
 4. **联机版本要求与查看器默认目录回退**：
    - **联机环境要求客户端与服务端 GT6CE 版本一致**（主同步通道协议强校验）。
    - **默认目录回退**：当客户端尚未收到服务端 `PacketSyncOreGeneration` 快照时（例如登录前构建或服务端未下发可选快照），`OreGenerationSummary#current()` 自动回退至本地 `OreSourceCatalog`、默认维度高度（`OreSourceCatalog#defaultTerrain`）与本地配置的默认目录快照展示，不会导致查看器世界生成页空白或崩溃。
-5. **查看器刷新、全宿主索引与断线清理（`RecipeViewerRefresh` / `WorldgenInfoData`）**：
-   - `WorldgenInfoData` 通过 `MixedVein#aliases`、`collectOreAliases`、`collectSmallOreAliases`、`collectSpecialSiteAliases` 与 `collectBedrockAliases` 索引全部 25 种非基岩宿主（`OreHostStone.NON_BEDROCK_HOSTS`）的标准矿与贫瘠矿以及 8 种整块岩矿（`gt6ce:block_ore_*`），使 JEI 与 EMI 对任意岩石宿主的矿石均可按 R/U 反查所属矿脉与散矿页，并按服务端同步的 `veinSpacingScalePercent` 展示三维度分层矿脉间距。
-   - 单装 JEI 时由 `GregTechJEIPlugin` 通过 `RecipeViewerRefresh#beginBuild` / `finishBuild` 与客户端 tick 监听 `OreGenerationSummary#received()` 变化，经公开 `IRecipeManager` 刷新矿物图鉴与多方块页（详见[runtime 查看器刷新](packages/runtime.md#查看器的失败恢复)）；EMI 遵循 0 反射/0 Mixin 原则，在原生重载调用 `GregTechEMIPlugin#register` 时读取 `OreGenerationSummary#current()`。
-   - 客户端触发 `ClientPlayerNetworkEvent.LoggingOut` 时，`RecipeViewerRefresh#disconnected` 递增代数、清空刷新回调并调用 `OreGenerationSummary#acceptClientSummary(null)`，彻底丢弃上一服务端快照，防止跨服或切档后残留错误矿源信息。
+5. **查看器刷新、宿主索引与断线清理（`RecipeViewerRefresh` / `WorldgenInfoData`）**：
+   - `WorldgenInfoData` 通过 `MixedVein#aliases`、`collectOreAliases`、`collectSmallOreAliases`、`collectSpecialSiteAliases` 与 `collectBedrockAliases` 建立 JEI/EMI 反查索引：声明特定石质 `hostRocks` 的侵入矿脉与整块岩矿层按实际宿主收窄别名（不含不会生成的 `DUST_ORE` 沙/砂岩/沙砾/泥巴宿主，整块岩矿层不含外缘贫瘠矿），无宿主矿脉、散矿、特殊矿点与基岩矿继续覆盖非基岩全宿主（`OreHostStone.NON_BEDROCK_HOSTS`）及 8 种整块岩矿（`gt6ce:block_ore_*`），并按服务端同步的 `WorldgenDatapackConfig` 与 `veinSpacingScalePercent` 展示三维度分层矿脉信息。
+   - 单装 JEI 时由 `GregTechJEIPlugin` 通过 `RecipeViewerRefresh#beginBuild` / `finishBuild` 与客户端 tick 监听 `OreGenerationSummary#received()` 与 `OreSourceCatalog#current()` 变化，经公开 `IRecipeManager` 刷新矿物图鉴与多方块页（详见[runtime 查看器刷新](packages/runtime.md#查看器的失败恢复)）；EMI 遵循 0 反射/0 Mixin 原则，在原生重载调用 `GregTechEMIPlugin#register` 时读取 `OreGenerationSummary#current()`。
+   - 客户端触发 `ClientPlayerNetworkEvent.LoggingOut` 时，`RecipeViewerRefresh#disconnected` 递增代数、清空刷新回调，并同步重置 `OreGenerationSummary#acceptClientSummary(null)`、`WorldgenDatapackConfig#resetToDefaults()`、`OreSourceCatalog#reloadDatapack()` 与 `GTBedrockOreDimensions#clearCache()`，彻底丢弃上一服务端快照与数据包覆写，防止跨服或切档后残留错误矿源信息。
 
 ### 两阶段找矿与并发边界（`WorldgenLocate` / `WorldgenProspecting`）
 

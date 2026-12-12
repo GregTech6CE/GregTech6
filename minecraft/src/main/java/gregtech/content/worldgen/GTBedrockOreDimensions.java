@@ -20,7 +20,7 @@ public final class GTBedrockOreDimensions {
 
     private GTBedrockOreDimensions() {}
 
-    static void clearCache() {
+    public static void clearCache() {
         CACHE.clear();
     }
 

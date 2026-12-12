@@ -171,6 +171,68 @@ public final class StratumShape {
             return wMax >= -maxW && wMin <= maxW;
         }
 
+        /** Whether column {@code (x, z)} lies inside this ribbon's oriented horizontal bounding box. */
+        public boolean containsHorizontalBounds(int x, int z) {
+            double dx = x - centerX;
+            double dz = z - centerZ;
+            if (Math.abs(dx) > boundX || Math.abs(dz) > boundZ) return false;
+            double u = dx * cos + dz * sin;
+            if (Math.abs(u) > maxU) return false;
+            double w = dz * cos - dx * sin;
+            return Math.abs(w) <= maxW;
+        }
+
+        /** Whether at least one integer voxel {@code (x, y, z)} in this ribbon's vertical span lies inside the stratum. */
+        public boolean containsColumn(int x, int z) {
+            return containsColumn(x, z, minY, maxY);
+        }
+
+        /** Whether at least one integer voxel {@code (x, y, z)} within {@code [loY..hiY]} lies inside the stratum. */
+        public boolean containsColumn(int x, int z, int loY, int hiY) {
+            if (!containsHorizontalBounds(x, z)) return false;
+            int lo = Math.max(minY, loY);
+            int hi = Math.min(maxY, hiY);
+            if (lo > hi) return false;
+            double dx = x - centerX;
+            double dz = z - centerZ;
+            double uc = Math.max(-1.2, Math.min(1.2, (dx * cos + dz * sin) / halfLength));
+            double wc = Math.max(-1.2, Math.min(1.2, (dz * cos - dx * sin) / halfWidth));
+            int midY = Math.max(lo, Math.min(hi, (int) Math.round(centerY + (dip * uc + crossDip * wc) * halfHeight)));
+            if (contains(x, midY, z)) return true;
+            for (int y = lo; y <= hi; y++) {
+                if (y != midY && contains(x, y, z)) return true;
+            }
+            return false;
+        }
+
+        /**
+         * Samples an integer column {@code {x, z}} along this ribbon's rotated {@code (u, w)} frame that is
+         * guaranteed to contain at least one stratum voxel and lie inside {@link #intersectsArea} for its chunk.
+         */
+        public int[] sampleColumn(java.util.SplittableRandom rng, double uFraction, double wFraction) {
+            double uSpan = Math.max(1.0, halfLength * uFraction);
+            double wSpan = Math.max(1.0, halfWidth * wFraction);
+            for (int tries = 0; tries < 24; tries++) {
+                double u = (rng.nextDouble() * 2.0 - 1.0) * uSpan;
+                double w = (rng.nextDouble() * 2.0 - 1.0) * wSpan;
+                int tx = (int) Math.round(centerX + u * cos - w * sin);
+                int tz = (int) Math.round(centerZ + u * sin + w * cos);
+                if (containsColumn(tx, tz)) return new int[] {tx, tz};
+            }
+            int cx = (int) Math.round(centerX);
+            int cz = (int) Math.round(centerZ);
+            if (containsColumn(cx, cz)) return new int[] {cx, cz};
+            for (int r = 1; r <= 3; r++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
+                        if (containsColumn(cx + dx, cz + dz)) return new int[] {cx + dx, cz + dz};
+                    }
+                }
+            }
+            return new int[] {cx, cz};
+        }
+
         /** Whether integer voxel {@code (x, y, z)} lies inside this domain-warped geological stratum. */
         public boolean contains(int x, int y, int z) {
             return normalizedDistance(x, y, z) <= 1.0;

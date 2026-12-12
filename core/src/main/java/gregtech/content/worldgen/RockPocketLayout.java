@@ -149,14 +149,10 @@ public final class RockPocketLayout {
             int count = SurfaceIndicatorSettings.scaleCount(1, density, rng);
             if (count <= 0) return List.of();
             var pebbles = new ArrayList<Pebble>(count);
-            int cx = center.x();
-            int cz = center.z();
-            int span = Math.max(2, Math.min(20, radius / 2));
             String material = center.spec().materialName();
             for (int i = 0; i < count; i++) {
-                int px = cx + rng.nextInt(2 * span + 1) - span;
-                int pz = cz + rng.nextInt(2 * span + 1) - span;
-                pebbles.add(new Pebble(px, pz, material));
+                int[] pos = ribbon.sampleColumn(rng, 0.75, 0.75);
+                pebbles.add(new Pebble(pos[0], pos[1], material));
             }
             return List.copyOf(pebbles);
         }

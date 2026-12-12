@@ -71,9 +71,16 @@ public final class WorldgenDatapackLoader extends SimpleJsonResourceReloadListen
             overrideDocs.add(GSON.toJson(entry.getValue()));
         }
 
+        var changedBaseDocs = new LinkedHashMap<String, String>();
+        baseDocs.forEach((doc, json) -> {
+            if (!WorldgenDatapackConfig.isBundledDefault(doc, json)) {
+                changedBaseDocs.put(doc, json);
+            }
+        });
+
         var merged = WorldgenDatapackConfig.merge(
                 baseDocs, overrideDocs, msg -> LOGGER.warn("[gregtech] Worldgen datapack: {}", msg));
-        WorldgenDatapackConfig.install(merged);
+        WorldgenDatapackConfig.install(merged, new WorldgenDatapackConfig.SyncPayload(changedBaseDocs, overrideDocs));
         OreSourceCatalog.reloadDatapack();
         GTBedrockOreDimensions.clearCache();
         LOGGER.info(

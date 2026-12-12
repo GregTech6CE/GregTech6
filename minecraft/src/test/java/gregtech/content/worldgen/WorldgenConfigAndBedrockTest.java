@@ -68,7 +68,7 @@ class WorldgenConfigAndBedrockTest {
     }
 
     @Test
-    void oreGenerationSummaryRoundTripsOverProtocolV3() {
+    void oreGenerationSummaryRoundTripsOverProtocolV4WithDatapackPayload() {
         var original = new OreGenerationSummary(
                 Map.of(
                         OreVeinDeclaration.OVERWORLD, new Dimension(new HeightRange(-64, 319), true, true),
@@ -79,11 +79,31 @@ class WorldgenConfigAndBedrockTest {
                 100,
                 Map.of(Kind.COLTAN_FIELD, new HeightRange(-16, 48)),
                 135);
+        var overridePatch = """
+                {"veins":{"minecraft:overworld":{"lapis":[0,0,0,0]}}}""";
+        var syncPayload = new WorldgenDatapackConfig.SyncPayload(Map.of(), List.of(overridePatch));
         var buf = new FriendlyByteBuf(Unpooled.buffer());
-        PacketSyncOreGeneration.encode(new PacketSyncOreGeneration(original), buf);
-        var decoded = PacketSyncOreGeneration.decode(buf).summary();
-        assertEquals(original, decoded);
+        PacketSyncOreGeneration.encode(new PacketSyncOreGeneration(original, syncPayload), buf);
+        var decodedPacket = PacketSyncOreGeneration.decode(buf);
+        assertEquals(original, decodedPacket.summary());
+        assertEquals(syncPayload, decodedPacket.datapack());
         assertEquals(0, buf.readableBytes());
+
+        assertTrue(OreSourceCatalog.current().veins(OreVeinDeclaration.OVERWORLD).stream()
+                .anyMatch(v -> "lapis".equals(v.name())));
+        try {
+            decodedPacket.apply();
+            assertEquals(syncPayload, WorldgenDatapackConfig.currentSyncPayload());
+            assertTrue(
+                    OreSourceCatalog.current().veins(OreVeinDeclaration.OVERWORLD).stream()
+                            .noneMatch(v -> "lapis".equals(v.name())),
+                    "Client apply() must install synced datapack overrides into OreSourceCatalog");
+        } finally {
+            OreGenerationSummary.acceptClientSummary(null);
+            WorldgenDatapackConfig.resetToDefaults();
+            OreSourceCatalog.reloadDatapack();
+            GTBedrockOreDimensions.clearCache();
+        }
     }
 
     @Test

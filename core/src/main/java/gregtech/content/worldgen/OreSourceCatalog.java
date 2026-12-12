@@ -274,6 +274,9 @@ public final class OreSourceCatalog {
         for (String dimension : datapack.depositDimensions()) {
             for (OreVein vein : datapack.veins(dimension)) builder.vein(dimension, vein);
         }
+        for (OreVein bedrockOnly : datapack.bedrockOnlyVeins(OVERWORLD)) {
+            builder.bedrockPrimaryWeights(bedrockOnly);
+        }
         addonVeins.forEach((dimension, rows) -> rows.forEach(vein -> builder.vein(dimension, vein)));
         for (String dimension : datapack.smallOreDimensions()) {
             for (SmallOre ore : datapack.smallOres(dimension)) builder.smallOre(dimension, ore);
@@ -306,6 +309,11 @@ public final class OreSourceCatalog {
                     bedrock(OVERWORLD, option.name(), material, option.divisor(), option.flower());
                 }
             }
+        }
+
+        private void bedrockPrimaryWeights(OreVein vein) {
+            primaryWeights.merge(vein.top().resolve(), vein.weight(), Math::max);
+            primaryWeights.merge(vein.bottom().resolve(), vein.weight(), Math::max);
         }
 
         private void vein(String dimension, OreVein vein) {

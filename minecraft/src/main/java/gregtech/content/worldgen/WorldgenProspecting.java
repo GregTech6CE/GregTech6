@@ -260,7 +260,10 @@ final class WorldgenProspecting {
             ServerLevel level, OreVeinLayout.Body body, Target target, Area area, Set<Long> checked) {
         var center = body.center();
         var anchor = new BlockPos(center.x(), body.centerY(), center.z());
-        for (var pos : BlockPos.spiralAround(anchor, body.radius(), Direction.EAST, Direction.SOUTH)) {
+        int searchRadius = body.isLayer() ? body.reach() : body.radius();
+        boolean wholeRockLayer = body.isLayer();
+        var intrusion = body.isIntrusive() ? GTOreBlockResolver.resolveIntrusionStone(body.intrusionHost()) : null;
+        for (var pos : BlockPos.spiralAround(anchor, searchRadius, Direction.EAST, Direction.SOUTH)) {
             int x = pos.getX(), z = pos.getZ();
             if (!area.contains(x, z) || checked.contains(ChunkPos.asLong(x >> 4, z >> 4))) continue;
             var column = body.column(x, z);
@@ -270,7 +273,13 @@ final class WorldgenProspecting {
                 var ore = column.sample(y);
                 if (ore == null || column.material(y, ore) != target.material()) continue;
                 if (terrain == null) terrain = terrain(level, x, z);
-                if (GTOreBlockResolver.oreHost(terrain.getBlock(y)) != null) return new BlockPos(x, y, z);
+                var host = terrain.getBlock(y);
+                boolean hostable = wholeRockLayer
+                        ? GTOreBlockResolver.isNaturalIntrusionTarget(host)
+                        : intrusion != null
+                                ? GTOreBlockResolver.canHostIntrusiveOre(host, intrusion)
+                                : GTOreBlockResolver.oreHost(host) != null;
+                if (hostable) return new BlockPos(x, y, z);
             }
         }
         return null;

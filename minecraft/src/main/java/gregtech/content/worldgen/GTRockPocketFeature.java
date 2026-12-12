@@ -87,22 +87,41 @@ public final class GTRockPocketFeature extends Feature<NoneFeatureConfiguration>
         int maxY = Math.min(level.getMaxBuildHeight() - 1, body.maxY());
         BlockState stoneState = GTBlocks.getStoneState(center.spec().stone(), StoneVariant.STONE);
         boolean placed = false;
+        boolean hasRock = false;
+        long[] rockColumns = new long[4];
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 for (int y = minY; y <= maxY; y++) {
                     cursor.set(x, y, z);
-                    if (isPocketTarget(chunk.getBlockState(cursor))
-                            && body.contains(x, y, z)
+                    BlockState existing = chunk.getBlockState(cursor);
+                    if (!body.contains(x, y, z)) continue;
+                    if (existing.is(stoneState.getBlock())) {
+                        hasRock = true;
+                        GTOreVeinFeature.markColumn(rockColumns, x, z);
+                    } else if (isPocketTarget(existing)
                             && GTOreBlockResolver.setInChunk(level, chunk, cursor, stoneState)) {
                         placed = true;
+                        hasRock = true;
+                        GTOreVeinFeature.markColumn(rockColumns, x, z);
                     }
                 }
             }
         }
-        for (var pebble : body.surfacePebbles(indicators)) {
-            if ((pebble.x() >> 4) == pos.x && (pebble.z() >> 4) == pos.z) {
-                placed |= GTRockPlacement.placeHostPebble(
-                        level, chunk, pebble.x(), pebble.z(), pebble.material(), body.minY(), body.maxY(), indicators);
+        if (hasRock) {
+            for (var pebble : body.surfacePebbles(indicators)) {
+                if ((pebble.x() >> 4) == pos.x
+                        && (pebble.z() >> 4) == pos.z
+                        && GTOreVeinFeature.hasColumnNear(rockColumns, pebble.x(), pebble.z(), 1)) {
+                    placed |= GTRockPlacement.placeHostPebble(
+                            level,
+                            chunk,
+                            pebble.x(),
+                            pebble.z(),
+                            pebble.material(),
+                            body.minY(),
+                            body.maxY(),
+                            indicators);
+                }
             }
         }
         return placed;

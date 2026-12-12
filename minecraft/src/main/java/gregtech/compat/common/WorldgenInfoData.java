@@ -97,13 +97,21 @@ public class WorldgenInfoData {
         @Override
         public List<ItemStack> aliases() {
             boolean overworld = OreVeinDeclaration.OVERWORLD.equals(dimension);
+            var hosts = veinAliasHosts(dimension, vein);
+            boolean includeSmall = !vein.isLayer();
             var aliases = new ArrayList<ItemStack>();
             for (GTMaterial material : materials()) {
                 String rockOreId = overworld
                         ? SpecialOreDefinitions.overworldRockOreBlockId(
                                 material.resolve().getName())
                         : null;
-                addOreAliases(aliases, new OreIdentity(material, rockOreId == null ? "" : "gt6ce:" + rockOreId));
+                collectOreAliases(
+                        material,
+                        rockOreId == null ? "" : "gt6ce:" + rockOreId,
+                        hosts,
+                        includeSmall,
+                        itemAliasSink(aliases),
+                        () -> Materials.Iron);
             }
             return aliases;
         }
@@ -112,7 +120,8 @@ public class WorldgenInfoData {
         public List<Component> captions() {
             boolean stratified = OreVeinLayout.usesStratifiedLayout(dimension);
             boolean end = OreVeinDeclaration.END.equals(dimension);
-            String shape = OreVeinLayout.Shape.forVein(vein.name()).name().toLowerCase(Locale.ROOT);
+            String shape =
+                    OreVeinLayout.Shape.forVein(dimension, vein.name()).name().toLowerCase(Locale.ROOT);
             var name = Component.translatableWithFallback(
                     "gt6ce.jei.vein." + vein.name(),
                     MaterialPresentation.name(vein.top()).getString());
@@ -217,8 +226,6 @@ public class WorldgenInfoData {
             return lines;
         }
     }
-
-    private record OreIdentity(GTMaterial material, String blockId) {}
 
     private record SpecialSite(
             OreGenerationSummary summary, List<ItemStack> hosts, List<OrePreview> previews, List<Component> captions)
@@ -551,26 +558,67 @@ public class WorldgenInfoData {
         }
     }
 
-    private static void bridgeIronAliases(GTMaterial material, AliasSink sink, Supplier<GTMaterial> ironBridge) {
+    private static void bridgeIronAliases(
+            GTMaterial material, List<OreHostStone> hosts, AliasSink sink, Supplier<GTMaterial> ironBridge) {
         if ("Hematite".equals(material.getName())) {
             GTMaterial iron = ironBridge.get().resolve();
             sink.addRaw(iron);
-            sink.addCatalogOres(iron, OreHostStone.NON_BEDROCK_HOSTS);
+            sink.addCatalogOres(iron, hosts);
             addVanillaAliases(iron, sink);
         }
     }
 
+    /** Host rocks in which a vein or whole-rock layer can actually generate ore (excluding sediments for rock-bound deposits). */
+    static List<OreHostStone> veinAliasHosts(String dimension, GTOreVeins.OreVein vein) {
+        if (vein.isLayer()) {
+            return baseDimensionHosts(dimension);
+        }
+        if (!vein.hostRocks().isEmpty()) {
+            var hosts = new LinkedHashSet<OreHostStone>();
+            for (String hostRock : vein.hostRocks()) {
+                var resolved = OreHostStone.byMaterialName(hostRock);
+                if (resolved != null) hosts.add(resolved);
+            }
+            hosts.addAll(baseDimensionHosts(dimension));
+            return List.copyOf(hosts);
+        }
+        if (OreVeinDeclaration.NETHER.equals(dimension)) return List.of(OreHostStone.NETHERRACK);
+        if (OreVeinDeclaration.END.equals(dimension)) return List.of(OreHostStone.END_STONE);
+        if (OreVeinDeclaration.OVERWORLD.equals(dimension)) {
+            return OreHostStone.NON_BEDROCK_HOSTS.stream()
+                    .filter(host -> host != OreHostStone.NETHERRACK && host != OreHostStone.END_STONE)
+                    .toList();
+        }
+        return OreHostStone.NON_BEDROCK_HOSTS;
+    }
+
+    private static List<OreHostStone> baseDimensionHosts(String dimension) {
+        if (OreVeinDeclaration.NETHER.equals(dimension)) return List.of(OreHostStone.NETHERRACK);
+        if (OreVeinDeclaration.END.equals(dimension)) return List.of(OreHostStone.END_STONE);
+        return List.of(OreHostStone.STONE, OreHostStone.DEEPSLATE);
+    }
+
     static void collectOreAliases(GTMaterial material, String blockId, AliasSink sink) {
-        collectOreAliases(material, blockId, sink, () -> Materials.Iron);
+        collectOreAliases(material, blockId, OreHostStone.NON_BEDROCK_HOSTS, true, sink, () -> Materials.Iron);
     }
 
     static void collectOreAliases(
             GTMaterial material, String blockId, AliasSink sink, Supplier<GTMaterial> ironBridge) {
+        collectOreAliases(material, blockId, OreHostStone.NON_BEDROCK_HOSTS, true, sink, ironBridge);
+    }
+
+    static void collectOreAliases(
+            GTMaterial material,
+            String blockId,
+            List<OreHostStone> hosts,
+            boolean includeSmall,
+            AliasSink sink,
+            Supplier<GTMaterial> ironBridge) {
         GTMaterial resolved = material.resolve();
         sink.addRaw(resolved);
-        sink.addCatalogOres(resolved, OreHostStone.NON_BEDROCK_HOSTS);
-        if (blockId.isEmpty() || !blockId.startsWith("minecraft:")) {
-            sink.addSmallOres(resolved, OreHostStone.NON_BEDROCK_HOSTS);
+        sink.addCatalogOres(resolved, hosts);
+        if (includeSmall && (blockId.isEmpty() || !blockId.startsWith("minecraft:"))) {
+            sink.addSmallOres(resolved, hosts);
         }
         sink.addCrushed(resolved);
         var vanilla = vanillaMaterialAliases(resolved);
@@ -580,7 +628,7 @@ public class WorldgenInfoData {
         for (String id : vanilla) {
             sink.addExplicitBlock(id);
         }
-        bridgeIronAliases(resolved, sink, ironBridge);
+        bridgeIronAliases(resolved, hosts, sink, ironBridge);
     }
 
     static void collectSpecialSiteAliases(Iterable<GTMaterial> materials, AliasSink sink) {
@@ -617,7 +665,7 @@ public class WorldgenInfoData {
                 sink.addRaw(resolved);
                 sink.addCrushed(resolved);
                 addVanillaAliases(resolved, sink);
-                bridgeIronAliases(resolved, sink, ironBridge);
+                bridgeIronAliases(resolved, OreHostStone.NON_BEDROCK_HOSTS, sink, ironBridge);
             }
         }
     }
@@ -631,11 +679,7 @@ public class WorldgenInfoData {
         sink.addRaw(resolved);
         sink.addCatalogOres(resolved, OreHostStone.NON_BEDROCK_HOSTS);
         addVanillaAliases(resolved, sink);
-        bridgeIronAliases(resolved, sink, ironBridge);
-    }
-
-    private static void addOreAliases(List<ItemStack> aliases, OreIdentity ore) {
-        collectOreAliases(ore.material(), ore.blockId(), itemAliasSink(aliases));
+        bridgeIronAliases(resolved, OreHostStone.NON_BEDROCK_HOSTS, sink, ironBridge);
     }
 
     public static List<SmallOreInfo> buildSmallOres(OreGenerationSummary summary) {

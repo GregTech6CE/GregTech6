@@ -153,6 +153,35 @@ public enum OreHostStone implements StringRepresentable {
         return stone == null ? STONE : stone;
     }
 
+    /** Resolves a host rock material name (such as {@code "GraniteBlack"} or {@code "Basalt"}) without touching block registries. */
+    public static @Nullable OreHostStone byMaterialName(@Nullable String materialName) {
+        if (materialName == null || materialName.isEmpty()) return null;
+        return switch (materialName) {
+            case "Stone" -> STONE;
+            case "Granite" -> GRANITE;
+            case "Diorite" -> DIORITE;
+            case "Andesite" -> ANDESITE;
+            case "Basalt" -> BASALT;
+            case "Deepslate" -> DEEPSLATE;
+            case "Tuff" -> TUFF;
+            case "Sandstone" -> SANDSTONE;
+            case "Netherrack" -> NETHERRACK;
+            case "Endstone" -> END_STONE;
+            case "GraniteBlack" -> GRANITE_BLACK;
+            case "GraniteRed" -> GRANITE_RED;
+            case "Marble" -> MARBLE;
+            case "Limestone" -> LIMESTONE;
+            case "Komatiite" -> KOMATIITE;
+            case "Greenschist" -> GREENSCHIST;
+            case "Blueschist" -> BLUESCHIST;
+            case "Kimberlite" -> KIMBERLITE;
+            case "Quartzite" -> QUARTZITE;
+            case "Slate" -> SLATE;
+            case "Shale" -> SHALE;
+            default -> null;
+        };
+    }
+
     /** Parse an id; retired host ids decode to their replacement host, unknown ids fall back to {@link #STONE}. */
     public static OreHostStone byId(String id) {
         if (id == null || id.isEmpty()) {

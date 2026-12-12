@@ -23,7 +23,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 final class VeinTerrain {
     private record Region(RegionalPlan plan, HeightRange heights, OreVeinSettings settings, int x, int z) {}
 
-    private record ColumnKey(HeightRange heights, long packedXZ) {}
+    private record ColumnKey(HeightRange heights, long packedXZ, boolean naturalIntrusionOnly) {}
 
     // Cached values hold only plans, rock intervals and coordinates. Worlds own their noise and generator.
     private static final Cache<ServerLevel, Cache<Region, VeinTerrain>> REGIONS =
@@ -47,14 +47,15 @@ final class VeinTerrain {
             Center center,
             HeightRange terrain,
             OreVeinSettings settings) {
-        var bands = columnRockBands(level, generator, terrain, center.x(), center.z());
-        if (bands.isEmpty()) return null;
-        int surfaceY = bands.get(bands.size() - 1).max();
         String dimension = level.getLevel().dimension().location().toString();
         boolean layer = center.vein().isLayer();
         String host = !layer && settings.hostMatchingEnabled() ? OreVeinLayout.chooseHostRock(center) : null;
         int halo = host != null ? settings.intrusionHaloThickness() : 0;
         HostMatch match = halo > 0 ? HostMatch.INTRUSION : HostMatch.UNRESTRICTED;
+        boolean naturalOnly = layer || halo > 0;
+        var bands = columnRockBands(level, generator, terrain, center.x(), center.z(), naturalOnly);
+        if (bands.isEmpty()) return null;
+        int surfaceY = bands.get(bands.size() - 1).max();
 
         var layerSpec = layer ? settings.layerSpec(dimension, center.vein().name()) : null;
         var range = center.vein().heights(dimension, settings).intersect(terrain);
@@ -68,7 +69,7 @@ final class VeinTerrain {
 
     /** Highest natural rock Y in {@code (x, z)} within {@code terrain}, or {@link Integer#MIN_VALUE} when void. */
     static int surfaceRockY(WorldGenLevel level, ChunkGenerator generator, int x, int z, HeightRange terrain) {
-        var bands = columnRockBands(level, generator, terrain, x, z);
+        var bands = columnRockBands(level, generator, terrain, x, z, true);
         return bands.isEmpty() ? Integer.MIN_VALUE : bands.get(bands.size() - 1).max();
     }
 
@@ -99,7 +100,7 @@ final class VeinTerrain {
                 if (reserve.isPresent()) body = fitRegional(level, generator, center, reserve.get(), true);
             }
         } else {
-            var bands = columnRockBands(level, generator, region.heights(), center.x(), center.z());
+            var bands = columnRockBands(level, generator, region.heights(), center.x(), center.z(), false);
             body = bands.isEmpty() ? null : center.fit(center.x(), center.z(), range, bands, false);
         }
         bodies.put(center, body);
@@ -150,33 +151,47 @@ final class VeinTerrain {
             int z,
             HeightRange range,
             boolean reserve) {
-        var bands = columnRockBands(level, generator, region.heights(), x, z);
+        var bands = columnRockBands(level, generator, region.heights(), x, z, false);
         if (bands.isEmpty()) return null;
         int surface = bands.get(bands.size() - 1).max();
         return center.fit(x, z, range, bands, surface, reserve, HostMatch.UNRESTRICTED, null, 0);
     }
 
     private static List<HeightRange> columnRockBands(
-            WorldGenLevel level, ChunkGenerator generator, HeightRange heights, int x, int z) {
+            WorldGenLevel level,
+            ChunkGenerator generator,
+            HeightRange heights,
+            int x,
+            int z,
+            boolean naturalIntrusionOnly) {
         var cache = COLUMNS.asMap()
                 .computeIfAbsent(
                         level.getLevel(),
                         ignored -> CacheBuilder.newBuilder().maximumSize(2048).build());
         return cache.asMap()
                 .computeIfAbsent(
-                        new ColumnKey(heights, ChunkPos.asLong(x, z)),
-                        ignored -> sampleColumn(level, generator, heights, x, z));
+                        new ColumnKey(heights, ChunkPos.asLong(x, z), naturalIntrusionOnly),
+                        ignored -> sampleColumn(level, generator, heights, x, z, naturalIntrusionOnly));
     }
 
     private static List<HeightRange> sampleColumn(
-            WorldGenLevel level, ChunkGenerator generator, HeightRange heights, int x, int z) {
+            WorldGenLevel level,
+            ChunkGenerator generator,
+            HeightRange heights,
+            int x,
+            int z,
+            boolean naturalIntrusionOnly) {
         var column = generator.getBaseColumn(
                 x, z, level, level.getLevel().getChunkSource().randomState());
         var bands = new ArrayList<HeightRange>();
         int start = heights.min();
         int top = heights.max();
         for (int y = start; y <= top; y++) {
-            if (GTOreBlockResolver.oreHost(column.getBlock(y)) != null) continue;
+            var block = column.getBlock(y);
+            boolean hostable = naturalIntrusionOnly
+                    ? GTOreBlockResolver.isNaturalIntrusionTarget(block)
+                    : GTOreBlockResolver.oreHost(block) != null;
+            if (hostable) continue;
             if (start < y) bands.add(new HeightRange(start, y - 1));
             start = y + 1;
         }

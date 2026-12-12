@@ -24,21 +24,31 @@ public final class BedrockVeinMapping {
     private static Map<String, List<String>> primaryOwners(String dimension, WorldgenDatapackConfig config) {
         var map = new LinkedHashMap<String, LinkedHashSet<String>>();
         var source = config != null ? config : WorldgenDatapackConfig.defaults();
-        for (var vein : source.veins(dimension)) {
-            addPrimary(map, vein.top(), vein.name());
-            addPrimary(map, vein.bottom(), vein.name());
+        var layers = source.layersByDimension().get(dimension);
+        if (layers != null) {
+            layers.forEach((name, spec) -> {
+                addPrimaryName(map, spec.top(), name);
+                addPrimaryName(map, spec.bottom(), name);
+            });
+        }
+        var veins = source.veinSpecsByDimension().get(dimension);
+        if (veins != null) {
+            veins.forEach((name, spec) -> {
+                addPrimaryName(map, spec.top(), name);
+                addPrimaryName(map, spec.bottom(), name);
+            });
         }
         var frozen = new LinkedHashMap<String, List<String>>(map.size());
         map.forEach((k, v) -> frozen.put(k, List.copyOf(v)));
         return Map.copyOf(frozen);
     }
 
-    private static void addPrimary(
-            Map<String, LinkedHashSet<String>> map, gregtech.api.material.GTMaterial material, String veinName) {
-        if (material == null) return;
-        var resolved = material.resolve();
-        if (resolved == null || resolved.getName() == null) return;
-        map.computeIfAbsent(resolved.getName().toLowerCase(Locale.ROOT), ignored -> new LinkedHashSet<>())
+    private static void addPrimaryName(Map<String, LinkedHashSet<String>> map, String materialName, String veinName) {
+        if (materialName == null || materialName.isBlank()) return;
+        var resolved =
+                gregtech.engine.material.GTMaterialRegistry.get(materialName).resolve();
+        String key = resolved.isValid() && resolved.getName() != null ? resolved.getName() : materialName;
+        map.computeIfAbsent(key.toLowerCase(Locale.ROOT), ignored -> new LinkedHashSet<>())
                 .add(veinName);
     }
 

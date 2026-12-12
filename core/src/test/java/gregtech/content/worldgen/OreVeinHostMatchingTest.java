@@ -408,6 +408,92 @@ class OreVeinHostMatchingTest {
         assertEquals(200, BedrockVeinMapping.weightPercent(OreVeinDeclaration.NETHER, efrineBedrock, regMerged));
     }
 
+    @Test
+    void disabledDepositsExcludedFromCatalogAndCrossDimensionShapesStayIsolated() {
+        String patch = """
+                {
+                  "layers": {
+                    "minecraft:overworld": {
+                      "gypsum": 0,
+                      "coal": [0, 100],
+                      "oilshale": [0, 200]
+                    }
+                  },
+                  "veins": {
+                    "minecraft:overworld": {
+                      "lapis": [0, 0, 0, 0],
+                      "gold": [0, 0, 0, 100],
+                      "limonite": [0, 0, 0, 200],
+                      "cassiterite": { "shape": "VEINED" }
+                    },
+                    "minecraft:the_end": {
+                      "cassiterite": { "shape": "DIKE" }
+                    }
+                  }
+                }
+                """;
+        var warnings = new java.util.ArrayList<String>();
+        var merged = WorldgenDatapackConfig.merge(Map.of(), List.of(patch), warnings::add);
+        assertTrue(warnings.isEmpty(), "Unexpected warnings: " + warnings);
+
+        assertTrue(WorldgenDatapackConfig.defaults().veins(OreVeinDeclaration.OVERWORLD).stream()
+                .anyMatch(v -> "lapis".equals(v.name())));
+        // Zero-weight deposits are omitted from ordinary veins, while [0,0,0,>0] / [0,>0] stay in bedrockOnlyVeins.
+        var overworldVeins = merged.veins(OreVeinDeclaration.OVERWORLD);
+        assertTrue(overworldVeins.stream().noneMatch(v -> "gypsum".equals(v.name())));
+        assertTrue(overworldVeins.stream().noneMatch(v -> "coal".equals(v.name())));
+        assertTrue(overworldVeins.stream().noneMatch(v -> "oilshale".equals(v.name())));
+        assertTrue(overworldVeins.stream().noneMatch(v -> "lapis".equals(v.name())));
+        assertTrue(overworldVeins.stream().noneMatch(v -> "gold".equals(v.name())));
+        assertTrue(overworldVeins.stream().noneMatch(v -> "limonite".equals(v.name())));
+        var bedrockOnly = merged.bedrockOnlyVeins(OreVeinDeclaration.OVERWORLD);
+        assertTrue(bedrockOnly.stream().anyMatch(v -> "coal".equals(v.name())));
+        assertTrue(bedrockOnly.stream().anyMatch(v -> "oilshale".equals(v.name())));
+        assertTrue(bedrockOnly.stream().anyMatch(v -> "gold".equals(v.name())));
+        assertTrue(bedrockOnly.stream().anyMatch(v -> "limonite".equals(v.name())));
+        assertTrue(bedrockOnly.stream().noneMatch(v -> "gypsum".equals(v.name())));
+        assertTrue(bedrockOnly.stream().noneMatch(v -> "lapis".equals(v.name())));
+
+        // BedrockVeinMapping preserves primary-material ownership for bedrock-only and fully disabled deposits without
+        // explicit owners.
+        var oilshaleBedrock =
+                new GTBedrockOres.BedrockOre("oilshale", gregtech.content.material.Materials.OilShale, 4000, null);
+        var limoniteBedrock = new GTBedrockOres.BedrockOre(
+                "brownlimonite", gregtech.engine.material.GTMaterialRegistry.get("BrownLimonite"), 4000, null);
+        var lazuriteBedrock = new GTBedrockOres.BedrockOre(
+                "lazurite", gregtech.engine.material.GTMaterialRegistry.get("Lazurite"), 4000, null);
+        assertEquals(200, BedrockVeinMapping.weightPercent(OreVeinDeclaration.OVERWORLD, oilshaleBedrock, merged));
+        assertEquals(200, BedrockVeinMapping.weightPercent(OreVeinDeclaration.OVERWORLD, limoniteBedrock, merged));
+        assertEquals(0, BedrockVeinMapping.weightPercent(OreVeinDeclaration.OVERWORLD, lazuriteBedrock, merged));
+
+        // Per-dimension shapes never shadow each other across dimensions.
+        assertEquals("VEINED", merged.shapeName(OreVeinDeclaration.OVERWORLD, "cassiterite"));
+        assertEquals("DIKE", merged.shapeName(OreVeinDeclaration.END, "cassiterite"));
+
+        // Verify OreSourceCatalog excludes disabled ordinary veins while still deriving gold bedrock ore.
+        try {
+            WorldgenDatapackConfig.install(merged);
+            OreSourceCatalog.reloadDatapack();
+            var catalog = OreSourceCatalog.current();
+            assertTrue(catalog.veins(OreVeinDeclaration.OVERWORLD).stream().noneMatch(v -> "lapis".equals(v.name())));
+            assertTrue(catalog.veins(OreVeinDeclaration.OVERWORLD).stream().noneMatch(v -> "gold".equals(v.name())));
+            assertTrue(catalog.veins(OreVeinDeclaration.OVERWORLD).stream().noneMatch(v -> "gypsum".equals(v.name())));
+            assertEquals(
+                    OreVeinLayout.Shape.VEINED,
+                    OreVeinLayout.Shape.forVein(OreVeinDeclaration.OVERWORLD, "cassiterite"));
+            assertEquals(OreVeinLayout.Shape.DIKE, OreVeinLayout.Shape.forVein(OreVeinDeclaration.END, "cassiterite"));
+            assertTrue(
+                    catalog
+                            .bedrockOres(OreVeinDeclaration.OVERWORLD, OreSourceCatalog.Geology.WITH_VANILLA_ORES)
+                            .stream()
+                            .anyMatch(b -> b.material().resolve().getName().equals("Gold")),
+                    "Overworld [0,0,0,100] vein should keep its bedrock derivation");
+        } finally {
+            WorldgenDatapackConfig.resetToDefaults();
+            OreSourceCatalog.reloadDatapack();
+        }
+    }
+
     private static OreVein sampleVein(String name) {
         return new OreVein(
                 name,
