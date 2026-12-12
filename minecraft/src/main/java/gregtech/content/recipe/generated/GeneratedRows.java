@@ -233,7 +233,7 @@ final class GeneratedRows {
         return new ChemFluid.InputGroup("any_water", millibuckets);
     }
 
-    /** Water or mineral water, for rows whose product is distilled water itself. */
+    /** Water or mineral water, for rows that exclude distilled water. */
     static ChemFluid undistilledWaters(int millibuckets) {
         return new ChemFluid.InputGroup("undistilled_water", millibuckets);
     }

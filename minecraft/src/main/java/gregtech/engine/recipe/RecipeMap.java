@@ -897,10 +897,7 @@ public class RecipeMap {
         long size = minimumInputTankSizes.getOrDefault(fluidKey, 0L);
         var id = net.minecraft.resources.ResourceLocation.tryParse(fluidKey);
         var fluid = id == null ? Fluids.EMPTY : net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
-        if (fluid != Fluids.EMPTY) for (var recipe : lookupTable.tagged())
-            for (int i = 0; i < recipe.fluidInputs.length; i++)
-                if (recipe.fluidTag(i) != null && fluid.builtInRegistryHolder().is(recipe.fluidTag(i)))
-                    size = Math.max(size, recipe.fluidInputs[i].getAmount());
+        if (fluid != Fluids.EMPTY) size = Math.max(size, lookupTable.minTaggedTankSize(fluid));
         return size;
     }
 

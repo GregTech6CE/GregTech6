@@ -41,7 +41,7 @@ public final class MachineInventory implements IFluidHandler {
         // largest recipe amount by parallel × 2.
         for (int i = 0; i < tanksInput.length; i++) {
             tanksInput[i] = new FluidTankGT(MachineFluidRules.INPUT_BASE_CAPACITY)
-                    .setAdjustableCapacity(recipeMap.minimumInputTankSizes,
+                    .setAdjustableCapacity(recipeMap::minTankSize,
                             MachineFluidRules.inputCapacityMultiplier(parallelLimit))
                     .setOnChanged(onChanged);
         }

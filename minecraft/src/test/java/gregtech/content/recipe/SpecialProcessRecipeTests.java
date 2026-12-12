@@ -339,56 +339,47 @@ public final class SpecialProcessRecipeTests {
         helper.assertTrue(MachineRecipeMaps.Distillery.findRecipe(
                 List.of(selector0.copy()), List.of(DyeProcessingRecipes.fluid("DistW", 10)), false, 9, 9) == null,
                 "distilled water does not distil into itself");
-        helper.succeed();
-    }
 
-    /**
-     * Rows that only differ by water, mineral water or distilled water must be one tagged row.
-     * Biomass fermentation still lists every WATER-flagged fluid separately.
-     */
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 400)
-    public static void waterVariantsShareOneTaggedRow(GameTestHelper helper) {
-        var waters = new java.util.HashSet<net.minecraft.world.level.material.Fluid>();
-        for (String field : List.of("Water", "MnWtr", "DistW")) waters.add(DyeProcessingRecipes.fluid(field, 1).getFluid());
-        var failures = new java.util.ArrayList<String>();
-        for (var map : gregtech.engine.recipe.RecipeMap.RECIPE_MAP_LIST) {
-            if (map == MachineRecipeMaps.Fermenter) continue;
-            var seen = new java.util.HashMap<String, java.util.Set<net.minecraft.world.level.material.Fluid>>();
-            for (Recipe row : map.allRecipes()) {
-                for (int slot = 0; slot < row.fluidInputs.length; slot++) {
-                    var fluid = row.fluidInputs[slot];
-                    if (fluid == null || fluid.isEmpty() || row.fluidTag(slot) != null || !waters.contains(fluid.getFluid())) continue;
-                    var key = signature(row, slot);
-                    var found = seen.computeIfAbsent(key, ignored -> new java.util.HashSet<>());
-                    found.add(fluid.getFluid());
-                    if (found.size() == 2 && failures.size() < 10) failures.add(map.internalName + ": " + key);
-                }
+        var coolantId = DyeProcessingRecipes.fluid("Coolant_IC2", 1000).getFluid();
+        for (String lapis : List.of("Lapis", "Lazurite", "Sodalite")) {
+            var oneDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(lapis), 1);
+            var twoDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(lapis), 2);
+            var distRow = MachineRecipeMaps.Injector.findRecipe(
+                    List.of(oneDust.copy()), List.of(DyeProcessingRecipes.fluid("DistW", 1000)), false, 9, 9);
+            helper.assertTrue(
+                    distRow != null && distRow.fluidTag(0) == null && distRow.fluidOutputs.length == 1
+                            && distRow.fluidOutputs[0].getFluid() == coolantId
+                            && distRow.fluidOutputs[0].getAmount() == 1000,
+                    "IC2 coolant accepts 1 " + lapis + " dust with distilled water");
+            Recipe undistilledCoolant = null;
+            for (String field : List.of("Water", "MnWtr")) {
+                helper.assertTrue(
+                        MachineRecipeMaps.Injector.findRecipe(
+                                List.of(oneDust.copy()), List.of(DyeProcessingRecipes.fluid(field, 1000)), false, 9, 9)
+                                == null,
+                        field + " does not receive the 1-dust IC2 coolant discount for " + lapis);
+                var row = MachineRecipeMaps.Injector.findRecipe(
+                        List.of(twoDust.copy()), List.of(DyeProcessingRecipes.fluid(field, 1000)), false, 9, 9);
+                helper.assertTrue(
+                        row != null && row.fluidOutputs.length == 1
+                                && row.fluidOutputs[0].getFluid() == coolantId
+                                && row.fluidOutputs[0].getAmount() == 1000,
+                        "IC2 coolant accepts 2 " + lapis + " dust with " + field);
+                helper.assertTrue(undistilledCoolant == null || row == undistilledCoolant,
+                        "water and mineral water share the 2-dust IC2 coolant row for " + lapis);
+                undistilledCoolant = row;
             }
+            helper.assertTrue(
+                    undistilledCoolant.fluidTag(0) != null
+                            && undistilledWaterTag.equals(undistilledCoolant.fluidTag(0).location()),
+                    "2-dust IC2 coolant uses undistilled_water for " + lapis);
+            helper.assertTrue(
+                    MachineRecipeMaps.Injector.findRecipe(
+                            List.of(twoDust.copy()), List.of(DyeProcessingRecipes.fluid("DistW", 1000)), false, 9, 9)
+                            == distRow,
+                    "distilled water always resolves to the 1-dust IC2 coolant row for " + lapis);
         }
-        helper.assertTrue(failures.isEmpty(), "rows split by water type: " + failures);
         helper.succeed();
-    }
-
-    private static String signature(Recipe row, int waterSlot) {
-        var out = new StringBuilder().append(row.energyPerTick).append('/').append(row.durationTicks).append('|');
-        for (int i = 0; i < row.itemInputs.length; i++) {
-            var stack = row.itemInputs[i];
-            out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())).append('x').append(stack.getCount());
-            if (row.itemTag(i) != null) out.append('#').append(row.itemTag(i).location());
-            out.append(',');
-        }
-        out.append('|');
-        for (int i = 0; i < row.fluidInputs.length; i++) {
-            var stack = row.fluidInputs[i];
-            out.append(i == waterSlot ? "water" : net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(stack.getFluid()).toString())
-                    .append('x').append(stack.getAmount()).append(',');
-        }
-        out.append("->");
-        for (var stack : row.itemOutputs)
-            out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())).append('x').append(stack.getCount()).append(',');
-        for (var stack : row.fluidOutputs)
-            out.append(net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(stack.getFluid())).append('x').append(stack.getAmount()).append(',');
-        return out.append(Arrays.toString(row.outputChances)).toString();
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)

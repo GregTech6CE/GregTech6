@@ -38,11 +38,14 @@ public final class GTTemporaryRecipes {
                 .out(form("stickLong", "Graphite", 1)).add(rows);
     }
 
-    /** Lapis-family coolant rows: two units of dust with any water. */
+    /** Lapis-family coolant rows: 1 dust with distilled water, 2 dust with undistilled water. */
     private static void coolantRows(List<ChemRecipe> rows) {
         for (String lapis : new String[] {"Lapis", "Lazurite", "Sodalite"}) {
-            row(SOURCE + "52/" + lapis, "Injector", 16, 16)
-                    .item(dust(lapis, U(2))).fluid(waters(1000))
+            row(SOURCE + "64/" + lapis + "/DistW", "Injector", 16, 16)
+                    .item(dust(lapis, U(1))).fluid(nativeFluid("DistW", 1000))
+                    .out(nativeFluid("Coolant_IC2", 1000)).add(rows);
+            row(SOURCE + "66/" + lapis, "Injector", 16, 16)
+                    .item(dust(lapis, U(2))).fluid(undistilledWaters(1000))
                     .out(nativeFluid("Coolant_IC2", 1000)).add(rows);
         }
     }
