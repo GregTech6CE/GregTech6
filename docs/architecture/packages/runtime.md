@@ -7,9 +7,9 @@
 | 包/入口 | 应当承担 | 不能成为 |
 | --- | --- | --- |
 | `gregtech.GregTechConfig` | 配置规格、目录准备与参数访问 | 动态修改注册表的通用入口 |
-| Forge 的 `gregtech.GregTech` | Forge 模组入口、绑定与阶段装配 | 具体机器每 tick 的执行器 |
-| NeoForge 的 `platform.neoforge.GregTechNeoForge` | NeoForge 模组入口与原生装配 | 从共享代码直接调用的跨平台门面 |
-| `bootstrap` | `GregTechBootstrap` 的共享启动步骤、core 的 `InitializationStep` 初始化步骤契约 | 与加载器耦合的 API |
+| Forge 的 `gregtech.GregTech` | 将模组事件总线与 `ForgeContent` 传给共享启动入口 | 具体机器每 tick 的执行器 |
+| NeoForge 的 `platform.neoforge.GregTechNeoForge` | 将模组事件总线与 `NeoContent` 传给共享启动入口 | 从共享代码直接调用的跨平台门面 |
+| `bootstrap` | `GregTechBootstrap` 决定共享顺序，`PlatformBootstrap` 定义平台操作，core 的 `InitializationStep` 描述初始化步骤 | 供附属调用的加载器专用 API |
 | `bootstrap.ContentRegistration` | 共享内容家族的固定顺序与平台专属 hook | 直接持有加载器注册类型 |
 | `bootstrap.content` | 内容初始化装配，如共享的 `BlockBootstrap` 和 Forge 的 `FluidBootstrap`、`ToolBootstrap` | 新的内容目录副本 |
 | `bootstrap.registration` | 创造栏装配及原始内容分类顺序 | 在任意时刻可重复调用的注册工具 |
@@ -26,7 +26,13 @@
 
 ## 装配顺序
 
-两端先绑定附属服务与模组存在性，再准备前置数据、初始化材料并提交内容注册表。进入 `commonSetup` 后，各节点注册物品和材料成分，随后调用 `GregTechBootstrap.finishCommonSetup`。共享步骤发布材料形态、加载机器配方、派发附属回调，再校验输出所有权和结构。发射器与花盆交互通过加载器的 `enqueueWork` 工作队列注册。
+两端构造器都调用 `GregTechBootstrap.start`。它先绑定模组查询、平台服务和加载器服务，再准备标签、材料前缀、机器与燃料配方表。`MaterialPrefixes.bootstrap()` 按声明顺序发布内置物品和方块前缀。此前查询目录或写入附属前缀会报告缺少 DATA 步骤。独立工具也应先发布前缀，再调用 `GTMaterialRegistry.init()`。材料入口在收集附属声明前绑定 `AddonCoreServices`。
+
+材料就绪后，`ContentRegistration.bootstrap` 按家族排队，平台通过 `queueRecipes` 准备专用配方的原料和序列化器。`GregTechBootstrap.submit` 负责挂接注册器和监听器。原生对象要等对应注册事件执行后才能使用。
+
+并行的 `commonSetup` 先绑定原版与模组物品成分，再发布材料形态、加载机器配方并派发[附属回调](../../addon/README.md#显式注册gregtechaddon)。回调返回后仍会检查输出所有权、解析结构方块并校验多方块。发射器和花盆交互由该事件的 `enqueueWork` 执行。四条延后离心配方保留在 `FMLLoadCompleteEvent.enqueueWork` 中。
+
+服务端启动、标签更新和数据包同步都通过 `RecipePublication` 发布配方。同一服务器同步未变的配方表时会复用处理结果。机器配方覆盖失败后，登录同步沿用恢复后的基线，下一次服务端标签更新再尝试覆盖。停服时 `MachineRecipeLifecycle` 主动移除该服务器的记录。
 
 `SetupOnce` 之类控制的是执行次数，不是所有初始化天然可交换的证明；静态字段首次访问也可能触发加载。重构时核对材料、前缀、流体、物品、机器和配方的依赖链。
 
@@ -36,9 +42,9 @@
 
 共享物品与方块家族通过 `ContentRegistrar` 排队，通常提供 `register(ContentRegistrar)` 入口，通过 `RegisteredItem`、`RegisteredBlock` 或 `RegisteredBlockEntity` 句柄取结果。`ContentRegistrar.shared()` 将内置命名空间映射到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 与 `GTBlocks.BLOCK_ITEMS`，附属命名空间使用独立的注册表。附属方块实体通过 `GTBlockEntities.entities(namespace)` 排队。
 
-菜单声明由共享顺序中的 `GTMenuTypes.registerAll()` 排队。两端在内容排队后调用各自的 `submit()`，将延迟注册表与相关的平台监听接到模组总线。创造栏、声音、流体和结构等注册仍由各自的注册表持有。
+菜单声明由 `GTMenuTypes.registerAll()` 排队。`GregTechBootstrap.submit` 统一挂接流体、物品、方块、方块实体、菜单、创造栏、声音、投射物与世界生成注册器，再调用平台的 `submit`。NeoForge 的 `NeoContent.submit` 分别挂接 `MachinePayloads.register` 和 `NeoContent.capabilities`，后者按顺序调用各设备的能力注册方法。
 
-共享注册表（`GTBlockEntities`、`GTFluids`，内部按版本分支）与节点适配器（NeoForge 的 `SmelteryItemCapabilities`、`BasicMachineRegistries` 等能力与菜单注册）仍需使用平台注册类型，它们属于注册适配代码，不受“内容家族只使用 `ContentRegistrar`”约束；共享内容家族不得绕过适配器直接写 `GTBlocks` / `GTItems`。
+共享注册表（`GTBlockEntities`、`GTFluids`）与能力适配器（`SmelteryItemCapabilities`、`BasicMachineRegistries` 等）可以使用平台注册类型。共享内容家族通过 `ContentRegistrar` 注册，不能直接写 `GTBlocks` 或 `GTItems`。黑砂、特殊矿石和荧光睡莲的物品成分统一由 `MaterialItemCompositions.registerCommon` 登记。
 
 新增内容家族时：
 

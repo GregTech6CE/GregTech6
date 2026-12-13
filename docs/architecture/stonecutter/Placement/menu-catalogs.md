@@ -97,7 +97,7 @@ private static MenuType<BasicMachineContainerMenu> createBasicMachine() {
 //?}
 ```
 
-`BasicMachineRegistries` 只保留 capability 与 payload 接线。
+`BasicMachineRegistries` 只负责机器能力注册，由 `NeoContent.capabilities` 统一调用。网络载荷由 `NeoContent.submit` 单独挂接 `MachinePayloads.register`。
 
 ### 为什么这么修复
 

@@ -17,7 +17,7 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 | `platform.neoforge.machine` | 基础/行为机器、压缩气罐注册与原生物品接入 |
 | `platform.neoforge.smeltery` | 冶炼方块实体与物品能力的原生接入 |
 | `platform.neoforge.transport` | 流体管环境、工具操作与容器交互 |
-| `platform.neoforge.registry` | `NeoContent`、`RetiredStoneAliases` 等注册入口 |
+| `platform.neoforge.registry` | `NeoContent` 实现 `PlatformBootstrap`，挂接节点注册器、网络载荷与能力监听。`RetiredStoneAliases` 处理旧石材别名 |
 | `platform.neoforge.enchantment` | `GTEnchantmentEffectTypes` 等附魔效果类型 |
 
 共享门面契约见[共享门面](facade.md)；表中是代表入口，完整包列表以源码为准。工具判定与损耗统一走 `GTToolHelper`，节点侧不再保留转发层；共享输入不得直接引用节点类，按[跨版本指南](../../versions.md)的“已知需要单独检查的边界”处理。
@@ -43,7 +43,7 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 ## 自动化测试范围
 
 - 共享 JUnit/GameTest 见[共享门面](facade.md#自动化测试范围)。
-- 现有覆盖：共享 GameTest 与 addon API JUnit；节点专属测试与门面契约测试为待补。
-- 节点 GameTest：`minecraft/versions/1.21.1-neoforge/src/test` 当前不存在；仅在加载器 API 差异需要时创建。
+- [节点 GameTest](../../../../minecraft/versions/1.21.1-neoforge/src/test/java/gregtech/gametest) 覆盖物品组件、旧物品栈和方块迁移，以及结构布局同步。
+- `StructureLayoutSyncTests` 用 NeoForge 模拟连接统计服务端发出的布局包。玩家登录时发送一次，绑定标签时不发包，重载同步时再发送一次。该测试不覆盖真实客户端收包或 Forge 的网络通道。
 - 应覆盖：注册存在性、capability 方向、方块实体 tick、传输、序列化、客户端初始化隔离。
 - 门槛：参考场景通过；新增平台能力补对应 GameTest 或说明无法自动化的原因。
