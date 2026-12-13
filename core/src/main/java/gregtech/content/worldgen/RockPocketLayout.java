@@ -5,6 +5,7 @@ import gregtech.content.worldgen.GTOreVeins.Distribution;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Pure (ore-free) elongated GT rock strata scattered independently across the Overworld.
@@ -20,13 +21,26 @@ public final class RockPocketLayout {
 
     private static final int MIN_EFFECTIVE_SPACING = 32;
     private static final int MAX_EFFECTIVE_SPACING = 512;
+    private static final int MAX_GRID_CACHE_ENTRIES = 64;
     private static final WorldgenRandom.Domain PHASE_DOMAIN = WorldgenRandom.domain("rock_pocket.phase");
     private static final WorldgenRandom.Domain CELL_DOMAIN = WorldgenRandom.domain("rock_pocket.cell");
     private static final WorldgenRandom.Domain CENTER_DOMAIN = WorldgenRandom.domain("rock_pocket.center");
-    private static final WorldgenRandom.Domain BODY_DOMAIN = WorldgenRandom.domain("rock_pocket.body");
+    private static final WorldgenRandom.Domain HORIZONTAL_DOMAIN = WorldgenRandom.domain("rock_pocket.horizontal");
+    private static final WorldgenRandom.Domain VERTICAL_DOMAIN = WorldgenRandom.domain("rock_pocket.vertical");
     private static final WorldgenRandom.Domain WARP_DOMAIN = WorldgenRandom.domain("rock_pocket.warp");
     private static final WorldgenRandom.Domain NOISE_DOMAIN = WorldgenRandom.domain("rock_pocket.noise");
     private static final WorldgenRandom.Domain PEBBLE_DOMAIN = WorldgenRandom.domain("rock_pocket.pebbles");
+
+    private record GridCacheKey(long worldSeed, WorldgenDatapackConfig.StrataConfig config) {}
+
+    private record SpecGrid(
+            Spec spec, int spacing, int phaseX, int phaseZ, int margin, int span, long specSeed, int pad) {}
+
+    /** Pure 2D horizontal stratum geometry derived statelessly from {@link Center#seed()} without terrain queries. */
+    record HorizontalPlan(
+            int halfLength, int halfWidth, double cos, double sin, StratumShape.HorizontalBounds bounds) {}
+
+    private static final ConcurrentHashMap<GridCacheKey, List<SpecGrid>> GRID_CACHE = new ConcurrentHashMap<>();
 
     private RockPocketLayout() {}
 
@@ -158,39 +172,86 @@ public final class RockPocketLayout {
         }
     }
 
-    /** All active pure rock stratum centers whose maximum reach can intersect {@code [minX..maxX] × [minZ..maxZ]}. */
-    public static List<Center> centersInArea(long worldSeed, int minX, int minZ, int maxX, int maxZ) {
-        return centersInArea(worldSeed, activeConfig(), minX, minZ, maxX, maxZ);
+    /** Stateless 2D horizontal geometry and exact oriented bounding box for {@code center}. */
+    static HorizontalPlan horizontalPlan(Center center) {
+        Spec spec = center.spec();
+        var rng = HORIZONTAL_DOMAIN.rng(center.seed());
+        int halfLength = spec.minHalfLength() + rng.nextInt(spec.maxHalfLength() - spec.minHalfLength() + 1);
+        int halfWidth = spec.minHalfWidth() + rng.nextInt(spec.maxHalfWidth() - spec.minHalfWidth() + 1);
+        double yaw = Math.toRadians(rng.nextInt(360));
+        double cos = Math.cos(yaw);
+        double sin = Math.sin(yaw);
+        var bounds = StratumShape.HorizontalBounds.of(
+                spec.form().stratumForm(), center.x(), center.z(), cos, sin, halfLength, halfWidth);
+        return new HorizontalPlan(halfLength, halfWidth, cos, sin, bounds);
     }
 
-    /** All pure rock stratum centers for {@code config} whose maximum reach can intersect the area. */
-    public static List<Center> centersInArea(
-            long worldSeed, WorldgenDatapackConfig.StrataConfig config, int minX, int minZ, int maxX, int maxZ) {
-        var centers = new ArrayList<Center>();
-        int pad = MAX_REACH;
+    /** Exact horizontal OBB intersection test against {@code [minX..maxX] × [minZ..maxZ]} without terrain queries. */
+    public static boolean intersectsHorizontal(Center center, int minX, int minZ, int maxX, int maxZ) {
+        return horizontalPlan(center).bounds().intersectsArea(minX, minZ, maxX, maxZ);
+    }
+
+    private static int specPad(Spec spec) {
+        return StratumShape.HorizontalBounds.of(
+                        spec.form().stratumForm(), 0.0, 0.0, 1.0, 0.0, spec.maxHalfLength(), spec.maxHalfWidth())
+                .reach();
+    }
+
+    private static List<SpecGrid> specGrids(long worldSeed, WorldgenDatapackConfig.StrataConfig config) {
+        var key = new GridCacheKey(worldSeed, config);
+        var cached = GRID_CACHE.get(key);
+        if (cached != null) return cached;
+        if (GRID_CACHE.size() >= MAX_GRID_CACHE_ENTRIES) GRID_CACHE.clear();
+        long phaseWorldSeed = PHASE_DOMAIN.seed(worldSeed);
+        long cellWorldSeed = CELL_DOMAIN.seed(worldSeed);
+        var grids = new ArrayList<SpecGrid>(config.specs().size());
         for (Spec spec : config.specs()) {
             int weight = config.densityPercentFor(spec);
             int spacing = WorldgenDatapackConfig.scaleSpacingByWeight(
                     spec.spacing(), weight, MIN_EFFECTIVE_SPACING, MAX_EFFECTIVE_SPACING);
             if (spacing <= 0) continue;
-            var phaseRng = WorldgenRandom.of(WorldgenRandom.named(PHASE_DOMAIN.seed(worldSeed), spec.id()));
+            var phaseRng = WorldgenRandom.of(WorldgenRandom.named(phaseWorldSeed, spec.id()));
             int phaseX = phaseRng.nextInt(spacing);
             int phaseZ = phaseRng.nextInt(spacing);
             int margin = Math.max(8, spacing / 8);
             int span = Math.max(1, spacing - 2 * margin);
-            long specSeed = WorldgenRandom.named(CELL_DOMAIN.seed(worldSeed), spec.id());
+            long specSeed = WorldgenRandom.named(cellWorldSeed, spec.id());
+            grids.add(new SpecGrid(spec, spacing, phaseX, phaseZ, margin, span, specSeed, specPad(spec)));
+        }
+        var built = List.copyOf(grids);
+        GRID_CACHE.put(key, built);
+        return built;
+    }
+
+    /** All active pure rock stratum centers whose oriented horizontal bounds intersect {@code [minX..maxX] × [minZ..maxZ]}. */
+    public static List<Center> centersInArea(long worldSeed, int minX, int minZ, int maxX, int maxZ) {
+        return centersInArea(worldSeed, activeConfig(), minX, minZ, maxX, maxZ);
+    }
+
+    /** All pure rock stratum centers for {@code config} whose oriented horizontal bounds intersect the area. */
+    public static List<Center> centersInArea(
+            long worldSeed, WorldgenDatapackConfig.StrataConfig config, int minX, int minZ, int maxX, int maxZ) {
+        var centers = new ArrayList<Center>();
+        for (SpecGrid grid : specGrids(worldSeed, config)) {
+            int spacing = grid.spacing();
+            int phaseX = grid.phaseX();
+            int phaseZ = grid.phaseZ();
+            int pad = grid.pad();
             int minCellX = Math.floorDiv(minX - pad - phaseX, spacing);
             int maxCellX = Math.floorDiv(maxX + pad - phaseX, spacing);
             int minCellZ = Math.floorDiv(minZ - pad - phaseZ, spacing);
             int maxCellZ = Math.floorDiv(maxZ + pad - phaseZ, spacing);
             for (int gx = minCellX; gx <= maxCellX; gx++) {
                 for (int gz = minCellZ; gz <= maxCellZ; gz++) {
-                    long seed = WorldgenRandom.at(specSeed, gx, gz);
+                    long seed = WorldgenRandom.at(grid.specSeed(), gx, gz);
                     var rng = CENTER_DOMAIN.rng(seed);
-                    int x = gx * spacing + phaseX + margin + rng.nextInt(span);
-                    int z = gz * spacing + phaseZ + margin + rng.nextInt(span);
+                    int x = gx * spacing + phaseX + grid.margin() + rng.nextInt(grid.span());
+                    int z = gz * spacing + phaseZ + grid.margin() + rng.nextInt(grid.span());
                     if (x + pad >= minX && x - pad <= maxX && z + pad >= minZ && z - pad <= maxZ) {
-                        centers.add(new Center(spec, x, z, seed));
+                        var center = new Center(grid.spec(), x, z, seed);
+                        if (horizontalPlan(center).bounds().intersectsArea(minX, minZ, maxX, maxZ)) {
+                            centers.add(center);
+                        }
                     }
                 }
             }
@@ -204,9 +265,8 @@ public final class RockPocketLayout {
         var usable = new HeightRange(spec.minY(), Math.min(spec.maxY(), surfaceY - GTOreVeins.SURFACE_MARGIN))
                 .intersect(terrain);
         if (usable.isEmpty()) return null;
-        var rng = BODY_DOMAIN.rng(center.seed());
-        int halfLength = spec.minHalfLength() + rng.nextInt(spec.maxHalfLength() - spec.minHalfLength() + 1);
-        int halfWidth = spec.minHalfWidth() + rng.nextInt(spec.maxHalfWidth() - spec.minHalfWidth() + 1);
+        var horizontal = horizontalPlan(center);
+        var rng = VERTICAL_DOMAIN.rng(center.seed());
         int rawHalf = spec.minHalfHeight() + rng.nextInt(spec.maxHalfHeight() - spec.minHalfHeight() + 1);
         int halfHeight = Math.min(rawHalf, Math.max(2, (usable.max() - usable.min()) / 2));
         if (halfHeight < 2) return null;
@@ -216,9 +276,6 @@ public final class RockPocketLayout {
         int sampleMin = deepUniform ? usable.min() - 4 : usable.min() + halfHeight;
         int sampleMax = Math.max(sampleMin, usable.max() - (deepUniform ? halfHeight / 2 : halfHeight));
         int centerY = spec.distribution().sample(sampleMin, sampleMax, rng::nextInt);
-        double yaw = Math.toRadians(rng.nextInt(360));
-        double cos = Math.cos(yaw);
-        double sin = Math.sin(yaw);
         double dip = (rng.nextDouble() * 2.0 - 1.0) * 0.34;
         double crossDip = (rng.nextDouble() * 2.0 - 1.0) * 0.14;
         var ribbon = StratumShape.Ribbon.of(
@@ -226,15 +283,16 @@ public final class RockPocketLayout {
                 center.x(),
                 centerY,
                 center.z(),
-                cos,
-                sin,
-                halfLength,
-                halfWidth,
+                horizontal.cos(),
+                horizontal.sin(),
+                horizontal.halfLength(),
+                horizontal.halfWidth(),
                 halfHeight,
                 dip,
                 crossDip,
                 WARP_DOMAIN.seed(center.seed()),
                 NOISE_DOMAIN.seed(center.seed()));
-        return new Body(center, halfLength, centerY, halfHeight, cos, sin, ribbon);
+        return new Body(
+                center, horizontal.halfLength(), centerY, halfHeight, horizontal.cos(), horizontal.sin(), ribbon);
     }
 }

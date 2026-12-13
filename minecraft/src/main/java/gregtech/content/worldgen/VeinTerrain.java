@@ -12,23 +12,51 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 /** Fits planned veins and rock pockets against base terrain rock intervals. */
-final class VeinTerrain {
+public final class VeinTerrain {
     private record Region(RegionalPlan plan, HeightRange heights, OreVeinSettings settings, int x, int z) {}
 
-    private record ColumnKey(HeightRange heights, long packedXZ, boolean naturalIntrusionOnly) {}
+    private record ColumnKey(HeightRange heights, long packedXZ) {}
+
+    private record ColumnBands(List<HeightRange> allHostable, List<HeightRange> naturalIntrusionOnly) {}
+
+    private record StratifiedBodyKey(
+            Center center,
+            HeightRange terrain,
+            boolean hostMatchingEnabled,
+            int intrusionHaloThickness,
+            WorldgenDatapackConfig.LayerSpec layerSpec,
+            WorldgenDatapackConfig datapack) {}
+
+    private record RockPocketBodyKey(RockPocketLayout.Center center, HeightRange terrain) {}
+
+    // Matches vanilla NoiseChunk#computePreliminarySurfaceLevel threshold.
+    public static final double PRELIMINARY_SURFACE_THRESHOLD = 0.390625;
 
     // Cached values hold only plans, rock intervals and coordinates. Worlds own their noise and generator.
     private static final Cache<ServerLevel, Cache<Region, VeinTerrain>> REGIONS =
             CacheBuilder.newBuilder().weakKeys().build();
-    private static final Cache<ServerLevel, Cache<ColumnKey, List<HeightRange>>> COLUMNS =
+    private static final Cache<ServerLevel, Cache<ColumnKey, ColumnBands>> COLUMNS =
+            CacheBuilder.newBuilder().weakKeys().build();
+    private static final Cache<ServerLevel, Cache<StratifiedBodyKey, Optional<Body>>> STRATIFIED_BODIES =
+            CacheBuilder.newBuilder().weakKeys().build();
+    private static final Cache<ServerLevel, Cache<RockPocketBodyKey, Optional<RockPocketLayout.Body>>>
+            ROCK_POCKET_BODIES = CacheBuilder.newBuilder().weakKeys().build();
+    private static final Cache<ServerLevel, ThreadLocal<SurfaceProbe>> SURFACE_PROBES =
             CacheBuilder.newBuilder().weakKeys().build();
 
     private final Region region;
@@ -49,6 +77,36 @@ final class VeinTerrain {
             OreVeinSettings settings) {
         String dimension = level.getLevel().dimension().location().toString();
         boolean layer = center.vein().isLayer();
+        var layerSpec = layer ? settings.layerSpec(dimension, center.vein().name()) : null;
+        var cache = STRATIFIED_BODIES
+                .asMap()
+                .computeIfAbsent(
+                        level.getLevel(),
+                        ignored -> CacheBuilder.newBuilder().maximumSize(4096).build());
+        var key = new StratifiedBodyKey(
+                center,
+                terrain,
+                settings.hostMatchingEnabled(),
+                settings.intrusionHaloThickness(),
+                layerSpec,
+                WorldgenDatapackConfig.current());
+        return cache.asMap()
+                .computeIfAbsent(
+                        key,
+                        ignored -> Optional.ofNullable(computeStratifiedBody(
+                                level, generator, dimension, center, terrain, settings, layerSpec)))
+                .orElse(null);
+    }
+
+    private static Body computeStratifiedBody(
+            WorldGenLevel level,
+            ChunkGenerator generator,
+            String dimension,
+            Center center,
+            HeightRange terrain,
+            OreVeinSettings settings,
+            WorldgenDatapackConfig.LayerSpec layerSpec) {
+        boolean layer = center.vein().isLayer();
         String host = !layer && settings.hostMatchingEnabled() ? OreVeinLayout.chooseHostRock(center) : null;
         int halo = host != null ? settings.intrusionHaloThickness() : 0;
         HostMatch match = halo > 0 ? HostMatch.INTRUSION : HostMatch.UNRESTRICTED;
@@ -57,7 +115,6 @@ final class VeinTerrain {
         if (bands.isEmpty()) return null;
         int surfaceY = bands.get(bands.size() - 1).max();
 
-        var layerSpec = layer ? settings.layerSpec(dimension, center.vein().name()) : null;
         var range = center.vein().heights(dimension, settings).intersect(terrain);
         Body body = center.fit(center.x(), center.z(), range, bands, surfaceY, false, match, host, halo, layerSpec);
         if (body != null) return body;
@@ -65,6 +122,23 @@ final class VeinTerrain {
         var reserve = GTOreVeins.reserveHeights(dimension, center.vein(), terrain);
         if (reserve.isEmpty()) return null;
         return center.fit(center.x(), center.z(), reserve.get(), bands, surfaceY, true, match, host, halo, layerSpec);
+    }
+
+    /** Fits and caches a pure GT rock pocket body against the center column's surface rock elevation. */
+    static RockPocketLayout.Body fitRockPocket(
+            WorldGenLevel level, ChunkGenerator generator, RockPocketLayout.Center center, HeightRange terrain) {
+        var cache = ROCK_POCKET_BODIES
+                .asMap()
+                .computeIfAbsent(
+                        level.getLevel(),
+                        ignored -> CacheBuilder.newBuilder().maximumSize(4096).build());
+        return cache.asMap()
+                .computeIfAbsent(new RockPocketBodyKey(center, terrain), ignored -> {
+                    int surfaceY = surfaceRockY(level, generator, center.x(), center.z(), terrain);
+                    if (surfaceY == Integer.MIN_VALUE) return Optional.empty();
+                    return Optional.ofNullable(RockPocketLayout.fit(center, terrain, surfaceY));
+                })
+                .orElse(null);
     }
 
     /** Highest natural rock Y in {@code (x, z)} within {@code terrain}, or {@link Integer#MIN_VALUE} when void. */
@@ -164,38 +238,232 @@ final class VeinTerrain {
             int x,
             int z,
             boolean naturalIntrusionOnly) {
+        boolean fastSurface = canUsePreliminarySurface(level, generator);
+        int sampleX = fastSurface ? QuartPos.toBlock(QuartPos.fromBlock(x)) : x;
+        int sampleZ = fastSurface ? QuartPos.toBlock(QuartPos.fromBlock(z)) : z;
         var cache = COLUMNS.asMap()
                 .computeIfAbsent(
                         level.getLevel(),
-                        ignored -> CacheBuilder.newBuilder().maximumSize(2048).build());
-        return cache.asMap()
+                        ignored -> CacheBuilder.newBuilder().maximumSize(16384).build());
+        var bands = cache.asMap()
                 .computeIfAbsent(
-                        new ColumnKey(heights, ChunkPos.asLong(x, z), naturalIntrusionOnly),
-                        ignored -> sampleColumn(level, generator, heights, x, z, naturalIntrusionOnly));
+                        new ColumnKey(heights, ChunkPos.asLong(sampleX, sampleZ)),
+                        ignored -> sampleColumn(level, generator, heights, sampleX, sampleZ, fastSurface));
+        return naturalIntrusionOnly ? bands.naturalIntrusionOnly() : bands.allHostable();
     }
 
-    private static List<HeightRange> sampleColumn(
-            WorldGenLevel level,
-            ChunkGenerator generator,
-            HeightRange heights,
-            int x,
-            int z,
-            boolean naturalIntrusionOnly) {
+    private static boolean canUsePreliminarySurface(WorldGenLevel level, ChunkGenerator generator) {
+        var serverLevel = level.getLevel();
+        if (serverLevel.dimension() != Level.OVERWORLD) return false;
+        if (!(generator instanceof NoiseBasedChunkGenerator noiseGen)) return false;
+        var settings = noiseGen.generatorSettings().value();
+        if (!GTOreBlockResolver.isNaturalIntrusionTarget(settings.defaultBlock())) return false;
+        var initialDensity = serverLevel.getChunkSource().randomState().router().initialDensityWithoutJaggedness();
+        return initialDensity.maxValue() > PRELIMINARY_SURFACE_THRESHOLD;
+    }
+
+    private static ColumnBands sampleColumn(
+            WorldGenLevel level, ChunkGenerator generator, HeightRange heights, int x, int z, boolean fastSurface) {
+        if (fastSurface) {
+            var serverLevel = level.getLevel();
+            var noiseSettings = ((NoiseBasedChunkGenerator) generator)
+                    .generatorSettings()
+                    .value()
+                    .noiseSettings();
+            int scanMin = Math.max(heights.min(), noiseSettings.minY());
+            int scanMax = Math.min(heights.max(), noiseSettings.minY() + noiseSettings.height() - 1);
+            var initialDensity =
+                    serverLevel.getChunkSource().randomState().router().initialDensityWithoutJaggedness();
+            var probe = SURFACE_PROBES
+                    .asMap()
+                    .computeIfAbsent(serverLevel, ignored -> ThreadLocal.withInitial(SurfaceProbe::new))
+                    .get();
+            int surfaceY = estimatePreliminarySurfaceY(
+                    probe, initialDensity, scanMin, scanMax, noiseSettings.getCellHeight(), x, z);
+            if (surfaceY != Integer.MIN_VALUE) {
+                var single = List.of(new HeightRange(scanMin, surfaceY));
+                return new ColumnBands(single, single);
+            }
+        }
+        return sampleBaseColumn(level, generator, heights, x, z);
+    }
+
+    private static ColumnBands sampleBaseColumn(
+            WorldGenLevel level, ChunkGenerator generator, HeightRange heights, int x, int z) {
         var column = generator.getBaseColumn(
                 x, z, level, level.getLevel().getChunkSource().randomState());
-        var bands = new ArrayList<HeightRange>();
-        int start = heights.min();
+        var allBands = new ArrayList<HeightRange>();
+        var naturalBands = new ArrayList<HeightRange>();
+        int min = heights.min();
         int top = heights.max();
-        for (int y = start; y <= top; y++) {
+        int allStart = min;
+        int naturalStart = min;
+        for (int y = min; y <= top; y++) {
             var block = column.getBlock(y);
-            boolean hostable = naturalIntrusionOnly
-                    ? GTOreBlockResolver.isNaturalIntrusionTarget(block)
-                    : GTOreBlockResolver.oreHost(block) != null;
-            if (hostable) continue;
-            if (start < y) bands.add(new HeightRange(start, y - 1));
-            start = y + 1;
+            if (GTOreBlockResolver.oreHost(block) == null) {
+                if (allStart < y) allBands.add(new HeightRange(allStart, y - 1));
+                allStart = y + 1;
+            }
+            if (!GTOreBlockResolver.isNaturalIntrusionTarget(block)) {
+                if (naturalStart < y) naturalBands.add(new HeightRange(naturalStart, y - 1));
+                naturalStart = y + 1;
+            }
         }
-        if (start <= top) bands.add(new HeightRange(start, top));
-        return List.copyOf(bands);
+        if (allStart <= top) allBands.add(new HeightRange(allStart, top));
+        if (naturalStart <= top) naturalBands.add(new HeightRange(naturalStart, top));
+        return new ColumnBands(List.copyOf(allBands), List.copyOf(naturalBands));
+    }
+
+    /**
+     * Estimates the highest solid preliminary surface Y at {@code (x, z)} within {@code [minY, maxY]} using
+     * {@code initialDensity} without allocating a {@code NoiseChunk}, returning {@link Integer#MIN_VALUE} when no
+     * point crosses {@link #PRELIMINARY_SURFACE_THRESHOLD}.
+     */
+    public static int estimatePreliminarySurfaceY(
+            DensityFunction initialDensity, int minY, int maxY, int cellHeight, int x, int z) {
+        return estimatePreliminarySurfaceY(new SurfaceProbe(), initialDensity, minY, maxY, cellHeight, x, z);
+    }
+
+    public static int estimatePreliminarySurfaceY(
+            SurfaceProbe probe, DensityFunction initialDensity, int minY, int maxY, int cellHeight, int x, int z) {
+        if (minY > maxY || !(initialDensity.maxValue() > PRELIMINARY_SURFACE_THRESHOLD)) return Integer.MIN_VALUE;
+        int step = Math.max(1, cellHeight);
+        int qx = QuartPos.toBlock(QuartPos.fromBlock(x));
+        int qz = QuartPos.toBlock(QuartPos.fromBlock(z));
+        return probe.findSurfaceY(initialDensity, minY, maxY, step, qx, qz);
+    }
+
+    /** Per-thread compiled preliminary-surface probe that memoizes FlatCache/Cache2D subtrees per (x, z) column. */
+    public static final class SurfaceProbe {
+        private static final class MarkerCodecs {
+            static final KeyDispatchDataCodec<? extends DensityFunction> FLAT_CACHE =
+                    DensityFunctions.flatCache(DensityFunctions.zero()).codec();
+            static final KeyDispatchDataCodec<? extends DensityFunction> CACHE_2D =
+                    DensityFunctions.cache2d(DensityFunctions.zero()).codec();
+        }
+
+        private DensityFunction sourceRoot;
+        private DensityFunction compiled;
+        private final MutablePointContext context = new MutablePointContext();
+
+        int findSurfaceY(DensityFunction root, int minY, int maxY, int step, int qx, int qz) {
+            var fn = compiled(root);
+            context.x = qx;
+            context.z = qz;
+            int hitY = Integer.MIN_VALUE;
+            boolean hasPrev = false;
+            int prevChecked = maxY;
+            for (long y = maxY; y >= minY; y -= step) {
+                int yi = (int) y;
+                context.y = yi;
+                if (fn.compute(context) > PRELIMINARY_SURFACE_THRESHOLD) {
+                    hitY = yi;
+                    break;
+                }
+                prevChecked = yi;
+                hasPrev = true;
+            }
+            if (hitY == Integer.MIN_VALUE) {
+                if (!hasPrev || prevChecked > minY) {
+                    context.y = minY;
+                    if (fn.compute(context) > PRELIMINARY_SURFACE_THRESHOLD) hitY = minY;
+                }
+                if (hitY == Integer.MIN_VALUE) return Integer.MIN_VALUE;
+            }
+            int lo = hitY;
+            int hi = hasPrev ? Math.min(maxY, prevChecked - 1) : maxY;
+            while (lo < hi) {
+                int mid = lo + ((hi - lo + 1) >>> 1);
+                context.y = mid;
+                if (fn.compute(context) > PRELIMINARY_SURFACE_THRESHOLD) {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            return lo;
+        }
+
+        private DensityFunction compiled(DensityFunction root) {
+            if (root != sourceRoot) {
+                var memo = new HashMap<DensityFunction, DensityFunction>();
+                DensityFunction.Visitor visitor = fn -> memo.computeIfAbsent(fn, SurfaceProbe::wrapNode);
+                compiled = root.mapAll(visitor);
+                sourceRoot = root;
+            }
+            return compiled;
+        }
+
+        private static DensityFunction wrapNode(DensityFunction fn) {
+            if (fn instanceof DensityFunctions.HolderHolder holder)
+                return holder.function().value();
+            if (fn instanceof DensityFunctions.MarkerOrMarked marked) {
+                var wrapped = marked.wrapped();
+                var codec = marked.codec();
+                if (codec == MarkerCodecs.FLAT_CACHE || codec == MarkerCodecs.CACHE_2D) {
+                    return wrapped instanceof ColumnCache2D ? wrapped : new ColumnCache2D(wrapped);
+                }
+                return wrapped;
+            }
+            return fn;
+        }
+    }
+
+    private static final class MutablePointContext implements DensityFunction.FunctionContext {
+        int x;
+        int y;
+        int z;
+
+        @Override
+        public int blockX() {
+            return x;
+        }
+
+        @Override
+        public int blockY() {
+            return y;
+        }
+
+        @Override
+        public int blockZ() {
+            return z;
+        }
+    }
+
+    private static final class ColumnCache2D implements DensityFunction.SimpleFunction {
+        private final DensityFunction wrapped;
+        private boolean cached;
+        private long lastPos;
+        private double lastValue;
+
+        ColumnCache2D(DensityFunction wrapped) {
+            this.wrapped = wrapped;
+        }
+
+        @Override
+        public double compute(FunctionContext context) {
+            long pos = ChunkPos.asLong(context.blockX(), context.blockZ());
+            if (cached && pos == lastPos) return lastValue;
+            double value = wrapped.compute(context);
+            lastPos = pos;
+            lastValue = value;
+            cached = true;
+            return value;
+        }
+
+        @Override
+        public double minValue() {
+            return wrapped.minValue();
+        }
+
+        @Override
+        public double maxValue() {
+            return wrapped.maxValue();
+        }
+
+        @Override
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+            return wrapped.codec();
+        }
     }
 }

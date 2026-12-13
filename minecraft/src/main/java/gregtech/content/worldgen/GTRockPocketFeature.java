@@ -51,12 +51,11 @@ public final class GTRockPocketFeature extends Feature<NoneFeatureConfiguration>
 
         boolean placed = false;
         var cursor = new BlockPos.MutableBlockPos();
+        var scanner = new StratumShape.ColumnScanner();
         for (var center : centers) {
-            int surfaceY = VeinTerrain.surfaceRockY(level, generator, center.x(), center.z(), terrain);
-            if (surfaceY == Integer.MIN_VALUE) continue;
-            var body = RockPocketLayout.fit(center, terrain, surfaceY);
+            var body = VeinTerrain.fitRockPocket(level, generator, center, terrain);
             if (body == null || !touches(body, chunkPos)) continue;
-            placed |= placeBody(level, chunk, body, indicators, cursor);
+            placed |= placeBody(level, chunk, body, indicators, cursor, scanner);
         }
         return placed;
     }
@@ -76,9 +75,11 @@ public final class GTRockPocketFeature extends Feature<NoneFeatureConfiguration>
             ChunkAccess chunk,
             RockPocketLayout.Body body,
             SurfaceIndicatorSettings indicators,
-            BlockPos.MutableBlockPos cursor) {
+            BlockPos.MutableBlockPos cursor,
+            StratumShape.ColumnScanner scanner) {
         ChunkPos pos = chunk.getPos();
         var center = body.center();
+        var ribbon = body.ribbon();
         int minX = Math.max(pos.getMinBlockX(), body.minBlockX());
         int minZ = Math.max(pos.getMinBlockZ(), body.minBlockZ());
         int maxX = Math.min(pos.getMaxBlockX(), body.maxBlockX());
@@ -86,23 +87,32 @@ public final class GTRockPocketFeature extends Feature<NoneFeatureConfiguration>
         int minY = Math.max(level.getMinBuildHeight(), body.minY());
         int maxY = Math.min(level.getMaxBuildHeight() - 1, body.maxY());
         BlockState stoneState = GTBlocks.getStoneState(center.spec().stone(), StoneVariant.STONE);
+        var stoneBlock = stoneState.getBlock();
         boolean placed = false;
         boolean hasRock = false;
         long[] rockColumns = new long[4];
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                for (int y = minY; y <= maxY; y++) {
+                if (!scanner.reset(ribbon, x, z, minY, maxY)) continue;
+                int colLo = scanner.minY();
+                int colHi = scanner.maxY();
+                boolean colHasRock = false;
+                for (int y = colLo; y <= colHi; y++) {
                     cursor.set(x, y, z);
                     BlockState existing = chunk.getBlockState(cursor);
-                    if (!body.contains(x, y, z)) continue;
-                    if (existing.is(stoneState.getBlock())) {
+                    if (existing.is(stoneBlock)) {
+                        if (colHasRock) continue;
+                        if (!scanner.contains(y)) continue;
                         hasRock = true;
+                        colHasRock = true;
                         GTOreVeinFeature.markColumn(rockColumns, x, z);
-                    } else if (isPocketTarget(existing)
-                            && GTOreBlockResolver.setInChunk(level, chunk, cursor, stoneState)) {
-                        placed = true;
-                        hasRock = true;
-                        GTOreVeinFeature.markColumn(rockColumns, x, z);
+                    } else if (isPocketTarget(existing) && scanner.contains(y)) {
+                        if (GTOreBlockResolver.setInChunk(level, chunk, cursor, stoneState)) {
+                            placed = true;
+                            hasRock = true;
+                            colHasRock = true;
+                            GTOreVeinFeature.markColumn(rockColumns, x, z);
+                        }
                     }
                 }
             }

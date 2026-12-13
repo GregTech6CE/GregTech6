@@ -541,6 +541,9 @@ public final class WorldgenDatapackConfig {
     private final Map<String, List<OreVein>> resolvedVeinsCache = new ConcurrentHashMap<>();
     private final Map<String, List<OreVein>> resolvedBedrockOnlyCache = new ConcurrentHashMap<>();
     private final Map<String, List<SmallOre>> resolvedSmallOresCache = new ConcurrentHashMap<>();
+    private volatile OreVeinSettings oreVeinSettingsHostOn;
+    private volatile OreVeinSettings oreVeinSettingsHostOff;
+    private volatile SurfaceIndicatorSettings indicatorSettingsOff;
 
     private WorldgenDatapackConfig(
             SurfaceIndicatorSettings indicators,
@@ -808,16 +811,32 @@ public final class WorldgenDatapackConfig {
         return bedrock;
     }
 
-    /** Builds runtime {@link OreVeinSettings} applying top-level host matching switch from common config. */
+    /** Returns cached runtime {@link OreVeinSettings} applying top-level host matching switch from common config. */
     public OreVeinSettings oreVeinSettings(boolean hostMatchingEnabled) {
-        return new OreVeinSettings(
-                hostMatchingEnabled, intrusionHaloThickness, spacingScalePercent, layersByDimension, veinsByDimension);
+        if (hostMatchingEnabled) {
+            OreVeinSettings cached = oreVeinSettingsHostOn;
+            if (cached == null) {
+                cached = new OreVeinSettings(
+                        true, intrusionHaloThickness, spacingScalePercent, layersByDimension, veinsByDimension);
+                oreVeinSettingsHostOn = cached;
+            }
+            return cached;
+        }
+        OreVeinSettings cached = oreVeinSettingsHostOff;
+        if (cached == null) {
+            cached = new OreVeinSettings(
+                    false, intrusionHaloThickness, spacingScalePercent, layersByDimension, veinsByDimension);
+            oreVeinSettingsHostOff = cached;
+        }
+        return cached;
     }
 
-    /** Builds runtime {@link SurfaceIndicatorSettings} gated by the top-level master switch from common config. */
+    /** Returns cached runtime {@link SurfaceIndicatorSettings} gated by the top-level master switch from common config. */
     public SurfaceIndicatorSettings indicatorSettings(boolean masterEnabled) {
-        if (!masterEnabled) {
-            return new SurfaceIndicatorSettings(
+        if (masterEnabled) return indicators;
+        SurfaceIndicatorSettings cached = indicatorSettingsOff;
+        if (cached == null) {
+            cached = new SurfaceIndicatorSettings(
                     false,
                     indicators.surfaceEnabled(),
                     indicators.surfaceDensityPercent(),
@@ -833,8 +852,9 @@ public final class WorldgenDatapackConfig {
                     indicators.bedrockFlowerChancePercent(),
                     indicators.fluidSpringEnabled(),
                     indicators.fluidSpringDensityPercent());
+            indicatorSettingsOff = cached;
         }
-        return indicators;
+        return cached;
     }
 
     /**

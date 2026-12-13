@@ -11,12 +11,12 @@
 世界生成结果不得依赖区块加载或装饰的先后顺序，禁止在核心矿物与岩石生成阶段跨区块读取邻区方块来反推地质结构。
 
 1. **大矿脉按最大触达半径全覆盖、按固定声明顺序只写本区块**：
-   - `GTOreVeinFeature` 对主世界、下界与末地统一经 `OreVeinLayout#stratifiedCentersInArea` 按固定尺寸档位顺序（`LARGE` → `MEDIUM` → `SMALL`）与固定矿脉声明顺序，按各档位精确外扩半径（上限 `OreVeinLayout.MAX_REACH = 120` 格，覆盖矿脉本体与狭长层叠宿主岩带）枚举全部可能触及当前区块的独立分层中心；非原版自定义附属维度沿用 `RegionalPlan`。
-   - 经 `touches(body, chunkPos)`（调用 `Body#intersectsArea` 做旋转包围盒 OBB 精确剔除）过滤后，`placeBody` 将迭代范围裁剪至 `[max(chunkMin, body.minBlockX/Z), min(chunkMax, body.maxBlockX/Z)]`，只写入本区块内的矿石、宿主岩带与地表指示物。
+   - `GTOreVeinFeature` 对主世界、下界与末地统一经 `OreVeinLayout#stratifiedCentersInArea` 按固定尺寸档位顺序（`LARGE` → `MEDIUM` → `SMALL`）与固定矿脉声明顺序，按各档位精确外扩半径（上限 `OreVeinLayout.MAX_REACH = 120` 格）枚举中心，并在进入地形拟合前即以无状态 2D 水平几何（`OreVeinLayout#intersectsHorizontal`）完成精确旋转 OBB + 矿体包壳剔除；非原版自定义附属维度沿用 `RegionalPlan`。
+   - 经 `VeinTerrain#fitStratified`（带弱引用拟合缓存）与 `touches(body, chunkPos)` 后，`placeBody` 将迭代范围裁剪至 `[max(chunkMin, body.minBlockX/Z), min(chunkMax, body.maxBlockX/Z)]`，复用 `StratumShape.ColumnScanner` 在列级收窄竖向区间与噪声平面，只写入本区块内的矿石、宿主岩带与地表指示物。
    - 固定档位与声明顺序配合“永不覆写已有异种 `OreBlock` / `DenseOreBlock`”的写边界，确保 3D 重叠矿脉在任意区块生成顺序下完全一致。
    - 全部三档矿脉（`LARGE` / `MEDIUM` / `SMALL`）的地表指示石与浅层围岩石子均由 `VeinIndicatorPlanner`（实现共享接口 `SurfaceIndicatorPlanner<M>`）基于矿脉全局种子生成确定性落点，再经 `placeInChunk` / `placeHostPebblesInChunk` 裁剪到本区块，严禁按区块本地状态或生成顺序补放。
 2. **纯 GT 岩带按最大触达半径只写本区块且永不覆写矿脉**：
-   - `GTRockPocketFeature` 在 `gt_ore_veins` 之后运行，按 `±RockPocketLayout.MAX_REACH`（`86` 格）按固定 `SPECS` 顺序枚举中心，经 `Body#intersectsArea` 做 OBB 剔除并裁剪至当前区块，且只替换未被占用的 `Blocks.STONE` / `Blocks.DEEPSLATE`。
+   - `GTRockPocketFeature` 在 `gt_ore_veins` 之后运行，经 `RockPocketLayout#centersInArea` 按各 `Spec` 紧致触达半径与无状态 2D 水平旋转 OBB 预剔除（固定 `SPECS` 顺序）枚举中心，经 `VeinTerrain#fitRockPocket`（带弱引用拟合缓存）与 `StratumShape.ColumnScanner` 裁剪至当前区块，且只替换未被占用的 `Blocks.STONE` / `Blocks.DEEPSLATE`。
 3. **基岩矿 3×3 邻区指示物确定性重放**：
    - `GTBedrockOreFeature#place` 遍历以当前区块为中心的 3×3 邻区：仅对本区块调用 `placeVein` 放置基岩矿体；对 3×3 内所有命中 `BedrockDepositLayout#hits` 的来源区块均调用 `BedrockIndicatorPlacement#place`。
    - `BedrockIndicatorPlacement` 使用独立于矿体随机流的种子 `BedrockDepositLayout#indicatorSeed(depositSeed)`，经 `BedrockIndicatorPlanner#placeInChunk(targetX, targetZ, ...)` 重放完整三环散落坐标与花朵偏好掷点，仅写入落在本区块内的指示花或粗矿石子，避免跨区块写方块。
@@ -45,9 +45,9 @@
 | --- | --- | --- | --- | --- |
 | 无状态种子与随机 | `WorldgenRandom#domain`、`Domain`、`named`、`at`、`atY`、`step`、`of`；`SpecialOreDeposits#coltanCenter`、`coltanFieldSeed`、`coltanCoreSeed`；`BedrockDepositLayout#dimensionSeed`、`depositSeed`、`indicatorSeed`、`hits` | `GTOreVeinFeature`、`GTRockPocketFeature`、`GTColtanFeature`、`GTBedrockOreFeature`、`GTFluidSpringsFeature` | `WorldgenProspecting` | `OreSurveyChunk`、`OreWorldgenReport` |
 | 矿源总目录 | `OreSourceCatalog#current`、`veins`、`regionalPlans`、`smallOres`、`bedrockOres`、`sources`、`materialsWithSources` | `GTOreVeinFeature`、`GTSmallOreFeature`、`GTBedrockOreDimensions` | `WorldgenLocate`、`WorldgenProspecting` | `WorldgenSurvey`、`OreWorldgenReport` |
-| 纯 GT 岩带与共享地质条带 | `StratumShape#Ribbon`、`formForHostRock`；`RockPocketLayout#SPECS`、`centersInArea`、`fit`、`Body#intersectsArea`、`Body#contains`、`Body#surfacePebbles` | `GTRockPocketFeature`、`GTOreVeinFeature` | — | `WorldgenSampler`、`WorldgenSurvey`、`OreSurveyChunk`、`OreWorldgenReport` |
+| 纯 GT 岩带与共享地质条带 | `StratumShape#Ribbon`、`HorizontalBounds`、`ColumnScanner`、`formForHostRock`；`RockPocketLayout#SPECS`、`centersInArea`、`intersectsHorizontal`、`fit`、`Body#intersectsArea`、`Body#contains`、`Body#surfacePebbles` | `GTRockPocketFeature`、`GTOreVeinFeature`、`VeinTerrain` | — | `WorldgenSampler`、`WorldgenSurvey`、`OreSurveyChunk`、`OreWorldgenReport` |
 | 地表指示与石子规划 | `SurfaceIndicatorPlanner`（`BedrockIndicatorPlanner`、`VeinIndicatorPlanner`）；`VeinIndicatorPlanner#planHostPebbles`、`placeHostPebblesInChunk`；`SurfaceIndicatorSettings` | `GTOreVeinFeature`、`GTRockPocketFeature`、`BedrockIndicatorPlacement`、`GTRockPlacement` | — | `OreSurveyChunk`、`WorldgenSurvey` |
-| 大矿脉分布、围岩与几何 | `OreVeinLayout#stratifiedCentersInArea`、`overworldCentersInArea`、`usesStratifiedLayout`、`stratifiedCenter`、`phase`、`chooseHostRock`、`regionCells`、`regionalPlans`、`RegionalPlan#centers`、`weightedCenter`、`selectVein`、`Center#fit`、`Center#body`、`Body#column`、`Body#containsIntrusion`、`Column#sample`、`Column#material`、`Shape#forVein`；`OreVeinSettings`；`GTOreVeins#spacingFromWeight`、`reserveHeights`、`reservePlacement`、`selectionWeight` | `GTOreVeinFeature`、`VeinTerrain` | `WorldgenProspecting` | `WorldgenSampler`、`WorldgenSurvey`、`OreSurveyChunk`、`OreWorldgenReport` |
+| 大矿脉分布、围岩与几何 | `OreVeinLayout#stratifiedCentersInArea`、`overworldCentersInArea`、`usesStratifiedLayout`、`stratifiedCenter`、`intersectsHorizontal`、`phase`、`chooseHostRock`、`regionCells`、`regionalPlans`、`RegionalPlan#centers`、`weightedCenter`、`selectVein`、`Center#fit`、`Center#body`、`Body#column`、`Body#containsIntrusion`、`Body#sampleLayer`、`Column#sample`、`Column#material`、`Shape#forVein`；`OreVeinSettings`；`GTOreVeins#spacingFromWeight`、`reserveHeights`、`reservePlacement`、`selectionWeight` | `GTOreVeinFeature`、`VeinTerrain` | `WorldgenProspecting` | `WorldgenSampler`、`WorldgenSurvey`、`OreSurveyChunk`、`OreWorldgenReport` |
 | 高度换算与散矿 | `WorldgenHeights#overworldHeight`、`legacyHeight`；`OrePlacementSink`；`GTOreVeins.SmallOre#attempts`、`heights`、`scatter` | `GTSmallOreFeature`、`GTOreVeinFeature`、`GTBumbleHivesFeature`、`GTDungeonLayout` | `WorldgenProspecting` | `WorldgenSurvey`、`OreSurveyChunk` |
 | 特殊矿点与基岩矿体 | `SpecialOreDeposits#scatterColtan`、`ColtanCenter`、`COLTAN_HEIGHTS`、`COLTAN_ROLLS`、`DUNGEON_ROLLS`；`BedrockDepositLayout#carve`、`chancePercent`；`GTBedrockOres#overworld`、`historicalMaterials` | `GTColtanFeature`、`GTBedrockOreFeature`、`GTDungeonChunkRoomMiningBedrock` | `WorldgenProspecting`、`GTDungeonGenerator` | `OreSurveyChunk` |
 | 流体泉目录与刻坑 | `FluidSprings#ALL`、`byFluid`、`carveCrater`、`Spring#blockPath`、`rolls`、`positiveAmount` | `GTFluidSpringsFeature`、`GTFluidSprings`、`FluidSpringBlock`、`FluidSpringBlockEntity` | — | — |
@@ -169,9 +169,12 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### `VeinTerrain` 地形贴合与海底回退
 
-- **按列缓存**：`VeinTerrain.COLUMNS` 以 `ServerLevel` 为弱引用键，缓存每列 `ChunkGenerator#getBaseColumn` 采样出的连续可承矿岩带 `List<HeightRange>`（上限 `2048` 列），同时服务于 `GTOreVeinFeature` 与 `GTRockPocketFeature`；自定义附属维度另保留 `REGIONS` 缓存及短距螺旋搜索。
+- **按列与按体双层缓存**：`VeinTerrain` 以 `ServerLevel` 为弱引用键维护 `COLUMNS`（上限 `16384` 列）、`STRATIFIED_BODIES`（上限 `4096`，按配置快照与 `WorldgenDatapackConfig` 隔离）、`ROCK_POCKET_BODIES`（上限 `4096`）与每线程编译的 `SURFACE_PROBES`；自定义附属维度另保留 `REGIONS` 缓存及短距螺旋搜索。
+- **主世界 2D 粗地表快速估算与安全回退**：
+  - 在使用 `NoiseBasedChunkGenerator` 且基底默认方块满足 `isNaturalIntrusionTarget`、且 `NoiseRouter#initialDensityWithoutJaggedness` 存在有效正值的主世界中，`VeinTerrain` 按 `QuartPos`（4×4）对中心列执行纯 2D 粗地表估算（与原版 `NoiseChunk#computePreliminarySurfaceLevel` 同一 `0.390625` 阈值，编译 `FlatCache`/`Cache2D` 子树使其每列仅求值一次并在命中的 `cellHeight` 单元内做整数二分细化），直接得到 `[terrain.min, surfaceY]` 连续岩柱而避免为每个矿脉/岩带中心构造整套 3D `NoiseChunk`；该密度函数忽略海平面水体，因此在深海列仍自然给出海底岩面高程以触发海底回退。
+  - 若 2D 估算未命中（如自定义空岛/洞穴/超深海沟）、处于下界/末地/自定义附属维度，或使用超平坦等非噪声生成器，自动回退到单次 `ChunkGenerator#getBaseColumn` 精确扫描并同时产出 `allHostable` 与 `naturalIntrusionOnly` 两套连续岩带。
 - **就地岩带贴合（`VeinTerrain#fitStratified`）**：
-  - 直接在中心列 `(center.x, center.z)` 采样连续可承矿基础岩带与顶部岩面 `surfaceY`，按 `SURFACE_MARGIN = 2` 裁剪顶部留白后就地贴合高度区间（主世界贴合陆地/深板岩柱，下界自动跳过熔岩与开放洞腔选择最厚岩层，末地自动跳过虚空列并贴合浮岛 `END_STONE` 岩体）。
+  - 直接在中心列 `(center.x, center.z)` 采样连续可承矿基础岩带与顶部岩面 `surfaceY`，按 `SURFACE_MARGIN = 2` 裁剪顶部留白后就地贴合高度区间（主世界贴合陆地/海底深板岩柱，下界自动跳过熔岩与开放洞腔选择最厚岩层，末地自动跳过虚空列并贴合浮岛 `END_STONE` 岩体）。
 - **海底回退高度带（`GTOreVeins#reserveHeights` / `reservePlacement`）**：
   - 适用于主世界名义下限 `heights.min() >= 20` 的浅层矿脉；当中心列位于深海导致常规高度带无陆地岩体时，回退到 `[-32, nominalMin - 1]`，并在该列裁剪为距海底留白 `SURFACE_MARGIN = 2`、向下最大厚度 `COASTAL_RESERVE_DEPTH = 32` 格。
 
