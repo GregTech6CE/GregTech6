@@ -3,11 +3,13 @@ package gregtech.engine.material;
 import gregtech.api.addon.material.*;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.addon.worldgen.SmallOreDeclaration;
+import gregtech.api.material.GTValues;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.addon.AddonMaterials;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.nio.file.Files;
@@ -39,6 +41,14 @@ public final class MaterialAddonLifecycleProbe {
                             .dust()
                             .build(),
                     MaterialDeclaration.builder("ProbeOre").ores().build());
+        }
+
+        @Override
+        public List<PrefixDeclaration> prefixes() {
+            var materials = List.of("SharedMaterial");
+            return List.of(
+                    new PrefixDeclaration("probeDust", "", " Dust", GTValues.U, "dust", materials, Set.of()),
+                    PrefixDeclaration.block("probeBlock", "", " Block", GTValues.U, "block", "blocks", materials));
         }
 
         @Override
@@ -140,10 +150,10 @@ public final class MaterialAddonLifecycleProbe {
         }
     }
 
-    private static void expectUnpublished(Runnable lookup) {
+    private static void expectUnpublished(Runnable operation) {
         try {
-            lookup.run();
-            throw new AssertionError("Prefix lookup succeeded before DATA");
+            operation.run();
+            throw new AssertionError("Operation requiring prefixes succeeded before DATA");
         } catch (IllegalStateException expected) {
             if (!expected.getMessage().contains("DATA")) throw expected;
         }
@@ -161,6 +171,10 @@ public final class MaterialAddonLifecycleProbe {
         expectUnpublished(PrefixRegistry::addonPrefixes);
         expectUnpublished(BlockPrefixRegistry::all);
         expectUnpublished(MaterialPrefixes::all);
+        expectUnpublished(() -> MaterialPrefix.defineAddon(
+                "dust", "Dust", "", " Dust", GTValues.U, "alpha_addon", "dust", material -> true));
+        expectUnpublished(() -> BlockMaterialPrefix.defineAddon(
+                "blockIngot", "Block", "", " Block", GTValues.U, "alpha_addon", "block", "blocks", material -> true));
         MaterialPrefixes.bootstrap();
         if (PrefixRegistry.byName("dust") != dustPrefix
                 || BlockPrefixRegistry.byName("blockIngot") != ingotBlock
@@ -204,6 +218,11 @@ public final class MaterialAddonLifecycleProbe {
             return;
         }
         GTMaterialRegistry.init();
+        var items = PrefixRegistry.all();
+        var blocks = BlockPrefixRegistry.all();
+        if (items.get(items.size() - 1) != PrefixRegistry.byName("probeDust")
+                || blocks.get(blocks.size() - 1) != BlockPrefixRegistry.byName("probeBlock"))
+            throw new AssertionError("Addon prefixes must follow the built-in item and block prefixes");
         var ore = GTMaterialRegistry.get("ProbeOre");
         var veins = OreSourceCatalog.current().veins(ORE_DIMENSION);
         var smallOres = OreSourceCatalog.current().smallOres(ORE_DIMENSION);
