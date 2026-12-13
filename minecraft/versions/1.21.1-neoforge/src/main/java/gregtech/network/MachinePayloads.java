@@ -6,23 +6,24 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class MachinePayloads {
     private MachinePayloads() {}
 
+    /** Bumped on breaking mod/recipe network format changes; rejects mismatched clients at handshake. */
+    public static final String PROTOCOL = "6";
+
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1")
-                .playToClient(
-                        PacketSyncComponentCovers.TYPE,
-                        PacketSyncComponentCovers.STREAM_CODEC,
-                        (packet, context) -> context.enqueueWork(
-                                () -> packet.apply(context.player().level())));
-        event.registrar("2")
-                .playToClient(
-                        PacketSyncFluids.TYPE,
-                        PacketSyncFluids.STREAM_CODEC,
-                        (packet, context) -> context.enqueueWork(() -> packet.apply(context.player().containerMenu)));
-        event.registrar("1")
-                .playToClient(
-                        PacketSyncStructureLayouts.TYPE,
-                        PacketSyncStructureLayouts.STREAM_CODEC,
-                        (packet, context) -> context.enqueueWork(packet::apply));
+        var required = event.registrar(PROTOCOL);
+        required.playToClient(
+                PacketSyncComponentCovers.TYPE,
+                PacketSyncComponentCovers.STREAM_CODEC,
+                (packet, context) ->
+                        context.enqueueWork(() -> packet.apply(context.player().level())));
+        required.playToClient(
+                PacketSyncFluids.TYPE,
+                PacketSyncFluids.STREAM_CODEC,
+                (packet, context) -> context.enqueueWork(() -> packet.apply(context.player().containerMenu)));
+        required.playToClient(
+                PacketSyncStructureLayouts.TYPE,
+                PacketSyncStructureLayouts.STREAM_CODEC,
+                (packet, context) -> context.enqueueWork(packet::apply));
         event.registrar("4")
                 .optional()
                 .playToClient(

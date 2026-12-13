@@ -238,7 +238,7 @@ public final class WireDynamicCraftingTests {
                         && ingotAuto.getOutput(0).getCount() == 1,
                 "GT autocrafter compacts 9 iron nuggets to 1 iron ingot");
 
-        // Food slicing accepts robot arm blade tip as catalyst and still rejects hand knives.
+        // Food slicing accepts robot arm blade tip (catalyst) and single-use blade (consumed), while still rejecting hand knives.
         ItemStack bladeTip = stack("robot_arm_blade_tip");
         ItemStack tomato = stack("tomato");
         ItemStack sliceTipBlueprint = blueprint(level, bladeTip, tomato);
@@ -252,6 +252,19 @@ public final class WireDynamicCraftingTests {
         helper.assertTrue(
                 hasCatalyst(sliceAuto, item("robot_arm_blade_tip")),
                 "robot arm blade tip remains an infinite catalyst in autocrafter");
+
+        ItemStack singleUseBlade = stack("single_use_blade");
+        ItemStack sliceSingleUseBlueprint = blueprint(level, singleUseBlade, tomato);
+        var sliceSingleUseAuto = AutocraftingRecipes.find(
+                level, null, sliceSingleUseBlueprint, List.of(singleUseBlade.copy(), tomato.copy()), List.of());
+        helper.assertTrue(
+                sliceSingleUseAuto != null
+                        && sliceSingleUseAuto.getOutput(0).is(item("tomato_slice"))
+                        && sliceSingleUseAuto.getOutput(0).getCount() == 4,
+                "GT autocrafter slices tomato with single-use blade");
+        helper.assertTrue(
+                !hasCatalyst(sliceSingleUseAuto, item("single_use_blade")),
+                "single-use blade is consumed rather than treated as an infinite catalyst");
 
         ItemStack handKnife = GTToolItem.create(GTToolType.KNIFE, Materials.Steel, Materials.Steel);
         ItemStack sliceHandBlueprint = blueprint(level, handKnife, tomato);
@@ -288,6 +301,168 @@ public final class WireDynamicCraftingTests {
                 hasCatalyst(bootsAuto, item("robot_arm_file_tip"))
                         && hasCatalyst(bootsAuto, item("robot_arm_cutter_tip")),
                 "robot arm file and cutter tips remain infinite catalysts in autocrafter");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void autocrafterPreservesRecipeManagerOrderAcrossMachines(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+
+//? if >=1.21.1 {
+        /*// On 1.21.1 ImmutableMultimap preserves insertion order (vanilla shaped rows precede runtime form conversions).
+        // Running a 3-copper-ingot shapeless nugget conversion must not preempt minecraft:lightning_rod.
+        ItemStack copperIngot = new ItemStack(Items.COPPER_INGOT);
+        ItemStack copperNugget = GTItems.getStack(MaterialPrefix.nugget, Materials.Copper, 1);
+        ItemStack diagonalCopper = blueprintGrid(
+                level,
+                copperIngot,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                copperIngot,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                copperIngot);
+        var nuggetAuto = AutocraftingRecipes.find(
+                level, null, diagonalCopper, List.of(new ItemStack(Items.COPPER_INGOT, 3)), List.of());
+        // AutocraftingRules.optimize reduces 3 ingots -> 27 nuggets by GCD 3 to 1 ingot -> 9 nuggets.
+        helper.assertTrue(
+                nuggetAuto != null
+                        && nuggetAuto.getOutput(0).is(copperNugget.getItem())
+                        && nuggetAuto.getOutput(0).getCount() == 9,
+                "3 copper ingots in non-shaped layout convert to copper nuggets (GCD-reduced 9), got "
+                        + (nuggetAuto == null ? "null" : nuggetAuto.getOutput(0)));
+
+        ItemStack columnCopper = blueprintGrid(
+                level,
+                copperIngot,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                copperIngot,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                copperIngot,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY);
+        var rodAuto = AutocraftingRecipes.find(
+                level, null, columnCopper, List.of(new ItemStack(Items.COPPER_INGOT, 3)), List.of());
+        helper.assertTrue(
+                rodAuto != null
+                        && rodAuto.getOutput(0).is(Items.LIGHTNING_ROD)
+                        && rodAuto.getOutput(0).getCount() == 1,
+                "3 copper ingots in lightning rod layout must still craft 1 lightning rod, got "
+                        + (rodAuto == null ? "null" : rodAuto.getOutput(0)));
+
+        // Running a 6-copper-ingot shapeless billet conversion must not preempt minecraft:copper_door.
+        ItemStack copperBillet = GTItems.getStack(MaterialPrefix.billet, Materials.Copper, 1);
+        ItemStack billetCopper = blueprintGrid(
+                level,
+                copperIngot,
+                copperIngot,
+                copperIngot,
+                copperIngot,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                copperIngot,
+                ItemStack.EMPTY,
+                copperIngot);
+        var billetAuto = AutocraftingRecipes.find(
+                level, null, billetCopper, List.of(new ItemStack(Items.COPPER_INGOT, 6)), List.of());
+        // AutocraftingRules.optimize reduces 6 ingots -> 9 billets by GCD 3 to 2 ingots -> 3 billets.
+        helper.assertTrue(
+                billetAuto != null
+                        && billetAuto.getOutput(0).is(copperBillet.getItem())
+                        && billetAuto.getOutput(0).getCount() == 3,
+                "6 copper ingots in non-door layout convert to copper billets (GCD-reduced 3), got "
+                        + (billetAuto == null ? "null" : billetAuto.getOutput(0)));
+
+        ItemStack doorCopper = blueprintGrid(
+                level,
+                copperIngot,
+                copperIngot,
+                ItemStack.EMPTY,
+                copperIngot,
+                copperIngot,
+                ItemStack.EMPTY,
+                copperIngot,
+                copperIngot,
+                ItemStack.EMPTY);
+        var doorAuto = AutocraftingRecipes.find(
+                level, null, doorCopper, List.of(new ItemStack(Items.COPPER_INGOT, 6)), List.of());
+        // AutocraftingRules.optimize reduces 6 ingots -> 3 copper doors by GCD 3 to 2 ingots -> 1 door.
+        helper.assertTrue(
+                doorAuto != null
+                        && doorAuto.getOutput(0).is(Items.COPPER_DOOR)
+                        && doorAuto.getOutput(0).getCount() == 1,
+                "6 copper ingots in copper door layout must still craft copper door (GCD-reduced 1), got "
+                        + (doorAuto == null ? "null" : doorAuto.getOutput(0)));
+*///?}
+
+        // On both 1.20.1 HashMap and 1.21.1 ImmutableMultimap, replace the head crafting recipe key
+        // with a custom lead wire merge so it deterministically precedes gt6ce:wires/merge.
+        ResourceLocation headId = null;
+        for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
+//? if >=1.21.1 {
+            /*ResourceLocation id = entry.id();
+*///?} else {
+            ResourceLocation id = entry.getId();
+//?}
+            if (WireSizeRules.MERGE_RECIPE_ID.equals(id) || WireSizeRules.SPLIT_RECIPE_ID.equals(id)) {
+                continue;
+            }
+            headId = id;
+            break;
+        }
+        helper.assertTrue(headId != null, "found head crafting recipe slot for priority check");
+        ShapelessRecipe customLead = shapeless(
+                headId,
+                new ItemStack(item("wire_03_lead"), 2),
+                Ingredient.of(item("wire_01_lead")),
+                Ingredient.of(item("wire_02_lead")));
+//? if >=1.21.1 {
+        /*List<RecipeHolder<?>> original = List.copyOf(manager.getRecipes());
+        var updated = new ArrayList<RecipeHolder<?>>(original.size());
+        updated.add(new RecipeHolder<>(headId, customLead));
+        for (var holder : original) {
+            if (!headId.equals(holder.id())) updated.add(holder);
+        }
+*///?} else {
+        List<Recipe<?>> original = List.copyOf(manager.getRecipes());
+        var updated = new ArrayList<Recipe<?>>(original.size());
+        for (var existing : original) {
+            updated.add(headId.equals(existing.getId()) ? customLead : existing);
+        }
+//?}
+        manager.replaceRecipes(updated);
+        try {
+            ItemStack copperBlueprint = blueprint(level, stack("wire_01_copper"), stack("wire_02_copper"));
+            var copperAuto = AutocraftingRecipes.find(
+                    level,
+                    null,
+                    copperBlueprint,
+                    List.of(stack("wire_01_copper"), stack("wire_02_copper")),
+                    List.of());
+            helper.assertTrue(
+                    copperAuto != null
+                            && copperAuto.getOutput(0).is(item("wire_03_copper"))
+                            && copperAuto.getOutput(0).getCount() == 1,
+                    "copper wire merge produces 1x wire_03_copper");
+
+            ItemStack leadBlueprint = blueprint(level, stack("wire_01_lead"), stack("wire_02_lead"));
+            var leadAuto = AutocraftingRecipes.find(
+                    level, null, leadBlueprint, List.of(stack("wire_01_lead"), stack("wire_02_lead")), List.of());
+            helper.assertTrue(
+                    leadAuto != null
+                            && leadAuto.getOutput(0).is(item("wire_03_lead"))
+                            && leadAuto.getOutput(0).getCount() == 2,
+                    "autocrafter lead merge must preserve head-priority recipe (expected 2x wire_03_lead, got "
+                            + (leadAuto == null ? "null" : leadAuto.getOutput(0))
+                            + ")");
+        } finally {
+            manager.replaceRecipes(original);
+        }
         helper.succeed();
     }
 
@@ -594,6 +769,17 @@ public final class WireDynamicCraftingTests {
         ItemStack[] pattern = new ItemStack[9];
         Arrays.fill(pattern, ItemStack.EMPTY);
         System.arraycopy(items, 0, pattern, 0, Math.min(items.length, pattern.length));
+        CraftingBlueprintData.writeItem(level, stack, pattern);
+        return stack;
+    }
+
+    private static ItemStack blueprintGrid(Level level, ItemStack... slots) {
+        ItemStack stack = new ItemStack(item("blueprint"));
+        ItemStack[] pattern = new ItemStack[9];
+        Arrays.fill(pattern, ItemStack.EMPTY);
+        for (int i = 0; i < Math.min(slots.length, pattern.length); i++) {
+            pattern[i] = slots[i].copy();
+        }
         CraftingBlueprintData.writeItem(level, stack, pattern);
         return stack;
     }

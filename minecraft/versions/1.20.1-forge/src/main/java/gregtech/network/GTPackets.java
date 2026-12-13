@@ -9,7 +9,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class GTPackets {
     private GTPackets() {}
 
-    private static final String PROTOCOL = "5";
+    /** Bumped on breaking mod/recipe network format changes; rejects mismatched clients at handshake. */
+    public static final String PROTOCOL = "6";
+
     public static final SimpleChannel CHANNEL =
             NetworkRegistry.newSimpleChannel(GregTech.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static final String ORE_GENERATION_PROTOCOL = "4";

@@ -37,25 +37,6 @@ public final class AutocraftingRecipes {
     public static final TagKey<Item> INFINITE = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("gt6ce",
             "autocrafter/infinite"));
 
-    private static final class Cache {
-//? if >=1.21.1 {
-        /*final RecipeHolder<CraftingRecipe> anchor;
-        final List<RecipeHolder<CraftingRecipe>> allowed, recent = new ArrayList<>();
-*///?} else {
-        final CraftingRecipe anchor;
-        final List<CraftingRecipe> allowed, recent = new ArrayList<>();
-//?}
-//? if >=1.21.1 {
-        /*Cache(List<RecipeHolder<CraftingRecipe>> recipes) {
-*///?} else {
-        Cache(List<CraftingRecipe> recipes) {
-//?}
-            anchor = recipes.isEmpty() ? null : recipes.get(0);
-            allowed = new ArrayList<>(recipes);
-        }
-    }
-    private static final Map<RecipeManager, Cache> CACHES = new WeakHashMap<>();
-
     private static String id(ItemStack stack) {
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) ? id.getPath() : "";
@@ -114,49 +95,17 @@ public final class AutocraftingRecipes {
         var grid = new TransientCraftingContainer(owner, 3, 3);
         for (int i = 0; i < pattern.length; i++) grid.setItem(i, pattern[i].copy());
         var manager = level.getRecipeManager();
-        Cache cache = CACHES.get(manager);
-        if (cache == null || cache.anchor == null
 //? if >=1.21.1 {
-                /*|| manager.byKey(cache.anchor.id()).orElse(null) != cache.anchor) {
+        /*var craftInput = grid.asCraftInput();
+        var chosen = manager.getRecipeFor(RecipeType.CRAFTING, craftInput, level)
+                .map(RecipeHolder::value)
+                .orElse(null);
 *///?} else {
-                || manager.byKey(cache.anchor.getId()).orElse(null) != cache.anchor) {
+        var chosen = manager.getRecipeFor(RecipeType.CRAFTING, grid, level).orElse(null);
 //?}
-            cache = new Cache(manager.getAllRecipesFor(RecipeType.CRAFTING));
-            CACHES.put(manager, cache);
-        }
-        CraftingRecipe chosen = null;
-        for (var holder : cache.recent) {
-//? if >=1.21.1 {
-            /*var candidate = holder.value();
-            if (candidate.matches(grid.asCraftInput(), level)) {
-                chosen = candidate;
-                break;
-            }
-*///?} else {
-            var candidate = holder;
-            if (candidate.matches(grid, level)) {
-                chosen = candidate;
-                break;
-            }
-//?}
-        }
-        if (chosen == null) for (int i = 0; i < cache.allowed.size(); i++) {
-            var holder = cache.allowed.get(i);
-//? if >=1.21.1 {
-            /*var candidate = holder.value();
-            if (!candidate.matches(grid.asCraftInput(), level)) continue;
-*///?} else {
-            var candidate = holder;
-            if (!candidate.matches(grid, level)) continue;
-//?}
-            chosen = candidate;
-            cache.recent.add(holder);
-            cache.allowed.remove(i);
-            break;
-        }
         if (chosen == null) return null;
 //? if >=1.21.1 {
-        /*ItemStack product = chosen.assemble(grid.asCraftInput(), level.registryAccess());
+        /*ItemStack product = chosen.assemble(craftInput, level.registryAccess());
 *///?} else {
         ItemStack product = chosen.assemble(grid, level.registryAccess());
 //?}
@@ -165,7 +114,7 @@ public final class AutocraftingRecipes {
         outputs.add(new AutocraftingRules.Amount<>(product, product.getCount()));
         // The matched recipe owns its leftovers; GT recipes may return containers the items alone cannot.
 //? if >=1.21.1 {
-/*        var remaining = chosen.getRemainingItems(grid.asCraftInput());
+        /*var remaining = chosen.getRemainingItems(craftInput);
 *///?} else {
         var remaining = chosen.getRemainingItems(grid);
 //?}

@@ -2,8 +2,13 @@ package gregtech.gametest;
 
 import com.mojang.authlib.GameProfile;
 import gregtech.content.recipe.StructureLayoutLifecycle;
+import gregtech.network.MachinePayloads;
+import gregtech.network.PacketSyncComponentCovers;
+import gregtech.network.PacketSyncFluids;
 import gregtech.network.PacketSyncStructureLayouts;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,11 +21,40 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.negotiation.NegotiableNetworkComponent;
+import net.neoforged.neoforge.network.negotiation.NetworkComponentNegotiator;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class StructureLayoutSyncTests {
+    @GameTest(template = "test_empty", batch = "recipe_bootstrap")
+    public static void legacyClientPayloadVersionsAreRejected(GameTestHelper helper) {
+        var clientbound = Optional.of(PacketFlow.CLIENTBOUND);
+        var server = List.of(
+                new NegotiableNetworkComponent(
+                        PacketSyncComponentCovers.TYPE.id(), MachinePayloads.PROTOCOL, clientbound, false),
+                new NegotiableNetworkComponent(
+                        PacketSyncFluids.TYPE.id(), MachinePayloads.PROTOCOL, clientbound, false),
+                new NegotiableNetworkComponent(
+                        PacketSyncStructureLayouts.TYPE.id(), MachinePayloads.PROTOCOL, clientbound, false));
+        var legacyClient = List.of(
+                new NegotiableNetworkComponent(PacketSyncComponentCovers.TYPE.id(), "1", clientbound, false),
+                new NegotiableNetworkComponent(PacketSyncFluids.TYPE.id(), "2", clientbound, false),
+                new NegotiableNetworkComponent(PacketSyncStructureLayouts.TYPE.id(), "1", clientbound, false));
+        var rejected = NetworkComponentNegotiator.negotiate(server, legacyClient);
+        helper.assertTrue(!rejected.success(), "Legacy client payload versions must fail handshake negotiation");
+        helper.assertTrue(
+                rejected.failureReasons().containsKey(PacketSyncComponentCovers.TYPE.id())
+                        && rejected.failureReasons().containsKey(PacketSyncFluids.TYPE.id())
+                        && rejected.failureReasons().containsKey(PacketSyncStructureLayouts.TYPE.id()),
+                "Every required GT6CE channel must report version mismatch against legacy clients");
+
+        var matching = NetworkComponentNegotiator.negotiate(server, server);
+        helper.assertTrue(matching.success(), "Matching protocol versions must pass handshake negotiation");
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", batch = "recipe_bootstrap")
     public static void oneLayoutPacketPerLoginAndReload(GameTestHelper helper) {
         var level = helper.getLevel();
