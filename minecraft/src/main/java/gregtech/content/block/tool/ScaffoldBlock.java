@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * GT6 {@code MultiTileEntityScaffold}: unsupported ledges fall, while a ledge joined to a
- * vertically supported scaffold along its facing axis remains in place. Design 0 is the
+ * vertically supported scaffold in a straight horizontal line remains in place. Design 0 is the
  * two-pixel ledge, 1 the lower hatch, 2 the open upper segment, and 3 the solid top plate.
  */
 public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterloggedBlock {
@@ -78,15 +78,20 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
         return material.getColor();
     }
 
-    /** Normal placement faces the player; sneaking uses a valid clicked side as in GT6. */
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
-        if (context.getPlayer() == null || !context.getPlayer().isShiftKeyDown())
-            return GTWaterloggable.getStateForPlacement(super.getStateForPlacement(context), context);
-        Direction clicked = context.getClickedFace();
-        return GTWaterloggable.getStateForPlacement(
-                defaultBlockState().setValue(FACING, clicked.getAxis().isHorizontal() ? clicked : Direction.NORTH),
-                context);
+        BlockState state = super.getStateForPlacement(context);
+        Direction face = context.getClickedFace();
+        BlockPos pos = context.getClickedPos();
+        if (face.getAxis().isVertical()) {
+            BlockState anchor = context.getLevel().getBlockState(pos.relative(face.getOpposite()));
+            if (isScaffold(anchor)) state = state.setValue(FACING, anchor.getValue(FACING));
+        } else if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
+            state = state.setValue(FACING, face);
+        }
+        // Check placement against the ledge itself, including when sneaking at the edge.
+        if (!verticalSupport(context.getLevel(), pos)) state = state.setValue(DESIGN, 0);
+        return GTWaterloggable.getStateForPlacement(state, context);
     }
 
     private static boolean isScaffold(BlockState state) {
@@ -131,7 +136,7 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.is(this)) return;
         boolean vertical = verticalSupport(level, pos);
-        if (!vertical && !groundConnection(level, pos, state.getValue(FACING))) {
+        if (!vertical && !groundConnection(level, pos)) {
             dropResources(state, level, pos);
             level.removeBlock(pos, false);
             return;
@@ -147,9 +152,8 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
         return isScaffold(support) || support.isSolidRender(level, below);
     }
 
-    private boolean groundConnection(LevelReader level, BlockPos pos, Direction facing) {
-        Direction first = facing.getAxis() == Direction.Axis.X ? Direction.EAST : Direction.NORTH;
-        for (Direction direction : new Direction[] {first, first.getOpposite()}) {
+    private boolean groundConnection(LevelReader level, BlockPos pos) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
             for (int distance = 1; distance < gregtech.content.tool.UtilityToolRules.SCAFFOLD_SEARCH; distance++) {
                 BlockPos next = pos.relative(direction, distance);
                 if (!isScaffold(level.getBlockState(next))) break;

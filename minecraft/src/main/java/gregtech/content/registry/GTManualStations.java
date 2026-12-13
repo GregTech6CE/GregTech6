@@ -99,7 +99,7 @@ public final class GTManualStations {
                                     .sound(SoundType.METAL)
                                     .noOcclusion()));
             SCAFFOLDS.add(b);
-            item(registrar, id, b, 64);
+            registrar.blockItem(REGISTRY_NAMESPACE, id, () -> new ScaffoldBlockItem(b.get()));
         }
         CRANK = registrar.blockWithoutItem(
                 REGISTRY_NAMESPACE,
