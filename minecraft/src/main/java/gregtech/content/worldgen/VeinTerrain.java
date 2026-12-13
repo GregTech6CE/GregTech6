@@ -32,6 +32,45 @@ public final class VeinTerrain {
 
     private record ColumnKey(HeightRange heights, long packedXZ) {}
 
+    private static final class PreliminaryKey {
+        private final int scanMin;
+        private final int scanMax;
+        private final int step;
+        private final DensityFunction initialDensity;
+        private final long packedXZ;
+        private final int hash;
+
+        PreliminaryKey(int scanMin, int scanMax, int step, DensityFunction initialDensity, long packedXZ) {
+            this.scanMin = scanMin;
+            this.scanMax = scanMax;
+            this.step = step;
+            this.initialDensity = initialDensity;
+            this.packedXZ = packedXZ;
+            int h = scanMin;
+            h = 31 * h + scanMax;
+            h = 31 * h + step;
+            h = 31 * h + System.identityHashCode(initialDensity);
+            h = 31 * h + Long.hashCode(packedXZ);
+            this.hash = h;
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) return true;
+            if (!(obj instanceof PreliminaryKey other)) return false;
+            return scanMin == other.scanMin
+                    && scanMax == other.scanMax
+                    && step == other.step
+                    && packedXZ == other.packedXZ
+                    && initialDensity == other.initialDensity;
+        }
+    }
+
     private record ColumnBands(List<HeightRange> allHostable, List<HeightRange> naturalIntrusionOnly) {}
 
     private record StratifiedBodyKey(
@@ -51,6 +90,8 @@ public final class VeinTerrain {
     private static final Cache<ServerLevel, Cache<Region, VeinTerrain>> REGIONS =
             CacheBuilder.newBuilder().weakKeys().build();
     private static final Cache<ServerLevel, Cache<ColumnKey, ColumnBands>> COLUMNS =
+            CacheBuilder.newBuilder().weakKeys().build();
+    private static final Cache<ServerLevel, Cache<PreliminaryKey, List<HeightRange>>> PRELIMINARY_SURFACES =
             CacheBuilder.newBuilder().weakKeys().build();
     private static final Cache<ServerLevel, Cache<StratifiedBodyKey, Optional<Body>>> STRATIFIED_BODIES =
             CacheBuilder.newBuilder().weakKeys().build();
@@ -238,18 +279,51 @@ public final class VeinTerrain {
             int x,
             int z,
             boolean naturalIntrusionOnly) {
-        boolean fastSurface = canUsePreliminarySurface(level, generator);
-        int sampleX = fastSurface ? QuartPos.toBlock(QuartPos.fromBlock(x)) : x;
-        int sampleZ = fastSurface ? QuartPos.toBlock(QuartPos.fromBlock(z)) : z;
-        var cache = COLUMNS.asMap()
-                .computeIfAbsent(
-                        level.getLevel(),
-                        ignored -> CacheBuilder.newBuilder().maximumSize(16384).build());
-        var bands = cache.asMap()
-                .computeIfAbsent(
-                        new ColumnKey(heights, ChunkPos.asLong(sampleX, sampleZ)),
-                        ignored -> sampleColumn(level, generator, heights, sampleX, sampleZ, fastSurface));
-        return naturalIntrusionOnly ? bands.naturalIntrusionOnly() : bands.allHostable();
+        if (canUsePreliminarySurface(level, generator)) {
+            var serverLevel = level.getLevel();
+            var noiseSettings = ((NoiseBasedChunkGenerator) generator)
+                    .generatorSettings()
+                    .value()
+                    .noiseSettings();
+            var initialDensity =
+                    serverLevel.getChunkSource().randomState().router().initialDensityWithoutJaggedness();
+            return resolveColumnRockBands(
+                    level,
+                    generator,
+                    heights,
+                    x,
+                    z,
+                    naturalIntrusionOnly,
+                    initialDensity,
+                    noiseSettings.minY(),
+                    noiseSettings.minY() + noiseSettings.height() - 1,
+                    noiseSettings.getCellHeight());
+        }
+        return exactColumnRockBands(level, generator, heights, x, z, naturalIntrusionOnly);
+    }
+
+    /**
+     * Resolves hostable rock bands at exact column {@code (x, z)}, trying the 4x4 quart preliminary-surface fast path
+     * first when {@code initialDensity} is supplied and falling back to {@link ChunkGenerator#getBaseColumn} at the
+     * unaligned {@code (x, z)} coordinate whenever the fast estimate does not cross {@link #PRELIMINARY_SURFACE_THRESHOLD}.
+     */
+    public static List<HeightRange> resolveColumnRockBands(
+            WorldGenLevel level,
+            ChunkGenerator generator,
+            HeightRange heights,
+            int x,
+            int z,
+            boolean naturalIntrusionOnly,
+            DensityFunction initialDensity,
+            int noiseMinY,
+            int noiseMaxY,
+            int cellHeight) {
+        if (initialDensity != null && initialDensity.maxValue() > PRELIMINARY_SURFACE_THRESHOLD) {
+            var fastBands = preliminarySurfaceBands(
+                    level.getLevel(), heights, initialDensity, noiseMinY, noiseMaxY, cellHeight, x, z);
+            if (!fastBands.isEmpty()) return fastBands;
+        }
+        return exactColumnRockBands(level, generator, heights, x, z, naturalIntrusionOnly);
     }
 
     private static boolean canUsePreliminarySurface(WorldGenLevel level, ChunkGenerator generator) {
@@ -262,30 +336,58 @@ public final class VeinTerrain {
         return initialDensity.maxValue() > PRELIMINARY_SURFACE_THRESHOLD;
     }
 
-    private static ColumnBands sampleColumn(
-            WorldGenLevel level, ChunkGenerator generator, HeightRange heights, int x, int z, boolean fastSurface) {
-        if (fastSurface) {
-            var serverLevel = level.getLevel();
-            var noiseSettings = ((NoiseBasedChunkGenerator) generator)
-                    .generatorSettings()
-                    .value()
-                    .noiseSettings();
-            int scanMin = Math.max(heights.min(), noiseSettings.minY());
-            int scanMax = Math.min(heights.max(), noiseSettings.minY() + noiseSettings.height() - 1);
-            var initialDensity =
-                    serverLevel.getChunkSource().randomState().router().initialDensityWithoutJaggedness();
-            var probe = SURFACE_PROBES
-                    .asMap()
-                    .computeIfAbsent(serverLevel, ignored -> ThreadLocal.withInitial(SurfaceProbe::new))
-                    .get();
-            int surfaceY = estimatePreliminarySurfaceY(
-                    probe, initialDensity, scanMin, scanMax, noiseSettings.getCellHeight(), x, z);
-            if (surfaceY != Integer.MIN_VALUE) {
-                var single = List.of(new HeightRange(scanMin, surfaceY));
-                return new ColumnBands(single, single);
-            }
-        }
-        return sampleBaseColumn(level, generator, heights, x, z);
+    private static List<HeightRange> preliminarySurfaceBands(
+            ServerLevel serverLevel,
+            HeightRange heights,
+            DensityFunction initialDensity,
+            int noiseMinY,
+            int noiseMaxY,
+            int cellHeight,
+            int x,
+            int z) {
+        int scanMin = Math.max(heights.min(), noiseMinY);
+        int scanMax = Math.min(heights.max(), noiseMaxY);
+        if (scanMin > scanMax) return List.of();
+        int step = Math.max(1, cellHeight);
+        int qx = QuartPos.toBlock(QuartPos.fromBlock(x));
+        int qz = QuartPos.toBlock(QuartPos.fromBlock(z));
+        var cache = PRELIMINARY_SURFACES
+                .asMap()
+                .computeIfAbsent(
+                        serverLevel,
+                        ignored -> CacheBuilder.newBuilder().maximumSize(16384).build());
+        return cache.asMap()
+                .computeIfAbsent(
+                        new PreliminaryKey(scanMin, scanMax, step, initialDensity, ChunkPos.asLong(qx, qz)),
+                        ignored -> {
+                            var probe = SURFACE_PROBES
+                                    .asMap()
+                                    .computeIfAbsent(serverLevel, k -> ThreadLocal.withInitial(SurfaceProbe::new))
+                                    .get();
+                            int surfaceY =
+                                    estimatePreliminarySurfaceY(probe, initialDensity, scanMin, scanMax, step, qx, qz);
+                            return surfaceY != Integer.MIN_VALUE
+                                    ? List.of(new HeightRange(scanMin, surfaceY))
+                                    : List.of();
+                        });
+    }
+
+    private static List<HeightRange> exactColumnRockBands(
+            WorldGenLevel level,
+            ChunkGenerator generator,
+            HeightRange heights,
+            int x,
+            int z,
+            boolean naturalIntrusionOnly) {
+        var cache = COLUMNS.asMap()
+                .computeIfAbsent(
+                        level.getLevel(),
+                        ignored -> CacheBuilder.newBuilder().maximumSize(16384).build());
+        var bands = cache.asMap()
+                .computeIfAbsent(
+                        new ColumnKey(heights, ChunkPos.asLong(x, z)),
+                        ignored -> sampleBaseColumn(level, generator, heights, x, z));
+        return naturalIntrusionOnly ? bands.naturalIntrusionOnly() : bands.allHostable();
     }
 
     private static ColumnBands sampleBaseColumn(

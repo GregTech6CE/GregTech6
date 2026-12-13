@@ -3,11 +3,14 @@ package gregtech.content.worldgen;
 import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
+import gregtech.content.block.stone.StoneType;
 import gregtech.content.material.MaterialTestFixture;
+import gregtech.content.worldgen.GTOreVeins.Distribution;
 import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.OreVeinLayout.HostMatch;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -291,5 +294,128 @@ class StratumShapeScannerTest {
                 }
             }
         }
+    }
+
+    @Test
+    void stratumSpecClampsOversizedDatapackDimensionsConsistently() {
+        var oversizedEntry = new WorldgenDatapackConfig.StratumEntry(
+                "limestone",
+                "LIMESTONE",
+                StratumShape.Form.SLAB,
+                32,
+                -12,
+                88,
+                Distribution.TRIANGLE,
+                42,
+                1024,
+                10,
+                256,
+                5,
+                99);
+        assertEquals(42, oversizedEntry.minHalfLength());
+        assertEquals(72, oversizedEntry.maxHalfLength());
+        assertEquals(10, oversizedEntry.minHalfWidth());
+        assertEquals(32, oversizedEntry.maxHalfWidth());
+        assertEquals(5, oversizedEntry.minHalfHeight());
+        assertEquals(18, oversizedEntry.maxHalfHeight());
+
+        var directSpec = new RockPocketLayout.Spec(
+                "limestone",
+                StoneType.LIMESTONE,
+                RockPocketLayout.Form.SLAB,
+                16,
+                -12,
+                88,
+                Distribution.TRIANGLE,
+                42,
+                1024,
+                10,
+                16,
+                5,
+                99);
+        assertEquals(32, directSpec.spacing());
+        assertEquals(72, directSpec.maxHalfLength());
+        assertEquals(16, directSpec.maxHalfWidth());
+        assertEquals(18, directSpec.maxHalfHeight());
+
+        var reversedEntry = new WorldgenDatapackConfig.StratumEntry(
+                "slate", "SLATE", StratumShape.Form.BAND, 999, 88, -12, Distribution.UNIFORM, 2, 1, 1, 0, 0, -5);
+        assertEquals(512, reversedEntry.spacing());
+        assertEquals(88, reversedEntry.maxY());
+        assertEquals(8, reversedEntry.minHalfLength());
+        assertEquals(8, reversedEntry.maxHalfLength());
+        assertEquals(4, reversedEntry.minHalfWidth());
+        assertEquals(4, reversedEntry.maxHalfWidth());
+        assertEquals(2, reversedEntry.minHalfHeight());
+        assertEquals(2, reversedEntry.maxHalfHeight());
+
+        var reversedSpec = new RockPocketLayout.Spec(
+                "slate",
+                StoneType.SLATE,
+                RockPocketLayout.Form.BAND,
+                999,
+                88,
+                -12,
+                Distribution.UNIFORM,
+                100,
+                50,
+                40,
+                10,
+                25,
+                3);
+        assertEquals(512, reversedSpec.spacing());
+        assertEquals(88, reversedSpec.maxY());
+        assertEquals(72, reversedSpec.minHalfLength());
+        assertEquals(72, reversedSpec.maxHalfLength());
+        assertEquals(32, reversedSpec.minHalfWidth());
+        assertEquals(32, reversedSpec.maxHalfWidth());
+        assertEquals(18, reversedSpec.minHalfHeight());
+        assertEquals(18, reversedSpec.maxHalfHeight());
+
+        String json = """
+                {
+                  "shallow_percent": 100,
+                  "deep_percent": 100,
+                  "strata": [
+                    {
+                      "id": "limestone",
+                      "stone": "LIMESTONE",
+                      "form": "SLAB",
+                      "spacing": 32,
+                      "min_y": -12,
+                      "max_y": 88,
+                      "distribution": "TRIANGLE",
+                      "half_length": [42, 1024],
+                      "half_width": [10, 16],
+                      "half_height": [5, 8]
+                    }
+                  ]
+                }
+                """;
+        var warnings = new java.util.ArrayList<String>();
+        var cfg = WorldgenDatapackConfig.merge(
+                Map.of(WorldgenDatapackConfig.ROCK_STRATA_DOC, json), List.of(), warnings::add);
+        assertTrue(warnings.isEmpty(), () -> "Unexpected warnings: " + warnings);
+        var loadedSpec = cfg.strata().specs().get(0);
+        assertEquals(42, loadedSpec.minHalfLength());
+        assertEquals(72, loadedSpec.maxHalfLength());
+        assertEquals(10, loadedSpec.minHalfWidth());
+        assertEquals(16, loadedSpec.maxHalfWidth());
+
+        long seed = 42424242L;
+        var terrain = new HeightRange(-64, 128);
+        var chunkCenters = new HashSet<>(RockPocketLayout.centersInArea(seed, cfg.strata(), 0, 0, 15, 15));
+        var broadCenters = RockPocketLayout.centersInArea(seed, cfg.strata(), -160, -160, 175, 175);
+        int touching = 0;
+        for (var center : broadCenters) {
+            var body = RockPocketLayout.fit(center, terrain, 96);
+            if (body != null && body.intersectsArea(0, 0, 15, 15)) {
+                touching++;
+                assertTrue(
+                        chunkCenters.contains(center),
+                        () -> "Clamped spec centersInArea missed touching pocket " + center);
+            }
+        }
+        assertTrue(touching > 0, "Expected at least one touching clamped pocket in chunk (0,0)");
     }
 }

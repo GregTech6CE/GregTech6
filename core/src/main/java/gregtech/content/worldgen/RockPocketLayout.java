@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * vanilla variant stones or modded stones, breaking strict stone-equals-ore path dependence.
  */
 public final class RockPocketLayout {
-    /** Upper horizontal reach bound across all specs after elongation, splay and domain warping. */
+    /** Upper horizontal reach bound across bundled default specs after elongation, splay and domain warping. */
     public static final int MAX_REACH = 86;
 
     private static final int MIN_EFFECTIVE_SPACING = 32;
@@ -79,7 +79,15 @@ public final class RockPocketLayout {
             int maxHalfHeight) {
         public Spec {
             id = id == null || id.isBlank() ? stone.name().toLowerCase(java.util.Locale.ROOT) : id;
+            spacing = Math.max(MIN_EFFECTIVE_SPACING, Math.min(MAX_EFFECTIVE_SPACING, spacing));
+            if (maxY < minY) maxY = minY;
             distribution = distribution == null ? Distribution.TRIANGLE : distribution;
+            minHalfLength = Math.max(8, Math.min(72, minHalfLength));
+            maxHalfLength = Math.max(minHalfLength, Math.min(72, maxHalfLength));
+            minHalfWidth = Math.max(4, Math.min(32, minHalfWidth));
+            maxHalfWidth = Math.max(minHalfWidth, Math.min(32, maxHalfWidth));
+            minHalfHeight = Math.max(2, Math.min(18, minHalfHeight));
+            maxHalfHeight = Math.max(minHalfHeight, Math.min(18, maxHalfHeight));
         }
 
         public String materialName() {

@@ -3,6 +3,7 @@ package gregtech.gametest;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.content.block.RockBlock;
+import gregtech.content.worldgen.GTOreVeins.HeightRange;
 import gregtech.content.worldgen.GTOreVeins.OreVein;
 import gregtech.content.worldgen.GTRocksFeature;
 import gregtech.content.worldgen.GTWorldgenBiomes;
@@ -10,6 +11,7 @@ import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.VeinTerrain;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.platform.Mc;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -33,11 +35,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.phys.Vec2;
@@ -406,6 +412,128 @@ public final class WorldgenIndicatorGroundTests {
                     fastY >= minY && fastY <= maxY,
                     "Expected realistic Overworld preliminary surface Y at (" + x + "," + z + "), got " + fastY);
         }
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void preliminarySurfaceFallbackSamplesAndCachesExactColumnCoordinates(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var registries = level.registryAccess();
+        var overworldHolder = registries
+                .registryOrThrow(Registries.NOISE_SETTINGS)
+                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        var biomeSource = level.getChunkSource().getGenerator().getBiomeSource();
+
+        var queriedColumns = new ArrayList<String>();
+        var customGenerator = new NoiseBasedChunkGenerator(biomeSource, overworldHolder) {
+            @Override
+            public NoiseColumn getBaseColumn(
+                    int x, int z, LevelHeightAccessor heightAccessor, RandomState randomState) {
+                queriedColumns.add(x + "," + z);
+                int topY = (x == -1 && z == 3) ? 56 : (x == -4 && z == 0) ? 55 : 60;
+                int minY = -64;
+                BlockState[] states = new BlockState[192];
+                for (int i = 0; i < states.length; i++) {
+                    int y = minY + i;
+                    if (y <= topY) {
+                        states[i] = Blocks.STONE.defaultBlockState();
+                    } else if (x == -1 && z == 3 && y == topY + 1) {
+                        states[i] = Blocks.SAND.defaultBlockState();
+                    } else {
+                        states[i] = Blocks.AIR.defaultBlockState();
+                    }
+                }
+                return new NoiseColumn(minY, states);
+            }
+        };
+
+        var densityEvals = new AtomicInteger();
+        DensityFunction belowThreshold = new DensityFunction.SimpleFunction() {
+            @Override
+            public double compute(FunctionContext ctx) {
+                densityEvals.incrementAndGet();
+                return 0.0;
+            }
+
+            @Override
+            public double minValue() {
+                return 0.0;
+            }
+
+            @Override
+            public double maxValue() {
+                return 1.0;
+            }
+
+            @Override
+            public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+                return DensityFunctions.zero().codec();
+            }
+        };
+
+        // Use a dedicated HeightRange key to avoid colliding with other tests' column cache entries.
+        var fallbackHeights = new HeightRange(-64, 125);
+        var bandsNeg1_3 = VeinTerrain.resolveColumnRockBands(
+                level, customGenerator, fallbackHeights, -1, 3, true, belowThreshold, -64, 125, 8);
+        helper.assertTrue(
+                bandsNeg1_3.size() == 1 && bandsNeg1_3.get(0).max() == 56,
+                "Expected exact fallback top 56 at (-1,3), got " + bandsNeg1_3);
+        helper.assertTrue(
+                queriedColumns.equals(List.of("-1,3")),
+                "Expected fallback getBaseColumn at exact (-1,3), got " + queriedColumns);
+        int evalsAfterFirst = densityEvals.get();
+        helper.assertTrue(evalsAfterFirst > 0, "Expected preliminary surface probe to run once for quart (-4,0)");
+
+        // Re-querying (-1,3) with naturalIntrusionOnly=false must hit COLUMNS cache (including SAND at Y=57) without re-sampling.
+        var allHostableNeg1_3 = VeinTerrain.resolveColumnRockBands(
+                level, customGenerator, fallbackHeights, -1, 3, false, belowThreshold, -64, 125, 8);
+        helper.assertTrue(
+                allHostableNeg1_3.size() == 1 && allHostableNeg1_3.get(0).max() == 57,
+                "Expected cached allHostable top 57 (including sand cap) at (-1,3), got " + allHostableNeg1_3);
+        helper.assertTrue(
+                queriedColumns.equals(List.of("-1,3")),
+                "Expected cached (-1,3) column lookup without second getBaseColumn call, got " + queriedColumns);
+        helper.assertTrue(
+                densityEvals.get() == evalsAfterFirst,
+                "Expected negative preliminary result for quart (-4,0) to stay cached");
+
+        // Same 4x4 quart (-4,0) must fall back to exact (-4,0) without being polluted by (-1,3) or re-probing density.
+        var bandsNeg4_0 = VeinTerrain.resolveColumnRockBands(
+                level, customGenerator, fallbackHeights, -4, 0, true, belowThreshold, -64, 125, 8);
+        helper.assertTrue(
+                bandsNeg4_0.size() == 1 && bandsNeg4_0.get(0).max() == 55,
+                "Expected exact fallback top 55 at (-4,0), got " + bandsNeg4_0);
+        helper.assertTrue(
+                queriedColumns.equals(List.of("-1,3", "-4,0")),
+                "Expected fallback getBaseColumn at exact (-4,0), got " + queriedColumns);
+        helper.assertTrue(
+                densityEvals.get() == evalsAfterFirst,
+                "Expected negative preliminary result for quart (-4,0) to stay cached");
+
+        // Another coordinate (-2,1) in the same quart must also sample its own exact column.
+        var bandsNeg2_1 = VeinTerrain.resolveColumnRockBands(
+                level, customGenerator, fallbackHeights, -2, 1, true, belowThreshold, -64, 125, 8);
+        helper.assertTrue(
+                bandsNeg2_1.size() == 1 && bandsNeg2_1.get(0).max() == 60,
+                "Expected exact fallback top 60 at (-2,1), got " + bandsNeg2_1);
+        helper.assertTrue(
+                queriedColumns.equals(List.of("-1,3", "-4,0", "-2,1")),
+                "Expected fallback getBaseColumn at exact (-2,1), got " + queriedColumns);
+
+        // When preliminary surface succeeds, same 4x4 quart shares fast estimate and never invokes getBaseColumn.
+        queriedColumns.clear();
+        DensityFunction aboveThreshold = DensityFunctions.yClampedGradient(-64, 125, 1.5, -1.5);
+        var fastA = VeinTerrain.resolveColumnRockBands(
+                level, customGenerator, fallbackHeights, 13, 22, true, aboveThreshold, -64, 125, 8);
+        var fastB = VeinTerrain.resolveColumnRockBands(
+                level, customGenerator, fallbackHeights, 15, 23, true, aboveThreshold, -64, 125, 8);
+        helper.assertTrue(
+                !fastA.isEmpty() && fastA.equals(fastB),
+                "Expected same-quart preliminary surface hit to match across (13,22) and (15,23)");
+        helper.assertTrue(
+                queriedColumns.isEmpty(),
+                "Expected 0 getBaseColumn calls when preliminary surface crosses threshold, got " + queriedColumns);
 
         helper.succeed();
     }

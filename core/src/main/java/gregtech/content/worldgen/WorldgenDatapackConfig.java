@@ -322,6 +322,21 @@ public final class WorldgenDatapackConfig {
             int maxHalfWidth,
             int minHalfHeight,
             int maxHalfHeight) {
+        public StratumEntry {
+            id = id == null ? "" : id.trim();
+            stoneName = stoneName == null ? "" : stoneName.trim().toUpperCase(Locale.ROOT);
+            form = form == null ? StratumShape.Form.BAND : form;
+            spacing = Math.max(32, Math.min(512, spacing));
+            if (maxY < minY) maxY = minY;
+            distribution = distribution == null ? Distribution.TRIANGLE : distribution;
+            minHalfLength = Math.max(8, Math.min(72, minHalfLength));
+            maxHalfLength = Math.max(minHalfLength, Math.min(72, maxHalfLength));
+            minHalfWidth = Math.max(4, Math.min(32, minHalfWidth));
+            maxHalfWidth = Math.max(minHalfWidth, Math.min(32, maxHalfWidth));
+            minHalfHeight = Math.max(2, Math.min(18, minHalfHeight));
+            maxHalfHeight = Math.max(minHalfHeight, Math.min(18, maxHalfHeight));
+        }
+
         RockPocketLayout.Spec resolve() {
             return new RockPocketLayout.Spec(
                     id,

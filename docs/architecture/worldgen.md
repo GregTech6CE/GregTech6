@@ -169,10 +169,10 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### `VeinTerrain` 地形贴合与海底回退
 
-- **按列与按体双层缓存**：`VeinTerrain` 以 `ServerLevel` 为弱引用键维护 `COLUMNS`（上限 `16384` 列）、`STRATIFIED_BODIES`（上限 `4096`，按配置快照与 `WorldgenDatapackConfig` 隔离）、`ROCK_POCKET_BODIES`（上限 `4096`）与每线程编译的 `SURFACE_PROBES`；自定义附属维度另保留 `REGIONS` 缓存及短距螺旋搜索。
+- **按列与按体双层缓存**：`VeinTerrain` 以 `ServerLevel` 为弱引用键维护 `PRELIMINARY_SURFACES`（上限 `16384`，按 4×4 `QuartPos` 缓存主世界 2D 粗地表结果）、`COLUMNS`（上限 `16384`，按未对齐精确 `(x, z)` 缓存 `getBaseColumn` 扫描结果）、`STRATIFIED_BODIES`（上限 `4096`，按配置快照与 `WorldgenDatapackConfig` 隔离）、`ROCK_POCKET_BODIES`（上限 `4096`）与每线程编译的 `SURFACE_PROBES`；自定义附属维度另保留 `REGIONS` 缓存及短距螺旋搜索。
 - **主世界 2D 粗地表快速估算与安全回退**：
-  - 在使用 `NoiseBasedChunkGenerator` 且基底默认方块满足 `isNaturalIntrusionTarget`、且 `NoiseRouter#initialDensityWithoutJaggedness` 存在有效正值的主世界中，`VeinTerrain` 按 `QuartPos`（4×4）对中心列执行纯 2D 粗地表估算（与原版 `NoiseChunk#computePreliminarySurfaceLevel` 同一 `0.390625` 阈值，编译 `FlatCache`/`Cache2D` 子树使其每列仅求值一次并在命中的 `cellHeight` 单元内做整数二分细化），直接得到 `[terrain.min, surfaceY]` 连续岩柱而避免为每个矿脉/岩带中心构造整套 3D `NoiseChunk`；该密度函数忽略海平面水体，因此在深海列仍自然给出海底岩面高程以触发海底回退。
-  - 若 2D 估算未命中（如自定义空岛/洞穴/超深海沟）、处于下界/末地/自定义附属维度，或使用超平坦等非噪声生成器，自动回退到单次 `ChunkGenerator#getBaseColumn` 精确扫描并同时产出 `allHostable` 与 `naturalIntrusionOnly` 两套连续岩带。
+  - 在使用 `NoiseBasedChunkGenerator` 且基底默认方块满足 `isNaturalIntrusionTarget`、且 `NoiseRouter#initialDensityWithoutJaggedness` 存在有效正值的主世界中，`VeinTerrain` 先按 `QuartPos`（4×4）对中心列执行纯 2D 粗地表估算（与原版 `NoiseChunk#computePreliminarySurfaceLevel` 同一 `0.390625` 阈值，编译 `FlatCache`/`Cache2D` 子树使其每列仅求值一次并在命中的 `cellHeight` 单元内做整数二分细化），命中后直接得到 `[scanMin, surfaceY]` 连续岩柱而避免为每个矿脉/岩带中心构造整套 3D `NoiseChunk`；该密度函数忽略海平面水体，因此在深海列仍自然给出海底岩面高程以触发海底回退。
+  - 若 2D 估算未命中（如自定义空岛/洞穴/超深海沟）、处于下界/末地/自定义附属维度，或使用超平坦等非噪声生成器，自动回退到未对齐原始 `(x, z)` 坐标的单次 `ChunkGenerator#getBaseColumn` 精确扫描（写入 `COLUMNS` 精确缓存，不与 4×4 快速缓存混用）并同时产出 `allHostable` 与 `naturalIntrusionOnly` 两套连续岩带。
 - **就地岩带贴合（`VeinTerrain#fitStratified`）**：
   - 直接在中心列 `(center.x, center.z)` 采样连续可承矿基础岩带与顶部岩面 `surfaceY`，按 `SURFACE_MARGIN = 2` 裁剪顶部留白后就地贴合高度区间（主世界贴合陆地/海底深板岩柱，下界自动跳过熔岩与开放洞腔选择最厚岩层，末地自动跳过虚空列并贴合浮岛 `END_STONE` 岩体）。
 - **海底回退高度带（`GTOreVeins#reserveHeights` / `reservePlacement`）**：
