@@ -4,11 +4,9 @@ import gregtech.api.material.DataKey;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcesses;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
-import gregtech.api.material.view.MaterialCatalogView;
-import gregtech.api.material.view.MaterialTagsView;
-import gregtech.api.material.view.MaterialView;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,35 +58,14 @@ final class SpecialProcessValueTest {
     }
 
     @Test
-    void unsupportedCatalogFailsExplicitly() {
-        MaterialCatalogView catalog = new MaterialCatalogView() {
-            @Override
-            public long revision() {
-                return 0;
-            }
-
-            @Override
-            public Optional<MaterialKey> resolve(String name) {
-                return Optional.empty();
-            }
-
-            @Override
-            public MaterialTagsView tags() {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public Optional<MaterialView> find(MaterialKey key) {
-                return Optional.empty();
-            }
-
-            @Override
-            public List<MaterialView> materials() {
-                return List.of();
-            }
-        };
-
-        assertThrows(UnsupportedOperationException.class, catalog::specialProcesses);
+    void specialMethodsAreIndexedByIdAndPreserveOrder() {
+        var method = SpecialProcessMethod.builder("example", "wash")
+                .recipeMap("gt.recipe.bath").displayNameKey("example.wash").build();
+        var processes = new MaterialProcesses(Map.of(), List.of(method));
+        assertEquals(List.of(method), processes.methods());
+        assertEquals(Optional.of(method), processes.method(method.process().id()));
+        assertEquals(Optional.empty(), processes.method(new DataKey("example", "missing")));
+        assertThrows(UnsupportedOperationException.class, () -> processes.methods().clear());
     }
 
     @Test

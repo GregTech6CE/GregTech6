@@ -1,12 +1,10 @@
-package gregtech.api.material.view;
+package gregtech.api.material.form;
 
 import gregtech.api.material.MaterialKey;
-import gregtech.api.material.form.FormKey;
-import gregtech.api.material.form.MaterialFormBinding;
 import java.util.Set;
 
 /** Immutable native item, block and fluid bindings published after content registration. */
-public interface MaterialFormsView {
+public interface MaterialFormBindings {
     Set<MaterialFormBinding> find(MaterialKey material);
 
     default Set<MaterialFormBinding> find(MaterialKey material, FormKey form) {

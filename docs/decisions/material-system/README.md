@@ -27,7 +27,7 @@
   MaterialRegistryState（身份/别名原子校验）
         → MaterialLinker（引用与组环检查）
         → 角色与规则闭包 / 冻结 MaterialInfoRegistry
-        → MaterialViews（发布 MaterialCatalogView）
+        → MaterialViews（发布 MaterialCatalog）
         → MaterialPublication.materialDefinitionsPublished(rev)
 
 [2. 显式物品成分装配（启动期一次封闭）]

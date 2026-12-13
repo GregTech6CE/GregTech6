@@ -2,7 +2,7 @@ package gregtech.engine.material;
 
 /**
  * Host-internal GT6 material processing traits ({@code TD.Properties} / {@code TD.Processing})
- * kept outside the public {@code api/} contract and excluded from {@code MaterialProcessesView}.
+ * kept outside the public {@code api/} contract and excluded from {@code MaterialProcesses}.
  */
 public enum MaterialProcessingFlag {
     /** GT6 {@code TD.Processing.FURNACE}: input-side furnace smelting and Melter output eligibility. */

@@ -64,13 +64,9 @@ class MaterialFormCatalogTest {
         var block = rule(rules, BlockMaterialPrefix.blockIngot.getName());
         assertEquals(MaterialFormKind.BLOCK, block.kind());
         assertEquals(BlockMaterialPrefix.blockIngot.getMaterialWeight(), block.materialUnits());
-        assertFalse(MaterialViews.catalog()
-                .forms()
-                .forms(new MaterialKey("Iron"))
-                .contains(new FormKey(BlockMaterialPrefix.blockIngot.getName())));
-        assertFalse(MaterialViews.catalog()
-                .forms()
-                .allows(new MaterialKey("Iron"), new FormKey(BlockMaterialPrefix.blockIngot.getName())));
+        var iron = MaterialViews.catalog().find(new MaterialKey("Iron")).orElseThrow();
+        assertFalse(iron.forms().contains(new FormKey(BlockMaterialPrefix.blockIngot.getName())));
+        assertFalse(iron.hasForm(new FormKey(BlockMaterialPrefix.blockIngot.getName())));
     }
 
     @Test
@@ -177,7 +173,10 @@ class MaterialFormCatalogTest {
     }
 
     private static Set<MaterialFormRule> rules(String material) {
-        var rules = MaterialViews.catalog().forms().rules(new MaterialKey(material));
+        var rules = MaterialViews.catalog()
+                .find(new MaterialKey(material))
+                .orElseThrow()
+                .formRules();
         assertTrue(!rules.isEmpty(), material + " has no definition-time form rules");
         return rules;
     }

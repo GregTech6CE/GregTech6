@@ -4,25 +4,25 @@
 
 ## 契约设计边界
 
-- **稳定键与模型隔离**：公共查询全部基于不可变键（`MaterialKey`、`DataKey`、`FormKey`、`MaterialGroupKey`）和只读视图接口，不把内部可变模型 `GTMaterial`、游戏物品栈 `ItemStack` 或 `RecipeMap` 暴露为协议字段。
+- **稳定键与模型隔离**：公共查询全部基于不可变键（`MaterialKey`、`DataKey`、`FormKey`、`MaterialGroupKey`）和只读材料对象及目录，不把内部可变模型 `GTMaterial`、游戏物品栈 `ItemStack` 或 `RecipeMap` 暴露为协议字段。
 - **明确失败语义**：对于宿主服务未绑定、材料系统未就绪、旧版本宿主不支持或查询未知键等场景，公开接口须明确抛出异常或区分状态，禁止统统返回空集掩盖故障。
 
 ### 自定义加工值的只读边界
 
 针对 [#499](https://github.com/GregTech6CE/GregTech6/issues/499)，目录冻结与值对象的不可变性分开处理。元数据限定为已知不可变类型，特殊工艺使用封闭值类型并复制集合。自定义 `MaterialProcessRule<T>` 允许附属定义任意类型，宿主无法仅凭类型令牌安全复制嵌套对象，因此保留原引用。提供方须在提交前做好防御性复制，读写双方均须遵守[只读约定](../../addon/contracts.md#材料与世界生成)。若要由宿主强制保证自定义值不可变，仍需另行设计复制或冻结契约。
 
-## 已实现的公共视图（API 1.4–1.9）
+## 已实现的公共查询
 
 附属接入手册与 SDK 构建细节详见 [Java 附属开发指南](../../addon/README.md) 与 [材料与世界生成契约](../../addon/contracts.md#材料与世界生成)。已交付能力划分如下：
 
 | 公共视图与入口 | 生效时机 | 核心职责与约束 |
 | --- | --- | --- |
-| **`MaterialCatalogView` / `MaterialView`**<br>（`GregTechMaterials.catalog()`） | 进程静态 `READY` 后发布，由 `revision()` 标定版本 | 提供已安装规范材料（不含替代组）及强类型 `MaterialMetadata`、`PropertyKey<T>`（熔点、沸点、密度、化学式等）、只读分类与 `MaterialProcessesView`；禁止把配方来源列表、世界生成或 UI 数据堆砌在主材料视图上 |
-| **`MaterialTagsView` / `MaterialGroupView`** | 同 `MaterialCatalogView` | 提供带命名空间隔离的分类 Tag 包含查询，以及取代 `Any*` 传统符号的材料替代组 `MaterialGroupKey` 成员与嵌套查询 |
-| **`MaterialFormRulesView`** | 定义期规则（`READY` 后可读） | 按 `FormKey` 与 `MaterialFormKind`（`ITEM`、`BLOCK`、`FLUID`）暴露定义期形态规则 `MaterialFormRule`、默认材料单位与显式请求来源（`MaterialRegistrar.registerForm`） |
-| **`MaterialFormsView`** | 平台注册及外部 Tag 裁决之后发布，随 Tag 重载同步刷新 | 通过 `MaterialFormBinding` 返回各材料在游戏中实际注册且经认证的物品、方块与流体绑定（包含经显式统一化或有效 `FORM_TAG` 吸纳的等效表示） |
+| **`MaterialCatalog` / `Material`**<br>（`GregTechMaterials.catalog()`） | 进程静态 `READY` 后发布，由 `revision()` 标定版本 | 提供已安装规范材料（不含替代组）及强类型 `MaterialMetadata`、`PropertyKey<T>`（熔点、沸点、密度、化学式等）、只读分类与 `MaterialProcesses`；禁止把配方来源列表、世界生成或 UI 数据堆砌在材料对象上 |
+| **`Material.tags()` / `MaterialGroup`** | 同 `MaterialCatalog` | 提供带命名空间隔离的分类 Tag 包含查询，以及取代 `Any*` 传统符号的材料替代组 `MaterialGroupKey` 成员与嵌套查询 |
+| **`Material.formRules()`** | 定义期规则（`READY` 后可读） | 按 `FormKey` 与 `MaterialFormKind`（`ITEM`、`BLOCK`、`FLUID`）暴露定义期形态规则 `MaterialFormRule`、默认材料单位与显式请求来源（`MaterialRegistrar.registerForm`） |
+| **`MaterialFormBindings`** | 平台注册及外部 Tag 裁决之后发布，随 Tag 重载同步刷新 | 通过 `MaterialFormBinding` 返回各材料在游戏中实际注册且经认证的物品、方块与流体绑定（包含经显式统一化或有效 `FORM_TAG` 吸纳的等效表示） |
 | **`AddonMaterialContributor` & `MaterialRegistrar`** | 材料声明期，在首个 `link()` 前关闭 | 附属声明自有命名空间的元数据、分类/组与过程规则（如 1.8 `MaterialProcessKeys.DECOMPOSITION`）；宿主通过 `MaterialProcessRule<T>` 保留自定义规则对象的扩展能力，自定义值按引用共享，提供方和读取方都必须遵守[只读范围](../../addon/contracts.md#材料与世界生成) |
-| **特殊工艺（API 1.9）** | 定义期注册，`READY` 后查询 | `SpecialProcessMethod` 关联 target／reagent 规则，`SpecialProcessesView` 提供只读方法查询；具体机器行由宿主按已发布形态生成 |
+| **特殊工艺（API 1.9）** | 定义期注册，`READY` 后查询 | `SpecialProcessMethod` 关联 target／reagent 规则，`MaterialProcesses.methods()` 提供只读方法查询；具体机器行由宿主按已发布形态生成 |
 
 特殊工艺冻结时将产物材料和形态别名解析为规范键，保留候选形态的原有顺序，以便运行期按已发布绑定依次查找。
 

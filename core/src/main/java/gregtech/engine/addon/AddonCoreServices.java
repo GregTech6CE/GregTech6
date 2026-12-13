@@ -2,8 +2,8 @@ package gregtech.engine.addon;
 
 import gregtech.api.internal.AddonRuntime;
 import gregtech.api.internal.material.MaterialBridge;
+import gregtech.api.material.MaterialCatalog;
 import gregtech.api.material.MaterialKey;
-import gregtech.api.material.view.MaterialCatalogView;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialViews;
@@ -26,7 +26,7 @@ public final class AddonCoreServices {
 
     private static final class Services implements AddonRuntime.Services {
         @Override
-        public MaterialCatalogView materialCatalog() {
+        public MaterialCatalog materialCatalog() {
             return MaterialViews.catalog();
         }
 

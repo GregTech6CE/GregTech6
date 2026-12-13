@@ -1,9 +1,9 @@
 package gregtech.api.internal;
 
 import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialCatalog;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.GregTechPrefixes;
-import gregtech.api.material.view.MaterialCatalogView;
 import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -31,7 +31,7 @@ public final class AddonRuntime {
      * Addons query {@link GregTechMaterials} and {@link GregTechPrefixes} instead.
      */
     public interface Services {
-        MaterialCatalogView materialCatalog();
+        MaterialCatalog materialCatalog();
 
         Optional<MaterialKey> resolveMaterial(String name);
 

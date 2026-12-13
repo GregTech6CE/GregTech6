@@ -1,28 +1,29 @@
 package gregtech.api.addon.material;
 
 import gregtech.api.material.DataKey;
+import gregtech.api.material.Material;
 import gregtech.api.material.MaterialInfo;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialFormKind;
+import gregtech.api.material.form.MaterialFormRule;
 import gregtech.api.material.group.MaterialGroupKey;
 import gregtech.api.material.process.MaterialDecompositionRule;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.MaterialProcesses;
 import gregtech.api.material.property.MaterialMetadata;
 import gregtech.api.material.property.PropertyKey;
-import gregtech.api.material.view.MaterialCatalogView;
-import gregtech.api.material.view.MaterialFormRulesView;
-import gregtech.api.material.view.MaterialProcessesView;
-import gregtech.api.material.view.MaterialTagsView;
-import gregtech.api.material.view.MaterialView;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class MaterialViewTest {
+class MaterialTest {
     @Test
     void typedMetadataRejectsTypeConflictsAndMutableValues() {
         var id = new DataKey("test_addon", "hardness");
@@ -121,18 +122,8 @@ class MaterialViewTest {
         var dust = new FormKey("dust");
         var process = MaterialProcessKey.multiple(new DataKey("test_addon", "throw_into_water"), String.class);
         var rule = new MaterialProcessRule<>(Set.of(dust), "wet");
-        MaterialProcessesView view = new MaterialProcessesView() {
-            public <T> java.util.List<MaterialProcessRule<T>> find(MaterialKey material, MaterialProcessKey<T> key) {
-                if (!material.equals(iron) || !key.equals(process)) return java.util.List.of();
-                @SuppressWarnings("unchecked")
-                var typed = (MaterialProcessRule<T>) rule;
-                return java.util.List.of(typed);
-            }
-
-            public Set<MaterialProcessKey<?>> keys(MaterialKey material) {
-                return material.equals(iron) ? Set.of(process) : Set.of();
-            }
-        };
+        var material = iron(Map.of(process, List.of(rule)));
+        var view = new MaterialProcesses(Map.of(iron, material), List.of());
         assertEquals("wet", view.find(iron, dust, process).get(0).value());
         assertTrue(view.find(iron, new FormKey("ingot"), process).isEmpty());
         assertTrue(view.supports(iron, process));
@@ -146,71 +137,51 @@ class MaterialViewTest {
         var singleRule = new MaterialProcessRule<>(Set.of(), "one");
         var first = new MaterialProcessRule<>(Set.of(), "first");
         var second = new MaterialProcessRule<>(Set.of(), "second");
-        MaterialProcessesView view = new MaterialProcessesView() {
-            public <T> java.util.List<MaterialProcessRule<T>> find(MaterialKey material, MaterialProcessKey<T> key) {
-                @SuppressWarnings("unchecked")
-                var typed = key.equals(single)
-                        ? java.util.List.of((MaterialProcessRule<T>) singleRule)
-                        : key.equals(multiple)
-                                ? java.util.List.of((MaterialProcessRule<T>) first, (MaterialProcessRule<T>) second)
-                                : java.util.List.<MaterialProcessRule<T>>of();
-                return typed;
-            }
-
-            public Set<MaterialProcessKey<?>> keys(MaterialKey material) {
-                return Set.of(single, multiple);
-            }
-        };
+        var material = iron(Map.of(single, List.of(singleRule), multiple, List.of(first, second)));
+        var view = new MaterialProcesses(Map.of(iron, material), List.of());
+        assertEquals("one", material.process(single).orElseThrow().value());
+        assertTrue(material.process(multiple).isEmpty());
+        assertEquals(List.of(first, second), material.processes(multiple));
+        assertTrue(view.find(new MaterialKey("Unknown"), single).isEmpty());
         assertEquals("one", view.findSingle(iron, single).orElseThrow().value());
         assertTrue(view.findSingle(iron, multiple).isEmpty());
         assertEquals(2, view.find(iron, multiple).size());
     }
 
-    @Test
-    void oldCatalogImplementersExplicitlyRejectProcessViews() {
-        MaterialCatalogView legacy = new MaterialCatalogView() {
-            public long revision() {
-                return 1;
-            }
-
-            public java.util.Optional<MaterialKey> resolve(String name) {
-                return java.util.Optional.empty();
-            }
-
-            public MaterialTagsView tags() {
-                return null;
-            }
-
-            public java.util.Optional<MaterialView> find(MaterialKey key) {
-                return java.util.Optional.empty();
-            }
-
-            public java.util.List<MaterialView> materials() {
-                return java.util.List.of();
-            }
-        };
-        assertThrows(UnsupportedOperationException.class, legacy::processes);
-        assertThrows(UnsupportedOperationException.class, legacy::forms);
+    private static Material iron(Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> rules) {
+        return new Material(new MaterialKey("Iron"), new MaterialInfo(1, "iron", "Iron", 123, "gt6ce"),
+                MaterialMetadata.builder().build(), Set.of(), Set.of(), rules);
     }
 
     @Test
-    void formRulesViewIsQueryableAndImmutable() {
-        var iron = new MaterialKey("Iron");
+    void capturesProcessListsAndChecksValueTypes() {
+        var process = MaterialProcessKey.multiple(new DataKey("test", "wash"), String.class);
+        var rules = new ArrayList<MaterialProcessRule<?>>();
+        rules.add(MaterialProcessRule.anyForm("first"));
+        var material = iron(Map.of(process, rules));
+        rules.clear();
+        assertEquals("first", material.processes(process).get(0).value());
+        assertThrows(UnsupportedOperationException.class, () -> material.processes(process).clear());
+        assertThrows(UnsupportedOperationException.class, () -> material.processKeys().clear());
+        assertThrows(ClassCastException.class, () -> iron(Map.of(process, List.of(MaterialProcessRule.anyForm(1)))));
+    }
+
+    @Test
+    void capturesResolvedTagsAndSeparatesItemFormsFromAllRules() {
+        var tag = new DataKey("example", "metal");
+        var tags = new java.util.HashSet<>(Set.of(tag));
         var dust = new FormKey("dust");
-        MaterialFormRulesView view = new MaterialFormRulesView() {
-            public Set<FormKey> forms() {
-                return Set.of(dust);
-            }
-
-            public Set<FormKey> forms(MaterialKey material) {
-                return material.equals(iron) ? Set.of(dust) : Set.of();
-            }
-
-            public boolean allows(MaterialKey material, FormKey form) {
-                return forms(material).contains(form);
-            }
-        };
-        assertTrue(view.allows(iron, dust));
-        assertThrows(UnsupportedOperationException.class, () -> view.forms().clear());
+        var block = new FormKey("block");
+        var rules = Set.of(new MaterialFormRule(dust, MaterialFormKind.ITEM, 1, false, "test"),
+                new MaterialFormRule(block, MaterialFormKind.BLOCK, 9, false, "test"));
+        var material = new Material(new MaterialKey("Iron"), new MaterialInfo(1, "iron", "Iron", 123, "gt6ce"),
+                MaterialMetadata.builder().build(), tags, rules, Map.of());
+        tags.clear();
+        assertTrue(material.hasTag(tag));
+        assertTrue(material.hasForm(dust));
+        assertFalse(material.hasForm(block));
+        assertEquals(rules, material.formRules());
+        assertThrows(UnsupportedOperationException.class, () -> material.forms().clear());
+        assertThrows(UnsupportedOperationException.class, () -> material.tags().clear());
     }
 }

@@ -355,19 +355,21 @@ public final class MaterialAddonLifecycleProbe {
                 throw new AssertionError("special process was not published for " + host);
         }
         if (args[0].equals("foreign_host")) {
-            var iron = MaterialViews.catalog().find(new MaterialKey("Iron")).orElseThrow();
+            var iron = GregTechMaterials.find("Fe").orElseThrow();
+            if (GregTechMaterials.find(new MaterialKey("Iron")).orElseThrow() != iron
+                    || !iron.name().equals("Iron")
+                    || iron.color() != iron.info().color())
+                throw new AssertionError("alias and key did not resolve to the same material");
             if (!iron.flags().contains(FLAG)
                     || !iron.property(PROPERTY).orElseThrow().equals("published"))
                 throw new AssertionError("metadata on existing material was not published");
-            var tags = MaterialViews.catalog().tags();
-            if (!tags.contains(iron.key(), TAG)
-                    || !tags.group(GROUP).orElseThrow().members().equals(Set.of(iron.key())))
+            var catalog = GregTechMaterials.catalog();
+            if (!iron.hasTag(TAG)
+                    || !catalog.members(TAG).contains(iron.key())
+                    || !catalog.group(GROUP).orElseThrow().members().equals(Set.of(iron.key())))
                 throw new AssertionError("typed tag and group were not published");
-            if (MaterialViews.catalog()
-                            .processes()
-                            .find(new MaterialKey("Iron"), MaterialProcessKeys.DECOMPOSITION)
-                            .size()
-                    != 1) throw new AssertionError("decomposition on existing material was not published");
+            if (iron.processes(MaterialProcessKeys.DECOMPOSITION).size() != 1)
+                throw new AssertionError("decomposition on existing material was not published");
             if (!AddonMaterials.accepts(iron.key(), new FormKey("dust"))
                     || AddonMaterials.acceptedForms().size() != 1)
                 throw new AssertionError("form on existing material was not accepted");

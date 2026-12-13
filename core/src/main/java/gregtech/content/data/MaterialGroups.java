@@ -28,7 +28,7 @@ public class MaterialGroups {
 
     /** Canonical members from the published definition view, never a second group table. */
     public static Set<GTMaterial> members(GTMaterial group) {
-        var view = MaterialViews.catalog().tags().group(key(group)).orElse(null);
+        var view = MaterialViews.catalog().group(key(group)).orElse(null);
         if (view == null) return Set.of();
         var result = new LinkedHashSet<GTMaterial>();
         for (MaterialKey member : view.members()) {

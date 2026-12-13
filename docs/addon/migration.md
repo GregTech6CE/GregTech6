@@ -29,7 +29,11 @@
 
 | 之前的用法 | 迁移方式 |
 | --- | --- |
-| 从 `gregtech.api.addon.material` 导入所有材料类型 | 仅声明与注册留在原包。键、成分、信息和 `GregTechMaterials` 从 `gregtech.api.material` 导入。形态与 `GregTechPrefixes` 在 `.form`，组键在 `.group`，元数据与属性键在 `.property`，加工规则在 `.process`，快照及只读接口在 `.view` |
+| 从 `gregtech.api.addon.material` 导入所有材料类型 | 仅声明与注册留在原包。键、成分、信息和 `GregTechMaterials` 从 `gregtech.api.material` 导入。形态与 `GregTechPrefixes` 在 `.form`，组键在 `.group`，元数据与属性键在 `.property`，加工规则在 `.process`。只读的 `Material` 和 `MaterialCatalog` 在 `gregtech.api.material` |
+| `MaterialView`、`MaterialSnapshot` 和 `MaterialCatalogView` | 移除 `material.view` 包。就绪后用 `GregTechMaterials.find(key)` 或 `find(name)` 获取 `Optional<Material>`，目录用 `GregTechMaterials.catalog()` |
+| `catalog.tags()` 与 `MaterialGroupView` | 单个材料用 `material.tags()`、`hasTag(tag)`。反查用 `catalog.members(tag)`，替代组用 `catalog.group(key)` 获取 `Optional<MaterialGroup>` |
+| `GregTechMaterials.forms()` 与 `MaterialFormRulesView` | `material.forms()` 和 `hasForm(form)` 只查物品形态，`material.formRules()` 包含方块和流体。全局枚举用 `catalog.forms()` 与 `catalog.formRules()`。实际绑定通过 `catalog.formBindings()` 获取 `MaterialFormBindings` |
+| `MaterialProcessesView` 与 `catalog.specialProcesses()` | 单值用 `material.process(key)`，全部规则用 `material.processes(key)`。按材料键查询和特殊工艺声明合入 `MaterialProcesses`，用 `catalog.processes().methods()` 枚举或 `method(id)` 查找 |
 | `MaterialInfoTool.Registrar`、`tool()`、`composition()` | 注册参数改成 `MaterialRegistrar`，查询使用 `GregTechMaterials.tool(key)` 和 `GregTechMaterials.composition(key)`。燃料、熔炼和工具 Helper 只接受 `MaterialKey` |
 | `MaterialDeclaration` 数值 ID、字符串材料引用 | 用 `MaterialDeclaration.builder(name)`，宿主分配 ID。直接构造时传 `MaterialKey`、`FormKey` 及相应键列表。成分、熔炼目标和前缀列表返回键，取原名用 `.name()` |
 | `MaterialFormRequest` | 已移除。附属在 `materialInfo` 中调用 `registrar.registerForm(materialKey, formKey)`，无需构造请求对象。使用过该类型的附属须更换调用并重新编译 |
@@ -50,13 +54,13 @@
 | `gregtech.api.addon.platform.AddonPlatform` | 1.16.0 移入 `platform.internal` | 通过 `AddonItems`、`AddonTools`、`AddonEnergy` 和 `AddonStructures` 使用对应功能。服务由宿主绑定 |
 | `AddonLimits.MAX_TIER` | 1.16.0 弃用，仍为旧版附属保留值 `255` | 从机器声明读取实际层级，避免用旧常量校验层级或为所有层级分配数组 |
 | `AddonRecipes.RecipeMap#addMaterial` | 1.16.0 补充返回值标注 `@Nullable` | 配方表拒绝注册时仍返回 `null`，使用返回的配方行前先判空 |
-| `MaterialProperty` 中的 `DUST`、`INGOT`、`GEM`、`ORE`、`UNIT`、`BOULE`、`TOOL_HEAD` 及全部 `GENERATE_*` | 1.15.0 移除，对应元数据 Flag 一并移除 | 用 `MaterialDeclaration` 声明基础形态，通过 `catalog().forms().rules(material)` 查定义期资格，或通过 `catalog().formBindings().find(material)` 查实际绑定 |
+| `MaterialProperty` 中的 `DUST`、`INGOT`、`GEM`、`ORE`、`UNIT`、`BOULE`、`TOOL_HEAD` 及全部 `GENERATE_*` | 1.15.0 移除，对应元数据 Flag 一并移除 | 用 `MaterialDeclaration` 声明基础形态，通过 `GregTechMaterials.find(material).orElseThrow().formRules()` 查定义期资格，或通过 `catalog().formBindings().find(material)` 查实际绑定 |
 | `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` / `GregTechAddon.Context.apiVersion()` | 1.14.0 移除 | 使用加载器依赖范围与配套 SDK 固定版本，不再在运行时按版本号分支 |
 | `GregTechMaterialContributor` | 已移除 | `AddonMaterialContributor` |
 | `AddonMaterialContributor` 的 `forms()` / `compositions()` / `metadata()` / `materialTags()` / `materialGroups()` / `processes()` 与 `MaterialInfoTool.forAddon()` | 已移除 | 在 `AddonMaterialContributor.materialInfo(MaterialRegistrar)` 中通过 typed registrar 提交 |
-| `GregTechMaterials.find(String)` / `Material.resolve()` | 1.10.0 移除 | 在 `link()` 或就绪后用 `GregTechMaterials.resolve(name)` 获取 `Optional<MaterialKey>`，就绪后经 `catalog().find(key)` 读 `MaterialView` |
-| `GregTechMaterials.find(int)` / `all()` / `invalid()` | 1.10.0 移除 | 就绪后枚举 `catalog().materials()`，必要时比对 `MaterialView.info().id()` |
-| `Material.mass()` | 1.10.0 移除 | 在 `MaterialView` 上读取 `property(MaterialProperties.MASS)` |
+| `GregTechMaterials.find(String)` / `Material.resolve()` | 1.10.0 移除 | 在 `link()` 或就绪后用 `GregTechMaterials.resolve(name)` 获取 `Optional<MaterialKey>`，1.16.0 重新提供的 `find(String)` 仅在就绪后返回只读 `Optional<Material>` |
+| `GregTechMaterials.find(int)` / `all()` / `invalid()` | 1.10.0 移除 | 就绪后枚举 `catalog().materials()`，必要时比对 `Material.info().id()` |
+| `Material.mass()` | 1.10.0 移除 | 在 `Material` 上读取 `property(MaterialProperties.MASS)` |
 | 接受旧 `Material` 句柄的 `Registrar` 重载与 `CrucibleMold.fillMold(Material, ...)` | 1.10.0 移除 | 传入 `MaterialKey` |
 | `BehaviorMachineMenuView.energy()` | 1.10.0 弃用 | `storedEnergy()`（返回完整 `long`） |
 | `MaterialDeclaration.centrifuge()` / `electrolyzer()` | 1.16.0 移除 | 在 `materialInfo(MaterialRegistrar)` 注册 `MaterialProcessKeys.DECOMPOSITION` |

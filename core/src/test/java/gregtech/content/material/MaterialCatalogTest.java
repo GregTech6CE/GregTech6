@@ -185,7 +185,7 @@ class MaterialCatalogTest {
         verifyCanonicalFluids();
         verifyAlloyMeltingAndMoltenTemperature();
         var processes = GregTechMaterials.processes();
-        // Host-internal processing flags stay on MaterialInfoRegistry without leaking to MaterialProcessesView.
+        // Host-internal processing flags stay on MaterialInfoRegistry without leaking to MaterialProcesses.
         assertTrue(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("Copper"), MaterialProcessingFlag.FURNACE));
         assertFalse(
@@ -309,8 +309,8 @@ class MaterialCatalogTest {
         assertNull(LensRoles.color(GTMaterialRegistry.get("Iron")));
         var aquaRegia = MaterialFluidUnits.explicit("AquaRegia", "liquid").orElseThrow();
         assertTrue(GregTechMaterials.catalog()
-                .specialProcesses()
-                .find(new gregtech.api.material.DataKey("gt6ce", "special_process/aqua_regia_leaching"))
+                .processes()
+                .method(new gregtech.api.material.DataKey("gt6ce", "special_process/aqua_regia_leaching"))
                 .isPresent());
         assertTrue(
                 processes

@@ -4,9 +4,9 @@ import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormBindings;
 import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.SpecialProcessValue;
-import gregtech.api.material.view.MaterialFormsView;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.SpecialProcessMethods;
@@ -70,7 +70,7 @@ public final class SpecialProcessRecipeTests {
         var liquid = new FormKey("liquid");
         var delegate = MaterialViews.catalog().formBindings();
         // A platform-published addon binding is sufficient; there is no internal unit-table entry.
-        MaterialFormsView forms = material -> material.equals(custom)
+        MaterialFormBindings forms = material -> material.equals(custom)
                 ? Set.of(new MaterialFormBinding(custom, liquid, MaterialFormKind.FLUID, "minecraft:lava", 0))
                 : delegate.find(material);
         var target = new MaterialKey("Gold");
@@ -103,7 +103,7 @@ public final class SpecialProcessRecipeTests {
         helper.assertTrue(result.recipe() != null && result.recipe().itemInputs[1].getCount() == 2,
                 "anyForm also resolves a registered item reagent");
         var itemForm = new FormKey("dust");
-        MaterialFormsView mixed = material -> material.equals(custom)
+        MaterialFormBindings mixed = material -> material.equals(custom)
                 ? Set.of(new MaterialFormBinding(custom, liquid, MaterialFormKind.FLUID, "minecraft:lava", 0),
                         new MaterialFormBinding(custom, itemForm, MaterialFormKind.ITEM, "minecraft:diamond", 0))
                 : delegate.find(material);
@@ -140,7 +140,7 @@ public final class SpecialProcessRecipeTests {
         var bindings = MaterialViews.catalog().formBindings();
         var copperOre = bindings.find(copper, ore).stream()
                 .filter(binding -> binding.kind() == MaterialFormKind.BLOCK).findFirst().orElseThrow();
-        MaterialFormsView onlyBlockReagent = material -> material.equals(copper) ? Set.of(copperOre) : bindings.find(material);
+        MaterialFormBindings onlyBlockReagent = material -> material.equals(copper) ? Set.of(copperOre) : bindings.find(material);
         var output = new SpecialProcessValue.ItemOutput(
                 iron, List.of(new SpecialProcessValue.FormCount(ore, 3)), 10000);
         var plan = new SpecialProcessValue.Target(Map.of(ore, 1), List.of(output), List.of(), 2, 20, 0);
@@ -156,7 +156,7 @@ public final class SpecialProcessRecipeTests {
         helper.assertTrue(row.itemOutputs[0].is(GTBlocks.getStack(BlockMaterialPrefix.ore, GTMaterialRegistry.get("Iron")).getItem())
                 && row.itemOutputs[0].getCount() == 3, "output uses the registered iron ore block item");
 
-        MaterialFormsView blockAndItem = material -> material.equals(copper)
+        MaterialFormBindings blockAndItem = material -> material.equals(copper)
                 ? Set.of(copperOre, new MaterialFormBinding(copper, new FormKey("plate"), MaterialFormKind.ITEM, "minecraft:diamond", 0))
                 : bindings.find(material);
         result = SharedSpecialProcessRows.build(gold, ore, 1, plan,
@@ -164,7 +164,7 @@ public final class SpecialProcessRecipeTests {
         helper.assertTrue(result.recipe() != null && result.recipe().itemInputs[1].is(Items.DIAMOND),
                 "the existing item reagent takes priority over a new block alternative");
 
-        MaterialFormsView mixed = material -> material.equals(copper)
+        MaterialFormBindings mixed = material -> material.equals(copper)
                 ? Set.of(copperOre, new MaterialFormBinding(copper, new FormKey("liquid"), MaterialFormKind.FLUID, "minecraft:water", 0))
                 : bindings.find(material);
         result = SharedSpecialProcessRows.build(gold, ore, 1, plan,
