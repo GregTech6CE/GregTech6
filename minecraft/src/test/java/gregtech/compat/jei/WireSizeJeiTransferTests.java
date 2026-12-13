@@ -5,6 +5,7 @@ import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
 import gregtech.platform.LoaderHooks;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -15,11 +16,18 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.gui.builder.IIngredientConsumer;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
+import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
+import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.recipe.IFocus;
+import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferContext;
@@ -30,6 +38,7 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
 import mezz.jei.api.recipe.transfer.RecipeTransferResult;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -38,6 +47,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 //? if >=1.21.1 {
@@ -167,7 +178,202 @@ public final class WireSizeJeiTransferTests {
         helper.assertTrue(
                 contextCalls.get() == 3 && legacyCalls.get() == 0,
                 "expected 3 context transfers and 0 legacy calls, got " + contextCalls.get() + " / " + legacyCalls.get());
+
+        // 5) 1x split R page leaves all 9 real input slots empty (no multi-size candidate bag
+        //    exposed to vanilla JEI transfer handlers) and cycles paired 2x..16x display overrides.
+        Item copper1x = WireSizeRules.wireItem("copper", 1);
+        Item copper8x = WireSizeRules.wireItem("copper", 8);
+        helper.assertTrue(copper1x != null && copper8x != null, "copper 1x and 8x wires exist");
+
+        var splitOneXRecorder = new SplitGridRecorder();
+        IFocusGroup oneXOutputFocus = focusGroup(RecipeIngredientRole.OUTPUT, new ItemStack(copper1x));
+        WireSizeJeiPlugin.layoutSplit(splitOneXRecorder.builder(), splitOneXRecorder.grid(), oneXOutputFocus);
+        helper.assertTrue(
+                splitOneXRecorder.inputs.size() == 9
+                        && splitOneXRecorder.inputs.stream().allMatch(List::isEmpty),
+                "1x split R page must keep all 9 real input slots empty, got " + splitOneXRecorder.inputs);
+        helper.assertTrue(
+                splitOneXRecorder.outputs.size() == 1
+                        && splitOneXRecorder.outputs.get(0).is(copper1x)
+                        && splitOneXRecorder.outputs.get(0).getCount() == 2,
+                "1x split R initial output expected 2x wire_01_copper, got " + splitOneXRecorder.outputs);
+
+        // Simulate JEI's real RecipeLayout#updateDisplayedIngredients lifecycle: every cycle clears
+        // all slot displayOverrides BEFORE invoking onDisplayedIngredientsUpdate -> updateSplit.
+        var inputSlot = new StubSlotDrawable(RecipeIngredientRole.INPUT);
+        var outputSlot = new StubSlotDrawable(RecipeIngredientRole.OUTPUT);
+        List<IRecipeSlotDrawable> drawables = List.of(inputSlot, outputSlot);
+        for (int step = 0; step < 16; step++) {
+            if (step > 0) {
+                inputSlot.clearDisplayOverrides();
+                outputSlot.clearDisplayOverrides();
+            }
+            WireSizeJeiPlugin.updateSplit(drawables, oneXOutputFocus);
+            int expectedSize = 2 + (step % 15);
+            Item expectedWire = WireSizeRules.wireItem("copper", expectedSize);
+            helper.assertTrue(expectedWire != null, "wire item exists for copper " + expectedSize + "x");
+            helper.assertTrue(
+                    inputSlot.overrideStack.is(expectedWire) && inputSlot.overrideStack.getCount() == 1,
+                    "1x split R step " + step + " input override expected " + expectedSize + "x copper, got "
+                            + inputSlot.overrideStack);
+            helper.assertTrue(
+                    outputSlot.overrideStack.is(copper1x) && outputSlot.overrideStack.getCount() == expectedSize,
+                    "1x split R step " + step + " output override expected " + expectedSize + "x 1x copper, got "
+                            + outputSlot.overrideStack);
+        }
+
+        // 6) Specific >1x split U page keeps its deterministic single-candidate real input slot.
+        var splitEightXRecorder = new SplitGridRecorder();
+        IFocusGroup eightXInputFocus = focusGroup(RecipeIngredientRole.INPUT, new ItemStack(copper8x));
+        WireSizeJeiPlugin.layoutSplit(splitEightXRecorder.builder(), splitEightXRecorder.grid(), eightXInputFocus);
+        helper.assertTrue(
+                splitEightXRecorder.inputs.size() == 1
+                        && splitEightXRecorder.inputs.get(0).size() == 1
+                        && splitEightXRecorder.inputs.get(0).get(0).is(copper8x),
+                "8x split U page must keep single deterministic real input, got " + splitEightXRecorder.inputs);
+        helper.assertTrue(
+                splitEightXRecorder.outputs.size() == 1
+                        && splitEightXRecorder.outputs.get(0).is(copper1x)
+                        && splitEightXRecorder.outputs.get(0).getCount() == 8,
+                "8x split U page output expected 8x wire_01_copper, got " + splitEightXRecorder.outputs);
+
         helper.succeed();
+        }
+
+        @SuppressWarnings("unchecked")
+        private static IFocusGroup focusGroup(RecipeIngredientRole role, ItemStack stack) {
+            ITypedIngredient<ItemStack> typed = (ITypedIngredient<ItemStack>) Proxy.newProxyInstance(
+                    ITypedIngredient.class.getClassLoader(),
+                    new Class<?>[] {ITypedIngredient.class},
+                    (proxy, method, args) -> switch (method.getName()) {
+                        case "getIngredient" -> stack;
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    });
+            IFocus<ItemStack> focus = (IFocus<ItemStack>) Proxy.newProxyInstance(
+                    IFocus.class.getClassLoader(),
+                    new Class<?>[] {IFocus.class},
+                    (proxy, method, args) -> switch (method.getName()) {
+                        case "getTypedValue" -> typed;
+                        case "getRole" -> role;
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    });
+            return (IFocusGroup) Proxy.newProxyInstance(
+                    IFocusGroup.class.getClassLoader(),
+                    new Class<?>[] {IFocusGroup.class},
+                    (proxy, method, args) -> switch (method.getName()) {
+                        case "getItemStackFocuses" -> args != null && args.length == 1 && args[0] == role
+                                ? Stream.of(focus)
+                                : Stream.empty();
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    });
+        }
+
+        private static final class SplitGridRecorder {
+            List<List<ItemStack>> inputs = List.of();
+            List<ItemStack> outputs = List.of();
+
+            IRecipeLayoutBuilder builder() {
+                return (IRecipeLayoutBuilder) Proxy.newProxyInstance(
+                        IRecipeLayoutBuilder.class.getClassLoader(),
+                        new Class<?>[] {IRecipeLayoutBuilder.class},
+                        (proxy, method, args) -> switch (method.getName()) {
+                            case "setShapeless" -> null;
+                            default -> throw new UnsupportedOperationException(method.getName());
+                        });
+            }
+
+            @SuppressWarnings("unchecked")
+            ICraftingGridHelper grid() {
+                return (ICraftingGridHelper) Proxy.newProxyInstance(
+                        ICraftingGridHelper.class.getClassLoader(),
+                        new Class<?>[] {ICraftingGridHelper.class},
+                        (proxy, method, args) -> switch (method.getName()) {
+                            case "createAndSetInputs" -> {
+                                inputs = (List<List<ItemStack>>) args[1];
+                                yield List.of();
+                            }
+                            case "createAndSetOutputs" -> {
+                                outputs = (List<ItemStack>) args[1];
+                                yield null;
+                            }
+                            default -> throw new UnsupportedOperationException(method.getName());
+                        });
+            }
+        }
+
+        private static final class StubSlotDrawable extends StubSlotView implements IRecipeSlotDrawable {
+            private final RecipeIngredientRole role;
+            ItemStack overrideStack = ItemStack.EMPTY;
+
+            StubSlotDrawable(RecipeIngredientRole role) {
+                super(0);
+                this.role = role;
+            }
+
+            @Override
+            public RecipeIngredientRole getRole() {
+                return role;
+            }
+
+            @Override
+            public Optional<ItemStack> getDisplayedItemStack() {
+                return overrideStack.isEmpty() ? Optional.empty() : Optional.of(overrideStack);
+            }
+
+            @Override
+            public IIngredientConsumer createDisplayOverrides() {
+                return (IIngredientConsumer) Proxy.newProxyInstance(
+                        IIngredientConsumer.class.getClassLoader(),
+                        new Class<?>[] {IIngredientConsumer.class},
+                        (proxy, method, args) -> switch (method.getName()) {
+                            case "addItemStack" -> {
+                                overrideStack = ((ItemStack) args[0]).copy();
+                                yield proxy;
+                            }
+                            default -> throw new UnsupportedOperationException(method.getName());
+                        });
+            }
+
+            @Override
+            public void clearDisplayOverrides() {
+                overrideStack = ItemStack.EMPTY;
+            }
+
+            @Override
+            public void draw(GuiGraphics guiGraphics) {}
+
+            @Override
+            public void drawHoverOverlays(GuiGraphics guiGraphics) {}
+
+            @Override
+            @SuppressWarnings("removal")
+            public List<Component> getTooltip() {
+                return List.of();
+            }
+
+            @Override
+            public void getTooltip(ITooltipBuilder tooltip) {}
+
+            @Override
+            public void drawTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {}
+
+            @Override
+            public boolean isMouseOver(double mouseX, double mouseY) {
+                return false;
+            }
+
+            @Override
+            public void setPosition(int x, int y) {}
+
+            @Override
+            public Rect2i getRect() {
+                return null;
+            }
+
+            @Override
+            public Rect2i getAreaIncludingBackground() {
+                return null;
+            }
         }
     }
 
@@ -351,7 +557,7 @@ public final class WireSizeJeiTransferTests {
         }
     }
 
-    private static final class StubSlotView implements IRecipeSlotView {
+    private static class StubSlotView implements IRecipeSlotView {
         private final List<ITypedIngredient<?>> items;
 
         StubSlotView(int candidateCount) {

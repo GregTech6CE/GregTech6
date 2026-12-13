@@ -3,6 +3,7 @@ package gregtech.gametest;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.data.CraftingBlueprintData;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.recipe.AdvancedCraftingRecipeReload;
 import gregtech.content.recipe.AutocraftingRecipes;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireSizeRules;
@@ -19,6 +20,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -258,7 +260,26 @@ public final class WireDynamicCraftingTests {
         helper.assertTrue(table != null, "advanced crafting table placed");
 
         var probeCalls = new AtomicInteger();
-        ResourceLocation probeId = ResourceLocation.fromNamespaceAndPath("testpack", "counting_probe");
+        // Replace the very first ordinary crafting recipe in RecipeManager's current iteration
+        // order with a counting probe under the same key so every full scan from the head hits
+        // probeCalls on both 1.20.1 HashMap and 1.21.1 ImmutableMultimap orderings.
+        ResourceLocation fireworkId = ResourceLocation.fromNamespaceAndPath("minecraft", "firework_rocket");
+        ResourceLocation probeId = null;
+        for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
+//? if >=1.21.1 {
+            /*ResourceLocation id = entry.id();
+*///?} else {
+            ResourceLocation id = entry.getId();
+//?}
+            if (WireSizeRules.MERGE_RECIPE_ID.equals(id)
+                    || WireSizeRules.SPLIT_RECIPE_ID.equals(id)
+                    || fireworkId.equals(id)) {
+                continue;
+            }
+            probeId = id;
+            break;
+        }
+        helper.assertTrue(probeId != null, "found head crafting recipe slot for counting probe");
         ShapelessRecipe probe = countingShapeless(
                 probeId,
                 probeCalls,
@@ -268,14 +289,17 @@ public final class WireDynamicCraftingTests {
 
 //? if >=1.21.1 {
         /*List<RecipeHolder<?>> original = List.copyOf(manager.getRecipes());
-        var updated = new ArrayList<RecipeHolder<?>>(original.size() + 1);
-        updated.addAll(original);
+        var updated = new ArrayList<RecipeHolder<?>>(original.size());
         updated.add(new RecipeHolder<>(probeId, probe));
+        for (var holder : original) {
+            if (!probeId.equals(holder.id())) updated.add(holder);
+        }
 *///?} else {
         List<Recipe<?>> original = List.copyOf(manager.getRecipes());
-        var updated = new ArrayList<Recipe<?>>(original.size() + 1);
-        updated.addAll(original);
-        updated.add(probe);
+        var updated = new ArrayList<Recipe<?>>(original.size());
+        for (var existing : original) {
+            updated.add(probeId.equals(existing.getId()) ? probe : existing);
+        }
 //?}
         manager.replaceRecipes(updated);
         try {
@@ -308,11 +332,13 @@ public final class WireDynamicCraftingTests {
                     probeCalls.get() == 0,
                     "dynamic wire matches must never scan other recipes (got " + probeCalls.get() + " probe calls)");
 
-            // Batch-craft 8x copper 1x+1x -> 2x in AdvancedCraftingTable via real craftOutput + craftOne.
+            // Batch-craft 16x copper 1x+1x -> 2x in AdvancedCraftingTable; repeated crafts with the
+            // same pattern must reuse lastRecipeId instead of rescanning from the start each craft.
             var player = mockPlayer(helper);
-            table.items().setStackInSlot(21, new ItemStack(item("wire_01_copper"), 8));
-            table.items().setStackInSlot(22, new ItemStack(item("wire_01_copper"), 8));
-            for (int i = 0; i < 8; i++) {
+            table.items().setStackInSlot(21, new ItemStack(item("wire_01_copper"), 32));
+            table.items().setStackInSlot(22, new ItemStack(item("wire_01_copper"), 32));
+            probeCalls.set(0);
+            for (int i = 0; i < 16; i++) {
                 ItemStack preview = table.craftOutput();
                 helper.assertTrue(
                         preview.is(item("wire_02_copper")) && preview.getCount() == 1,
@@ -322,6 +348,66 @@ public final class WireDynamicCraftingTests {
                         crafted.is(item("wire_02_copper")) && crafted.getCount() == 1,
                         "batch copper craft #" + i + " expected 1x wire_02_copper, got " + crafted);
             }
+            helper.assertTrue(
+                    probeCalls.get() == 1,
+                    "fixed-pattern wire batch craft must rescan at most once (got " + probeCalls.get() + ")");
+
+            // Moving a slot invalidates special-recipe lastRecipeId and triggers a fresh lookup.
+            table.items().setStackInSlot(22, ItemStack.EMPTY);
+            table.items().setStackInSlot(23, new ItemStack(item("wire_01_copper"), 16));
+            probeCalls.set(0);
+            ItemStack movedOut = table.craftOutput();
+            helper.assertTrue(
+                    movedOut.is(item("wire_02_copper")) && movedOut.getCount() == 1,
+                    "moved-slot copper merge expected 1x wire_02_copper, got " + movedOut);
+            helper.assertTrue(
+                    probeCalls.get() == 1,
+                    "changing slot position must invalidate special lastRecipeId (got " + probeCalls.get() + ")");
+
+            // Changing item components/NBT invalidates special-recipe lastRecipeId.
+            ItemStack renamedWire = new ItemStack(item("wire_01_copper"), 8);
+            Mc.setCustomName(renamedWire, Component.literal("tagged-wire"));
+            table.items().setStackInSlot(23, renamedWire);
+            probeCalls.set(0);
+            ItemStack renamedOut = table.craftOutput();
+            helper.assertTrue(
+                    renamedOut.is(item("wire_02_copper")) && renamedOut.getCount() == 1,
+                    "renamed copper merge expected 1x wire_02_copper, got " + renamedOut);
+            helper.assertTrue(
+                    probeCalls.get() == 1,
+                    "changing item components must invalidate special lastRecipeId (got " + probeCalls.get() + ")");
+
+            // Recipe reload invalidates cached lastRecipeId even when the pattern is unchanged.
+            AdvancedCraftingRecipeReload.invalidate();
+            probeCalls.set(0);
+            ItemStack reloadedOut = table.craftOutput();
+            helper.assertTrue(
+                    reloadedOut.is(item("wire_02_copper")) && reloadedOut.getCount() == 1,
+                    "reloaded copper merge expected 1x wire_02_copper, got " + reloadedOut);
+            helper.assertTrue(
+                    probeCalls.get() == 1,
+                    "recipe reload must invalidate special lastRecipeId (got " + probeCalls.get() + ")");
+
+            // Vanilla special recipe (firework rocket) also stays O(1) across repeated batch crafts.
+            table.items().setStackInSlot(21, new ItemStack(Items.PAPER, 32));
+            table.items().setStackInSlot(22, new ItemStack(Items.GUNPOWDER, 32));
+            table.items().setStackInSlot(23, ItemStack.EMPTY);
+            probeCalls.set(0);
+            for (int i = 0; i < 16; i++) {
+                ItemStack preview = table.craftOutput();
+                helper.assertTrue(
+                        preview.is(Items.FIREWORK_ROCKET) && preview.getCount() == 3,
+                        "batch firework preview #" + i + " expected 3x firework_rocket, got " + preview);
+                ItemStack crafted = table.craftOne(player);
+                helper.assertTrue(
+                        crafted.is(Items.FIREWORK_ROCKET) && crafted.getCount() == 3,
+                        "batch firework craft #" + i + " expected 3x firework_rocket, got " + crafted);
+            }
+            helper.assertTrue(
+                    probeCalls.get() == 1,
+                    "fixed-pattern vanilla special batch craft must rescan at most once (got "
+                            + probeCalls.get()
+                            + ")");
         } finally {
             manager.replaceRecipes(original);
         }
