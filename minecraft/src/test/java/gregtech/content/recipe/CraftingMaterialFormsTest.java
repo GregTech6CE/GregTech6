@@ -4,99 +4,67 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import gregtech.api.mod.ModData;
+import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.Materials;
-import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialTagAliases;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Unit tests for single-tag ingredient resolution and {@link MaterialEquivalence} tag boundaries. */
 class CraftingMaterialFormsTest {
-
-    @BeforeAll
-    static void initMaterials() {
-        try {
-            ModData.bindPresence(id -> false);
-        } catch (IllegalStateException alreadyBound) {
-            // Another test class in this JVM already bound loader presence.
-        }
-        GTMaterialRegistry.init();
-        GTMaterialRegistry.postInit();
-    }
 
     private static ResourceLocation id(String raw) {
         return ResourceLocation.tryParse(raw);
     }
 
     @Test
-    void picksPrimaryCommonTagWhenTagsAreBound() {
+    void picksCanonicalTagWhenTagsAreBound() {
         var gtPlate = id("gt6ce:plate_steel");
-        var forgeTag = id("forge:plates/steel");
-        var commonTag = id("c:plates/steel");
-        var gtTag = id("gt6ce:plate/steel");
+        var consumerTag = id("gt6ce:crafting_inputs/plates/steel");
 
         var choice = CraftingMaterialForms.resolveChoice(
-                List.of(gtPlate), List.of(forgeTag, commonTag, gtTag), true, tag -> Set.of(gtPlate));
+                List.of(gtPlate), consumerTag, true, tag -> tag.equals(consumerTag) ? Set.of(gtPlate) : Set.of());
 
-        assertEquals(forgeTag, choice.tag());
+        assertEquals(consumerTag, choice.tag());
         assertTrue(choice.items().isEmpty());
     }
 
     @Test
-    void keepsPrimaryTagWhenTagsAreNotBoundYet() {
+    void keepsCanonicalTagWhenTagsAreNotBoundYet() {
         var gtPlate = id("gt6ce:plate_steel");
-        var forgeTag = id("forge:plates/steel");
+        var consumerTag = id("gt6ce:crafting_inputs/plates/steel");
 
-        var choice = CraftingMaterialForms.resolveChoice(
-                List.of(gtPlate), List.of(forgeTag, id("gt6ce:plate/steel")), false, tag -> Set.of());
+        var choice = CraftingMaterialForms.resolveChoice(List.of(gtPlate), consumerTag, false, tag -> Set.of());
 
-        assertEquals(forgeTag, choice.tag());
+        assertEquals(consumerTag, choice.tag());
         assertTrue(choice.items().isEmpty());
     }
 
     @Test
-    void keepsExplicitItemNotCoveredByChosenTag() {
-        var gtPlate = id("gt6ce:plate_steel");
-        var untaggedAlias = id("othermod:untagged_steel_plate");
-        var forgeTag = id("forge:plates/steel");
+    void keepsExplicitItemNotCoveredByCanonicalTag() {
+        var gtOre = id("gt6ce:ore_iron");
+        var externalOre = id("othermod:iron_ore");
+        var gtOreTag = id("gt6ce:ore/iron");
 
         var choice = CraftingMaterialForms.resolveChoice(
-                List.of(gtPlate, untaggedAlias, untaggedAlias),
-                List.of(forgeTag, id("gt6ce:plate/steel")),
+                List.of(gtOre, externalOre, externalOre),
+                gtOreTag,
                 true,
-                tag -> tag.equals(forgeTag) ? Set.of(gtPlate) : Set.of());
+                tag -> tag.equals(gtOreTag) ? Set.of(gtOre) : Set.of());
 
-        assertEquals(forgeTag, choice.tag());
-        assertEquals(List.of(untaggedAlias), choice.items());
+        assertEquals(gtOreTag, choice.tag());
+        assertEquals(List.of(externalOre), choice.items());
     }
 
     @Test
-    void fallsBackToGtTagWhenCommonTagsHaveNoBoundMembers() {
-        var gtPlate = id("gt6ce:plate_custom");
-        var forgeTag = id("forge:plates/custom");
-        var gtTag = id("gt6ce:plate/custom");
-
-        var choice = CraftingMaterialForms.resolveChoice(
-                List.of(gtPlate),
-                List.of(forgeTag, gtTag),
-                true,
-                tag -> tag.equals(gtTag) ? Set.of(gtPlate) : Set.of());
-
-        assertEquals(gtTag, choice.tag());
-        assertTrue(choice.items().isEmpty());
-    }
-
-    @Test
-    void fallsBackToDeduplicatedExplicitItemsOnlyWhenBoundTagsHaveNoMatch() {
+    void fallsBackToDeduplicatedExplicitItemsWhenCanonicalTagHasNoBoundMembers() {
         var customItem = id("othermod:unique_form");
 
         var choice = CraftingMaterialForms.resolveChoice(
-                List.of(customItem, customItem), List.of(id("gt6ce:plate/unique")), true, tag -> Set.of());
+                List.of(customItem, customItem), id("gt6ce:crafting_inputs/plates/unique"), true, tag -> Set.of());
 
         assertNull(choice.tag());
         assertEquals(List.of(customItem), choice.items());
@@ -104,13 +72,14 @@ class CraftingMaterialFormsTest {
 
     @Test
     void materialEquivalenceSeparatesEquivalentGroupsFromExportOnlyBroadGroups() {
+        var iron = new GTMaterial(1, "Iron", "Iron", 0xFFFFFF);
+
         assertEquals("plates", MaterialEquivalence.commonGroup("plate"));
         assertEquals("plates", MaterialEquivalence.equivalentCommonGroup("plate"));
         assertEquals("plate", MaterialEquivalence.equivalentPrefixForCommonGroup("plates"));
         assertEquals(
                 "plates/iron",
-                MaterialEquivalence.equivalentTagPath(
-                        new MaterialEquivalence.Form(MaterialPrefix.plate, Materials.Iron)));
+                MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(MaterialPrefix.plate, iron)));
         assertEquals("gt6ce:crafting_inputs/plates/iron", MaterialEquivalence.canonicalRecipeTag("plate", "iron"));
         assertEquals("gt6ce:crafting_inputs/rods/steel", MaterialEquivalence.canonicalRecipeTag("stick", "steel"));
         assertEquals(
@@ -120,16 +89,36 @@ class CraftingMaterialFormsTest {
         assertEquals("raw_materials", MaterialEquivalence.commonGroup("oreRaw"));
         assertEquals(
                 "raw_materials/iron",
-                MaterialEquivalence.tagPath(new MaterialEquivalence.Form(MaterialPrefix.oreRaw, Materials.Iron)));
+                MaterialEquivalence.tagPath(new MaterialEquivalence.Form(MaterialPrefix.oreRaw, iron)));
         assertNull(MaterialEquivalence.equivalentCommonGroup("ore"));
         assertNull(MaterialEquivalence.equivalentCommonGroup("oreRaw"));
         assertNull(MaterialEquivalence.equivalentPrefixForCommonGroup("ores"));
         assertNull(MaterialEquivalence.equivalentPrefixForCommonGroup("raw_materials"));
-        assertNull(MaterialEquivalence.equivalentTagPath(
-                new MaterialEquivalence.Form(MaterialPrefix.oreRaw, Materials.Iron)));
-        assertEquals("gt6ce:ore/iron", MaterialEquivalence.canonicalRecipeTag("ore", "iron"));
+        assertNull(MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(MaterialPrefix.oreRaw, iron)));
         assertEquals("gt6ce:ore_raw/iron", MaterialEquivalence.canonicalRecipeTag("oreRaw", "iron"));
         assertEquals("gt6ce:ore_raw/iron", MaterialEquivalence.canonicalRecipeTag("ore_raw", "iron"));
-        assertEquals("gt6ce:plate_curved/steel", MaterialEquivalence.canonicalRecipeTag("plateCurved", "steel"));
+        assertEquals("gt6ce:ore/iron", MaterialEquivalence.canonicalRecipeTag("ore", "iron"));
+        assertEquals("gt6ce:plate_curved/iron", MaterialEquivalence.canonicalRecipeTag("plateCurved", "iron"));
+        assertEquals("itemCasing", MaterialPrefix.itemCasing.getName());
+        assertEquals("gt6ce:item_casing/iron", MaterialEquivalence.canonicalRecipeTag("casingSmall", "iron"));
+    }
+
+    @Test
+    void spellingAliasLookupMatchesWholeMaterialNameOnlyAndRespectsCollisions() {
+        assertEquals("dusts/nether_quartz", MaterialTagAliases.alternatePath("dusts/quartz"));
+        assertEquals("long_rods/aluminum", MaterialTagAliases.alternatePath("long_rods/aluminium"));
+        assertEquals("dusts/sulphur", MaterialTagAliases.alternatePath("dusts/sulfur"));
+
+        // Prefix-substring material names must never be rewritten.
+        assertNull(MaterialTagAliases.alternatePath("dusts/quartzite"));
+        assertNull(MaterialTagAliases.alternatePath("dusts/aluminium_oxide"));
+        assertNull(MaterialTagAliases.alternatePath("dusts/sulfur_dioxide"));
+
+        // Distinct registered material colliding with an alternate spelling suppresses alias lookup.
+        assertNull(MaterialTagAliases.nonCollidingAlternatePath(
+                "long_rods/aluminium", Set.of("aluminium", "aluminum")::contains));
+        assertEquals(
+                "long_rods/aluminum",
+                MaterialTagAliases.nonCollidingAlternatePath("long_rods/aluminium", Set.of("aluminium")::contains));
     }
 }

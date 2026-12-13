@@ -101,10 +101,17 @@ public final class MachineRecipeOverlay {
     }
 
     public static Result apply(RecipeManager manager, RegistryAccess access) {
+        return applyPrepared(manager, access, ItemMaterialRegistry.beginTagGeneration());
+    }
+
+    /**
+     * Applies the overlay inside an already-opened tag generation (used by {@link RecipePublication}
+     * so tag-derived material aliases are ready before crafting form conversions are generated).
+     */
+    static Result applyPrepared(
+            RecipeManager manager, RegistryAccess access, ItemMaterialRegistry.TagGenerationCheckpoint checkpoint) {
         long current = ++generation;
-        ItemMaterialRegistry.TagGenerationCheckpoint checkpoint = null;
         try {
-            checkpoint = ItemMaterialRegistry.beginTagGeneration();
             return applyGeneration(manager, access, current);
         } catch (RuntimeException failure) {
             // A half-applied overlay would leave some maps restored and others still carrying the

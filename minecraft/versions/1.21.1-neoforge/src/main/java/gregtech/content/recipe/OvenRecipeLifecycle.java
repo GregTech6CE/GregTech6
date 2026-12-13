@@ -20,6 +20,13 @@ public final class OvenRecipeLifecycle {
         replaceGenerated(manager, recipes);
     }
 
+    /** Rebinds form conversions against refreshed tag-derived aliases without re-running static injectors. */
+    static void rebindFormConversions(RecipeManager manager, RegistryAccess access) {
+        List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
+        FormConversionRecipeReplacement.apply(recipes, access);
+        replaceGenerated(manager, recipes);
+    }
+
     /** Runs all runtime crafting contributors into one shared mutable batch. */
     public static void contributeAll(List<RecipeHolder<?>> recipes, RegistryAccess access) {
         NeoRuntimeCraftingContributors.addBottleFilling(recipes);

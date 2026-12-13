@@ -58,8 +58,13 @@ public final class ItemMaterialForms {
                 String canonical = MaterialEquivalence.materialName(material);
                 materials.put(canonical, name);
                 materials.put(material.getName().toLowerCase(Locale.ROOT), name);
-                String alternate = MaterialTagAliases.alternate(canonical);
-                if (alternate != null) materials.put(alternate, name);
+            }
+        for (var material : GTMaterialRegistry.allMaterials())
+            if (material.isValid()) {
+                String name = material.resolve().getName();
+                String canonical = MaterialEquivalence.materialName(material);
+                String alternate = MaterialTagAliases.nonCollidingAlternate(canonical, materials::containsKey);
+                if (alternate != null) materials.putIfAbsent(alternate, name);
             }
         var prefixes = new HashMap<String, String>();
         for (String prefix : ItemMaterialForm.STANDARD_ORES) prefixes.put(MaterialPrefix.camelToSnake(prefix), prefix);

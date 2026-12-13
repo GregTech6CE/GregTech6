@@ -5,9 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.engine.material.MaterialTagAliases;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +18,12 @@ class MaterialTagPackTest {
             /*"tags/item/";
 *///?} else {
             "tags/items/";
+//?}
+    private static final String TAG_BLOCK_DIR =
+//? if >=1.21.1 {
+            /*"tags/block/";
+*///?} else {
+            "tags/blocks/";
 //?}
 
     @Test
@@ -70,6 +73,17 @@ class MaterialTagPackTest {
         var oreRawValues = MaterialTagPack.compatibleValues(
                 oreRawPath, Set.of("gt6ce:ore_raw_iron"), MaterialTagAliases.ALTERNATE_SPELLINGS, Set.of(oreRawPath));
         assertFalse(oreRawValues.contains(Map.of("id", "#gt6ce:ore_raw/iron", "required", false)));
+
+        // Whole-material matching: dusts/quartzite must not bridge to #c:dusts/nether_quartzite.
+        var quartzitePath = "forge:" + TAG_ITEM_DIR + "dusts/quartzite.json";
+        var quartziteValues = MaterialTagPack.compatibleValues(
+                quartzitePath,
+                Set.of("gt6ce:dust_quartzite"),
+                MaterialTagAliases.ALTERNATE_SPELLINGS,
+                Set.of(quartzitePath));
+        assertEquals(
+                List.of("gt6ce:dust_quartzite", Map.of("id", "#c:dusts/quartzite", "required", false)),
+                quartziteValues);
     }
 
     @Test
@@ -120,119 +134,47 @@ class MaterialTagPackTest {
                 bothRegistered);
         assertFalse(aluminiumForgeValues.contains(Map.of("id", "#c:plates/aluminum", "required", false)));
         assertFalse(aluminumForgeValues.contains(Map.of("id", "#c:plates/aluminium", "required", false)));
-
-        // End-to-end graph resolution confirms zero cross-matching between built-in and addon materials.
-        Map<String, List<Object>> graph = new LinkedHashMap<>();
-        graph.put("gt6ce:plate/aluminium", List.of("gt6ce:plate_aluminium"));
-        graph.put("forge:plates/aluminium", aluminiumForgeValues);
-        graph.put("c:plates/aluminium", List.of("gt6ce:plate_aluminium"));
-        graph.put("gt6ce:crafting_inputs/plates/aluminium", aluminiumValues);
-
-        graph.put("gt6ce:plate/aluminum", List.of("gt6ce_form_test:plate_aluminum"));
-        graph.put("forge:plates/aluminum", aluminumForgeValues);
-        graph.put("c:plates/aluminum", List.of("gt6ce_form_test:plate_aluminum"));
-        graph.put("gt6ce:crafting_inputs/plates/aluminum", aluminumValues);
-
-        assertEquals(
-                Set.of("gt6ce:plate_aluminium"),
-                resolveTag("gt6ce:crafting_inputs/plates/aluminium", graph, new LinkedHashSet<>()));
-        assertEquals(
-                Set.of("gt6ce_form_test:plate_aluminum"),
-                resolveTag("gt6ce:crafting_inputs/plates/aluminum", graph, new LinkedHashSet<>()));
     }
 
     @Test
-    void consumerInputTagsUniteGtForgeAndCWithoutLosingExternalMembersOrLeakingPublicTags() {
+    void consumerInputTagsFilterNonItemAndExportOnlyGroupsAndIncludeWireAliases() {
         var registered = Set.of(
                 "forge:" + TAG_ITEM_DIR + "plates/copper.json",
-                "forge:" + TAG_ITEM_DIR + "rods/steel.json",
+                "forge:" + TAG_ITEM_DIR + "wires/copper.json",
                 "forge:" + TAG_ITEM_DIR + "plates/tungsten_steel.json",
-                "forge:" + TAG_ITEM_DIR + "wires/copper.json");
+                "forge:" + TAG_ITEM_DIR + "ores/iron.json",
+                "forge:" + TAG_ITEM_DIR + "raw_materials/iron.json",
+                "forge:" + TAG_BLOCK_DIR + "plates/copper.json");
 
-        var copperPlateInput = MaterialTagPack.craftingInputValues(
-                "plates", "copper", MaterialTagAliases.ALTERNATE_SPELLINGS, registered);
-        var copperWireInput = MaterialTagPack.craftingInputValues(
-                "wires", "copper", MaterialTagAliases.ALTERNATE_SPELLINGS, registered);
-        assertTrue(copperWireInput.contains(Map.of("id", "#gt6ce:wire_gt01/copper", "required", false)));
-        assertTrue(copperWireInput.contains(Map.of("id", "#gt6ce:wire_01/copper", "required", false)));
+        var consumers = MaterialTagPack.consumerInputTags(registered, MaterialTagAliases.ALTERNATE_SPELLINGS);
+        ResourceLocation copperPlateId =
+                ResourceLocation.parse("gt6ce:" + TAG_ITEM_DIR + "crafting_inputs/plates/copper.json");
+        ResourceLocation copperWireId =
+                ResourceLocation.parse("gt6ce:" + TAG_ITEM_DIR + "crafting_inputs/wires/copper.json");
+        ResourceLocation tungstenSteelPlateId =
+                ResourceLocation.parse("gt6ce:" + TAG_ITEM_DIR + "crafting_inputs/plates/tungsten_steel.json");
 
-        // Simulate TagLoader cycle resolution for all four external-pack scenarios:
-        // 1) Copper plate external item added ONLY to #gt6ce:plate/copper (must not leak to #forge:plates/copper).
-        // 2) Steel rod external pack adds required #gt6ce:stick/steel + external item to #forge:rods/steel.
-        // 3) Steel rod external pack adds required #forge:rods/steel + external item to #c:rods/steel.
-        // 4) External item added ONLY to #forge:plates/tungstensteel (accepted by GT consumer tag, must not leak to #forge:plates/tungsten_steel).
-        Map<String, List<Object>> graph = new LinkedHashMap<>();
-        graph.put("gt6ce:plate/copper", List.of("gt6ce:plate_copper", "minecraft:heart_of_the_sea"));
-        graph.put(
-                "forge:plates/copper",
-                MaterialTagPack.compatibleValues(
-                        "forge:" + TAG_ITEM_DIR + "plates/copper.json",
-                        Set.of("gt6ce:plate_copper"),
-                        MaterialTagAliases.ALTERNATE_SPELLINGS,
-                        registered));
-        graph.put("c:plates/copper", List.of("gt6ce:plate_copper"));
-        graph.put("gt6ce:crafting_inputs/plates/copper", copperPlateInput);
+        assertEquals(Set.of(copperPlateId, copperWireId, tungstenSteelPlateId), consumers.keySet());
 
-        graph.put("gt6ce:stick/steel", List.of("gt6ce:stick_steel"));
-        var forgeSteel = new ArrayList<>(MaterialTagPack.compatibleValues(
-                "forge:" + TAG_ITEM_DIR + "rods/steel.json",
-                Set.of("gt6ce:stick_steel"),
-                MaterialTagAliases.ALTERNATE_SPELLINGS,
-                registered));
-        forgeSteel.add("#gt6ce:stick/steel");
-        forgeSteel.add("minecraft:amethyst_shard");
-        graph.put("forge:rods/steel", forgeSteel);
-        graph.put("c:rods/steel", List.of("gt6ce:stick_steel", "#forge:rods/steel", "minecraft:echo_shard"));
-        graph.put(
-                "gt6ce:crafting_inputs/rods/steel",
-                MaterialTagPack.craftingInputValues("rods", "steel", MaterialTagAliases.ALTERNATE_SPELLINGS, registered));
-
-        graph.put("gt6ce:plate/tungsten_steel", List.of("gt6ce:plate_tungsten_steel"));
-        graph.put(
-                "forge:plates/tungsten_steel",
-                MaterialTagPack.compatibleValues(
-                        "forge:" + TAG_ITEM_DIR + "plates/tungsten_steel.json",
-                        Set.of("gt6ce:plate_tungsten_steel"),
-                        MaterialTagAliases.ALTERNATE_SPELLINGS,
-                        registered));
-        graph.put("c:plates/tungsten_steel", List.of("gt6ce:plate_tungsten_steel"));
-        graph.put("forge:plates/tungstensteel", List.of("gt6ce:plate_tungsten_steel", "minecraft:netherite_scrap"));
-        graph.put("c:plates/tungstensteel", List.of("gt6ce:plate_tungsten_steel"));
-        graph.put(
-                "gt6ce:crafting_inputs/plates/tungsten_steel",
-                MaterialTagPack.craftingInputValues(
-                        "plates", "tungsten_steel", MaterialTagAliases.ALTERNATE_SPELLINGS, registered));
-
+        var copperPlateValues = consumers.get(copperPlateId);
         assertEquals(
-                Set.of("gt6ce:plate_copper", "minecraft:heart_of_the_sea"),
-                resolveTag("gt6ce:crafting_inputs/plates/copper", graph, new LinkedHashSet<>()));
-        assertEquals(
-                Set.of("gt6ce:plate_copper"), resolveTag("forge:plates/copper", graph, new LinkedHashSet<>()));
+                List.of(
+                        Map.of("id", "#gt6ce:plate/copper", "required", false),
+                        Map.of("id", "#forge:plates/copper", "required", false),
+                        Map.of("id", "#c:plates/copper", "required", false)),
+                copperPlateValues);
 
-        assertEquals(
-                Set.of("gt6ce:stick_steel", "minecraft:amethyst_shard", "minecraft:echo_shard"),
-                resolveTag("gt6ce:crafting_inputs/rods/steel", graph, new LinkedHashSet<>()));
+        var copperWireValues = consumers.get(copperWireId);
+        assertTrue(copperWireValues.contains(Map.of("id", "#gt6ce:wire_gt01/copper", "required", false)));
+        assertTrue(copperWireValues.contains(Map.of("id", "#gt6ce:wire_01/copper", "required", false)));
+        assertTrue(copperWireValues.contains(Map.of("id", "#forge:wires/copper", "required", false)));
+        assertTrue(copperWireValues.contains(Map.of("id", "#c:wires/copper", "required", false)));
 
-        assertEquals(
-                Set.of("gt6ce:plate_tungsten_steel", "minecraft:netherite_scrap"),
-                resolveTag("gt6ce:crafting_inputs/plates/tungsten_steel", graph, new LinkedHashSet<>()));
-        assertEquals(
-                Set.of("gt6ce:plate_tungsten_steel"),
-                resolveTag("forge:plates/tungsten_steel", graph, new LinkedHashSet<>()));
-    }
-
-    private static Set<String> resolveTag(String tagId, Map<String, List<Object>> graph, Set<String> visiting) {
-        if (!visiting.add(tagId)) return Set.of();
-        var result = new LinkedHashSet<String>();
-        for (Object entry : graph.getOrDefault(tagId, List.of())) {
-            String raw = entry instanceof Map<?, ?> map ? String.valueOf(map.get("id")) : String.valueOf(entry);
-            if (raw.startsWith("#")) {
-                result.addAll(resolveTag(raw.substring(1), graph, visiting));
-            } else {
-                result.add(raw);
-            }
-        }
-        visiting.remove(tagId);
-        return result;
+        var tungstenSteelValues = consumers.get(tungstenSteelPlateId);
+        assertTrue(tungstenSteelValues.contains(Map.of("id", "#gt6ce:plate/tungsten_steel", "required", false)));
+        assertTrue(tungstenSteelValues.contains(Map.of("id", "#forge:plates/tungsten_steel", "required", false)));
+        assertTrue(tungstenSteelValues.contains(Map.of("id", "#c:plates/tungsten_steel", "required", false)));
+        assertTrue(tungstenSteelValues.contains(Map.of("id", "#forge:plates/tungstensteel", "required", false)));
+        assertTrue(tungstenSteelValues.contains(Map.of("id", "#c:plates/tungstensteel", "required", false)));
     }
 }

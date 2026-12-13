@@ -1,0 +1,230 @@
+package gregtech.gametest;
+
+import gregtech.engine.mod.GregTechIdentity;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.AbstractPackResources;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+//? if >=1.21.1 {
+/*import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackSelectionConfig;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+*///?} else {
+import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.registries.RegisterEvent;
+//?}
+
+/**
+ * Test-only external items and server datapack used by {@link MaterialTagConvergenceTests} to
+ * exercise real {@code TagLoader} resolution, first-load vs {@code /reload} lifecycle parity, and
+ * machine-processing isolation. Lives only on the test classpath and is never packaged.
+ */
+@EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+final class MaterialTagProbeFixture extends AbstractPackResources {
+    static final String NAMESPACE = "gt6ce_tag_probe";
+    static final ResourceLocation EXT_IRON_ORE = id("ext_iron_ore");
+    static final ResourceLocation EXT_IRON_ORE_RELOAD_TOGGLE = id("ext_iron_ore_reload_toggle");
+    static final ResourceLocation EXT_ALUMINUM_LONG_ROD = id("ext_aluminum_long_rod");
+    static final ResourceLocation EXT_COAL_RAW = id("ext_coal_raw");
+    static final ResourceLocation EXT_COPPER_PLATE_GT_ONLY = id("ext_copper_plate_gt_only");
+    static final ResourceLocation EXT_STEEL_ROD_FORGE = id("ext_steel_rod_forge");
+    static final ResourceLocation EXT_STEEL_ROD_C = id("ext_steel_rod_c");
+    static final ResourceLocation EXT_TUNGSTENSTEEL_PLATE = id("ext_tungstensteel_plate");
+    static final ResourceLocation EXT_IRON_ORE_PLAIN_RECIPE = id("ext_iron_ore_to_raw");
+
+    private static volatile boolean includeReloadToggleOre;
+
+    static void setIncludeReloadToggleOre(boolean enabled) {
+        includeReloadToggleOre = enabled;
+    }
+
+    static ItemStack stack(ResourceLocation itemId) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(itemId));
+    }
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(NAMESPACE, path);
+    }
+
+//? if >=1.21.1 {
+    /*private MaterialTagProbeFixture(PackLocationInfo info) {
+        super(info);
+    }
+*///?} else {
+    private MaterialTagProbeFixture(String id) {
+        super(id, true);
+    }
+//?}
+
+    @SubscribeEvent
+    public static void registerItems(RegisterEvent event) {
+        event.register(Registries.ITEM, helper -> {
+            for (var itemId : new ResourceLocation[] {
+                EXT_IRON_ORE,
+                EXT_IRON_ORE_RELOAD_TOGGLE,
+                EXT_ALUMINUM_LONG_ROD,
+                EXT_COAL_RAW,
+                EXT_COPPER_PLATE_GT_ONLY,
+                EXT_STEEL_ROD_FORGE,
+                EXT_STEEL_ROD_C,
+                EXT_TUNGSTENSTEEL_PLATE
+            }) {
+                helper.register(itemId, new Item(new Item.Properties()));
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void addPacks(AddPackFindersEvent event) {
+        if (event.getPackType() != PackType.SERVER_DATA) return;
+        event.addRepositorySource(output -> {
+//? if >=1.21.1 {
+            /*var location = new PackLocationInfo(
+                    NAMESPACE + ":external_tags",
+                    Component.literal("GT6CE tag probe test pack"),
+                    PackSource.BUILT_IN,
+                    Optional.empty());
+            var pack = Pack.readMetaAndCreate(
+                    location,
+                    new Pack.ResourcesSupplier() {
+                        @Override
+                        public net.minecraft.server.packs.PackResources openPrimary(PackLocationInfo info) {
+                            return new MaterialTagProbeFixture(info);
+                        }
+
+                        @Override
+                        public net.minecraft.server.packs.PackResources openFull(
+                                PackLocationInfo info, Pack.Metadata metadata) {
+                            return new MaterialTagProbeFixture(info);
+                        }
+                    },
+                    PackType.SERVER_DATA,
+                    new PackSelectionConfig(true, Pack.Position.TOP, true));
+*///?} else {
+            var pack = Pack.readMetaAndCreate(
+                    NAMESPACE + ":external_tags",
+                    Component.literal("GT6CE tag probe test pack"),
+                    true,
+                    MaterialTagProbeFixture::new,
+                    PackType.SERVER_DATA,
+                    Pack.Position.TOP,
+                    PackSource.BUILT_IN);
+//?}
+            if (pack != null) output.accept(pack);
+        });
+    }
+
+    private static Map<ResourceLocation, byte[]> buildResources() {
+        String tagDir =
+//? if >=1.21.1 {
+                /*"tags/item/";
+*///?} else {
+                "tags/items/";
+//?}
+        String recipeDir =
+//? if >=1.21.1 {
+                /*"recipe/";
+*///?} else {
+                "recipes/";
+//?}
+        String resultKey =
+//? if >=1.21.1 {
+                /*"id";
+*///?} else {
+                "item";
+//?}
+
+        var resources = new LinkedHashMap<ResourceLocation, byte[]>();
+        String ironOreValues = includeReloadToggleOre
+                ? "[\"" + EXT_IRON_ORE + "\",\"" + EXT_IRON_ORE_RELOAD_TOGGLE + "\"]"
+                : "[\"" + EXT_IRON_ORE + "\"]";
+        put(resources, "c", tagDir + "ores/iron.json", "{\"replace\":false,\"values\":" + ironOreValues + "}");
+        put(resources, "c", tagDir + "long_rods/aluminum.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_ALUMINUM_LONG_ROD + "\"]}");
+        put(resources, "c", tagDir + "raw_materials/coal.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_COAL_RAW + "\"]}");
+
+        // Real TagLoader scenarios:
+        // 1) Item added only to #gt6ce:plate/copper enters consumer tag without leaking to #forge:plates/copper.
+        put(resources, "gt6ce", tagDir + "plate/copper.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_COPPER_PLATE_GT_ONLY + "\"]}");
+        // 2) Required #gt6ce:stick/steel in #forge:rods/steel + required #forge:rods/steel in #c:rods/steel
+        //    alongside MaterialTagPack's optional #c:rods/steel edge must resolve cleanly with zero lost entries.
+        put(resources, "forge", tagDir + "rods/steel.json",
+                "{\"replace\":false,\"values\":[\"#gt6ce:stick/steel\",\"" + EXT_STEEL_ROD_FORGE + "\"]}");
+        put(resources, "c", tagDir + "rods/steel.json",
+                "{\"replace\":false,\"values\":[\"#forge:rods/steel\",\"" + EXT_STEEL_ROD_C + "\"]}");
+        // 3) Item added only to #forge:plates/tungstensteel enters consumer tag without leaking to #forge:plates/tungsten_steel.
+        put(resources, "forge", tagDir + "plates/tungstensteel.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_TUNGSTENSTEEL_PLATE + "\"]}");
+
+        // Plain third-party ore -> ore_raw crafting recipe that FormConversion replaces.
+        put(
+                resources,
+                NAMESPACE,
+                recipeDir + EXT_IRON_ORE_PLAIN_RECIPE.getPath() + ".json",
+                "{\"type\":\"minecraft:crafting_shapeless\","
+                        + "\"ingredients\":[{\"item\":\"" + EXT_IRON_ORE + "\"}],"
+                        + "\"result\":{\"" + resultKey + "\":\"gt6ce:ore_raw_iron\",\"count\":1}}");
+        return resources;
+    }
+
+    private static void put(Map<ResourceLocation, byte[]> target, String ns, String path, String json) {
+        target.put(ResourceLocation.fromNamespaceAndPath(ns, path), json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Override
+    public IoSupplier<InputStream> getRootResource(String... path) {
+        if (path.length != 1 || !path[0].equals("pack.mcmeta")) return null;
+        String meta = "{\"pack\":{\"pack_format\":"
+                + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
+                + ",\"description\":\"GT6CE tag probe test pack\"}}";
+        return () -> new ByteArrayInputStream(meta.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Override
+    public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
+        if (type != PackType.SERVER_DATA) return null;
+        byte[] bytes = buildResources().get(id);
+        return bytes == null ? null : () -> new ByteArrayInputStream(bytes);
+    }
+
+    @Override
+    public void listResources(PackType type, String ns, String path, ResourceOutput out) {
+        if (type != PackType.SERVER_DATA) return;
+        String prefix = path.endsWith("/") ? path : path + "/";
+        buildResources().forEach((id, bytes) -> {
+            if (id.getNamespace().equals(ns) && id.getPath().startsWith(prefix)) {
+                out.accept(id, () -> new ByteArrayInputStream(bytes));
+            }
+        });
+    }
+
+    @Override
+    public Set<String> getNamespaces(PackType type) {
+        return type == PackType.SERVER_DATA ? Set.of("c", "forge", "gt6ce", NAMESPACE) : Set.of();
+    }
+
+    @Override
+    public void close() {}
+}

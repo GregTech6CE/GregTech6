@@ -2,13 +2,11 @@ package gregtech.content.recipe;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
-import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
 import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
@@ -50,28 +48,11 @@ public final class CraftingMaterialForms {
             var canonical = MaterialUnification.canonical(new ItemStack(item));
             explicitIds.add(BuiltInRegistries.ITEM.getKey(canonical.getItem()));
         }
-        var candidateTags = new ArrayList<ResourceLocation>();
         String material = MaterialEquivalence.materialName(GTMaterialRegistry.get(expected.material()));
-        // Prefer the acyclic consumer tag gt6ce:crafting_inputs/<common>/<material> for 1:1
-        // equivalent groups (uniting #gt6ce:, #forge:, #c:, and non-colliding spelling aliases
-        // with in-degree 0). Export-only broad groups (ore, oreRaw) and GT-only prefixes stay on
-        // #gt6ce:<prefix>/<mat>.
-        String common = MaterialEquivalence.equivalentCommonGroup(expected.prefix());
-        if (common != null) {
-            candidateTags.add(
-                    ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/" + common + "/" + material));
-            candidateTags.add(ResourceLocation.fromNamespaceAndPath("forge", common + "/" + material));
-            candidateTags.add(ResourceLocation.fromNamespaceAndPath("c", common + "/" + material));
-        }
-        candidateTags.add(ResourceLocation.fromNamespaceAndPath(
-                "gt6ce", MaterialPrefix.camelToSnake(expected.prefix()) + "/" + material));
-        var nativePrefix = PrefixRegistry.byName(expected.prefix());
-        if (nativePrefix != null && !nativePrefix.getName().equals(expected.prefix())) {
-            candidateTags.add(ResourceLocation.fromNamespaceAndPath(
-                    "gt6ce", MaterialPrefix.camelToSnake(nativePrefix.getName()) + "/" + material));
-        }
+        ResourceLocation canonicalTag =
+                ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(expected.prefix(), material));
         boolean tagsBound = BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
-        var choice = resolveChoice(explicitIds, candidateTags, tagsBound, CraftingMaterialForms::boundTagMembers);
+        var choice = resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers);
         if (choice.tag() != null && choice.items().isEmpty()) {
             return Ingredient.of(ItemTags.create(choice.tag()));
         }
@@ -104,39 +85,28 @@ public final class CraftingMaterialForms {
     record IngredientChoice(@Nullable ResourceLocation tag, List<ResourceLocation> items) {}
 
     /**
-     * Resolves a material form ingredient to a single authoritative tag without mixing overlapping
-     * namespace tags. 1:1 equivalent groups select the acyclic consumer tag
-     * {@code #gt6ce:crafting_inputs/<common>/<material>} first (uniting {@code #gt6ce:},
-     * {@code #forge:}, {@code #c:}, and non-colliding spelling aliases with in-degree 0);
-     * non-equivalent forms select {@code #gt6ce:<prefix>/<material>}. Any explicit alias item
-     * absent from the chosen bound tag is still preserved.
+     * Resolves a material form ingredient to {@code canonicalTag} without mixing overlapping
+     * namespace tags. Any explicit alias item absent from the bound tag is preserved; when the
+     * canonical tag has no bound members (e.g., an external-only form), falls back to the
+     * deduplicated explicit alias items.
      */
     static IngredientChoice resolveChoice(
             List<ResourceLocation> explicitItems,
-            List<ResourceLocation> candidateTags,
+            ResourceLocation canonicalTag,
             boolean tagsBound,
             Function<ResourceLocation, Set<ResourceLocation>> tagMembers) {
-        var uniqueTags = new LinkedHashSet<>(candidateTags);
-        if (!tagsBound && !uniqueTags.isEmpty()) {
-            return new IngredientChoice(uniqueTags.iterator().next(), List.of());
+        if (!tagsBound) {
+            return new IngredientChoice(canonicalTag, List.of());
         }
-        for (var tag : uniqueTags) {
-            var memberSet = tagMembers.apply(tag);
-            if (!memberSet.isEmpty()) {
-                var uncovered = new LinkedHashSet<ResourceLocation>();
-                for (var id : explicitItems) {
-                    if (!memberSet.contains(id)) uncovered.add(id);
-                }
-                return new IngredientChoice(tag, List.copyOf(uncovered));
+        var memberSet = tagMembers.apply(canonicalTag);
+        if (!memberSet.isEmpty()) {
+            var uncovered = new LinkedHashSet<ResourceLocation>();
+            for (var id : explicitItems) {
+                if (!memberSet.contains(id)) uncovered.add(id);
             }
+            return new IngredientChoice(canonicalTag, List.copyOf(uncovered));
         }
-        var uniqueItems = List.copyOf(new LinkedHashSet<>(explicitItems));
-        if (!uniqueItems.isEmpty()) {
-            return new IngredientChoice(null, uniqueItems);
-        }
-        return uniqueTags.isEmpty()
-                ? new IngredientChoice(null, List.of())
-                : new IngredientChoice(uniqueTags.iterator().next(), List.of());
+        return new IngredientChoice(null, List.copyOf(new LinkedHashSet<>(explicitItems)));
     }
 
     private static Set<ResourceLocation> boundTagMembers(ResourceLocation tagId) {
