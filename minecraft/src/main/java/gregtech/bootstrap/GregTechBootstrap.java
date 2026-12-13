@@ -92,7 +92,6 @@ public final class GregTechBootstrap {
     private static void commonSetup(FMLCommonSetupEvent event, PlatformBootstrap platform) {
         MaterialItemCompositions.registerVanillaBindings();
         MaterialItemCompositions.registerCommon();
-        platform.registerCompositions();
         MaterialFormContent.publish();
         GTBumbleBeeRecipes.register();
         GTBumbleBeeRecipes.registerDisplayRows();

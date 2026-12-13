@@ -1,14 +1,11 @@
 package gregtech.platform.forge;
 
 import gregtech.GregTechConfig;
-import gregtech.api.material.GTValues;
 import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.bootstrap.content.FluidBootstrap;
 import gregtech.bootstrap.content.ToolBootstrap;
 import gregtech.content.recipe.ForgePotionBrewing;
 import gregtech.content.registry.*;
-import gregtech.content.worldgen.GTSurfaceFlora;
-import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.network.GTPackets;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.config.ModConfig;
@@ -50,16 +47,6 @@ public final class ForgeContent implements PlatformBootstrap {
         ToolBootstrap.submit(bus);
         GTEnchantments.register(bus);
         bus.addListener((FMLLoadCompleteEvent event) -> ForgePotionBrewing.probe());
-    }
-
-    @Override
-    public void registerCompositions() {
-        for (String colour : GTSurfaceFlora.GLOWTUS_COLOURS) {
-            var glowtus = GTSurfaceFlora.glowtus(colour);
-            if (glowtus == null) throw new IllegalStateException("Missing glowtus_" + colour);
-            ItemMaterialRegistry.register(
-                    glowtus.asItem(), null, gregtech.content.material.Materials.Glowstone, GTValues.U4);
-        }
     }
 
     @Override

@@ -15,6 +15,7 @@ import gregtech.content.plant.BedrockFlowers;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.SpecialOreBlocks;
+import gregtech.content.worldgen.SurfaceFloraRules;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemCompositionSource;
@@ -48,6 +49,7 @@ public final class MaterialItemCompositions {
         gregtech.content.registry.GTSignalWires.registerCompositions();
         PanelMaterialCompositions.register();
         TransportMaterialCompositions.register();
+        registerGlowtusCompositions();
     }
 
     public static void registerVanillaBindings() {
@@ -62,6 +64,13 @@ public final class MaterialItemCompositions {
             if (flower.material() == null) continue;
             ItemMaterialRegistry.register(
                     item(GregTechIdentity.REGISTRY_NAMESPACE + ":" + flower.id()), null, flower.material(), GTValues.U);
+        }
+    }
+
+    private static void registerGlowtusCompositions() {
+        for (String colour : SurfaceFloraRules.GLOWTUS_COLOURS) {
+            var glowtus = item(GregTechIdentity.REGISTRY_NAMESPACE + ":glowtus_" + colour);
+            ItemMaterialRegistry.register(glowtus, null, Materials.Glowstone, GTValues.U4);
         }
     }
 
