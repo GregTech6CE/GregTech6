@@ -103,12 +103,11 @@ KNOWN_FIELDS = {
     "allow_mirror",
     "construction_color",
     "require_empty_fluid_containers",
-    "gregtech_autocraftable",
     "gregtech_form_variants",
     "gregtech_form_offset",
 }
 
-DOC_FIELDS = {"_comment", "_mirror_flags", "_autocrafting_source"}
+DOC_FIELDS = {"_comment", "_mirror_flags"}
 
 SHAPED_TYPES = {"minecraft:crafting_shaped", "gt6ce:tool_shaped"}
 SHAPELESS_TYPES = {"minecraft:crafting_shapeless", "gt6ce:tool_shapeless", "gt6ce:tape_repack"}

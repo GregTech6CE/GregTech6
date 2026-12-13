@@ -34,7 +34,7 @@ python tools/recipes/audit_recipes.py --strict   # 有 error 时返回 1
   `#gt6ce:circuits_tier_N_plus`、`#gt6ce:integrated_circuits` 或正确的处理器物品。
 - **歧义配方**：同 `type`+`pattern`+`key` 却产出不同物品时报 error；`construction_color`
   区分颜色的变体不报错。
-- **未知字段**：`_comment`、`_mirror_flags`、`_autocrafting_source` 之外的未知顶层字段
+- **未知字段**：`_comment`、`_mirror_flags` 之外的未知顶层字段
   报 warning（防拼写错误）。
 - **发布豁免**：`static-publish-exclusions.txt` 里的每个条目都必须仍然存在，并且必须是
   `gt6ce/recipes/` 下的路径（error）。豁免只用于“源文件保留、1.21.1 由运行时行替代”的
