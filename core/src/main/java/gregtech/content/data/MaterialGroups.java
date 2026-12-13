@@ -49,7 +49,6 @@ public class MaterialGroups {
         var resolved = material.resolve();
         if (!GTMaterialRegistry.isCoreMaterial(resolved)) return resolved.has(MaterialProperty.WOOD);
         return MaterialViews.catalog()
-                .tags()
                 .group(key(Wood))
                 .map(group -> group.members().contains(new MaterialKey(resolved.getName())))
                 .orElse(false);
