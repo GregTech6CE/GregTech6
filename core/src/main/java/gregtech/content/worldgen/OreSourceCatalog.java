@@ -173,6 +173,13 @@ public final class OreSourceCatalog {
         return build(addonVeins, addonSmallOres, addonBedrockOres);
     }
 
+    /** Creates a self-contained catalog from only the given veins for behavior tests independent of built-in data. */
+    static OreSourceCatalog fromVeins(Map<String, List<OreVein>> testVeins) {
+        var builder = new Builder();
+        testVeins.forEach((dimension, rows) -> rows.forEach(vein -> builder.vein(dimension, vein)));
+        return new OreSourceCatalog(builder, WorldgenDatapackConfig.defaults());
+    }
+
     boolean hasOreForm(GTMaterial material) {
         return oreForms.contains(material);
     }

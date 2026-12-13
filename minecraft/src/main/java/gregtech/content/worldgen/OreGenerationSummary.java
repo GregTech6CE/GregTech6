@@ -178,6 +178,15 @@ public record OreGenerationSummary(
                 && !source.availableHeights(dimension.heights()).isEmpty();
     }
 
+    boolean includesVein(String dimension, GTOreVeins.OreVein vein) {
+        var active = dimensions.get(dimension);
+        if (active == null || !active.veins()) return false;
+        var heights = vein.heights(dimension);
+        return !heights.intersect(active.heights()).isEmpty()
+                || GTOreVeins.reserveHeights(dimension, heights, active.heights())
+                        .isPresent();
+    }
+
     private static Map<Kind, HeightRange> overworldSpecialDeposits(
             HeightRange terrain,
             HeightRange build,

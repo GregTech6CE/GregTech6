@@ -1,10 +1,10 @@
 package gregtech.content.worldgen;
 import gregtech.engine.mod.GregTechIdentity;
 
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.Registries;
-*///?} else {
-//?}
+import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.commands.synchronization.ArgumentTypeInfos;
+import net.minecraft.commands.synchronization.SingletonArgumentInfo;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 //? if >=1.21.1 {
@@ -140,15 +140,22 @@ public final class GTFeatures {
 //?}
             FEATURES.register("gt_origin", GTOriginFeature::new);
 
+    private static final DeferredRegister<ArgumentTypeInfo<?, ?>> COMMAND_ARGUMENT_TYPES =
+            DeferredRegister.create(Registries.COMMAND_ARGUMENT_TYPE, GregTechIdentity.REGISTRY_NAMESPACE);
+
+    static {
+        COMMAND_ARGUMENT_TYPES.register(
+                "vein_id",
+                () -> ArgumentTypeInfos.registerByClass(
+                        VeinIdArgument.class, SingletonArgumentInfo.contextFree(VeinIdArgument::veinId)));
+    }
+
     private GTFeatures() {}
-//? if >=1.21.1 {
-    /*public static void register(IEventBus bus) { GTStructures.register(bus); FEATURES.register(bus); }
-*///?} else {
 
     public static void register(IEventBus modEventBus) {
         FEATURES.register(modEventBus);
         // The dungeon is a vanilla structure: its type, placement and cell pieces register here.
         GTStructures.register(modEventBus);
+        COMMAND_ARGUMENT_TYPES.register(modEventBus);
     }
-//?}
 }

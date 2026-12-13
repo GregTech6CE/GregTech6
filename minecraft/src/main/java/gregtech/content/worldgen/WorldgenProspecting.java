@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -27,15 +28,24 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 final class WorldgenProspecting {
     private WorldgenProspecting() {}
 
-    static BlockPos find(ServerLevel level, OreGenerationSummary summary, Target target, Area area, Set<Long> checked) {
+    record Result(BlockPos pos, WorldgenLocate.VeinHit vein) {
+        static Result plain(BlockPos pos) {
+            return pos == null ? null : new Result(pos, null);
+        }
+    }
+
+    static Result find(ServerLevel level, OreGenerationSummary summary, Target target, Area area, Set<Long> checked) {
         String dim = level.dimension().location().toString();
         if (target.kind() == WorldgenLocate.Kind.BEDROCK_ORE)
-            return bedrock(level, dim, summary, target, area, checked);
+            return Result.plain(bedrock(level, dim, summary, target, area, checked));
         var center = vein(level, dim, summary, target, area, checked);
-        if (target.kind() == WorldgenLocate.Kind.VEIN) return center;
-        if (target.sources().stream().anyMatch(source -> source.kind() == Kind.COLTAN_FIELD))
-            center = coltanField(level, summary, target, area, checked, center);
-        return center != null ? center : sample(level, summary, target, area, checked);
+        if (target.kind().veinsOnly()) return center;
+        if (target.sources().stream().anyMatch(source -> source.kind() == Kind.COLTAN_FIELD)) {
+            BlockPos existing = center == null ? null : center.pos();
+            BlockPos field = coltanField(level, summary, target, area, checked, existing);
+            if (field != existing) center = Result.plain(field);
+        }
+        return center != null ? center : Result.plain(sample(level, summary, target, area, checked));
     }
 
     private static BlockPos coltanField(
@@ -197,12 +207,26 @@ final class WorldgenProspecting {
             long minPossibleDistance,
             long centerDistance) {}
 
-    private static BlockPos vein(
-            ServerLevel level, String dim, OreGenerationSummary summary, Target target, Area area, Set<Long> checked) {
+    static Set<String> targetVeinIds(Target target) {
         var types = new HashSet<String>();
-        for (var source : target.sources()) if (source.kind() == Kind.VEIN) types.add(source.name());
+        if (target.veinId() != null) {
+            types.add(target.veinId());
+        } else {
+            for (var source : target.sources()) if (source.kind() == Kind.VEIN) types.add(source.name());
+        }
+        return types;
+    }
+
+    static boolean matchesSample(Target target, OreVeinLayout.Column column, int y, OreVeinLayout.Sample ore) {
+        return ore != null && (target.material() == null || column.material(y, ore) == target.material());
+    }
+
+    private static Result vein(
+            ServerLevel level, String dim, OreGenerationSummary summary, Target target, Area area, Set<Long> checked) {
+        var types = targetVeinIds(target);
         if (types.isEmpty()) return null;
         var dimension = summary.dimensions().get(dim);
+        if (dimension == null || !dimension.veins()) return null;
         var terrain = dimension.heights();
         var catalog = OreSourceCatalog.current();
         var regions = catalog.regionalPlans(dim);
@@ -234,7 +258,7 @@ final class WorldgenProspecting {
             }
         }
         sites.sort(Comparator.comparingLong(Site::minPossibleDistance).thenComparingLong(Site::centerDistance));
-        BlockPos best = null;
+        Result best = null;
         long bestDistance = Long.MAX_VALUE;
         for (var site : sites) {
             if (best != null && site.minPossibleDistance() >= bestDistance) break;
@@ -245,41 +269,159 @@ final class WorldgenProspecting {
                     : VeinTerrain.region(level, site.plan(), terrain, veinSettings, site.regionX(), site.regionZ())
                             .body(level, level.getChunkSource().getGenerator(), center);
             if (body == null) continue;
-            BlockPos candidate = veinOre(level, body, target, area, checked);
+            BlockPos candidate = veinOre(level, body, target, area, checked, bestDistance);
             if (candidate == null) continue;
             long distance = horizontalDistance(candidate.getX(), candidate.getZ(), area);
             if (distance < bestDistance) {
-                best = candidate;
+                best = new Result(
+                        candidate,
+                        new WorldgenLocate.VeinHit(
+                                body.center().vein().name(),
+                                body.isLayer(),
+                                body.center().scale()));
                 bestDistance = distance;
             }
         }
         return best;
     }
 
+    @FunctionalInterface
+    interface ColumnHostFilter {
+        IntPredicate forColumn(int x, int z);
+    }
+
     private static BlockPos veinOre(
-            ServerLevel level, OreVeinLayout.Body body, Target target, Area area, Set<Long> checked) {
-        var center = body.center();
-        var anchor = new BlockPos(center.x(), body.centerY(), center.z());
-        int searchRadius = body.isLayer() ? body.reach() : body.radius();
+            ServerLevel level,
+            OreVeinLayout.Body body,
+            Target target,
+            Area area,
+            Set<Long> checked,
+            long bestDistance) {
         boolean wholeRockLayer = body.isLayer();
         var intrusion = body.isIntrusive() ? GTOreBlockResolver.resolveIntrusionStone(body.intrusionHost()) : null;
-        for (var pos : BlockPos.spiralAround(anchor, searchRadius, Direction.EAST, Direction.SOUTH)) {
-            int x = pos.getX(), z = pos.getZ();
-            if (!area.contains(x, z) || checked.contains(ChunkPos.asLong(x >> 4, z >> 4))) continue;
-            var column = body.column(x, z);
-            if (column == null) continue;
-            NoiseColumn terrain = null;
-            for (int y = body.minY(); y <= body.maxY(); y++) {
-                var ore = column.sample(y);
-                if (ore == null || column.material(y, ore) != target.material()) continue;
-                if (terrain == null) terrain = terrain(level, x, z);
+        return veinOre(body, target, area, checked, bestDistance, (x, z) -> {
+            NoiseColumn terrain = terrain(level, x, z);
+            return y -> {
                 var host = terrain.getBlock(y);
-                boolean hostable = wholeRockLayer
+                return wholeRockLayer
                         ? GTOreBlockResolver.isNaturalIntrusionTarget(host)
                         : intrusion != null
                                 ? GTOreBlockResolver.canHostIntrusiveOre(host, intrusion)
                                 : GTOreBlockResolver.oreHost(host) != null;
-                if (hostable) return new BlockPos(x, y, z);
+            };
+        });
+    }
+
+    static BlockPos veinOre(
+            OreVeinLayout.Body body,
+            Target target,
+            Area area,
+            Set<Long> checked,
+            long bestDistance,
+            ColumnHostFilter hostFilter) {
+        var center = body.center();
+        int bodyMinX = body.isLayer() ? Math.min(body.minBlockX(), center.x() - 1) : center.x() - body.radius();
+        int bodyMaxX = body.isLayer() ? Math.max(body.maxBlockX(), center.x() + 1) : center.x() + body.radius();
+        int bodyMinZ = body.isLayer() ? Math.min(body.minBlockZ(), center.z() - 1) : center.z() - body.radius();
+        int bodyMaxZ = body.isLayer() ? Math.max(body.maxBlockZ(), center.z() + 1) : center.z() + body.radius();
+        int minX = Math.max(bodyMinX, area.minX());
+        int maxX = Math.min(bodyMaxX, area.maxX());
+        int minZ = Math.max(bodyMinZ, area.minZ());
+        int maxZ = Math.min(bodyMaxZ, area.maxZ());
+        if (minX > maxX || minZ > maxZ) return null;
+
+        int originX = area.origin().getX();
+        int originY = area.origin().getY();
+        int originZ = area.origin().getZ();
+        int anchorX = Mth.clamp(originX, minX, maxX);
+        int anchorZ = Mth.clamp(originZ, minZ, maxZ);
+        long dx0 = Math.abs((long) anchorX - originX);
+        long dz0 = Math.abs((long) anchorZ - originZ);
+        if (dx0 * dx0 + dz0 * dz0 >= bestDistance) return null;
+
+        int maxRing = Math.max(Math.max(anchorX - minX, maxX - anchorX), Math.max(anchorZ - minZ, maxZ - anchorZ));
+        BlockPos best = null;
+        long limit = bestDistance;
+        for (int ring = 0; ring <= maxRing; ring++) {
+            long ringMinX = (dx0 + ring) * (dx0 + ring) + dz0 * dz0;
+            long ringMinZ = dx0 * dx0 + (dz0 + ring) * (dz0 + ring);
+            if (Math.min(ringMinX, ringMinZ) >= limit) break;
+            if (ring == 0) {
+                BlockPos hit = veinOreColumn(body, target, area, checked, hostFilter, anchorX, anchorZ, originY, limit);
+                if (hit != null) {
+                    best = hit;
+                    limit = horizontalDistance(hit.getX(), hit.getZ(), area);
+                }
+                continue;
+            }
+            int xLo = Math.max(minX, anchorX - ring);
+            int xHi = Math.min(maxX, anchorX + ring);
+            for (int side = -1; side <= 1; side += 2) {
+                int z = anchorZ + side * ring;
+                if (z < minZ || z > maxZ) continue;
+                for (int x = xLo; x <= xHi; x++) {
+                    BlockPos hit = veinOreColumn(body, target, area, checked, hostFilter, x, z, originY, limit);
+                    if (hit != null) {
+                        best = hit;
+                        limit = horizontalDistance(hit.getX(), hit.getZ(), area);
+                    }
+                }
+            }
+            int innerZLo = Math.max(minZ, anchorZ - ring + 1);
+            int innerZHi = Math.min(maxZ, anchorZ + ring - 1);
+            for (int side = -1; side <= 1; side += 2) {
+                int x = anchorX + side * ring;
+                if (x < minX || x > maxX) continue;
+                for (int z = innerZLo; z <= innerZHi; z++) {
+                    BlockPos hit = veinOreColumn(body, target, area, checked, hostFilter, x, z, originY, limit);
+                    if (hit != null) {
+                        best = hit;
+                        limit = horizontalDistance(hit.getX(), hit.getZ(), area);
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static BlockPos veinOreColumn(
+            OreVeinLayout.Body body,
+            Target target,
+            Area area,
+            Set<Long> checked,
+            ColumnHostFilter hostFilter,
+            int x,
+            int z,
+            int originY,
+            long limit) {
+        if (horizontalDistance(x, z, area) >= limit || checked.contains(ChunkPos.asLong(x >> 4, z >> 4))) {
+            return null;
+        }
+        var column = body.column(x, z);
+        if (column == null) return null;
+        IntPredicate hostable = null;
+        int minY = body.minY();
+        int maxY = body.maxY();
+        int startY = Mth.clamp(originY, minY, maxY);
+        int maxDy = Math.max(startY - minY, maxY - startY);
+        for (int dy = 0; dy <= maxDy; dy++) {
+            int up = startY + dy;
+            if (up <= maxY) {
+                var ore = column.sample(up);
+                if (matchesSample(target, column, up, ore)) {
+                    if (hostable == null) hostable = hostFilter.forColumn(x, z);
+                    if (hostable.test(up)) return new BlockPos(x, up, z);
+                }
+            }
+            if (dy > 0) {
+                int down = startY - dy;
+                if (down >= minY) {
+                    var ore = column.sample(down);
+                    if (matchesSample(target, column, down, ore)) {
+                        if (hostable == null) hostable = hostFilter.forColumn(x, z);
+                        if (hostable.test(down)) return new BlockPos(x, down, z);
+                    }
+                }
             }
         }
         return null;
@@ -344,29 +486,60 @@ final class WorldgenProspecting {
         for (int pass = 0; pass < 2; pass++) {
             int step = pass == 0 ? 1 : farStep;
             int rings = pass == 0 ? Math.min(area.radius(), 8) : area.radius() / step;
+            BlockPos best = null;
+            long bestDistance = Long.MAX_VALUE;
             for (var offset : BlockPos.spiralAround(BlockPos.ZERO, rings, Direction.EAST, Direction.SOUTH)) {
                 int dx = offset.getX() * step, dz = offset.getZ() * step;
                 if (pass == 1 && Math.max(Math.abs(dx), Math.abs(dz)) <= 8) continue;
+                if (pass == 0 && best != null) {
+                    int ring = Math.max(Math.abs(offset.getX()), Math.abs(offset.getZ()));
+                    long minRingDist = Math.max(0L, ring * 16L - 16L);
+                    if (minRingDist * minRingDist >= bestDistance) break;
+                }
                 int cx = center.x + dx, cz = center.z + dz;
                 if (checked.contains(ChunkPos.asLong(cx, cz))) continue;
                 int x = Mth.clamp((cx << 4) + 8, area.minX(), area.maxX());
                 int z = Mth.clamp((cz << 4) + 8, area.minZ(), area.maxZ());
                 if ((x >> 4) != cx || (z >> 4) != cz || !area.contains(x, z)) continue;
+                if (pass == 0 && horizontalDistance(new ChunkPos(cx, cz), area) >= bestDistance) continue;
                 for (var ore : smallOres) {
-                    var found = new BlockPos.MutableBlockPos();
-                    if (ore.scatter(
-                            level.getSeed(),
-                            dimension,
-                            cx << 4,
-                            cz << 4,
-                            active.heights(),
-                            (bx, y, bz, material, small) -> {
-                                if (!area.contains(bx, bz) || !acceptsOre(level, bx, y, bz)) return false;
-                                found.set(bx, y, bz);
-                                return true;
-                            })) return found.immutable();
+                    if (pass == 0) {
+                        var bestInChunk = new BlockPos.MutableBlockPos();
+                        long[] limit = {bestDistance};
+                        if (ore.scatter(
+                                level.getSeed(),
+                                dimension,
+                                cx << 4,
+                                cz << 4,
+                                active.heights(),
+                                (bx, y, bz, material, small) -> {
+                                    if (!area.contains(bx, bz)) return false;
+                                    long dist = horizontalDistance(bx, bz, area);
+                                    if (dist >= limit[0] || !acceptsOre(level, bx, y, bz)) return false;
+                                    limit[0] = dist;
+                                    bestInChunk.set(bx, y, bz);
+                                    return true;
+                                })) {
+                            best = bestInChunk.immutable();
+                            bestDistance = limit[0];
+                        }
+                    } else {
+                        var found = new BlockPos.MutableBlockPos();
+                        if (ore.scatter(
+                                level.getSeed(),
+                                dimension,
+                                cx << 4,
+                                cz << 4,
+                                active.heights(),
+                                (bx, y, bz, material, small) -> {
+                                    if (!area.contains(bx, bz) || !acceptsOre(level, bx, y, bz)) return false;
+                                    found.set(bx, y, bz);
+                                    return true;
+                                })) return found.immutable();
+                    }
                 }
             }
+            if (best != null) return best;
         }
         return null;
     }

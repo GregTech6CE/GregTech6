@@ -288,13 +288,17 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 
 ### 两阶段找矿与并发边界（`WorldgenLocate` / `WorldgenProspecting`）
 
-- **命令入口**：`/gt6ce worldgen locate <kind> <material> [radius_chunks]` 与 `/locate gt6ce <kind> <material> [radius_chunks]`（需 2 级权限；`<kind>` 为 `ore` / `vein` / `bedrock_ore`；半径 `1..512` 区块，默认 `256`；Tab 补全按当前服务端 `OreGenerationSummary#capture` 实时过滤）。
+- **命令入口**：`/gt6ce worldgen locate <kind> <target> [radius_chunks]` 与 `/locate gt6ce <kind> <target> [radius_chunks]`（需 2 级权限；半径 `1..512` 区块，默认 `256`；Tab 补全按当前服务端 `OreGenerationSummary#capture` 实时过滤）：
+  - `ore <material>`：按材料搜索非基岩矿源（大矿脉/矿层、散矿与特殊矿点）；
+  - `vein <vein_id>`：按当前维度启用的大矿脉或整块矿层 ID 搜索（经已注册的 `gt6ce:vein_id` 参数类型 `VeinIdArgument` 支持大小写不敏感短 ID 与可选 `gt6ce:` 前缀，跳过阶段 1）；
+  - `vein_ore <material>`：按材料跨当前维度所有含该材料的启用大矿脉/矿层搜索最近落点（跳过阶段 1）；
+  - `bedrock_ore <material>`：按材料搜索基岩矿（含自然/钶钽/地牢基岩矿）。
 - **两阶段流程**：
-  1. **阶段 1（服务端主线程）**：对 `ore`、`bedrock_ore`，先经 `WorldgenLocate#loaded` 扫描以玩家为中心、半径 `min(radius, 3)` 区块内**已加载区块**的实际方块，命中即返回 `"block"`，并将已扫区块写入 `checked`；**`vein` 刻意跳过阶段 1**，因为普通 `OreBlock` 不区分大矿脉与散矿，预扫已加载区块会把周边散矿误报为大矿脉。
-  2. **阶段 2（异步后台线程 `Util.backgroundExecutor()`）**：调用 `WorldgenProspecting#find` 基于种子、配置与地形噪声柱在未加载区块中推演候选，跳过 `checked`，命中返回 `"planned"`，完成后通过 `server.execute(...)` 回主线程发聊天反馈。
+  1. **阶段 1（服务端主线程）**：对 `ore`、`bedrock_ore`，先经 `WorldgenLocate#loaded` 扫描以玩家为中心、半径 `min(radius, 3)` 区块内**已加载区块**的实际方块，命中即返回 `"block"`，并将已扫区块写入 `checked`；**`vein` 与 `vein_ore` 刻意跳过阶段 1**，因为普通 `OreBlock` 不记录来源矿脉 ID 且不区分大矿脉与散矿，预扫已加载区块会把周边散矿或其他矿脉误报为目标矿脉。
+  2. **阶段 2（异步后台线程 `Util.backgroundExecutor()`）**：调用 `WorldgenProspecting#find` 基于种子、配置与地形噪声柱在未加载区块中推演候选，跳过 `checked`，命中返回 `"planned"`（`veinOre` 以玩家坐标夹紧至矿脉水平包络后的最近锚点向外按环搜索，结合距离下界剪枝保证返回矿脉内距玩家水平最近的可落矿格；命中矿脉或矿层时附带 `VeinHit` 元数据，主行按原版 `/locate` 格式显示本地化目标名、坐标与水平距离，副行标明规模档位与本地化矿脉/矿层名称并悬停展示矿脉 ID），完成后通过 `server.execute(...)` 回主线程发聊天反馈。
 - **单服并发锁 `SEARCHING`**：`WorldgenLocate.SEARCHING`（`ConcurrentHashMap.newKeySet()`）按 `MinecraftServer` 实例加锁，同一服务端同时仅允许 1 个勘探任务在途，并发调用直接返回 `busy` 失败提示；任务完成、异常或服务端停止时均无条件释放锁。
 - **远距步进采样与已知局限**：
-  - 散矿推演（`WorldgenProspecting#sample`）采用外层区块步进策略：8 区块以内逐区块采样，超出 8 区块后改按 `farStep = max(1, (radius + 31) / 32)` 跳扫，经 `SmallOre#scatter` 在整区块 16×16 范围内投点。
+  - 散矿推演（`WorldgenProspecting#sample`）采用两段策略：8 区块以内逐区块并按水平距离下界返回最近可落矿点；超出 8 区块后改按 `farStep = max(1, (radius + 31) / 32)` 跳扫，经 `SmallOre#scatter` 在整区块 16×16 范围内投点。
   - 推演阶段仅读取 `ChunkGenerator#getBaseColumn` 基础噪声柱，**无法预知洞穴雕刻、含水层、废矿/要塞/地牢等结构削切以及玩家既有改动**，因此 `"planned"` 坐标反映的是理论生成落点，实机生成时可能被洞穴或结构局部切空。
 
 ---
@@ -329,7 +333,7 @@ Forge 1.20.1（`data/gt6ce/forge/biome_modifier/`）与 NeoForge 1.21.1（`data/
 | `worldgen.fluid_springs` | `true` | 开启主世界底层流体泉及其地表指示草方块。 |
 | `worldgen.fluid_springs_probability` | `100`（`1..1,000,000`） | 流体泉基础概率分母，按 `FluidSprings.ALL` 各自权重缩放（原油 `400`、天然气/岩浆 `200`、地热水 `100`）。 |
 | `worldgen.indicators.Enabled` | `true` | 全部 5 路地面指示物的一键总开关；各管线细项由 `data/gt6ce/gt6ce_worldgen/indicators.json`（或 `data/<ns>/gt6ce_worldgen/overrides/*.json`）管理。 |
-| `worldgen.veins.Enabled` | `true` | 整块矿物层与大矿脉独立开关（仍需开启 `worldgen.geology`）；关闭后停用所有维度并从图鉴与 `/locate gt6ce vein` 隐藏。 |
+| `worldgen.veins.Enabled` | `true` | 整块矿物层与大矿脉独立开关（仍需开启 `worldgen.geology`）；关闭后停用所有维度并从图鉴与 `/locate gt6ce vein` / `vein_ore` 隐藏。 |
 | `worldgen.veins.DisabledDimensions` | `[]` | 按维度 ID 禁用大矿脉与矿物层（如 `minecraft:overworld`，支持 `*`）。 |
 | `worldgen.veins.HostMatchingEnabled` | `true` | 为声明了 `hostRocks` 的主世界嵌入式矿脉生成狭长层叠宿主岩带；关闭后全部矿脉直接嵌入周围岩石。 |
 | `worldgen.rock_pockets.Enabled` | `true` | 主世界纯 GT 岩带独立开关（仍需开启 `worldgen.geology`）；岩带参数由 `rock_strata.json` 管理。 |

@@ -1,18 +1,38 @@
 package gregtech.gametest;
 
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.content.block.RockBlock;
+import gregtech.content.worldgen.GTOreVeins.OreVein;
 import gregtech.content.worldgen.GTRocksFeature;
 import gregtech.content.worldgen.GTWorldgenBiomes;
+import gregtech.content.worldgen.OreSourceCatalog;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.platform.Mc;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.LockSupport;
+import java.util.stream.Collectors;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -172,5 +192,231 @@ public final class WorldgenIndicatorGroundTests {
                 "Expected high-elevation column (Y=90) to lift SMALL upward cap");
 
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void locateCommandsExposeVeinAndVeinOreOnBothEntrypoints(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var dispatcher = server.getCommands().getDispatcher();
+        var gt6ceLocate = dispatcher.getRoot().getChild("gt6ce").getChild("worldgen").getChild("locate");
+        var vanillaLocate = dispatcher.getRoot().getChild("locate").getChild("gt6ce");
+        helper.assertTrue(gt6ceLocate != null, "Expected /gt6ce worldgen locate to be registered");
+        helper.assertTrue(vanillaLocate != null, "Expected /locate gt6ce to be registered");
+
+        var expectedKinds = Set.of("ore", "vein", "vein_ore", "bedrock_ore");
+        for (var root : List.of(gt6ceLocate, vanillaLocate)) {
+            var actualKinds = root.getChildren().stream()
+                    .map(node -> node.getName())
+                    .collect(Collectors.toSet());
+            helper.assertTrue(
+                    expectedKinds.equals(actualKinds),
+                    "Expected locate kinds " + expectedKinds + " but got " + actualKinds);
+            helper.assertTrue(
+                    root.getChild("vein").getChild("vein_id") != null
+                            && root.getChild("vein").getChild("vein_id").getChild("radius_chunks") != null,
+                    "Expected vein <vein_id> [radius_chunks] nodes");
+            helper.assertTrue(
+                    root.getChild("vein_ore").getChild("material") != null
+                            && root.getChild("vein_ore").getChild("material").getChild("radius_chunks") != null,
+                    "Expected vein_ore <material> [radius_chunks] nodes");
+        }
+
+        // Verify custom vein_id argument type is registered for command-tree network synchronization.
+        helper.assertTrue(
+                BuiltInRegistries.COMMAND_ARGUMENT_TYPE.containsKey(Mc.gregtechId("vein_id")),
+                "Expected gt6ce:vein_id argument type to be registered");
+        var veinIdArgNode = (ArgumentCommandNode<?, ?>) vanillaLocate.getChild("vein").getChild("vein_id");
+        helper.assertTrue(
+                ArgumentTypeInfos.unpack(veinIdArgNode.getType()) != null,
+                "Expected vein_id argument type to serialize via ArgumentTypeInfos");
+
+        var source = server.createCommandSourceStack().withLevel(helper.getLevel());
+        for (String command : List.of(
+                "locate gt6ce vein coal",
+                "locate gt6ce vein Coal",
+                "locate gt6ce vein gt6ce:coal 128",
+                "locate gt6ce vein GT6CE:Coal 128",
+                "locate gt6ce vein Galena_Sphalerite",
+                "gt6ce worldgen locate vein Coal",
+                "gt6ce worldgen locate vein GT6CE:Coal 128",
+                "gt6ce worldgen locate vein Galena_Sphalerite 64",
+                "gt6ce worldgen locate vein_ore Galena 64",
+                "locate gt6ce vein other:galena")) {
+            var parsed = dispatcher.parse(command, source);
+            helper.assertTrue(parsed.getExceptions().isEmpty(), "Expected valid syntax for: " + command);
+            helper.assertTrue(parsed.getContext().getCommand() != null, "Expected executable command for: " + command);
+        }
+
+        var nether = server.getLevel(Level.NETHER);
+        helper.assertTrue(nether != null, "Expected Nether dimension to be loaded for live locate test");
+        var netherSource = server.createCommandSourceStack().withLevel(nether);
+        var prefixedSuggestions = dispatcher
+                .getCompletionSuggestions(dispatcher.parse("locate gt6ce vein GT6CE:", netherSource))
+                .join()
+                .getList()
+                .stream()
+                .map(s -> s.getText())
+                .toList();
+        helper.assertTrue(!prefixedSuggestions.isEmpty(), "Expected live Tab suggestions for GT6CE: prefix in Nether");
+        helper.assertTrue(
+                prefixedSuggestions.stream().allMatch(s -> s.startsWith("gt6ce:")),
+                "Expected all GT6CE: suggestions to carry gt6ce: prefix, got " + prefixedSuggestions);
+        helper.assertTrue(
+                prefixedSuggestions.contains("gt6ce:nether_sulfur"),
+                "Expected Nether suggestions to contain gt6ce:nether_sulfur, got " + prefixedSuggestions);
+
+        try {
+            int unknownNamespace = dispatcher.execute("locate gt6ce vein other:galena", source);
+            helper.assertTrue(unknownNamespace == 0, "Unknown namespace vein query should return 0");
+            int explicitMinecraftNamespace = dispatcher.execute("locate gt6ce vein minecraft:galena", source);
+            helper.assertTrue(
+                    explicitMinecraftNamespace == 0, "Explicit minecraft: namespace vein query should return 0");
+        } catch (Exception ex) {
+            helper.fail("Unexpected command syntax exception: " + ex.getMessage());
+            return;
+        }
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void locateVeinAndVeinOreExecuteEndToEndInNether(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var nether = server.getLevel(Level.NETHER);
+        helper.assertTrue(nether != null, "Expected Nether dimension to be loaded for live locate test");
+
+        var dispatcher = server.getCommands().getDispatcher();
+        var veinMessages = new CopyOnWriteArrayList<Component>();
+        var veinOreMessages = new CopyOnWriteArrayList<Component>();
+        var veinSource = capturingCommandSource(nether, veinMessages);
+        var veinOreSource = capturingCommandSource(nether, veinOreMessages);
+
+        try {
+            int veinStart = dispatcher.execute("locate gt6ce vein GT6CE:Nether_Sulfur 128", veinSource);
+            helper.assertTrue(veinStart == 1, "Expected uppercase/prefixed vein query to launch search");
+        } catch (Exception ex) {
+            helper.fail("Failed to execute live vein locate command: " + ex.getMessage());
+            return;
+        }
+
+        var sulfur = GTMaterialRegistry.get("Sulfur").resolve();
+        var activeNetherSulfurKeys = OreSourceCatalog.current().veins(OreVeinDeclaration.NETHER).stream()
+                .filter(v -> v.allMaterials().stream().anyMatch(m -> m.resolve() == sulfur))
+                .map(OreVein::name)
+                .map(id -> "gt6ce.jei.vein." + id)
+                .collect(Collectors.toSet());
+        var validTiers = Set.of(
+                "commands.gt6ce.worldgen.locate.tier.small",
+                "commands.gt6ce.worldgen.locate.tier.medium",
+                "commands.gt6ce.worldgen.locate.tier.large");
+
+        var phase2Started = new AtomicBoolean(false);
+        helper.succeedWhen(() -> {
+            Component veinFinal = finalLocateMessage(veinMessages);
+            if (veinFinal == null) {
+                LockSupport.parkNanos(25_000_000L);
+                helper.fail("Waiting for async vein locate result");
+            }
+            assertVeinLocateResult(
+                    helper,
+                    veinFinal,
+                    "gt6ce.jei.vein.nether_sulfur",
+                    Set.of("gt6ce.jei.vein.nether_sulfur"),
+                    validTiers);
+
+            if (phase2Started.compareAndSet(false, true)) {
+                try {
+                    int veinOreStart = dispatcher.execute("gt6ce worldgen locate vein_ore Sulfur 128", veinOreSource);
+                    helper.assertTrue(veinOreStart == 1, "Expected vein_ore Sulfur query to launch search");
+                } catch (Exception ex) {
+                    helper.fail("Failed to execute live vein_ore locate command: " + ex.getMessage());
+                }
+            }
+
+            Component veinOreFinal = finalLocateMessage(veinOreMessages);
+            if (veinOreFinal == null) {
+                LockSupport.parkNanos(25_000_000L);
+                helper.fail("Waiting for async vein_ore locate result");
+            }
+            assertVeinLocateResult(helper, veinOreFinal, null, activeNetherSulfurKeys, validTiers);
+        });
+    }
+
+    private static CommandSourceStack capturingCommandSource(ServerLevel level, List<Component> sink) {
+        CommandSource collector = new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component component) {
+                sink.add(component);
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        return new CommandSourceStack(
+                collector, new Vec3(0.5, 64.0, 0.5), Vec2.ZERO, level, 2, "locate_test", Component.empty(), level.getServer(), null);
+    }
+
+    private static Component finalLocateMessage(List<Component> messages) {
+        for (var msg : messages) {
+            if (msg.getContents() instanceof TranslatableContents tc
+                    && "commands.gt6ce.worldgen.locate.searching".equals(tc.getKey())) {
+                continue;
+            }
+            return msg;
+        }
+        return null;
+    }
+
+    private static void assertVeinLocateResult(
+            GameTestHelper helper,
+            Component message,
+            String expectedHeadlineTargetKey,
+            Set<String> allowedDetailVeinKeys,
+            Set<String> validTiers) {
+        helper.assertTrue(
+                message.getContents() instanceof TranslatableContents,
+                "Expected translatable locate result, got: " + message.getString());
+        var headline = (TranslatableContents) message.getContents();
+        helper.assertTrue(
+                "commands.gt6ce.worldgen.locate.result".equals(headline.getKey()),
+                "Expected locate result key, got: " + headline.getKey() + " (" + message.getString() + ")");
+        if (expectedHeadlineTargetKey != null) {
+            var targetArg = (Component) headline.getArgs()[0];
+            helper.assertTrue(
+                    targetArg.getContents() instanceof TranslatableContents tc
+                            && expectedHeadlineTargetKey.equals(tc.getKey()),
+                    "Expected headline target key " + expectedHeadlineTargetKey + ", got: " + targetArg);
+        }
+        helper.assertTrue(
+                headline.getArgs()[2] instanceof Integer dist && dist >= 0,
+                "Expected non-negative horizontal distance arg, got: " + headline.getArgs()[2]);
+
+        helper.assertTrue(
+                message.getSiblings().size() >= 2,
+                "Expected newline and detail line siblings, got: " + message.getSiblings());
+        var detail = (TranslatableContents) message.getSiblings().get(1).getContents();
+        helper.assertTrue(
+                "commands.gt6ce.worldgen.locate.detail.planned_vein".equals(detail.getKey()),
+                "Expected planned_vein detail key, got: " + detail.getKey());
+        var tierArg = (TranslatableContents) ((Component) detail.getArgs()[0]).getContents();
+        helper.assertTrue(
+                validTiers.contains(tierArg.getKey()),
+                "Expected valid vein tier key, got: " + tierArg.getKey());
+        var detailVeinArg = (TranslatableContents) ((Component) detail.getArgs()[1]).getContents();
+        helper.assertTrue(
+                allowedDetailVeinKeys.contains(detailVeinArg.getKey()),
+                "Expected detail vein key in " + allowedDetailVeinKeys + ", got: " + detailVeinArg.getKey());
     }
 }

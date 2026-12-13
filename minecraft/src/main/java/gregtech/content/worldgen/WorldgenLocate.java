@@ -7,8 +7,12 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreBlock;
+import gregtech.engine.material.MaterialPresentation;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
 import java.util.HashSet;
 import java.util.List;
@@ -26,6 +30,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -39,18 +46,43 @@ import net.minecraft.world.level.chunk.LevelChunk;
 final class WorldgenLocate {
     private static final int DEFAULT_RADIUS = 256;
     private static final int MAX_RADIUS = 512;
+    private static final String MOD_PREFIX = GregTechIdentity.MOD_ID + ":";
     private static final Set<MinecraftServer> SEARCHING = ConcurrentHashMap.newKeySet();
 
     enum Kind {
-        ORE,
-        VEIN,
-        BEDROCK_ORE
+        ORE("ore", "material"),
+        VEIN("vein", "vein_id"),
+        VEIN_ORE("vein_ore", "material"),
+        BEDROCK_ORE("bedrock_ore", "material");
+
+        final String literal;
+        final String argName;
+
+        Kind(String literal, String argName) {
+            this.literal = literal;
+            this.argName = argName;
+        }
+
+        boolean scansLoadedChunks() {
+            return this == ORE || this == BEDROCK_ORE;
+        }
+
+        boolean veinsOnly() {
+            return this == VEIN || this == VEIN_ORE;
+        }
     }
 
-    record Target(Kind kind, String name, Set<Block> blocks, List<OreSourceCatalog.Source> sources, GTMaterial material)
+    record Target(
+            Kind kind,
+            String name,
+            Set<Block> blocks,
+            List<OreSourceCatalog.Source> sources,
+            GTMaterial material,
+            String veinId)
             implements Predicate<BlockState> {
         @Override
         public boolean test(BlockState state) {
+            if (material == null) return false;
             if ((kind == Kind.BEDROCK_ORE) != OreBlock.isBedrockOre(state)) return false;
             GTMaterial ore = GTOreBlockResolver.oreMaterialOf(state.getBlock());
             return (ore != null && ore.resolve() == material) || blocks.contains(state.getBlock());
@@ -75,7 +107,17 @@ final class WorldgenLocate {
         }
     }
 
-    record Hit(BlockPos pos, String type) {}
+    record VeinHit(String veinId, boolean layer, OreVeinLayout.Scale scale) {
+        String tierKey() {
+            return layer ? "layer" : scale.name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    record Hit(BlockPos pos, String type, VeinHit vein) {
+        Hit(BlockPos pos, String type) {
+            this(pos, type, null);
+        }
+    }
 
     private WorldgenLocate() {}
 
@@ -86,14 +128,51 @@ final class WorldgenLocate {
                     .suggests((context, builder) ->
                             SharedSuggestionProvider.suggest(List.of("32", "64", "128", "256", "512"), builder))
                     .executes(ctx -> search(ctx, kind, IntegerArgumentType.getInteger(ctx, "radius_chunks")));
-            locate.then(literal(kind.name().toLowerCase(Locale.ROOT))
-                    .then(argument("material", StringArgumentType.word())
-                            .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                    names(ctx.getSource().getLevel(), kind), builder))
-                            .executes(ctx -> search(ctx, kind, DEFAULT_RADIUS))
-                            .then(radius)));
+            if (kind == Kind.VEIN) {
+                locate.then(literal(kind.literal)
+                        .then(argument(kind.argName, VeinIdArgument.veinId())
+                                .suggests((ctx, builder) ->
+                                        suggestVeinIds(names(ctx.getSource().getLevel(), kind), builder))
+                                .executes(ctx -> search(ctx, kind, DEFAULT_RADIUS))
+                                .then(radius)));
+            } else {
+                locate.then(literal(kind.literal)
+                        .then(argument(kind.argName, StringArgumentType.word())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                        names(ctx.getSource().getLevel(), kind), builder))
+                                .executes(ctx -> search(ctx, kind, DEFAULT_RADIUS))
+                                .then(radius)));
+            }
         }
         return locate;
+    }
+
+    static CompletableFuture<Suggestions> suggestVeinIds(Set<String> veinIds, SuggestionsBuilder builder) {
+        String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
+        if (remaining.contains(":")) {
+            if (remaining.startsWith(MOD_PREFIX)) {
+                String path = remaining.substring(MOD_PREFIX.length());
+                for (String id : veinIds) {
+                    if (SharedSuggestionProvider.matchesSubStr(path, id.toLowerCase(Locale.ROOT))) {
+                        builder.suggest(MOD_PREFIX + id);
+                    }
+                }
+            }
+            return builder.buildFuture();
+        }
+        return SharedSuggestionProvider.suggest(veinIds, builder);
+    }
+
+    static String normalizeVeinQuery(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim().toLowerCase(Locale.ROOT);
+        if (trimmed.isEmpty()) return null;
+        int colon = trimmed.indexOf(':');
+        if (colon < 0) return trimmed;
+        String namespace = trimmed.substring(0, colon);
+        String path = trimmed.substring(colon + 1);
+        if (!GregTechIdentity.MOD_ID.equals(namespace) || path.isEmpty() || path.contains(":")) return null;
+        return path;
     }
 
     private static boolean bedrock(OreSourceCatalog.Kind kind) {
@@ -107,37 +186,65 @@ final class WorldgenLocate {
         if (!source.dimension().equals(dimension) || !summary.includes(source)) return false;
         return switch (kind) {
             case BEDROCK_ORE -> bedrock(source.kind());
-            case VEIN -> source.kind() == OreSourceCatalog.Kind.VEIN;
+            case VEIN, VEIN_ORE -> source.kind() == OreSourceCatalog.Kind.VEIN;
             case ORE -> !bedrock(source.kind());
         };
     }
 
     private static Set<String> names(ServerLevel level, Kind kind) {
+        return names(
+                level.dimension().location().toString(),
+                kind,
+                OreGenerationSummary.capture(level.getServer()),
+                OreSourceCatalog.current());
+    }
+
+    static Set<String> names(String dimension, Kind kind, OreGenerationSummary summary, OreSourceCatalog catalog) {
         var result = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
-        var summary = OreGenerationSummary.capture(level.getServer());
-        String dimension = level.dimension().location().toString();
-        for (var material : OreSourceCatalog.current().materialsWithSources())
-            if (OreSourceCatalog.current().sources(material).stream()
-                    .anyMatch(source -> active(source, kind, dimension, summary))) result.add(material.getName());
+        if (kind == Kind.VEIN) {
+            for (var vein : catalog.veins(dimension)) {
+                if (summary.includesVein(dimension, vein)) result.add(vein.name());
+            }
+            return result;
+        }
+        for (var material : catalog.materialsWithSources())
+            if (catalog.sources(material).stream().anyMatch(source -> active(source, kind, dimension, summary)))
+                result.add(material.getName());
         return result;
     }
 
     private static Target target(ServerLevel level, Kind kind, String query, OreGenerationSummary summary) {
+        return target(level.dimension().location().toString(), kind, query, summary, OreSourceCatalog.current());
+    }
+
+    static Target target(
+            String dimension, Kind kind, String query, OreGenerationSummary summary, OreSourceCatalog catalog) {
+        if (kind == Kind.VEIN) {
+            String normalized = normalizeVeinQuery(query);
+            if (normalized == null) return null;
+            for (var vein : catalog.veins(dimension)) {
+                if (vein.name().equalsIgnoreCase(normalized) && summary.includesVein(dimension, vein)) {
+                    return new Target(kind, vein.name(), Set.of(), List.of(), null, vein.name());
+                }
+            }
+            return null;
+        }
         var blocks = new HashSet<Block>();
-        String dimension = level.dimension().location().toString();
-        for (var material : OreSourceCatalog.current().materialsWithSources()) {
+        for (var material : catalog.materialsWithSources()) {
             if (!material.getName().equalsIgnoreCase(query)) continue;
-            var sources = OreSourceCatalog.current().sources(material).stream()
+            var sources = catalog.sources(material).stream()
                     .filter(source -> active(source, kind, dimension, summary))
                     .toList();
             if (sources.isEmpty()) return null;
-            for (var source : sources) {
-                if (source.blockId().isEmpty()) continue;
-                var id = source.blockId();
-                var block = Mc.block(id.contains(":") ? Mc.parseId(id) : Mc.gregtechId(id));
-                if (block != null && block != Blocks.AIR) blocks.add(block);
+            if (kind.scansLoadedChunks()) {
+                for (var source : sources) {
+                    if (source.blockId().isEmpty()) continue;
+                    var id = source.blockId();
+                    var block = Mc.block(id.contains(":") ? Mc.parseId(id) : Mc.gregtechId(id));
+                    if (block != null && block != Blocks.AIR) blocks.add(block);
+                }
             }
-            return new Target(kind, material.getName(), blocks, sources, material.resolve());
+            return new Target(kind, material.getName(), blocks, sources, material.resolve(), null);
         }
         return null;
     }
@@ -146,12 +253,14 @@ final class WorldgenLocate {
         var source = ctx.getSource();
         var level = source.getLevel();
         var server = level.getServer();
-        String query = StringArgumentType.getString(ctx, "material");
+        String query = kind == Kind.VEIN
+                ? VeinIdArgument.getVeinId(ctx, kind.argName)
+                : StringArgumentType.getString(ctx, kind.argName);
         var summary = OreGenerationSummary.capture(server);
         var target = target(level, kind, query, summary);
         if (target == null) {
             source.sendFailure(
-                    message("unknown", query, level.dimension().location().toString()));
+                    unknownMessage(kind, query, level.dimension().location().toString()));
             return 0;
         }
         if (!SEARCHING.add(server)) {
@@ -161,19 +270,22 @@ final class WorldgenLocate {
         var area = Area.around(level, BlockPos.containing(source.getPosition()), radius);
         var checked = new HashSet<Long>();
         try {
-            if (kind != Kind.VEIN) {
+            if (kind.scansLoadedChunks()) {
                 var local = loaded(level, area, target, checked);
                 if (local != null) {
                     SEARCHING.remove(server);
-                    report(source, target, new Hit(local, "block"));
+                    report(source, target, area.origin(), new Hit(local, "block"));
                     return 1;
                 }
             }
-            source.sendSuccess(() -> message("searching", target.name(), radius), false);
+            source.sendSuccess(
+                    () -> message("searching", displayName(target), radius).withStyle(ChatFormatting.GRAY), false);
             CompletableFuture.supplyAsync(
                             () -> {
-                                var pos = WorldgenProspecting.find(level, summary, target, area, checked);
-                                return new Hit(pos, pos == null ? "missing" : "planned");
+                                var result = WorldgenProspecting.find(level, summary, target, area, checked);
+                                return result == null
+                                        ? new Hit(null, "missing")
+                                        : new Hit(result.pos(), "planned", result.vein());
                             },
                             Util.backgroundExecutor())
                     .whenComplete((result, error) -> {
@@ -189,9 +301,9 @@ final class WorldgenLocate {
                                                 error);
                                 source.sendFailure(message("error"));
                             } else if (result.pos() == null) {
-                                source.sendFailure(message(result.type(), target.name(), radius));
+                                source.sendFailure(missingMessage(target, radius));
                             } else {
-                                report(source, target, result);
+                                report(source, target, area.origin(), result);
                             }
                         });
                     });
@@ -243,17 +355,87 @@ final class WorldgenLocate {
         return best;
     }
 
-    private static Component message(String suffix, Object... args) {
+    private static MutableComponent message(String suffix, Object... args) {
         return Component.translatable("commands.gt6ce.worldgen.locate." + suffix, args);
     }
 
-    private static void report(CommandSourceStack source, Target target, Hit hit) {
+    static MutableComponent veinDisplayName(String veinId) {
+        return Component.translatableWithFallback("gt6ce.jei.vein." + veinId, veinId);
+    }
+
+    static Component displayName(Target target) {
+        if (target.kind() == Kind.VEIN) {
+            return veinDisplayName(target.veinId());
+        }
+        return target.material() != null
+                ? MaterialPresentation.name(target.material())
+                : Component.literal(target.name());
+    }
+
+    static Component unknownMessage(Kind kind, String query, String dimension) {
+        return message(kind == Kind.VEIN ? "unknown_vein" : "unknown", query, dimension);
+    }
+
+    static Component missingMessage(Target target, int radius) {
+        return message(target.kind().veinsOnly() ? "missing_vein" : "missing", displayName(target), radius);
+    }
+
+    static MutableComponent detailMessage(Hit hit) {
+        return detailMessage(hit, false);
+    }
+
+    private static MutableComponent detailMessage(Hit hit, boolean withHover) {
+        if ("block".equals(hit.type())) {
+            return message("detail.block").withStyle(ChatFormatting.GRAY);
+        }
+        MutableComponent detail;
+        if (hit.vein() != null) {
+            var vein = hit.vein();
+            var veinName = veinDisplayName(vein.veinId()).withStyle(ChatFormatting.WHITE);
+            if (withHover) {
+                veinName = veinName.withStyle(style -> style.withHoverEvent(
+                        new HoverEvent(HoverEvent.Action.SHOW_TEXT, message("vein_id_tooltip", vein.veinId()))));
+            }
+            detail = vein.layer()
+                    ? message("detail.planned_layer", veinName)
+                    : message("detail.planned_vein", message("tier." + vein.tierKey()), veinName);
+        } else {
+            detail = message("detail.planned");
+        }
+        detail = detail.withStyle(ChatFormatting.GRAY);
+        if (withHover) {
+            detail = detail.withStyle(style ->
+                    style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, message("candidate_tooltip"))));
+        }
+        return detail;
+    }
+
+    static Component hitMessage(Target target, BlockPos origin, Hit hit, Component coordinates) {
+        return hitMessage(target, origin, hit, coordinates, false);
+    }
+
+    private static Component hitMessage(
+            Target target, BlockPos origin, Hit hit, Component coordinates, boolean withHover) {
+        int distance =
+                Mth.floor(Math.hypot(hit.pos().getX() - origin.getX(), hit.pos().getZ() - origin.getZ()));
+        var name = displayName(target).copy().withStyle(ChatFormatting.GOLD);
+        if (withHover && target.kind() == Kind.VEIN) {
+            name = name.withStyle(style -> style.withHoverEvent(
+                    new HoverEvent(HoverEvent.Action.SHOW_TEXT, message("vein_id_tooltip", target.veinId()))));
+        }
+        var headline = message("result", name, coordinates, distance);
+        return headline.append(Component.literal("\n")).append(detailMessage(hit, withHover));
+    }
+
+    private static void report(CommandSourceStack source, Target target, BlockPos origin, Hit hit) {
         var pos = hit.pos();
-        String xyz = "%d %d %d".formatted(pos.getX(), pos.getY(), pos.getZ());
-        var coordinates = Component.literal("[" + xyz + "]")
+        String tpArgs = "%d %d %d".formatted(pos.getX(), pos.getY(), pos.getZ());
+        var coordinates = ComponentUtils.wrapInSquareBrackets(
+                        Component.translatable("chat.coordinates", pos.getX(), pos.getY(), pos.getZ()))
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN)
-                        .withUnderlined(true)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + xyz)));
-        source.sendSuccess(() -> message(hit.type(), target.name(), coordinates), false);
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + tpArgs))
+                        .withHoverEvent(new HoverEvent(
+                                HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.coordinates.tooltip"))));
+        source.sendSuccess(() -> hitMessage(target, origin, hit, coordinates, true), false);
     }
 }
