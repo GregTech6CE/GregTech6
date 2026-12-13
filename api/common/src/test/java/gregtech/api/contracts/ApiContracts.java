@@ -112,6 +112,14 @@ public final class ApiContracts {
         check(MachineRecipeDocuments.canonical(removal).contains("\"tag\":\"forge:gravel\""),
                 "Removal tag written");
 
+        for (String id : List.of("gt6ce:machine", "gt6ce:custom", "gregtech6:custom", "minecraft:custom")) {
+            reject(() -> MachineRecipeDocumentTypes.register(() -> id));
+            check(MachineRecipeDocumentTypes.find(id) == null, "Reserved document type registered: " + id);
+        }
+        MachineRecipeDocumentType custom = () -> "test.addon-a:custom";
+        MachineRecipeDocumentTypes.register(custom);
+        check(MachineRecipeDocumentTypes.find(custom.id()) == custom, "Dotted and hyphenated namespace");
+
         MachineRecipeDocumentType documentType = () -> "test:contract";
         MachineRecipeDocumentTypes.register(documentType);
         check(MachineRecipeDocumentTypes.find("test:contract") == documentType, "Registered document type");
