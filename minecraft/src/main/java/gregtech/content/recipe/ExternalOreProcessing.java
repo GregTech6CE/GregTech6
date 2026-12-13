@@ -32,8 +32,10 @@ public final class ExternalOreProcessing {
     public static final String TAGGED_COMPOSITION_SOURCE = "GT6 common form tags";
 
     private static volatile int publishedCompositions;
+    private static volatile int oreCompositions;
     private static volatile int taggedCompositions;
     private static volatile int ambiguousTaggedItems;
+    private static volatile long boundTagGeneration = Long.MIN_VALUE;
 
     private static volatile Map<Item, FurnaceSmeltingRecipes.CookingData> cooking = Map.of();
 
@@ -54,13 +56,30 @@ public final class ExternalOreProcessing {
         OWNED.forEach(RecipeMap::removeAll);
         OWNED.clear();
         publishedCompositions = 0;
+        oreCompositions = 0;
         cooking = Map.of();
         taggedCompositions = 0;
         ambiguousTaggedItems = 0;
+        boundTagGeneration = Long.MIN_VALUE;
     }
 
-    public static synchronized int rebuild() {
-        clearOwnedRows();
+    /** Resets tag-binding generation metadata when a publication rolls back before overlay apply. */
+    static synchronized void resetTagBinding() {
+        publishedCompositions = 0;
+        oreCompositions = 0;
+        taggedCompositions = 0;
+        ambiguousTaggedItems = 0;
+        boundTagGeneration = Long.MIN_VALUE;
+    }
+
+    /**
+     * Binds tag-derived material compositions and refreshes {@link ItemMaterialForms#aliases()} for
+     * the current tag generation. Idempotent within one tag generation so crafting recipe
+     * publication and machine recipe overlay share the exact same alias snapshot.
+     */
+    public static synchronized void bindTagForms() {
+        var state = ItemMaterialRegistry.compositionState();
+        if (state.tagInputReady() && boundTagGeneration == state.tagGeneration()) return;
         var forms = ItemMaterialForms.nativeAliases();
         var materialData = new IdentityHashMap<Item, List<ItemComposition>>();
         for (var prefix : ExternalMaterialForms.COMPOSITION_FORMS)
@@ -83,12 +102,20 @@ public final class ExternalOreProcessing {
                                     material,
                                     List.of(source)));
             }
-        int oreCompositions = materialData.size();
+        oreCompositions = materialData.size();
         taggedCompositions = bindTaggedForms(materialData);
         ItemMaterialRegistry.publishTagCandidates(materialData);
         publishedCompositions = materialData.size();
         ItemMaterialForms.refreshTaggedAliases();
-        forms = ItemMaterialForms.aliases();
+        boundTagGeneration = ItemMaterialRegistry.compositionState().tagGeneration();
+    }
+
+    public static synchronized int rebuild() {
+        OWNED.forEach(RecipeMap::removeAll);
+        OWNED.clear();
+        cooking = Map.of();
+        bindTagForms();
+        var forms = ItemMaterialForms.aliases();
         int added = 0;
         for (var route : ExternalOreProcessingRules.ROUTES) {
             var map = map(route.map());

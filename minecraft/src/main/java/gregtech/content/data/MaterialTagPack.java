@@ -429,16 +429,12 @@ public final class MaterialTagPack extends AbstractPackResources {
         }
         // Common spelling aliases used by Forge 1.20 packs. References keep datapack additions shared.
         var aliases = gregtech.engine.material.MaterialTagAliases.ALTERNATE_SPELLINGS;
-        String forgeItemPrefix = tagPath("forge:tags/items/");
         // Snapshot real pre-alias Forge tags so independently registered addon materials whose own
         // name collides with a spelling alias (e.g. Aluminum alongside built-in Aluminium) keep
         // separate tag identities instead of cross-matching.
         var registeredForgeTags = new TreeSet<String>();
-        var registeredForgeItemTags = new TreeSet<String>();
         for (String path : tags.keySet()) {
-            if (!path.startsWith("forge:") || !path.endsWith(".json")) continue;
-            registeredForgeTags.add(path);
-            if (path.startsWith(forgeItemPrefix)) registeredForgeItemTags.add(path);
+            if (path.startsWith("forge:") && path.endsWith(".json")) registeredForgeTags.add(path);
         }
         for (String path : new ArrayList<>(tags.keySet())) {
             if (!path.startsWith("forge:")) continue;
@@ -467,7 +463,7 @@ public final class MaterialTagPack extends AbstractPackResources {
         });
         var gson=new com.google.gson.Gson(); var result=new HashMap<ResourceLocation,byte[]>();
         tags.forEach((path,values)->result.put(ResourceLocation.parse(path),gson.toJson(Map.of("replace",false,"values",gregtech.content.recipe.RecipeInputGroups.tagValues(path,preferredIron(path,compatibleValues(path,values,aliases,registeredForgeTags))))).getBytes(StandardCharsets.UTF_8)));
-        consumerInputTags(registeredForgeItemTags, aliases).forEach((consumerId, values) -> result.put(
+        consumerInputTags(registeredForgeTags, aliases).forEach((consumerId, values) -> result.put(
                 consumerId, gson.toJson(Map.of("replace", false, "values", values)).getBytes(StandardCharsets.UTF_8)));
         result.put(ResourceLocation.parse(tagPath("gt6ce:tags/items/ammunition/feathers.json")),gson.toJson(Map.of(
                 "replace",false,"values",List.of("minecraft:feather",
@@ -493,16 +489,19 @@ public final class MaterialTagPack extends AbstractPackResources {
         if (prefix == null) return result;
         String common = path.substring(prefix.length(), path.length() - ".json".length());
         result.add(Map.of("id", "#c:" + common, "required", false));
-        for (var alias : aliases.entrySet()) {
-            String from = "/" + alias.getKey(), to = "/" + alias.getValue();
-            if (common.endsWith(from)) {
-                String base = common.substring(0, common.length() - from.length());
-                if (bothRegistered(registeredForgeTags, prefix, base, from, to)) continue;
-                result.add(Map.of("id", "#c:" + base + to, "required", false));
-            } else if (common.endsWith(to)) {
-                String base = common.substring(0, common.length() - to.length());
-                if (bothRegistered(registeredForgeTags, prefix, base, from, to)) continue;
-                result.add(Map.of("id", "#c:" + base + from, "required", false));
+        int slash = common.lastIndexOf('/');
+        if (slash > 0 && slash < common.length() - 1) {
+            String base = common.substring(0, slash);
+            String material = common.substring(slash + 1);
+            String to = aliases.get(material);
+            if (to != null && !bothRegistered(registeredForgeTags, prefix, base, material, to)) {
+                result.add(Map.of("id", "#c:" + base + "/" + to, "required", false));
+            }
+            for (var alias : aliases.entrySet()) {
+                if (alias.getValue().equals(material)
+                        && !bothRegistered(registeredForgeTags, prefix, base, alias.getKey(), material)) {
+                    result.add(Map.of("id", "#c:" + base + "/" + alias.getKey(), "required", false));
+                }
             }
         }
         return result;
@@ -510,8 +509,8 @@ public final class MaterialTagPack extends AbstractPackResources {
 
     private static boolean bothRegistered(
             Set<String> registeredForgeTags, String prefix, String base, String from, String to) {
-        return registeredForgeTags.contains(prefix + base + from + ".json")
-                && registeredForgeTags.contains(prefix + base + to + ".json");
+        return registeredForgeTags.contains(prefix + base + "/" + from + ".json")
+                && registeredForgeTags.contains(prefix + base + "/" + to + ".json");
     }
 
     /**
@@ -519,20 +518,21 @@ public final class MaterialTagPack extends AbstractPackResources {
      * materials whose own name collides with a spelling alias still receive their own consumer tags.
      */
     static Map<ResourceLocation, List<Object>> consumerInputTags(
-            Set<String> registeredForgeItemTags, Map<String, String> aliases) {
+            Set<String> registeredForgeTags, Map<String, String> aliases) {
         String forgeItemPrefix = tagPath("forge:tags/items/");
         var consumers = new LinkedHashMap<ResourceLocation, List<Object>>();
-        for (String path : registeredForgeItemTags) {
+        for (String path : registeredForgeTags) {
             if (!path.startsWith(forgeItemPrefix) || !path.endsWith(".json")) continue;
             String common = path.substring(forgeItemPrefix.length(), path.length() - ".json".length());
             int slash = common.indexOf('/');
             if (slash <= 0 || slash == common.length() - 1) continue;
             String group = common.substring(0, slash);
             String material = common.substring(slash + 1);
-            if (MaterialEquivalence.equivalentPrefixForCommonGroup(group) == null) continue;
+            String eqPrefix = MaterialEquivalence.equivalentPrefixForCommonGroup(group);
+            if (eqPrefix == null) continue;
             ResourceLocation consumerId = ResourceLocation.parse(
                     tagPath("gt6ce:tags/items/crafting_inputs/" + group + "/" + material + ".json"));
-            consumers.put(consumerId, craftingInputValues(group, material, aliases, registeredForgeItemTags));
+            consumers.put(consumerId, craftingInputValues(group, eqPrefix, material, aliases, registeredForgeTags));
         }
         return consumers;
     }
@@ -543,22 +543,24 @@ public final class MaterialTagPack extends AbstractPackResources {
      * without ever participating in a cycle with external {@code #forge:} or {@code #c:} packs.
      */
     static List<Object> craftingInputValues(
-            String group, String material, Map<String, String> aliases, Set<String> registeredForgeItemTags) {
+            String group,
+            String eqPrefix,
+            String material,
+            Map<String, String> aliases,
+            Set<String> registeredForgeTags) {
         var result = new ArrayList<Object>();
-        appendGtLeafTags(result, group, material);
+        appendGtLeafTags(result, eqPrefix, material);
         result.add(Map.of("id", "#forge:" + group + "/" + material, "required", false));
         result.add(Map.of("id", "#c:" + group + "/" + material, "required", false));
         String alt = aliases.get(material);
-        if (alt != null && !registeredForgeItemTags.contains(tagPath("forge:tags/items/" + group + "/" + alt + ".json"))) {
+        if (alt != null && !registeredForgeTags.contains(tagPath("forge:tags/items/" + group + "/" + alt + ".json"))) {
             result.add(Map.of("id", "#forge:" + group + "/" + alt, "required", false));
             result.add(Map.of("id", "#c:" + group + "/" + alt, "required", false));
         }
         return result;
     }
 
-    private static void appendGtLeafTags(List<Object> target, String group, String material) {
-        String eqPrefix = MaterialEquivalence.equivalentPrefixForCommonGroup(group);
-        if (eqPrefix == null) return;
+    private static void appendGtLeafTags(List<Object> target, String eqPrefix, String material) {
         String snake = MaterialPrefix.camelToSnake(eqPrefix);
         target.add(Map.of("id", "#gt6ce:" + snake + "/" + material, "required", false));
         if ("wireGt01".equals(eqPrefix)) {

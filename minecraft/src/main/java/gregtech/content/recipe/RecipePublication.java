@@ -43,15 +43,31 @@ public final class RecipePublication {
         RegistryAccess access = server.registryAccess();
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
         working.replaceRecipes(current);
-        if (!sameTable) {
-            //? if >=1.21.1 {
-            /*OvenRecipeLifecycle.contribute(working, access);
-            *///?} else {
-            RuntimeRecipeLifecycle.contribute(working, access);
-            //?}
+        // Bind tag-derived material forms and refresh aliases once for this generation before
+        // crafting form conversions are generated, so first load and /reload see the same aliases.
+        var checkpoint = gregtech.engine.material.ItemMaterialRegistry.beginTagGeneration();
+        try {
+            ExternalOreProcessing.bindTagForms();
+            if (!sameTable) {
+                //? if >=1.21.1 {
+                /*OvenRecipeLifecycle.contribute(working, access);
+                *///?} else {
+                RuntimeRecipeLifecycle.contribute(working, access);
+                //?}
+            } else {
+                //? if >=1.21.1 {
+                /*OvenRecipeLifecycle.rebindFormConversions(working, access);
+                *///?} else {
+                RuntimeRecipeLifecycle.rebindFormConversions(working, access);
+                //?}
+            }
             dedup(working, access);
+        } catch (RuntimeException failure) {
+            ExternalOreProcessing.resetTagBinding();
+            gregtech.engine.material.ItemMaterialRegistry.restoreTagGeneration(checkpoint);
+            throw failure;
         }
-        var overlay = MachineRecipeOverlay.apply(working, access);
+        var overlay = MachineRecipeOverlay.applyPrepared(working, access, checkpoint);
         MachineRecipeOverlay.publishFurnace(working, access);
         manager.replaceRecipes(working.getRecipes());
         if (!overlay.failed() && !overlay.skipped()) {

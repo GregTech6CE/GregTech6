@@ -1,8 +1,10 @@
 package gregtech.gametest;
 
 import com.google.gson.JsonElement;
+import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.data.MachineRecipeIngredients;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecoveryRecipePublisherTests;
@@ -12,7 +14,10 @@ import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,17 +28,21 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import com.mojang.serialization.JsonOps;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -213,6 +222,227 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(tungstenSteelPlate.is(tungstensteelCommon), "tungsten_steel exports to c:plates/tungstensteel");
 
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void machineProcessingRespectsAliasIsolationAndExportOnlyRules(GameTestHelper helper) {
+        var builtinAluminium = Materials.Aluminium;
+        var addonAluminum = GTMaterialRegistry.get(RecoveryRecipePublisherTests.ExistingFormAddon.ALIAS_METAL);
+        ItemStack builtinStick = GTItems.getStack(MaterialPrefix.stick, builtinAluminium, 1);
+        ItemStack addonStick = GTItems.getStack(MaterialPrefix.stick, addonAluminum, 1);
+        helper.assertTrue(!builtinStick.isEmpty() && !addonStick.isEmpty(), "both Aluminium and Aluminum sticks exist");
+
+        // External item tagged only with #c:long_rods/aluminum must cut into addon Aluminum sticks,
+        // never cross-matching built-in Aluminium in the Cutter.
+        ItemStack extAluminumLongRod = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_ALUMINUM_LONG_ROD);
+        var water = new FluidStack(Fluids.WATER, 1000);
+        var cutterMatch = MachineRecipeMaps.Cutter.findRecipe(List.of(extAluminumLongRod), List.of(water), false, 1, 1);
+        helper.assertTrue(cutterMatch != null, "Cutter matches #c:long_rods/aluminum for addon Aluminum");
+        helper.assertTrue(
+                cutterMatch.itemOutputs.length >= 1
+                        && cutterMatch.itemOutputs[0].is(addonStick.getItem())
+                        && cutterMatch.itemOutputs[0].getCount() == 2,
+                "Cutter outputs 2x addon Aluminum stick, got "
+                        + (cutterMatch.itemOutputs.length == 0 ? "none" : cutterMatch.itemOutputs[0]));
+        boolean crossMatchedBuiltin = MachineRecipeMaps.Cutter.recipeRows.stream()
+                .anyMatch(row -> row.itemInputs.length >= 1
+                        && row.itemOutputs.length >= 1
+                        && row.itemOutputs[0].is(builtinStick.getItem())
+                        && row.matchesItemInput(0, extAluminumLongRod));
+        helper.assertFalse(
+                crossMatchedBuiltin,
+                "#c:long_rods/aluminum must not match built-in Aluminium Cutter recipes when Aluminum is registered");
+
+        // Export-only broad group raw_materials: #c:raw_materials/coal must not substitute for gt6ce:ore_raw_coal in CokeOven.
+        ItemStack gtOreRawCoal = stack("ore_raw_coal");
+        var baselineCoke = MachineRecipeMaps.CokeOven.findRecipe(List.of(gtOreRawCoal), List.of(), false, 1, 1);
+        helper.assertTrue(
+                baselineCoke != null && baselineCoke.itemOutputs.length >= 1 && baselineCoke.itemOutputs[0].getCount() == 2,
+                "baseline gt6ce:ore_raw_coal matches 2x Coal Coke recipe in CokeOven");
+
+        ItemStack extCoalRaw = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_COAL_RAW);
+        var extCoalCoke = MachineRecipeMaps.CokeOven.findRecipe(List.of(extCoalRaw), List.of(), false, 1, 1);
+        helper.assertTrue(
+                extCoalCoke == null,
+                "#c:raw_materials/coal external item must not substitute for gt6ce:ore_raw_coal in CokeOven");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void realTagLoaderResolvesExternalPacksAndCyclesWithoutLeakingPublicTags(GameTestHelper helper) {
+        assertExternalTagLoaderInvariants(helper);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 6000)
+    public static void externalOreFormConversionMatchesOnFirstLoadAndStaysInSyncAcrossReload(GameTestHelper helper) {
+        ItemStack extIronOre = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_IRON_ORE);
+        ItemStack toggleOre = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_IRON_ORE_RELOAD_TOGGLE);
+        Item oreRawIron = item("ore_raw_iron");
+        Item denseOreItem = BuiltInRegistries.ITEM.stream()
+                .filter(candidate -> candidate instanceof BlockItem bi
+                        && bi.getBlock() instanceof DenseOreBlock dense
+                        && dense.material().isValid()
+                        && !GTItems.getStack(MaterialPrefix.oreRaw, dense.material().resolve(), 1).isEmpty())
+                .findFirst()
+                .orElse(Items.AIR);
+        helper.assertTrue(denseOreItem != Items.AIR, "found a DenseOreBlock with oreRaw output");
+        var denseMaterial = ((DenseOreBlock) ((BlockItem) denseOreItem).getBlock()).material().resolve();
+        ItemStack denseOreStack = new ItemStack(denseOreItem);
+        Item denseOreRaw = GTItems.getStack(MaterialPrefix.oreRaw, denseMaterial, 1).getItem();
+
+        // 1) First load (before any /reload): plain external ore recipe is replaced and form conversion works immediately.
+        assertOreConversionState(
+                helper, extIronOre, toggleOre, oreRawIron, denseOreStack, denseOreRaw, false, "first load");
+        assertExternalTagLoaderInvariants(helper);
+
+        // 2) Real /reload adding toggleOre to #c:ores/iron: new tag member must take effect immediately (not one reload late).
+        var server = helper.getLevel().getServer();
+        var packs = List.copyOf(server.getPackRepository().getSelectedIds());
+        MaterialTagProbeFixture.setIncludeReloadToggleOre(true);
+        runReload(helper, server, packs, () -> {
+            assertOreConversionState(
+                    helper, extIronOre, toggleOre, oreRawIron, denseOreStack, denseOreRaw, true, "after enable reload");
+            assertExternalTagLoaderInvariants(helper);
+
+            // 3) Real /reload removing toggleOre from #c:ores/iron: must stop matching immediately while extIronOre stays valid.
+            MaterialTagProbeFixture.setIncludeReloadToggleOre(false);
+            runReload(helper, server, packs, () -> {
+                assertOreConversionState(
+                        helper,
+                        extIronOre,
+                        toggleOre,
+                        oreRawIron,
+                        denseOreStack,
+                        denseOreRaw,
+                        false,
+                        "after disable reload");
+                assertExternalTagLoaderInvariants(helper);
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void runReload(
+            GameTestHelper helper,
+            net.minecraft.server.MinecraftServer server,
+            List<String> packs,
+            Runnable onComplete) {
+        var done = new AtomicBoolean();
+        var failure = new AtomicReference<Throwable>();
+        server.reloadResources(packs).whenComplete((ignored, error) -> {
+            failure.set(error);
+            done.set(true);
+        });
+        awaitReload(helper, done, failure, onComplete);
+    }
+
+    private static void awaitReload(
+            GameTestHelper helper, AtomicBoolean done, AtomicReference<Throwable> failure, Runnable onComplete) {
+        if (!done.get()) {
+            helper.runAfterDelay(1, () -> awaitReload(helper, done, failure, onComplete));
+            return;
+        }
+        if (failure.get() != null) {
+            MaterialTagProbeFixture.setIncludeReloadToggleOre(false);
+            helper.fail("resource reload failed: " + failure.get());
+            return;
+        }
+        try {
+            onComplete.run();
+        } catch (RuntimeException error) {
+            MaterialTagProbeFixture.setIncludeReloadToggleOre(false);
+            throw error;
+        }
+    }
+
+    private static void assertOreConversionState(
+            GameTestHelper helper,
+            ItemStack extIronOre,
+            ItemStack toggleOre,
+            Item oreRawIron,
+            ItemStack denseOreStack,
+            Item denseOreRaw,
+            boolean toggleExpected,
+            String phase) {
+        var manager = helper.getLevel().getRecipeManager();
+        helper.assertTrue(
+                manager.byKey(MaterialTagProbeFixture.EXT_IRON_ORE_PLAIN_RECIPE).isEmpty(),
+                phase + ": third-party plain ore->ore_raw recipe was replaced by form conversion");
+        var gtOreIronTag = ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "ore/iron"));
+        helper.assertFalse(extIronOre.is(gtOreIronTag), phase + ": external ore must not leak into narrow gt6ce:ore/iron");
+
+        ItemStack extOut = craftViaRecipeManager(helper, grid(1, 1, extIronOre.copy()));
+        helper.assertTrue(
+                extOut.is(oreRawIron) && extOut.getCount() == 1,
+                phase + ": external #c:ores/iron converts to 1x gt6ce:ore_raw_iron, got " + extOut);
+
+        ItemStack denseOut = craftViaRecipeManager(helper, grid(1, 1, denseOreStack.copy()));
+        helper.assertTrue(
+                denseOut.is(denseOreRaw) && denseOut.getCount() == 2,
+                phase + ": dense ore keeps 2x oreRaw output, got " + denseOut);
+
+        ItemStack toggleOut = tryCraftViaRecipeManager(helper, grid(1, 1, toggleOre.copy()));
+        if (toggleExpected) {
+            helper.assertTrue(
+                    toggleOut.is(oreRawIron) && toggleOut.getCount() == 1,
+                    phase + ": newly tagged external ore converts immediately to 1x gt6ce:ore_raw_iron, got " + toggleOut);
+        } else {
+            helper.assertTrue(
+                    toggleOut.isEmpty(),
+                    phase + ": untagged external ore must not match ore_raw_iron conversion, got " + toggleOut);
+        }
+    }
+
+    private static void assertExternalTagLoaderInvariants(GameTestHelper helper) {
+        ItemStack gtOnlyCopperPlate = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_COPPER_PLATE_GT_ONLY);
+        var copperConsumer =
+                ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/plates/copper"));
+        var copperForge = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "plates/copper"));
+        helper.assertTrue(
+                gtOnlyCopperPlate.is(copperConsumer),
+                "external item in #gt6ce:plate/copper enters gt6ce:crafting_inputs/plates/copper");
+        helper.assertFalse(
+                gtOnlyCopperPlate.is(copperForge),
+                "external item in #gt6ce:plate/copper must not leak to forge:plates/copper");
+
+        // Real TagLoader cycle stress: forge:rods/steel requires #gt6ce:stick/steel and c:rods/steel requires #forge:rods/steel,
+        // while MaterialTagPack emits optional #c:rods/steel on forge:rods/steel.
+        var steelConsumer =
+                ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/rods/steel"));
+        helper.assertTrue(
+                stack("stick_steel").is(steelConsumer),
+                "native stick_steel survives external forge/c required-cycle pack");
+        helper.assertTrue(
+                MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_STEEL_ROD_FORGE).is(steelConsumer),
+                "external #forge:rods/steel member enters gt6ce:crafting_inputs/rods/steel");
+        helper.assertTrue(
+                MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_STEEL_ROD_C).is(steelConsumer),
+                "external #c:rods/steel member enters gt6ce:crafting_inputs/rods/steel");
+
+        ItemStack extTungstensteel = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_TUNGSTENSTEEL_PLATE);
+        var tungstenConsumer =
+                ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/plates/tungsten_steel"));
+        var tungstenForge = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "plates/tungsten_steel"));
+        helper.assertTrue(
+                extTungstensteel.is(tungstenConsumer),
+                "external #forge:plates/tungstensteel enters gt6ce:crafting_inputs/plates/tungsten_steel");
+        helper.assertFalse(
+                extTungstensteel.is(tungstenForge),
+                "external #forge:plates/tungstensteel must not leak into forge:plates/tungsten_steel");
+    }
+
+    private static ItemStack tryCraftViaRecipeManager(GameTestHelper helper, CraftingContainer craftGrid) {
+        var level = helper.getLevel();
+//? if >=1.21.1 {
+        /*var input = craftGrid.asCraftInput();
+        var match = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
+        return match.map(holder -> holder.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+*///?} else {
+        var match = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, craftGrid, level);
+        return match.map(recipe -> recipe.assemble(craftGrid, level.registryAccess())).orElse(ItemStack.EMPTY);
+//?}
     }
 
     private static ItemStack craftViaRecipeManager(GameTestHelper helper, CraftingContainer craftGrid) {

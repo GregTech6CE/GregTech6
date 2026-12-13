@@ -2,7 +2,6 @@ package gregtech.content.recipe;
 
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.material.MaterialTagAliases;
 import java.util.*;
 import java.util.function.BiConsumer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -55,8 +54,7 @@ public final class RecipeInputGroups {
                 String common = MaterialEquivalence.equivalentTagPath(form);
                 if (common != null) {
                     commonTags(ids, common);
-                    commonTags(ids, common.replace("/aluminium", "/aluminum").replace("/quartz", "/nether_quartz").replace("/sulfur", "/sulphur"));
-                    String alternate = MaterialTagAliases.alternatePath(common);
+                    String alternate = MaterialEquivalence.nonCollidingAlternatePath(common);
                     if (alternate != null) commonTags(ids, alternate);
                 }
             }

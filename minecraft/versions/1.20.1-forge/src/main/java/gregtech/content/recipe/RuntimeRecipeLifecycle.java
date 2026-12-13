@@ -28,6 +28,11 @@ public final class RuntimeRecipeLifecycle {
         replaceGenerated(manager, recipes);
     }
 
+    /** Rebinds form conversions against refreshed tag-derived aliases without re-running static injectors. */
+    static void rebindFormConversions(RecipeManager manager, RegistryAccess access) {
+        FormConversionRuntimeInjector.apply(manager, access);
+    }
+
     /** Input rows precede generated rows. Existing data-pack IDs win instead of throwing duplicates. */
     public static void replaceGenerated(RecipeManager manager, Collection<Recipe<?>> recipes) {
         Map<ResourceLocation, Recipe<?>> unique = new LinkedHashMap<>(recipes.size());
