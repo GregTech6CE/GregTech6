@@ -84,6 +84,16 @@ public final class RecipeMapRegistrationTests {
                 helper.assertTrue(stored.itemInputs()[0].isEmpty(), "reading preserves an empty slot");
             }
 
+            var emptyFluid = AddonRecipes.Line.read(consumed.itemInputs(), consumed.itemOutputs(),
+                    new FluidStack[] {FluidStack.EMPTY}, NO_FLUIDS, 1, 0, 0, null, null);
+            helper.assertTrue(emptyFluid.fluidInputs()[0].isEmpty(), "reading preserves an empty fluid slot");
+            try {
+                api.add(emptyFluid);
+                helper.fail("an empty fluid slot cannot be resubmitted");
+            } catch (IllegalArgumentException expected) {
+                helper.assertTrue(expected.getMessage().contains("Fluid input 0"), "rejected the empty fluid input");
+            }
+
             api.addDynamic((items, fluids) -> {
                 items.get(0).setCount(5);
                 fluids.get(0).setAmount(4);
