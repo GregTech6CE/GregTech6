@@ -1,16 +1,14 @@
 package gregtech.api.material;
 
-import gregtech.api.addon.material.MaterialComposition;
-import gregtech.api.addon.material.MaterialInfoTool;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKey;
-import gregtech.api.addon.material.MaterialProcessRule;
+import gregtech.api.internal.material.MaterialBridge;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessRule;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
 /** Isolated host for API tests of the legacy facade; production composition is covered by core tests. */
-public final class MaterialInfoTestHost implements MaterialInfoTool.Host {
+public final class MaterialInfoTestHost implements MaterialBridge.Host {
     private static final MaterialInfoTestHost HOST = new MaterialInfoTestHost();
     private static final Map<String, GTMaterial> MATERIALS = new LinkedHashMap<>();
     private static final Map<String, MaterialToolProfile> TOOLS = new LinkedHashMap<>();
@@ -31,13 +29,13 @@ public final class MaterialInfoTestHost implements MaterialInfoTool.Host {
             PROCESSES.put(material.getName(), new LinkedHashMap<>());
         }
         if (!bound) {
-            MaterialInfoTool.bindHost(HOST);
+            MaterialBridge.bindHost(HOST);
             bound = true;
         }
     }
 
     public static <T> void setProcess(GTMaterial material, MaterialProcessKey<T> process, T value) {
-        MaterialInfoTool.updateProcess(
+        MaterialBridge.updateProcess(
                 new MaterialKey(material.resolve().getName()), process, Optional.of(MaterialProcessRule.anyForm(value)));
     }
 

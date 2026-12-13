@@ -1,5 +1,6 @@
 package gregtech.engine.material;
 
+import gregtech.api.addon.material.AddonMaterialContributor;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialSentinels;
@@ -7,8 +8,11 @@ import gregtech.api.mod.ModData;
 import gregtech.content.data.ModReferences;
 import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.material.MaterialDefinitions;
+import gregtech.content.worldgen.AddonOreVeins;
 import gregtech.engine.addon.AddonCoreServices;
+import gregtech.engine.addon.AddonCrucibleReactions;
 import gregtech.engine.addon.AddonMaterials;
+import gregtech.engine.addon.EarlyAddonContributors;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -203,7 +207,11 @@ public final class GTMaterialRegistry {
                 .toList();
     }
 
-    public static synchronized void init() {
+    public static void init() {
+        init(AddonMaterialContributor.class.getClassLoader());
+    }
+
+    static synchronized void init(ClassLoader loader) {
         rejectFailed();
         if (phase == RegistrationPhase.READY) return;
         if (initializing) throw new IllegalStateException("Reentrant material initialization (" + phase + ")");
@@ -213,8 +221,11 @@ public final class GTMaterialRegistry {
         try {
             // Contributors can resolve host provenance through ModData.of during collection.
             ModReferences.GT.getClass();
-            AddonMaterials.collectContributors();
-            AddonMaterials.closeQueue();
+            var services = new EarlyAddonContributors(loader);
+            var materials = new AddonMaterials(services);
+            var reactions = new AddonCrucibleReactions(services);
+            var deposits = new AddonOreVeins(services);
+            services.collect();
             definitionsOpen = true;
             try {
                 for (var declaration : MaterialDefinitions.declarations())
@@ -226,7 +237,7 @@ public final class GTMaterialRegistry {
                                     : MaterialRegistryState.Mode.BUILTIN);
                 coreMaterials = Set.copyOf(STATE.materials);
                 catalogInstalled = true;
-                AddonMaterials.installDefinitions();
+                materials.installDefinitions();
             } finally {
                 definitionsOpen = false;
             }
@@ -238,10 +249,12 @@ public final class GTMaterialRegistry {
             for (var declaration : MaterialDefinitions.declarations())
                 MaterialLinker.link(declaration, BY_NAME.get(declaration.name()), BY_NAME::get);
             stampBuiltinIdentity();
-            AddonMaterials.linkAddons();
-            AddonMaterials.publishOreByproducts();
-            AddonMaterials.publishOreVeins();
-            AddonMaterials.publishPrefixes();
+            var compositions = MaterialInfoRegistry.compositionRequests();
+            materials.linkAddons(compositions);
+            reactions.publish(compositions);
+            materials.publishOreByproducts();
+            deposits.publish(GTMaterialRegistry::get, materials.declaredOreForms());
+            materials.publishPrefixes();
             AddonMaterials.publishForms(MaterialInfoRegistry.formRequests());
             phase = RegistrationPhase.FINALIZING;
             MaterialRoleFlags.applyDerived();

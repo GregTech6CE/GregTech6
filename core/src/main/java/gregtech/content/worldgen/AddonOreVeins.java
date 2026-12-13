@@ -1,5 +1,6 @@
 package gregtech.content.worldgen;
 
+import gregtech.api.addon.worldgen.AddonWorldgenContributor;
 import gregtech.api.addon.worldgen.BedrockOreDeclaration;
 import gregtech.api.addon.worldgen.HeightCoordinates;
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
@@ -10,6 +11,7 @@ import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.worldgen.GTBedrockOres.BedrockOre;
 import gregtech.content.worldgen.GTOreVeins.OreVein;
 import gregtech.content.worldgen.GTOreVeins.SmallOre;
+import gregtech.engine.addon.EarlyAddonContributors;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -32,7 +34,22 @@ public final class AddonOreVeins {
 
     private record Key(String dimension, String kind, String name) {}
 
-    private AddonOreVeins() {}
+    private final List<Submission> submissions = new ArrayList<>();
+
+    public AddonOreVeins(EarlyAddonContributors services) {
+        services.discover(
+                AddonWorldgenContributor.class,
+                AddonWorldgenContributor::addonId,
+                (id, provider) -> submissions.add(new Submission(
+                        id,
+                        List.copyOf(provider.oreVeins()),
+                        List.copyOf(provider.smallOres()),
+                        List.copyOf(provider.bedrockOres()))));
+    }
+
+    public void publish(Function<String, GTMaterial> lookup, Set<GTMaterial> declaredOreForms) {
+        publish(submissions, lookup, declaredOreForms);
+    }
 
     public static void publish(
             List<Submission> submissions, Function<String, GTMaterial> lookup, Set<GTMaterial> declaredOreForms) {

@@ -6,14 +6,16 @@
 
 ## 材料与世界生成
 
-核心入口：[AddonMaterialContributor](../../api/common/src/main/java/gregtech/api/addon/material/AddonMaterialContributor.java)、[MaterialInfoTool](../../api/common/src/main/java/gregtech/api/addon/material/MaterialInfoTool.java)、[GregTechMaterials](../../api/common/src/main/java/gregtech/api/addon/material/GregTechMaterials.java)、[api.addon.worldgen](../../api/common/src/main/java/gregtech/api/addon/worldgen)。系统整体设计见 [材料系统设计](../decisions/material-system/README.md)。
+核心入口：[AddonMaterialContributor](../../api/common/src/main/java/gregtech/api/addon/material/AddonMaterialContributor.java)、[MaterialRegistrar](../../api/common/src/main/java/gregtech/api/addon/material/MaterialRegistrar.java)、[GregTechMaterials](../../api/common/src/main/java/gregtech/api/material/GregTechMaterials.java)、[api.addon.worldgen](../../api/common/src/main/java/gregtech/api/addon/worldgen)。系统整体设计见 [材料系统设计](../decisions/material-system/README.md)。
 
-- **阶段门禁**：纯声明在材料开放期收集；`link()` 阶段起可调用 `GregTechMaterials.resolve(name)` 解析规范名与别名；材料初始化进入 `READY` 后才可读取不可变目录 `GregTechMaterials.catalog()`，未就绪调用会直接抛错。
+- **阶段门禁**：纯声明在材料开放期收集。`materialInfo` 收到的注册器在第一个 `link()` 回调前关闭，保留引用也不能继续注册。`link()` 阶段起可调用 `GregTechMaterials.resolve(name)` 解析规范名与别名；材料初始化进入 `READY` 后才可读取不可变目录 `GregTechMaterials.catalog()`，未就绪调用会直接抛错。
+- **独立服务**：材料、坩埚反应和矿物生成分别通过 `AddonMaterialContributor`、`AddonCrucibleContributor` 和 `AddonWorldgenContributor` 收集。每种服务同一附属只能提交一次，允许只提供其中一种。宿主先校验所有服务的 `addonId()`，再按 ID 升序执行声明回调。同一 ID 按材料、坩埚、世界生成的顺序收集。所有 `link()` 结束后解析反应和矿物引用。即便由同一个类实现多个接口，也要分别声明服务，不能假设共享实例。
 - **基础形态**：通过 `MaterialDeclaration.Builder` 的 `dust()`、`metal()`、`ores()`、`gas()` 或 `liquid()` 声明。宿主在安装定义时确定这些形态，`link()` 中修改内部材料属性不会派生物品、方块或流体。
 - **所有权与命名空间隔离**：自定义 tag、替代组、过程键与 property key 必须使用自身 addon ID 作为命名空间。附属可给已有材料附加本命名空间的描述性 tag，但不可覆盖已有材料的基础定义，也不能借此篡改其他材料的形态、属性或加工能力；重名、跨所有者冲突、未知引用、同 key 异类型与包含环都在启动期失败，不依赖加载顺序解决。
 - **定义期规则与实际绑定分离**：`catalog().forms()` 暴露冻结的定义期形态规则，`catalog().formBindings()` 在平台注册与标签裁决后暴露实际物品/方块/流体绑定（含显式统一化物品）。分类 tag 只表达描述关系，不自动派生形态、燃料、回收或分解能力；替代组只供显式声明组匹配的消费者使用。
-- **加工与分解权威**：新代码统一通过 `materialInfo(MaterialInfoTool.Registrar)` 注册元数据、分组、分解与特殊工艺。`MaterialProcessKeys.DECOMPOSITION` 是离心/电解分解路线的唯一类型化权威（旧快捷方法仅在无类型化规则时回退一次，不求并集）；`SpecialProcessMethod` 的试剂与产物按已发布实际形态解析，必需产物无法解析时整行拒绝，同时存在物品与流体形态时须显式限定试剂形态避免数量单位歧义。
-- **矿物与基岩矿生成**：大矿脉、散矿与基岩矿均通过 `AddonMaterialContributor` 提交，支持现代绝对高度（`HeightCoordinates.ABSOLUTE`）、大矿脉宿主岩石偏好（`hostRocks`）与自定义维度基岩矿（`BedrockOreDeclaration`）。宿主内置数据包只为部分标准维度挂载生成特性（主世界/下界/末地大矿脉与散矿、主世界/下界基岩矿）；向未内置挂载的目标维度（含自定义维度）投放时，附属必须自行通过目标加载器的 biome modifier 挂载对应的 `gt6ce:gt_ore_veins`、`gt6ce:gt_small_ores` 或 `gt6ce:gt_bedrock_ores` placed feature，否则声明不会生效。
+- **只读范围**：目录冻结成员、规则和形态集合。`MaterialMetadata` 只接收已知不可变的标量和键，特殊工艺的封闭值类型复制集合且元素不可变。自定义 `MaterialProcessRule<T>` 没有统一的复制协议，宿主只校验类型并保存值引用。提供方应在注册前复制可变成员，注册后提供方与读取方都不得修改值或其嵌套对象，否则其他读取方可能看到未经过发布流程的变化。
+- **加工与分解权威**：新代码统一通过 `materialInfo(MaterialRegistrar)` 注册元数据、分组、分解与特殊工艺。`MaterialProcessKeys.DECOMPOSITION` 是离心/电解分解路线的唯一类型化权威；`SpecialProcessMethod` 的试剂与产物按已发布实际形态解析，必需产物无法解析时整行拒绝，同时存在物品与流体形态时须显式限定试剂形态避免数量单位歧义。
+- **矿物与基岩矿生成**：大矿脉、散矿与基岩矿均通过 `AddonWorldgenContributor` 提交，支持现代绝对高度（`HeightCoordinates.ABSOLUTE`）、大矿脉宿主岩石偏好（`hostRocks`）与自定义维度基岩矿（`BedrockOreDeclaration`）。宿主内置数据包只为部分标准维度挂载生成特性（主世界/下界/末地大矿脉与散矿、主世界/下界基岩矿）；向未内置挂载的目标维度（含自定义维度）投放时，附属必须自行通过目标加载器的 biome modifier 挂载对应的 `gt6ce:gt_ore_veins`、`gt6ce:gt_small_ores` 或 `gt6ce:gt_bedrock_ores` placed feature，否则声明不会生效。
 
 ## 机器、多方块与行为
 

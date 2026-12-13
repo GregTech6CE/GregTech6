@@ -9,13 +9,16 @@
 | 包 | 应当承担 | 代表入口/关注点 |
 | --- | --- | --- |
 | `api` | API 包的总体契约说明 | `package-info.java` |
-| `api.addon` | 附属发现、身份、生命周期、命名限制与 SPI | `GregTechAddon`、`GregTechAddons`、`AddonRuntime`；声明失败应有上下文 |
-| `api.addon.material` | 材料、前缀、成分、形态、类型化 metadata、分类 tag、替代组、分解和特殊处理声明 | `MaterialDeclaration`、`MaterialMetadata`、`MaterialTagDeclaration`、`MaterialGroupDeclaration`、`MaterialDecompositionRule`、`SpecialProcessMethod`、`SpecialProcessValue`、`SpecialProcessesView`、`GregTechMaterials` |
+| `api.addon` | 附属发现、身份、生命周期、命名限制与 SPI | `GregTechAddon`、`GregTechAddons`；声明失败应有上下文 |
+| `api.addon.material` | 附属材料和前缀的声明与注册 | `AddonMaterialContributor`、`MaterialRegistrar`、`MaterialDeclaration`、`PrefixDeclaration` |
 | `api.addon.machine` | 机器、行为、部件、布局及参数声明 | `AddonMachine.withStructure` 显式绑定；`MultiblockMachine`、`BehaviorMachine`、`LayoutPart`、`AddonMachineContributor` |
-| `api.addon.recipe` | 配方表、坩埚反应、模具、保留输入与概率声明，以及 `gt6ce:machine` 数据包文档 | `RecipeMachine`、`CrucibleReactionDeclaration`、`RecipeOutputChances`、`MachineRecipeDocument`、`MachineRecipeDocuments`、`MachineRecipeDocumentType` |
+| `api.addon.recipe` | 配方表、坩埚反应、模具、保留输入与概率声明，以及 `gt6ce:machine` 数据包文档 | `AddonCrucibleContributor`、`RecipeMachine`、`CrucibleReactionDeclaration`、`RecipeOutputChances`、`MachineRecipeDocument`、`MachineRecipeDocuments`、`MachineRecipeDocumentType` |
 | `api.addon.pipe` | 附属物品/流体管道的定义 | `ItemPipeDeclaration`、`FluidPipeDeclaration` |
-| `api.addon.worldgen` | 矿脉、小矿与基岩矿生成声明、高度坐标系、宿主岩石偏好与命名规则 | `OreVeinDeclaration`（含可选 `hostRocks`）、`SmallOreDeclaration`、`BedrockOreDeclaration`、`HeightCoordinates` |
-| `api.material` | 材料公共模型、成分、性质、原子属性和数量常量 | `GTMaterial`、`MaterialComponent`、`GTValues`；不可引入物品栈 |
+| `api.addon.worldgen` | 矿脉、小矿与基岩矿生成声明、高度坐标系、宿主岩石偏好与命名规则 | `AddonWorldgenContributor`、`OreVeinDeclaration`（含可选 `hostRocks`）、`SmallOreDeclaration`、`BedrockOreDeclaration`、`HeightCoordinates` |
+| `api.material` | 材料键、成分、信息与查询入口 | `MaterialKey`、`DataKey`、`MaterialComposition`、`GregTechMaterials`。保留 `GTMaterial` 供宿主兼容 |
+| `api.material.form`、`.group`、`.property`、`.process` | 形态、组、属性和工艺模型 | `FormKey`、`MaterialGroupKey`、`PropertyKey`、`MaterialProcessRule` |
+| `api.material.view` | 已发布的只读材料数据 | `MaterialCatalogView`、`MaterialSnapshot`、`MaterialFormsView` |
+| `api.internal`、`api.internal.material` | 宿主接线、共享校验和兼容投影 | `AddonRuntime`、`InstalledService`、`AddonNames`、`MaterialBridge`，附属不得依赖 |
 | `api.energy` | 能源类型、输入输出与转移契约 | `EnergyType`、`EnergyInput`、`EnergyOutput`、`GTVoltageTiers` |
 | `api.machine` | 机器面、方向掩码、输入输出、能源范围和热处理契约 | `MachineFace`、`MachineFaceMasks`、`MachineIo`、`EnergyRange`、`HeatHandler` |
 | `api.multiblock` | 布局、单元、角色、重复段、匹配约束和位置端口规则 | `StructureLayout`、`StructurePattern`、`StructureConstraint`、`CellMatch`、`StructurePorts`；不直接查询世界 |
@@ -61,6 +64,6 @@
 - JUnit
   - `api/common/src/test`：公共契约、能源、机器、材料、多方块与附属声明；包含显式结构绑定、数量与同类方块约束的失败校验。
   - `api/minecraft/src/test`：平台 API 契约与附属平台服务桥接。
-  - `apiContracts` 用打包后的 API JAR 运行外部消费者，检查签名闭包、能源契约与宿主未绑定时的失败行为；它不属于 JUnit，但属于公共 API 的自动检查。
+  - `apiContracts` 用打包后的 API JAR 运行外部消费者，检查签名闭包、材料字节码依赖方向、能源契约与宿主未绑定时的失败行为；它不属于 JUnit，但属于公共 API 的自动检查。
 - GameTest
   - 公共契约层不使用 GameTest；平台运行期由 `MultiblockDeclarationTests` 检查原版主控声明、实体工厂与预览一致性，由 `MultiblockBehaviorApiTests` 检查仅调用公共 API 的附属注册、数量约束、同类方块、重复层及结构回调，`MultiblockPortApiTests` 检查真实能力调用、四向旋转、槽位/资源过滤、模拟守恒和失效后的缓存视图。

@@ -1,12 +1,16 @@
 package gregtech.api.addon.material;
 
 import gregtech.api.material.GTValues;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PrefixDeclarationTest {
     @Test
@@ -14,7 +18,7 @@ class PrefixDeclarationTest {
         PrefixDeclaration prefix = new PrefixDeclaration(
                 "ingot", "", " Ingot", GTValues.U, "material/ingot",
                 List.of("Iron", "CertusQuartz"), Set.of());
-        assertEquals(List.of("Iron", "CertusQuartz"), prefix.materials());
+        assertEquals(List.of("Iron", "CertusQuartz"), prefix.materials().stream().map(MaterialKey::name).toList());
     }
 
     @Test
@@ -50,5 +54,44 @@ class PrefixDeclarationTest {
         assertThrows(IllegalArgumentException.class, () -> new PrefixDeclaration(
                 "ingot", "", " Ingot", GTValues.U, "material/ingot",
                 List.of("Iron"), Set.of(), List.of("bad name")));
+    }
+
+    @Test
+    void builderValidatesUnitsAndFreezesMaterialKeys() {
+        var builder = PrefixDeclaration.builder("plateExample")
+                .display("", " Plate").amount(GTValues.U).texture("example/plate").material("Iron");
+        var prefix = builder.build();
+        builder.material("Gold");
+        assertEquals(List.of(new MaterialKey("Iron")), prefix.materials());
+        assertEquals("plateExample", prefix.key().name());
+        assertThrows(IllegalArgumentException.class, () -> builder.amount(1).build());
+    }
+
+    @Test
+    void reportsMissingKeysAndListEntries() {
+        var iron = new MaterialKey("Iron");
+        assertEquals("key", assertThrows(NullPointerException.class, () -> new PrefixDeclaration(
+                null, "", " Dust", GTValues.U, "dust", List.of(iron), Set.of(), List.of(), false, "")).getMessage());
+        var missing = Collections.<MaterialKey>singletonList(null);
+        var error = assertThrows(IllegalArgumentException.class, () -> new PrefixDeclaration(
+                new FormKey("dust"), "", " Dust", GTValues.U, "dust", missing, Set.of(), List.of(), false, ""));
+        assertTrue(error.getMessage().contains("dust") && error.getMessage().contains("materials"));
+        error = assertThrows(IllegalArgumentException.class, () -> new PrefixDeclaration(
+                new FormKey("dust"), "", " Dust", GTValues.U, "dust", List.of(iron), Set.of(), missing, false, ""));
+        assertTrue(error.getMessage().contains("dust") && error.getMessage().contains("excludedMaterials"));
+    }
+
+    @Test
+    void failedBuilderCallsDoNotChangeThePrefix() {
+        var builder = PrefixDeclaration.builder("sheet").display("", " Sheet")
+                .texture("sheet").amount(GTValues.U).material("Iron");
+        assertThrows(NullPointerException.class, () -> builder.material((MaterialKey) null));
+        assertThrows(NullPointerException.class, () -> builder.exclude((MaterialKey) null));
+        assertThrows(NullPointerException.class, () -> builder.condition(null));
+        assertThrows(NullPointerException.class, () -> builder.display("Bad", null));
+        assertThrows(NullPointerException.class, () -> builder.block(null));
+        var prefix = builder.exclude("Copper").build();
+        assertEquals("", prefix.displayPrefix());
+        assertEquals(List.of(new MaterialKey("Copper")), prefix.excludedMaterials());
     }
 }

@@ -2,10 +2,10 @@ package gregtech.engine.recipe;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import gregtech.api.addon.material.MaterialDecompositionRule;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKeys;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.process.MaterialDecompositionRule;
+import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.content.material.MaterialDefinitions;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.engine.fluid.MaterialFluidUnits;

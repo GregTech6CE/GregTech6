@@ -36,7 +36,7 @@ public final class BehaviorMachineClients {
                 throw gregtech.api.addon.AddonFailures.of(
                         "Behavior machine client failed: " + client.getClass().getName(), failure);
             }
-            if (!gregtech.api.addon.AddonNames.isAddonId(id))
+            if (!gregtech.api.internal.AddonNames.isAddonId(id))
                 throw new IllegalStateException("Behavior machine client has no addon id: "
                         + client.getClass().getName());
             Set<String> types;

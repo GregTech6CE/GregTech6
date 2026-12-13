@@ -1,6 +1,7 @@
 package gregtech.api.addon.material;
 
 import gregtech.api.material.GTValues;
+import gregtech.api.material.MaterialComposition;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

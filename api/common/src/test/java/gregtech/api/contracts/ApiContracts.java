@@ -3,19 +3,10 @@ package gregtech.api.contracts;
 import gregtech.api.addon.AddonLimits;
 import gregtech.api.addon.GregTechAddon;
 import gregtech.api.addon.GregTechAddons;
-import gregtech.api.addon.InstalledService;
 import gregtech.api.addon.machine.BehaviorMachine;
 import gregtech.api.addon.machine.CompressedGasTankDeclaration;
 import gregtech.api.addon.machine.LayoutPart;
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialComposition;
 import gregtech.api.addon.material.MaterialDeclaration;
-import gregtech.api.addon.material.MaterialFormRequest;
-import gregtech.api.addon.material.MaterialInfoTool;
-import gregtech.api.addon.material.MaterialKey;
-import gregtech.api.addon.material.MaterialProcessKeys;
-import gregtech.api.addon.material.MaterialTarget;
-import gregtech.api.addon.material.OreProcessingRule;
 import gregtech.api.addon.material.PrefixDeclaration;
 import gregtech.api.addon.material.SmeltingTargetDeclaration;
 import gregtech.api.addon.pipe.FluidPipeDeclaration;
@@ -34,20 +25,30 @@ import gregtech.api.addon.worldgen.SmallOreDeclaration;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.energy.GTVoltageTiers;
+import gregtech.api.internal.InstalledService;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.machine.MachineCasing;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.machine.MachineFaceMasks;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialComposition;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialSentinels;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.api.material.MaterialToolHelper;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialTarget;
+import gregtech.api.material.process.OreProcessingRule;
 import gregtech.api.mod.ModData;
 import gregtech.api.multiblock.CellMatch;
 import gregtech.api.multiblock.LayoutRepeat;
 import gregtech.api.multiblock.StructureLayout;
 import gregtech.api.multiblock.StructureRole;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.lang.reflect.Modifier;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -56,6 +57,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.jar.JarFile;
+import java.util.spi.ToolProvider;
 
 /** Dependency-free consumer of the packaged API; deliberately has no host implementation. */
 public final class ApiContracts {
@@ -175,11 +177,66 @@ public final class ApiContracts {
                 type.getDeclaredConstructors();
                 type.getDeclaredMethods();
                 type.getDeclaredFields();
+                if (!name.startsWith("gregtech/api/internal/") && exposed(type.getModifiers()))
+                    checkPublicSignatures(type);
                 classes++;
             }
         }
         check(classes > 0, "API JAR has no classes");
         check(AddonLimits.class.getField("MAX_TIER").getInt(null) == 255, "Keep the legacy tier limit for compiled addons");
+        checkMaterialDependencies(artifact);
+    }
+
+    /** Also inspect private state, supertypes and code references invisible to public signature checks. */
+    static void checkMaterialDependencies(Path artifact) {
+        var jdeps = ToolProvider.findFirst("jdeps").orElseThrow(() -> new IllegalStateException("JDK jdeps required"));
+        var output = new StringWriter();
+        var errors = new StringWriter();
+        int status = jdeps.run(new PrintWriter(output), new PrintWriter(errors),
+                "-verbose:class", "-filter:none", artifact.toString());
+        check(status == 0, "jdeps failed: " + errors + output);
+        boolean modelSeen = false;
+        boolean declarationsSeen = false;
+        for (String line : output.toString().lines().toList()) {
+            String[] parts = line.strip().split("\\s+", 4);
+            if (parts.length < 3 || !parts[1].equals("->")) continue;
+            if (parts[0].startsWith("gregtech.api.material.")) {
+                modelSeen = true;
+                check(!parts[2].startsWith("gregtech.api.addon."), "Material model depends on addon SPI: " + line);
+            } else if (parts[0].startsWith("gregtech.api.addon.material.")) {
+                declarationsSeen = true;
+                check(!parts[2].startsWith("gregtech.api.addon.recipe.")
+                        && !parts[2].startsWith("gregtech.api.addon.worldgen."), "Mixed early services: " + line);
+            }
+        }
+        check(modelSeen && declarationsSeen, "Missing material packages in jdeps output");
+    }
+
+    private static boolean exposed(int modifiers) {
+        return Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers);
+    }
+
+    static void checkPublicSignatures(Class<?> type) {
+        checkSignature(type, type.toGenericString());
+        var parent = type.getGenericSuperclass();
+        if (parent != null) checkSignature(type, parent.getTypeName());
+        for (var contract : type.getGenericInterfaces()) checkSignature(type, contract.getTypeName());
+        for (var method : type.getDeclaredMethods())
+            if (exposed(method.getModifiers())) checkSignature(type, method.toGenericString());
+        for (var constructor : type.getDeclaredConstructors())
+            if (exposed(constructor.getModifiers())) checkSignature(type, constructor.toGenericString());
+        for (var field : type.getDeclaredFields())
+            if (exposed(field.getModifiers())) checkSignature(type, field.toGenericString());
+    }
+
+    private static void checkSignature(Class<?> owner, String signature) {
+        check(!signature.contains("gregtech.api.internal."), "Host binding exposed by " + owner.getName() + ": " + signature);
+        if (owner.getPackageName().startsWith("gregtech.api.material")) {
+            check(!signature.contains("gregtech.api.addon."), "Material model depends on addon SPI: " + signature);
+        } else if (owner.getPackageName().startsWith("gregtech.api.addon.material")) {
+            check(!signature.contains("gregtech.api.addon.recipe.")
+                    && !signature.contains("gregtech.api.addon.worldgen."), "Mixed early services: " + signature);
+        }
     }
 
     private static void checkEnergyContracts() {
@@ -334,11 +391,11 @@ public final class ApiContracts {
         reject(() -> new PrefixDeclaration("ingot", "", " Ingot", GTValues.U, "material/ingot", List.of("Iron"), null));
         reject(() -> new PrefixDeclaration(
                 "ingot", "", " Ingot", GTValues.U, "material/ingot", List.of("Iron"), Set.of(), null));
-        reject(() -> new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, null, Set.of(), List.of()));
-        reject(() -> new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), null));
+        reject(() -> new MaterialDeclaration(new MaterialKey("TestMaterial"), "Test", 0xFFFFFF, 0, 0, 1, null, Set.of(), List.of()));
+        reject(() -> new MaterialDeclaration(new MaterialKey("TestMaterial"), "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), null));
         reject(() ->
                 LayoutPart.builder("part", "Iron").hardness(1).texture(null).build());
-        reject(() -> new MaterialFormRequest(" Iron", "ingot"));
+        reject(() -> new MaterialKey(" Iron"));
         reject(() -> new CrucibleContent(null, 0, 0));
         reject(() -> new GregTechMaterials.StackComposition(null, List.of()));
         reject(() -> new GregTechMaterials.StackComposition("", null));
@@ -361,13 +418,11 @@ public final class ApiContracts {
         check(
                 MaterialDeclaration.builder("TestMaterial").build().features().isEmpty(),
                 "A material with no forms is valid");
-        reject(() -> new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, "", null, List.of()));
+        reject(() -> new MaterialDeclaration(new MaterialKey("TestMaterial"), "Test", 0xFFFFFF, 0, 0, 1, "", null, List.of()));
         reject(() ->
-                new MaterialDeclaration(0, "TestMaterial", "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), List.of("Iron")));
+                new MaterialDeclaration(new MaterialKey("TestMaterial"), "Test", 0xFFFFFF, 0, 0, 1, "", Set.of(), List.of(new MaterialKey("Iron"))));
         reject(() -> MaterialDeclaration.builder("TestMaterial").gas().liquid().build());
-        reject(() -> new MaterialDeclaration(
-                0,
-                "TestMaterial",
+        reject(() -> new MaterialDeclaration(new MaterialKey("TestMaterial"),
                 "Test",
                 0xFFFFFF,
                 0,
@@ -381,7 +436,7 @@ public final class ApiContracts {
         check(
                 material.tool().equals(new gregtech.api.material.MaterialToolProfile(0, 1F, 0, 0)),
                 "A material exposes a read-only default tool profile");
-        check(MaterialInfoTool.tool(new MaterialKey("Test")).isEmpty(), "An unavailable tool index must be empty");
+        check(GregTechMaterials.tool(new MaterialKey("Test")).isEmpty(), "An unavailable tool index must be empty");
         check(
                 MaterialToolHelper.profile(new MaterialKey("Test")).isEmpty(),
                 "Unknown or unavailable material tool queries must be empty");

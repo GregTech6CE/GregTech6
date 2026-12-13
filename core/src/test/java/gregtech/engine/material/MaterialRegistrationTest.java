@@ -2,10 +2,17 @@ package gregtech.engine.material;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import gregtech.api.addon.material.*;
+import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialSentinels;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.process.MaterialDecompositionRule;
+import gregtech.api.material.process.MaterialProcessCardinality;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.material.MaterialDefinitions;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,8 +24,19 @@ import org.junit.jupiter.api.Test;
 class MaterialRegistrationTest {
     @Test
     void discoveredAddonDefinitionsMergeOrFailWithoutPublishing() throws Exception {
-        for (String conflict :
-                List.of("false", "true", "unknown", "foreign_host", "foreign_output", "no_ore", "unknown_ore")) {
+        for (String conflict : List.of(
+                "false",
+                "true",
+                "unknown",
+                "foreign_host",
+                "foreign_output",
+                "no_ore",
+                "unknown_ore",
+                "bad_id",
+                "reserved",
+                "throw_id",
+                "duplicate",
+                "bad_form")) {
             var classpath = new java.util.ArrayList<String>();
             for (Class<?> type : List.of(MaterialAddonLifecycleProbe.class, GTMaterialRegistry.class, GTMaterial.class))
                 classpath.add(Path.of(type.getProtectionDomain()
@@ -74,8 +92,8 @@ class MaterialRegistrationTest {
                         new SpecialProcessValue.FormCount(alias, 2),
                         new SpecialProcessValue.FormCount(new FormKey("dust"), 3)),
                 5000);
-        var aliasedFluid = new SpecialProcessValue.FluidOutput(
-                new MaterialKey("Fe"), List.of(new SpecialProcessValue.FormCount(new FormKey("molten"), 1)), 144);
+        var aliasedFluid =
+                new SpecialProcessValue.FluidOutput(new MaterialKey("Fe"), 144, List.of(new FormKey("molten")));
         var aliasedTarget = new SpecialProcessValue.Target(
                 Map.of(alias, 2), List.of(aliasedOutput), List.of(aliasedFluid), 100, 20, 2);
         var result = (SpecialProcessValue.Target) MaterialInfoRegistry.normalizeProcessRule(

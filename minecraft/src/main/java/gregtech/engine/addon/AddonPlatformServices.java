@@ -1,7 +1,5 @@
 package gregtech.engine.addon;
 
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.addon.platform.AddonFluids;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.api.addon.platform.AddonTool;
@@ -9,6 +7,8 @@ import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.addon.platform.internal.AddonPlatform;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialKey;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;

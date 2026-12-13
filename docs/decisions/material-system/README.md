@@ -13,7 +13,7 @@
 
 | 源码层 | 核心包与入口 | 承担职责 | 禁止越界行为 |
 | --- | --- | --- | --- |
-| `api` | `gregtech.api.addon.material` | 公开稳定键（`MaterialKey`、`DataKey`、`FormKey`、`MaterialGroupKey`）、`AddonMaterialContributor`、类型化规则对象与只读目录/形态视图契约 | 不引用 `core` 实现类或游戏 `Item` / `Fluid` |
+| `api` | `gregtech.api.material` 与 `gregtech.api.addon.material` | 公开稳定键（`MaterialKey`、`DataKey`、`FormKey`、`MaterialGroupKey`）、`AddonMaterialContributor`、类型化规则对象与只读目录/形态视图契约 | 不引用 `core` 实现类或游戏 `Item` / `Fluid` |
 | `core` | `gregtech.content.material.catalog`<br>`gregtech.engine.material`<br>`gregtech.engine.recipe` | 七类材料规范目录与分解声明；身份安装状态机（`GTMaterialRegistry`、`MaterialRegistryState`）、引用链接（`MaterialLinker`）、成分候选裁决（`ItemCompositionResolver`）、回收与分解纯计划（`ItemRecoveryPlanner`、`MaterialDecompositionPlanner`）及发布版本号管理（`MaterialPublication`） | 纯规则与计划类不读取 `RecipeMap`、前缀渲染细节或游戏物品栈实例 |
 | `minecraft` | `gregtech.engine.material`<br>`gregtech.content.material`<br>`gregtech.content.recipe` | 运行时形态与实体绑定（`MaterialFormContent`、`MaterialEquivalence`）、物品成分安装与重载（`ItemMaterialRegistry`、`MaterialItemCompositions`）、堆栈内容策略（`ItemMaterialContentFacts`）、回收与分解配方适配器及统一发布边界（`RecoveryRecipePublisher`、`DecompositionRecipeLoader`） | 不绕过裁决器直接覆写 `EFFECTIVE` 成分或绕过发布仲裁直接写入回收配方 |
 

@@ -1,7 +1,30 @@
 package gregtech.engine.material;
 
-import gregtech.api.addon.material.*;
+import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.MaterialInfo;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormKind;
+import gregtech.api.material.form.MaterialFormRule;
+import gregtech.api.material.group.MaterialGroupKey;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.SpecialProcessMethod;
+import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.api.material.property.MaterialMetadata;
+import gregtech.api.material.property.MaterialProperties;
+import gregtech.api.material.property.PropertyKey;
+import gregtech.api.material.view.MaterialCatalogView;
+import gregtech.api.material.view.MaterialFormRulesView;
+import gregtech.api.material.view.MaterialFormsView;
+import gregtech.api.material.view.MaterialGroupView;
+import gregtech.api.material.view.MaterialProcessesView;
+import gregtech.api.material.view.MaterialSnapshot;
+import gregtech.api.material.view.MaterialTagsView;
+import gregtech.api.material.view.MaterialView;
+import gregtech.api.material.view.SpecialProcessesView;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.material.MaterialDefinitions;
 import gregtech.engine.addon.AddonMaterials;
@@ -76,11 +99,12 @@ public final class MaterialViews {
         }
         for (var submission : MaterialInfoRegistry.metadataSubmissions()) {
             var declaration = submission.declaration();
-            GTMaterial material = GTMaterialRegistry.get(declaration.materialName());
+            GTMaterial material = GTMaterialRegistry.get(declaration.material().name());
             var key = material.isValid() ? new MaterialKey(material.getName()) : null;
             if (key == null || !builders.containsKey(key))
-                throw new IllegalArgumentException("Addon '" + submission.addonId()
-                        + "' metadata uses unknown real material '" + declaration.materialName() + "'");
+                throw new IllegalArgumentException(
+                        "Addon '" + submission.addonId() + "' metadata uses unknown real material '"
+                                + declaration.material().name() + "'");
             var metadata = declaration.metadata();
             var builder = builders.get(key);
             for (var tag : metadata.tags()) {
@@ -238,9 +262,6 @@ public final class MaterialViews {
             formRules.put(material, new LinkedHashSet<>());
             typedFormRules.put(material, new LinkedHashSet<>());
         }
-        var requestedForms = new LinkedHashSet<String>();
-        for (var request : AddonMaterials.acceptedForms())
-            requestedForms.add(request.materialName() + '\0' + request.prefixName());
         for (var definition : MaterialItemDefinitions.all()) {
             GTMaterial material = definition.material().resolve();
             if (!material.isValid()) continue;
@@ -255,7 +276,7 @@ public final class MaterialViews {
                             form,
                             MaterialFormKind.ITEM,
                             definition.prefix().getMaterialWeight(),
-                            requestedForms.contains(materialKey.name() + '\0' + form.name()),
+                            AddonMaterials.accepts(materialKey, form),
                             "material item definition"));
         }
         for (var definition : MaterialBlockDefinitions.all()) {

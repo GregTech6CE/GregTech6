@@ -2,7 +2,6 @@ package gregtech.engine.addon;
 
 import gregtech.api.addon.*;
 import gregtech.api.addon.AddonFailures;
-import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.machine.AddonMachine;
 import gregtech.api.addon.machine.AddonMachineContributor;
 import gregtech.api.addon.machine.BehaviorMachine;
@@ -16,6 +15,7 @@ import gregtech.api.addon.recipe.RecipeMachine;
 import gregtech.api.addon.recipe.RecipeTable;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.energy.EnergyType;
+import gregtech.api.internal.AddonNames;
 import gregtech.api.machine.EnergyRange;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.machine.MachineFaceMasks;

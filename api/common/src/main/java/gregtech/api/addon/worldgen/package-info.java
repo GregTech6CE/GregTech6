@@ -1,4 +1,4 @@
-/** Addon ore-vein and small-ore worldgen declarations. */
+/** Early ore vein, small ore and bedrock ore declarations collected through AddonWorldgenContributor. */
 @NullMarked
 package gregtech.api.addon.worldgen;
 

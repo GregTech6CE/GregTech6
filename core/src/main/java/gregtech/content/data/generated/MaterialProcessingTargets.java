@@ -1,6 +1,6 @@
 package gregtech.content.data.generated;
 
-import gregtech.api.addon.material.MaterialKey;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
@@ -40,14 +40,14 @@ public final class MaterialProcessingTargets {
         return size();
     }
 
-    private static java.util.Map<String, gregtech.api.addon.material.MaterialTarget> processing(String name) {
-        var result = new java.util.LinkedHashMap<String, gregtech.api.addon.material.MaterialTarget>();
+    private static java.util.Map<String, gregtech.api.material.process.MaterialTarget> processing(String name) {
+        var result = new java.util.LinkedHashMap<String, gregtech.api.material.process.MaterialTarget>();
         for (var entry : MaterialInfoRegistry.processes(new MaterialKey(name)).rules().entrySet()) {
-            var kind = gregtech.api.addon.material.MaterialProcessKeys.legacyTargetName(entry.getKey())
+            var kind = gregtech.api.material.process.MaterialProcessKeys.legacyTargetName(entry.getKey())
                     .orElse(null);
             if (kind != null
                     && !entry.getValue().isEmpty()
-                    && entry.getValue().get(0).value() instanceof gregtech.api.addon.material.MaterialTarget target)
+                    && entry.getValue().get(0).value() instanceof gregtech.api.material.process.MaterialTarget target)
                 result.put(kind, target);
         }
         return result;

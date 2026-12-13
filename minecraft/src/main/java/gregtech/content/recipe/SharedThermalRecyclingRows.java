@@ -1,11 +1,11 @@
 package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
+import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
-import gregtech.api.material.SmeltingMaterialHelper;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
@@ -240,7 +240,7 @@ final class SharedThermalRecyclingRows {
                 if (!material.has(MaterialProperty.MELTING)
                         || MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.BLACKLISTED_SMELTER))
                     continue;
-                var declared = SmeltingMaterialHelper.target(material).orElse(null);
+                var declared = MaterialBridge.currentSmelting(material).orElse(null);
                 if (declared == null || declared.amount() <= 0) continue;
                 GTMaterial target = GTMaterialRegistry.get(declared.material().name()).resolve();
                 if (!valid(target)) return List.of();

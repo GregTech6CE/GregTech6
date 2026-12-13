@@ -1,10 +1,10 @@
 package gregtech.api.addon.machine;
 
 import gregtech.api.addon.AddonLimits;
-import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.AuxiliaryEnergy;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.energy.EnergyOutput;
+import gregtech.api.internal.AddonNames;
 import gregtech.api.machine.MachineCasing;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.machine.MachineIo;

@@ -1,16 +1,28 @@
 package gregtech.engine.material;
 
-import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.material.*;
+import gregtech.api.internal.AddonNames;
+import gregtech.api.internal.material.MaterialBridge;
+import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.MaterialComposition;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialToolProfile;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.process.MaterialDecompositionRule;
+import gregtech.api.material.process.MaterialProcessCardinality;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.SpecialProcessMethod;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
 
 /** One mutable auxiliary-info entry per canonical material and one frozen publication snapshot. */
-public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
+public final class MaterialInfoRegistry implements MaterialBridge.Host {
     private static final MaterialInfoRegistry HOST = new MaterialInfoRegistry();
 
     private MaterialInfoRegistry() {}
@@ -30,15 +42,22 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
     private static volatile boolean registrationsClosed;
     private static volatile Snapshot snapshot;
 
-    public static MaterialInfoTool.Host host() {
+    public static MaterialBridge.Host host() {
         return HOST;
     }
 
-    public static MaterialInfoTool.Registrar addonRegistrar(String addonId) {
+    public static MaterialRegistrar addonRegistrar(String addonId) {
         return new Registrar(AddonNames.requireAddonId(addonId));
     }
 
-    public record FormSubmission(String addonId, MaterialKey material, FormKey form) {}
+    public record FormSubmission(String addonId, MaterialKey material, FormKey form) {
+        public FormSubmission {
+            Objects.requireNonNull(material, "material");
+            Objects.requireNonNull(form, "form");
+            if (!AddonNames.matches(AddonNames.PREFIX_NAME, form.name()))
+                throw new IllegalArgumentException("Invalid prefix name: " + form.name());
+        }
+    }
 
     public record TagSubmission(String addonId, MaterialKey material, DataKey tag) {}
 
@@ -55,7 +74,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
 
     private record ToolSubmission(String addonId, MaterialKey material, MaterialToolProfile profile) {}
 
-    private record CompositionSubmission(String addonId, MaterialKey material, MaterialComposition composition) {}
+    public record CompositionSubmission(String addonId, MaterialComposition composition) {}
 
     private record PublishedMaterialInfo(MaterialInfoDefinition definition) {}
 
@@ -308,25 +327,12 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
     }
 
-    static Map<String, List<MaterialFormRequest>> formRequests() {
-        var result = new LinkedHashMap<String, List<MaterialFormRequest>>();
-        for (FormSubmission submission : ADDON_FORMS) {
-            result.computeIfAbsent(submission.addonId(), ignored -> new ArrayList<>())
-                    .add(new MaterialFormRequest(
-                            submission.material().name(), submission.form().name()));
-        }
-        result.replaceAll((ignored, forms) -> List.copyOf(forms));
-        return Map.copyOf(result);
+    static List<FormSubmission> formRequests() {
+        return List.copyOf(ADDON_FORMS);
     }
 
-    public static Map<String, List<MaterialComposition>> compositionRequests() {
-        var result = new LinkedHashMap<String, List<MaterialComposition>>();
-        for (CompositionSubmission submission : ADDON_COMPOSITIONS) {
-            result.computeIfAbsent(submission.addonId(), ignored -> new ArrayList<>())
-                    .add(submission.composition());
-        }
-        result.replaceAll((ignored, compositions) -> List.copyOf(compositions));
-        return Map.copyOf(result);
+    static List<CompositionSubmission> compositionRequests() {
+        return List.copyOf(ADDON_COMPOSITIONS);
     }
 
     static List<TagSubmission> tagSubmissions() {
@@ -361,23 +367,19 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
             String source, MaterialProcessKey<?> process, Set<FormKey> sourceForms) {
         if (sourceForms.isEmpty()) return sourceForms;
         var forms = new LinkedHashSet<FormKey>();
-        for (var form : sourceForms) {
-            if (Set.of("liquid", "gas", "molten").contains(form.name())) {
-                forms.add(form);
-                continue;
-            }
-            var block = BlockPrefixRegistry.byName(form.name());
-            if (block != null) {
-                forms.add(new FormKey(block.getName()));
-                continue;
-            }
-            var prefix = PrefixRegistry.byName(form.name());
-            if (prefix == null)
-                throw new IllegalArgumentException(
-                        "Unknown material form '" + form.name() + "' in process " + process.id() + " from " + source);
-            forms.add(new FormKey(prefix.getName()));
-        }
+        for (var form : sourceForms) forms.add(normalizeProcessForm(source, process, form));
         return Set.copyOf(forms);
+    }
+
+    private static FormKey normalizeProcessForm(String source, MaterialProcessKey<?> process, FormKey form) {
+        if (Set.of("liquid", "gas", "molten").contains(form.name())) return form;
+        var block = BlockPrefixRegistry.byName(form.name());
+        if (block != null) return new FormKey(block.getName());
+        var prefix = PrefixRegistry.byName(form.name());
+        if (prefix == null)
+            throw new IllegalArgumentException(
+                    "Unknown material form '" + form.name() + "' in process " + process.id() + " from " + source);
+        return new FormKey(prefix.getName());
     }
 
     static MaterialProcessRule<?> normalizeProcessRule(
@@ -386,9 +388,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         if (rule.value() instanceof SpecialProcessValue.Target target) {
             var counts = new LinkedHashMap<FormKey, Integer>();
             target.inputCounts().forEach((form, count) -> {
-                var normalized = normalizeProcessForms(source, process, Set.of(form))
-                        .iterator()
-                        .next();
+                var normalized = normalizeProcessForm(source, process, form);
                 if (counts.putIfAbsent(normalized, count) != null)
                     throw new IllegalArgumentException("Duplicate normalized special process input form " + normalized);
             });
@@ -403,8 +403,10 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
                     target.fluidOutputs().stream()
                             .map(output -> new SpecialProcessValue.FluidOutput(
                                     normalizeOutputMaterial(source, output.material()),
-                                    normalizeOutputForms(source, process, output.forms()),
-                                    output.millibuckets()))
+                                    output.millibuckets(),
+                                    output.phases().stream()
+                                            .map(phase -> normalizeProcessForm(source, process, phase))
+                                            .toList()))
                             .toList(),
                     target.reagentAmount(),
                     target.duration(),
@@ -425,10 +427,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
             String source, MaterialProcessKey<?> process, List<SpecialProcessValue.FormCount> forms) {
         return forms.stream()
                 .map(form -> new SpecialProcessValue.FormCount(
-                        normalizeProcessForms(source, process, Set.of(form.form()))
-                                .iterator()
-                                .next(),
-                        form.count()))
+                        normalizeProcessForm(source, process, form.form()), form.count()))
                 .toList();
     }
 
@@ -447,8 +446,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         var parts = composition.parts().stream()
                 .map(part -> new MaterialComposition.Part(part.material(), part.amount()))
                 .toList();
-        return Optional.of(
-                new MaterialComposition(material.name(), composition.divider(), parts, composition.crucible()));
+        return Optional.of(new MaterialComposition(material, composition.divider(), parts, composition.crucible()));
     }
 
     @Override
@@ -489,7 +487,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
         if (composition.parts().isEmpty()) return Optional.empty();
         return Optional.of(new MaterialComposition(
-                material.name(),
+                material,
                 composition.divider(),
                 composition.parts().stream()
                         .map(part -> new MaterialComposition.Part(part.material(), part.amount()))
@@ -527,12 +525,13 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
             return;
         }
         MaterialComposition value = composition.get();
-        if (!material.name().equals(value.material()))
+        if (!material.equals(value.material()))
             throw new IllegalArgumentException("Composition key and material name disagree: " + material.name());
         MATERIALS.get(material).composition = new MaterialInfoDefinition.Composition(
                 value.divider(),
                 value.parts().stream()
-                        .map(part -> new MaterialInfoDefinition.Part(part.material(), part.amount()))
+                        .map(part ->
+                                new MaterialInfoDefinition.Part(part.material().name(), part.amount()))
                         .toList(),
                 value.crucible());
     }
@@ -688,7 +687,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
             throw new IllegalArgumentException("Addon '" + addonId + "' cannot declare key " + key);
     }
 
-    private static final class Registrar implements MaterialInfoTool.Registrar {
+    private static final class Registrar implements MaterialRegistrar {
         private final String addonId;
 
         private Registrar(String addonId) {
@@ -696,7 +695,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
 
         @Override
-        public MaterialInfoTool.Registrar registerTool(MaterialKey material, MaterialToolProfile profile) {
+        public MaterialRegistrar registerTool(MaterialKey material, MaterialToolProfile profile) {
             requireOpen();
             ADDON_TOOLS.add(
                     new ToolSubmission(addonId, Objects.requireNonNull(material), Objects.requireNonNull(profile)));
@@ -704,26 +703,25 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
 
         @Override
-        public MaterialInfoTool.Registrar registerComposition(MaterialKey material, MaterialComposition composition) {
+        public MaterialRegistrar registerComposition(MaterialKey material, MaterialComposition composition) {
             requireOpen();
             Objects.requireNonNull(material);
             Objects.requireNonNull(composition);
-            if (!material.name().equals(composition.material()))
+            if (!material.equals(composition.material()))
                 throw new IllegalArgumentException("Composition key and material name disagree: " + material.name());
-            ADDON_COMPOSITIONS.add(new CompositionSubmission(addonId, material, composition));
+            ADDON_COMPOSITIONS.add(new CompositionSubmission(addonId, composition));
             return this;
         }
 
         @Override
-        public MaterialInfoTool.Registrar registerForm(MaterialKey material, FormKey form) {
+        public MaterialRegistrar registerForm(MaterialKey material, FormKey form) {
             requireOpen();
-            ADDON_FORMS.add(
-                    new FormSubmission(addonId, Objects.requireNonNull(material), Objects.requireNonNull(form)));
+            ADDON_FORMS.add(new FormSubmission(addonId, material, form));
             return this;
         }
 
         @Override
-        public MaterialInfoTool.Registrar registerTag(MaterialKey material, DataKey tag) {
+        public MaterialRegistrar registerTag(MaterialKey material, DataKey tag) {
             requireOpen();
             Objects.requireNonNull(tag);
             requireNamespace(addonId, tag);
@@ -732,14 +730,14 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
 
         @Override
-        public MaterialInfoTool.Registrar registerMetadata(MaterialMetadataDeclaration declaration) {
+        public MaterialRegistrar registerMetadata(MaterialMetadataDeclaration declaration) {
             requireOpen();
             ADDON_METADATA.add(new MetadataSubmission(addonId, Objects.requireNonNull(declaration)));
             return this;
         }
 
         @Override
-        public MaterialInfoTool.Registrar registerTagDeclaration(MaterialTagDeclaration declaration) {
+        public MaterialRegistrar registerTagDeclaration(MaterialTagDeclaration declaration) {
             requireOpen();
             Objects.requireNonNull(declaration);
             requireNamespace(addonId, declaration.tag());
@@ -748,7 +746,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
 
         @Override
-        public MaterialInfoTool.Registrar registerGroup(MaterialGroupDeclaration declaration) {
+        public MaterialRegistrar registerGroup(MaterialGroupDeclaration declaration) {
             requireOpen();
             Objects.requireNonNull(declaration);
             requireNamespace(addonId, declaration.key().id());
@@ -757,7 +755,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
 
         @Override
-        public MaterialInfoTool.Registrar registerSpecialProcess(SpecialProcessMethod method) {
+        public MaterialRegistrar registerSpecialProcess(SpecialProcessMethod method) {
             requireOpen();
             Objects.requireNonNull(method);
             requireNamespace(addonId, method.process().id());
@@ -766,7 +764,7 @@ public final class MaterialInfoRegistry implements MaterialInfoTool.Host {
         }
 
         @Override
-        public <T> MaterialInfoTool.Registrar registerProcess(
+        public <T> MaterialRegistrar registerProcess(
                 MaterialKey material, MaterialProcessKey<T> process, MaterialProcessRule<T> rule) {
             requireOpen();
             Objects.requireNonNull(material);

@@ -1,9 +1,9 @@
 package gregtech.engine.sensor;
 
 import gregtech.api.addon.AddonFailures;
-import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.platform.AddonSensor;
 import gregtech.api.addon.platform.AddonSensorContributor;
+import gregtech.api.internal.AddonNames;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

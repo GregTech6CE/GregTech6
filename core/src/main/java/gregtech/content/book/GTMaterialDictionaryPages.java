@@ -1,8 +1,8 @@
 package gregtech.content.book;
 
-import gregtech.api.addon.material.FuelRule;
-import gregtech.api.addon.material.MaterialInfoTool;
+import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.*;
+import gregtech.api.material.process.FuelRule;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.generated.MaterialForms;
 import gregtech.engine.material.*;
@@ -91,12 +91,12 @@ public final class GTMaterialDictionaryPages {
                 processingValue(
                         out, material.getTargetSmeltingMaterial(), material.getTargetSmeltingAmount(), material);
             case "Burning" -> {
-                var residue = FuelMaterialHelper.rule(material)
+                var residue = MaterialBridge.currentFuel(material)
                         .flatMap(FuelRule::residue)
                         .orElse(null);
                 var target = residue == null
                         ? null
-                        : MaterialInfoTool.findMaterial(residue.material())
+                        : MaterialBridge.findMaterial(residue.material())
                                 .map(GTMaterial::resolve)
                                 .orElse(null);
                 processingValue(out, target, residue == null ? 0L : residue.amount(), material);

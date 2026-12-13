@@ -1,14 +1,14 @@
 package gregtech.api.addon.platform.internal;
 
-import gregtech.api.addon.InstalledService;
-import gregtech.api.addon.material.GregTechMaterials;
-import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.addon.platform.AddonFluids;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.api.addon.platform.AddonTool;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.addon.platform.StructureProblem;
 import gregtech.api.energy.EnergyType;
+import gregtech.api.internal.InstalledService;
+import gregtech.api.material.GregTechMaterials;
+import gregtech.api.material.MaterialKey;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;

@@ -1,8 +1,8 @@
 package gregtech.api.addon.machine;
 
-import gregtech.api.addon.AddonNames;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.energy.EnergyOutput;
+import gregtech.api.internal.AddonNames;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

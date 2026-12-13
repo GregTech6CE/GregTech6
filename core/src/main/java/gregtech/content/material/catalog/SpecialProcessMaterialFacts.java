@@ -3,7 +3,12 @@ package gregtech.content.material.catalog;
 import static gregtech.content.material.catalog.SpecialProcessData.Phase;
 import static gregtech.content.material.catalog.SpecialProcessData.Tail;
 
-import gregtech.api.addon.material.*;
+import gregtech.api.material.MaterialKey;
+import gregtech.api.material.form.FormKey;
+import gregtech.api.material.process.MaterialProcessKey;
+import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.api.material.process.MaterialProcessRule;
+import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.material.SpecialProcessMethods;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;
@@ -50,8 +55,8 @@ public final class SpecialProcessMaterialFacts {
             if (method == null) continue;
             processes
                     .computeIfAbsent(method, ignored -> new ArrayList<>())
-                    .add(new MaterialProcessRule<>(
-                            INPUT_COUNTS.keySet(), fixedTarget(new MaterialKey(declaration.name()), family)));
+                    .add(fixedTarget(new MaterialKey(declaration.name()), family)
+                            .rule());
         }
     }
 
@@ -112,7 +117,7 @@ public final class SpecialProcessMaterialFacts {
         processes
                 .computeIfAbsent(
                         SpecialProcessMethods.HYDROCHLORIC_ACID_MANGANESE_LEACHING, ignored -> new ArrayList<>())
-                .add(new MaterialProcessRule<>(INPUT_COUNTS.keySet(), target));
+                .add(target.rule());
     }
 
     private static void attachStaticAquaRegiaTargets(
@@ -154,7 +159,7 @@ public final class SpecialProcessMaterialFacts {
         if (target == null) return;
         processes
                 .computeIfAbsent(SpecialProcessMethods.AQUA_REGIA_LEACHING, ignored -> new ArrayList<>())
-                .add(new MaterialProcessRule<>(INPUT_COUNTS.keySet(), target));
+                .add(target.rule());
     }
 
     private static SpecialProcessValue.Target aquaRegiaTarget(
