@@ -27,7 +27,7 @@ public final class AdvancedCraftingEmiHandler implements StandardRecipeHandler<A
     @Override
     public boolean supportsRecipe(EmiRecipe recipe) {
         return recipe.getCategory() == VanillaEmiRecipeCategories.CRAFTING
-                && recipe.supportsRecipeTree()
+                && (recipe.supportsRecipeTree() || WireSizeEmiRecipes.isSplitTransferRecipe(recipe))
                 && recipe.getInputs().size() <= 9;
     }
 }

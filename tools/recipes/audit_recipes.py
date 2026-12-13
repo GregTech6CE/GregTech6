@@ -79,6 +79,14 @@ KNOWN_TYPES = {
     "gt6ce:spike_conversion",
     "gt6ce:tape_repack",
     "gt6ce:tool_repair",
+    "gt6ce:wire_merge",
+    "gt6ce:wire_split",
+}
+
+RESULTLESS_TYPES = {
+    "gt6ce:tool_repair",
+    "gt6ce:wire_merge",
+    "gt6ce:wire_split",
 }
 
 KNOWN_FIELDS = {
@@ -564,8 +572,8 @@ def check_shapeless(recipe, where, errors, tag_refs):
 
 
 def check_result(recipe, where, errors):
-    if recipe.get("type") == "gt6ce:tool_repair":
-        return  # custom recipe: result depends on the repaired tool, no static result
+    if recipe.get("type") in RESULTLESS_TYPES:
+        return  # custom recipe: result depends on runtime inputs, no static result
     result = recipe.get("result")
     if isinstance(result, str):  # vanilla shorthand: "minecraft:green_dye"
         if not ID_PATTERN.match(result):
@@ -661,7 +669,7 @@ def check_converted(root: Path, published):
             errors.append({"kind": "converted", "file": relative, "detail": str(exc)})
             continue
         result = document.get("result")
-        if document.get("type") != "gt6ce:tool_repair":
+        if document.get("type") not in RESULTLESS_TYPES:
             if not isinstance(result, dict) or not isinstance(result.get("id"), str):
                 errors.append({"kind": "converted", "file": relative, "detail": "result has no id"})
         # 1.21.1's ingredient codec rejects a bare string; only value objects and lists are native.

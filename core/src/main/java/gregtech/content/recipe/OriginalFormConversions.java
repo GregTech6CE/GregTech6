@@ -95,14 +95,6 @@ public final class OriginalFormConversions {
         var rules = new ArrayList<>(FIXED);
         for (String prefix : STANDARD_ORES) rules.add(new Conversion(prefix, 1, "oreRaw", 1, true));
         for (String prefix : DENSE_ORES) rules.add(new Conversion(prefix, 1, "oreRaw", 2, true));
-        for (int big = 1; big <= 16; big++)
-            for (int small = 1; small < big; small++)
-                if (big % small == 0) {
-                    String bigPrefix = "wireGt" + String.format(Locale.ROOT, "%02d", big);
-                    String smallPrefix = "wireGt" + String.format(Locale.ROOT, "%02d", small);
-                    if (big / small < 10) rules.add(new Conversion(smallPrefix, big / small, bigPrefix, 1, false));
-                    rules.add(new Conversion(bigPrefix, 1, smallPrefix, big / small, true));
-                }
         return List.copyOf(rules);
     }
 
