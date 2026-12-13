@@ -14,7 +14,5 @@ public interface PlatformBootstrap extends ContentRegistration.PlatformContent {
     /** Attaches registers and listeners. Native entries become available at their registry events. */
     void submit(IEventBus bus);
 
-    default void registerCompositions() {}
-
     default void registerVanillaInteractions() {}
 }

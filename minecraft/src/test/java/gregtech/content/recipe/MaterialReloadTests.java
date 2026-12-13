@@ -9,9 +9,11 @@ import gregtech.content.block.wood.FallenLogBlock;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.CraftingItemCompositions;
+import gregtech.content.material.Materials;
 import gregtech.content.material.generated.WoodMaterials;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.SpecialOreBlocks;
+import gregtech.engine.machine.crucible.CrucibleItemInput;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
@@ -32,6 +34,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -71,6 +74,19 @@ public final class MaterialReloadTests {
             var sand = ItemMaterialRegistry.base(item(id)).orElseThrow();
             helper.assertTrue(sand.material() == GTMaterialRegistry.get(BlackSandDefinitions.SPECS.get(id).material())
                     && sand.amount() == 9 * GTValues.U, id + " must contain nine units of its mineral");
+        }
+        for (DyeColor colour : DyeColor.values()) {
+            String id = "glowtus_" + colour.getName();
+            var glowtus = item(id);
+            var data = ItemMaterialRegistry.base(glowtus)
+                    .orElseThrow(() -> new IllegalStateException("Missing composition for " + id));
+            helper.assertTrue(data.prefix() == null && data.components().size() == 1
+                    && data.material() == Materials.Glowstone && data.amount() == GTValues.U4,
+                    id + " must contain only a quarter unit of glowstone");
+            var parts = CrucibleItemInput.parse(new ItemStack(glowtus));
+            helper.assertTrue(parts.size() == 1 && parts.get(0).material == Materials.Glowstone
+                    && parts.get(0).amount == GTValues.U4,
+                    id + " must yield only a quarter unit of glowstone in the crucible");
         }
         for (String icon : SpecialOreDefinitions.ORDERED_ICONS) {
             String id = icon.startsWith("ore_") ? "block_" + icon : icon;
