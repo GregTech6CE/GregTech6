@@ -1,5 +1,16 @@
 package gregtech.engine.machine;
 
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkSource;
+import net.minecraft.world.level.chunk.LevelChunk;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.client.model.data.ModelProperty;
 *///?} else {
@@ -26,15 +37,16 @@ public final class PipeModelData {
      * neighbouring chunks never learn about it and keep their stale thin-into-thick
      * extensions. Poke any connector neighbour that lives in another chunk.
      */
-    public static void refreshCrossChunkNeighbors(net.minecraft.world.level.Level level,
-                                                  net.minecraft.core.BlockPos pos) {
+    public static void refreshCrossChunkNeighbors(Level level, BlockPos pos) {
         refreshOnLoad(level, pos, 0);
     }
 
-    static void refreshCrossChunkNeighbors(net.minecraft.world.level.LevelReader level,
-                                           net.minecraft.core.BlockPos pos,
-                                           java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
-        refreshOnLoad(level, pos, 0, markDirty);
+    static void refreshCrossChunkNeighbors(
+            boolean clientSide,
+            BlockPos pos,
+            Function<BlockPos, BlockEntity> existingBe,
+            Consumer<BlockPos> markDirty) {
+        refreshOnLoad(clientSide, pos, 0, existingBe, markDirty);
     }
 
     /**
@@ -42,27 +54,32 @@ public final class PipeModelData {
      * every same-chunk neighbor along an active connection face (for newly added connectors whose
      * server update arrived with {@code UPDATE_KNOWN_SHAPE} and bypassed {@code setBlockState}).
      */
-    public static void refreshOnLoad(net.minecraft.world.level.Level level,
-                                     net.minecraft.core.BlockPos pos,
-                                     int activeMask) {
+    public static void refreshOnLoad(Level level, BlockPos pos, int activeMask) {
         if (level == null || !level.isClientSide) return;
-        refreshOnLoad(level, pos, activeMask, npos -> {
-            net.minecraft.world.level.block.state.BlockState ns = level.getBlockState(npos);
-            level.sendBlockUpdated(npos, ns, ns, 8);
-        });
+        refreshOnLoad(
+                true,
+                pos,
+                activeMask,
+                npos -> existingBlockEntity(level, npos),
+                npos -> {
+                    BlockState ns = level.getBlockState(npos);
+                    level.sendBlockUpdated(npos, ns, ns, 8);
+                });
     }
 
-    static void refreshOnLoad(net.minecraft.world.level.LevelReader level,
-                              net.minecraft.core.BlockPos pos,
-                              int activeMask,
-                              java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
-        if (level == null || !level.isClientSide()) return;
-        net.minecraft.world.level.ChunkPos myChunk = new net.minecraft.world.level.ChunkPos(pos);
-        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
-            net.minecraft.core.BlockPos npos = pos.relative(d);
+    static void refreshOnLoad(
+            boolean clientSide,
+            BlockPos pos,
+            int activeMask,
+            Function<BlockPos, BlockEntity> existingBe,
+            Consumer<BlockPos> markDirty) {
+        if (!clientSide) return;
+        ChunkPos myChunk = new ChunkPos(pos);
+        for (Direction d : Direction.values()) {
+            BlockPos npos = pos.relative(d);
             boolean active = (activeMask & (1 << d.ordinal())) != 0;
-            if (!active && myChunk.equals(new net.minecraft.world.level.ChunkPos(npos))) continue;
-            refreshNeighbor(level, npos, markDirty);
+            if (!active && myChunk.equals(new ChunkPos(npos))) continue;
+            refreshNeighbor(npos, existingBe, markDirty);
         }
     }
 
@@ -71,33 +88,52 @@ public final class PipeModelData {
      * skipping {@code updateShape()} on adjoining blocks. When a connector toggles connection
      * faces, poke those adjoining connectors so thin-into-thick extensions recompute immediately.
      */
-    public static void refreshNeighbors(net.minecraft.world.level.Level level,
-                                        net.minecraft.core.BlockPos pos,
-                                        int changedMask) {
+    public static void refreshNeighbors(Level level, BlockPos pos, int changedMask) {
         if (level == null || !level.isClientSide || changedMask == 0) return;
-        refreshNeighbors(level, pos, changedMask, npos -> {
-            net.minecraft.world.level.block.state.BlockState ns = level.getBlockState(npos);
-            level.sendBlockUpdated(npos, ns, ns, 8);
-        });
+        refreshNeighbors(
+                true,
+                pos,
+                changedMask,
+                npos -> existingBlockEntity(level, npos),
+                npos -> {
+                    BlockState ns = level.getBlockState(npos);
+                    level.sendBlockUpdated(npos, ns, ns, 8);
+                });
     }
 
-    static void refreshNeighbors(net.minecraft.world.level.LevelReader level,
-                                 net.minecraft.core.BlockPos pos,
-                                 int changedMask,
-                                 java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
-        if (level == null || !level.isClientSide() || changedMask == 0) return;
-        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+    static void refreshNeighbors(
+            boolean clientSide,
+            BlockPos pos,
+            int changedMask,
+            Function<BlockPos, BlockEntity> existingBe,
+            Consumer<BlockPos> markDirty) {
+        if (!clientSide || changedMask == 0) return;
+        for (Direction d : Direction.values()) {
             if ((changedMask & (1 << d.ordinal())) == 0) continue;
-            refreshNeighbor(level, pos.relative(d), markDirty);
+            refreshNeighbor(pos.relative(d), existingBe, markDirty);
         }
     }
 
-    private static void refreshNeighbor(net.minecraft.world.level.LevelReader level,
-                                        net.minecraft.core.BlockPos npos,
-                                        java.util.function.Consumer<net.minecraft.core.BlockPos> markDirty) {
-        if (!level.hasChunkAt(npos)) return;
-        net.minecraft.world.level.block.entity.BlockEntity nbe = level.getBlockEntity(npos);
-        if (nbe == null) return;
+    /**
+     * Reads an already-registered, non-removed block entity from a loaded chunk without
+     * triggering chunk loading, pending-BE promotion, or {@code EntityCreationType.IMMEDIATE}
+     * instantiation (which would re-enter {@code onLoad()} synchronously on Forge 1.20.1).
+     */
+    @Nullable
+    static BlockEntity existingBlockEntity(Level level, BlockPos pos) {
+        if (level.isOutsideBuildHeight(pos)) return null;
+        ChunkSource source = level.getChunkSource();
+        if (source == null) return null;
+        LevelChunk chunk = source.getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null) return null;
+        BlockEntity be = chunk.getBlockEntities().get(pos);
+        return be != null && !be.isRemoved() ? be : null;
+    }
+
+    private static void refreshNeighbor(
+            BlockPos npos, Function<BlockPos, BlockEntity> existingBe, Consumer<BlockPos> markDirty) {
+        BlockEntity nbe = existingBe.apply(npos);
+        if (nbe == null || nbe.isRemoved()) return;
         if (nbe.getModelData().has(NEIGHBOR_HALVES)) {
             nbe.requestModelDataUpdate();
             markDirty.accept(npos);

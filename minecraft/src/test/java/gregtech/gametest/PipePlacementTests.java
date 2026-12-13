@@ -28,7 +28,9 @@ import gregtech.engine.tool.ToolInteractionSpec.ConnectionKind;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
 import gregtech.engine.transport.PlacementClickContext;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -43,6 +45,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -1006,6 +1009,110 @@ public final class PipePlacementTests {
                         && PipeGeometry.hasEndCap(pipeThickAfterRemove[Direction.WEST.ordinal()]),
                 "removing same-chunk tiny pipe resets adjoining medium pipe cache to NONE");
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void unregisteredNeighborNotEagerlyCreatedDuringChunkLoadRefresh(GameTestHelper helper) {
+        var clientLevel = new ClientConnectorRefreshLevel(helper.getLevel());
+
+        // Chunk (0, 0): both BlockStates exist in the chunk section, but neither BE is registered yet.
+        BlockPos thinPos = new BlockPos(2, 64, 2);
+        BlockPos thickPos = thinPos.east();
+        ChunkPos pairChunk = new ChunkPos(thinPos);
+        var thinState = block("wire_01_copper").defaultBlockState().setValue(ElectricWireBlock.EAST, true);
+        var thickState = block("cable_01_redalloy").defaultBlockState().setValue(ElectricWireBlock.WEST, true);
+        clientLevel.seedBlockStateOnly(thinPos, thinState);
+        clientLevel.seedBlockStateOnly(thickPos, thickState);
+
+        helper.assertTrue(
+                clientLevel.loadFromChunkPacket(thinPos) != null,
+                "loading thin copper wire BE from chunk packet succeeds");
+        helper.assertTrue(
+                clientLevel.existingBlockEntity(thickPos) == null,
+                "onLoad refresh must not eagerly create an unregistered same-chunk neighbor BE");
+        helper.assertTrue(
+                clientLevel.registeredBlockEntityCount(pairChunk) == 1,
+                "only the loaded thin wire BE is registered in the chunk before its neighbor loads");
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(thickPos).isEmpty(),
+                "unregistered neighbor receives no spurious block-update mark");
+
+        // Loading the neighbor normally afterwards refreshes the already-loaded thin wire and converges both sides.
+        clientLevel.clearRecordedUpdates();
+        helper.assertTrue(
+                clientLevel.loadFromChunkPacket(thickPos) != null,
+                "loading thick signal wire BE from chunk packet succeeds");
+        float[] thinHalves = clientLevel.cachedModelData(thinPos).get(PipeModelData.NEIGHBOR_HALVES);
+        float[] thickHalves = clientLevel.cachedModelData(thickPos).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                clientLevel.recordedUpdateFlags(thinPos).contains(8),
+                "later-loaded thick signal wire refreshes already-loaded thin copper wire with flag 8");
+        helper.assertTrue(
+                thinHalves != null && Math.abs(thinHalves[Direction.EAST.ordinal()] - 2.0f) < 1e-4f,
+                "thin copper wire caches thick signal neighbor half 2.0 once both BEs are loaded");
+        helper.assertTrue(
+                thickHalves != null && Math.abs(thickHalves[Direction.WEST.ordinal()] - 1.0f) < 1e-4f,
+                "thick signal wire caches thin copper neighbor half 1.0 once both BEs are loaded");
+        double[] thinArm = PipeConnectionGeometry.renderArm(0, true, 1.0, thinHalves[Direction.EAST.ordinal()]);
+        double[] thickArm = PipeConnectionGeometry.renderArm(0, false, 2.0, thickHalves[Direction.WEST.ordinal()]);
+        helper.assertTrue(thickArm == null, "thick signal wire omits its west arm after staggered chunk load");
+        helper.assertTrue(
+                Arrays.equals(thinArm, new double[] {9.0, 7.0, 7.0, 22.0, 9.0, 9.0}),
+                "thin copper wire arm reaches thick signal core face with zero gap after staggered load");
+
+        // Chunk (1, 0): 64-block connected snake in one chunk must load sequentially with zero cascading BE creation.
+        List<BlockPos> snake = new ArrayList<>(64);
+        for (int z = 0; z < 4; z++) {
+            for (int step = 0; step < 16; step++) {
+                int x = (z % 2 == 0) ? (16 + step) : (31 - step);
+                snake.add(new BlockPos(x, 66, z));
+            }
+        }
+        ChunkPos snakeChunk = new ChunkPos(snake.get(0));
+        var baseWire = block("wire_01_copper").defaultBlockState();
+        for (int i = 0; i < snake.size(); i++) {
+            BlockState st = baseWire;
+            if (i > 0) st = st.setValue(ElectricWireBlock.propFor(stepDirection(snake.get(i), snake.get(i - 1))), true);
+            if (i + 1 < snake.size()) {
+                st = st.setValue(ElectricWireBlock.propFor(stepDirection(snake.get(i), snake.get(i + 1))), true);
+            }
+            clientLevel.seedBlockStateOnly(snake.get(i), st);
+        }
+        helper.assertTrue(
+                clientLevel.registeredBlockEntityCount(snakeChunk) == 0,
+                "seeding snake block states registers zero block entities");
+        for (int i = 0; i < snake.size(); i++) {
+            helper.assertTrue(
+                    clientLevel.loadFromChunkPacket(snake.get(i)) != null,
+                    "snake node " + i + " loads via chunk packet path");
+            helper.assertTrue(
+                    clientLevel.registeredBlockEntityCount(snakeChunk) == i + 1,
+                    "loading snake node " + i + " must not eagerly instantiate downstream neighbor BEs");
+            if (i + 1 < snake.size()) {
+                helper.assertTrue(
+                        clientLevel.existingBlockEntity(snake.get(i + 1)) == null,
+                        "downstream snake node " + (i + 1) + " remains unregistered until its own load step");
+            }
+        }
+        float[] headHalves = clientLevel.cachedModelData(snake.get(0)).get(PipeModelData.NEIGHBOR_HALVES);
+        float[] tailHalves = clientLevel.cachedModelData(snake.get(63)).get(PipeModelData.NEIGHBOR_HALVES);
+        helper.assertTrue(
+                headHalves != null && Math.abs(headHalves[Direction.EAST.ordinal()] - 1.0f) < 1e-4f,
+                "snake head cached east neighbor half is 1.0 after full sequential load");
+        helper.assertTrue(
+                tailHalves != null && Math.abs(tailHalves[Direction.EAST.ordinal()] - 1.0f) < 1e-4f,
+                "snake tail cached east neighbor half is 1.0 after full sequential load");
+        helper.succeed();
+    }
+
+    private static Direction stepDirection(BlockPos from, BlockPos to) {
+        int dx = to.getX() - from.getX();
+        int dz = to.getZ() - from.getZ();
+        if (dx == 1) return Direction.EAST;
+        if (dx == -1) return Direction.WEST;
+        if (dz == 1) return Direction.SOUTH;
+        if (dz == -1) return Direction.NORTH;
+        throw new IllegalArgumentException("Non-adjacent horizontal positions: " + from + " -> " + to);
     }
 
     private static CompoundTag updateTag(BlockEntity be, HolderLookup.Provider lookup) {
