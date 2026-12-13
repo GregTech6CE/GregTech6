@@ -196,7 +196,8 @@ public final class AddonMachines {
             } catch (RuntimeException | Error failure) {
                 String provider = contributor.getClass().getName();
                 throw AddonFailures.of(
-                        "Addon machine contributor failed: " + (addonId == null ? provider : addonId + " (" + provider + ")"),
+                        "Addon machine contributor failed: "
+                                + (addonId == null ? provider : addonId + " (" + provider + ")"),
                         failure);
             }
         }
@@ -308,7 +309,8 @@ public final class AddonMachines {
     /** Queues explicit declarations through the same validation as a discovered contributor. */
     public static synchronized void acceptContributor(
             String addonId, List<RecipeTable> tables, List<AddonMachine> machines, List<LayoutPart> parts) {
-        enqueueContributor(AddonNames.requireAddonId(addonId), tables, machines, parts, List.of(), List.of(), List.of());
+        enqueueContributor(
+                AddonNames.requireAddonId(addonId), tables, machines, parts, List.of(), List.of(), List.of());
     }
 
     /** Service loading and direct/script submissions must share structure normalization and validation. */

@@ -40,7 +40,9 @@ class AddonMachineSubmissionTest {
         var tuning = new MachineTuning("pump", 1, 2, null, null, null, null, null, null);
         var row = new MachineTuningRules.Declared("test.addon-a", tuning);
         var merged = MachineTuningRules.merge(List.of(row));
-        assertEquals("test.addon-a", merged.get(new MachineTuningRules.Key("pump", 1)).owners().get("parallelLimit"));
+        assertEquals(
+                "test.addon-a",
+                merged.get(new MachineTuningRules.Key("pump", 1)).owners().get("parallelLimit"));
         for (String id : new String[] {null, "Bad-ID", "gt6ce", "gregtech6", "minecraft"}) {
             var invalid = new MachineTuningRules.Declared(id, tuning);
             assertThrows(IllegalStateException.class, () -> MachineTuningRules.merge(List.of(invalid)));
