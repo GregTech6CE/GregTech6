@@ -20,6 +20,8 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@EventBusSubscriber(modid = "gt6ce")
 *///?} else {
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
@@ -27,15 +29,15 @@ import net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-//?}
 
 @EventBusSubscriber(modid = "gt6ce", bus = EventBusSubscriber.Bus.MOD)
+//?}
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class RecipeBootstrapTests implements GregTechAddon {
     private static final String CENTRIFUGE = "gt.recipe.centrifuge";
-    private static List<Item> visibleAtCallback;
-    private static List<Item> visibleBeforeLoadCompleteWork;
+    private static volatile List<Item> visibleAtCallback;
+    private static volatile List<Item> visibleBeforeLoadCompleteWork;
 
     @SubscribeEvent
     public static void register(FMLConstructModEvent event) {
