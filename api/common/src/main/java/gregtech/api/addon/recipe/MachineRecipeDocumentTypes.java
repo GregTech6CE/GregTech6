@@ -50,6 +50,7 @@ public final class MachineRecipeDocumentTypes {
                 || colon != id.lastIndexOf(':')
                 || colon == id.length() - 1
                 || !AddonNames.matches(AddonNames.RESOURCE_NAMESPACE, id.substring(0, colon))
+                || AddonNames.isReservedAddonId(id.substring(0, colon))
                 || !AddonNames.matches(AddonNames.RESOURCE_PATH, id.substring(colon + 1)))
             throw new IllegalArgumentException("Invalid machine recipe document type ID: " + id);
         return id;
