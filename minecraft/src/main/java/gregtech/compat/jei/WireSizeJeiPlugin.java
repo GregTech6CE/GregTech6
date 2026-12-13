@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
@@ -45,17 +46,24 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
  * JEI dynamic lookup and layout for {@link WireMergeCraftingRecipe} and
  * {@link WireSplitCraftingRecipe} in the vanilla crafting category.
  *
- * <p>Deterministic layouts (unique merge partitions such as {@code 2x = 1x + 1x}, and {@code >1x}
- * splits) populate real slot ingredients so JEI crafting transfer works natively. Multi-partition
- * dynamic layouts use {@code onDisplayedIngredientsUpdate} + {@code createDisplayOverrides()} so
- * each slot renders one stack (or stays blank) per cycle without candidate badges on empty cells or
- * duplicate stacks in slot hover tooltips. Vanilla crafting containers keep JEI's native transfer
- * handlers untouched; only GT's own {@link AdvancedCraftingTransferInfo} is wrapped to hide
- * {@code +} on non-deterministic dynamic wire views.</p>
+ * <p>Deterministic layouts (unique merge partitions such as {@code 2x = 1x + 1x}, {@code >1x}
+ * splits, or single-source {@code 1x} splits) populate real slot ingredients so JEI crafting
+ * transfer works natively. Multi-partition merges and multi-size {@code 1x} split previews leave
+ * real input slots empty and use {@code onDisplayedIngredientsUpdate} +
+ * {@code createDisplayOverrides()} so each slot renders one stack (or stays blank) per cycle
+ * without candidate badges, duplicate hover tooltips, or vanilla transfer handlers pulling an
+ * arbitrary wire size that disagrees with the current preview. Vanilla crafting containers keep
+ * JEI's native transfer handlers untouched; only GT's own {@link AdvancedCraftingTransferInfo} is
+ * wrapped to hide {@code +} on non-deterministic dynamic wire views.</p>
  */
 final class WireSizeJeiPlugin {
     private static final ResourceLocation MERGE_ID = WireSizeRules.MERGE_RECIPE_ID;
     private static final ResourceLocation SPLIT_ID = WireSizeRules.SPLIT_RECIPE_ID;
+    // JEI's RecipeLayout clears every slot's displayOverrides before invoking
+    // onDisplayedIngredientsUpdate, so track each split layout's step index keyed by its input
+    // slot instance (auto-collected when the layout closes).
+    private static final Map<IRecipeSlotDrawable, Integer> SPLIT_CYCLE_INDEX =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private enum MergeViewKind {
         FIXED_TARGET,
@@ -157,36 +165,66 @@ final class WireSizeJeiPlugin {
         Item oneX = WireSizeRules.wireItem(family, WireRecipePatterns.MIN_SIZE);
         if (oneX == null) return;
 
-        var inputs = new ArrayList<ItemStack>();
-        int initialCount = 0;
-        for (int size = WireRecipePatterns.MIN_SIZE + 1; size <= WireRecipePatterns.MAX_SIZE; size++) {
-            Item big = WireSizeRules.wireItem(family, size);
-            if (big == null) continue;
-            inputs.add(new ItemStack(big));
-            if (initialCount == 0) initialCount = size;
+        List<Integer> sizes = splitSourceSizes(family);
+        if (sizes.isEmpty()) return;
+        if (sizes.size() == 1) {
+            int onlySize = sizes.get(0);
+            Item big = WireSizeRules.wireItem(family, onlySize);
+            if (big == null) return;
+            grid.createAndSetInputs(builder, List.of(List.of(new ItemStack(big))), 0, 0);
+            grid.createAndSetOutputs(builder, List.of(new ItemStack(oneX, onlySize)));
+            return;
         }
-        if (inputs.isEmpty()) return;
-        // 3x3 keeps the 15 distinct larger wire inputs in slot 0 while output count tracks it via displayOverrides.
-        grid.createAndSetInputs(builder, List.of(inputs), 3, 3);
-        grid.createAndSetOutputs(builder, List.of(new ItemStack(oneX, initialCount)));
+        // Multiple source sizes (2x..16x -> N * 1x) are display-only: keeping real input slots
+        // empty prevents vanilla JEI transfer handlers from pulling an arbitrary matching size
+        // (e.g. 16x while previewing 2x) while updateSplit cycles paired displayOverrides.
+        grid.createAndSetInputs(builder, Collections.nCopies(WireRecipePatterns.MAX_GRID_SLOTS, List.of()), 3, 3);
+        grid.createAndSetOutputs(builder, List.of(new ItemStack(oneX, sizes.get(0))));
     }
 
     static void updateSplit(List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
         var focusedInput = focusedBareWire(focuses, RecipeIngredientRole.INPUT);
         if (focusedInput != null && focusedInput.size() > WireRecipePatterns.MIN_SIZE) return;
 
+        var outputSpec = focusedBareWire(focuses, RecipeIngredientRole.OUTPUT);
+        if (outputSpec == null) return;
+        String family = outputSpec.id();
+        Item oneX = WireSizeRules.wireItem(family, WireRecipePatterns.MIN_SIZE);
+        if (oneX == null) return;
+
+        List<Integer> sizes = splitSourceSizes(family);
+        if (sizes.size() <= 1) return;
+
         var inputSlot = firstSlotWithRole(recipeSlots, RecipeIngredientRole.INPUT);
         var outputSlot = firstSlotWithRole(recipeSlots, RecipeIngredientRole.OUTPUT);
         if (inputSlot == null || outputSlot == null) return;
 
-        ItemStack displayed = inputSlot.getDisplayedItemStack().orElse(ItemStack.EMPTY);
-        WireSpec spec = WireSizeRules.bareWireSpec(displayed);
-        if (spec == null || spec.size() <= WireRecipePatterns.MIN_SIZE) return;
-        Item oneX = WireSizeRules.wireItem(spec.id(), WireRecipePatterns.MIN_SIZE);
-        if (oneX == null) return;
+        int nextIndex = nextSplitIndex(inputSlot, sizes.size());
+        int nextSize = sizes.get(nextIndex);
+        Item nextWire = WireSizeRules.wireItem(family, nextSize);
+        if (nextWire == null) return;
 
+        inputSlot.clearDisplayOverrides();
+        inputSlot.createDisplayOverrides().addItemStack(new ItemStack(nextWire));
         outputSlot.clearDisplayOverrides();
-        outputSlot.createDisplayOverrides().addItemStack(new ItemStack(oneX, spec.size()));
+        outputSlot.createDisplayOverrides().addItemStack(new ItemStack(oneX, nextSize));
+    }
+
+    private static int nextSplitIndex(IRecipeSlotDrawable inputSlot, int count) {
+        synchronized (SPLIT_CYCLE_INDEX) {
+            Integer previous = SPLIT_CYCLE_INDEX.get(inputSlot);
+            int next = previous == null ? 0 : (previous + 1) % count;
+            SPLIT_CYCLE_INDEX.put(inputSlot, next);
+            return next;
+        }
+    }
+
+    private static List<Integer> splitSourceSizes(String family) {
+        var sizes = new ArrayList<Integer>();
+        for (int size = WireRecipePatterns.MIN_SIZE + 1; size <= WireRecipePatterns.MAX_SIZE; size++) {
+            if (WireSizeRules.wireItem(family, size) != null) sizes.add(size);
+        }
+        return sizes;
     }
 
     private static MergeView resolveMergeView(IFocusGroup focuses) {
@@ -294,8 +332,9 @@ final class WireSizeJeiPlugin {
 
     /**
      * True only when at least one real input slot is populated and every non-empty real input slot
-     * has a single unambiguous candidate (so rolling 1x split pages with 2x..16x and empty-input
-     * multi-partition pages do not advertise or execute ambiguous transfers).
+     * has a single unambiguous candidate (so empty-input dynamic pages—multi-partition merges and
+     * multi-size {@code 1x} split previews—as well as any multi-candidate slot do not advertise or
+     * execute ambiguous transfers).
      */
     static boolean hasDeterministicSingleCandidateInputs(IRecipeSlotsView recipeSlots) {
         boolean anyInput = false;

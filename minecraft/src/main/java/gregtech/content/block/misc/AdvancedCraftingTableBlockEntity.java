@@ -53,6 +53,8 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     private RecipeManager cachedManager;
     private long cachedRecipeGeneration = -1;
     private net.minecraft.resources.ResourceLocation lastRecipeId;
+    private boolean lastRecipeSpecial;
+    private ItemStack[] lastSpecialPattern;
     private Object cachedRecipeIdentity;
     private Plan cachedPlan;
     private ItemStack cachedPreview = ItemStack.EMPTY;
@@ -202,8 +204,9 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         RecipeManager manager = level.getRecipeManager();
         long generation = gregtech.content.recipe.AdvancedCraftingRecipeReload.generation();
         Object identity = lastRecipeId == null ? null : manager.byKey(lastRecipeId).orElse(null);
-        if (cachedRevision == revision && cachedManager == manager && cachedRecipeGeneration == generation
-                && cachedRecipeIdentity == identity && cachedTick == level.getGameTime()) return cachedPlan;
+        boolean sameRecipeTable = cachedManager == manager && cachedRecipeGeneration == generation
+                && cachedRecipeIdentity == identity;
+        if (cachedRevision == revision && sameRecipeTable && cachedTick == level.getGameTime()) return cachedPlan;
         cachedTick = level.getGameTime();
         cachedRevision = revision;
         cachedManager = manager;
@@ -212,27 +215,39 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         cachedPlan = null;
         cachedPreview = ItemStack.EMPTY;
         ItemStack[] pattern = pattern(), after = new ItemStack[SIZE], used = new ItemStack[9];
+        // Special/dynamic recipes (such as bare-wire merge/split or fireworks) match across items
+        // or components. Reuse lastRecipeId while the recipe table and exact 3x3 pattern stay
+        // unchanged so batch crafting stays O(1), and drop it on any reload or slot/item/component change.
+        if (!sameRecipeTable || (lastRecipeSpecial && !samePattern(pattern, lastSpecialPattern))) {
+            clearLastRecipe();
+        }
         var connected = connectedInputs();
         int[] sources = new int[9];
         Arrays.fill(sources, -1);
 //? if >=1.21.1 {
         /*CraftingContainer template = grid(pattern);
         var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template.asCraftInput(), level, lastRecipeId).orElse(null);
-        if (displayed == null) return null;
-        // Special/dynamic recipes (such as bare-wire merge/split) match across materials and must
-        // not preempt more specific custom recipes via lastRecipeId on subsequent grid changes.
-        lastRecipeId = displayed.value().isSpecial() ? null : displayed.id();
-        cachedRecipeIdentity = lastRecipeId == null ? null : displayed;
+        if (displayed == null) {
+            clearLastRecipe();
+            return null;
+        }
+        lastRecipeId = displayed.id();
+        lastRecipeSpecial = displayed.value().isSpecial();
+        lastSpecialPattern = lastRecipeSpecial ? pattern : null;
+        cachedRecipeIdentity = displayed;
         cachedPreview = displayed.value().assemble(template.asCraftInput(), level.registryAccess()).copy();
 *///?} else {
         CraftingContainer template = grid(pattern);
         var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template, level,
                 lastRecipeId).map(com.mojang.datafixers.util.Pair::getSecond).orElse(null);
-        if (displayed == null) return null;
-        // Special/dynamic recipes (such as bare-wire merge/split) match across materials and must
-        // not preempt more specific custom recipes via lastRecipeId on subsequent grid changes.
-        lastRecipeId = displayed.isSpecial() ? null : displayed.getId();
-        cachedRecipeIdentity = lastRecipeId == null ? null : displayed;
+        if (displayed == null) {
+            clearLastRecipe();
+            return null;
+        }
+        lastRecipeId = displayed.getId();
+        lastRecipeSpecial = displayed.isSpecial();
+        lastSpecialPattern = lastRecipeSpecial ? pattern : null;
+        cachedRecipeIdentity = displayed;
         cachedPreview = displayed.assemble(template, level.registryAccess()).copy();
 //?}
         for (int i = 0; i < SIZE; i++) after[i] = inventory.getStackInSlot(i).copy();
@@ -252,11 +267,11 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         var positioned = grid.asPositionedCraftInput();
         var input = positioned.input();
         var recipe = displayed.value().matches(input, level) ? displayed
-                : manager.getRecipeFor(RecipeType.CRAFTING, input, level, lastRecipeId).orElse(null);
+                : manager.getRecipeFor(RecipeType.CRAFTING, input, level).orElse(null);
 *///?} else {
         CraftingContainer grid = grid(used);
         var recipe = displayed.matches(grid, level) ? displayed
-                : manager.getRecipeFor(RecipeType.CRAFTING, grid, level, lastRecipeId).map(com.mojang.datafixers.util.Pair::getSecond).orElse(null);
+                : manager.getRecipeFor(RecipeType.CRAFTING, grid, level).orElse(null);
 //?}
         if (recipe == null) return null;
 //? if >=1.21.1 {
@@ -285,6 +300,24 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
             if (!rest.isEmpty()) return null;
         }
         return cachedPlan = new Plan(after, result, recipe, grid, connected);
+    }
+
+    private void clearLastRecipe() {
+        lastRecipeId = null;
+        lastRecipeSpecial = false;
+        lastSpecialPattern = null;
+        cachedRecipeIdentity = null;
+    }
+
+    private static boolean samePattern(@Nullable ItemStack[] first, @Nullable ItemStack[] second) {
+        if (first == null || second == null || first.length != second.length) return false;
+        for (int i = 0; i < first.length; i++) {
+            boolean emptyFirst = first[i].isEmpty();
+            boolean emptySecond = second[i].isEmpty();
+            if (emptyFirst != emptySecond) return false;
+            if (!emptyFirst && !StackCompat.sameItem(first[i], second[i])) return false;
+        }
+        return true;
     }
 
     private static ItemStack put(ItemStack[] state, int slot, ItemStack stack) {
@@ -554,6 +587,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         filter36 = (mode & 8) != 0;
         flush = (mode & 16) != 0;
         resetCapabilities();
+        clearLastRecipe();
         revision++;
     }
 
