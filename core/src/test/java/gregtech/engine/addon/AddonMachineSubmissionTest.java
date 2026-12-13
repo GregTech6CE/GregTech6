@@ -3,6 +3,7 @@ package gregtech.engine.addon;
 import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.addon.machine.BehaviorMachine;
+import gregtech.api.addon.machine.MachineTuning;
 import gregtech.api.addon.recipe.RecipeMachine;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.energy.EnergyType;
@@ -24,6 +25,26 @@ class AddonMachineSubmissionTest {
         var field = AddonMachines.class.getDeclaredField("QUEUE");
         field.setAccessible(true);
         ((Map<?, ?>) field.get(null)).remove(ADDON);
+    }
+
+    @Test
+    void directSubmissionsRejectReservedIds() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> AddonMachines.acceptContributor("minecraft", List.of(), List.of(), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> AddonMachines.acceptLayoutParts("gt6ce", List.of()));
+    }
+
+    @Test
+    void tuningOwnersAcceptResourceNamespacesAndRejectInvalidOrReservedIds() {
+        var tuning = new MachineTuning("pump", 1, 2, null, null, null, null, null, null);
+        var row = new MachineTuningRules.Declared("test.addon-a", tuning);
+        var merged = MachineTuningRules.merge(List.of(row));
+        assertEquals("test.addon-a", merged.get(new MachineTuningRules.Key("pump", 1)).owners().get("parallelLimit"));
+        for (String id : new String[] {null, "Bad-ID", "gt6ce", "gregtech6", "minecraft"}) {
+            var invalid = new MachineTuningRules.Declared(id, tuning);
+            assertThrows(IllegalStateException.class, () -> MachineTuningRules.merge(List.of(invalid)));
+        }
     }
 
     @Test

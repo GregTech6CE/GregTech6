@@ -1,5 +1,6 @@
 package gregtech.engine.addon;
 
+import gregtech.api.addon.AddonLimits;
 import gregtech.engine.machine.BasicMachineParameters;
 import gregtech.engine.machine.MachineControllerKind;
 import java.util.List;
@@ -38,7 +39,7 @@ public record AddonMachineDefinition(
         if (kind != MachineControllerKind.BASIC && kind != MachineControllerKind.LARGE_RECIPE)
             throw new IllegalArgumentException(
                     "Addon machine '" + parameters.id() + "' cannot use controller kind " + kind);
-        if (efficiency < 1 || efficiency > 100_000)
+        if (efficiency < 1 || efficiency > AddonLimits.MAX_EFFICIENCY)
             throw new IllegalArgumentException("Invalid efficiency for " + parameters.id());
         structureKeys = List.copyOf(structureKeys == null ? List.of() : structureKeys);
         for (String key : structureKeys) {

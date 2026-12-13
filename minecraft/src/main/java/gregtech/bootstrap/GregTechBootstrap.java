@@ -18,7 +18,6 @@ import gregtech.content.recipe.GTBumbleBeeRecipes;
 import gregtech.content.recipe.MachineRecipeBootstrap;
 import gregtech.content.registry.*;
 import gregtech.content.worldgen.GTFeatures;
-import gregtech.engine.addon.AddonLoaderServices;
 import gregtech.engine.addon.AddonPlatformServices;
 import gregtech.engine.addon.ExclusiveOutputMaps;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -54,7 +53,6 @@ public final class GregTechBootstrap {
     private static void bind(PlatformBootstrap platform) {
         ModData.bindPresence(LoaderHooks::isModLoaded);
         AddonPlatformServices.bind();
-        AddonLoaderServices.bind();
         GTMaterialRegistry.setLogSink((warning, message) -> {
             if (warning) LOGGER.warn(message);
             else LOGGER.info(message);

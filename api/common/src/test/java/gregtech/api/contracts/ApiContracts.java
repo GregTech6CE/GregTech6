@@ -171,6 +171,7 @@ public final class ApiContracts {
             }
         }
         check(classes > 0, "API JAR has no classes");
+        check(AddonLimits.class.getField("MAX_TIER").getInt(null) == 255, "Keep the legacy tier limit for compiled addons");
     }
 
     private static void checkEnergyContracts() {
@@ -253,7 +254,7 @@ public final class ApiContracts {
                 "A zero capacity is unset for a recipe machine");
 
         MachineCasing tiered =
-                MachineCasing.builder("addon_tiered", "iron").tier(256).build();
+                MachineCasing.builder("addon_tiered", "iron").tier(0).build();
         reject(() -> RecipeMachine.builder(tiered)
                 .energy(EnergyInput.builder(EnergyType.EU, 32).build())
                 .recipeMap("test_map")

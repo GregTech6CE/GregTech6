@@ -36,8 +36,8 @@ class RecipeMachineTest {
     void validatesTierAndEnergyBounds() {
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine", 0)
                 .energy(eu(32)).recipeMap("test_map").build());
-        assertThrows(IllegalArgumentException.class, () -> builder("test_machine", 256)
-                .energy(eu(32)).recipeMap("test_map").build());
+        assertEquals(256, builder("test_machine", 256)
+                .energy(eu(32)).recipeMap("test_map").build().casing().tier());
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
                 .energy(eu(0)).recipeMap("test_map").build());
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
@@ -106,6 +106,8 @@ class RecipeMachineTest {
                 .energy(eu(32)).recipeMap("test_map").parallel(AddonLimits.MAX_PARALLEL + 1).build());
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
                 .energy(eu(32)).recipeMap("test_map").efficiency(0).build());
+        assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
+                .energy(eu(32)).recipeMap("test_map").efficiency(AddonLimits.MAX_EFFICIENCY + 1).build());
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
                 .energy(eu(32)).recipeMap("test_map").structureKeys(List.of("Bad Key")).build());
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine")

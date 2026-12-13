@@ -1,5 +1,6 @@
 package gregtech.engine.machine;
 
+import gregtech.api.addon.AddonLimits;
 import gregtech.api.machine.IoTarget;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.material.GTMaterial;
@@ -115,9 +116,9 @@ public record BasicMachineSpec(
                     "Invalid energy range for " + id + ": " + range.min() + ".." + range.max());
         if (namespace == null || !namespace.matches("[a-z][a-z0-9_]{1,63}"))
             throw new IllegalArgumentException("Invalid machine namespace: " + namespace);
-        if (processing.efficiency() < 1 || processing.efficiency() > 100_000)
+        if (processing.efficiency() < 1 || processing.efficiency() > AddonLimits.MAX_EFFICIENCY)
             throw new IllegalArgumentException("Invalid processing efficiency for " + id);
-        if (processing.minimumLightAbove() < 0 || processing.minimumLightAbove() > 15)
+        if (processing.minimumLightAbove() < 0 || processing.minimumLightAbove() > AddonLimits.MAX_LIGHT_LEVEL)
             throw new IllegalArgumentException(
                     "Invalid light requirement for " + id + ": " + processing.minimumLightAbove());
         if (auxiliaryEnergy != null

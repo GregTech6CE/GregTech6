@@ -1,43 +1,22 @@
 package gregtech.api.addon.platform;
 
+import gregtech.api.addon.platform.internal.AddonPlatform;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlatformBindingTest {
     @Test
-    void platformServicesFailBeforeBinding() {
-        IllegalStateException error = assertThrows(IllegalStateException.class, AddonPlatform::services);
-        assertTrue(error.getMessage().contains("not installed"));
-    }
-
-    @Test
-    void loaderServicesFailBeforeBinding() {
-        IllegalStateException error = assertThrows(IllegalStateException.class, AddonLoader::services);
-        assertTrue(error.getMessage().contains("not installed"));
-    }
-
-    @Test
-    void aNullPlatformBindingIsRejectedWithoutBinding() {
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> AddonPlatform.bind(null));
-        assertTrue(error.getMessage().contains("addon platform services"));
-        assertThrows(IllegalStateException.class, AddonPlatform::services);
-    }
-
-    @Test
-    void aNullLoaderBindingIsRejectedWithoutBinding() {
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> AddonLoader.bind(null));
-        assertTrue(error.getMessage().contains("addon loader services"));
-        assertThrows(IllegalStateException.class, AddonLoader::services);
-    }
-
-    @Test
-    void recipesMapFailsBeforeBinding() {
-        IllegalStateException error = assertThrows(IllegalStateException.class,
-                () -> AddonRecipes.map("ElectricBlastFurnace"));
-        assertTrue(error.getMessage().contains("not installed"));
+    void allFacadesRequireTheSamePlatformBinding() {
+        var invalid = assertThrows(IllegalArgumentException.class, () -> AddonPlatform.bind(null));
+        assertTrue(invalid.getMessage().contains("addon platform services"));
+        var items = assertThrows(IllegalStateException.class, () -> AddonItems.stack("ingot", "Iron"));
+        var fluids = assertThrows(IllegalStateException.class, () -> AddonFluids.still("Water", 1000));
+        var recipes = assertThrows(IllegalStateException.class, () -> AddonRecipes.map("ElectricBlastFurnace"));
+        assertTrue(items.getMessage().contains("not installed"));
+        assertEquals(items.getMessage(), fluids.getMessage());
+        assertEquals(items.getMessage(), recipes.getMessage());
     }
 }

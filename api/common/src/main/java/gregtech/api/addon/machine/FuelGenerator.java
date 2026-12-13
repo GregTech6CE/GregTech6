@@ -21,14 +21,11 @@ import gregtech.api.machine.MachineCasing;
 public record FuelGenerator(MachineCasing casing, FuelOutput output, String fuelMap, int efficiency,
                             int tankCapacity, boolean multi, int amperes) implements AddonMachine {
     /** Furthest fixed output, matching the room past a gas turbine's rear wall. */
-    public static final int MAX_BEHIND = value(8);
+    public static final int MAX_BEHIND = 8;
     /** Most packets one tick may push. The default is one. */
-    public static final int MAX_AMPERES = value(64);
+    public static final int MAX_AMPERES = 64;
     /** Same tank bound as a behavior machine. */
     public static final int MAX_TANK = AddonLimits.MAX_CAPACITY;
-
-    /** Keeps a value out of the compile-time constant pool so javac cannot inline it. */
-    private static int value(int value) { return value; }
 
     public FuelGenerator {
         if (casing == null) throw new IllegalArgumentException("Missing casing");

@@ -30,11 +30,16 @@ public final class MaterialAddonLifecycleProbe {
             new PropertyKey<>(new DataKey("alpha_addon", "probe_value"), String.class);
 
     public static final class Alpha implements AddonMaterialContributor {
+        private boolean identified;
+
         public String addonId() {
+            if (identified) throw new AssertionError("Material contributor ID read twice");
+            identified = true;
             return "alpha_addon";
         }
 
         public List<MaterialDeclaration> materials() {
+            if (!identified) throw new AssertionError("Material declarations read before addon ID");
             return List.of(
                     MaterialDeclaration.builder("SharedMaterial")
                             .density(2)

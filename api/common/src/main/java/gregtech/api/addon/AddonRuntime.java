@@ -5,11 +5,13 @@ import gregtech.api.addon.material.GregTechPrefixes;
 import gregtech.api.addon.material.MaterialCatalogView;
 import gregtech.api.addon.material.MaterialKey;
 import java.util.Optional;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The one core entry GregTech installs before material initialization.
  * Calls made before that fail immediately. There is one implementation, so this is not a service loader.
  */
+@ApiStatus.Internal
 public final class AddonRuntime {
     private static final InstalledService<Services> INSTALLED = new InstalledService<>();
 

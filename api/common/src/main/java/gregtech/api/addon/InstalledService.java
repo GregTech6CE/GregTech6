@@ -1,6 +1,8 @@
 package gregtech.api.addon;
 
+import java.util.Arrays;
 import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Internal: not part of the addon contract; may change without notice.
@@ -10,19 +12,19 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @ApiStatus.Internal
 public final class InstalledService<T> {
-    private volatile T value;
-    private Throwable firstBind;
+    private volatile @Nullable T value;
+    private @Nullable Throwable firstBind;
 
-    public void bind(T implementation, String missingArgument, String alreadyInstalled) {
+    public synchronized void bind(T implementation, String missingArgument, String alreadyInstalled) {
         if (implementation == null) throw new IllegalArgumentException(missingArgument);
-        synchronized (this) {
-            if (value != null) {
-                Throwable first = firstBind;
-                throw new IllegalStateException(alreadyInstalled + " (first bound by " + describe(first) + ")", first);
-            }
-            firstBind = new Throwable("first bind");
-            value = implementation;
+        if (firstBind != null) {
+            String caller = Arrays.stream(firstBind.getStackTrace())
+                    .filter(frame -> !frame.getClassName().startsWith("gregtech.api."))
+                    .findFirst().map(StackTraceElement::toString).orElse("unknown");
+            throw new IllegalStateException(alreadyInstalled + " (first bound by " + caller + ")", firstBind);
         }
+        firstBind = new Throwable("first bind");
+        value = implementation;
     }
 
     /** True once a service has been bound. */
@@ -34,24 +36,5 @@ public final class InstalledService<T> {
         T installed = value;
         if (installed == null) throw new IllegalStateException(missing);
         return installed;
-    }
-
-    private static String describe(Throwable first) {
-        StackTraceElement fallback = null;
-        StackTraceElement[] trace = first == null ? new StackTraceElement[0] : first.getStackTrace();
-        for (StackTraceElement frame : trace) {
-            String type = frame.getClassName();
-            if (type.equals(InstalledService.class.getName())) continue;
-            if (fallback == null) fallback = frame;
-            if (type.startsWith("gregtech.api.") || type.startsWith("java.") || type.startsWith("jdk.")
-                    || type.startsWith("sun.") || type.startsWith("com.sun.")) continue;
-            return format(frame);
-        }
-        return fallback == null ? "unknown" : format(fallback);
-    }
-
-    private static String format(StackTraceElement frame) {
-        return frame.getClassName() + "." + frame.getMethodName()
-                + "(" + frame.getFileName() + ":" + frame.getLineNumber() + ")";
     }
 }

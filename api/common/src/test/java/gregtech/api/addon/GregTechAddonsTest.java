@@ -34,6 +34,20 @@ class GregTechAddonsTest {
     }
 
     @Test
+    void reservedNamespacesCannotRegisterAsAddons() {
+        for (String id : List.of("gt6ce", "gregtech6", "minecraft")) {
+            assertFalse(AddonNames.isAddonId(id));
+            assertTrue(AddonNames.matches(AddonNames.RESOURCE_NAMESPACE, id));
+            var failure = assertThrows(IllegalArgumentException.class, () -> GregTechAddons.register(addon(id, context -> {})));
+            assertEquals("Addon mod ID is reserved: " + id, failure.getMessage());
+        }
+        assertTrue(GregTechAddons.registeredIds().isEmpty());
+        assertEquals(GregTechAddons.Phase.COLLECTING, GregTechAddons.phase());
+        GregTechAddons.register(addon("kubejs", context -> {}));
+        assertEquals(List.of("kubejs"), GregTechAddons.registeredIds());
+    }
+
+    @Test
     void duplicateAndLateRegistrationsFail() {
         GregTechAddons.register(addon("test_addon", context -> {}));
         assertThrows(IllegalStateException.class, () -> GregTechAddons.register(addon("test_addon", context -> {})));
