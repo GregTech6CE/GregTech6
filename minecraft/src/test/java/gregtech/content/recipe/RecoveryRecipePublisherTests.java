@@ -28,11 +28,14 @@ public final class RecoveryRecipePublisherTests {
 
     public static final class ExistingFormAddon implements AddonMaterialContributor {
         private static final String WOOD = "BathProbeWood";
+        public static final String ALIAS_METAL = "Aluminum";
         static final MaterialProcessKey<SpecialProcessValue> PROCESS = MaterialProcessKey.multiple(
                 new DataKey("gt6ce_form_test", "alias_probe"), SpecialProcessValue.class);
         @Override public String addonId() { return "gt6ce_form_test"; }
         @Override public List<MaterialDeclaration> materials() {
-            return List.of(MaterialDeclaration.builder(WOOD).build());
+            return List.of(
+                    MaterialDeclaration.builder(WOOD).build(),
+                    MaterialDeclaration.builder(ALIAS_METAL).metal().build());
         }
         @Override public void link() {
             GTMaterialRegistry.get(WOOD).put(MaterialProperty.WOOD);
