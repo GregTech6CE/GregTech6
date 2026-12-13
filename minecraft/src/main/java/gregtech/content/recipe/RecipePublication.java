@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -19,7 +20,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
 public final class RecipePublication {
     // A processed crafting table can coexist with a failed overlay. Only MaterialPublication
     // records a successful overlay. Logins reuse the table. The next tag generation retries the overlay.
-    private static final Map<MinecraftServer, ProcessedTable> PROCESSED = new IdentityHashMap<>();
+    private static final Map<MinecraftServer, ProcessedTable> PROCESSED = new WeakHashMap<>();
 
     private record ProcessedTable(RecipeManager manager, Set<Object> rows) {}
 
