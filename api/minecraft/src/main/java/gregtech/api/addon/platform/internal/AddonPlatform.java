@@ -25,9 +25,11 @@ import net.minecraft.world.level.material.Fluid;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 //?}
+import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
 /** Installed by GregTech before material initialization. Only the platform facades use this bridge. */
+@ApiStatus.Internal
 public abstract class AddonPlatform {
     private static final InstalledService<AddonPlatform> HOST = new InstalledService<>();
 
