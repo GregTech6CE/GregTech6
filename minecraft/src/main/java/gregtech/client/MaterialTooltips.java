@@ -71,15 +71,7 @@ public final class MaterialTooltips {
             return;
         }
 
-        if (mat.hasToolStats() && prefix != null) {
-            tooltip.add(Component.literal(String.format(
-                            Locale.ROOT,
-                            "Q: %d - S: %s - D: %d",
-                            mat.getToolQuality(),
-                            formatSpeed(mat.getToolSpeed()),
-                            mat.getToolDurability()))
-                    .withStyle(ChatFormatting.BLUE));
-        }
+        if (prefix != null) appendToolStats(mat, tooltip);
 
         if (prefix != null
                 && java.util.Arrays.stream(gregtech.engine.tool.GTToolType.values())
@@ -333,15 +325,14 @@ public final class MaterialTooltips {
         return w + "." + pad3(frac);
     }
 
-    /** Shared Q/S/D line for pipes, tanks, and blocks. Called by {@link TankTooltips}. */
+    /** Material tool quality, speed, and durability. */
     public static void appendToolStats(GTMaterial mat, List<Component> tooltip) {
         if (!mat.hasToolStats()) return;
-        tooltip.add(Component.literal(String.format(
-                        Locale.ROOT,
-                        "Q: %d - S: %s - D: %d",
+        tooltip.add(Component.translatable(
+                        "tooltip.gt6ce.tool_stats",
                         mat.getToolQuality(),
                         formatSpeed(mat.getToolSpeed()),
-                        mat.getToolDurability()))
+                        mat.getToolDurability())
                 .withStyle(ChatFormatting.BLUE));
     }
 

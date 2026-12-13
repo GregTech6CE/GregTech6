@@ -29,6 +29,7 @@
   "gt6ce.atlas.forms": "Material Forms (%s)",
   "gt6ce.atlas.tools": "Tools (%s)",
   "gt6ce.atlas.products": "Pipes, Wires and Cables (%s)",
+  "tooltip.gt6ce.tool_stats": "Q: %1$s - S: %2$s - D: %3$s",
   "tooltip.gt6ce.composition_scaled_damage": "Material amounts account for remaining durability",
   "tooltip.gt6ce.composition_stored_contents": "Empty the stored contents before material recovery",
   "tooltip.gt6ce.composition_container": "This filled container is not eligible for material recovery",
