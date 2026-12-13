@@ -10,7 +10,6 @@ import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.ImportedMaterialData;
-import gregtech.content.data.MaterialGroups;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.engine.machine.MaterialFuelRules;
@@ -72,21 +71,17 @@ class FuelParityTest {
     }
 
     @Test
-    void woodProcessingGroupsDoNotTurnLeafAlloysIntoFuel() {
-        var wood = MaterialGroups.members(MaterialGroups.Wood);
-        assertTrue(wood.containsAll(MaterialGroups.members(MaterialGroups.WoodUntreated)));
-        assertTrue(wood.containsAll(MaterialGroups.members(MaterialGroups.WoodTreated)));
-        var handles = MaterialGroups.members(MaterialGroups.WoodPlastic);
-        assertTrue(handles.containsAll(wood));
-        assertTrue(handles.containsAll(MaterialGroups.members(MaterialGroups.Plastic)));
+    void onlyWoodenRodsReceiveTheWoodFuelMinimum() {
         for (String name : List.of("Fireleaf", "Steeleaf")) {
             var material = GTMaterialRegistry.get(name);
-            assertTrue(material.has(MaterialProperty.WOOD));
             assertEquals(0, MaterialFuelRules.getBurnValue(material, MaterialPrefix.stick, GregTechConstants.U2), name);
+            assertEquals(
+                    0, MaterialFuelRules.getBurnValue(material, MaterialPrefix.stickLong, GregTechConstants.U), name);
         }
-        assertEquals(
-                100,
-                MaterialFuelRules.getBurnValue(GT6Materials.Woods.Bamboo, MaterialPrefix.stick, GregTechConstants.U2));
+        var bamboo = GT6Materials.Woods.Bamboo;
+        assertEquals(100, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.stick, GregTechConstants.U2));
+        assertEquals(200, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.stickLong, GregTechConstants.U));
+        assertEquals(50, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.dust, GregTechConstants.U2));
     }
 
     @Test

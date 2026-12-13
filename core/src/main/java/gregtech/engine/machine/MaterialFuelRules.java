@@ -79,31 +79,18 @@ public final class MaterialFuelRules {
             return 0;
         }
 
-        long scaled;
-        if (prefix == null) {
-            scaled = scaleUnits(burnTime, GTValues.U, amount);
-        } else if (prefix == MaterialPrefix.oreRaw) {
-            scaled = burnTime;
-        } else if (isBurnablePrefix(prefix)) {
-            scaled = scaleUnits(burnTime, GTValues.U, amount);
-            scaled = applyWoodPrefixRules(prefix, mat, scaled);
-        } else {
-            scaled = scaleUnits(burnTime, GTValues.U, amount);
-        }
-        return clampFuelValue(scaled);
+        if (prefix == MaterialPrefix.oreRaw) return clampFuelValue(burnTime);
+        long scaled = scaleUnits(burnTime, GTValues.U, amount);
+        return clampFuelValue(applyWoodPrefixRules(prefix, mat, scaled));
     }
 
     private static long applyWoodPrefixRules(MaterialPrefix prefix, GTMaterial material, long burnTime) {
-        if (!MaterialGroups.isWoodSubstitute(material)) {
-            return burnTime;
-        }
-        if (prefix == MaterialPrefix.stick) {
-            return Math.max(GregTechConstants.TICKS_PER_SMELT / 2L, burnTime);
-        }
-        if (prefix == MaterialPrefix.stickLong) {
-            return Math.max(GregTechConstants.TICKS_PER_SMELT, burnTime);
-        }
-        return burnTime;
+        if (prefix != MaterialPrefix.stick && prefix != MaterialPrefix.stickLong) return burnTime;
+        if (!MaterialGroups.isWoodSubstitute(material)) return burnTime;
+        long minimum = prefix == MaterialPrefix.stick
+                ? GregTechConstants.TICKS_PER_SMELT / 2L
+                : GregTechConstants.TICKS_PER_SMELT;
+        return Math.max(minimum, burnTime);
     }
 
     /** Original GT_API_Proxy: blockRaw is 10U fuel; wood bundle minima apply to blocks, not plates. */
@@ -127,22 +114,6 @@ public final class MaterialFuelRules {
                 && MaterialGroups.isWoodSubstitute(material))
             time = Math.max(time, GregTechConstants.TICKS_PER_SMELT * 27L / 2);
         return clampFuelValue(time);
-    }
-
-    private static boolean isBurnablePrefix(MaterialPrefix prefix) {
-        return prefix == MaterialPrefix.stick
-                || prefix == MaterialPrefix.stickLong
-                || prefix == MaterialPrefix.plate
-                || prefix == MaterialPrefix.plateDouble
-                || prefix == MaterialPrefix.plateTriple
-                || prefix == MaterialPrefix.plateQuadruple
-                || prefix == MaterialPrefix.plateQuintuple
-                || prefix == MaterialPrefix.plateDense
-                || prefix == MaterialPrefix.dust
-                || prefix == MaterialPrefix.dustSmall
-                || prefix == MaterialPrefix.dustTiny
-                || prefix == MaterialPrefix.dustDiv72
-                || prefix == MaterialPrefix.gem;
     }
 
     /** GT6 {@code UT.Code.units}. */

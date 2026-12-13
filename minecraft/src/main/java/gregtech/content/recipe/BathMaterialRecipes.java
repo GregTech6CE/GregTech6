@@ -73,7 +73,7 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
     private void paper() {
         Set<GTMaterial> sources = new LinkedHashSet<>();
         for (GTMaterial material : GTMaterialRegistry.allMaterials())
-            if (material.isValid() && MaterialGroups.isWoodSubstitute(material)) sources.add(material.resolve());
+            if (MaterialGroups.isWoodSubstitute(material)) sources.add(material.resolve());
         for (String name : new String[] {"Bark", "Paper"}) {
             GTMaterial material = GTMaterialRegistry.get(name);
             if (material.isValid()) sources.add(material);

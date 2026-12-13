@@ -261,6 +261,26 @@ public final class MachineAndHandRecipeCleanupTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void woodenBottleCratesRejectLeafAlloyBolts(GameTestHelper helper) {
+        var wood = GTItems.getStack(MaterialPrefix.bolt, GTMaterialRegistry.get("Bamboo"));
+        var leaf = GTItems.getStack(MaterialPrefix.bolt, Materials.Steeleaf);
+        var fire = GTItems.getStack(MaterialPrefix.bolt, Materials.Fireleaf);
+        helper.assertTrue(!wood.isEmpty() && !leaf.isEmpty() && !fire.isEmpty(), "all three bolt types must exist");
+        var crates = new java.util.ArrayList<String>();
+        crates.add("bottle_crate");
+        for (var variant : gregtech.content.storage.BottleCrateVariants.WOODS) crates.add(variant.id());
+        for (String crate : crates) {
+            var ingredients = requireRecipe(helper, "hand/storage/" + crate).getIngredients();
+            for (int slot : new int[] {6, 8}) {
+                var bolt = ingredients.get(slot);
+                helper.assertTrue(bolt.test(wood), crate + " must accept bamboo bolts");
+                helper.assertFalse(bolt.test(leaf) || bolt.test(fire), crate + " must reject leaf alloy bolts");
+            }
+        }
+        helper.succeed();
+    }
+
     private static void assertNoDuplicateItems(GameTestHelper helper, Ingredient ingredient, String label) {
         var seen = new HashSet<Item>();
         for (ItemStack stack : ingredient.getItems()) {

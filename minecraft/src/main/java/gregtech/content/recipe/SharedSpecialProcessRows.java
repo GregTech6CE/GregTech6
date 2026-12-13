@@ -218,7 +218,7 @@ public final class SharedSpecialProcessRows {
                 }
             }
         }
-        return catalog.processes().methods().stream()
+        return catalog.specialProcesses().stream()
                 .map(method -> new MethodRules(
                         method,
                         List.copyOf(targets.getOrDefault(method.process(), List.of())),

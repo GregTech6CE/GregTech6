@@ -4,7 +4,6 @@ import gregtech.api.addon.material.*;
 import gregtech.api.material.DataKey;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.Material;
-import gregtech.api.material.MaterialInfo;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.group.MaterialGroup;
@@ -22,9 +21,8 @@ final class MaterialContracts {
         var key = new MaterialKey("Iron");
         var metadata = MaterialMetadata.builder().property(MaterialProperties.DENSITY, 7.874F)
                 .tag(new DataKey("consumer", "metal_description")).build();
-        var view = new Material(key, new MaterialInfo(260, "material.gt6ce.iron", "Iron", 0xFFFFFF, "gt6ce"),
-                metadata, metadata.tags(), java.util.Set.of(), java.util.Map.of());
-        if (view.property(MaterialProperties.DENSITY).orElseThrow() != 7.874F) throw new AssertionError("typed property");
+        if (Material.class.getConstructors().length != 0) throw new AssertionError("Public material constructor");
+        if (metadata.property(MaterialProperties.DENSITY).orElseThrow() != 7.874F) throw new AssertionError("typed property");
         var group = new MaterialGroup(new MaterialGroupKey(new DataKey("consumer", "iron_group")), "Iron group", java.util.Set.of(key));
         if (!group.members().contains(key)) throw new AssertionError("group view");
         AddonMaterialContributor contributor = new AddonMaterialContributor() {

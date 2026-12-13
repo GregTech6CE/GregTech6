@@ -1,5 +1,6 @@
 package gregtech.engine.material;
 
+import gregtech.api.internal.material.PublishedMaterial;
 import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.Material;
@@ -15,7 +16,6 @@ import gregtech.api.material.group.MaterialGroup;
 import gregtech.api.material.group.MaterialGroupKey;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.MaterialProcessRule;
-import gregtech.api.material.process.MaterialProcesses;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.api.material.property.MaterialMetadata;
@@ -302,14 +302,14 @@ public final class MaterialViews {
                     material.getDisplayNameFallback(),
                     material.getColor(),
                     owner);
-            var processes = MaterialInfoRegistry.processesForPublication(key).rules();
+            var processes = MaterialInfoRegistry.processesForPublication(key);
             var rules = typedFormRules.get(key);
-            validateProcessForms(key, processes, rules);
-            materials.put(key, new Material(key, info, metadata, materialTags.get(key), rules, processes));
+            validateProcessForms(key, processes.rules(), rules);
+            materials.put(key, new PublishedMaterial(key, info, metadata, materialTags.get(key), rules, processes));
         });
         var indexed = Map.copyOf(materials);
         var ordered = List.copyOf(materials.values());
-        var processes = new MaterialProcesses(indexed, List.copyOf(specialProcessMethods.values()));
+        var methods = List.copyOf(specialProcessMethods.values());
         var aliases = new LinkedHashMap<String, MaterialKey>();
         GTMaterialRegistry.registeredNames().forEach((name, material) -> {
             GTMaterial canonical = material.resolve();
@@ -354,8 +354,12 @@ public final class MaterialViews {
                 return formBindings;
             }
 
-            public MaterialProcesses processes() {
-                return processes;
+            public List<SpecialProcessMethod> specialProcesses() {
+                return methods;
+            }
+
+            public Optional<SpecialProcessMethod> specialProcess(DataKey id) {
+                return Optional.ofNullable(specialProcessMethods.get(Objects.requireNonNull(id)));
             }
         };
     }

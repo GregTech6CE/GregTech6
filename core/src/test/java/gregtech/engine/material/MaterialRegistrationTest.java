@@ -2,6 +2,7 @@ package gregtech.engine.material;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.api.internal.material.MaterialProcessRules;
 import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialKey;
@@ -122,7 +123,7 @@ class MaterialRegistrationTest {
                 new DataKey("test_addon", "single"), String.class, MaterialProcessCardinality.SINGLE);
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new MaterialInfoDefinition.Processes(Map.of(
+                () -> new MaterialProcessRules(Map.of(
                         process,
                         List.of(
                                 new MaterialProcessRule<>(Set.of(), "first"),

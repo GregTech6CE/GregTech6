@@ -34,6 +34,15 @@ public final class MaterialMetadata {
     public Set<PropertyKey<?>> keys() { return properties.keySet(); }
     public Set<DataKey> flags() { return flags; }
     public Set<DataKey> tags() { return tags; }
+    @Override public boolean equals(Object other) {
+        return other instanceof MaterialMetadata that && properties.equals(that.properties)
+                && flags.equals(that.flags) && tags.equals(that.tags);
+    }
+    @Override public int hashCode() { return java.util.Objects.hash(properties, flags, tags); }
+    @Override public String toString() {
+        return "MaterialMetadata[properties=" + properties + ", flags=" + flags + ", tags=" + tags + "]";
+    }
+
     public static final class Builder {
         private final Map<DataKey, Class<?>> types = new LinkedHashMap<>();
         private final Map<PropertyKey<?>, Object> properties = new LinkedHashMap<>();

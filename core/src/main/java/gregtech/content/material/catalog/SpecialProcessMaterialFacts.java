@@ -3,6 +3,7 @@ package gregtech.content.material.catalog;
 import static gregtech.content.material.catalog.SpecialProcessData.Phase;
 import static gregtech.content.material.catalog.SpecialProcessData.Tail;
 
+import gregtech.api.internal.material.MaterialProcessRules;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.process.MaterialProcessKey;
@@ -11,7 +12,6 @@ import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.material.SpecialProcessMethods;
 import gregtech.engine.material.MaterialDefinition;
-import gregtech.engine.material.MaterialInfoDefinition;
 import java.util.*;
 
 /** Attaches built-in purified-acid methods as ordinary typed material process rules. */
@@ -33,7 +33,7 @@ public final class SpecialProcessMaterialFacts {
         if (processes.equals(declaration.info().processes().rules())) return declaration;
         var info = declaration.info();
         return new MaterialDefinition.Declaration(
-                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(processes)));
+                declaration.material(), info.withProcesses(new MaterialProcessRules(processes)));
     }
 
     private static void attachReagents(

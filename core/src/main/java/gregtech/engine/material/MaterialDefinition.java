@@ -1,5 +1,6 @@
 package gregtech.engine.material;
 
+import gregtech.api.internal.material.MaterialProcessRules;
 import gregtech.api.material.AtomicProperties;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
@@ -392,7 +393,7 @@ public record MaterialDefinition(
                     new MaterialInfoDefinition.Tooling(tools),
                     new MaterialInfoDefinition.Composition(divider, composition, false),
                     new MaterialInfoDefinition.Relations(group, forms, classifications, members),
-                    new MaterialInfoDefinition.Processes(processRules),
+                    new MaterialProcessRules(processRules),
                     processingFlags);
             return new Declaration(material, info);
         }

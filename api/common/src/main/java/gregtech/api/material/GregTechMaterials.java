@@ -3,7 +3,6 @@ package gregtech.api.material;
 import gregtech.api.internal.AddonRuntime;
 import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.form.MaterialFormBindings;
-import gregtech.api.material.process.MaterialProcesses;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -29,11 +28,6 @@ public final class GregTechMaterials {
      */
     public static Optional<MaterialKey> resolve(String name) {
         return AddonRuntime.services().resolveMaterial(name);
-    }
-
-    /** Read-only rules. Custom values are shared with the provider. */
-    public static MaterialProcesses processes() {
-        return catalog().processes();
     }
 
     /** Looks up a canonical material after definition publication. */

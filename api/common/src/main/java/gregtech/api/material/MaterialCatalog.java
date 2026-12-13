@@ -5,7 +5,7 @@ import gregtech.api.material.form.MaterialFormBindings;
 import gregtech.api.material.form.MaterialFormRule;
 import gregtech.api.material.group.MaterialGroup;
 import gregtech.api.material.group.MaterialGroupKey;
-import gregtech.api.material.process.MaterialProcesses;
+import gregtech.api.material.process.SpecialProcessMethod;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -23,7 +23,10 @@ public interface MaterialCatalog {
     Set<FormKey> forms();
     /** Item, block and fluid definition rules across all materials. */
     Set<MaterialFormRule> formRules();
-    MaterialProcesses processes();
+    /** Special process declarations in publication order. Rules belong to each individual material. */
+    List<SpecialProcessMethod> specialProcesses();
+    /** Looks up a special process declaration by its namespaced identifier. */
+    Optional<SpecialProcessMethod> specialProcess(DataKey id);
     /** Most recently published native bindings, independent of the definition snapshot. */
     MaterialFormBindings formBindings();
 }

@@ -854,11 +854,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(
-                        MaterialProperty.FLAMMABLE,
-                        MaterialProperty.MELTING,
-                        MaterialProperty.UUM,
-                        MaterialProperty.WOOD)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Bark")
                 .source("BinnieCore", "Binnie's Mods")
                 .fuel(100L, "Ashes", 72072000L)
@@ -4380,8 +4376,7 @@ public final class CompoundMaterials {
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.UNBURNABLE,
-                        MaterialProperty.WOOD)
+                        MaterialProperty.UNBURNABLE)
                 .localName("Fireleaf")
                 .source("TwilightForest", "Twilight Forest")
                 .tools(2, 12.0F, 288L, 4)
@@ -10003,8 +9998,7 @@ public final class CompoundMaterials {
                         MaterialProperty.MAGNETIC,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.WOOD)
+                        MaterialProperty.SMITHABLE)
                 .localName("Steeleaf")
                 .source("TwilightForest", "Twilight Forest")
                 .tools(2, 8.0F, 144L, 3)

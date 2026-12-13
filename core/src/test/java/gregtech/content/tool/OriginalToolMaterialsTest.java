@@ -5,9 +5,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.tool.ToolDefinition;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class OriginalToolMaterialsTest {
+    @Test
+    void leafAlloysRemainHardToolHeadsAndCannotReplaceWoodenHandles() {
+        MaterialTestFixture.ensureInitialized();
+        var iron = GTMaterialRegistry.get("Iron");
+        var manasteel = GTMaterialRegistry.get("Manasteel");
+        assertTrue(OriginalToolMaterials.acceptsHandle(iron, GTMaterialRegistry.get("Wood")));
+        assertTrue(OriginalToolMaterials.acceptsHandle(manasteel, GTMaterialRegistry.get("Greatwood")));
+        for (String name : List.of("Steeleaf", "Fireleaf")) {
+            var alloy = GTMaterialRegistry.get(name);
+            assertFalse(OriginalToolMaterials.acceptsHandle(iron, alloy), name);
+            assertFalse(OriginalToolMaterials.acceptsHandle(manasteel, alloy), name);
+            assertTrue(OriginalToolMaterials.acceptsHead(ToolDefinition.HARD_HAMMER, alloy), name);
+            assertFalse(OriginalToolMaterials.acceptsHead(ToolDefinition.SOFT_HAMMER, alloy), name);
+            assertTrue(OriginalToolMaterials.acceptsHead(ToolDefinition.HAND_DRILL, alloy), name);
+        }
+        assertTrue(OriginalToolMaterials.acceptsHandle(
+                GTMaterialRegistry.get("Fireleaf"), GTMaterialRegistry.get("Blaze")));
+    }
+
     @Test
     void earlyStoneUsesOnlyTheOriginalStoneFamily() {
         MaterialTestFixture.ensureInitialized();

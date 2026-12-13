@@ -4,12 +4,10 @@ import gregtech.api.material.DataKey;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.process.MaterialProcessKey;
-import gregtech.api.material.process.MaterialProcesses;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -55,17 +53,6 @@ final class SpecialProcessValueTest {
         assertEquals(250, output.millibuckets());
         assertThrows(IllegalArgumentException.class,
                 () -> new SpecialProcessValue.FluidOutput(water, 250, List.of()));
-    }
-
-    @Test
-    void specialMethodsAreIndexedByIdAndPreserveOrder() {
-        var method = SpecialProcessMethod.builder("example", "wash")
-                .recipeMap("gt.recipe.bath").displayNameKey("example.wash").build();
-        var processes = new MaterialProcesses(Map.of(), List.of(method));
-        assertEquals(List.of(method), processes.methods());
-        assertEquals(Optional.of(method), processes.method(method.process().id()));
-        assertEquals(Optional.empty(), processes.method(new DataKey("example", "missing")));
-        assertThrows(UnsupportedOperationException.class, () -> processes.methods().clear());
     }
 
     @Test

@@ -10,8 +10,8 @@ public final class PulverizationMaterialHelper {
     private PulverizationMaterialHelper() {}
 
     public static Optional<MaterialTarget> target(MaterialKey material) {
-        return GregTechMaterials.processes()
-                .findSingle(material, MaterialProcessKeys.PULVERIZING)
+        return GregTechMaterials.find(material)
+                .flatMap(definition -> definition.process(MaterialProcessKeys.PULVERIZING))
                 .map(MaterialProcessRule::value)
                 .filter(target -> target.amount() > 0);
     }

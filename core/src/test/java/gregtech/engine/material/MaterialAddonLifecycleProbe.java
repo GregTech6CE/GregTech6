@@ -346,12 +346,12 @@ public final class MaterialAddonLifecycleProbe {
             throw new AssertionError("Addon dust declaration changed the item's registry ID");
         if (!AddonMaterials.owners(material).equals(List.of("alpha_addon", "beta_addon")))
             throw new AssertionError("shared material owners were not merged");
-        var rules = MaterialViews.catalog().processes().find(new MaterialKey("SharedMaterial"), PROCESS);
+        var rules = GregTechMaterials.find("SharedMaterial").orElseThrow().processes(PROCESS);
         if (rules.size() != 1 || !rules.get(0).value().equals("published"))
             throw new AssertionError("addon process was not published");
         if (args[0].equals("foreign_host") || args[0].equals("foreign_output")) {
             var host = new MaterialKey(args[0].equals("foreign_host") ? "Iron" : "SharedMaterial");
-            if (MaterialViews.catalog().processes().find(host, SPECIAL).size() != 1)
+            if (GregTechMaterials.find(host).orElseThrow().processes(SPECIAL).size() != 1)
                 throw new AssertionError("special process was not published for " + host);
         }
         if (args[0].equals("foreign_host")) {

@@ -610,7 +610,7 @@ public final class MaterialTagPack extends AbstractPackResources {
     private static void addSpecialProcessTags(Map<String, Set<String>> tags) {
         var catalog = MaterialViews.catalog();
         var published = catalog.formBindings();
-        for (var method : catalog.processes().methods()) {
+        for (var method : catalog.specialProcesses()) {
             for (var material : catalog.materials()) {
                 var rules = material.processes(method.process());
                 if (rules.isEmpty()) continue;
@@ -700,7 +700,7 @@ public final class MaterialTagPack extends AbstractPackResources {
     public Set<String> getNamespaces(PackType type) {
         if (type != PackType.SERVER_DATA) return Set.of();
         var namespaces = new HashSet<>(Set.of("forge", "gt6ce", "minecraft", "c"));
-        for (var method : MaterialViews.catalog().processes().methods())
+        for (var method : MaterialViews.catalog().specialProcesses())
             namespaces.add(method.process().id().namespace());
         return Set.copyOf(namespaces);
     }

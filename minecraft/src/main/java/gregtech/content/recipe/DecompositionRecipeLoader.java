@@ -96,8 +96,8 @@ public final class DecompositionRecipeLoader implements InitializationStep {
         for (GTMaterial entry : GTMaterialRegistry.allMaterials()) {
             GTMaterial material = entry.resolve();
             if (material != entry || !material.isValid()) continue;
-            var declared = GregTechMaterials.processes()
-                    .findSingle(new MaterialKey(material.getName()), MaterialProcessKeys.DECOMPOSITION);
+            var declared = GregTechMaterials.find(new MaterialKey(material.getName()))
+                    .flatMap(definition -> definition.process(MaterialProcessKeys.DECOMPOSITION));
             if (declared.isEmpty()) continue;
             MaterialDecompositionRule rule = declared.get().value();
             boolean any = false;

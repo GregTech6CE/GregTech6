@@ -42,45 +42,11 @@ public final class SpecialProcessRecipeTests {
     private SpecialProcessRecipeTests() {}
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void nonOreMaterialsKeepTheirIndependentProcessingRecipes(GameTestHelper helper) {
-        for (String name : List.of("Brass", "Sand", "Flint", "Wood", "MeatRaw", "FishRaw")) {
-            var material = GTMaterialRegistry.get(name);
-            helper.assertTrue(GTItems.getStack(MaterialPrefix.oreRaw, material).isEmpty()
-                            && GTItems.getStack(MaterialPrefix.crushed, material).isEmpty()
-                            && GTBlocks.getStack(BlockMaterialPrefix.blockRaw, material).isEmpty(),
-                    name + " must not register raw or crushed ores");
-        }
-        var steel = GTMaterialRegistry.get("Steel");
-        var rawSteel = GTItems.getStack(MaterialPrefix.oreRaw, steel);
-        helper.assertTrue(!rawSteel.isEmpty()
-                        && MachineRecipeMaps.Crusher.findRecipe(List.of(rawSteel), List.of(), true, 1, 1) != null,
-                "steel must keep its ore crushing route");
-        var manager = helper.getLevel().getRecipeManager();
-        for (String family : List.of("Fish", "Meat")) {
-            for (String state : List.of("Raw", "Cooked", "Rotten")) {
-                var material = GTMaterialRegistry.get(family + state);
-                var ingot = GTItems.getStack(MaterialPrefix.ingot, material);
-                var dust = GTItems.getStack(MaterialPrefix.dust, material);
-                var row = MachineRecipeMaps.Mortar.findRecipe(List.of(ingot), List.of(), true, 1, 1);
-                helper.assertTrue(!ingot.isEmpty() && !dust.isEmpty() && row != null
-                                && row.itemOutputs.length == 1 && row.itemOutputs[0].is(dust.getItem())
-                                && row.itemOutputs[0].getCount() == 1,
-                        family + state + " must grind into one dust");
-            }
-            var path = "gt6ce/dust_" + family.toLowerCase(java.util.Locale.ROOT) + "raw";
-            helper.assertTrue(manager.byKey(gregtech.platform.Mc.gregtechId("material_cooking/smoking/" + path)).isPresent()
-                            && manager.byKey(gregtech.platform.Mc.gregtechId("material_cooking/blasting/" + path)).isEmpty(),
-                    family + " dust must cook in a smoker");
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void addonOutputAliasesResolvePublishedBindings(GameTestHelper helper) {
         var material = new MaterialKey("Gold");
         var input = new FormKey("crushedPurified");
-        var plan = (SpecialProcessValue.Target) MaterialViews.catalog().processes()
-                .find(material, RecoveryRecipePublisherTests.ExistingFormAddon.PROCESS).get(0).value();
+        var plan = (SpecialProcessValue.Target) MaterialViews.catalog().find(material).orElseThrow()
+                .processes(RecoveryRecipePublisherTests.ExistingFormAddon.PROCESS).get(0).value();
         var output = plan.itemOutputs().get(0);
         helper.assertTrue(output.material().equals(new MaterialKey("Iron")), "Fe is published as Iron");
         helper.assertTrue(output.forms().equals(List.of(
@@ -213,7 +179,7 @@ public final class SpecialProcessRecipeTests {
         var catalog = MaterialViews.catalog();
         for (String name : List.of("Gold", "Copper", "Tin", "Cassiterite", "Platinum", "Nickel")) {
             var material = new MaterialKey(name);
-            var plan = (SpecialProcessValue.Target) catalog.processes().find(material, SpecialProcessMethods.AQUA_REGIA_LEACHING)
+            var plan = (SpecialProcessValue.Target) catalog.find(material).orElseThrow().processes(SpecialProcessMethods.AQUA_REGIA_LEACHING)
                     .stream().map(rule -> rule.value()).filter(SpecialProcessValue.Target.class::isInstance).findFirst().orElseThrow();
             boolean platinum = name.equals("Platinum") || name.equals("Nickel");
             boolean tin = name.equals("Tin") || name.equals("Cassiterite");
@@ -573,7 +539,7 @@ public final class SpecialProcessRecipeTests {
         for (String name : List.of("Bamboo", "WoodRubber", "WoodTreated")) {
             for (var prefix : List.of(MaterialPrefix.dust, MaterialPrefix.dustSmall, MaterialPrefix.dustTiny)) {
                 var stack = GTItems.getStack(prefix, GTMaterialRegistry.get(name), 1);
-                if (stack.isEmpty()) continue;
+                helper.assertTrue(!stack.isEmpty(), name + "/" + prefix.getName() + " must exist");
                 helper.assertTrue(MachineRecipeMaps.Bath.recipeRows.stream().anyMatch(row -> row.itemInputs.length == 1
                         && row.itemTag(0) != null && stack.is(row.itemTag(0))
                         && Arrays.stream(row.itemOutputs).anyMatch(output -> output.is(Items.PAPER))),

@@ -50,8 +50,9 @@ public class MaterialGroups {
         if (!GTMaterialRegistry.isCoreMaterial(resolved)) return resolved.has(MaterialProperty.WOOD);
         return MaterialViews.catalog()
                 .group(key(Wood))
-                .map(group -> group.members().contains(new MaterialKey(resolved.getName())))
-                .orElse(false);
+                .orElseThrow()
+                .members()
+                .contains(new MaterialKey(resolved.getName()));
     }
 
     public static final GTMaterial Glowstone = any("AnyGlowstone"),

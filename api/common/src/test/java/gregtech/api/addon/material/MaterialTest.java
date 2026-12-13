@@ -1,6 +1,9 @@
 package gregtech.api.addon.material;
 
+import gregtech.api.internal.material.MaterialProcessRules;
+import gregtech.api.internal.material.PublishedMaterial;
 import gregtech.api.material.DataKey;
+import gregtech.api.material.GTValues;
 import gregtech.api.material.Material;
 import gregtech.api.material.MaterialInfo;
 import gregtech.api.material.MaterialKey;
@@ -12,7 +15,6 @@ import gregtech.api.material.process.MaterialDecompositionRule;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.process.MaterialProcessRule;
-import gregtech.api.material.process.MaterialProcesses;
 import gregtech.api.material.property.MaterialMetadata;
 import gregtech.api.material.property.PropertyKey;
 import java.util.ArrayList;
@@ -117,40 +119,50 @@ class MaterialTest {
     }
 
     @Test
-    void processViewSupportsFormSpecificQueries() {
-        var iron = new MaterialKey("Iron");
+    void materialFiltersProcessRulesByInputForm() {
         var dust = new FormKey("dust");
         var process = MaterialProcessKey.multiple(new DataKey("test_addon", "throw_into_water"), String.class);
         var rule = new MaterialProcessRule<>(Set.of(dust), "wet");
         var material = iron(Map.of(process, List.of(rule)));
-        var view = new MaterialProcesses(Map.of(iron, material), List.of());
-        assertEquals("wet", view.find(iron, dust, process).get(0).value());
-        assertTrue(view.find(iron, new FormKey("ingot"), process).isEmpty());
-        assertTrue(view.supports(iron, process));
+        assertEquals("wet", material.processes(process, dust).get(0).value());
+        assertTrue(material.processes(process, new FormKey("ingot")).isEmpty());
+        assertTrue(material.processKeys().contains(process));
+        var general = MaterialProcessRule.anyForm("all");
+        var combined = iron(Map.of(process, List.of(general, rule)));
+        assertEquals(List.of(general, rule), combined.processes(process, dust));
+        assertEquals(List.of(general), combined.processes(process, new FormKey("ingot")));
     }
 
     @Test
-    void processViewDistinguishesSingleAndMultipleRules() {
-        var iron = new MaterialKey("Iron");
+    void materialDistinguishesSingleAndMultipleRules() {
         var single = MaterialProcessKey.single(new DataKey("test_addon", "single"), String.class);
         var multiple = MaterialProcessKey.multiple(new DataKey("test_addon", "multiple"), String.class);
         var singleRule = new MaterialProcessRule<>(Set.of(), "one");
         var first = new MaterialProcessRule<>(Set.of(), "first");
         var second = new MaterialProcessRule<>(Set.of(), "second");
         var material = iron(Map.of(single, List.of(singleRule), multiple, List.of(first, second)));
-        var view = new MaterialProcesses(Map.of(iron, material), List.of());
         assertEquals("one", material.process(single).orElseThrow().value());
         assertTrue(material.process(multiple).isEmpty());
         assertEquals(List.of(first, second), material.processes(multiple));
-        assertTrue(view.find(new MaterialKey("Unknown"), single).isEmpty());
-        assertEquals("one", view.findSingle(iron, single).orElseThrow().value());
-        assertTrue(view.findSingle(iron, multiple).isEmpty());
-        assertEquals(2, view.find(iron, multiple).size());
+        var missing = MaterialProcessKey.single(new DataKey("test_addon", "missing"), String.class);
+        assertTrue(material.process(missing).isEmpty());
+        assertTrue(material.processes(missing).isEmpty());
+    }
+
+    @Test
+    void publishedMaterialsCompareByValue() {
+        var material = iron(Map.of());
+        var another = iron(Map.of());
+        assertEquals(material, another);
+        assertEquals(material.hashCode(), another.hashCode());
+        assertTrue(material.toString().contains("Iron"));
     }
 
     private static Material iron(Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> rules) {
-        return new Material(new MaterialKey("Iron"), new MaterialInfo(1, "iron", "Iron", 123, "gt6ce"),
-                MaterialMetadata.builder().build(), Set.of(), Set.of(), rules);
+        var dust = new MaterialFormRule(new FormKey("dust"), MaterialFormKind.ITEM, GTValues.U,
+                false, "test");
+        return new PublishedMaterial(new MaterialKey("Iron"), new MaterialInfo(1, "iron", "Iron", 123, "gt6ce"),
+                MaterialMetadata.builder().build(), Set.of(), Set.of(dust), new MaterialProcessRules(rules));
     }
 
     @Test
@@ -160,10 +172,11 @@ class MaterialTest {
         rules.add(MaterialProcessRule.anyForm("first"));
         var material = iron(Map.of(process, rules));
         rules.clear();
+        assertThrows(IllegalArgumentException.class, () -> iron(Map.of(process, List.of())));
         assertEquals("first", material.processes(process).get(0).value());
         assertThrows(UnsupportedOperationException.class, () -> material.processes(process).clear());
         assertThrows(UnsupportedOperationException.class, () -> material.processKeys().clear());
-        assertThrows(ClassCastException.class, () -> iron(Map.of(process, List.of(MaterialProcessRule.anyForm(1)))));
+        assertThrows(IllegalArgumentException.class, () -> iron(Map.of(process, List.of(MaterialProcessRule.anyForm(1)))));
     }
 
     @Test
@@ -174,8 +187,8 @@ class MaterialTest {
         var block = new FormKey("block");
         var rules = Set.of(new MaterialFormRule(dust, MaterialFormKind.ITEM, 1, false, "test"),
                 new MaterialFormRule(block, MaterialFormKind.BLOCK, 9, false, "test"));
-        var material = new Material(new MaterialKey("Iron"), new MaterialInfo(1, "iron", "Iron", 123, "gt6ce"),
-                MaterialMetadata.builder().build(), tags, rules, Map.of());
+        var material = new PublishedMaterial(new MaterialKey("Iron"), new MaterialInfo(1, "iron", "Iron", 123, "gt6ce"),
+                MaterialMetadata.builder().build(), tags, rules, MaterialProcessRules.EMPTY);
         tags.clear();
         assertTrue(material.hasTag(tag));
         assertTrue(material.hasForm(dust));

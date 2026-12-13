@@ -8,7 +8,8 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.16.0**（当前） | 合并平台服务绑定，保留现有附属查询入口。配方机和行为机接受任意正整数层级。材料前缀的显示文本取消 64 字符和单行限制。附属 ID 与机器配方文档类型的命名空间均不得使用 `gt6ce`、`gregtech6` 或 `minecraft`。分离材料读写契约、坩埚和世界生成服务，统一声明键，移除历史签名。附属须迁移并重新编译 |
+| **1.17.0**（当前） | 统一只读材料对象和目录，移除 `material.view` 与独立的材料加工查询入口。依赖旧签名的附属须更新 API 和对应平台 SDK 并重新编译 |
+| **1.16.0** | 合并平台服务绑定，保留现有附属查询入口。配方机和行为机接受任意正整数层级。材料前缀的显示文本取消 64 字符和单行限制。附属 ID 与机器配方文档类型的命名空间均不得使用 `gt6ce`、`gregtech6` 或 `minecraft`。分离材料读写契约、坩埚和世界生成服务，统一声明键，移除历史签名。附属须迁移并重新编译 |
 | **1.15.0** | 退役 `MaterialProperty` 的固态形态与生成标记，统一使用材料声明和形态视图 |
 | **1.14.0** | 移除自 `1.12.0` 起弃用的运行时版本查询成员（`GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()`）；版本约束统一交由加载器依赖范围与配套 SDK |
 | **1.13.0** | `gregtech.api.addon.worldgen` 新增 `BedrockOreDeclaration`，`AddonMaterialContributor` 新增默认方法 `bedrockOres()`，支持在标准或自定义维度声明自然基岩矿与可选指示花 |
@@ -21,6 +22,18 @@
 | **1.6.0** | 确立 `MaterialCatalogView`、`MaterialMetadata`、`MaterialTagDeclaration`、`MaterialGroupDeclaration` 与 `GregTechMaterials.resolve(...)` |
 | **1.3.0** | 新增显式多方块绑定 `withStructure(layout)`、`StructureConstraint`、`StructurePorts`、`StructureAccess.cells()`、结构边沿回调与 `AddonStructures.diagnose` |
 
+## 1.17.0 材料查询迁移
+
+`1.16.0` 的 `GregTechMaterials.catalog()` 返回 `MaterialCatalogView`，`1.17.0` 返回 `MaterialCatalog`。即便源码仍能编译，旧字节码也会因返回类型变化触发 `NoSuchMethodError`。请同时升级公共 API 与目标平台 SDK，并重新编译附属。材料查询变更不影响存档和网络格式。涉及非矿材料停注的存档另见[多余形态清理](../decisions/parity/illusion.md)。
+
+| 之前的用法 | 迁移方式 |
+| --- | --- |
+| `MaterialView`、`MaterialSnapshot` 和 `MaterialCatalogView` | 从 `gregtech.api.material` 导入 `Material` 和 `MaterialCatalog`。在 `READY` 后用 `GregTechMaterials.find(key)` 或 `find(name)` 获取宿主发布的只读对象 |
+| `catalog.tags()` 与 `MaterialGroupView` | 单个材料用 `material.tags()`、`hasTag(tag)`。反查用 `catalog.members(tag)`，替代组用 `catalog.group(key)` |
+| `GregTechMaterials.forms()` 与 `MaterialFormRulesView` | `material.forms()` 只含物品形态，`material.formRules()` 还包含方块和流体。全局枚举用 `catalog.forms()` 与 `catalog.formRules()`，原生绑定用 `catalog.formBindings()` |
+| `GregTechMaterials.processes()`、`catalog.processes()` 与 `MaterialProcessesView` | 先查材料，再用 `material.process(key)` 查单值、`material.processes(key)` 查全部、`material.processes(key, form)` 按输入形态过滤。用 `material.processKeys().contains(key)` 判断是否有规则 |
+| `SpecialProcessesView` | `catalog.specialProcesses()` 按发布顺序返回声明列表，`catalog.specialProcess(id)` 按 ID 查找 |
+
 ## 1.16.0 材料 API 迁移
 
 本次调整不兼容旧源码和二进制签名。更新 API 及对应平台 SDK 后，请修改导入、声明和服务文件，重新编译所有使用这些类型的附属。继续使用原来的材料名、前缀名与所有者 ID，存档标识和网络格式无需转换。
@@ -29,11 +42,7 @@
 
 | 之前的用法 | 迁移方式 |
 | --- | --- |
-| 从 `gregtech.api.addon.material` 导入所有材料类型 | 仅声明与注册留在原包。键、成分、信息和 `GregTechMaterials` 从 `gregtech.api.material` 导入。形态与 `GregTechPrefixes` 在 `.form`，组键在 `.group`，元数据与属性键在 `.property`，加工规则在 `.process`。只读的 `Material` 和 `MaterialCatalog` 在 `gregtech.api.material` |
-| `MaterialView`、`MaterialSnapshot` 和 `MaterialCatalogView` | 移除 `material.view` 包。就绪后用 `GregTechMaterials.find(key)` 或 `find(name)` 获取 `Optional<Material>`，目录用 `GregTechMaterials.catalog()` |
-| `catalog.tags()` 与 `MaterialGroupView` | 单个材料用 `material.tags()`、`hasTag(tag)`。反查用 `catalog.members(tag)`，替代组用 `catalog.group(key)` 获取 `Optional<MaterialGroup>` |
-| `GregTechMaterials.forms()` 与 `MaterialFormRulesView` | `material.forms()` 和 `hasForm(form)` 只查物品形态，`material.formRules()` 包含方块和流体。全局枚举用 `catalog.forms()` 与 `catalog.formRules()`。实际绑定通过 `catalog.formBindings()` 获取 `MaterialFormBindings` |
-| `MaterialProcessesView` 与 `catalog.specialProcesses()` | 单值用 `material.process(key)`，全部规则用 `material.processes(key)`。按材料键查询和特殊工艺声明合入 `MaterialProcesses`，用 `catalog.processes().methods()` 枚举或 `method(id)` 查找 |
+| 从 `gregtech.api.addon.material` 导入所有材料类型 | 仅声明与注册留在原包。键、成分、信息和 `GregTechMaterials` 从 `gregtech.api.material` 导入。形态与 `GregTechPrefixes` 在 `.form`，组键在 `.group`，元数据与属性键在 `.property`，加工规则在 `.process`，快照及只读接口在 `.view` |
 | `MaterialInfoTool.Registrar`、`tool()`、`composition()` | 注册参数改成 `MaterialRegistrar`，查询使用 `GregTechMaterials.tool(key)` 和 `GregTechMaterials.composition(key)`。燃料、熔炼和工具 Helper 只接受 `MaterialKey` |
 | `MaterialDeclaration` 数值 ID、字符串材料引用 | 用 `MaterialDeclaration.builder(name)`，宿主分配 ID。直接构造时传 `MaterialKey`、`FormKey` 及相应键列表。成分、熔炼目标和前缀列表返回键，取原名用 `.name()` |
 | `MaterialFormRequest` | 已移除。附属在 `materialInfo` 中调用 `registrar.registerForm(materialKey, formKey)`，无需构造请求对象。使用过该类型的附属须更换调用并重新编译 |
@@ -58,8 +67,8 @@
 | `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` / `GregTechAddon.Context.apiVersion()` | 1.14.0 移除 | 使用加载器依赖范围与配套 SDK 固定版本，不再在运行时按版本号分支 |
 | `GregTechMaterialContributor` | 已移除 | `AddonMaterialContributor` |
 | `AddonMaterialContributor` 的 `forms()` / `compositions()` / `metadata()` / `materialTags()` / `materialGroups()` / `processes()` 与 `MaterialInfoTool.forAddon()` | 已移除 | 在 `AddonMaterialContributor.materialInfo(MaterialRegistrar)` 中通过 typed registrar 提交 |
-| `GregTechMaterials.find(String)` / `Material.resolve()` | 1.10.0 移除 | 在 `link()` 或就绪后用 `GregTechMaterials.resolve(name)` 获取 `Optional<MaterialKey>`，1.16.0 重新提供的 `find(String)` 仅在就绪后返回只读 `Optional<Material>` |
-| `GregTechMaterials.find(int)` / `all()` / `invalid()` | 1.10.0 移除 | 就绪后枚举 `catalog().materials()`，必要时比对 `Material.info().id()` |
+| `GregTechMaterials.find(String)` / `Material.resolve()` | 1.10.0 移除 | 在 `link()` 或就绪后用 `GregTechMaterials.resolve(name)` 获取 `Optional<MaterialKey>`，1.17.0 起就绪后可用 `GregTechMaterials.find(name)` 获取 `Optional<Material>` |
+| `GregTechMaterials.find(int)` / `all()` / `invalid()` | 1.10.0 移除 | 就绪后枚举 `catalog().materials()`，必要时比对 `material.info().id()` |
 | `Material.mass()` | 1.10.0 移除 | 在 `Material` 上读取 `property(MaterialProperties.MASS)` |
 | 接受旧 `Material` 句柄的 `Registrar` 重载与 `CrucibleMold.fillMold(Material, ...)` | 1.10.0 移除 | 传入 `MaterialKey` |
 | `BehaviorMachineMenuView.energy()` | 1.10.0 弃用 | `storedEnergy()`（返回完整 `long`） |

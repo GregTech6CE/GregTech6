@@ -10,8 +10,8 @@ public final class CrushingMaterialHelper {
     private CrushingMaterialHelper() {}
 
     public static Optional<MaterialTarget> target(MaterialKey material) {
-        return GregTechMaterials.processes()
-                .findSingle(material, MaterialProcessKeys.CRUSHING)
+        return GregTechMaterials.find(material)
+                .flatMap(definition -> definition.process(MaterialProcessKeys.CRUSHING))
                 .map(MaterialProcessRule::value)
                 .filter(target -> target.amount() > 0);
     }

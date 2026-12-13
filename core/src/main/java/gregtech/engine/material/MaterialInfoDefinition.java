@@ -1,11 +1,8 @@
 package gregtech.engine.material;
 
+import gregtech.api.internal.material.MaterialProcessRules;
 import gregtech.api.material.MaterialToolProfile;
-import gregtech.api.material.process.MaterialProcessKey;
-import gregtech.api.material.process.MaterialProcessRule;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -19,7 +16,7 @@ public record MaterialInfoDefinition(
         Tooling tooling,
         Composition composition,
         Relations relations,
-        Processes processes,
+        MaterialProcessRules processes,
         Set<MaterialProcessingFlag> processingFlags) {
     public MaterialInfoDefinition {
         Objects.requireNonNull(tooling, "tooling");
@@ -30,7 +27,8 @@ public record MaterialInfoDefinition(
         processingFlags = Set.copyOf(processingFlags);
     }
 
-    public MaterialInfoDefinition(Tooling tooling, Composition composition, Relations relations, Processes processes) {
+    public MaterialInfoDefinition(
+            Tooling tooling, Composition composition, Relations relations, MaterialProcessRules processes) {
         this(tooling, composition, relations, processes, Set.of());
     }
 
@@ -39,7 +37,7 @@ public record MaterialInfoDefinition(
                 Tooling.none(),
                 new Composition(0, List.of(), false),
                 new Relations(false, Set.of(), Set.of(), List.of()),
-                new Processes(Map.of()),
+                MaterialProcessRules.EMPTY,
                 Set.of());
     }
 
@@ -47,7 +45,7 @@ public record MaterialInfoDefinition(
         return tooling.profile();
     }
 
-    public MaterialInfoDefinition withProcesses(Processes updated) {
+    public MaterialInfoDefinition withProcesses(MaterialProcessRules updated) {
         return new MaterialInfoDefinition(tooling, composition, relations, updated, processingFlags);
     }
 
@@ -90,35 +88,6 @@ public record MaterialInfoDefinition(
             forms = Set.copyOf(forms);
             classifications = Set.copyOf(classifications);
             members = List.copyOf(members);
-        }
-    }
-
-    public record Processes(Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> rules) {
-        public Processes {
-            var copied = new LinkedHashMap<MaterialProcessKey<?>, List<MaterialProcessRule<?>>>();
-            rules.forEach((key, values) -> {
-                if (key.cardinality() == gregtech.api.material.process.MaterialProcessCardinality.SINGLE
-                        && values.size() != 1)
-                    throw new IllegalArgumentException("Single-valued process " + key.id()
-                            + " must have exactly one rule, found " + values.size());
-                for (MaterialProcessRule<?> rule : values)
-                    if (!key.type().isInstance(rule.value()))
-                        throw new IllegalArgumentException("Process value type mismatch for " + key.id());
-                copied.put(key, List.copyOf(values));
-            });
-            rules = Map.copyOf(copied);
-        }
-
-        @SuppressWarnings("unchecked")
-        public <T> List<MaterialProcessRule<T>> find(MaterialProcessKey<T> key) {
-            return (List<MaterialProcessRule<T>>) (List<?>) rules.getOrDefault(key, List.of());
-        }
-
-        public <T> java.util.Optional<MaterialProcessRule<T>> findSingle(MaterialProcessKey<T> key) {
-            if (key.cardinality() != gregtech.api.material.process.MaterialProcessCardinality.SINGLE)
-                return java.util.Optional.empty();
-            var values = find(key);
-            return values.size() == 1 ? java.util.Optional.of(values.get(0)) : java.util.Optional.empty();
         }
     }
 }
