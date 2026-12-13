@@ -12,7 +12,7 @@
 
 1. **大矿脉按最大触达半径全覆盖、按固定声明顺序只写本区块**：
    - `GTOreVeinFeature` 对主世界、下界与末地统一经 `OreVeinLayout#stratifiedCentersInArea` 按固定尺寸档位顺序（`LARGE` → `MEDIUM` → `SMALL`）与固定矿脉声明顺序，按各档位精确外扩半径（上限 `OreVeinLayout.MAX_REACH = 120` 格）枚举中心，并在进入地形拟合前即以无状态 2D 水平几何（`OreVeinLayout#intersectsHorizontal`）完成精确旋转 OBB + 矿体包壳剔除；非原版自定义附属维度沿用 `RegionalPlan`。
-   - 经 `VeinTerrain#fitStratified`（带弱引用拟合缓存）与 `touches(body, chunkPos)` 后，`placeBody` 将迭代范围裁剪至 `[max(chunkMin, body.minBlockX/Z), min(chunkMax, body.maxBlockX/Z)]`，复用 `StratumShape.ColumnScanner` 在列级收窄竖向区间与噪声平面，只写入本区块内的矿石、宿主岩带与地表指示物。
+   - 经 `VeinTerrain#fitStratified`（带弱引用拟合缓存）与 `touches(body, chunkPos)` 后，`placeBody` 将迭代范围裁剪至 `[max(chunkMin, body.minBlockX/Z), min(chunkMax, body.maxBlockX/Z)]`，复用 `StratumShape.ColumnScanner` 在列级收窄竖向区间并跨列复用噪声平面，只写入本区块内的矿石、宿主岩带与地表指示物。
    - 固定档位与声明顺序配合“永不覆写已有异种 `OreBlock` / `DenseOreBlock`”的写边界，确保 3D 重叠矿脉在任意区块生成顺序下完全一致。
    - 全部三档矿脉（`LARGE` / `MEDIUM` / `SMALL`）的地表指示石与浅层围岩石子均由 `VeinIndicatorPlanner`（实现共享接口 `SurfaceIndicatorPlanner<M>`）基于矿脉全局种子生成确定性落点，再经 `placeInChunk` / `placeHostPebblesInChunk` 裁剪到本区块，严禁按区块本地状态或生成顺序补放。
 2. **纯 GT 岩带按最大触达半径只写本区块且永不覆写矿脉**：

@@ -1,5 +1,7 @@
 package gregtech.content.worldgen;
 
+import java.util.Arrays;
+
 /**
  * Shared 3D geological stratum geometry used by both ore-vein wall-rock host bands and pure GT rock bands.
  *
@@ -285,7 +287,11 @@ public final class StratumShape {
 
         /** Whether at least one integer voxel {@code (x, y, z)} within {@code [loY..hiY]} lies inside the stratum. */
         public boolean containsColumn(int x, int z, int loY, int hiY) {
-            var scanner = new ColumnScanner();
+            if (Math.max(minY, loY) > Math.min(maxY, hiY) || !containsHorizontalBounds(x, z)) return false;
+            return containsColumn(new ColumnScanner(), x, z, loY, hiY);
+        }
+
+        private boolean containsColumn(ColumnScanner scanner, int x, int z, int loY, int hiY) {
             if (!scanner.reset(this, x, z, loY, hiY)) return false;
             int lo = scanner.minY();
             int hi = scanner.maxY();
@@ -304,21 +310,22 @@ public final class StratumShape {
         public int[] sampleColumn(java.util.SplittableRandom rng, double uFraction, double wFraction) {
             double uSpan = Math.max(1.0, halfLength * uFraction);
             double wSpan = Math.max(1.0, halfWidth * wFraction);
+            var scanner = new ColumnScanner();
             for (int tries = 0; tries < 24; tries++) {
                 double u = (rng.nextDouble() * 2.0 - 1.0) * uSpan;
                 double w = (rng.nextDouble() * 2.0 - 1.0) * wSpan;
                 int tx = (int) Math.round(centerX + u * cos - w * sin);
                 int tz = (int) Math.round(centerZ + u * sin + w * cos);
-                if (containsColumn(tx, tz)) return new int[] {tx, tz};
+                if (containsColumn(scanner, tx, tz, minY, maxY)) return new int[] {tx, tz};
             }
             int cx = (int) Math.round(centerX);
             int cz = (int) Math.round(centerZ);
-            if (containsColumn(cx, cz)) return new int[] {cx, cz};
+            if (containsColumn(scanner, cx, cz, minY, maxY)) return new int[] {cx, cz};
             for (int r = 1; r <= 3; r++) {
                 for (int dx = -r; dx <= r; dx++) {
                     for (int dz = -r; dz <= r; dz++) {
                         if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
-                        if (containsColumn(cx + dx, cz + dz)) return new int[] {cx + dx, cz + dz};
+                        if (containsColumn(scanner, cx + dx, cz + dz, minY, maxY)) return new int[] {cx + dx, cz + dz};
                     }
                 }
             }
@@ -415,11 +422,17 @@ public final class StratumShape {
      * Reusable zero-allocation column evaluator for {@link Ribbon}.
      *
      * <p>Precomputes column invariants ({@code u, w, dipOffset, foldW, foldY}), tightens the feasible vertical
-     * range {@code [minY..maxY]}, reuses 4-scalar {@code (near0, near1, far0, far1)} lattice planes across
-     * {@code y} in exact {@link #valueNoise3D} floating-point order, and skips {@code edge} (scale 4) noise
-     * whenever the unit-edge distance already classifies the voxel as strictly inside or outside.
+     * range {@code [minY..maxY]}, caches X-interpolated lattice planes across adjacent {@code z} columns in
+     * small power-of-two ring buffers (8 slots for scale-16 {@code warpW}/{@code warpY}, 16 slots for scale-4
+     * {@code edge}) in exact {@link #valueNoise3D} floating-point order, and skips {@code edge} noise whenever
+     * the unit-edge distance already classifies the voxel as strictly inside or outside.
      */
     public static final class ColumnScanner {
+        private static final int WARP_PLANE_SLOTS = 8;
+        private static final int WARP_PLANE_MASK = WARP_PLANE_SLOTS - 1;
+        private static final int EDGE_PLANE_SLOTS = 16;
+        private static final int EDGE_PLANE_MASK = EDGE_PLANE_SLOTS - 1;
+
         private Ribbon ribbon;
         private int x;
         private int z;
@@ -431,21 +444,37 @@ public final class StratumShape {
         private int colMinY = 1;
         private int colMaxY = 0;
 
-        // Warp (scale = 16) column state: warpW & warpY share (gx, gz, fx, fz, gy).
+        // Warp (scale = 16) slice & column state: warpW & warpY share (warpSeed, x, z >> 4) planes across z.
         private boolean warpColReady;
+        private boolean warpSliceValid;
+        private long cachedWarpSeed;
+        private int cachedWarpX;
+        private int cachedWarpGz;
         private double warpFx;
         private double warpFz;
         private long ww00, ww10, ww01, ww11;
         private long wy00, wy10, wy01, wy11;
+        private final int[] warpPlaneY = new int[WARP_PLANE_SLOTS];
+        private final double[] wwNearPlane = new double[WARP_PLANE_SLOTS];
+        private final double[] wwFarPlane = new double[WARP_PLANE_SLOTS];
+        private final double[] wyNearPlane = new double[WARP_PLANE_SLOTS];
+        private final double[] wyFarPlane = new double[WARP_PLANE_SLOTS];
         private int warpGy = Integer.MIN_VALUE;
         private double wwNear0, wwNear1, wwFar0, wwFar1;
         private double wyNear0, wyNear1, wyFar0, wyFar1;
 
-        // Edge (scale = 4) column state, initialized lazily only inside the thin boundary crust.
+        // Edge (scale = 4) slice & column state, initialized lazily only inside the thin boundary crust.
         private boolean edgeColReady;
+        private boolean edgeSliceValid;
+        private long cachedEdgeSeed;
+        private int cachedEdgeX;
+        private int cachedEdgeGz;
         private double edgeFx;
         private double edgeFz;
         private long e00, e10, e01, e11;
+        private final int[] edgePlaneY = new int[EDGE_PLANE_SLOTS];
+        private final double[] eNearPlane = new double[EDGE_PLANE_SLOTS];
+        private final double[] eFarPlane = new double[EDGE_PLANE_SLOTS];
         private int edgeGy = Integer.MIN_VALUE;
         private double eNear0, eNear1, eFar0, eFar1;
 
@@ -460,8 +489,6 @@ public final class StratumShape {
             this.z = z;
             this.warpColReady = false;
             this.edgeColReady = false;
-            this.warpGy = Integer.MIN_VALUE;
-            this.edgeGy = Integer.MIN_VALUE;
 
             int clampLo = Math.max(ribbon.minY, loY);
             int clampHi = Math.min(ribbon.maxY, hiY);
@@ -642,168 +669,120 @@ public final class StratumShape {
 
         private void advanceWarp(int y) {
             if (!warpColReady) {
-                int gx = x >> 4;
                 int gz = z >> 4;
-                warpFx = SMOOTH_16[x & 15];
-                warpFz = SMOOTH_16[z & 15];
                 long ws = ribbon.warpSeed;
-                ww00 = WorldgenRandom.at(ws, gx, gz);
-                ww10 = WorldgenRandom.at(ws, gx + 1, gz);
-                ww01 = WorldgenRandom.at(ws, gx, gz + 1);
-                ww11 = WorldgenRandom.at(ws, gx + 1, gz + 1);
-                long wys = WARP_Y_DOMAIN.seed(ws);
-                wy00 = WorldgenRandom.at(wys, gx, gz);
-                wy10 = WorldgenRandom.at(wys, gx + 1, gz);
-                wy01 = WorldgenRandom.at(wys, gx, gz + 1);
-                wy11 = WorldgenRandom.at(wys, gx + 1, gz + 1);
+                warpFz = SMOOTH_16[z & 15];
+                if (!warpSliceValid || ws != cachedWarpSeed || x != cachedWarpX || gz != cachedWarpGz) {
+                    int gx = x >> 4;
+                    warpFx = SMOOTH_16[x & 15];
+                    ww00 = WorldgenRandom.at(ws, gx, gz);
+                    ww10 = WorldgenRandom.at(ws, gx + 1, gz);
+                    ww01 = WorldgenRandom.at(ws, gx, gz + 1);
+                    ww11 = WorldgenRandom.at(ws, gx + 1, gz + 1);
+                    long wys = WARP_Y_DOMAIN.seed(ws);
+                    wy00 = WorldgenRandom.at(wys, gx, gz);
+                    wy10 = WorldgenRandom.at(wys, gx + 1, gz);
+                    wy01 = WorldgenRandom.at(wys, gx, gz + 1);
+                    wy11 = WorldgenRandom.at(wys, gx + 1, gz + 1);
+                    Arrays.fill(warpPlaneY, Integer.MIN_VALUE);
+                    cachedWarpSeed = ws;
+                    cachedWarpX = x;
+                    cachedWarpGz = gz;
+                    warpSliceValid = true;
+                    warpGy = Integer.MIN_VALUE;
+                }
                 warpColReady = true;
             }
             int gy = y >> 4;
             if (gy == warpGy) return;
-            double fx = warpFx;
-            if (gy == warpGy + 1) {
-                wwNear0 = wwNear1;
-                wwFar0 = wwFar1;
-                wyNear0 = wyNear1;
-                wyFar0 = wyFar1;
-                int gy1 = gy + 1;
-                wwNear1 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww00, gy1)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww10, gy1)),
-                        fx);
-                wwFar1 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww01, gy1)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww11, gy1)),
-                        fx);
-                wyNear1 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy00, gy1)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy10, gy1)),
-                        fx);
-                wyFar1 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy01, gy1)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy11, gy1)),
-                        fx);
-            } else if (gy == warpGy - 1) {
-                wwNear1 = wwNear0;
-                wwFar1 = wwFar0;
-                wyNear1 = wyNear0;
-                wyFar1 = wyFar0;
-                wwNear0 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww00, gy)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww10, gy)),
-                        fx);
-                wwFar0 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww01, gy)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww11, gy)),
-                        fx);
-                wyNear0 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy00, gy)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy10, gy)),
-                        fx);
-                wyFar0 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy01, gy)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy11, gy)),
-                        fx);
-            } else {
-                int gy1 = gy + 1;
-                wwNear0 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww00, gy)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww10, gy)),
-                        fx);
-                wwNear1 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww00, gy1)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww10, gy1)),
-                        fx);
-                wwFar0 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww01, gy)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww11, gy)),
-                        fx);
-                wwFar1 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww01, gy1)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww11, gy1)),
-                        fx);
-                wyNear0 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy00, gy)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy10, gy)),
-                        fx);
-                wyNear1 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy00, gy1)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy10, gy1)),
-                        fx);
-                wyFar0 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy01, gy)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy11, gy)),
-                        fx);
-                wyFar1 = lerp(
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy01, gy1)),
-                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy11, gy1)),
-                        fx);
-            }
+            int i0 = warpPlane(gy);
+            int i1 = warpPlane(gy + 1);
+            wwNear0 = wwNearPlane[i0];
+            wwFar0 = wwFarPlane[i0];
+            wyNear0 = wyNearPlane[i0];
+            wyFar0 = wyFarPlane[i0];
+            wwNear1 = wwNearPlane[i1];
+            wwFar1 = wwFarPlane[i1];
+            wyNear1 = wyNearPlane[i1];
+            wyFar1 = wyFarPlane[i1];
             warpGy = gy;
+        }
+
+        private int warpPlane(int gy) {
+            int idx = gy & WARP_PLANE_MASK;
+            if (warpPlaneY[idx] != gy) {
+                double fx = warpFx;
+                wwNearPlane[idx] = lerp(
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww00, gy)),
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww10, gy)),
+                        fx);
+                wwFarPlane[idx] = lerp(
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww01, gy)),
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(ww11, gy)),
+                        fx);
+                wyNearPlane[idx] = lerp(
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy00, gy)),
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy10, gy)),
+                        fx);
+                wyFarPlane[idx] = lerp(
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy01, gy)),
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(wy11, gy)),
+                        fx);
+                warpPlaneY[idx] = gy;
+            }
+            return idx;
         }
 
         private double evalEdgeNoise(int y) {
             if (!edgeColReady) {
-                int gx = x >> 2;
                 int gz = z >> 2;
-                edgeFx = SMOOTH_4[x & 3];
-                edgeFz = SMOOTH_4[z & 3];
                 long es = ribbon.edgeSeed;
-                e00 = WorldgenRandom.at(es, gx, gz);
-                e10 = WorldgenRandom.at(es, gx + 1, gz);
-                e01 = WorldgenRandom.at(es, gx, gz + 1);
-                e11 = WorldgenRandom.at(es, gx + 1, gz + 1);
+                edgeFz = SMOOTH_4[z & 3];
+                if (!edgeSliceValid || es != cachedEdgeSeed || x != cachedEdgeX || gz != cachedEdgeGz) {
+                    int gx = x >> 2;
+                    edgeFx = SMOOTH_4[x & 3];
+                    e00 = WorldgenRandom.at(es, gx, gz);
+                    e10 = WorldgenRandom.at(es, gx + 1, gz);
+                    e01 = WorldgenRandom.at(es, gx, gz + 1);
+                    e11 = WorldgenRandom.at(es, gx + 1, gz + 1);
+                    Arrays.fill(edgePlaneY, Integer.MIN_VALUE);
+                    cachedEdgeSeed = es;
+                    cachedEdgeX = x;
+                    cachedEdgeGz = gz;
+                    edgeSliceValid = true;
+                    edgeGy = Integer.MIN_VALUE;
+                }
                 edgeColReady = true;
             }
             int gy = y >> 2;
             if (gy != edgeGy) {
-                double fx = edgeFx;
-                if (gy == edgeGy + 1) {
-                    eNear0 = eNear1;
-                    eFar0 = eFar1;
-                    int gy1 = gy + 1;
-                    eNear1 = lerp(
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e00, gy1)),
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e10, gy1)),
-                            fx);
-                    eFar1 = lerp(
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e01, gy1)),
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e11, gy1)),
-                            fx);
-                } else if (gy == edgeGy - 1) {
-                    eNear1 = eNear0;
-                    eFar1 = eFar0;
-                    eNear0 = lerp(
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e00, gy)),
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e10, gy)),
-                            fx);
-                    eFar0 = lerp(
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e01, gy)),
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e11, gy)),
-                            fx);
-                } else {
-                    int gy1 = gy + 1;
-                    eNear0 = lerp(
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e00, gy)),
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e10, gy)),
-                            fx);
-                    eNear1 = lerp(
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e00, gy1)),
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e10, gy1)),
-                            fx);
-                    eFar0 = lerp(
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e01, gy)),
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e11, gy)),
-                            fx);
-                    eFar1 = lerp(
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e01, gy1)),
-                            WorldgenRandom.unitDouble(WorldgenRandom.atY(e11, gy1)),
-                            fx);
-                }
+                int i0 = edgePlane(gy);
+                int i1 = edgePlane(gy + 1);
+                eNear0 = eNearPlane[i0];
+                eFar0 = eFarPlane[i0];
+                eNear1 = eNearPlane[i1];
+                eFar1 = eFarPlane[i1];
                 edgeGy = gy;
             }
             double fy = SMOOTH_4[y & 3];
             return 2.0 * lerp(lerp(eNear0, eNear1, fy), lerp(eFar0, eFar1, fy), edgeFz) - 1.0;
+        }
+
+        private int edgePlane(int gy) {
+            int idx = gy & EDGE_PLANE_MASK;
+            if (edgePlaneY[idx] != gy) {
+                double fx = edgeFx;
+                eNearPlane[idx] = lerp(
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(e00, gy)),
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(e10, gy)),
+                        fx);
+                eFarPlane[idx] = lerp(
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(e01, gy)),
+                        WorldgenRandom.unitDouble(WorldgenRandom.atY(e11, gy)),
+                        fx);
+                edgePlaneY[idx] = gy;
+            }
+            return idx;
         }
 
         private static double minAbs(double value, double halfSpan) {

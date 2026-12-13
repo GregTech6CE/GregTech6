@@ -418,4 +418,111 @@ class StratumShapeScannerTest {
         }
         assertTrue(touching > 0, "Expected at least one touching clamped pocket in chunk (0,0)");
     }
+
+    @Test
+    void columnScannerCrossZPlaneCacheHandlesZeroSeedRingWrapAndRibbonSwitches() {
+        var zeroSeedRibbon = StratumShape.Ribbon.of(
+                StratumShape.Form.BAND, 0.0, 0.0, 0.0, 1.0, 0.0, 26.0, 14.0, 10.0, 0.15, -0.08, 0L, 0L);
+        var sameSeedOtherForm = StratumShape.Ribbon.of(
+                StratumShape.Form.DIKE, 0.0, 0.0, 0.0, 0.6, 0.8, 22.0, 12.0, 11.0, 0.05, 0.04, 0L, 0L);
+        var altRibbon = StratumShape.Ribbon.of(
+                StratumShape.Form.SLAB, 0.0, 0.0, 0.0, 0.8, 0.6, 26.0, 14.0, 10.0, -0.12, 0.09, 1234567L, 7654321L);
+
+        // 0. Fresh scanner whose first query is (seed=0L, x=0, z=0, y=0..15) so warpSliceValid/edgeSliceValid
+        //    must fire even though cached seed/x/gz default to 0, followed by a mid-sequence reset() == false resume.
+        var fresh = new StratumShape.ColumnScanner();
+        assertTrue(fresh.reset(zeroSeedRibbon, 0, 0, zeroSeedRibbon.minY(), zeroSeedRibbon.maxY()));
+        int freshOriginHits = 0;
+        for (int y = 0; y <= Math.min(15, fresh.maxY()); y++) {
+            if (assertExactVoxel(zeroSeedRibbon, fresh, 0, y, 0)) freshOriginHits++;
+        }
+        assertTrue(freshOriginHits > 0, "Expected interior hits at (0, 0..15, 0) on fresh zero-seed scanner");
+        // Trigger reset() == false inside the same (x=0, gz=0) slice, then resume at z=1 with updated fz.
+        assertFalse(fresh.reset(zeroSeedRibbon, 0, 1, 200, 210));
+        assertFalse(fresh.contains(0));
+        assertTrue(fresh.reset(zeroSeedRibbon, 0, 1, zeroSeedRibbon.minY(), zeroSeedRibbon.maxY()));
+        for (int y = fresh.minY(); y <= fresh.maxY(); y++) {
+            assertExactVoxel(zeroSeedRibbon, fresh, 0, y, 1);
+        }
+
+        var scanner = new StratumShape.ColumnScanner();
+        // 1. Zero seeds at (0, 0, 0) crossing negative-to-positive x/z/y lattice boundaries with unit z-stride.
+        int zeroHits = 0;
+        for (int x = -17; x <= 17; x += 17) {
+            for (int z = -18; z <= 18; z++) {
+                final int fx = x;
+                final int fz = z;
+                boolean inZero = scanner.reset(zeroSeedRibbon, x, z, zeroSeedRibbon.minY(), zeroSeedRibbon.maxY());
+                if (inZero) {
+                    // Start near the middle (gy = 0 for y = 0..15) so consecutive z columns also hit gy ==
+                    // warpGy/edgeGy.
+                    int mid = Math.max(scanner.minY(), Math.min(scanner.maxY(), 0));
+                    assertExactVoxel(zeroSeedRibbon, scanner, x, mid, z);
+                    for (int y = scanner.minY(); y <= scanner.maxY(); y++) {
+                        if (assertExactVoxel(zeroSeedRibbon, scanner, x, y, z)) zeroHits++;
+                    }
+                    // End column at y = 0 so the next column (x, z + 1) starts at the exact same gy with updated fz.
+                    assertExactVoxel(zeroSeedRibbon, scanner, x, mid, z);
+                } else {
+                    for (int y = zeroSeedRibbon.minY(); y <= zeroSeedRibbon.maxY(); y++) {
+                        final int fy = y;
+                        assertFalse(
+                                zeroSeedRibbon.contains(x, y, z),
+                                () -> "Missed voxel at (" + fx + "," + fy + "," + fz + ")");
+                    }
+                }
+            }
+        }
+        assertTrue(zeroHits > 500, "Expected substantial hits for zero-seed ribbon, got=" + zeroHits);
+
+        // 2. Interleave ribbons (both same-seed different-form and different-seed) at identical (x, z) on one scanner.
+        int switchHits = 0;
+        for (int z = 0; z < 16; z++) {
+            for (var ribbon : List.of(zeroSeedRibbon, sameSeedOtherForm, altRibbon)) {
+                if (!scanner.reset(ribbon, 0, z, ribbon.minY(), ribbon.maxY())) continue;
+                for (int y = scanner.minY(); y <= scanner.maxY(); y++) {
+                    if (assertExactVoxel(ribbon, scanner, 0, y, z)) switchHits++;
+                }
+            }
+        }
+        assertTrue(switchHits > 300, "Expected interleaved ribbon hits, got=" + switchHits);
+
+        // 3. Tall ribbon (> 128 blocks in Y) with alternating low/high jumping access to force ring-buffer wraparound
+        //    on both 8-slot warp (period 128) and 16-slot edge (period 64) caches across adjacent z columns.
+        var tallDike = StratumShape.Ribbon.of(
+                StratumShape.Form.DIKE, 0.5, 16.0, 0.5, 1.0, 0.0, 24.0, 12.0, 68.0, 0.05, 0.03, 99887766L, 55443322L);
+        assertTrue(
+                tallDike.maxY() - tallDike.minY() > 140,
+                "Expected tall dike span > 140 blocks to wrap 8-slot warp & 16-slot edge rings");
+        int tallHits = 0;
+        for (int z = -4; z <= 11; z++) {
+            assertTrue(scanner.reset(tallDike, 0, z, tallDike.minY(), tallDike.maxY()));
+            int lo = scanner.minY();
+            int hi = scanner.maxY();
+            for (int offset = 0; lo + offset <= hi - offset; offset++) {
+                if (assertExactVoxel(tallDike, scanner, 0, lo + offset, z)) tallHits++;
+                int topY = hi - offset;
+                if (topY != lo + offset && assertExactVoxel(tallDike, scanner, 0, topY, z)) tallHits++;
+            }
+        }
+        assertTrue(tallHits > 1_000, "Expected substantial tall dike hits, got=" + tallHits);
+    }
+
+    private static boolean assertExactVoxel(
+            StratumShape.Ribbon ribbon, StratumShape.ColumnScanner scanner, int x, int y, int z) {
+        double expectedDist = ribbon.normalizedDistance(x, y, z);
+        boolean expectedHit = expectedDist <= 1.0;
+        assertEquals(
+                expectedHit,
+                scanner.contains(y),
+                () -> "contains mismatch at (" + x + "," + y + "," + z + "), expectedDist=" + expectedDist);
+        if (expectedHit) {
+            double actualDist = scanner.normalizedDistance(y);
+            assertEquals(
+                    Double.doubleToLongBits(expectedDist),
+                    Double.doubleToLongBits(actualDist),
+                    () -> "normalizedDistance bit mismatch at (" + x + "," + y + "," + z + ")");
+        }
+        return expectedHit;
+    }
 }
