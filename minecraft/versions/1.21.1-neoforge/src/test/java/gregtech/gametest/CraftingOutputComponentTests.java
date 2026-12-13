@@ -75,14 +75,8 @@ public final class CraftingOutputComponentTests {
                 new String[] {"I"},
                 Map.of('I', Ingredient.of(Items.IRON_INGOT)),
                 false);
-        OriginalCraftingJson.shapeless(
-                rows,
-                id("shapeless"),
-                "",
-                CraftingBookCategory.MISC,
-                output,
-                List.of(Ingredient.of(Items.IRON_INGOT)),
-                false);
+        OriginalCraftingJson.toolShapeless(
+                rows, id("shapeless"), "", CraftingBookCategory.MISC, output, List.of(Ingredient.of(Items.IRON_INGOT)));
         for (var row : rows.values()) {
             var json = JsonParser.parseString(new String(row, StandardCharsets.UTF_8));
             var recipe = Recipe.CODEC

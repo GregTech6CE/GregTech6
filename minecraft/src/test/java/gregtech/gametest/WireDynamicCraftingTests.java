@@ -3,12 +3,17 @@ package gregtech.gametest;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.data.CraftingBlueprintData;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.item.GTToolItem;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.AdvancedCraftingRecipeReload;
 import gregtech.content.recipe.AutocraftingRecipes;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
+import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -86,8 +91,6 @@ public final class WireDynamicCraftingTests {
                 staticWireSizes == 0, "no static gt6ce:wire_sizes/* recipes remain (found " + staticWireSizes + ")");
         helper.assertTrue(merge != null, "gt6ce:wires/merge dynamic recipe is loaded");
         helper.assertTrue(split != null, "gt6ce:wires/split dynamic recipe is loaded");
-        helper.assertFalse(merge.isAutocraftableByGT(), "wire merge remains non-autocraftable by GT autocrafter");
-        helper.assertFalse(split.isAutocraftableByGT(), "wire split remains non-autocraftable by GT autocrafter");
 
         // Arbitrary same-family bare wire merges <= 16x succeed in 3x3, 2x2, and 9-slot grids.
         assertCraft(
@@ -153,7 +156,7 @@ public final class WireDynamicCraftingTests {
                         && unboxWire.getOutput(0).getCount() == 4,
                 "Unboxinator retains copper wire unbundling recipe");
 
-        // End-to-end GT autocrafter lookup rejects both wire merge and wire split blueprints.
+        // End-to-end GT autocrafter lookup supports both wire merge and wire split blueprints.
         ItemStack mergeBlueprint = blueprint(level, stack("wire_01_copper"), stack("wire_02_copper"));
         ItemStack[] mergePattern = AutocraftingRecipes.blueprint(level, null, mergeBlueprint);
         helper.assertTrue(
@@ -162,15 +165,17 @@ public final class WireDynamicCraftingTests {
                         && mergePattern[1].is(item("wire_02_copper"))
                         && mergePattern[2].isEmpty(),
                 "wire merge blueprint preserves exact input slots");
+        var mergeAuto = AutocraftingRecipes.find(
+                level,
+                null,
+                mergeBlueprint,
+                List.of(stack("wire_01_copper"), stack("wire_02_copper")),
+                List.of());
         helper.assertTrue(
-                AutocraftingRecipes.find(
-                                level,
-                                null,
-                                mergeBlueprint,
-                                List.of(stack("wire_01_copper"), stack("wire_02_copper")),
-                                List.of())
-                        == null,
-                "GT autocrafter rejects wire merge recipe");
+                mergeAuto != null
+                        && mergeAuto.getOutput(0).is(item("wire_03_copper"))
+                        && mergeAuto.getOutput(0).getCount() == 1,
+                "GT autocrafter produces 1x wire_03_copper from wire merge blueprint");
 
         ItemStack splitBlueprint = blueprint(level, stack("wire_04_aluminium"));
         ItemStack[] splitPattern = AutocraftingRecipes.blueprint(level, null, splitBlueprint);
@@ -179,10 +184,110 @@ public final class WireDynamicCraftingTests {
                         && splitPattern[0].is(item("wire_04_aluminium"))
                         && splitPattern[1].isEmpty(),
                 "wire split blueprint preserves exact input slot");
+        var splitAuto = AutocraftingRecipes.find(
+                level, null, splitBlueprint, List.of(stack("wire_04_aluminium")), List.of());
         helper.assertTrue(
-                AutocraftingRecipes.find(level, null, splitBlueprint, List.of(stack("wire_04_aluminium")), List.of())
+                splitAuto != null
+                        && splitAuto.getOutput(0).is(item("wire_01_aluminium"))
+                        && splitAuto.getOutput(0).getCount() == 4,
+                "GT autocrafter produces 4x wire_01_aluminium from wire split blueprint");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void autocrafterSupportsFormConversionsAndToolTipRecipes(GameTestHelper helper) {
+        var level = helper.getLevel();
+
+        // 1ToY form conversion respects exact blueprint slot position (slot 0 -> 9 nuggets, slot 1 -> 4 chunks).
+        ItemStack ingotSlot0 = blueprintAt(level, 0, new ItemStack(Items.IRON_INGOT));
+        var nuggetAuto =
+                AutocraftingRecipes.find(level, null, ingotSlot0, List.of(new ItemStack(Items.IRON_INGOT)), List.of());
+        helper.assertTrue(
+                nuggetAuto != null
+                        && nuggetAuto.getOutput(0).is(Items.IRON_NUGGET)
+                        && nuggetAuto.getOutput(0).getCount() == 9,
+                "GT autocrafter unpacks slot-0 iron ingot to 9 iron nuggets");
+
+        ItemStack ingotSlot1 = blueprintAt(level, 1, new ItemStack(Items.IRON_INGOT));
+        ItemStack ironChunk = GTItems.getStack(MaterialPrefix.chunkGt, Materials.Iron, 1);
+        var chunkAuto =
+                AutocraftingRecipes.find(level, null, ingotSlot1, List.of(new ItemStack(Items.IRON_INGOT)), List.of());
+        helper.assertTrue(
+                chunkAuto != null
+                        && chunkAuto.getOutput(0).is(ironChunk.getItem())
+                        && chunkAuto.getOutput(0).getCount() == 4,
+                "GT autocrafter unpacks slot-1 iron ingot to 4 iron chunks");
+
+        // XToY form conversion works in GT autocrafter.
+        ItemStack nineNuggets = blueprint(
+                level,
+                new ItemStack(Items.IRON_NUGGET),
+                new ItemStack(Items.IRON_NUGGET),
+                new ItemStack(Items.IRON_NUGGET),
+                new ItemStack(Items.IRON_NUGGET),
+                new ItemStack(Items.IRON_NUGGET),
+                new ItemStack(Items.IRON_NUGGET),
+                new ItemStack(Items.IRON_NUGGET),
+                new ItemStack(Items.IRON_NUGGET),
+                new ItemStack(Items.IRON_NUGGET));
+        var ingotAuto = AutocraftingRecipes.find(
+                level, null, nineNuggets, List.of(new ItemStack(Items.IRON_NUGGET, 9)), List.of());
+        helper.assertTrue(
+                ingotAuto != null
+                        && ingotAuto.getOutput(0).is(Items.IRON_INGOT)
+                        && ingotAuto.getOutput(0).getCount() == 1,
+                "GT autocrafter compacts 9 iron nuggets to 1 iron ingot");
+
+        // Food slicing accepts robot arm blade tip as catalyst and still rejects hand knives.
+        ItemStack bladeTip = stack("robot_arm_blade_tip");
+        ItemStack tomato = stack("tomato");
+        ItemStack sliceTipBlueprint = blueprint(level, bladeTip, tomato);
+        var sliceAuto = AutocraftingRecipes.find(
+                level, null, sliceTipBlueprint, List.of(bladeTip.copy(), tomato.copy()), List.of());
+        helper.assertTrue(
+                sliceAuto != null
+                        && sliceAuto.getOutput(0).is(item("tomato_slice"))
+                        && sliceAuto.getOutput(0).getCount() == 4,
+                "GT autocrafter slices tomato with robot arm blade tip");
+        helper.assertTrue(
+                hasCatalyst(sliceAuto, item("robot_arm_blade_tip")),
+                "robot arm blade tip remains an infinite catalyst in autocrafter");
+
+        ItemStack handKnife = GTToolItem.create(GTToolType.KNIFE, Materials.Steel, Materials.Steel);
+        ItemStack sliceHandBlueprint = blueprint(level, handKnife, tomato);
+        helper.assertTrue(
+                AutocraftingRecipes.find(
+                                level, null, sliceHandBlueprint, List.of(handKnife.copy(), tomato.copy()), List.of())
                         == null,
-                "GT autocrafter rejects wire split recipe");
+                "GT autocrafter still rejects hand tools in blueprints");
+
+        // Hazmat armor accepts robot arm tool tips as catalysts.
+        ItemStack rubberPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Rubber, 1);
+        ItemStack fileTip = stack("robot_arm_file_tip");
+        ItemStack cutterTip = stack("robot_arm_cutter_tip");
+        ItemStack bootsBlueprint = blueprint(
+                level,
+                rubberPlate,
+                fileTip,
+                rubberPlate,
+                rubberPlate,
+                cutterTip,
+                rubberPlate);
+        var bootsAuto = AutocraftingRecipes.find(
+                level,
+                null,
+                bootsBlueprint,
+                List.of(rubberPlate.copyWithCount(4), fileTip.copy(), cutterTip.copy()),
+                List.of());
+        helper.assertTrue(
+                bootsAuto != null
+                        && bootsAuto.getOutput(0).is(item("biochemgas_suit_boots"))
+                        && bootsAuto.getOutput(0).getCount() == 1,
+                "GT autocrafter crafts biochemgas suit boots with robot arm tool tips");
+        helper.assertTrue(
+                hasCatalyst(bootsAuto, item("robot_arm_file_tip"))
+                        && hasCatalyst(bootsAuto, item("robot_arm_cutter_tip")),
+                "robot arm file and cutter tips remain infinite catalysts in autocrafter");
         helper.succeed();
     }
 
@@ -491,6 +596,22 @@ public final class WireDynamicCraftingTests {
         System.arraycopy(items, 0, pattern, 0, Math.min(items.length, pattern.length));
         CraftingBlueprintData.writeItem(level, stack, pattern);
         return stack;
+    }
+
+    private static ItemStack blueprintAt(Level level, int slot, ItemStack entry) {
+        ItemStack stack = new ItemStack(item("blueprint"));
+        ItemStack[] pattern = new ItemStack[9];
+        Arrays.fill(pattern, ItemStack.EMPTY);
+        pattern[slot] = entry;
+        CraftingBlueprintData.writeItem(level, stack, pattern);
+        return stack;
+    }
+
+    private static boolean hasCatalyst(gregtech.engine.recipe.Recipe recipe, Item target) {
+        for (int i = 0; i < recipe.itemInputs.length; i++) {
+            if (recipe.itemInputs[i].is(target) && recipe.isCatalystInput(i)) return true;
+        }
+        return false;
     }
 
     private static TransientCraftingContainer grid(int width, int height, ItemStack... items) {
