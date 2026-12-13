@@ -8,10 +8,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.junit.jupiter.api.Test;
 //? if >=1.21.1 {
@@ -30,93 +31,103 @@ class PipeModelDataTest {
 
     @Test
     void refreshNeighborsRefreshesOnlyChangedConnectorNeighborsOnClient() {
-        LevelReader level = mock(LevelReader.class);
-        when(level.isClientSide()).thenReturn(true);
-
         BlockPos center = new BlockPos(4, 64, 4);
         BlockPos westPos = center.west();
         BlockPos eastPos = center.east();
         BlockPos northPos = center.north();
         BlockPos southPos = center.south();
+        BlockPos upPos = center.above();
 
         BlockEntity westConnector = mock(BlockEntity.class);
-        when(level.hasChunkAt(westPos)).thenReturn(true);
-        when(level.getBlockEntity(westPos)).thenReturn(westConnector);
         when(westConnector.getModelData()).thenReturn(connectorModelData());
 
         BlockEntity eastConnector = mock(BlockEntity.class);
-        when(level.hasChunkAt(eastPos)).thenReturn(true);
-        when(level.getBlockEntity(eastPos)).thenReturn(eastConnector);
         when(eastConnector.getModelData()).thenReturn(connectorModelData());
 
         BlockEntity northPlain = mock(BlockEntity.class);
-        when(level.hasChunkAt(northPos)).thenReturn(true);
-        when(level.getBlockEntity(northPos)).thenReturn(northPlain);
         when(northPlain.getModelData()).thenReturn(ModelData.EMPTY);
 
-        when(level.hasChunkAt(southPos)).thenReturn(false);
+        BlockEntity removedConnector = mock(BlockEntity.class);
+        when(removedConnector.isRemoved()).thenReturn(true);
+
+        Map<BlockPos, BlockEntity> existing = new HashMap<>();
+        existing.put(westPos, westConnector);
+        existing.put(eastPos, eastConnector);
+        existing.put(northPos, northPlain);
+        existing.put(upPos, removedConnector);
 
         List<BlockPos> markedDirty = new ArrayList<>();
         int changedMask = (1 << Direction.WEST.ordinal())
                 | (1 << Direction.NORTH.ordinal())
-                | (1 << Direction.SOUTH.ordinal());
-        PipeModelData.refreshNeighbors(level, center, changedMask, markedDirty::add);
+                | (1 << Direction.SOUTH.ordinal())
+                | (1 << Direction.UP.ordinal());
+        PipeModelData.refreshNeighbors(true, center, changedMask, existing::get, markedDirty::add);
 
         verify(westConnector).requestModelDataUpdate();
         assertEquals(List.of(westPos), markedDirty);
         verify(eastConnector, never()).requestModelDataUpdate();
         verify(northPlain, never()).requestModelDataUpdate();
-        verify(level, never()).getBlockEntity(southPos);
+        verify(removedConnector, never()).getModelData();
+        verify(removedConnector, never()).requestModelDataUpdate();
     }
 
     @Test
     void refreshNeighborsNoOpsOnServer() {
-        LevelReader serverLevel = mock(LevelReader.class);
-        when(serverLevel.isClientSide()).thenReturn(false);
         BlockPos pos = new BlockPos(0, 64, 0);
+        List<BlockPos> queried = new ArrayList<>();
         List<BlockPos> markedDirty = new ArrayList<>();
 
-        PipeModelData.refreshNeighbors(serverLevel, pos, 1 << Direction.WEST.ordinal(), markedDirty::add);
+        PipeModelData.refreshNeighbors(
+                false,
+                pos,
+                1 << Direction.WEST.ordinal(),
+                npos -> {
+                    queried.add(npos);
+                    return null;
+                },
+                markedDirty::add);
 
-        verify(serverLevel, never()).hasChunkAt(pos.west());
+        assertEquals(List.of(), queried);
         assertEquals(List.of(), markedDirty);
     }
 
     @Test
     void refreshNeighborsNoOpsOnEmptyMaskOrNullLevel() {
-        LevelReader clientLevel = mock(LevelReader.class);
-        when(clientLevel.isClientSide()).thenReturn(true);
         BlockPos pos = new BlockPos(0, 64, 0);
+        List<BlockPos> queried = new ArrayList<>();
         List<BlockPos> markedDirty = new ArrayList<>();
 
-        PipeModelData.refreshNeighbors(clientLevel, pos, 0, markedDirty::add);
-        PipeModelData.refreshNeighbors(null, pos, 1 << Direction.WEST.ordinal(), markedDirty::add);
+        PipeModelData.refreshNeighbors(
+                true,
+                pos,
+                0,
+                npos -> {
+                    queried.add(npos);
+                    return null;
+                },
+                markedDirty::add);
+        PipeModelData.refreshNeighbors(null, pos, 1 << Direction.WEST.ordinal());
+        PipeModelData.refreshOnLoad(null, pos, 1 << Direction.WEST.ordinal());
 
-        verify(clientLevel, never()).hasChunkAt(pos.west());
+        assertEquals(List.of(), queried);
         assertEquals(List.of(), markedDirty);
     }
 
     @Test
     void refreshCrossChunkNeighborsSkipsSameChunkAndRefreshesNeighborChunk() {
-        LevelReader level = mock(LevelReader.class);
-        when(level.isClientSide()).thenReturn(true);
-
         // x=15 sits on the eastern boundary of chunk (0, 0): east is in chunk (1, 0), west is in chunk (0, 0).
         BlockPos edge = new BlockPos(15, 64, 8);
         BlockPos crossChunk = edge.east();
         BlockPos sameChunk = edge.west();
 
         BlockEntity crossConnector = mock(BlockEntity.class);
-        when(level.hasChunkAt(crossChunk)).thenReturn(true);
-        when(level.getBlockEntity(crossChunk)).thenReturn(crossConnector);
         when(crossConnector.getModelData()).thenReturn(connectorModelData());
 
         BlockEntity sameConnector = mock(BlockEntity.class);
-        when(level.hasChunkAt(sameChunk)).thenReturn(true);
-        when(level.getBlockEntity(sameChunk)).thenReturn(sameConnector);
 
+        Map<BlockPos, BlockEntity> existing = Map.of(crossChunk, crossConnector, sameChunk, sameConnector);
         List<BlockPos> markedDirty = new ArrayList<>();
-        PipeModelData.refreshCrossChunkNeighbors(level, edge, markedDirty::add);
+        PipeModelData.refreshCrossChunkNeighbors(true, edge, existing::get, markedDirty::add);
 
         verify(crossConnector).requestModelDataUpdate();
         assertEquals(List.of(crossChunk), markedDirty);
@@ -125,9 +136,6 @@ class PipeModelDataTest {
 
     @Test
     void refreshOnLoadRefreshesCrossChunkAndActiveSameChunkNeighborsOnly() {
-        LevelReader level = mock(LevelReader.class);
-        when(level.isClientSide()).thenReturn(true);
-
         // x=15 sits on the eastern boundary of chunk (0, 0): east is cross-chunk, west and north are same-chunk.
         BlockPos edge = new BlockPos(15, 64, 8);
         BlockPos crossChunk = edge.east();
@@ -135,21 +143,19 @@ class PipeModelDataTest {
         BlockPos inactiveSameChunk = edge.north();
 
         BlockEntity crossConnector = mock(BlockEntity.class);
-        when(level.hasChunkAt(crossChunk)).thenReturn(true);
-        when(level.getBlockEntity(crossChunk)).thenReturn(crossConnector);
         when(crossConnector.getModelData()).thenReturn(connectorModelData());
 
         BlockEntity activeConnector = mock(BlockEntity.class);
-        when(level.hasChunkAt(activeSameChunk)).thenReturn(true);
-        when(level.getBlockEntity(activeSameChunk)).thenReturn(activeConnector);
         when(activeConnector.getModelData()).thenReturn(connectorModelData());
 
         BlockEntity inactiveConnector = mock(BlockEntity.class);
-        when(level.hasChunkAt(inactiveSameChunk)).thenReturn(true);
-        when(level.getBlockEntity(inactiveSameChunk)).thenReturn(inactiveConnector);
 
+        Map<BlockPos, BlockEntity> existing = Map.of(
+                crossChunk, crossConnector,
+                activeSameChunk, activeConnector,
+                inactiveSameChunk, inactiveConnector);
         List<BlockPos> markedDirty = new ArrayList<>();
-        PipeModelData.refreshOnLoad(level, edge, 1 << Direction.WEST.ordinal(), markedDirty::add);
+        PipeModelData.refreshOnLoad(true, edge, 1 << Direction.WEST.ordinal(), existing::get, markedDirty::add);
 
         verify(crossConnector).requestModelDataUpdate();
         verify(activeConnector).requestModelDataUpdate();
