@@ -34,7 +34,8 @@
 
 | 包 | 应当承担 | 边界 |
 | --- | --- | --- |
-| `api.addon.platform` | 附属使用的物品、流体、能源、加载器、平台服务桥接 | `StructureAccess.cells()` 提供成功匹配快照，`MachineBehavior` 提供结构状态回调，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay；允许游戏类型，由宿主绑定 |
+| `api.addon.platform` | 附属使用的物品、流体、工具、能源、配方和结构接口 | 允许使用游戏类型。`StructureAccess.cells()` 提供成功匹配快照，`MachineBehavior` 提供结构状态回调，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay |
+| `api.addon.platform.internal` | 宿主与平台查询入口之间的内部桥接 | 宿主在材料初始化前绑定一次 `AddonPlatform`。附属通过 `api.addon.platform` 的公开接口访问服务 |
 | `api.platform.machine` | 游戏中的机器控制接口 | 当前有 `MachineControl` |
 | `api.transport` | 游戏世界中管道的连接契约 | `FluidPipeConnectable`、`ItemPipeConnectable`；避免公开整个内部网络 |
 

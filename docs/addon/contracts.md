@@ -40,9 +40,10 @@
 - **Opt-in 互操作**：附属自有方块、方块实体与传感器通过上述公开协议接入 GT 能源网络、GT 信号、温度/进度/重量/压力传感、管道连接、机器控制与作物扫描，不要继承或伪造宿主内部实现类。管道连接接口返回 `false` 仅关闭自动连接，不阻止玩家用扳手手动连管。
 - **控制面边界**：`MachineControl.Provider` 仅向覆盖板、中继器与放大镜暴露声明的能力位与只读状态，不隐含完整 GT6 检测器细分状态；未实现该接口的普通方块不会被宿主包装为可控机器。
 - **自定义数据包配方接入 overlay**：
-  1. 在模组构造阶段调用 `MachineRecipeDocumentTypes.register(...)` 注册自定义文档类型（窗口在 `GregTechAddons.dispatchRecipesReady` 开始时关闭；仅负责将 `Map<String, Object>` 树转为追加或移除文档，API 不内置 JSON 解析器，文档内不可访问世界或执行注册）。
+  1. 在模组构造阶段调用 `MachineRecipeDocumentTypes.register(...)` 注册自定义文档类型。使用附属自己的命名空间，避开保留的 `gt6ce`、`gregtech6` 和 `minecraft`。注册窗口在 `GregTechAddons.dispatchRecipesReady` 开始时关闭。文档类型只负责将 `Map<String, Object>` 树转为追加或移除文档，不可访问世界或执行注册。API 不内置 JSON 解析器。
   2. 附属自有配方类实现 `MachineRecipeDocumentProvider`，宿主会在配方重载时按与内置类型相同的应用顺序、优先级与校验规则合并进机器配方表。字段语义见 [机器配方数据包](../modpack/machine-recipes.md)。
 - **运行期查询与诊断**：
   - `AddonItems`、`AddonFluids`、`AddonTools`、`AddonRecipes` 与 `GregTechMaterials.catalog()` 均要求宿主对应服务已就绪。
   - `AddonRecipes.RecipeMap#addDynamic` 固定以中立优先级 `0` 运行，并只接收分离快照；动态配方必须返回具体批次，不能返回材料单位规则（材料级规则使用 `RecipeMap#addMaterial`）。
-  - `AddonStructures.diagnose` 与 `AddonStructures.notifyChanged` 仅限逻辑服务端按需调用，不强制加载区块；`diagnose` 属于显式重扫描，严禁每 tick 调用，且宿主不支持时抛出 `UnsupportedOperationException`，不可静默视为“无问题”。
+  - 在逻辑服务端主线程按需调用 `AddonStructures.diagnose` 和 `AddonStructures.notifyChanged`。两者都不会强制加载区块。诊断会重新扫描结构，避免每 tick 调用。
+  - `diagnose` 返回空列表表示本次扫描未发现问题。目标或主控所在区块未加载时返回 `StructureProblem.Unloaded`。找不到可诊断的主控或在客户端调用时返回 `StructureProblem.Unavailable`。

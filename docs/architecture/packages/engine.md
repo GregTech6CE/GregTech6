@@ -39,7 +39,7 @@
 | 包 | 应当承担 |
 | --- | --- |
 | `engine` | 当前的 `GTWaterloggable` 等游戏侧协议；新增内容优先归入具体子领域 |
-| `engine.addon` | 加载器/平台服务、机器宿主、能源适配及输出表审计 |
+| `engine.addon` | `AddonPlatformServices` 统一实现附属平台服务，`AddonRecipeMap` 适配宿主配方表。同包还负责机器宿主、能源适配及输出表审计 |
 | `engine.block` | 世界与显示所需的面坐标、方向变换 |
 | `engine.data` | 游戏内数据端口，如 `UsbDataPort` |
 | `engine.energy`、`engine.energy.item` | 世界能源网络、游戏能源存储、物品能源与面配置 |

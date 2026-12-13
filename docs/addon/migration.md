@@ -8,7 +8,8 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.15.0**（当前） | 退役 `MaterialProperty` 的固态形态与生成标记，统一使用材料声明和形态视图 |
+| **1.16.0**（当前） | 合并平台服务绑定，保留现有附属查询入口。配方机和行为机接受任意正整数层级。材料前缀的显示文本取消 64 字符和单行限制。附属 ID 与机器配方文档类型的命名空间均不得使用 `gt6ce`、`gregtech6` 或 `minecraft` |
+| **1.15.0** | 退役 `MaterialProperty` 的固态形态与生成标记，统一使用材料声明和形态视图 |
 | **1.14.0** | 移除自 `1.12.0` 起弃用的运行时版本查询成员（`GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()`）；版本约束统一交由加载器依赖范围与配套 SDK |
 | **1.13.0** | `gregtech.api.addon.worldgen` 新增 `BedrockOreDeclaration`，`AddonMaterialContributor` 新增默认方法 `bedrockOres()`，支持在标准或自定义维度声明自然基岩矿与可选指示花 |
 | **1.12.0** | `OreVeinDeclaration` 新增 `hostRocks` 与 `.withHostRocks(...)`（兼容旧 11/12 参构造器）；`AddonFluids` 新增只读查询 `simple(...)` |
@@ -26,6 +27,10 @@
 
 | 旧入口 | 状态 | 新替代方案 |
 | --- | --- | --- |
+| `gregtech.api.addon.platform.AddonLoader` | 1.16.0 移除宿主桥接类 | 流体查询使用 `AddonFluids`，配方表操作使用 `AddonRecipes` |
+| `gregtech.api.addon.platform.AddonPlatform` | 1.16.0 移入 `platform.internal` | 通过 `AddonItems`、`AddonTools`、`AddonEnergy` 和 `AddonStructures` 使用对应功能。服务由宿主绑定 |
+| `AddonLimits.MAX_TIER` | 1.16.0 弃用，仍为旧版附属保留值 `255` | 从机器声明读取实际层级，避免用旧常量校验层级或为所有层级分配数组 |
+| `AddonRecipes.RecipeMap#addMaterial` | 1.16.0 补充返回值标注 `@Nullable` | 配方表拒绝注册时仍返回 `null`，使用返回的配方行前先判空 |
 | `MaterialProperty` 中的 `DUST`、`INGOT`、`GEM`、`ORE`、`UNIT`、`BOULE`、`TOOL_HEAD` 及全部 `GENERATE_*` | 1.15.0 移除，对应元数据 Flag 一并移除 | 用 `MaterialDeclaration` 声明基础形态，通过 `catalog().forms().rules(material)` 查定义期资格，或通过 `catalog().formBindings().find(material)` 查实际绑定 |
 | `GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` / `GregTechAddon.Context.apiVersion()` | 1.14.0 移除 | 使用加载器依赖范围与配套 SDK 固定版本，不再在运行时按版本号分支 |
 | `GregTechMaterialContributor` | 已移除 | `AddonMaterialContributor` |
@@ -48,6 +53,6 @@
 - 配方机与燃料发电机未暴露自定义 Screen / Renderer SPI（需要自定义界面或渲染时应使用 `BehaviorMachine`）。
 - 无生产环境的生命周期 `reset` 入口（需要全新生命周期的测试须使用独立 JVM）。
 - 以下类型属于宿主安装契约或内部专用模型，不属于附属可扩展 API，严禁依赖或替换：
-  - 宿主服务绑定接口：`AddonRuntime.Services`、`AddonPlatform.Services`、`AddonLoader.Services`、`MaterialInfoTool.Host`
+  - 宿主通过 `AddonRuntime.Services`、`gregtech.api.addon.platform.internal.AddonPlatform` 和 `MaterialInfoTool.Host` 绑定服务。
   - 内部元数据与宿主专用类：`ModData`、`InstalledService`、`StructureGrid`、`RecipeMapSpec`
   - 移动到 API 包的可变模型或内部辅助类不自动获得长期兼容保证。
