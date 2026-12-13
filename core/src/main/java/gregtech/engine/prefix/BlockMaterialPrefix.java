@@ -101,6 +101,7 @@ public final class BlockMaterialPrefix {
             String texturePath,
             String oreDictionary,
             Predicate<GTMaterial> validator) {
+        PrefixRegistry.requirePublished("Register addon block prefix " + name);
         var prefix = new BlockMaterialPrefix(
                 name,
                 displayName,
@@ -163,13 +164,6 @@ public final class BlockMaterialPrefix {
         this.addonTexturePath = addonTexturePath == null ? "" : addonTexturePath;
         this.oreDictionary = oreDictionary == null ? "" : oreDictionary;
         this.simplifiable = simplifiable;
-    }
-
-    public static void bootstrap() {
-        gregtech.content.data.MaterialPrefixes.bootstrap();
-        if (blockRaw == null || blockIngot == null) {
-            throw new IllegalStateException("BlockMaterialPrefix constants failed to initialize");
-        }
     }
 
     public String getName() {

@@ -46,6 +46,7 @@ public final class PrefixRegistry {
     }
 
     public static void register(MaterialPrefix prefix) {
+        requirePublished("Register addon item prefix " + prefix.getName());
         ALL.add(prefix);
     }
 
