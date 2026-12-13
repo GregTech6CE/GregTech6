@@ -47,9 +47,9 @@ public final class MachineAndHandRecipeCleanupTests {
                         .equals(MachineRecipeIngredients.resolve("mat:ingot@Brick", steel, 1)),
                 "Brick ingot resolves to minecraft:brick");
         helper.assertTrue(
-                Map.of("tag", "forge:plates/steel")
+                Map.of("tag", "gt6ce:crafting_inputs/plates/steel")
                         .equals(MachineRecipeIngredients.resolve("mat:plate@Steel", steel, 1)),
-                "Steel plate resolves to forge:plates/steel tag");
+                "Steel plate resolves to gt6ce:crafting_inputs/plates/steel tag");
         helper.assertTrue(
                 Map.of("item", "gt6ce:casing_machine_steel")
                         .equals(MachineRecipeIngredients.resolve("block:casingMachine@Steel", steel, 1)),
@@ -182,7 +182,7 @@ public final class MachineAndHandRecipeCleanupTests {
                 OriginalHandCraftingRows.materialTagIngredient(MaterialPrefix.plateDense, GTMaterialRegistry.get("Clay"));
         helper.assertTrue(missingForm.isEmpty(), "missing material form returns Ingredient.EMPTY");
 
-        // Battery cells expose #forge:rings/plastic without duplicate items.
+        // Battery cells expose #gt6ce:crafting_inputs/rings/plastic without duplicate items.
         for (String id : List.of("hand/cell/alkaline", "hand/cell/nickel_cadmium")) {
             Recipe<?> recipe = requireRecipe(helper, id);
             boolean matchedPlasticRing = false;
@@ -195,7 +195,7 @@ public final class MachineAndHandRecipeCleanupTests {
             helper.assertTrue(matchedPlasticRing, id + " accepts gt6ce:ring_plastic");
         }
 
-        // Metal storage recipes use single forge tags without duplicate items, and charging tables use cable_04_gold.
+        // Metal storage recipes use single consumer tags without duplicate items, and charging tables use cable_04_gold.
         ItemStack steelPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Steel, 1);
         ItemStack steelRing = GTItems.getStack(MaterialPrefix.ring, Materials.Steel, 1);
         ItemStack steelStick = GTItems.getStack(MaterialPrefix.stick, Materials.Steel, 1);

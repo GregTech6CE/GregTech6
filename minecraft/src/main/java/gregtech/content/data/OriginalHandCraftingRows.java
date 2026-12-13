@@ -650,10 +650,8 @@ public final class OriginalHandCraftingRows {
         if (material == null || !material.isValid() || GTItems.getStack(prefix, material, 1).isEmpty()) {
             return Ingredient.EMPTY;
         }
-        String path = MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix, material));
-        ResourceLocation tagId = path != null
-                ? ResourceLocation.fromNamespaceAndPath("forge", path)
-                : id(prefix.getRegistryName() + "/" + MaterialEquivalence.materialName(material));
+        ResourceLocation tagId = ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(
+                prefix.getName(), MaterialEquivalence.materialName(material)));
         return Ingredient.of(ItemTags.create(tagId));
     }
 
@@ -965,9 +963,11 @@ public final class OriginalHandCraftingRows {
                 var stack = gregtech.content.registry.GTItems.getStack(form, spec.material(), 1);
                 Object piece = itemIngredient(stack);
                 if (form == MaterialPrefix.stick || form == MaterialPrefix.stickLong) {
-                    var tag = (form == MaterialPrefix.stick ? "rods/" : "long_rods/")
-                            + gregtech.engine.material.MaterialEquivalence.materialName(spec.material());
-                    piece = List.of(piece, Map.of("tag", "forge:" + tag), Map.of("tag", "c:" + tag));
+                    piece = Map.of(
+                            "tag",
+                            gregtech.engine.material.MaterialEquivalence.canonicalRecipeTag(
+                                    form.getName(),
+                                    gregtech.engine.material.MaterialEquivalence.materialName(spec.material())));
                 }
                 keys.put("S", piece);
                 pattern = wood && spec.size() == 3 ? new String[]{"  S", "SrS", "S f"}

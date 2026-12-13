@@ -52,7 +52,7 @@ public final class RecipeInputGroups {
             var form = equivalents ? MaterialEquivalence.form(stack) : null;
             if (form != null) {
                 ids.add("#gt6ce:" + form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()));
-                String common = MaterialEquivalence.tagPath(form);
+                String common = MaterialEquivalence.equivalentTagPath(form);
                 if (common != null) {
                     commonTags(ids, common);
                     commonTags(ids, common.replace("/aluminium", "/aluminum").replace("/quartz", "/nether_quartz").replace("/sulfur", "/sulphur"));
