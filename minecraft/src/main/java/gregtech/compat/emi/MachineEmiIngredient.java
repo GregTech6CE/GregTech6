@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.network.chat.Component;
 
 /** Explicit viewer aliases: no attempt to rediscover them by scanning every item tag. */
-final class MachineEmiIngredient implements EmiIngredient {
+class MachineEmiIngredient implements EmiIngredient {
     private final List<EmiStack> alternatives;
     private long amount;
     private float chance = 1;
@@ -68,7 +68,7 @@ final class MachineEmiIngredient implements EmiIngredient {
         return this;
     }
 
-    private EmiStack current() {
+    EmiStack current() {
         return alternatives.get((int) (System.currentTimeMillis() / 1000 % alternatives.size()));
     }
 
