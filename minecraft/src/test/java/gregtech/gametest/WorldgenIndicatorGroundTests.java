@@ -7,18 +7,22 @@ import gregtech.content.worldgen.GTOreVeins.OreVein;
 import gregtech.content.worldgen.GTRocksFeature;
 import gregtech.content.worldgen.GTWorldgenBiomes;
 import gregtech.content.worldgen.OreSourceCatalog;
+import gregtech.content.worldgen.VeinTerrain;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.platform.Mc;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -26,11 +30,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
@@ -279,6 +288,128 @@ public final class WorldgenIndicatorGroundTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void preliminarySurfaceEstimatorCompilesCachesAndMatchesOverworldRouter(GameTestHelper helper) {
+        var probe = new VeinTerrain.SurfaceProbe();
+
+        // 1. Exact integer surface Y across step boundaries (minY, maxY, negative Y, non-multiples of cellHeight=8)
+        //    plus zero / sub-threshold / empty-range fallback signaling (Integer.MIN_VALUE).
+        int[] expectedHeights = {-64, -63, -57, -56, -1, 0, 23, 24, 25, 59, 64, 140, 318, 319};
+        for (int targetY : expectedHeights) {
+            int estimated =
+                    VeinTerrain.estimatePreliminarySurfaceY(probe, linearTerrain(targetY), -64, 319, 8, 17, -29);
+            helper.assertTrue(
+                    estimated == targetY,
+                    "Expected preliminary surface Y=" + targetY + ", got " + estimated);
+        }
+        helper.assertTrue(
+                VeinTerrain.estimatePreliminarySurfaceY(probe, DensityFunctions.zero(), -64, 319, 8, 0, 0)
+                        == Integer.MIN_VALUE,
+                "Expected Integer.MIN_VALUE for zero density");
+        helper.assertTrue(
+                VeinTerrain.estimatePreliminarySurfaceY(
+                                probe,
+                                DensityFunctions.constant(VeinTerrain.PRELIMINARY_SURFACE_THRESHOLD),
+                                -64,
+                                319,
+                                8,
+                                0,
+                                0)
+                        == Integer.MIN_VALUE,
+                "Expected Integer.MIN_VALUE at exact threshold");
+        helper.assertTrue(
+                VeinTerrain.estimatePreliminarySurfaceY(probe, linearTerrain(-65), -64, 319, 8, 0, 0)
+                        == Integer.MIN_VALUE,
+                "Expected Integer.MIN_VALUE when solid rock lies below minY");
+        helper.assertTrue(
+                VeinTerrain.estimatePreliminarySurfaceY(probe, linearTerrain(64), 100, 50, 8, 0, 0)
+                        == Integer.MIN_VALUE,
+                "Expected Integer.MIN_VALUE for empty height range");
+
+        // 2. Shared FlatCache / Cache2D / HolderHolder DAG must evaluate the 2D leaf once per quart column.
+        var evals = new AtomicInteger();
+        DensityFunction raw2D = new DensityFunction.SimpleFunction() {
+            @Override
+            public double compute(FunctionContext context) {
+                evals.incrementAndGet();
+                return (context.blockX() & 31) * 0.05 + (context.blockZ() & 31) * 0.02;
+            }
+
+            @Override
+            public double minValue() {
+                return -2.0;
+            }
+
+            @Override
+            public double maxValue() {
+                return 2.0;
+            }
+
+            @Override
+            public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+                return DensityFunctions.zero().codec();
+            }
+        };
+        DensityFunction sharedFlat = DensityFunctions.flatCache(raw2D);
+        DensityFunction branchA = DensityFunctions.flatCache(DensityFunctions.cache2d(sharedFlat));
+        DensityFunction branchB =
+                new DensityFunctions.HolderHolder(Holder.direct(DensityFunctions.cache2d(sharedFlat)));
+        DensityFunction root = DensityFunctions.add(
+                DensityFunctions.yClampedGradient(-64, 320, 1.5, -1.5), DensityFunctions.add(branchA, branchB));
+
+        int y1 = VeinTerrain.estimatePreliminarySurfaceY(probe, root, -64, 319, 8, 13, 22);
+        helper.assertTrue(evals.get() == 1, "Expected 1 shared 2D evaluation per column, got " + evals.get());
+        evals.set(0);
+        int y2 = VeinTerrain.estimatePreliminarySurfaceY(probe, root, -64, 319, 8, 15, 23);
+        helper.assertTrue(y1 == y2, "Same 4x4 quart must produce identical surface Y");
+        helper.assertTrue(evals.get() == 0, "Expected 0 re-evaluations in same quart, got " + evals.get());
+        int y3 = VeinTerrain.estimatePreliminarySurfaceY(probe, root, -64, 319, 8, 16, 20);
+        helper.assertTrue(evals.get() == 1, "Expected 1 evaluation on new quart column, got " + evals.get());
+        helper.assertTrue(y3 >= -64 && y3 <= 319, "Expected valid surface Y on new quart column, got " + y3);
+
+        // 3. Live Overworld NoiseRouter initialDensityWithoutJaggedness must match brute-force scan exactly.
+        var registries = helper.getLevel().registryAccess();
+        var overworldSettings = registries
+                .registryOrThrow(Registries.NOISE_SETTINGS)
+                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD)
+                .value();
+        var randomState = RandomState.create(
+                overworldSettings, registries.lookupOrThrow(Registries.NOISE), 0x5EED1234L);
+        var initialDensity = randomState.router().initialDensityWithoutJaggedness();
+        var noiseSettings = overworldSettings.noiseSettings();
+        int minY = noiseSettings.minY();
+        int maxY = minY + noiseSettings.height() - 1;
+        int cellHeight = noiseSettings.getCellHeight();
+
+        var owProbe = new VeinTerrain.SurfaceProbe();
+        int[] xs = {-1024, -311, 0, 17, 256, 777, 1532, -2045};
+        int[] zs = {-512, 89, 0, -29, 512, -913, 404, 1811};
+        for (int i = 0; i < xs.length; i++) {
+            int x = xs[i];
+            int z = zs[i];
+            int qx = QuartPos.toBlock(QuartPos.fromBlock(x));
+            int qz = QuartPos.toBlock(QuartPos.fromBlock(z));
+            int fastY = VeinTerrain.estimatePreliminarySurfaceY(owProbe, initialDensity, minY, maxY, cellHeight, x, z);
+            int bruteY = Integer.MIN_VALUE;
+            for (int y = maxY; y >= minY; y--) {
+                if (initialDensity.compute(new DensityFunction.SinglePointContext(qx, y, qz))
+                        > VeinTerrain.PRELIMINARY_SURFACE_THRESHOLD) {
+                    bruteY = y;
+                    break;
+                }
+            }
+            helper.assertTrue(
+                    fastY == bruteY,
+                    "Overworld preliminary surface mismatch at (" + x + "," + z + "): fast=" + fastY + " brute="
+                            + bruteY);
+            helper.assertTrue(
+                    fastY >= minY && fastY <= maxY,
+                    "Expected realistic Overworld preliminary surface Y at (" + x + "," + z + "), got " + fastY);
+        }
+
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void locateVeinAndVeinOreExecuteEndToEndInNether(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -418,5 +549,29 @@ public final class WorldgenIndicatorGroundTests {
         helper.assertTrue(
                 allowedDetailVeinKeys.contains(detailVeinArg.getKey()),
                 "Expected detail vein key in " + allowedDetailVeinKeys + ", got: " + detailVeinArg.getKey());
+    }
+
+    private static DensityFunction linearTerrain(int highestSolidY) {
+        return new DensityFunction.SimpleFunction() {
+            @Override
+            public double compute(FunctionContext context) {
+                return VeinTerrain.PRELIMINARY_SURFACE_THRESHOLD + 0.05 + (highestSolidY - context.blockY()) * 0.1;
+            }
+
+            @Override
+            public double minValue() {
+                return -100.0;
+            }
+
+            @Override
+            public double maxValue() {
+                return 100.0;
+            }
+
+            @Override
+            public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+                return DensityFunctions.zero().codec();
+            }
+        };
     }
 }

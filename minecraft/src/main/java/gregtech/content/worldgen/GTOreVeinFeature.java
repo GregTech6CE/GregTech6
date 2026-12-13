@@ -46,11 +46,13 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         var veinSettings = GregTechConfig.oreVeins();
         var indicators = GregTechConfig.surfaceIndicators();
         boolean placed = false;
+        var scanner = new StratumShape.ColumnScanner();
         if (OreVeinLayout.usesStratifiedLayout(dimension)) {
-            placed = placeStratified(level, chunk, chunkGenerator, dimension, veins, terrain, veinSettings, indicators);
+            placed = placeStratified(
+                    level, chunk, chunkGenerator, dimension, veins, terrain, veinSettings, indicators, scanner);
         }
         for (var plan : catalog.regionalPlans(dimension)) {
-            placed |= placeRegionVeins(level, chunk, chunkGenerator, plan, terrain, veinSettings, indicators);
+            placed |= placeRegionVeins(level, chunk, chunkGenerator, plan, terrain, veinSettings, indicators, scanner);
         }
         return placed;
     }
@@ -63,7 +65,8 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             List<OreVein> veins,
             HeightRange terrain,
             OreVeinSettings settings,
-            SurfaceIndicatorSettings indicators) {
+            SurfaceIndicatorSettings indicators,
+            StratumShape.ColumnScanner scanner) {
         ChunkPos pos = chunk.getPos();
         boolean overworld = OreVeinDeclaration.OVERWORLD.equals(dimension);
         var centers = OreVeinLayout.stratifiedCentersInArea(
@@ -79,7 +82,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         for (var center : centers) {
             var body = VeinTerrain.fitStratified(level, generator, center, terrain, settings);
             if (body != null && touches(body, pos)) {
-                placed |= placeBody(level, chunk, body, indicators, overworld);
+                placed |= placeBody(level, chunk, body, indicators, overworld, scanner);
             }
         }
         return placed;
@@ -92,7 +95,8 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             RegionalPlan plan,
             HeightRange bounds,
             OreVeinSettings settings,
-            SurfaceIndicatorSettings indicators) {
+            SurfaceIndicatorSettings indicators,
+            StratumShape.ColumnScanner scanner) {
         ChunkPos pos = chunk.getPos();
         int side = plan.cells() * OreVeinLayout.CELL_SIZE;
         int reach = OreVeinLayout.MAX_REACH;
@@ -106,7 +110,8 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                 var region = VeinTerrain.region(level, plan, bounds, settings, x, z);
                 for (var center : region.centers()) {
                     var body = region.body(level, generator, center);
-                    if (body != null && touches(body, pos)) placed |= placeBody(level, chunk, body, indicators, false);
+                    if (body != null && touches(body, pos))
+                        placed |= placeBody(level, chunk, body, indicators, false, scanner);
                 }
             }
         }
@@ -123,7 +128,8 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
             ChunkAccess chunk,
             OreVeinLayout.Body body,
             SurfaceIndicatorSettings indicators,
-            boolean overworld) {
+            boolean overworld,
+            StratumShape.ColumnScanner scanner) {
         var center = body.center();
         ChunkPos pos = chunk.getPos();
         IntrusionStone intrusion =
@@ -142,17 +148,52 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
         long[] oreColumns = new long[4];
         long[] hostColumns = new long[4];
         boolean wholeRockLayer = body.isLayer();
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                var column = body.column(x, z);
-                if (intrusion == null) {
+        if (wholeRockLayer) {
+            var layerRibbon = body.layerRibbon();
+            int loY = Math.max(level.getMinBuildHeight(), body.minY());
+            int hiY = Math.min(level.getMaxBuildHeight() - 1, body.maxY());
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    var core = body.guaranteedCoreRole(x, z);
+                    boolean inRibbon = scanner.reset(layerRibbon, x, z, loY, hiY);
+                    if (core == null && !inRibbon) continue;
+                    int colLo = inRibbon ? scanner.minY() : Math.max(loY, body.centerY() - 1);
+                    int colHi = inRibbon ? scanner.maxY() : Math.min(hiY, body.centerY() + 1);
+                    if (core != null) {
+                        colLo = Math.min(colLo, Math.max(loY, body.centerY() - 1));
+                        colHi = Math.max(colHi, Math.min(hiY, body.centerY() + 1));
+                    }
+                    long columnSeed = 0L;
+                    boolean seedReady = false;
+                    for (int y = colLo; y <= colHi; y++) {
+                        cursor.set(x, y, z);
+                        BlockState host = chunk.getBlockState(cursor);
+                        if (!GTOreBlockResolver.isNaturalIntrusionTarget(host)) continue;
+                        if (!seedReady) {
+                            columnSeed = WorldgenRandom.at(center.seed(), x, z);
+                            seedReady = true;
+                        }
+                        var sample = body.sampleLayer(y, columnSeed, core, inRibbon, scanner);
+                        if (sample == null) continue;
+                        GTMaterial material = body.materialAt(columnSeed, y, sample);
+                        if (placeOre(level, chunk, cursor, host, material, sample.small(), null, overworld)) {
+                            placedOre = true;
+                            placedAny = true;
+                            markColumn(oreColumns, x, z);
+                        }
+                    }
+                }
+            }
+        } else if (intrusion == null) {
+            int loY = Math.max(level.getMinBuildHeight(), body.minY());
+            int hiY = Math.min(level.getMaxBuildHeight() - 1, body.maxY());
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    var column = body.column(x, z);
                     if (column == null) continue;
-                    int loY = Math.max(level.getMinBuildHeight(), body.minY());
-                    int hiY = Math.min(level.getMaxBuildHeight() - 1, body.maxY());
                     for (int y = loY; y <= hiY; y++) {
                         cursor.set(x, y, z);
                         BlockState host = chunk.getBlockState(cursor);
-                        if (wholeRockLayer && !GTOreBlockResolver.isNaturalIntrusionTarget(host)) continue;
                         var sample = column.sample(y);
                         if (sample == null) continue;
                         GTMaterial material = column.material(y, sample);
@@ -162,8 +203,38 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                             markColumn(oreColumns, x, z);
                         }
                     }
-                } else {
-                    for (int y = haloMinY; y <= haloMaxY; y++) {
+                }
+            }
+        } else {
+            if (haloMinY > haloMaxY) return false;
+            var hostRibbon = body.hostRibbon();
+            var intrusionBlock = intrusion.state().getBlock();
+            int wrapR = body.intrusionWrapRadius();
+            int wrapRSq = wrapR * wrapR;
+            int wrapMinY = Math.max(haloMinY, body.minY() - 3);
+            int wrapMaxY = Math.min(haloMaxY, body.maxY() + 3);
+            for (int x = minX; x <= maxX; x++) {
+                int dxCenter = x - center.x();
+                int dxCenterSq = dxCenter * dxCenter;
+                for (int z = minZ; z <= maxZ; z++) {
+                    var column = body.column(x, z);
+                    boolean inRibbon = scanner.reset(hostRibbon, x, z, haloMinY, haloMaxY);
+                    int dzCenter = z - center.z();
+                    boolean inWrap = dxCenterSq + dzCenter * dzCenter <= wrapRSq;
+                    if (column == null && !inRibbon && !inWrap) continue;
+                    int colLo = haloMaxY + 1;
+                    int colHi = haloMinY - 1;
+                    if (inRibbon) {
+                        colLo = scanner.minY();
+                        colHi = scanner.maxY();
+                    }
+                    if (inWrap || column != null) {
+                        if (wrapMinY < colLo) colLo = wrapMinY;
+                        if (wrapMaxY > colHi) colHi = wrapMaxY;
+                    }
+                    if (colLo > colHi) continue;
+                    boolean colHasHost = false;
+                    for (int y = colLo; y <= colHi; y++) {
                         cursor.set(x, y, z);
                         BlockState host = chunk.getBlockState(cursor);
                         var sample = column != null ? column.sample(y) : null;
@@ -172,6 +243,7 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                             if (placeOre(level, chunk, cursor, host, material, sample.small(), intrusion, overworld)) {
                                 placedOre = true;
                                 placedHost = true;
+                                colHasHost = true;
                                 placedAny = true;
                                 markColumn(oreColumns, x, z);
                                 markColumn(hostColumns, x, z);
@@ -181,17 +253,21 @@ public final class GTOreVeinFeature extends Feature<NoneFeatureConfiguration> {
                                 continue;
                             }
                         }
-                        if (body.containsIntrusion(x, y, z)) {
-                            if (host.is(intrusion.state().getBlock())) {
+                        if (host.is(intrusionBlock)) {
+                            if (colHasHost) continue;
+                            if (body.containsIntrusion(x, y, z, inRibbon, scanner, inWrap)) {
                                 placedHost = true;
+                                colHasHost = true;
                                 markColumn(hostColumns, x, z);
-                            } else if (GTOreBlockResolver.isNaturalIntrusionTarget(host)
-                                    && GTOreBlockResolver.setInChunk(level, chunk, cursor, intrusion.state())) {
-                                placedHost = true;
-                                placedAny = true;
-                                markColumn(hostColumns, x, z);
-                                syncOverlyingPebble(level, chunk, above.set(x, y + 1, z), body.intrusionHost());
                             }
+                        } else if (GTOreBlockResolver.isNaturalIntrusionTarget(host)
+                                && body.containsIntrusion(x, y, z, inRibbon, scanner, inWrap)
+                                && GTOreBlockResolver.setInChunk(level, chunk, cursor, intrusion.state())) {
+                            placedHost = true;
+                            colHasHost = true;
+                            placedAny = true;
+                            markColumn(hostColumns, x, z);
+                            syncOverlyingPebble(level, chunk, above.set(x, y + 1, z), body.intrusionHost());
                         }
                     }
                 }
