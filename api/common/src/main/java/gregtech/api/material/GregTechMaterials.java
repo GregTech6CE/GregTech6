@@ -12,12 +12,12 @@ import java.util.Optional;
 
 /**
  * Material catalog entry. Materials are declared through addon declarations and read
- * through immutable definition snapshots from {@link #catalog()}.
+ * through read-only definition snapshots from {@link #catalog()}.
  */
 public final class GregTechMaterials {
     private GregTechMaterials() {}
 
-    /** Immutable definition view. Requires completed material bootstrap. */
+    /** Read-only definition view. Requires completed material bootstrap. */
     public static MaterialCatalogView catalog() {
         return AddonRuntime.services().materialCatalog();
     }
@@ -33,7 +33,7 @@ public final class GregTechMaterials {
         return AddonRuntime.services().resolveMaterial(name);
     }
 
-    /** Immutable process rules from the current definition view. */
+    /** Read-only rules. Custom values are shared with the provider. */
     public static MaterialProcessesView processes() {
         return catalog().processes();
     }

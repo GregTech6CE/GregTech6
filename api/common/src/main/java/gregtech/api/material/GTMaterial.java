@@ -401,7 +401,7 @@ public final class GTMaterial {
         MaterialBridge.updateComposition(
                 materialKey(),
                 java.util.Optional.of(
-                        new MaterialComposition(materialKey().name(), divider, parts, crucible)));
+                        new MaterialComposition(materialKey(), divider, parts, crucible)));
         return this;
     }
 

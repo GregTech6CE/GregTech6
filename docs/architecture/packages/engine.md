@@ -9,7 +9,7 @@
 | 包 | 应当承担 | 代表入口/边界 |
 | --- | --- | --- |
 | `engine` | 执行层总体说明 | `package-info.java`；不继续使用旧 internal 命名扩张实现 |
-| `engine.addon` | 附属声明收集、校验、物化与共享服务绑定 | `AddonCoreServices`、`AddonMaterials`、`AddonMachines`、`AddonPipes` |
+| `engine.addon` | 附属声明收集、校验、物化与共享服务绑定 | `AddonCoreServices`、`EarlyAddonContributors`、`AddonMaterials`、`AddonCrucibleReactions`、`AddonMachines`、`AddonPipes` |
 | `engine.definition` | 定义目录的组织与查询机制 | `DefinitionCatalog`；内容行放 content |
 | `engine.material` | 材料原子安装（`MaterialRegistryState`）、引用与组校验（`MaterialLinker`）、附属事实冻结、物品成分与回收纯裁决、多代发布版本号（`MaterialPublication`）、不可变视图 | `GTMaterialRegistry`、`MaterialRegistryState`、`MaterialLinker`、`MaterialInfoRegistry`、`ItemCompositionResolver`、`ItemRecoveryPlanner`、`MaterialPublication`、`MaterialViews` |
 | `engine.prefix` | 材料形态/前缀的注册与解析 | `PrefixRegistry`、`BlockPrefixRegistry` |

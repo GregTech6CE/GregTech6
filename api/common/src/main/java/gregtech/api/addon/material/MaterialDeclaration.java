@@ -49,7 +49,7 @@ public record MaterialDeclaration(
     }
 
     public MaterialDeclaration {
-        String name = key.name();
+        String name = Objects.requireNonNull(key, "key").name();
         if (displayName == null || displayName.isBlank() || (color & 0xFF00_0000) != 0)
             throw new IllegalArgumentException("Material requires a display name and RGB color: " + name);
         if (meltingPoint < 0 || boilingPoint < 0 || !Float.isFinite(density) || density < 0)
@@ -68,6 +68,9 @@ public record MaterialDeclaration(
                     + "; pass an empty string");
         if (oreByproducts == null)
             throw new IllegalArgumentException("Ore byproducts must not be null for " + name + "; pass an empty list");
+        for (MaterialKey byproduct : oreByproducts) {
+            if (byproduct == null) throw new IllegalArgumentException("Null oreByproducts entry for " + name);
+        }
         oreByproducts = List.copyOf(oreByproducts);
         if (!features.contains(Feature.ORES) && !oreByproducts.isEmpty())
             throw new IllegalArgumentException("Ore byproducts require ores: " + name);
@@ -88,7 +91,7 @@ public record MaterialDeclaration(
     public static Builder builder(String name) { return new Builder(name); }
 
     public static final class Builder {
-        private final String name;
+        private final MaterialKey key;
         private String displayName;
         private int color = 0xFFFFFF;
         private int meltingPoint = 300;
@@ -96,19 +99,19 @@ public record MaterialDeclaration(
         private float density = 1;
         private String formula = "";
         private final EnumSet<Feature> features = EnumSet.noneOf(Feature.class);
-        private List<String> oreByproducts = List.of();
+        private List<MaterialKey> oreByproducts = List.of();
 
         private Builder(String name) {
-            this.name = name;
+            this.key = new MaterialKey(name);
             this.displayName = name;
         }
 
-        public Builder displayName(String value) { displayName = value; return this; }
+        public Builder displayName(String value) { displayName = Objects.requireNonNull(value, "displayName"); return this; }
         public Builder color(int rgb) { color = rgb; return this; }
         public Builder meltingPointKelvin(int value) { meltingPoint = value; return this; }
         public Builder boilingPointKelvin(int value) { boilingPoint = value; return this; }
         public Builder density(float value) { density = value; return this; }
-        public Builder chemicalFormula(String value) { formula = value; return this; }
+        public Builder chemicalFormula(String value) { formula = Objects.requireNonNull(value, "formula"); return this; }
 
         /** @see Feature#DUST */
         public Builder dust() { features.add(Feature.DUST); return this; }
@@ -136,14 +139,20 @@ public record MaterialDeclaration(
         public Builder oreByproducts(String... materials) {
             if (materials == null || materials.length == 0)
                 throw new IllegalArgumentException("Ore byproducts need a material name");
+            var byproducts = new ArrayList<MaterialKey>(materials.length);
+            for (String material : materials) {
+                if (material == null)
+                    throw new IllegalArgumentException("Null oreByproducts entry for " + key.name());
+                byproducts.add(new MaterialKey(material));
+            }
+            oreByproducts = byproducts;
             features.add(Feature.ORES);
-            oreByproducts = List.of(materials);
             return this;
         }
 
         public MaterialDeclaration build() {
-            return new MaterialDeclaration(new MaterialKey(name), displayName, color, meltingPoint, boilingPoint, density,
-                    formula, features, oreByproducts.stream().map(MaterialKey::new).toList());
+            return new MaterialDeclaration(key, displayName, color, meltingPoint, boilingPoint, density,
+                    formula, features, oreByproducts);
         }
     }
 

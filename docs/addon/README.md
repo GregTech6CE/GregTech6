@@ -50,7 +50,7 @@
 
 ### `ServiceLoader` 扩展点
 
-下列 8 个 SPI 通过附属 JAR 的 `META-INF/services/<全限定接口名>` 声明，实现类须返回匹配的 `addonId()`：
+下列 10 个 SPI 通过附属 JAR 的 `META-INF/services/<全限定接口名>` 声明，实现类须返回匹配的 `addonId()`：
 
 | SPI | 所在层 | 作用与收集时机 |
 | --- | --- | --- |

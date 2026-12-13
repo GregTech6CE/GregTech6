@@ -147,9 +147,10 @@ public final class MaterialItemDefinitions {
         }
         claim(core, true, seenIds, claimed);
         claim(addon, false, seenIds, claimed);
-        for (AddonMaterials.AcceptedForm form : AddonMaterials.acceptedForms()) {
-            MaterialPrefix prefix = PrefixRegistry.byName(form.prefixName());
-            GTMaterial material = GTMaterialRegistry.get(form.materialName()).resolve();
+        for (var request : AddonMaterials.acceptedForms()) {
+            MaterialPrefix prefix = PrefixRegistry.byName(request.form().name());
+            GTMaterial material =
+                    GTMaterialRegistry.get(request.material().name()).resolve();
             if (prefix == null || !material.isValid() || generates(prefix, material)) continue;
             if (!AddonMaterials.explicitPlateOrFoil(prefix, material)) continue;
             claimPair(prefix, material, false, seenIds, claimed);
@@ -174,9 +175,10 @@ public final class MaterialItemDefinitions {
                         material));
             }
         }
-        for (AddonMaterials.AcceptedForm form : AddonMaterials.acceptedForms()) {
-            MaterialPrefix prefix = PrefixRegistry.byName(form.prefixName());
-            GTMaterial material = GTMaterialRegistry.get(form.materialName()).resolve();
+        for (var request : AddonMaterials.acceptedForms()) {
+            MaterialPrefix prefix = PrefixRegistry.byName(request.form().name());
+            GTMaterial material =
+                    GTMaterialRegistry.get(request.material().name()).resolve();
             if (prefix == null || !material.isValid() || generates(prefix, material)) continue;
             if (!AddonMaterials.explicitPlateOrFoil(prefix, material)) continue;
             definitions.add(new Definition(
@@ -207,17 +209,19 @@ public final class MaterialItemDefinitions {
      * an item the client has no icon or translation for.
      */
     private static void rejectUngeneratedForms(Set<MaterialPrefix> automaticPrefixes) {
-        for (AddonMaterials.AcceptedForm form : AddonMaterials.acceptedForms()) {
-            MaterialPrefix prefix = PrefixRegistry.byName(form.prefixName());
-            GTMaterial material = GTMaterialRegistry.get(form.materialName()).resolve();
+        for (var request : AddonMaterials.acceptedForms()) {
+            MaterialPrefix prefix = PrefixRegistry.byName(request.form().name());
+            GTMaterial material =
+                    GTMaterialRegistry.get(request.material().name()).resolve();
             if (prefix == null || !material.isValid())
-                throw new IllegalStateException("Addon '" + form.addonId() + "' form '" + form.prefixName() + " / "
-                        + form.materialName() + "' did not survive material startup");
+                throw new IllegalStateException("Addon '" + request.addonId() + "' form '"
+                        + request.form().name() + " / " + request.material().name()
+                        + "' did not survive material startup");
             if (!automaticPrefixes.contains(prefix))
-                throw new IllegalStateException("Addon '" + form.addonId() + "' form '" + prefix.getName() + " / "
+                throw new IllegalStateException("Addon '" + request.addonId() + "' form '" + prefix.getName() + " / "
                         + material.getName() + "' is not a generated form");
             if (!generates(prefix, material) && !AddonMaterials.explicitPlateOrFoil(prefix, material))
-                throw new IllegalStateException("Addon '" + form.addonId() + "' form '" + prefix.getName() + " / "
+                throw new IllegalStateException("Addon '" + request.addonId() + "' form '" + prefix.getName() + " / "
                         + material.getName() + "' is not generated for that material");
         }
     }

@@ -24,8 +24,19 @@ import org.junit.jupiter.api.Test;
 class MaterialRegistrationTest {
     @Test
     void discoveredAddonDefinitionsMergeOrFailWithoutPublishing() throws Exception {
-        for (String conflict :
-                List.of("false", "true", "unknown", "foreign_host", "foreign_output", "no_ore", "unknown_ore")) {
+        for (String conflict : List.of(
+                "false",
+                "true",
+                "unknown",
+                "foreign_host",
+                "foreign_output",
+                "no_ore",
+                "unknown_ore",
+                "bad_id",
+                "reserved",
+                "throw_id",
+                "duplicate",
+                "bad_form")) {
             var classpath = new java.util.ArrayList<String>();
             for (Class<?> type : List.of(MaterialAddonLifecycleProbe.class, GTMaterialRegistry.class, GTMaterial.class))
                 classpath.add(Path.of(type.getProtectionDomain()

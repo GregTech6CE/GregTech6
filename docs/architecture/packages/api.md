@@ -64,6 +64,6 @@
 - JUnit
   - `api/common/src/test`：公共契约、能源、机器、材料、多方块与附属声明；包含显式结构绑定、数量与同类方块约束的失败校验。
   - `api/minecraft/src/test`：平台 API 契约与附属平台服务桥接。
-  - `apiContracts` 用打包后的 API JAR 运行外部消费者，检查签名闭包、能源契约与宿主未绑定时的失败行为；它不属于 JUnit，但属于公共 API 的自动检查。
+  - `apiContracts` 用打包后的 API JAR 运行外部消费者，检查签名闭包、材料字节码依赖方向、能源契约与宿主未绑定时的失败行为；它不属于 JUnit，但属于公共 API 的自动检查。
 - GameTest
   - 公共契约层不使用 GameTest；平台运行期由 `MultiblockDeclarationTests` 检查原版主控声明、实体工厂与预览一致性，由 `MultiblockBehaviorApiTests` 检查仅调用公共 API 的附属注册、数量约束、同类方块、重复层及结构回调，`MultiblockPortApiTests` 检查真实能力调用、四向旋转、槽位/资源过滤、模拟守恒和失效后的缓存视图。

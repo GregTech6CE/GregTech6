@@ -50,7 +50,14 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         return new Registrar(AddonNames.requireAddonId(addonId));
     }
 
-    public record FormSubmission(String addonId, MaterialKey material, FormKey form) {}
+    public record FormSubmission(String addonId, MaterialKey material, FormKey form) {
+        public FormSubmission {
+            Objects.requireNonNull(material, "material");
+            Objects.requireNonNull(form, "form");
+            if (!AddonNames.matches(AddonNames.PREFIX_NAME, form.name()))
+                throw new IllegalArgumentException("Invalid prefix name: " + form.name());
+        }
+    }
 
     public record TagSubmission(String addonId, MaterialKey material, DataKey tag) {}
 
@@ -67,7 +74,7 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
 
     private record ToolSubmission(String addonId, MaterialKey material, MaterialToolProfile profile) {}
 
-    private record CompositionSubmission(String addonId, MaterialKey material, MaterialComposition composition) {}
+    public record CompositionSubmission(String addonId, MaterialComposition composition) {}
 
     private record PublishedMaterialInfo(MaterialInfoDefinition definition) {}
 
@@ -320,25 +327,12 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         }
     }
 
-    static Map<String, List<MaterialFormRequest>> formRequests() {
-        var result = new LinkedHashMap<String, List<MaterialFormRequest>>();
-        for (FormSubmission submission : ADDON_FORMS) {
-            result.computeIfAbsent(submission.addonId(), ignored -> new ArrayList<>())
-                    .add(new MaterialFormRequest(
-                            submission.material().name(), submission.form().name()));
-        }
-        result.replaceAll((ignored, forms) -> List.copyOf(forms));
-        return Map.copyOf(result);
+    static List<FormSubmission> formRequests() {
+        return List.copyOf(ADDON_FORMS);
     }
 
-    public static Map<String, List<MaterialComposition>> compositionRequests() {
-        var result = new LinkedHashMap<String, List<MaterialComposition>>();
-        for (CompositionSubmission submission : ADDON_COMPOSITIONS) {
-            result.computeIfAbsent(submission.addonId(), ignored -> new ArrayList<>())
-                    .add(submission.composition());
-        }
-        result.replaceAll((ignored, compositions) -> List.copyOf(compositions));
-        return Map.copyOf(result);
+    static List<CompositionSubmission> compositionRequests() {
+        return List.copyOf(ADDON_COMPOSITIONS);
     }
 
     static List<TagSubmission> tagSubmissions() {
@@ -373,23 +367,19 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
             String source, MaterialProcessKey<?> process, Set<FormKey> sourceForms) {
         if (sourceForms.isEmpty()) return sourceForms;
         var forms = new LinkedHashSet<FormKey>();
-        for (var form : sourceForms) {
-            if (Set.of("liquid", "gas", "molten").contains(form.name())) {
-                forms.add(form);
-                continue;
-            }
-            var block = BlockPrefixRegistry.byName(form.name());
-            if (block != null) {
-                forms.add(new FormKey(block.getName()));
-                continue;
-            }
-            var prefix = PrefixRegistry.byName(form.name());
-            if (prefix == null)
-                throw new IllegalArgumentException(
-                        "Unknown material form '" + form.name() + "' in process " + process.id() + " from " + source);
-            forms.add(new FormKey(prefix.getName()));
-        }
+        for (var form : sourceForms) forms.add(normalizeProcessForm(source, process, form));
         return Set.copyOf(forms);
+    }
+
+    private static FormKey normalizeProcessForm(String source, MaterialProcessKey<?> process, FormKey form) {
+        if (Set.of("liquid", "gas", "molten").contains(form.name())) return form;
+        var block = BlockPrefixRegistry.byName(form.name());
+        if (block != null) return new FormKey(block.getName());
+        var prefix = PrefixRegistry.byName(form.name());
+        if (prefix == null)
+            throw new IllegalArgumentException(
+                    "Unknown material form '" + form.name() + "' in process " + process.id() + " from " + source);
+        return new FormKey(prefix.getName());
     }
 
     static MaterialProcessRule<?> normalizeProcessRule(
@@ -398,9 +388,7 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         if (rule.value() instanceof SpecialProcessValue.Target target) {
             var counts = new LinkedHashMap<FormKey, Integer>();
             target.inputCounts().forEach((form, count) -> {
-                var normalized = normalizeProcessForms(source, process, Set.of(form))
-                        .iterator()
-                        .next();
+                var normalized = normalizeProcessForm(source, process, form);
                 if (counts.putIfAbsent(normalized, count) != null)
                     throw new IllegalArgumentException("Duplicate normalized special process input form " + normalized);
             });
@@ -417,9 +405,7 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
                                     normalizeOutputMaterial(source, output.material()),
                                     output.millibuckets(),
                                     output.phases().stream()
-                                            .map(phase -> normalizeProcessForms(source, process, Set.of(phase))
-                                                    .iterator()
-                                                    .next())
+                                            .map(phase -> normalizeProcessForm(source, process, phase))
                                             .toList()))
                             .toList(),
                     target.reagentAmount(),
@@ -441,10 +427,7 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
             String source, MaterialProcessKey<?> process, List<SpecialProcessValue.FormCount> forms) {
         return forms.stream()
                 .map(form -> new SpecialProcessValue.FormCount(
-                        normalizeProcessForms(source, process, Set.of(form.form()))
-                                .iterator()
-                                .next(),
-                        form.count()))
+                        normalizeProcessForm(source, process, form.form()), form.count()))
                 .toList();
     }
 
@@ -463,8 +446,7 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         var parts = composition.parts().stream()
                 .map(part -> new MaterialComposition.Part(part.material(), part.amount()))
                 .toList();
-        return Optional.of(
-                new MaterialComposition(material.name(), composition.divider(), parts, composition.crucible()));
+        return Optional.of(new MaterialComposition(material, composition.divider(), parts, composition.crucible()));
     }
 
     @Override
@@ -505,7 +487,7 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         }
         if (composition.parts().isEmpty()) return Optional.empty();
         return Optional.of(new MaterialComposition(
-                material.name(),
+                material,
                 composition.divider(),
                 composition.parts().stream()
                         .map(part -> new MaterialComposition.Part(part.material(), part.amount()))
@@ -727,15 +709,14 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
             Objects.requireNonNull(composition);
             if (!material.equals(composition.material()))
                 throw new IllegalArgumentException("Composition key and material name disagree: " + material.name());
-            ADDON_COMPOSITIONS.add(new CompositionSubmission(addonId, material, composition));
+            ADDON_COMPOSITIONS.add(new CompositionSubmission(addonId, composition));
             return this;
         }
 
         @Override
         public MaterialRegistrar registerForm(MaterialKey material, FormKey form) {
             requireOpen();
-            ADDON_FORMS.add(
-                    new FormSubmission(addonId, Objects.requireNonNull(material), Objects.requireNonNull(form)));
+            ADDON_FORMS.add(new FormSubmission(addonId, material, form));
             return this;
         }
 

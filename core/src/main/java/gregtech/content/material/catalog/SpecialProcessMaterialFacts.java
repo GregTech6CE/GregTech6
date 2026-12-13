@@ -55,8 +55,8 @@ public final class SpecialProcessMaterialFacts {
             if (method == null) continue;
             processes
                     .computeIfAbsent(method, ignored -> new ArrayList<>())
-                    .add(new MaterialProcessRule<>(
-                            INPUT_COUNTS.keySet(), fixedTarget(new MaterialKey(declaration.name()), family)));
+                    .add(fixedTarget(new MaterialKey(declaration.name()), family)
+                            .rule());
         }
     }
 
@@ -117,7 +117,7 @@ public final class SpecialProcessMaterialFacts {
         processes
                 .computeIfAbsent(
                         SpecialProcessMethods.HYDROCHLORIC_ACID_MANGANESE_LEACHING, ignored -> new ArrayList<>())
-                .add(new MaterialProcessRule<>(INPUT_COUNTS.keySet(), target));
+                .add(target.rule());
     }
 
     private static void attachStaticAquaRegiaTargets(
@@ -159,7 +159,7 @@ public final class SpecialProcessMaterialFacts {
         if (target == null) return;
         processes
                 .computeIfAbsent(SpecialProcessMethods.AQUA_REGIA_LEACHING, ignored -> new ArrayList<>())
-                .add(new MaterialProcessRule<>(INPUT_COUNTS.keySet(), target));
+                .add(target.rule());
     }
 
     private static SpecialProcessValue.Target aquaRegiaTarget(

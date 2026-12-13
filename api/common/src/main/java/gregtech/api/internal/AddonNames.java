@@ -4,6 +4,7 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.ApiStatus;
 
 /** Shared name patterns so each check does not recompile a regex. */
+@ApiStatus.Internal
 public final class AddonNames {
     /** Loader mod id used as {@code addonId()}. Two to 64 characters. */
     public static final Pattern ADDON_ID = Pattern.compile("[a-z][a-z0-9_]{1,63}");

@@ -6,6 +6,10 @@
 
 修改 `api/common/src/main/java/**` 的公开签名、默认方法、异常或生命周期声明，修改 `api/minecraft/src/main/java/**` 中随 SDK 提供给附属的游戏侧类型，或修改 API 版本、发布坐标与 SDK 组成时执行。
 
+公共 API JAR 的所有非内部包都通过反射检查公开类型的父类、接口、泛型声明及 public/protected 成员签名，禁止暴露 `gregtech.api.internal` 类型。私有实现可以使用宿主接线。
+
+材料分层另用 JDK 17 的 `jdeps` 检查交付 JAR 的类依赖，覆盖私有字段、继承和方法体引用。`gregtech.api.material` 及其子包不能直接依赖 `gregtech.api.addon`，`gregtech.api.addon.material` 不得直接依赖配方或世界生成 SPI。
+
 ## 注意事项
 
 - 不借用 main 输出或 core 类；测试通过不代表主模组行为已验证。

@@ -126,27 +126,29 @@ public final class MaterialBridge {
         }
     }
 
-    public static Optional<FuelRule> currentFuel(GTMaterial material) {
+    private static Optional<MaterialKey> legacyKey(GTMaterial material) {
         if (material == null || !material.isValid()) return Optional.empty();
-        String name = material.resolve().getName();
-        if (!AddonNames.matches(AddonNames.MATERIAL, name)) return Optional.empty();
-        return currentProcess(
-                new MaterialKey(name), MaterialProcessKeys.FUEL)
+        GTMaterial resolved = material.resolve();
+        String name = resolved.getName();
+        if (!resolved.isValid() || !AddonNames.matches(AddonNames.MATERIAL, name)) return Optional.empty();
+        return Optional.of(new MaterialKey(name));
+    }
+
+    public static Optional<FuelRule> currentFuel(GTMaterial material) {
+        return legacyKey(material)
+                .flatMap(key -> currentProcess(key, MaterialProcessKeys.FUEL))
                 .map(MaterialProcessRule::value);
     }
 
     public static Optional<MaterialTarget> currentSmelting(GTMaterial material) {
-        if (material == null || !material.isValid()) return Optional.empty();
-        return currentProcess(
-                        new MaterialKey(material.resolve().getName()), MaterialProcessKeys.SMELTING)
+        return legacyKey(material)
+                .flatMap(key -> currentProcess(key, MaterialProcessKeys.SMELTING))
                 .map(MaterialProcessRule::value)
                 .filter(target -> target.amount() > 0);
     }
 
     public static MaterialToolProfile legacyProfile(GTMaterial material) {
-        if (material == null || !material.isValid()) return new MaterialToolProfile(0, 1F, 0, 0);
-        if (material.resolve().getName().indexOf('/') >= 0) return new MaterialToolProfile(0, 1F, 0, 0);
-        return currentTool(new MaterialKey(material.resolve().getName()))
+        return legacyKey(material).flatMap(MaterialBridge::currentTool)
                 .orElseGet(() -> new MaterialToolProfile(0, 1F, 0, 0));
     }
 }

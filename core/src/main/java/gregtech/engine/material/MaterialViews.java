@@ -99,11 +99,12 @@ public final class MaterialViews {
         }
         for (var submission : MaterialInfoRegistry.metadataSubmissions()) {
             var declaration = submission.declaration();
-            GTMaterial material = GTMaterialRegistry.get(declaration.materialName());
+            GTMaterial material = GTMaterialRegistry.get(declaration.material().name());
             var key = material.isValid() ? new MaterialKey(material.getName()) : null;
             if (key == null || !builders.containsKey(key))
-                throw new IllegalArgumentException("Addon '" + submission.addonId()
-                        + "' metadata uses unknown real material '" + declaration.materialName() + "'");
+                throw new IllegalArgumentException(
+                        "Addon '" + submission.addonId() + "' metadata uses unknown real material '"
+                                + declaration.material().name() + "'");
             var metadata = declaration.metadata();
             var builder = builders.get(key);
             for (var tag : metadata.tags()) {
@@ -261,9 +262,6 @@ public final class MaterialViews {
             formRules.put(material, new LinkedHashSet<>());
             typedFormRules.put(material, new LinkedHashSet<>());
         }
-        var requestedForms = new LinkedHashSet<String>();
-        for (var request : AddonMaterials.acceptedForms())
-            requestedForms.add(request.materialName() + '\0' + request.prefixName());
         for (var definition : MaterialItemDefinitions.all()) {
             GTMaterial material = definition.material().resolve();
             if (!material.isValid()) continue;
@@ -278,7 +276,7 @@ public final class MaterialViews {
                             form,
                             MaterialFormKind.ITEM,
                             definition.prefix().getMaterialWeight(),
-                            requestedForms.contains(materialKey.name() + '\0' + form.name()),
+                            AddonMaterials.accepts(materialKey, form),
                             "material item definition"));
         }
         for (var definition : MaterialBlockDefinitions.all()) {

@@ -30,7 +30,9 @@
 
 ## 附属材料声明与合并规则
 
-附属通过 `AddonMaterialContributor` 向 `AddonMaterials` 提交材料声明及后续 `materialInfo` 注册：
+`EarlyAddonContributors` 负责早期服务发现、所有者校验与回调排序。`AddonMaterials`、`AddonCrucibleReactions`、`AddonOreVeins` 各自保存本次初始化的声明。按附属 ID 升序收集，同一 ID 按上述领域顺序执行，声明不依赖服务文件顺序。材料注册器在进入 `LINKS` 前关闭。
+
+所有附属完成 `link()` 后，宿主应用熔炼目标与组成。坩埚按显式反应、组成派生反应、移除声明的顺序封存，再解析矿石副产物和世界生成声明。形态请求直接使用带所有者的 `FormSubmission`，只在查询注册表时读取键名。
 
 - **ID 区间与确定性分配**：附属材料的数值 ID 由宿主在 `ADDON_ID_START` 之上按稳定键顺序分配，不侵入内置保留区间。
 - **同名一致合并与冲突定位**：多个附属声明同一非 core 材料且关键定义一致时合并身份并记录多所有者；core 内置材料不可被附属改写；出现不兼容字段冲突时直接报错指明材料、冲突字段与双方来源附属，不误报为普通重复内置材料。

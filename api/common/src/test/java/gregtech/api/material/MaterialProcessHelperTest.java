@@ -69,4 +69,24 @@ class MaterialProcessHelperTest {
         assertTrue(MaterialBridge.currentSmelting(iron).isEmpty());
         assertEquals(0L, iron.getTargetSmeltingAmount());
     }
+
+    @Test
+    void legacyQueriesValidateTheResolvedIdentity() {
+        var valid = new GTMaterial(1, "Iron", "Iron", 0);
+        var alias = new GTMaterial(2, "legacy:iron", "Alias", 0);
+        alias.setRegistration(valid);
+        MaterialInfoTestHost.reset(valid);
+        var profile = new MaterialToolProfile(1, 3, 10, 2);
+        MaterialInfoTestHost.setTool(new MaterialKey("Iron"), profile);
+        assertEquals(profile, MaterialBridge.legacyProfile(alias));
+
+        var invalid = new GTMaterial(3, "legacy:bad", "Bad", 0);
+        var indirect = new GTMaterial(4, "Alias", "Alias", 0);
+        indirect.setRegistration(invalid);
+        for (var material : new GTMaterial[] {null, invalid, indirect, new GTMaterial(5, "a/b", "Bad", 0)}) {
+            assertTrue(MaterialBridge.currentFuel(material).isEmpty());
+            assertTrue(MaterialBridge.currentSmelting(material).isEmpty());
+            assertEquals(new MaterialToolProfile(0, 1F, 0, 0), MaterialBridge.legacyProfile(material));
+        }
+    }
 }

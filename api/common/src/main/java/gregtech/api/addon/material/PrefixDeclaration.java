@@ -8,6 +8,7 @@ import gregtech.api.material.form.FormKey;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -35,14 +36,14 @@ public record PrefixDeclaration(
     /** Item prefix. A block prefix uses {@link #block}. */
     public PrefixDeclaration(String name, String displayPrefix, String displaySuffix, long amount,
                              String texture, List<String> materials, Set<PrefixCondition> conditions) {
-        this(new FormKey(name), displayPrefix, displaySuffix, amount, texture, keys(materials), conditions, List.of(), false, "");
+        this(new FormKey(name), displayPrefix, displaySuffix, amount, texture, keys(materials, name, "materials"), conditions, List.of(), false, "");
     }
 
     /** Item prefix with material names removed after the conditions select. */
     public PrefixDeclaration(String name, String displayPrefix, String displaySuffix, long amount,
                              String texture, List<String> materials, Set<PrefixCondition> conditions,
                              List<String> excludedMaterials) {
-        this(new FormKey(name), displayPrefix, displaySuffix, amount, texture, keys(materials), conditions, keys(excludedMaterials),
+        this(new FormKey(name), displayPrefix, displaySuffix, amount, texture, keys(materials, name, "materials"), conditions, keys(excludedMaterials, name, "excludedMaterials"),
                 false, "");
     }
 
@@ -56,20 +57,29 @@ public record PrefixDeclaration(
     public static PrefixDeclaration block(String name, String displayPrefix, String displaySuffix, long amount,
                                           String texture, String oreDictionary, List<String> materials) {
         return new PrefixDeclaration(new FormKey(name), displayPrefix, displaySuffix, amount, texture,
-                keys(materials), Set.of(), List.of(), true, oreDictionary);
+                keys(materials, name, "materials"), Set.of(), List.of(), true, oreDictionary);
     }
 
     public String name() { return key.name(); }
 
-    private static List<MaterialKey> keys(List<String> names) {
-        if (names == null) throw new IllegalArgumentException("Missing prefix material list");
-        return names.stream().map(MaterialKey::new).toList();
+    private static List<MaterialKey> keys(List<String> names, String prefix, String field) {
+        if (names == null) throw new IllegalArgumentException("Missing " + field + " for prefix " + prefix);
+        var keys = new ArrayList<MaterialKey>(names.size());
+        for (String name : names) {
+            if (name == null) throw new IllegalArgumentException("Null " + field + " entry for prefix " + prefix);
+            keys.add(new MaterialKey(name));
+        }
+        return keys;
     }
 
-    private static List<MaterialKey> checked(List<MaterialKey> materials, String name) {
-        if (materials == null) throw new IllegalArgumentException("Missing material list for " + name);
-        if (new HashSet<>(materials).size() != materials.size())
-            throw new IllegalArgumentException("Duplicate prefix material for " + name);
+    private static List<MaterialKey> checked(List<MaterialKey> materials, String prefix, String field) {
+        if (materials == null) throw new IllegalArgumentException("Missing " + field + " for prefix " + prefix);
+        var seen = new HashSet<MaterialKey>();
+        for (MaterialKey material : materials) {
+            if (material == null) throw new IllegalArgumentException("Null " + field + " entry for prefix " + prefix);
+            if (!seen.add(material))
+                throw new IllegalArgumentException("Duplicate " + field + " entry " + material.name() + " for prefix " + prefix);
+        }
         return List.copyOf(materials);
     }
 
@@ -89,14 +99,42 @@ public record PrefixDeclaration(
 
         private Builder(FormKey key) { this.key = key; }
 
-        public Builder display(String before, String after) { prefix = before; suffix = after; return this; }
+        public Builder display(String before, String after) {
+            Objects.requireNonNull(before, "displayPrefix");
+            Objects.requireNonNull(after, "displaySuffix");
+            prefix = before;
+            suffix = after;
+            return this;
+        }
+
         public Builder amount(long units) { amount = units; return this; }
-        public Builder texture(String path) { texture = path; return this; }
-        public Builder material(MaterialKey material) { materials.add(material); return this; }
+        public Builder texture(String path) { texture = Objects.requireNonNull(path, "texture"); return this; }
+
+        public Builder material(MaterialKey material) {
+            materials.add(Objects.requireNonNull(material, "material"));
+            return this;
+        }
+
         public Builder material(String name) { return material(new MaterialKey(name)); }
-        public Builder exclude(MaterialKey material) { excluded.add(material); return this; }
-        public Builder condition(PrefixCondition condition) { conditions.add(condition); return this; }
-        public Builder block(String tagPath) { block = true; oreDictionary = tagPath; return this; }
+
+        public Builder exclude(MaterialKey material) {
+            excluded.add(Objects.requireNonNull(material, "excludedMaterial"));
+            return this;
+        }
+
+        /** Excludes this material after positive conditions have been evaluated. */
+        public Builder exclude(String name) { return exclude(new MaterialKey(name)); }
+
+        public Builder condition(PrefixCondition condition) {
+            conditions.add(Objects.requireNonNull(condition, "condition"));
+            return this;
+        }
+
+        public Builder block(String tagPath) {
+            oreDictionary = Objects.requireNonNull(tagPath, "oreDictionary");
+            block = true;
+            return this;
+        }
 
         public PrefixDeclaration build() {
             return new PrefixDeclaration(key, prefix, suffix, amount, texture, materials, conditions,
@@ -105,7 +143,7 @@ public record PrefixDeclaration(
     }
 
     public PrefixDeclaration {
-        String name = key.name();
+        String name = Objects.requireNonNull(key, "key").name();
         if (!AddonNames.matches(AddonNames.PREFIX_NAME, name))
             throw new IllegalArgumentException(
                     "Prefix name must start with a lower-case letter and use letters and digits: " + name);
@@ -121,10 +159,13 @@ public record PrefixDeclaration(
         if (!AddonNames.matches(AddonNames.SEGMENT_PATH, texture))
             throw new IllegalArgumentException(
                     "Prefix '" + name + "' texture must be a path in the addon namespace: " + texture);
-        materials = checked(materials, name);
-        excludedMaterials = checked(excludedMaterials, name);
+        materials = checked(materials, name, "materials");
+        excludedMaterials = checked(excludedMaterials, name, "excludedMaterials");
         if (conditions == null)
             throw new IllegalArgumentException("Prefix '" + name + "' needs a condition set; pass an empty set");
+        for (PrefixCondition condition : conditions) {
+            if (condition == null) throw new IllegalArgumentException("Null conditions entry for prefix " + name);
+        }
         conditions = Set.copyOf(conditions);
         if (materials.isEmpty() && conditions.stream().noneMatch(PrefixCondition::positive))
             throw new IllegalArgumentException(

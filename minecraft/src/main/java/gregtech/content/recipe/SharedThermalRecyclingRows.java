@@ -1,13 +1,11 @@
 package gregtech.content.recipe;
 
-import gregtech.api.internal.material.MaterialBridge;
-
 import com.mojang.logging.LogUtils;
+import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
-import gregtech.api.material.SmeltingMaterialHelper;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;

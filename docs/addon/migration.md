@@ -25,11 +25,14 @@
 
 本次调整不兼容旧源码和二进制签名。更新 API 及对应平台 SDK 后，请修改导入、声明和服务文件，重新编译所有使用这些类型的附属。继续使用原来的材料名、前缀名与所有者 ID，存档标识和网络格式无需转换。
 
+材料、前缀和特殊工艺声明会在传入必填键时检查空值。构建器可能在调用对应方法时就抛出带参数名的 `NullPointerException`，集合中的空元素会触发 `IllegalArgumentException`。前缀排除材料可用 `exclude(String)` 或 `exclude(MaterialKey)`。直接写 `exclude(null)` 无法选择重载，没有要排除的材料时请跳过调用。
+
 | 之前的用法 | 迁移方式 |
 | --- | --- |
 | 从 `gregtech.api.addon.material` 导入所有材料类型 | 仅声明与注册留在原包。键、成分、信息和 `GregTechMaterials` 从 `gregtech.api.material` 导入。形态与 `GregTechPrefixes` 在 `.form`，组键在 `.group`，元数据与属性键在 `.property`，加工规则在 `.process`，快照及只读接口在 `.view` |
 | `MaterialInfoTool.Registrar`、`tool()`、`composition()` | 注册参数改成 `MaterialRegistrar`，查询使用 `GregTechMaterials.tool(key)` 和 `GregTechMaterials.composition(key)`。燃料、熔炼和工具 Helper 只接受 `MaterialKey` |
 | `MaterialDeclaration` 数值 ID、字符串材料引用 | 用 `MaterialDeclaration.builder(name)`，宿主分配 ID。直接构造时传 `MaterialKey`、`FormKey` 及相应键列表。成分、熔炼目标和前缀列表返回键，取原名用 `.name()` |
+| `MaterialFormRequest` | 已移除。附属在 `materialInfo` 中调用 `registrar.registerForm(materialKey, formKey)`，无需构造请求对象。使用过该类型的附属须更换调用并重新编译 |
 | 带 shape 的方块前缀重载 | 用 `PrefixDeclaration.builder(name)` 配置显示名、数量、贴图及材料，再调用 `.block(tagPath).build()`，仅支持立方体 |
 | 重复声明工艺输入形态、流体数量 | 用 `SpecialProcessMethod.builder(namespace, path)` 和 `SpecialProcessValue.Target.builder()`。目标的 `rule()` 从输入数量表派生形态集合。流体输出使用 `FluidOutput(material, millibuckets, phases)`，按顺序传入相态键 |
 | 材料服务中的 `crucibleReactions()` 和 `crucibleRemovals()` | 实现 `gregtech.api.addon.recipe.AddonCrucibleContributor` |

@@ -41,7 +41,7 @@ public interface AddonMaterialContributor {
 
     /**
      * Typed auxiliary registration for this material session. The registrar is owned by
-     * {@link #addonId()} and closes when material definitions are frozen.
+     * {@link #addonId()} and closes before any {@link #link()} callback runs.
      */
     default void materialInfo(MaterialRegistrar registrar) {}
 

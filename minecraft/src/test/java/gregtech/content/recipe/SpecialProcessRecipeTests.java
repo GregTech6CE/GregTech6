@@ -1,12 +1,12 @@
 package gregtech.content.recipe;
 
+import gregtech.api.material.GTValues;
+import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.form.MaterialFormBinding;
 import gregtech.api.material.form.MaterialFormKind;
-import gregtech.api.material.view.MaterialFormsView;
-import gregtech.api.material.MaterialKey;
 import gregtech.api.material.process.SpecialProcessValue;
-import gregtech.api.material.GTValues;
+import gregtech.api.material.view.MaterialFormsView;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.SpecialProcessMethods;

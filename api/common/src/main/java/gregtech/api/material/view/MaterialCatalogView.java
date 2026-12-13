@@ -4,6 +4,8 @@ import gregtech.api.material.MaterialKey;
 
 /** Definition snapshot for this host session; revision is not a persistent material identity.
  * Unknown keys return empty. Unsupported services and unready hosts throw explicitly.
+ * The catalog freezes membership and rule containers. Custom process values remain shared
+ * with their providers and must be treated as immutable by both providers and readers.
  * Content, resource tags, effective recipe sources and native bindings belong to later scoped services. */
 public interface MaterialCatalogView {
     long revision();

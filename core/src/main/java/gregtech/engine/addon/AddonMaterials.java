@@ -2,14 +2,6 @@ package gregtech.engine.addon;
 
 import gregtech.api.addon.AddonFailures;
 import gregtech.api.addon.material.*;
-import gregtech.api.addon.recipe.AddonCrucibleContributor;
-import gregtech.api.addon.recipe.CrucibleReactionDeclaration;
-import gregtech.api.addon.recipe.CrucibleReactionRemoval;
-import gregtech.api.addon.worldgen.AddonWorldgenContributor;
-import gregtech.api.addon.worldgen.BedrockOreDeclaration;
-import gregtech.api.addon.worldgen.OreVeinDeclaration;
-import gregtech.api.addon.worldgen.SmallOreDeclaration;
-import gregtech.api.internal.AddonNames;
 import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
@@ -17,16 +9,17 @@ import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialComposition;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.MaterialProperty;
+import gregtech.api.material.form.FormKey;
 import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.material.process.MaterialTarget;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.worldgen.AddonOreVeins;
-import gregtech.engine.machine.crucible.CrucibleReactions;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialInfoRegistry.CompositionSubmission;
+import gregtech.engine.material.MaterialInfoRegistry.FormSubmission;
 import gregtech.engine.material.MaterialItemDefinitions;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.mod.GregTechIdentity;
@@ -51,21 +44,20 @@ public final class AddonMaterials {
             "STICKS",
             "WIRES");
 
-    private static final TreeMap<String, Submission> QUEUE = new TreeMap<>();
+    private final List<Submission> submissions = new ArrayList<>();
     private static final Map<GTMaterial, List<String>> OWNERS = new IdentityHashMap<>();
 
-    private static boolean collected;
-    private static boolean closed;
-    private static volatile List<AcceptedForm> acceptedForms = List.of();
-    private static volatile Set<String> acceptedFormKeys = Set.of();
+    private static volatile Map<FormPair, FormSubmission> acceptedForms = Map.of();
     private static final Set<GTMaterial> ORE_FORMS = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private static final Set<GTMaterial> POLYMERS = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private static final Set<GTMaterial> WIRES = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-    private static final List<QueuedByproducts> QUEUED_BYPRODUCTS = new ArrayList<>();
+    private final List<QueuedByproducts> queuedByproducts = new ArrayList<>();
 
-    private AddonMaterials() {}
+    public AddonMaterials(EarlyAddonContributors services) {
+        services.discover(AddonMaterialContributor.class, AddonMaterialContributor::addonId, this::collect);
+    }
 
-    public record AcceptedForm(String addonId, String materialName, String prefixName) {}
+    private record FormPair(MaterialKey material, FormKey form) {}
 
     /**
      * {@code polymer()} allows {@code plate} and {@code foil}. {@code wires()} allows {@code wireFine}.
@@ -92,78 +84,32 @@ public final class AddonMaterials {
             Runnable link,
             List<SmeltingTargetDeclaration> smeltingTargets,
             List<SmeltingTargetRemoval> smeltingTargetRemovals,
-            List<CrucibleReactionDeclaration> crucibleReactions,
-            List<CrucibleReactionRemoval> crucibleRemovals,
             List<PrefixDeclaration> prefixes,
             List<OreDeclaration> ores,
-            List<OreVeinDeclaration> veins,
-            List<SmallOreDeclaration> smallOres,
-            List<BedrockOreDeclaration> bedrockOres,
             List<FormTag> formTags) {}
 
-    private record OreDeclaration(String materialName, List<String> byproducts) {}
+    private record OreDeclaration(String materialName, List<MaterialKey> byproducts) {}
 
     private record FormTag(String materialName, boolean polymer, boolean wires) {}
 
-    private record QueuedByproducts(String addonId, GTMaterial material, List<String> byproducts) {}
+    private record QueuedByproducts(String addonId, GTMaterial material, List<MaterialKey> byproducts) {}
 
     private record Pending(
             String addonId, MaterialDefinition.Declaration definition, OreDeclaration ore, FormTag formTag) {}
 
-    /** Load contributors from the class loader that loaded this API, then keep the result. */
-    public static void collectContributors() {
-        collectContributors(AddonMaterialContributor.class.getClassLoader());
-    }
-
-    /** Test and platform entry. A second call does not load services again. */
-    public static synchronized void collectContributors(ClassLoader loader) {
-        if (collected) return;
-        if (closed) throw new IllegalStateException("Addon material contributors are closed");
-        collected = true;
-        Objects.requireNonNull(loader, "loader");
-        var materials = providers(AddonMaterialContributor.class, loader, AddonMaterialContributor::addonId);
-        var reactions = providers(AddonCrucibleContributor.class, loader, AddonCrucibleContributor::addonId);
-        var deposits = providers(AddonWorldgenContributor.class, loader, AddonWorldgenContributor::addonId);
-        var owners = new LinkedHashSet<>(materials.keySet());
-        owners.addAll(reactions.keySet());
-        owners.addAll(deposits.keySet());
-        for (String owner : owners) {
-            var contributor = materials.get(owner);
-            var crucible = reactions.get(owner);
-            var worldgen = deposits.get(owner);
-            try {
-                List<MaterialDeclaration> declarations = contributor == null ? List.of() : contributor.materials();
-                warnDeclarationIssues(owner, declarations);
-                if (contributor != null) contributor.materialInfo(MaterialInfoRegistry.addonRegistrar(owner));
-                enqueue(
-                        owner,
-                        definitions(declarations),
-                        contributor == null ? null : contributor::link,
-                        contributor == null ? List.of() : contributor.smeltingTargets(),
-                        contributor == null ? List.of() : contributor.smeltingTargetRemovals(),
-                        crucible == null ? List.of() : crucible.crucibleReactions(),
-                        crucible == null ? List.of() : crucible.crucibleRemovals(),
-                        contributor == null ? List.of() : contributor.prefixes(),
-                        oreDeclarations(declarations),
-                        worldgen == null ? List.of() : worldgen.oreVeins(),
-                        worldgen == null ? List.of() : worldgen.smallOres(),
-                        worldgen == null ? List.of() : worldgen.bedrockOres(),
-                        formTags(declarations));
-            } catch (RuntimeException | Error failure) {
-                throw AddonFailures.of("Early addon declarations failed: " + owner, failure);
-            }
-        }
-    }
-
-    private static <T> Map<String, T> providers(
-            Class<T> service, ClassLoader loader, java.util.function.Function<T, String> owner) {
-        Map<String, T> providers = new LinkedHashMap<>();
-        for (T provider : ServiceLoader.load(service, loader)) {
-            String id = AddonNames.requireAddonId(owner.apply(provider));
-            if (providers.putIfAbsent(id, provider) != null)
-                throw new IllegalStateException("Duplicate " + service.getSimpleName() + " for " + id);
-        }
-        return providers;
+    private void collect(String owner, AddonMaterialContributor contributor) {
+        var declarations = List.copyOf(contributor.materials());
+        warnDeclarationIssues(owner, declarations);
+        contributor.materialInfo(MaterialInfoRegistry.addonRegistrar(owner));
+        submissions.add(new Submission(
+                owner,
+                definitions(declarations),
+                contributor::link,
+                List.copyOf(contributor.smeltingTargets()),
+                List.copyOf(contributor.smeltingTargetRemovals()),
+                List.copyOf(contributor.prefixes()),
+                oreDeclarations(declarations),
+                formTags(declarations)));
     }
 
     private static void warnDeclarationIssues(String addonId, List<MaterialDeclaration> declarations) {
@@ -213,50 +159,11 @@ public final class AddonMaterials {
         return List.copyOf(definitions);
     }
 
-    private static synchronized void enqueue(
-            String addonId,
-            List<MaterialDefinition.Declaration> materials,
-            Runnable link,
-            List<SmeltingTargetDeclaration> smeltingTargets,
-            List<SmeltingTargetRemoval> smeltingTargetRemovals,
-            List<CrucibleReactionDeclaration> crucibleReactions,
-            List<CrucibleReactionRemoval> crucibleRemovals,
-            List<PrefixDeclaration> prefixes,
-            List<OreDeclaration> ores,
-            List<OreVeinDeclaration> veins,
-            List<SmallOreDeclaration> smallOres,
-            List<BedrockOreDeclaration> bedrockOres,
-            List<FormTag> formTags) {
-        if (closed) throw new IllegalStateException("Addon material queue is closed: " + addonId);
-        if (QUEUE.containsKey(addonId))
-            throw new IllegalStateException("Addon '" + addonId + "' already submitted materials");
-        List<MaterialDefinition.Declaration> copiedMaterials =
-                List.copyOf(Objects.requireNonNull(materials, "materials"));
-        QUEUE.put(
-                addonId,
-                new Submission(
-                        addonId,
-                        copiedMaterials,
-                        link == null ? () -> {} : link,
-                        List.copyOf(Objects.requireNonNull(smeltingTargets, "smeltingTargets")),
-                        List.copyOf(Objects.requireNonNull(smeltingTargetRemovals, "smeltingTargetRemovals")),
-                        List.copyOf(Objects.requireNonNull(crucibleReactions, "crucibleReactions")),
-                        List.copyOf(Objects.requireNonNull(crucibleRemovals, "crucibleRemovals")),
-                        List.copyOf(Objects.requireNonNull(prefixes, "prefixes")),
-                        List.copyOf(Objects.requireNonNull(ores, "ores")),
-                        List.copyOf(Objects.requireNonNull(veins, "veins")),
-                        List.copyOf(Objects.requireNonNull(smallOres, "smallOres")),
-                        List.copyOf(Objects.requireNonNull(bedrockOres, "bedrockOres")),
-                        List.copyOf(Objects.requireNonNull(formTags, "formTags"))));
-    }
-
     private static List<OreDeclaration> oreDeclarations(List<MaterialDeclaration> declarations) {
         var ores = new ArrayList<OreDeclaration>();
         for (MaterialDeclaration declaration : declarations) {
             if (!declaration.has(MaterialDeclaration.Feature.ORES)) continue;
-            ores.add(new OreDeclaration(
-                    GTMaterial.sanitize(declaration.name()),
-                    declaration.oreByproducts().stream().map(MaterialKey::name).toList()));
+            ores.add(new OreDeclaration(GTMaterial.sanitize(declaration.name()), declaration.oreByproducts()));
         }
         return List.copyOf(ores);
     }
@@ -277,10 +184,6 @@ public final class AddonMaterials {
     /** True when this addon material declared {@link MaterialDeclaration.Builder#ores()}. */
     public static boolean hasOreForm(GTMaterial material) {
         return material != null && material.isValid() && ORE_FORMS.contains(material.resolve());
-    }
-
-    public static synchronized void closeQueue() {
-        closed = true;
     }
 
     public static boolean owns(GTMaterial material) {
@@ -309,20 +212,23 @@ public final class AddonMaterials {
         return owner == null ? GregTechIdentity.MOD_ID : owner;
     }
 
-    public static List<AcceptedForm> acceptedForms() {
-        return acceptedForms;
+    public static Collection<FormSubmission> acceptedForms() {
+        return acceptedForms.values();
     }
 
-    /** Whether an addon explicitly accepted this material/prefix pair. */
+    public static boolean accepts(MaterialKey material, FormKey form) {
+        return acceptedForms.containsKey(new FormPair(material, form));
+    }
+
     public static boolean accepts(String materialName, String prefixName) {
-        return acceptedFormKeys.contains(prefixName + "\0" + materialName);
+        return accepts(new MaterialKey(materialName), new FormKey(prefixName));
     }
 
     /** Called from material init after the built-in declarations and before linking. */
-    public static void installDefinitions() {
+    public void installDefinitions() {
         Map<String, List<Pending>> grouped = new LinkedHashMap<>();
         Map<String, Pending> exactByLower = new LinkedHashMap<>();
-        for (Submission submission : snapshot()) {
+        for (Submission submission : submissions) {
             for (MaterialDefinition.Declaration definition : submission.materials) {
                 String exact = GTMaterial.sanitize(definition.name());
                 String lower = exact.toLowerCase(Locale.ROOT);
@@ -375,7 +281,7 @@ public final class AddonMaterials {
             OWNERS.put(material.resolve(), owners);
             if (group.get(0).ore() != null) {
                 ORE_FORMS.add(material.resolve());
-                QUEUED_BYPRODUCTS.add(new QueuedByproducts(
+                queuedByproducts.add(new QueuedByproducts(
                         group.get(0).addonId(),
                         material.resolve(),
                         group.get(0).ore().byproducts()));
@@ -410,21 +316,16 @@ public final class AddonMaterials {
         return null;
     }
 
-    /** Veins resolve after linking, so a row can name a material created in {@code link()}. */
-    public static void publishOreVeins() {
-        var queued = new ArrayList<AddonOreVeins.Submission>();
-        for (Submission submission : snapshot()) {
-            queued.add(new AddonOreVeins.Submission(
-                    submission.addonId, submission.veins, submission.smallOres, submission.bedrockOres));
-        }
-        AddonOreVeins.publish(queued, GTMaterialRegistry::get, ORE_FORMS);
+    public Set<GTMaterial> declaredOreForms() {
+        return Collections.unmodifiableSet(ORE_FORMS);
     }
 
     /** Byproduct names resolve after linking, so a list can name a material created in {@code link()}. */
-    public static void publishOreByproducts() {
-        for (QueuedByproducts queued : QUEUED_BYPRODUCTS) {
+    public void publishOreByproducts() {
+        for (QueuedByproducts queued : queuedByproducts) {
             var resolved = new ArrayList<GTMaterial>();
-            for (String name : queued.byproducts) {
+            for (MaterialKey byproductKey : queued.byproducts) {
+                String name = byproductKey.name();
                 GTMaterial found = GTMaterialRegistry.get(name);
                 if (!found.isValid())
                     throw new IllegalStateException("Addon '" + queued.addonId + "' ore byproduct of '"
@@ -454,23 +355,23 @@ public final class AddonMaterials {
     }
 
     /** Called after the built-in link, so callbacks can see core materials and link-time groups. */
-    public static void linkAddons() {
-        for (Submission submission : snapshot()) {
+    public void linkAddons(List<CompositionSubmission> compositions) {
+        for (Submission submission : submissions) {
             try {
                 submission.link.run();
             } catch (RuntimeException | Error failure) {
                 throw AddonFailures.of("Addon '" + submission.addonId + "' material link failed", failure);
             }
         }
-        sealCrucibleAdditions(MaterialInfoRegistry.compositionRequests());
+        applyTargetsAndCompositions(compositions);
     }
 
     /**
      * Addon prefixes register after every built-in prefix and before form checks.
      * A colliding name fails startup. Items for these prefixes are appended later.
      */
-    public static void publishPrefixes() {
-        for (Submission submission : snapshot()) {
+    public void publishPrefixes() {
+        for (Submission submission : submissions) {
             for (PrefixDeclaration declaration : submission.prefixes) installPrefix(submission.addonId, declaration);
         }
     }
@@ -586,32 +487,31 @@ public final class AddonMaterials {
     }
 
     /** Prefix checks happen after linking so a form can name a material created during link. */
-    public static void publishForms(Map<String, List<MaterialFormRequest>> typedRequests) {
-        List<AcceptedForm> published = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        typedRequests.forEach((addonId, requests) -> {
-            for (MaterialFormRequest request : requests) acceptForm(addonId, request, published, seen);
-        });
-        acceptedForms = List.copyOf(published);
-        var formKeys = new HashSet<String>(published.size());
-        for (var form : published) formKeys.add(form.prefixName() + "\0" + form.materialName());
-        acceptedFormKeys = Set.copyOf(formKeys);
+    public static void publishForms(List<FormSubmission> requests) {
+        var published = new LinkedHashMap<FormPair, FormSubmission>();
+        for (var request : requests) {
+            var canonical = resolveForm(request);
+            published.putIfAbsent(new FormPair(canonical.material(), canonical.form()), canonical);
+        }
+        acceptedForms = Collections.unmodifiableMap(published);
     }
 
-    private static void acceptForm(
-            String addonId, MaterialFormRequest request, List<AcceptedForm> published, Set<String> seen) {
-        MaterialPrefix prefix = PrefixRegistry.byName(request.prefixName());
-        GTMaterial material = GTMaterialRegistry.get(request.materialName());
+    private static FormSubmission resolveForm(FormSubmission request) {
+        String addonId = request.addonId();
+        String prefixName = request.form().name();
+        String materialName = request.material().name();
+        MaterialPrefix prefix = PrefixRegistry.byName(prefixName);
+        GTMaterial material = GTMaterialRegistry.get(materialName);
         if (prefix == null) {
-            if (BlockPrefixRegistry.byName(request.prefixName()) != null)
-                throw new IllegalStateException("Addon '" + addonId + "' form '" + request.prefixName() + " / "
-                        + request.materialName() + "' is a block prefix");
-            throw new IllegalStateException("Addon '" + addonId + "' form '" + request.prefixName() + " / "
-                    + request.materialName() + "' uses an unknown prefix");
+            if (BlockPrefixRegistry.byName(prefixName) != null)
+                throw new IllegalStateException(
+                        "Addon '" + addonId + "' form '" + prefixName + " / " + materialName + "' is a block prefix");
+            throw new IllegalStateException(
+                    "Addon '" + addonId + "' form '" + prefixName + " / " + materialName + "' uses an unknown prefix");
         }
         if (!material.isValid())
-            throw new IllegalStateException("Addon '" + addonId + "' form '" + request.prefixName() + " / "
-                    + request.materialName() + "' uses an unknown material");
+            throw new IllegalStateException("Addon '" + addonId + "' form '" + prefixName + " / " + materialName
+                    + "' uses an unknown material");
         if (!MaterialItemDefinitions.candidatePrefixes().contains(prefix))
             throw new IllegalStateException("Addon '" + addonId + "' form '"
                     + prefix.getName() + " / " + material.resolve().getName()
@@ -620,66 +520,36 @@ public final class AddonMaterials {
             throw new IllegalStateException("Addon '" + addonId + "' form '"
                     + prefix.getName() + " / " + material.resolve().getName()
                     + "' is not valid for that material");
-        String key = prefix.getName() + "\0" + material.resolve().getName();
-        if (!seen.add(key)) return;
-        published.add(new AcceptedForm(addonId, material.resolve().getName(), prefix.getName()));
+        String canonicalName = material.resolve().getName();
+        if (materialName.equals(canonicalName) && prefixName.equals(prefix.getName())) return request;
+        return new FormSubmission(
+                addonId,
+                materialName.equals(canonicalName) ? request.material() : new MaterialKey(canonicalName),
+                prefixName.equals(prefix.getName()) ? request.form() : new FormKey(prefix.getName()));
     }
 
-    /** Compositions, smelting targets and crucible rows, after every {@code link()} callback. */
-    private static void sealCrucibleAdditions(Map<String, List<MaterialComposition>> typedCompositions) {
-        var explicit = new ArrayList<CrucibleReactions.AddonRow>();
-        var derived = new ArrayList<CrucibleReactions.AddonRow>();
-        var removals = new ArrayList<CrucibleReactions.AddonRemoval>();
+    private void applyTargetsAndCompositions(List<CompositionSubmission> compositions) {
         var smeltingRemovals = new ArrayList<GTMaterial>();
-        var derivedMaterials = new IdentityHashMap<GTMaterial, Boolean>();
         var crucibleFlags = new IdentityHashMap<GTMaterial, Boolean>();
         var smeltingAssigned = Collections.newSetFromMap(new IdentityHashMap<GTMaterial, Boolean>());
-        for (Submission submission : snapshot()) {
+        for (Submission submission : submissions) {
             for (SmeltingTargetDeclaration target : submission.smeltingTargets)
                 applySmelting(submission.addonId, target, smeltingAssigned);
             for (SmeltingTargetRemoval removal : submission.smeltingTargetRemovals) {
                 smeltingRemovals.add(
                         material(submission.addonId, removal.material().name(), "smelting target removal"));
             }
-            for (CrucibleReactionDeclaration reaction : submission.crucibleReactions) {
-                explicit.add(new CrucibleReactions.AddonRow(
-                        submission.addonId, resolveReaction(submission.addonId, reaction)));
-            }
-            for (CrucibleReactionRemoval removal : submission.crucibleRemovals) {
-                removals.add(resolveRemoval(submission.addonId, removal));
-            }
         }
-        typedCompositions.forEach((addonId, compositions) -> {
-            for (MaterialComposition composition : compositions) {
-                addDerivedComposition(addonId, composition, crucibleFlags, derivedMaterials, derived);
-            }
-        });
+        for (var submission : compositions)
+            applyComposition(submission.addonId(), submission.composition(), crucibleFlags);
         for (GTMaterial material : smeltingRemovals) {
             MaterialBridge.updateProcess(
                     new MaterialKey(material.getName()), MaterialProcessKeys.SMELTING, Optional.empty());
             material.remove(MaterialProperty.MELTING);
         }
-        CrucibleReactions.seal(explicit, derived, removals);
     }
 
-    private static void addDerivedComposition(
-            String addonId,
-            MaterialComposition composition,
-            IdentityHashMap<GTMaterial, Boolean> crucibleFlags,
-            IdentityHashMap<GTMaterial, Boolean> derivedMaterials,
-            List<CrucibleReactions.AddonRow> derived) {
-        GTMaterial material = applyComposition(addonId, composition, crucibleFlags);
-        if (!composition.crucible() || derivedMaterials.put(material, Boolean.TRUE) != null) return;
-        var parts = new ArrayList<CrucibleReactions.Part>();
-        for (MaterialComposition.Part part : composition.parts()) {
-            parts.add(new CrucibleReactions.Part(
-                    material(addonId, part.material().name(), "composition"), part.amount() / GTValues.U));
-        }
-        derived.add(new CrucibleReactions.AddonRow(
-                addonId, new CrucibleReactions.Reaction(material, composition.divider(), List.copyOf(parts))));
-    }
-
-    private static GTMaterial applyComposition(
+    private static void applyComposition(
             String addonId, MaterialComposition composition, IdentityHashMap<GTMaterial, Boolean> flags) {
         GTMaterial material = material(addonId, composition.material().name(), "composition");
         var components = new ArrayList<MaterialComponent>();
@@ -704,7 +574,6 @@ public final class AddonMaterials {
             material.setComposition(composition.divider(), components.toArray(MaterialComponent[]::new));
         }
         MaterialInfoRegistry.recordLinkedComposition(material, composition.crucible());
-        return material;
     }
 
     private static boolean sameComposition(GTMaterial material, long divider, List<MaterialComponent> components) {
@@ -746,27 +615,7 @@ public final class AddonMaterials {
         }
     }
 
-    private static CrucibleReactions.Reaction resolveReaction(String addonId, CrucibleReactionDeclaration declaration) {
-        GTMaterial output = material(addonId, declaration.output(), "crucible reaction");
-        var parts = new ArrayList<CrucibleReactions.Part>();
-        for (CrucibleReactionDeclaration.Part part : declaration.parts()) {
-            GTMaterial input = material(addonId, part.material(), "crucible reaction");
-            if (input == output)
-                throw new IllegalStateException(
-                        "Addon '" + addonId + "' crucible reaction output '" + output.getName() + "' is also an input");
-            parts.add(new CrucibleReactions.Part(input, part.ratio()));
-        }
-        return new CrucibleReactions.Reaction(output, declaration.yield(), List.copyOf(parts));
-    }
-
-    private static CrucibleReactions.AddonRemoval resolveRemoval(String addonId, CrucibleReactionRemoval removal) {
-        GTMaterial output = material(addonId, removal.output(), "crucible removal");
-        var inputs = new HashSet<GTMaterial>();
-        for (String name : removal.inputs()) inputs.add(material(addonId, name, "crucible removal"));
-        return new CrucibleReactions.AddonRemoval(addonId, output, inputs);
-    }
-
-    private static GTMaterial material(String addonId, String name, String where) {
+    static GTMaterial material(String addonId, String name, String where) {
         GTMaterial found = GTMaterialRegistry.get(name);
         if (!found.isValid())
             throw new IllegalStateException(
@@ -798,9 +647,5 @@ public final class AddonMaterials {
         GTMaterial existing = GTMaterialRegistry.get(material.name());
         return "Addon '" + addonId + "' material '" + material.name() + "' uses the same name as core material '"
                 + existing.getName() + "' (id " + existing.getId() + ")";
-    }
-
-    private static synchronized List<Submission> snapshot() {
-        return List.copyOf(QUEUE.values());
     }
 }

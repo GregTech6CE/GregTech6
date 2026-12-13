@@ -9,8 +9,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Immutable queries over material process rules. Process membership does not invent recipes.
- * Returned rule values must be treated as immutable.
+ * Read-only queries over material process rules. Process membership does not invent recipes.
+ * Custom values are shared by reference because the host has no copy contract for arbitrary addon types.
+ * Both providers and readers must treat them as immutable after registration.
  */
 public interface MaterialProcessesView {
     /**

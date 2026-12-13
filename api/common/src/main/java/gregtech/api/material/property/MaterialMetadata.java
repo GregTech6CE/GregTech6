@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /** Immutable scalar metadata, with explicit type checking and no mutable value containers.
- * Initial values support boxed primitive numbers, boolean, String and the three key records.
+ * Only boxed primitive numbers, boolean, String and the three key records are accepted.
  * A custom class or collection requires a future explicitly registered immutable value contract.
  * Classification metadata alone never grants processing or form generation capabilities. */
 public final class MaterialMetadata {

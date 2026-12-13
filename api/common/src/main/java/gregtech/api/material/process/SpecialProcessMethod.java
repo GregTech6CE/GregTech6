@@ -42,9 +42,9 @@ public record SpecialProcessMethod(
         private MaterialProcessCardinality cardinality = MaterialProcessCardinality.MULTIPLE;
 
         private Builder(DataKey id) { this.id = id; }
-        public Builder recipeMap(String value) { recipeMap = value; return this; }
-        public Builder displayNameKey(String value) { displayNameKey = value; return this; }
-        public Builder cardinality(MaterialProcessCardinality value) { cardinality = value; return this; }
+        public Builder recipeMap(String value) { recipeMap = Objects.requireNonNull(value, "recipeMap"); return this; }
+        public Builder displayNameKey(String value) { displayNameKey = Objects.requireNonNull(value, "displayNameKey"); return this; }
+        public Builder cardinality(MaterialProcessCardinality value) { cardinality = Objects.requireNonNull(value, "cardinality"); return this; }
 
         public SpecialProcessMethod build() {
             return new SpecialProcessMethod(new MaterialProcessKey<>(id, SpecialProcessValue.class, cardinality),

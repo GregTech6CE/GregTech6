@@ -1,4 +1,4 @@
-/** Addon material, prefix, composition, metadata, tag, group, process and special-process declarations. */
+/** Early addon material and prefix declarations, auxiliary registration and link callbacks. */
 @NullMarked
 package gregtech.api.addon.material;
 

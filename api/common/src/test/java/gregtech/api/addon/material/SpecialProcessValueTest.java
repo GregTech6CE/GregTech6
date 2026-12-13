@@ -107,4 +107,26 @@ final class SpecialProcessValueTest {
         assertEquals(target, method.process().type().cast(rule.value()));
         assertThrows(IllegalArgumentException.class, () -> builder.input(dust, 1));
     }
+
+    @Test
+    void invalidInputsAndOutputsFailBeforeBuild() {
+        var builder = SpecialProcessValue.Target.builder();
+        var iron = new MaterialKey("Iron");
+        var dust = new FormKey("dust");
+        assertEquals("input form", assertThrows(NullPointerException.class, () -> builder.input(null, 1)).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> builder.input(dust, 0));
+        assertEquals("item output", assertThrows(NullPointerException.class, () -> builder.item(null)).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> builder.fluid(iron, 10, (FormKey) null));
+        var target = builder.input(dust, 1).item(iron, dust, 1).duration(1).reagentAmount(1).build();
+        assertEquals(Map.of(dust, 1), target.inputCounts());
+        assertEquals(1, target.itemOutputs().size());
+        assertEquals(List.of(), target.fluidOutputs());
+    }
+
+    @Test
+    void directConstructionIdentifiesMissingElements() {
+        var error = assertThrows(IllegalArgumentException.class, () -> new SpecialProcessValue.Target(
+                Map.of(new FormKey("dust"), 1), java.util.Collections.singletonList(null), List.of(), 1, 1, 0));
+        assertEquals("Null entry in itemOutputs", error.getMessage());
+    }
 }
