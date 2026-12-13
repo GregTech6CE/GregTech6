@@ -42,6 +42,40 @@ public final class SpecialProcessRecipeTests {
     private SpecialProcessRecipeTests() {}
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void nonOreMaterialsKeepTheirIndependentProcessingRecipes(GameTestHelper helper) {
+        for (String name : List.of("Brass", "Sand", "Flint", "Wood", "MeatRaw", "FishRaw")) {
+            var material = GTMaterialRegistry.get(name);
+            helper.assertTrue(GTItems.getStack(MaterialPrefix.oreRaw, material).isEmpty()
+                            && GTItems.getStack(MaterialPrefix.crushed, material).isEmpty()
+                            && GTBlocks.getStack(BlockMaterialPrefix.blockRaw, material).isEmpty(),
+                    name + " must not register raw or crushed ores");
+        }
+        var steel = GTMaterialRegistry.get("Steel");
+        var rawSteel = GTItems.getStack(MaterialPrefix.oreRaw, steel);
+        helper.assertTrue(!rawSteel.isEmpty()
+                        && MachineRecipeMaps.Crusher.findRecipe(List.of(rawSteel), List.of(), true, 1, 1) != null,
+                "steel must keep its ore crushing route");
+        var manager = helper.getLevel().getRecipeManager();
+        for (String family : List.of("Fish", "Meat")) {
+            for (String state : List.of("Raw", "Cooked", "Rotten")) {
+                var material = GTMaterialRegistry.get(family + state);
+                var ingot = GTItems.getStack(MaterialPrefix.ingot, material);
+                var dust = GTItems.getStack(MaterialPrefix.dust, material);
+                var row = MachineRecipeMaps.Mortar.findRecipe(List.of(ingot), List.of(), true, 1, 1);
+                helper.assertTrue(!ingot.isEmpty() && !dust.isEmpty() && row != null
+                                && row.itemOutputs.length == 1 && row.itemOutputs[0].is(dust.getItem())
+                                && row.itemOutputs[0].getCount() == 1,
+                        family + state + " must grind into one dust");
+            }
+            var path = "gt6ce/dust_" + family.toLowerCase(java.util.Locale.ROOT) + "raw";
+            helper.assertTrue(manager.byKey(gregtech.platform.Mc.gregtechId("material_cooking/smoking/" + path)).isPresent()
+                            && manager.byKey(gregtech.platform.Mc.gregtechId("material_cooking/blasting/" + path)).isEmpty(),
+                    family + " dust must cook in a smoker");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void addonOutputAliasesResolvePublishedBindings(GameTestHelper helper) {
         var material = new MaterialKey("Gold");
         var input = new FormKey("crushedPurified");
@@ -515,6 +549,26 @@ public final class SpecialProcessRecipeTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void woodFamiliesKeepTheirWaterCutterRecipes(GameTestHelper helper) {
+        for (String name : List.of("Bamboo", "WoodRubber", "Greatwood", "Silverwood", "Livingwood", "Dreamwood",
+                "WoodTreated", "WoodPolished")) {
+            var material = GTMaterialRegistry.get(name);
+            var rod = GTItems.getStack(MaterialPrefix.stick, material);
+            var bolt = GTItems.getStack(MaterialPrefix.bolt, material);
+            var longRod = GTItems.getStack(MaterialPrefix.stickLong, material);
+            var bolts = MachineRecipeMaps.Cutter.findRecipe(
+                    List.of(rod), List.of(DyeProcessingRecipes.fluid("Water", 12)), false, 9, 9);
+            var rods = MachineRecipeMaps.Cutter.findRecipe(
+                    List.of(longRod), List.of(DyeProcessingRecipes.fluid("Water", 4)), false, 9, 9);
+            helper.assertTrue(!bolt.isEmpty() && bolts != null && bolts.itemOutputs[0].is(bolt.getItem())
+                            && bolts.itemOutputs[0].getCount() == 4, name + " rod must yield four bolts");
+            helper.assertTrue(!rod.isEmpty() && rods != null && rods.itemOutputs[0].is(rod.getItem())
+                            && rods.itemOutputs[0].getCount() == 2, name + " long rod must yield two rods");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void woodDustsStillMakePaper(GameTestHelper helper) {
         for (String name : List.of("Bamboo", "WoodRubber", "WoodTreated")) {
             for (var prefix : List.of(MaterialPrefix.dust, MaterialPrefix.dustSmall, MaterialPrefix.dustTiny)) {
@@ -526,13 +580,15 @@ public final class SpecialProcessRecipeTests {
                         name + "/" + prefix.getName() + " remains in the paper input tag");
             }
         }
-        for (var prefix : List.of(MaterialPrefix.dust, MaterialPrefix.dustSmall, MaterialPrefix.dustTiny)) {
-            var petrified = GTItems.getStack(prefix, GTMaterialRegistry.get("PetrifiedWood"), 1);
-            if (petrified.isEmpty()) continue;
-            helper.assertFalse(MachineRecipeMaps.Bath.recipeRows.stream().anyMatch(row -> row.itemInputs.length == 1
-                    && row.itemTag(0) != null && petrified.is(row.itemTag(0))
-                    && Arrays.stream(row.itemOutputs).anyMatch(output -> output.is(Items.PAPER))),
-                    "petrified wood is excluded from paper pulp");
+        for (String name : List.of("PetrifiedWood", "Steeleaf", "Fireleaf")) {
+            for (var prefix : List.of(MaterialPrefix.dust, MaterialPrefix.dustSmall, MaterialPrefix.dustTiny)) {
+                var dust = GTItems.getStack(prefix, GTMaterialRegistry.get(name), 1);
+                helper.assertTrue(!dust.isEmpty(), name + " dust must exist");
+                helper.assertFalse(MachineRecipeMaps.Bath.recipeRows.stream().anyMatch(row -> row.itemInputs.length == 1
+                        && row.itemTag(0) != null && dust.is(row.itemTag(0))
+                        && Arrays.stream(row.itemOutputs).anyMatch(output -> output.is(Items.PAPER))),
+                        name + " is excluded from paper pulp");
+            }
         }
         helper.succeed();
     }

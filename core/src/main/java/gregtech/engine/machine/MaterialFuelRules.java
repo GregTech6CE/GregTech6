@@ -4,8 +4,8 @@ import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
-import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.GregTechConstants;
+import gregtech.content.data.MaterialGroups;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.util.ArrayList;
@@ -75,7 +75,6 @@ public final class MaterialFuelRules {
         }
         long burnTime =
                 MaterialBridge.currentFuel(mat).map(rule -> rule.burnTime()).orElse(0L);
-        if (mat.getName().equals("Bark")) burnTime = Math.max(100, burnTime);
         if (burnTime <= 0 && prefix == null) {
             return 0;
         }
@@ -95,7 +94,7 @@ public final class MaterialFuelRules {
     }
 
     private static long applyWoodPrefixRules(MaterialPrefix prefix, GTMaterial material, long burnTime) {
-        if (!isWoodFamily(material)) {
+        if (!MaterialGroups.isWoodSubstitute(material)) {
             return burnTime;
         }
         if (prefix == MaterialPrefix.stick) {
@@ -124,16 +123,10 @@ public final class MaterialFuelRules {
                             .map(rule -> rule.burnTime())
                             .orElse(0L)
                     * 10;
-        if (isWoodFamily(material)) {
-            if (prefix == gregtech.engine.prefix.BlockMaterialPrefix.blockPlate)
-                time = Math.max(time, GregTechConstants.TICKS_PER_SMELT * 27L / 2);
-        }
+        if (prefix == gregtech.engine.prefix.BlockMaterialPrefix.blockPlate
+                && MaterialGroups.isWoodSubstitute(material))
+            time = Math.max(time, GregTechConstants.TICKS_PER_SMELT * 27L / 2);
         return clampFuelValue(time);
-    }
-
-    private static boolean isWoodFamily(GTMaterial material) {
-        return material.has(MaterialProperty.WOOD)
-                || material.resolve() == gregtech.content.material.generated.WoodMaterials.Wood.resolve();
     }
 
     private static boolean isBurnablePrefix(MaterialPrefix prefix) {

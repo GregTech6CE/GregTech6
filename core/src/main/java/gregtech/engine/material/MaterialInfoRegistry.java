@@ -17,6 +17,7 @@ import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
@@ -630,15 +631,13 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         return key != null && processingFlags(key).contains(flag);
     }
 
-    /** True when the material participates in ore-processing input chains (not flagged {@code NO_ORE_INPUT}). */
+    /** Ore input follows the raw ore form, independently of exclusions for individual crushed forms. */
     public static boolean hasOreInput(GTMaterial material) {
-        return material != null
-                && material.isValid()
-                && !hasProcessingFlag(material, MaterialProcessingFlag.NO_ORE_INPUT);
+        return material != null && material.isValid() && MaterialPrefix.oreRaw.isValidFor(material.resolve());
     }
 
     /** True when the prefix is one of the six {@code crushed*} forms and excluded for this material. */
-    public static boolean isCrushedFormExcluded(GTMaterial material, gregtech.content.data.MaterialPrefix prefix) {
+    public static boolean isCrushedFormExcluded(GTMaterial material, MaterialPrefix prefix) {
         return prefix != null && isCrushedFormExcluded(material, prefix.getName());
     }
 

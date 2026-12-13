@@ -1865,7 +1865,7 @@ public final class ElementMaterials {
                 .multipliers(2, 1)
                 .forms("CONTAINERS_GAS", "GASES")
                 .aliases("F")
-                .processingFlags(MaterialProcessingFlag.NO_ORE_INPUT, MaterialProcessingFlag.NO_CRUSHED_FORMS)
+                .processingFlags(MaterialProcessingFlag.NO_CRUSHED_FORMS)
                 .build());
         result.add(MaterialDefinition.builder(870, "Francium")
                 .displayName("Francium")

@@ -24,6 +24,7 @@ import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +63,92 @@ class MaterialCatalogTest {
         assertFalse(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Fluorine")));
         assertTrue(MaterialPrefix.dust.isValidFor(GTMaterialRegistry.get("Iron")));
         assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+    }
+
+    @Test
+    void builtInOreInputsAndStorageFollowOreFormsWhileStoneKeepsRocks() {
+        MaterialTestFixture.ensureInitialized();
+        var rawBlock = BlockPrefixRegistry.byName("blockRaw");
+        for (var material : GTMaterialRegistry.sortedMaterials()) {
+            if (!GTMaterialRegistry.isCoreMaterial(material) || material.resolve() != material) continue;
+            String name = material.getName();
+            boolean ore = MaterialForms.has(material, "ORES");
+            assertEquals(ore, MaterialInfoRegistry.hasOreInput(material), name);
+            assertEquals(ore, rawBlock.isValidFor(material), name);
+            assertEquals(ore, MaterialPrefix.crushed.isValidFor(material), name);
+            assertEquals(ore, MaterialPrefix.crushedPurified.isValidFor(material), name);
+            assertEquals(ore, MaterialPrefix.crushedCentrifuged.isValidFor(material), name);
+            assertEquals(ore || material.has(MaterialProperty.STONE), MaterialPrefix.rockGt.isValidFor(material), name);
+        }
+        assertTrue(MaterialInfoRegistry.hasOreInput(GTMaterialRegistry.get("Steel")));
+        for (String name : List.of("Brass", "Bronze", "Sand", "RedSand", "Wood", "Flint")) {
+            var material = GTMaterialRegistry.get(name);
+            assertFalse(MaterialInfoRegistry.hasOreInput(material), name);
+            assertTrue(MaterialPrefix.dust.isValidFor(material), name);
+        }
+    }
+
+    @Test
+    void liquidAcidsAndContainerOnlyMaterialsDoNotGenerateSolids() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "AquaRegia",
+                "BlackVitriol",
+                "BlueVitriol",
+                "ChloroauricAcid",
+                "ChloroplatinicAcid",
+                "CyanVitriol",
+                "DisulfuricAcid",
+                "GrayVitriol",
+                "GreenVitriol",
+                "HexafluorosilicicAcid",
+                "NitricAcid",
+                "PinkVitriol",
+                "RedVitriol",
+                "StannicChloride",
+                "SulfuricAcid",
+                "TitaniumTetrachloride",
+                "VitriolOfClay",
+                "WhiteVitriol",
+                "Gravitonium",
+                "NitroCarbon")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialForms.has(material, "CONTAINERS"), name);
+            assertFalse(MaterialPrefix.dust.isValidFor(material), name);
+            assertFalse(MaterialPrefix.gem.isValidFor(material), name);
+            assertFalse(MaterialPrefix.scrapGt.isValidFor(material), name);
+            assertFalse(material.has(MaterialProperty.MAGICAL), name);
+        }
+        for (String name : List.of("BlackVitriol", "HexafluorosilicicAcid")) {
+            var acid = GTMaterialRegistry.get(name);
+            assertTrue(acid.has(MaterialProperty.ACID), name);
+            assertTrue(acid.has(MaterialProperty.ELECTROLYSER), name);
+            assertTrue(MaterialForms.has(acid, "LIQUID"), name);
+        }
+        var nc = GTMaterialRegistry.get("NitroCarbon");
+        assertTrue(nc.has(MaterialProperty.EXPLOSIVE));
+        assertTrue(nc.has(MaterialProperty.FLAMMABLE));
+        assertTrue(MaterialPrefix.dust.isValidFor(GTMaterialRegistry.get("Mercury")));
+    }
+
+    @Test
+    void nonOreProcessingTraitsMatchSourceFamilies() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of("MeatRaw", "MeatCooked", "MeatRotten", "FishRaw", "FishCooked", "FishRotten")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FOOD), name);
+            assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MORTAR), name);
+        }
+        for (String name : List.of("Greatwood", "Silverwood", "Livingwood", "Dreamwood", "Steeleaf", "Fireleaf")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.has(MaterialProperty.WOOD), name);
+            assertTrue(material.has(MaterialProperty.MAGICAL), name);
+        }
+        for (String name : List.of("Plastic", "Rubber", "Teflon", "PVC", "Leather", "Bark"))
+            assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.FLAMMABLE), name);
+        assertTrue(GTMaterialRegistry.get("Flint").has(MaterialProperty.STONE));
+        assertTrue(GTMaterialRegistry.get("Obsidian").has(MaterialProperty.UNBURNABLE));
+        assertTrue(GTMaterialRegistry.get("Fireleaf").has(MaterialProperty.UNBURNABLE));
     }
 
     @Test

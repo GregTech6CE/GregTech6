@@ -44,6 +44,8 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 材料测试附属还重复请求已有朱砂粉，验证碎解机仍发布三个源产物槽；特殊工艺用 `Fe` 和 `casingSmall` 检查规范化后的形态绑定与配方发布。
 
+`SpecialProcessRecipeTests` 还检查非矿材料不注册原矿和碎矿、钢原矿仍可破碎、鱼肉和兽肉的研磨与烟熏分流，以及 8 种木材的杆和长杆水切割产物。石化木、钢叶和火叶粉末不得进入造纸标签。
+
 针对性回归用数据表维护，不为每个 issue 新建测试类、namespace 或结构模板。GameTest 表是运行时权威，只保留 R 级运行时行；静态源检查由 core 的 `crafting-issue-static-cases.tsv` 维护。
 
 引擎契约不属于某个配方 issue，例如 `RecipeMap` 的注册、删除与碰撞判定，直接放在 `minecraft/src/test` 的独立测试类里，参考 `RecipeMapRegistrationTests`。

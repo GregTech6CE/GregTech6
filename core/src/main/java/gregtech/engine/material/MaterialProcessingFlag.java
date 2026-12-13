@@ -29,8 +29,6 @@ public enum MaterialProcessingFlag {
     WASH_PERSULFATE,
     /** GT6 Firestone ore washing eligibility. */
     WASH_FIRESTONE,
-    /** Non-ore material that carries legacy ore-processing items but has no GT6 {@code ORES} input chain. */
-    NO_ORE_INPUT,
     /** Material whose GT6 definition excludes all six {@code crushed*} ore-processing forms. */
     NO_CRUSHED_FORMS,
     /** Material excluded from graded gem sifting outputs ({@code Lapis}). */
