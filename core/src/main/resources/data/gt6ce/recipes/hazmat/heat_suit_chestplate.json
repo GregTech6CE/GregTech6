@@ -16,6 +16,5 @@
   "result": {
     "item": "gt6ce:heat_suit_chestplate"
   },
-  "allow_mirror": false,
-  "gregtech_autocraftable": false
+  "allow_mirror": false
 }

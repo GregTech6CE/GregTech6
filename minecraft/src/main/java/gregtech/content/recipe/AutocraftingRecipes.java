@@ -3,7 +3,6 @@
  */
 package gregtech.content.recipe;
 
-import gregtech.engine.recipe.AutocraftableCraftingRecipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.content.data.CraftingBlueprintData;
 import gregtech.content.data.UsbDataCable;
@@ -46,23 +45,13 @@ public final class AutocraftingRecipes {
         final CraftingRecipe anchor;
         final List<CraftingRecipe> allowed, recent = new ArrayList<>();
 //?}
-        final Map<ResourceLocation, Boolean> permissions = new HashMap<>();
 //? if >=1.21.1 {
         /*Cache(List<RecipeHolder<CraftingRecipe>> recipes) {
 *///?} else {
         Cache(List<CraftingRecipe> recipes) {
 //?}
             anchor = recipes.isEmpty() ? null : recipes.get(0);
-            allowed = new ArrayList<>();
-            for (var holder : recipes) {
-//? if >=1.21.1 {
-                /*var recipe = holder.value();
-*///?} else {
-                var recipe = holder;
-//?}
-                if (!(recipe instanceof AutocraftableCraftingRecipe gt) || gt.isAutocraftableByGT())
-                allowed.add(holder);
-            }
+            allowed = new ArrayList<>(recipes);
         }
     }
     private static final Map<RecipeManager, Cache> CACHES = new WeakHashMap<>();
@@ -103,30 +92,6 @@ public final class AutocraftingRecipes {
         return false;
     }
 
-    private static boolean permitted(Level level, Cache cache, ResourceLocation id, CraftingRecipe recipe, ItemStack[] pattern) {
-        if (recipe instanceof AutocraftableCraftingRecipe gt && !gt.isAutocraftableByGT()) return false;
-        if (!(recipe instanceof AutocraftableCraftingRecipe)
-                && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(id)
-                && gregtech.content.recipe.FormConversionCraftingRecipeInjector.disallowsPlainRecipe(id, recipe,
-                        level.registryAccess())) return false;
-        return cache.permissions.computeIfAbsent(id, unused -> {
-            if (level.getServer() == null) return true;
-//? if >=1.21.1 {
-            /*var location = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "recipe/" + id.getPath() + ".json");
-*///?} else {
-            var location = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "recipes/" + id.getPath() + ".json");
-//?}
-            var resource = level.getServer().getResourceManager().getResource(location);
-            if (resource.isEmpty()) return true;
-            try (var reader = resource.get().openAsReader()) {
-                var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
-                return !json.has("gregtech_autocraftable") || json.get("gregtech_autocraftable").getAsBoolean();
-            } catch (java.io.IOException | RuntimeException error) {
-                return false;
-            }
-        });
-    }
-
     public static Recipe find(Level level, BlockEntity machine, ItemStack program,
             List<ItemStack> available, List<FluidStack> fluids) {
         if (level == null || level.isClientSide || available.isEmpty()) return null;
@@ -163,15 +128,13 @@ public final class AutocraftingRecipes {
         for (var holder : cache.recent) {
 //? if >=1.21.1 {
             /*var candidate = holder.value();
-            if (candidate.matches(grid.asCraftInput(), level)
-                    && permitted(level, cache, holder.id(), candidate, pattern)) {
+            if (candidate.matches(grid.asCraftInput(), level)) {
                 chosen = candidate;
                 break;
             }
 *///?} else {
             var candidate = holder;
-            if (candidate.matches(grid, level)
-                    && permitted(level, cache, candidate.getId(), candidate, pattern)) {
+            if (candidate.matches(grid, level)) {
                 chosen = candidate;
                 break;
             }
@@ -181,12 +144,10 @@ public final class AutocraftingRecipes {
             var holder = cache.allowed.get(i);
 //? if >=1.21.1 {
             /*var candidate = holder.value();
-            if (!candidate.matches(grid.asCraftInput(), level)
-                    || !permitted(level, cache, holder.id(), candidate, pattern)) continue;
+            if (!candidate.matches(grid.asCraftInput(), level)) continue;
 *///?} else {
             var candidate = holder;
-            if (!candidate.matches(grid, level)
-                    || !permitted(level, cache, candidate.getId(), candidate, pattern)) continue;
+            if (!candidate.matches(grid, level)) continue;
 //?}
             chosen = candidate;
             cache.recent.add(holder);

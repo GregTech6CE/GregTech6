@@ -37,6 +37,5 @@
   "result": {
     "item": "gt6ce:universal_suit_helmet"
   },
-  "allow_mirror": false,
-  "gregtech_autocraftable": false
+  "allow_mirror": false
 }

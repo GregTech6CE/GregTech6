@@ -28,7 +28,7 @@ public final class BookRecipePack {
                         generated,
                         "books/copy/" + variant.path() + "/" + count,
                         GeneratedRecipeJson.shapeless(
-                                "gt6ce:book_binding", ingredients, bookId, count, GROUP_COPY, CATEGORY, null));
+                                "gt6ce:book_binding", ingredients, bookId, count, GROUP_COPY, CATEGORY));
             }
         }
     }
@@ -48,7 +48,7 @@ public final class BookRecipePack {
                 generated,
                 "books/empty/" + variant.path(),
                 GeneratedRecipeJson.shapeless(
-                        "minecraft:crafting_shapeless", empty, bookId, 1, GROUP_BINDING, CATEGORY, null));
+                        "minecraft:crafting_shapeless", empty, bookId, 1, GROUP_BINDING, CATEGORY));
 
         String pagesItem = variant.large() ? "gt6ce:many_printed_pages" : "gt6ce:printed_pages";
         GeneratedRecipeJson.put(
@@ -60,8 +60,7 @@ public final class BookRecipePack {
                         bookId,
                         1,
                         GROUP_BINDING,
-                        CATEGORY,
-                        null));
+                        CATEGORY));
 
         String recolorTag = variant.large() ? "gt6ce:written_books_large" : "gt6ce:written_books_small";
         GeneratedRecipeJson.put(
@@ -73,7 +72,6 @@ public final class BookRecipePack {
                         bookId,
                         1,
                         GROUP_BINDING,
-                        CATEGORY,
-                        null));
+                        CATEGORY));
     }
 }

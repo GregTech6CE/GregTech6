@@ -22,9 +22,8 @@ import net.minecraft.resources.ResourceLocation;
 //?}
 
 /** Original CR shapeless rows: ordinary GT tool container crafting wears and returns the tool. */
-public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
-        implements gregtech.engine.recipe.AutocraftableCraftingRecipe {
-    private final boolean autocraftable, requireEmptyFluidContainers;
+public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
+    private final boolean requireEmptyFluidContainers;
     private final FormConversionSelector formSelector;
     private final FormConversionPlacement formPlacement;
     private final String conversionInput, conversionMaterial;
@@ -33,36 +32,27 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
     public FormConversionSelector formSelector() { return formSelector; }
     public FormConversionPlacement formPlacement() { return formPlacement; }
 
-    @Override
-    public boolean isAutocraftableByGT() {
-        return autocraftable;
-    }
     public ToolShapelessRecipe(ShapelessRecipe base) {
-        this(base, true);
+        this(base, FormConversionSelector.NONE);
     }
 
-    public ToolShapelessRecipe(ShapelessRecipe base, boolean autocraftable) {
-        this(base, autocraftable, FormConversionSelector.NONE);
+    public ToolShapelessRecipe(ShapelessRecipe base, FormConversionSelector formSelector) {
+        this(base, formSelector, "", "");
     }
 
-    public ToolShapelessRecipe(ShapelessRecipe base, boolean autocraftable, FormConversionSelector formSelector) {
-        this(base, autocraftable, formSelector, "", "");
-    }
-
-    public ToolShapelessRecipe(ShapelessRecipe base, boolean autocraftable, FormConversionSelector formSelector,
+    public ToolShapelessRecipe(ShapelessRecipe base, FormConversionSelector formSelector,
             String conversionInput, String conversionMaterial) {
-        this(base, autocraftable, formSelector, conversionInput, conversionMaterial, false);
+        this(base, formSelector, conversionInput, conversionMaterial, false);
     }
 
-    public ToolShapelessRecipe(ShapelessRecipe base, boolean autocraftable, FormConversionSelector formSelector,
+    public ToolShapelessRecipe(ShapelessRecipe base, FormConversionSelector formSelector,
             String conversionInput, String conversionMaterial, boolean requireEmptyFluidContainers) {
-        this(base, autocraftable, formSelector, conversionInput, conversionMaterial, requireEmptyFluidContainers, FormConversionPlacement.FIXED);
+        this(base, formSelector, conversionInput, conversionMaterial, requireEmptyFluidContainers, FormConversionPlacement.FIXED);
     }
 
-    public ToolShapelessRecipe(ShapelessRecipe base, boolean autocraftable, FormConversionSelector formSelector,
+    public ToolShapelessRecipe(ShapelessRecipe base, FormConversionSelector formSelector,
             String conversionInput, String conversionMaterial, boolean requireEmptyFluidContainers, FormConversionPlacement formPlacement) {
         super(expand(base));
-        this.autocraftable = autocraftable;
         this.requireEmptyFluidContainers = requireEmptyFluidContainers;
         this.formSelector = formSelector;
         this.formPlacement = java.util.Objects.requireNonNull(formPlacement);
@@ -131,8 +121,6 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
 //? if >=1.21.1 {
     /*public static final MapCodec<ToolShapelessRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             new ShapelessRecipe.Serializer().codec().forGetter((ToolShapelessRecipe recipe) -> recipe),
-            Codec.BOOL.optionalFieldOf("gregtech_autocraftable",
-                    true).forGetter((ToolShapelessRecipe recipe) -> recipe.autocraftable),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("gregtech_form_variants",
                     0).forGetter((ToolShapelessRecipe recipe) -> recipe.formSelector.variants()),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("gregtech_form_offset",
@@ -145,13 +133,12 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
                     false).forGetter((ToolShapelessRecipe recipe) -> recipe.requireEmptyFluidContainers),
             FormConversionPlacement.CODEC.optionalFieldOf("gregtech_form_placement", FormConversionPlacement.FIXED)
                     .forGetter((ToolShapelessRecipe recipe) -> recipe.formPlacement)
-    ).apply(instance, (base, auto, variants, offset, input, material, empty, placement) -> new ToolShapelessRecipe(base, auto,
+    ).apply(instance, (base, variants, offset, input, material, empty, placement) -> new ToolShapelessRecipe(base,
             new FormConversionSelector(variants, offset), input, material, empty, placement)));
 
     private static final StreamCodec<RegistryFriendlyByteBuf, ToolShapelessRecipe> STREAM_CODEC = StreamCodec.of(
             (buffer, recipe) -> {
                 ShapelessRecipe.Serializer.STREAM_CODEC.encode(buffer, recipe);
-                buffer.writeBoolean(recipe.autocraftable);
                 buffer.writeVarInt(recipe.formSelector.variants());
                 buffer.writeVarInt(recipe.formSelector.offset());
                 buffer.writeUtf(recipe.conversionInput);
@@ -161,7 +148,6 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
             },
             buffer -> new ToolShapelessRecipe(
                     ShapelessRecipe.Serializer.STREAM_CODEC.decode(buffer),
-                    buffer.readBoolean(),
                     new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()),
                     buffer.readUtf(),
                     buffer.readUtf(),
@@ -186,7 +172,6 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
         @Override
         public ToolShapelessRecipe fromJson(ResourceLocation id, JsonObject json) {
             return new ToolShapelessRecipe(vanilla.fromJson(id, json),
-                    !json.has("gregtech_autocraftable") || json.get("gregtech_autocraftable").getAsBoolean(),
                     new FormConversionSelector(json.has("gregtech_form_variants") ? json.get("gregtech_form_variants").getAsInt() : 0,
                             json.has("gregtech_form_offset") ? json.get("gregtech_form_offset").getAsInt() : 0),
                     json.has("gregtech_form_input") ? json.get("gregtech_form_input").getAsString() : "",
@@ -197,14 +182,13 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe
 
         @Override
         public ToolShapelessRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            return new ToolShapelessRecipe(vanilla.fromNetwork(id, buffer), buffer.readBoolean(),
+            return new ToolShapelessRecipe(vanilla.fromNetwork(id, buffer),
                     new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()), buffer.readUtf(), buffer.readUtf(), buffer.readBoolean(), buffer.readEnum(FormConversionPlacement.class));
         }
 
         @Override
         public void toNetwork(FriendlyByteBuf buffer, ToolShapelessRecipe recipe) {
             vanilla.toNetwork(buffer, recipe);
-            buffer.writeBoolean(recipe.autocraftable);
             buffer.writeVarInt(recipe.formSelector.variants());
             buffer.writeVarInt(recipe.formSelector.offset());
             buffer.writeUtf(recipe.conversionInput);

@@ -86,7 +86,7 @@ public final class GeneratedRecipeJson {
             String resultId,
             int count,
             Boolean allowMirror) {
-        return shaped(type, pattern, key, resultId, count, allowMirror, null, null, null, null);
+        return shaped(type, pattern, key, resultId, count, allowMirror, null, null, null);
     }
 
     public static Map<String, Object> shaped(
@@ -98,15 +98,13 @@ public final class GeneratedRecipeJson {
             Boolean allowMirror,
             String group,
             String category,
-            String constructionColor,
-            Boolean autocraftable) {
+            String constructionColor) {
         var json = new LinkedHashMap<String, Object>();
         json.put("type", type);
         if (category != null) json.put("category", category);
         if (group != null) json.put("group", group);
         if (allowMirror != null) json.put("allow_mirror", allowMirror);
         if (constructionColor != null) json.put("construction_color", constructionColor);
-        if (autocraftable != null) json.put("gregtech_autocraftable", autocraftable);
         json.put("pattern", pattern);
         json.put("key", key);
         json.put("result", result(resultId, count));
@@ -115,7 +113,7 @@ public final class GeneratedRecipeJson {
 
     public static Map<String, Object> shapeless(
             String type, List<Object> ingredients, String resultId, int count) {
-        return shapeless(type, ingredients, resultId, count, null, null, null);
+        return shapeless(type, ingredients, resultId, count, null, null);
     }
 
     public static Map<String, Object> shapeless(
@@ -124,13 +122,11 @@ public final class GeneratedRecipeJson {
             String resultId,
             int count,
             String group,
-            String category,
-            Boolean autocraftable) {
+            String category) {
         var json = new LinkedHashMap<String, Object>();
         json.put("type", type);
         if (category != null) json.put("category", category);
         if (group != null) json.put("group", group);
-        if (autocraftable != null) json.put("gregtech_autocraftable", autocraftable);
         json.put("ingredients", ingredients);
         json.put("result", result(resultId, count));
         return json;

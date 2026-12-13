@@ -155,8 +155,8 @@ public final class CraftingMaterialForms {
         // makes a single-input row position-sensitive; the marker alone must not keep
         // a legacy shapeless unpacking recipe ahead of the ordered replacement.
         if (recipe instanceof ToolShapelessRecipe tool && tool.formSelector().variants() > 0) return false;
-        if (recipe instanceof gregtech.engine.recipe.AutocraftableCraftingRecipe
-                && !(recipe instanceof ToolShapelessRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
+        if ((recipe instanceof GTShapelessCraftingRecipe && !(recipe instanceof ToolShapelessRecipe))
+                || (recipe instanceof GTShapedCraftingRecipe && !(recipe instanceof ToolShapedRecipe))) return false;
         boolean shapeless = recipe instanceof ShapelessRecipe;
         if (!shapeless && !(recipe instanceof ShapedRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
         // A conversion always needs a material-form result; skip the ingredient forms when the

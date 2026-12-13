@@ -59,19 +59,20 @@ public final class OriginalCraftingJson {
             CraftingBookCategory category,
             ItemStack output,
             List<Ingredient> ingredients) {
-        shapeless(data, id, group, category, output, ingredients, true, false);
+        shapeless(data, id, group, category, output, ingredients, false);
     }
-    /** Source AdvancedCrafting1ToY/XToY permissions survive the reloadable data boundary. */
-    public static void shapeless(
+
+    /** Shapeless rows routed through {@code gt6ce:tool_shapeless}. */
+    public static void toolShapeless(
             Map<ResourceLocation, byte[]> data,
             ResourceLocation id,
             String group,
             CraftingBookCategory category,
             ItemStack output,
-            List<Ingredient> ingredients,
-            boolean autocraftable) {
-        shapeless(data, id, group, category, output, ingredients, autocraftable, true);
+            List<Ingredient> ingredients) {
+        shapeless(data, id, group, category, output, ingredients, true);
     }
+
     /** Original single-input variants retain their grid position through JSON and network sync. */
     public static void formConversion(
             Map<ResourceLocation, byte[]> data,
@@ -83,8 +84,9 @@ public final class OriginalCraftingJson {
             gregtech.content.recipe.FormConversionSelector selector,
             String input,
             String material) {
-        shapeless(data, id, group, category, output, ingredients, false, true, selector, input, material, "fixed");
+        shapeless(data, id, group, category, output, ingredients, true, selector, input, material, "fixed");
     }
+
     /** Explicit alias for own ordered conversions; all form conversions now use fixed slots. */
     public static void orderedFormConversion(
             Map<ResourceLocation, byte[]> data,
@@ -96,7 +98,7 @@ public final class OriginalCraftingJson {
             gregtech.content.recipe.FormConversionSelector selector,
             String input,
             String material) {
-        shapeless(data, id, group, category, output, ingredients, false, true, selector, input, material, "fixed");
+        shapeless(data, id, group, category, output, ingredients, true, selector, input, material, "fixed");
     }
 
     private static void shapeless(
@@ -106,8 +108,7 @@ public final class OriginalCraftingJson {
             CraftingBookCategory category,
             ItemStack output,
             List<Ingredient> ingredients,
-            boolean autocraftable,
-            boolean sourcePermission) {
+            boolean toolShapeless) {
         shapeless(
                 data,
                 id,
@@ -115,8 +116,7 @@ public final class OriginalCraftingJson {
                 category,
                 output,
                 ingredients,
-                autocraftable,
-                sourcePermission,
+                toolShapeless,
                 gregtech.content.recipe.FormConversionSelector.NONE,
                 "",
                 "",
@@ -130,20 +130,14 @@ public final class OriginalCraftingJson {
             CraftingBookCategory category,
             ItemStack output,
             List<Ingredient> ingredients,
-            boolean autocraftable,
-            boolean sourcePermission,
+            boolean toolShapeless,
             gregtech.content.recipe.FormConversionSelector selector,
             String input,
             String material,
             String placement) {
         var json = recipe(
-                id,
-                sourcePermission ? "gt6ce:tool_shapeless" : "minecraft:crafting_shapeless",
-                group,
-                category,
-                output);
+                id, toolShapeless ? "gt6ce:tool_shapeless" : "minecraft:crafting_shapeless", group, category, output);
         var values = new JsonArray();
-        if (sourcePermission) json.addProperty("gregtech_autocraftable", autocraftable);
         if (!input.isEmpty()) {
             json.addProperty("gregtech_form_input", input);
             json.addProperty("gregtech_form_material", material);

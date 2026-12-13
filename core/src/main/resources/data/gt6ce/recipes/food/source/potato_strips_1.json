@@ -16,6 +16,5 @@
     "item": "gt6ce:potato_strips",
     "count": 1
   },
-  "allow_mirror": false,
-  "gregtech_autocraftable": false
+  "allow_mirror": false
 }

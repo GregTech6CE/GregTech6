@@ -19,6 +19,5 @@
   "result": {
     "item": "gt6ce:frost_suit_leggings"
   },
-  "allow_mirror": false,
-  "gregtech_autocraftable": false
+  "allow_mirror": false
 }

@@ -15,6 +15,5 @@
     "item": "gt6ce:sliced_bun",
     "count": 2
   },
-  "allow_mirror": false,
-  "gregtech_autocraftable": false
+  "allow_mirror": false
 }

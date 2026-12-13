@@ -15,6 +15,5 @@
     "item": "gt6ce:apple_slice",
     "count": 4
   },
-  "allow_mirror": false,
-  "gregtech_autocraftable": false
+  "allow_mirror": false
 }

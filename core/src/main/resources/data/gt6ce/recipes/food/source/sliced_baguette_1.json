@@ -15,6 +15,5 @@
     "item": "gt6ce:sliced_baguette",
     "count": 2
   },
-  "allow_mirror": false,
-  "gregtech_autocraftable": false
+  "allow_mirror": false
 }

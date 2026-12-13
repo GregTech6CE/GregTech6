@@ -35,7 +35,7 @@ import net.minecraft.world.item.crafting.Recipe;
  */
 public final class FormConversionCraftingRecipeInjector {
     private static final List<String> REGISTERED = new ArrayList<>();
-    /** Source constructor replacement rules also guard plain recipes added after the reload lifecycle. */
+    /** Identifies plain crafting recipes replaced by GT's ordered material-form conversions on load. */
     public static boolean disallowsPlainRecipe(
             ResourceLocation id,
             net.minecraft.world.item.crafting.CraftingRecipe recipe,
@@ -258,7 +258,7 @@ public final class FormConversionCraftingRecipeInjector {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, path);
         ItemStack result = ItemMaterialForms.canonical(output.copy());
         sink.toolShapeless(
-                id, "gt.pipe_sizes", CraftingBookCategory.MISC, result, ingredients, true, FormConversionSelector.NONE);
+                id, "gt.pipe_sizes", CraftingBookCategory.MISC, result, ingredients, FormConversionSelector.NONE);
         REGISTERED.add(id.toString());
         return 1;
     }
@@ -274,7 +274,6 @@ public final class FormConversionCraftingRecipeInjector {
                 NonNullList.withSize(conversion.inputCount(), CraftingMaterialForms.ingredient(input, aliases));
         ItemStack result = ItemMaterialForms.canonical(output.copy());
         ResourceLocation id = conversionId(conversion, material);
-        // Loader_Recipes_Handlers passes F to both conversion classes.
         sink.orderedFormConversion(
                 id,
                 "gt.form_conversion",

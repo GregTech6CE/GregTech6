@@ -18,6 +18,5 @@
   "result": {
     "item": "gt6ce:biochemgas_suit_boots"
   },
-  "allow_mirror": false,
-  "gregtech_autocraftable": false
+  "allow_mirror": false
 }

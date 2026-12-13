@@ -91,14 +91,12 @@ public final class GeneratedCraftingSink {
             CraftingBookCategory category,
             ItemStack output,
             List<Ingredient> ingredients,
-            boolean autocraftable,
             FormConversionSelector selector) {
         if (recipes != null) {
             recipes.add(new RecipeHolder<>(
                     id,
                     new ToolShapelessRecipe(
                             new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
-                            autocraftable,
                             selector,
                             "",
                             "",
@@ -106,7 +104,7 @@ public final class GeneratedCraftingSink {
                             FormConversionPlacement.FIXED)));
             return;
         }
-        OriginalCraftingJson.shapeless(data, id, group, category, output, ingredients, autocraftable);
+        OriginalCraftingJson.toolShapeless(data, id, group, category, output, ingredients);
     }
 
     public void orderedFormConversion(
@@ -123,7 +121,6 @@ public final class GeneratedCraftingSink {
                     id,
                     new ToolShapelessRecipe(
                             new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
-                            false,
                             selector,
                             inputPrefix,
                             materialName,
@@ -204,11 +201,9 @@ public final class GeneratedCraftingSink {
             CraftingBookCategory category,
             ItemStack output,
             List<Ingredient> ingredients,
-            boolean autocraftable,
             FormConversionSelector selector) {
         recipes.add(new ToolShapelessRecipe(
                 new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)),
-                autocraftable,
                 selector,
                 "",
                 "",
@@ -227,7 +222,6 @@ public final class GeneratedCraftingSink {
             String materialName) {
         recipes.add(new ToolShapelessRecipe(
                 new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)),
-                false,
                 selector,
                 inputPrefix,
                 materialName,

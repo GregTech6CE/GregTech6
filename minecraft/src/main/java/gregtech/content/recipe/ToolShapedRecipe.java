@@ -22,16 +22,10 @@ import net.minecraft.resources.ResourceLocation;
 //?}
 
 /** Normal shaped crafting, with usable GT tools returned with the specified GT6 durability cost. */
-public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech.engine.recipe.AutocraftableCraftingRecipe {
-    private final boolean autocraftable;
+public class ToolShapedRecipe extends GTShapedCraftingRecipe {
     private final String constructionColor;
     private final boolean allowMirror;
     private final boolean requireEmptyFluidContainers;
-
-    @Override
-    public boolean isAutocraftableByGT() {
-        return autocraftable;
-    }
 
     public ToolShapedRecipe(ShapedRecipe base) {
         this(base, true);
@@ -44,33 +38,30 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
 //? if <1.21.1 {
     /** Wraps a recipe with its own slot list whose GT tool ingredients are already expanded. */
     public static ToolShapedRecipe withExpandedTools(ShapedRecipe base, boolean allowMirror) {
-        return new ToolShapedRecipe(base, allowMirror, false, true, "", false);
+        return new ToolShapedRecipe(base, allowMirror, false, "", false);
     }
 //?}
 
-
     public ToolShapedRecipe(ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers) {
-        this(base, allowMirror, requireEmptyFluidContainers, true);
+        this(base, allowMirror, requireEmptyFluidContainers, "");
     }
 
-    public ToolShapedRecipe(ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers, boolean autocraftable) {
-        this(base, allowMirror, requireEmptyFluidContainers, autocraftable, "");
-    }
-
-    public ToolShapedRecipe(ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers, boolean autocraftable,
-            String constructionColor) {
-        this(base, allowMirror, requireEmptyFluidContainers, autocraftable, constructionColor,
-                !(base instanceof ToolShapedRecipe));
+    public ToolShapedRecipe(
+            ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers, String constructionColor) {
+        this(base, allowMirror, requireEmptyFluidContainers, constructionColor, !(base instanceof ToolShapedRecipe));
     }
 
     /** {@code expandTools} stays off for a base that already carries expanded GT tool ingredients. */
-    private ToolShapedRecipe(ShapedRecipe base, boolean allowMirror, boolean requireEmptyFluidContainers, boolean autocraftable,
-            String constructionColor, boolean expandTools) {
+    private ToolShapedRecipe(
+            ShapedRecipe base,
+            boolean allowMirror,
+            boolean requireEmptyFluidContainers,
+            String constructionColor,
+            boolean expandTools) {
         super(base);
         if (expandTools) getIngredients().replaceAll(CraftingTools::expand);
         this.allowMirror = allowMirror;
         this.requireEmptyFluidContainers = requireEmptyFluidContainers;
-        this.autocraftable = autocraftable;
         this.constructionColor = constructionColor;
         displayConstructionColor();
     }
@@ -236,7 +227,6 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
             Codec.BOOL.optionalFieldOf("allow_mirror", false).forGetter((ToolShapedRecipe recipe) -> recipe.allowMirror),
             Codec.BOOL.optionalFieldOf("require_empty_fluid_containers",
                     false).forGetter((ToolShapedRecipe recipe) -> recipe.requireEmptyFluidContainers),
-            Codec.BOOL.optionalFieldOf("gregtech_autocraftable", true).forGetter((ToolShapedRecipe recipe) -> recipe.autocraftable),
             Codec.STRING.optionalFieldOf("construction_color", "").forGetter((ToolShapedRecipe recipe) -> recipe.constructionColor)
     ).apply(instance, ToolShapedRecipe::new));
 
@@ -245,12 +235,10 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
                 ShapedRecipe.Serializer.STREAM_CODEC.encode(buffer, recipe);
                 buffer.writeBoolean(recipe.allowMirror);
                 buffer.writeBoolean(recipe.requireEmptyFluidContainers);
-                buffer.writeBoolean(recipe.autocraftable);
                 buffer.writeUtf(recipe.constructionColor);
             },
             buffer -> new ToolShapedRecipe(
                     ShapedRecipe.Serializer.STREAM_CODEC.decode(buffer),
-                    buffer.readBoolean(),
                     buffer.readBoolean(),
                     buffer.readBoolean(),
                     buffer.readUtf(),
@@ -275,13 +263,12 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
         public ToolShapedRecipe fromJson(ResourceLocation id, JsonObject json) {
             return new ToolShapedRecipe(vanilla.fromJson(id, json), json.has("allow_mirror") && json.get("allow_mirror").getAsBoolean(),
                     json.has("require_empty_fluid_containers") && json.get("require_empty_fluid_containers").getAsBoolean(),
-                    !json.has("gregtech_autocraftable") || json.get("gregtech_autocraftable").getAsBoolean(),
                     json.has("construction_color") ? json.get("construction_color").getAsString() : "");
         }
 
         @Override
         public ToolShapedRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            return new ToolShapedRecipe(vanilla.fromNetwork(id, buffer), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
+            return new ToolShapedRecipe(vanilla.fromNetwork(id, buffer), buffer.readBoolean(), buffer.readBoolean(),
                     buffer.readUtf(), false); // The packet already contains the authoritative resolved ingredients.
         }
 
@@ -290,7 +277,6 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe implements gregtech
             vanilla.toNetwork(buffer, recipe);
             buffer.writeBoolean(recipe.allowMirror);
             buffer.writeBoolean(recipe.requireEmptyFluidContainers);
-            buffer.writeBoolean(recipe.autocraftable);
             buffer.writeUtf(recipe.constructionColor);
         }
     };

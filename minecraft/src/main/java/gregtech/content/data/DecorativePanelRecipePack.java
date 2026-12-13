@@ -36,8 +36,7 @@ public final class DecorativePanelRecipePack {
                             true,
                             null,
                             null,
-                            spec.color().isEmpty() ? null : spec.color(),
-                            null));
+                            spec.color().isEmpty() ? null : spec.color()));
         }
     }
 

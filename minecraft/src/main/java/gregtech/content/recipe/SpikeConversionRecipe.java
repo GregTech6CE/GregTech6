@@ -10,15 +10,9 @@ import net.minecraft.world.level.Level;
 
 /** Convert between fixed and falling balls of the same material and family.
  * A dedicated serializer avoids changing the established tool_shapeless wire contract. */
-public final class SpikeConversionRecipe extends GTShapelessCraftingRecipe
-        implements gregtech.engine.recipe.AutocraftableCraftingRecipe {
+public final class SpikeConversionRecipe extends GTShapelessCraftingRecipe {
     public SpikeConversionRecipe(ShapelessRecipe base) {
         super(base);
-    }
-
-    @Override
-    public boolean isAutocraftableByGT() {
-        return true;
     }
 
     private boolean accepts(ItemStack input) {
