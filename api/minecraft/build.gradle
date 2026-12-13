@@ -45,6 +45,7 @@ repositories {
 dependencies {
     api project(':api')
     compileOnly 'org.jspecify:jspecify:1.0.0'
+    compileOnly 'org.jetbrains:annotations:26.1.0'
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -91,6 +92,7 @@ tasks.withType(Jar).configureEach {
 }
 tasks.named('sourcesJar').configure { dependsOn 'stonecutterGenerate' }
 tasks.named('javadoc', Javadoc).configure {
+    exclude 'gregtech/api/addon/platform/internal/**'
     dependsOn 'stonecutterGenerate'
     options.encoding = 'UTF-8'
     options.docEncoding = 'UTF-8'
