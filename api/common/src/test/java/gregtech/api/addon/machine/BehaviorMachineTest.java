@@ -74,17 +74,17 @@ class BehaviorMachineTest {
     }
 
     @Test
-    void rejectsInvalidTiersAndEmptyEnergyFaces() {
+    void acceptsPositiveTiersAndRejectsEmptyEnergyFaces() {
         assertThrows(IllegalArgumentException.class, () -> BehaviorMachine.builder(
                         MachineCasing.builder("test_machine", "iron").tier(0).build())
                 .energy(EnergyInput.builder(EnergyType.EU, 32).build())
                 .gui(GUI)
                 .build());
-        assertThrows(IllegalArgumentException.class, () -> BehaviorMachine.builder(
+        assertEquals(256, BehaviorMachine.builder(
                         MachineCasing.builder("test_machine", "iron").tier(256).build())
                 .energy(EnergyInput.builder(EnergyType.EU, 32).build())
                 .gui(GUI)
-                .build());
+                .build().casing().tier());
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
                 .energy(EnergyInput.builder(EnergyType.EU, 32).faces().build())
                 .gui(GUI)

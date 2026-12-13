@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * One addon behavior machine. GregTech builds the block, inventory, tanks, menu and screen.
  * The machine type is the id unchanged; call {@code machineType(...)} when the id is not a valid
- * machine type (for example it contains a slash). Tier is 1 to 255.
+ * machine type (for example it contains a slash). Tier must be positive and defaults to 1.
  * Energy input defaults to every face except the front. Capacity 0 keeps the rated-input drain.
  * The main input may declare a packet range or {@code anyPacket()}, and it may turn overload off.
  * It may be omitted when the machine emits. {@code auxiliaryEnergy} is a second buffer the
@@ -87,7 +87,7 @@ public record BehaviorMachine(
                     + (casing.machineType() == null
                             ? "; call machineType(...) when the id is not a valid machine type" : ""));
         int tier = casing.tierSpecified() ? casing.tier() : 1;
-        if (tier < 1 || tier > AddonLimits.MAX_TIER)
+        if (tier < 1)
             throw new IllegalArgumentException("Invalid tier for " + id + ": " + tier);
         if (energyPorts == null || (energyPorts.input() == null && energyPorts.output() == null))
             throw new IllegalArgumentException("Missing energy type for " + id);

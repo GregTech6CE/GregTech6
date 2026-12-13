@@ -182,9 +182,11 @@ public final class AddonMachines {
         collected = true;
         Objects.requireNonNull(loader, "loader");
         for (AddonMachineContributor contributor : ServiceLoader.load(AddonMachineContributor.class, loader)) {
+            String addonId = null;
             try {
+                addonId = contributor.addonId();
                 enqueueContributor(
-                        contributor.addonId(),
+                        AddonNames.requireAddonId(addonId),
                         contributor.recipeTables(),
                         contributor.addonMachines(),
                         contributor.layoutParts(),
@@ -192,9 +194,9 @@ public final class AddonMachines {
                         contributor.itemPipes(),
                         contributor.compressedGasTanks());
             } catch (RuntimeException | Error failure) {
+                String provider = contributor.getClass().getName();
                 throw AddonFailures.of(
-                        "Addon machine contributor failed: " + safeMachineId(contributor) + " ("
-                                + contributor.getClass().getName() + ")",
+                        "Addon machine contributor failed: " + (addonId == null ? provider : addonId + " (" + provider + ")"),
                         failure);
             }
         }
@@ -303,19 +305,10 @@ public final class AddonMachines {
         return energy(type.name());
     }
 
-    private static String safeMachineId(AddonMachineContributor contributor) {
-        try {
-            String id = contributor.addonId();
-            return id == null ? contributor.getClass().getName() : id;
-        } catch (RuntimeException ignored) {
-            return contributor.getClass().getName();
-        }
-    }
-
     /** Queues explicit declarations through the same validation as a discovered contributor. */
     public static synchronized void acceptContributor(
             String addonId, List<RecipeTable> tables, List<AddonMachine> machines, List<LayoutPart> parts) {
-        enqueueContributor(addonId, tables, machines, parts, List.of(), List.of(), List.of());
+        enqueueContributor(AddonNames.requireAddonId(addonId), tables, machines, parts, List.of(), List.of(), List.of());
     }
 
     /** Service loading and direct/script submissions must share structure normalization and validation. */
@@ -360,7 +353,7 @@ public final class AddonMachines {
     /** Direct queue for {@link LayoutPart}, including parts that declare slots, a tick, a click or a field. */
     public static synchronized void acceptLayoutParts(String addonId, List<LayoutPart> parts) {
         enqueue(
-                addonId,
+                AddonNames.requireAddonId(addonId),
                 List.of(),
                 List.of(),
                 List.of(),
@@ -386,9 +379,6 @@ public final class AddonMachines {
             List<ItemPipeDeclaration> itemPipes,
             List<CompressedGasTankDeclaration> tanks) {
         if (installed) throw new IllegalStateException("Addon machine queue is closed: " + addonId);
-        AddonNames.requireAddonId(addonId);
-        if (addonId.equals("gt6ce") || addonId.equals("gregtech6") || addonId.equals("minecraft"))
-            throw new IllegalArgumentException("Addon mod ID is reserved: " + addonId);
         if (QUEUE.containsKey(addonId))
             throw new IllegalStateException("Addon '" + addonId + "' already submitted machines");
         QUEUE.put(

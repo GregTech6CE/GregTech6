@@ -1,6 +1,7 @@
 package gregtech.api.addon;
 
 import java.util.regex.Pattern;
+import org.jetbrains.annotations.ApiStatus;
 
 /** Shared name patterns so each check does not recompile a regex. */
 public final class AddonNames {
@@ -28,12 +29,21 @@ public final class AddonNames {
 
     private AddonNames() {}
 
+    @ApiStatus.Internal
+    public static boolean isReservedAddonId(String id) {
+        return "gt6ce".equals(id) || "gregtech6".equals(id) || "minecraft".equals(id);
+    }
+
+    /** An addon may refer to built-in namespaces, but cannot claim them as its identity. */
     public static boolean isAddonId(String id) {
-        return id != null && ADDON_ID.matcher(id).matches();
+        return matches(ADDON_ID, id) && !isReservedAddonId(id);
     }
 
     public static String requireAddonId(String id) {
-        if (!isAddonId(id)) throw new IllegalArgumentException("Invalid addon mod ID: " + id);
+        if (!isAddonId(id)) {
+            if (isReservedAddonId(id)) throw new IllegalArgumentException("Addon mod ID is reserved: " + id);
+            throw new IllegalArgumentException("Invalid addon mod ID: " + id);
+        }
         return id;
     }
 

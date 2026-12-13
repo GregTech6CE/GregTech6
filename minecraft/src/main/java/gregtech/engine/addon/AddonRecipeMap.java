@@ -1,0 +1,170 @@
+package gregtech.engine.addon;
+
+import gregtech.api.addon.platform.AddonRecipes;
+import gregtech.api.addon.recipe.MaterialUnitIngredient;
+import gregtech.api.addon.recipe.RecipeOutputChances;
+import gregtech.engine.recipe.MachineRecipeAdapter;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeKeptInputs;
+import gregtech.engine.recipe.RecipeMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluids;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.fluids.FluidStack;
+*///?} else {
+import net.minecraftforge.fluids.FluidStack;
+//?}
+
+/** Live view of the map resolved by the addon lookup. */
+final class AddonRecipeMap implements AddonRecipes.RecipeMap {
+    private final RecipeMap map;
+
+    AddonRecipeMap(RecipeMap map) {
+        this.map = map;
+    }
+
+    @Override
+    public String name() { return map.internalName; }
+
+    private ItemStack[] checkedOutputs(AddonRecipes.Line line) {
+        ItemStack[] outputs = line.itemOutputs();
+        ExclusiveOutputMaps.requireRow(map, outputs);
+        return outputs;
+    }
+
+    @Override
+    public AddonRecipes.Line add(AddonRecipes.Line line) {
+        return add(line, checkedOutputs(line));
+    }
+
+    private AddonRecipes.Line add(AddonRecipes.Line line, ItemStack[] outputs) {
+        Recipe recipe = recipe(line, outputs);
+        if (!line.materialInputs().isEmpty()) {
+            var entry = line.materialInputs().entrySet().iterator().next();
+            recipe = MachineRecipeAdapter.addMaterial(
+                    map, recipe, entry.getKey(), entry.getValue(),
+                    MachineRecipeAdapter.SOURCE_ADDON);
+        } else {
+            recipe = MachineRecipeAdapter.addStatic(map, recipe, MachineRecipeAdapter.SOURCE_ADDON);
+        }
+        return recipe == null ? null : line(recipe);
+    }
+
+    @Override
+    public AddonRecipes.Line addMaterial(AddonRecipes.Line line, int inputIndex,
+            MaterialUnitIngredient ingredient) {
+        ItemStack[] outputs = checkedOutputs(line);
+        return add(line.withMaterialInput(inputIndex, ingredient), outputs);
+    }
+
+    @Override
+    public AddonRecipes.Line addDisplay(AddonRecipes.Line line) {
+        if (!line.materialInputs().isEmpty())
+            throw new IllegalArgumentException("Register material rules with add or addMaterial");
+        Recipe recipe = MachineRecipeAdapter.addStatic(
+                map, recipe(line, checkedOutputs(line)), MachineRecipeAdapter.SOURCE_ADDON,
+                RecipeMap.Registration.DISPLAY);
+        return recipe == null ? null : line(recipe);
+    }
+
+    @Override
+    public AddonRecipes.Line collision(AddonRecipes.Line line) {
+        if (!line.materialInputs().isEmpty()) return null;
+        Recipe recipe = map.findCollision(recipe(line, line.itemOutputs()));
+        return recipe == null ? null : line(recipe);
+    }
+
+    @Override
+    public boolean hasItemInput(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && map.containsInput(stack);
+    }
+
+    @Override
+    public void addDynamic(AddonRecipes.Dynamic provider) {
+        if (provider == null) throw new IllegalArgumentException("dynamic recipe provider");
+        MachineRecipeAdapter.addDynamic(map,
+                MachineRecipeAdapter.ADDON_DYNAMIC_PRIORITY,
+                (items, fluids) -> {
+                    AddonRecipes.Line line = provider.find(itemSnapshot(items), fluidSnapshot(fluids));
+                    if (line == null) return null;
+                    if (!line.materialInputs().isEmpty())
+                        throw new IllegalArgumentException(
+                                "Dynamic providers must return a concrete batch; register material rules with addMaterial");
+                    return recipe(line, line.itemOutputs());
+                });
+    }
+
+    @Override
+    public AddonRecipes.Line find(
+            List<ItemStack> items, List<FluidStack> fluids, boolean needsOutputs, int inputSlots, int outputSlots) {
+        Recipe recipe = map.findRecipe(itemSnapshot(items), fluidSnapshot(fluids),
+                needsOutputs, inputSlots, outputSlots);
+        return recipe == null ? null : line(recipe);
+    }
+
+    private static List<ItemStack> itemSnapshot(List<ItemStack> stacks) {
+        if (stacks == null || stacks.isEmpty()) return List.of();
+        List<ItemStack> copy = new ArrayList<>(stacks.size());
+        for (ItemStack stack : stacks) copy.add(stack == null ? null : stack.copy());
+        return Collections.unmodifiableList(copy);
+    }
+
+    private static List<FluidStack> fluidSnapshot(List<FluidStack> stacks) {
+        if (stacks == null || stacks.isEmpty()) return List.of();
+        List<FluidStack> copy = new ArrayList<>(stacks.size());
+        for (FluidStack stack : stacks) copy.add(stack == null ? null : stack.copy());
+        return Collections.unmodifiableList(copy);
+    }
+
+    private static Recipe recipe(AddonRecipes.Line line, ItemStack[] outputs) {
+        // Line.read preserves empty slots from stored rows. They cannot be submitted as new inputs.
+        ItemStack[] inputs = line.itemInputs();
+        for (int i = 0; i < inputs.length; i++) {
+            ItemStack stack = inputs[i];
+            RecipeKeptInputs.requirePositiveCount(stack.isEmpty() ? 0 : stack.getCount(), i);
+        }
+        FluidStack[] fluidInputs = line.fluidInputs();
+        for (int i = 0; i < fluidInputs.length; i++) {
+            FluidStack stack = fluidInputs[i];
+            if (stack.getFluid() == Fluids.EMPTY)
+                throw new IllegalArgumentException("Fluid input " + i + " is empty");
+            RecipeKeptInputs.requirePositiveFluid(stack.getAmount(), i);
+        }
+        int[] outputChances = line.outputChances();
+        long[] chances = new long[outputChances.length];
+        for (int i = 0; i < chances.length; i++) chances[i] = outputChances[i];
+        var recipe = new Recipe(inputs, outputs, chances,
+                fluidInputs, line.fluidOutputs(), line.duration(), line.energyPerTick(), line.special())
+                .withCatalystInputs(line.keptInputs())
+                .withCatalystFluidInputs(line.keptFluidInputs())
+                .withPresenceFluidInputs(line.presenceFluidInputs());
+        line.itemTags().forEach(recipe::withItemTagInput);
+        line.fluidTags().forEach(recipe::withFluidTagInput);
+        return recipe;
+    }
+
+    private static AddonRecipes.Line line(Recipe recipe) {
+        int outputs = recipe.itemOutputs == null ? 0 : recipe.itemOutputs.length;
+        int[] chances = new int[outputs];
+        for (int i = 0; i < outputs; i++)
+            chances[i] = recipe.outputChances != null && i < recipe.outputChances.length
+                    ? (int) recipe.outputChances[i] : RecipeOutputChances.CERTAIN;
+        var itemTags = new HashMap<Integer, ResourceLocation>();
+        var fluidTags = new HashMap<Integer, ResourceLocation>();
+        for (int i = 0; i < recipe.itemInputs.length; i++)
+            if (recipe.itemTag(i) != null) itemTags.put(i, recipe.itemTag(i).location());
+        for (int i = 0; i < recipe.fluidInputs.length; i++)
+            if (recipe.fluidTag(i) != null) fluidTags.put(i, recipe.fluidTag(i).location());
+        var snapshot = AddonRecipes.Line.read(recipe.itemInputs, recipe.itemOutputs, recipe.fluidInputs, recipe.fluidOutputs,
+                recipe.durationTicks, recipe.energyPerTick, recipe.specialValue, chances, recipe.explicitCatalystInputs(),
+                recipe.explicitCatalystFluidInputs(), recipe.explicitPresenceFluidInputs()).withInputTags(itemTags, fluidTags);
+        for (var declaration : recipe.materialDeclarations.entrySet())
+            snapshot = snapshot.withMaterialInput(declaration.getKey(), declaration.getValue());
+        return snapshot;
+    }
+}

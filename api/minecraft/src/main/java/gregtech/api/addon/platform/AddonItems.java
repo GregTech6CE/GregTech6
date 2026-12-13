@@ -1,5 +1,6 @@
 package gregtech.api.addon.platform;
 
+import gregtech.api.addon.platform.internal.AddonPlatform;
 import gregtech.api.addon.material.GregTechMaterials;
 import gregtech.api.addon.material.MaterialKey;
 import gregtech.api.addon.recipe.SelectorTags;
@@ -15,7 +16,7 @@ public final class AddonItems {
     private AddonItems() {}
 
     public static ItemStack stack(String prefix, String material, int count) {
-        return AddonPlatform.services().stack(prefix, material, count);
+        return AddonPlatform.get().stack(prefix, material, count);
     }
 
     public static ItemStack stack(String prefix, String material) {
@@ -28,20 +29,20 @@ public final class AddonItems {
      */
     public static GregTechMaterials.StackComposition composition(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return GregTechMaterials.StackComposition.EMPTY;
-        return AddonPlatform.services().composition(stack);
+        return AddonPlatform.get().composition(stack);
     }
 
     /** Built-in and addon material products, with their canonical material and a detached stack. */
     public static void visitMaterialProducts(java.util.function.BiConsumer<MaterialKey, ItemStack> visitor) {
         java.util.Objects.requireNonNull(visitor);
-        AddonPlatform.services().visitMaterialProducts(visitor);
+        AddonPlatform.get().visitMaterialProducts(visitor);
     }
 
     /** Programmed circuit {@code n} ({@code integrated_circuit_n}), count 1. Outside 0..24 fails. */
     public static ItemStack selectorTag(int n) {
         SelectorTags.require(n);
-        ItemStack stack = AddonPlatform.services().selectorTag(n);
-        if (stack == null || stack.isEmpty())
+        ItemStack stack = AddonPlatform.get().selectorTag(n);
+        if (stack.isEmpty())
             throw new IllegalArgumentException("Selector tag " + n + " is not registered");
         return stack;
     }

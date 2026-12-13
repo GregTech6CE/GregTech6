@@ -1,7 +1,7 @@
 package gregtech.api.addon.platform;
 
+import gregtech.api.addon.platform.internal.AddonPlatform;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
@@ -20,7 +20,7 @@ public final class AddonRecipes {
 
     /** The named map. An unknown name throws {@link IllegalArgumentException}. */
     public static RecipeMap map(String name) {
-        RecipeMap map = AddonLoader.services().map(name);
+        RecipeMap map = AddonPlatform.get().map(name);
         if (map == null) throw new IllegalArgumentException("Unknown recipe map: " + name);
         return map;
     }
@@ -42,8 +42,8 @@ public final class AddonRecipes {
         /** Adds a static row. Null means the map rejected it. */
         @Nullable Line add(Line line);
 
-        /** Replaces one input with a reusable material-unit rule. Other inputs and catalysts keep their roles. */
-        Line addMaterial(Line line, int inputIndex, gregtech.api.addon.recipe.MaterialUnitIngredient ingredient);
+        /** Replaces one input with a reusable material-unit rule. Null means the map rejected it. */
+        @Nullable Line addMaterial(Line line, int inputIndex, gregtech.api.addon.recipe.MaterialUnitIngredient ingredient);
 
         /** A display row for JEI and EMI. Machines do not craft it. Null means the map rejected it. */
         @Nullable Line addDisplay(Line line);
@@ -186,33 +186,33 @@ public final class AddonRecipes {
         public static Line read(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs,
                                 FluidStack[] fluidOutputs, long duration, long energyPerTick, long special,
                                 int[] outputChances, int[] keptInputs, int[] keptFluidInputs, int[] presenceFluidInputs) {
-            return new Line(true, itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
-                    outputChances, keptInputs, keptFluidInputs, presenceFluidInputs);
+            return new Line(true, copyItems(itemInputs), copyItems(itemOutputs), copyFluids(fluidInputs), copyFluids(fluidOutputs),
+                    duration, energyPerTick, special, outputChances, keptInputs, keptFluidInputs, presenceFluidInputs);
         }
 
         /** Every item output is certain. No input is marked kept. */
         public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special) {
-            this(false, itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special, null, null, null, null);
+            this(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special, null, null, null, null);
         }
 
         /** No input is marked kept. */
         public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special, int[] outputChances) {
-            this(false, itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special, outputChances, null, null, null);
+            this(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special, outputChances, null, null, null);
         }
 
         /** No fluid input is marked kept. */
         public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special, int[] outputChances, int[] keptInputs) {
-            this(false, itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
+            this(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
                     outputChances, keptInputs, null, null);
         }
 
         /** Compatibility overload: positive kept amounts, no presence-only gates. */
         public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special, int[] outputChances, int[] keptInputs, int[] keptFluidInputs) {
-            this(false, itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
+            this(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
                     outputChances, keptInputs, keptFluidInputs, null);
         }
 
@@ -220,29 +220,37 @@ public final class AddonRecipes {
         public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special, int[] outputChances, int[] keptInputs,
                     int[] keptFluidInputs, int[] presenceFluidInputs) {
-            this(false, itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
-                    outputChances, keptInputs, keptFluidInputs, presenceFluidInputs);
+            this(false, copyItems(itemInputs), copyItems(itemOutputs), copyFluids(fluidInputs), copyFluids(fluidOutputs),
+                    duration, energyPerTick, special, outputChances, keptInputs, keptFluidInputs, presenceFluidInputs);
         }
 
+        // Stacks are already detached. Builder setters replace whole arrays, so only presence gates need a private copy.
         private Line(boolean reading, ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs,
                      FluidStack[] fluidOutputs, long duration, long energyPerTick, long special, int[] outputChances,
                      int[] keptInputs, int[] keptFluidInputs, int[] presenceFluidInputs) {
             itemTags = java.util.Map.of(); fluidTags = java.util.Map.of();
-            this.itemInputs = reading ? copyItems(itemInputs) : copyItemInputs(itemInputs);
-            this.itemOutputs = copyItems(itemOutputs);
-            this.fluidInputs = reading ? copyFluids(fluidInputs) : copyFluidInputs(fluidInputs);
-            this.fluidOutputs = copyFluids(fluidOutputs);
+            if (!reading) {
+                for (int i = 0; i < itemInputs.length; i++)
+                    if (itemInputs[i].isEmpty()) throw new IllegalArgumentException("Item input " + i + " is empty");
+                for (int i = 0; i < fluidInputs.length; i++)
+                    if (fluidInputs[i].isEmpty()) throw new IllegalArgumentException("Fluid input " + i + " is empty");
+            }
+            this.itemInputs = itemInputs;
+            this.itemOutputs = itemOutputs;
+            this.fluidOutputs = fluidOutputs;
             this.duration = Math.max(1, duration);
             this.energyPerTick = energyPerTick;
             this.special = special;
             this.outputChances = RecipeOutputChances.normalize(outputChances, this.itemOutputs.length);
             this.keptInputs = normalizeKeptInputs(keptInputs, this.itemInputs.length);
-            this.keptFluidInputs = normalizeKeptFluids(keptFluidInputs, this.fluidInputs.length);
-            this.presenceFluidInputs = normalizeKeptFluids(presenceFluidInputs, this.fluidInputs.length);
+            this.keptFluidInputs = normalizeKeptFluids(keptFluidInputs, fluidInputs.length);
+            this.presenceFluidInputs = normalizeKeptFluids(presenceFluidInputs, fluidInputs.length);
+            this.fluidInputs = this.presenceFluidInputs.length == 0 ? fluidInputs : fluidInputs.clone();
             for (int index : this.presenceFluidInputs) {
                 if (this.fluidInputs[index].isEmpty()) throw new IllegalArgumentException("Presence fluid input " + index + " is empty");
                 for (int kept : this.keptFluidInputs) if (kept == index)
                     throw new IllegalArgumentException("Fluid input " + index + " cannot be both kept and presence-only");
+                this.fluidInputs[index] = fluidInputs[index].copy();
                 this.fluidInputs[index].setAmount(1);
             }
         }
@@ -254,10 +262,10 @@ public final class AddonRecipes {
          * This mutable builder is not intended to be shared between threads.
          */
         public static final class Builder {
-            private ItemStack[] itemInputs;
-            private ItemStack[] itemOutputs;
-            private FluidStack[] fluidInputs;
-            private FluidStack[] fluidOutputs;
+            private ItemStack[] itemInputs = new ItemStack[0];
+            private ItemStack[] itemOutputs = new ItemStack[0];
+            private FluidStack[] fluidInputs = new FluidStack[0];
+            private FluidStack[] fluidOutputs = new FluidStack[0];
             private long duration = 1;
             private long energyPerTick;
             private long special;
@@ -337,7 +345,7 @@ public final class AddonRecipes {
 
             /** Validates the fields and creates an independent immutable row. */
             public Line build() {
-                return new Line(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick,
+                return new Line(false, itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick,
                         special, outputChances, keptInputs, keptFluidInputs, presenceFluidInputs);
             }
 
@@ -450,34 +458,6 @@ public final class AddonRecipes {
                     + ", presenceFluidInputs=" + Arrays.toString(presenceFluidInputs) + "]";
         }
 
-        private static ItemStack[] copyItemInputs(ItemStack[] stacks) {
-            if (stacks == null) return new ItemStack[0];
-            ItemStack[] copy = new ItemStack[stacks.length];
-            for (int i = 0; i < stacks.length; i++) {
-                ItemStack stack = stacks[i];
-                if (stack == null)
-                    throw new IllegalArgumentException("Item input " + i + " is null");
-                if (stack.isEmpty())
-                    throw new IllegalArgumentException("Item input " + i + " is empty");
-                requirePositiveCount(stack.getCount(), i);
-                copy[i] = stack.copy();
-            }
-            return copy;
-        }
-
-        private static FluidStack[] copyFluidInputs(FluidStack[] stacks) {
-            if (stacks == null) return new FluidStack[0];
-            FluidStack[] copy = new FluidStack[stacks.length];
-            for (int i = 0; i < stacks.length; i++) {
-                FluidStack stack = stacks[i];
-                if (stack == null || stack.getFluid() == Fluids.EMPTY)
-                    throw new IllegalArgumentException("Fluid input " + i + " is empty");
-                requirePositiveFluid(stack.getAmount(), i);
-                copy[i] = stack.copy();
-            }
-            return copy;
-        }
-
         private static ItemStack[] copyItems(ItemStack[] stacks) {
             if (stacks == null) return new ItemStack[0];
             return Arrays.stream(stacks).map(stack -> stack == null ? ItemStack.EMPTY : stack.copy()).toArray(ItemStack[]::new);
@@ -515,23 +495,6 @@ public final class AddonRecipes {
                 copy[i] = index;
             }
             return copy;
-        }
-
-        /** Count 0 is rejected. The message names {@code keptInputs}. */
-        private static void requirePositiveCount(int count, int index) {
-            if (count > 0) return;
-            throw new IllegalArgumentException("Item input " + index + " has count " + count
-                    + "; mark it in keptInputs and leave the count at 1");
-        }
-
-        /**
-         * Native stack representatives must stay positive so their fluid identity survives copying.
-         * Textual zero-mB inputs are normalized before this boundary and use separate presence indexes;
-         * positive retained quantities use {@code keptFluidInputs}.
-         */
-        private static void requirePositiveFluid(int amount, int index) {
-            if (amount > 0) return;
-            throw new IllegalArgumentException("Fluid input " + index + " has amount " + amount);
         }
     }
 }

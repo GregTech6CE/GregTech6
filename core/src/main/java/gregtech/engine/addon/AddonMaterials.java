@@ -1,7 +1,6 @@
 package gregtech.engine.addon;
 
 import gregtech.api.addon.AddonFailures;
-import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.material.*;
 import gregtech.api.addon.recipe.CrucibleReactionDeclaration;
 import gregtech.api.addon.recipe.CrucibleReactionRemoval;
@@ -115,11 +114,13 @@ public final class AddonMaterials {
         Objects.requireNonNull(loader, "loader");
         for (AddonMaterialContributor contributor : ServiceLoader.load(AddonMaterialContributor.class, loader)) {
             try {
+                String addonId = contributor.addonId();
+                var registrar = MaterialInfoRegistry.addonRegistrar(addonId);
                 List<MaterialDeclaration> declarations = contributor.materials();
-                warnDeclarationIssues(contributor.addonId(), declarations);
-                contributor.materialInfo(MaterialInfoRegistry.addonRegistrar(contributor.addonId()));
+                warnDeclarationIssues(addonId, declarations);
+                contributor.materialInfo(registrar);
                 enqueue(
-                        contributor.addonId(),
+                        addonId,
                         definitions(declarations),
                         contributor::link,
                         contributor.smeltingTargets(),
@@ -210,9 +211,6 @@ public final class AddonMaterials {
             List<BedrockOreDeclaration> bedrockOres,
             List<FormTag> formTags) {
         if (closed) throw new IllegalStateException("Addon material queue is closed: " + addonId);
-        AddonNames.requireAddonId(addonId);
-        if (addonId.equals("gt6ce") || addonId.equals("gregtech6") || addonId.equals("minecraft"))
-            throw new IllegalArgumentException("Addon mod ID is reserved: " + addonId);
         if (QUEUE.containsKey(addonId))
             throw new IllegalStateException("Addon '" + addonId + "' already submitted materials");
         List<MaterialDefinition.Declaration> copiedMaterials =

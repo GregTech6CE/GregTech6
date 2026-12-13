@@ -2,8 +2,7 @@ package gregtech.api.addon.material;
 
 import gregtech.api.addon.AddonNames;
 import gregtech.api.material.GTValues;
-import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -63,9 +62,6 @@ public record PrefixDeclaration(
                                           String shape, String texture, String oreDictionary, List<String> materials) {
         if (!"cube".equals(shape))
             throw new IllegalArgumentException("Prefix '" + name + "' block shape must be cube");
-        if (!AddonNames.matches(ORE_DICTIONARY, oreDictionary))
-            throw new IllegalArgumentException(
-                    "Prefix '" + name + "' ore dictionary name must be a tag path: " + oreDictionary);
         return new PrefixDeclaration(name, displayPrefix, displaySuffix, amount, texture, materials, Set.of(),
                 List.of(), true, oreDictionary);
     }
@@ -79,10 +75,6 @@ public record PrefixDeclaration(
                     "Prefix '" + name + "' display text must not be null; pass an empty string when unused");
         if (displayPrefix.isBlank() && displaySuffix.isBlank())
             throw new IllegalArgumentException("Prefix '" + name + "' needs a display prefix or a display suffix");
-        if (displayPrefix.indexOf('\n') >= 0 || displaySuffix.indexOf('\n') >= 0)
-            throw new IllegalArgumentException("Prefix '" + name + "' display text must be one line");
-        if (displayPrefix.length() > 64 || displaySuffix.length() > 64)
-            throw new IllegalArgumentException("Prefix '" + name + "' display text is longer than 64 characters");
         if (amount <= 0 || amount % GTValues.U72 != 0)
             throw new IllegalArgumentException("Prefix '" + name
                     + "' amount must be a positive multiple of U72 (one ingot is GTValues.U;"
@@ -91,40 +83,14 @@ public record PrefixDeclaration(
             throw new IllegalArgumentException(
                     "Prefix '" + name + "' texture must be a path in the addon namespace: " + texture);
         if (materials == null) throw new IllegalArgumentException("Prefix '" + name + "' needs a material list");
-        var names = new ArrayList<String>();
-        var seen = new HashSet<String>();
-        for (String material : materials) {
-            if (material == null || material.isBlank())
-                throw new IllegalArgumentException("Prefix '" + name + "' has an empty material name");
-            if (!AddonNames.matches(AddonNames.MATERIAL, material))
-                throw new IllegalArgumentException(
-                        "Prefix '" + name + "' has an invalid material name: " + material);
-            if (!seen.add(material))
-                throw new IllegalArgumentException("Prefix '" + name + "' lists '" + material + "' twice");
-            names.add(material);
-        }
-        materials = List.copyOf(names);
+        materials = materialNames(name, materials, "material");
         if (excludedMaterials == null)
             throw new IllegalArgumentException("Prefix '" + name + "' needs an excluded material list; pass an empty list");
-        var excluded = new ArrayList<String>();
-        var excludedSeen = new HashSet<String>();
-        for (String material : excludedMaterials) {
-            if (material == null || material.isBlank())
-                throw new IllegalArgumentException("Prefix '" + name + "' has an empty excluded material name");
-            if (!AddonNames.matches(AddonNames.MATERIAL, material))
-                throw new IllegalArgumentException(
-                        "Prefix '" + name + "' has an invalid excluded material name: " + material);
-            if (!excludedSeen.add(material))
-                throw new IllegalArgumentException("Prefix '" + name + "' excludes '" + material + "' twice");
-            excluded.add(material);
-        }
-        excludedMaterials = List.copyOf(excluded);
+        excludedMaterials = materialNames(name, excludedMaterials, "excluded material");
         if (conditions == null)
             throw new IllegalArgumentException("Prefix '" + name + "' needs a condition set; pass an empty set");
-        conditions = conditions.isEmpty() ? Set.of() : Set.copyOf(conditions);
-        boolean positive = false;
-        for (PrefixCondition condition : conditions) if (condition.positive()) positive = true;
-        if (materials.isEmpty() && !positive)
+        conditions = Set.copyOf(conditions);
+        if (materials.isEmpty() && conditions.stream().noneMatch(PrefixCondition::positive))
             throw new IllegalArgumentException(
                     "Prefix '" + name + "' needs materials, or a positive condition"
                             + " (tool stats, smithable, metal, molten or alloy)");
@@ -136,5 +102,16 @@ public record PrefixDeclaration(
                     "Prefix '" + name + "' ore dictionary name must be a tag path: " + oreDictionary);
         if (!block && !oreDictionary.isEmpty())
             throw new IllegalArgumentException("Prefix '" + name + "' is an item prefix and has no ore dictionary");
+    }
+
+    private static List<String> materialNames(String prefix, List<String> names, String kind) {
+        var seen = new LinkedHashSet<String>();
+        for (String name : names) {
+            if (!AddonNames.matches(AddonNames.MATERIAL, name))
+                throw new IllegalArgumentException("Prefix '" + prefix + "' has an invalid " + kind + " name: " + name);
+            if (!seen.add(name))
+                throw new IllegalArgumentException("Prefix '" + prefix + "' repeats " + kind + " '" + name + "'");
+        }
+        return List.copyOf(seen);
     }
 }

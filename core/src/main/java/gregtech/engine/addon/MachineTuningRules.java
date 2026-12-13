@@ -1,5 +1,6 @@
 package gregtech.engine.addon;
 
+import gregtech.api.addon.AddonNames;
 import gregtech.api.addon.machine.MachineTuning;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,7 +47,8 @@ public final class MachineTuningRules {
             if (row == null || row.tuning() == null)
                 throw new IllegalStateException("Machine tuning contributor returned a null tuning");
             String addon = row.addonId();
-            if (addon == null || !addon.matches("[a-z0-9_.-]+"))
+            // Tuning owners historically use resource namespaces, including dots and hyphens.
+            if (!AddonNames.matches(AddonNames.RESOURCE_NAMESPACE, addon) || AddonNames.isReservedAddonId(addon))
                 throw new IllegalStateException("Machine tuning has no valid addon id: " + addon);
             MachineTuning tuning = row.tuning();
             Key key = new Key(tuning.machineName(), tuning.tier());

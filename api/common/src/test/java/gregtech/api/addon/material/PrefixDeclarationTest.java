@@ -18,6 +18,24 @@ class PrefixDeclarationTest {
     }
 
     @Test
+    void keepsLongAndMultilineDisplayText() {
+        String text = "A".repeat(65);
+        PrefixDeclaration prefix = new PrefixDeclaration(
+                "ingot", text, "\nIngot", GTValues.U, "material/ingot", List.of("Iron"), Set.of());
+        assertEquals(text, prefix.displayPrefix());
+        assertEquals("\nIngot", prefix.displaySuffix());
+    }
+
+    @Test
+    void rejectsInvalidBlockTagAndRepeatedExclusions() {
+        assertThrows(IllegalArgumentException.class, () -> PrefixDeclaration.block(
+                "casing", "", " Casing", GTValues.U, "material/casing", "bad tag", List.of("Iron")));
+        assertThrows(IllegalArgumentException.class, () -> new PrefixDeclaration(
+                "ingot", "", " Ingot", GTValues.U, "material/ingot",
+                List.of("Iron"), Set.of(), List.of("Copper", "Copper")));
+    }
+
+    @Test
     void rejectsMaterialNamesThatAreNotIdentifiers() {
         assertThrows(IllegalArgumentException.class, () -> new PrefixDeclaration(
                 "ingot", "", " Ingot", GTValues.U, "material/ingot",

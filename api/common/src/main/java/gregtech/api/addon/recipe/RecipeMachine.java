@@ -49,7 +49,7 @@ public record RecipeMachine(MachineCasing casing, EnergyInput energy, @Nullable 
                     + (casing.machineType() == null
                             ? "; call machineType(...) when the id is not a valid machine type" : ""));
         int tier = casing.tierSpecified() ? casing.tier() : 1;
-        if (tier < 1 || tier > AddonLimits.MAX_TIER)
+        if (tier < 1)
             throw new IllegalArgumentException("Invalid tier for " + id + ": " + tier);
         if (energy == null) throw new IllegalArgumentException("Missing energy type for " + id);
         if (energy.dynamic())

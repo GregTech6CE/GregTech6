@@ -1,5 +1,9 @@
 package gregtech.gametest;
 
+import gregtech.api.addon.platform.AddonFluids;
+import gregtech.api.addon.platform.AddonRecipes;
+import gregtech.api.addon.recipe.MaterialUnitIngredient;
+import gregtech.api.material.GTValues;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
@@ -34,6 +38,97 @@ public final class RecipeMapRegistrationTests {
     private static final FluidStack[] NO_FLUIDS = new FluidStack[0];
 
     private RecipeMapRegistrationTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void addonFluidLookupsUseThePlatformBinding(GameTestHelper helper) {
+        var water = AddonFluids.still("Water", 250);
+        var flowing = AddonFluids.fluid("Water", AddonFluids.Kind.FLOWING, 125);
+        helper.assertTrue(water.getFluid() == Fluids.WATER && water.getAmount() == 250, "still water");
+        helper.assertTrue(flowing.getFluid() == Fluids.FLOWING_WATER && flowing.getAmount() == 125, "flowing water");
+        helper.assertTrue(AddonFluids.still("Water", 0).isEmpty()
+                && AddonFluids.fluid("Water", null, 1).isEmpty()
+                && AddonFluids.still("NoSuchAddonFluid", 1).isEmpty(), "invalid requests return an empty stack");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void addonRecipeSnapshotsStayDetached(GameTestHelper helper) {
+        String name = "gt.test.recipe.addon.snapshots";
+        var host = map(helper, name);
+        try {
+            var api = AddonRecipes.map(name);
+            var input = stack(Items.IRON_INGOT, 2);
+            var water = fluid(Fluids.WATER, 100);
+            var builder = AddonRecipes.Line.builder().itemInputs(input).fluidInputs(water)
+                    .itemOutputs(stack(Items.GOLD_INGOT, 1)).presenceFluidInputs(0);
+            input.setCount(4);
+            water.setAmount(200);
+            var presence = builder.build();
+            var consumed = builder.presenceFluidInputs().build();
+            presence.itemInputs()[0].setCount(7);
+            consumed.fluidInputs()[0].setAmount(3);
+            helper.assertTrue(presence.itemInputs()[0].getCount() == 2 && presence.fluidInputs()[0].getAmount() == 1
+                    && consumed.fluidInputs()[0].getAmount() == 100, "builder reuse and getters preserve snapshots");
+            var added = api.add(consumed);
+            helper.assertTrue(added != null, "addon row registered");
+            added.itemOutputs()[0].setCount(9);
+            var found = api.find(List.of(input), List.of(water), false, 9, 9);
+            helper.assertTrue(found != null && found.itemOutputs()[0].getCount() == 1, "stored outputs are isolated");
+
+            var stored = AddonRecipes.Line.read(new ItemStack[] {ItemStack.EMPTY}, consumed.itemOutputs(),
+                    NO_FLUIDS, NO_FLUIDS, 1, 0, 0, null, null);
+            try {
+                api.add(stored);
+                helper.fail("empty slots can be read but cannot be resubmitted");
+            } catch (IllegalArgumentException expected) {
+                helper.assertTrue(stored.itemInputs()[0].isEmpty(), "reading preserves an empty slot");
+            }
+
+            api.addDynamic((items, fluids) -> {
+                items.get(0).setCount(5);
+                fluids.get(0).setAmount(4);
+                return null;
+            });
+            api.addDynamic((items, fluids) -> AddonRecipes.Line.builder().itemInputs(items.get(0))
+                    .fluidInputs(fluids.get(0)).itemOutputs(stack(Items.GOLD_INGOT, 1)).build());
+            var offered = stack(Items.DIAMOND, 1);
+            var dynamic = host.findRecipe(List.of(offered), List.of(water), false, 9, 9);
+            helper.assertTrue(dynamic != null && dynamic.itemInputs[0].getCount() == 1 && offered.getCount() == 1
+                    && dynamic.fluidInputs[0].getAmount() == 200 && water.getAmount() == 200,
+                    "dynamic providers receive independent machine inputs");
+        } finally {
+            RecipeMap.unregister(name);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void addonDisplayAndMaterialRowsKeepTheirOutputs(GameTestHelper helper) {
+        String name = "gt.test.recipe.addon.material";
+        var host = map(helper, name);
+        try {
+            var api = AddonRecipes.map(name);
+            var input = stack(Items.IRON_INGOT, 1);
+            var output = stack(Items.GOLD_INGOT, 1);
+            var line = new AddonRecipes.Line(new ItemStack[] {input}, new ItemStack[] {output},
+                    NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
+            output.setCount(2);
+            var display = api.addDisplay(line);
+            helper.assertTrue(display != null && display.itemOutputs()[0].getCount() == 1
+                    && api.find(List.of(input), List.of(), false, 9, 9) == null, "display rows cannot run");
+
+            var iron = new MaterialUnitIngredient("Iron", GTValues.U, List.of("ingot"),
+                    MaterialUnitIngredient.Rounding.EXACT_RATIO);
+            var rule = api.addMaterial(line, 0, iron);
+            helper.assertTrue(rule != null && iron.equals(rule.materialInputs().get(0))
+                    && line.materialInputs().isEmpty(), "material registration preserves the original line");
+            var batch = api.find(List.of(input), List.of(), false, 9, 9);
+            helper.assertTrue(batch != null && batch.itemOutputs()[0].getCount() == 1, "material batch keeps the output");
+        } finally {
+            RecipeMap.unregister(host);
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void builderKeepsNormalizationAndRegistrationOptions(GameTestHelper helper) {
