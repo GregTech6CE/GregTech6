@@ -1,6 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.api.material.*;
+import gregtech.content.tool.UtilityToolRules;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -89,8 +90,7 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
         } else if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
             state = state.setValue(FACING, face);
         }
-        // Check placement against the ledge itself, including when sneaking at the edge.
-        if (!verticalSupport(context.getLevel(), pos)) state = state.setValue(DESIGN, 0);
+        state = state.setValue(DESIGN, designAt(context.getLevel(), pos));
         return GTWaterloggable.getStateForPlacement(state, context);
     }
 
@@ -133,34 +133,60 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
     }
 
     @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        super.onRemove(state, level, pos, next, moving);
+        if (!level.isClientSide && !isScaffold(next)) recheckSpans(level, pos);
+    }
+
+    @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.is(this)) return;
-        boolean vertical = verticalSupport(level, pos);
-        if (!vertical && !groundConnection(level, pos)) {
+        int design = designAt(level, pos);
+        if (design == 0 && !groundConnection(level, pos)) {
             dropResources(state, level, pos);
             level.removeBlock(pos, false);
             return;
         }
-        int design = gregtech.content.tool.UtilityToolRules.scaffoldDesign(
-                vertical, isScaffold(level.getBlockState(pos.above())));
-        if (state.getValue(DESIGN) != design) level.setBlock(pos, state.setValue(DESIGN, design), Block.UPDATE_ALL);
+        if (state.getValue(DESIGN) == design) return;
+        level.setBlock(pos, state.setValue(DESIGN, design), Block.UPDATE_ALL);
+        if (design == 0) recheckSpans(level, pos);
     }
 
-    private boolean verticalSupport(LevelReader level, BlockPos pos) {
-        BlockPos below = pos.below();
-        BlockState support = level.getBlockState(below);
-        return isScaffold(support) || support.isSolidRender(level, below);
+    private static int designAt(LevelReader level, BlockPos pos) {
+        return UtilityToolRules.scaffoldDesign(verticalSupport(level, pos), isScaffold(level.getBlockState(pos.above())));
     }
 
-    private boolean groundConnection(LevelReader level, BlockPos pos) {
+    private static boolean verticalSupport(LevelReader level, BlockPos pos) {
+        var below = pos.mutable();
+        BlockState support;
+        do {
+            below.move(Direction.DOWN);
+            support = level.getBlockState(below);
+        } while (isScaffold(support));
+        return support.isSolidRender(level, below);
+    }
+
+    private static boolean groundConnection(LevelReader level, BlockPos pos) {
         for (Direction direction : Direction.Plane.HORIZONTAL) {
-            for (int distance = 1; distance < gregtech.content.tool.UtilityToolRules.SCAFFOLD_SEARCH; distance++) {
+            for (int distance = 1; distance < UtilityToolRules.SCAFFOLD_SEARCH; distance++) {
                 BlockPos next = pos.relative(direction, distance);
                 if (!isScaffold(level.getBlockState(next))) break;
                 if (verticalSupport(level, next)) return true;
             }
         }
         return false;
+    }
+
+    // A crossing may keep its perpendicular support and never notify the rest of the span.
+    private static void recheckSpans(Level level, BlockPos pos) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            for (int distance = 1; distance < UtilityToolRules.SCAFFOLD_SEARCH; distance++) {
+                BlockPos next = pos.relative(direction, distance);
+                BlockState state = level.getBlockState(next);
+                if (!isScaffold(state) || verticalSupport(level, next)) break;
+                level.scheduleTick(next, state.getBlock(), 1);
+            }
+        }
     }
 
     @Override

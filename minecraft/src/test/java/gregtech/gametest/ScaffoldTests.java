@@ -25,6 +25,66 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class ScaffoldTests {
+    @GameTest(template = "test_empty", timeoutTicks = 35)
+    public static void platformNeedsAnUnbrokenColumn(GameTestHelper helper) {
+        var block = GTManualStations.SCAFFOLDS.get(0).get();
+        var anchor = new BlockPos(1, 4, 1);
+        var ledge = anchor.east();
+        helper.setBlock(anchor.below(), Blocks.STONE);
+        helper.setBlock(anchor, block);
+        helper.setBlock(ledge, block);
+        helper.setBlock(ledge.above(), block);
+        helper.setBlock(ledge.south(), block);
+        helper.runAfterDelay(5, () -> {
+            check(helper, ledge, 0);
+            helper.assertTrue(helper.getBlockState(ledge.above()).isAir(), "A ledge cannot carry a column");
+            helper.assertTrue(helper.getBlockState(ledge.south()).isAir(), "Support cannot turn a corner");
+            helper.setBlock(ledge.below(3), Blocks.STONE);
+            helper.setBlock(ledge.below(2), block);
+            helper.setBlock(ledge.below(), block);
+        });
+        helper.runAfterDelay(10, () -> {
+            check(helper, ledge, 1);
+            check(helper, ledge.below(), 2);
+            check(helper, ledge.below(2), 2);
+            helper.setBlock(ledge.above(), block);
+        });
+        helper.runAfterDelay(14, () -> {
+            check(helper, ledge.above(), 1);
+            helper.setBlock(ledge.below(3), Blocks.AIR);
+        });
+        helper.runAfterDelay(22, () -> {
+            check(helper, ledge, 0);
+            helper.assertTrue(helper.getBlockState(ledge.above()).isAir(), "Unsupported upper segment must fall");
+            helper.assertTrue(helper.getBlockState(ledge.below()).isAir(), "Unsupported lower segment must fall");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 25)
+    public static void crossingDoesNotRelaySupport(GameTestHelper helper) {
+        var block = GTManualStations.SCAFFOLDS.get(0).get();
+        var anchor = new BlockPos(1, 3, 1);
+        var crossing = anchor.east();
+        for (var column : new BlockPos[] {anchor, anchor.south(), crossing.south()}) {
+            helper.setBlock(column.below(), Blocks.STONE);
+            helper.setBlock(column, block);
+        }
+        helper.setBlock(crossing, block);
+        helper.setBlock(crossing.east(), block);
+        helper.runAfterDelay(5, () -> {
+            check(helper, crossing, 0);
+            check(helper, crossing.east(), 0);
+            helper.setBlock(anchor.below(), Blocks.AIR);
+        });
+        helper.runAfterDelay(10, () -> {
+            check(helper, anchor, 0);
+            check(helper, crossing, 0);
+            helper.assertTrue(helper.getBlockState(crossing.east()).isAir(), "Far end lost its straight support");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "test_empty", timeoutTicks = 30)
     public static void scaffoldPlacementAndSupport(GameTestHelper helper) {
         var block = GTManualStations.SCAFFOLDS.get(0).get();
