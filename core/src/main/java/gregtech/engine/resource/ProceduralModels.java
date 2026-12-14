@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 public final class ProceduralModels {
     private static final String BLOCK_PARENT = "minecraft:block/block";
     private static final String ITEM_PARENT = "minecraft:item/generated";
+    private static final String SOLID = "minecraft:solid";
     private static final String CUTOUT = "minecraft:cutout";
 
     /** The six block faces in the order vanilla serialises them. */
@@ -148,8 +149,6 @@ public final class ProceduralModels {
 
     /** Every scaffold design 1 model path, derived from {@link #SCAFFOLD_MATERIALS}. */
     private static final Set<String> SCAFFOLD_PATHS = scaffoldPaths();
-
-    private static final List<String> VERTICAL_FACES = List.of("down", "up");
 
     private static volatile @Nullable Set<String> cachedModelPaths;
 
@@ -1080,15 +1079,14 @@ public final class ProceduralModels {
                 scaffoldElement(14, 0, 14, 16, 10, 16, "#rod", ALL_FACINGS),
                 scaffoldElement(2, 4, 0, 14, 5, 4, "#plate", ALL_FACINGS),
                 scaffoldElement(2, 12, 0, 14, 13, 4, "#plate", ALL_FACINGS));
-        List<Object> hatchElements = List.of(
-                scaffoldElement(0, 10, 0, 16, 16, 16, "#hatch", VERTICAL_FACES),
-                scaffoldElement(2, 4, 0, 14, 5, 4, "#hatch", VERTICAL_FACES),
-                scaffoldElement(2, 12, 0, 14, 13, 4, "#hatch", VERTICAL_FACES));
+        List<Object> hatchElements = List.of(scaffoldHatchCapElement());
         Map<String, Object> base = object(
                 "textures",
                 object("particle", SCAFFOLD_PLATE, "plate", SCAFFOLD_PLATE, "rod", rodTexture),
                 "elements",
-                baseElements);
+                baseElements,
+                "render_type",
+                SOLID);
         Map<String, Object> hatch = object(
                 "textures", object("hatch", SCAFFOLD_HATCH),
                 "elements", hatchElements,
@@ -1192,6 +1190,14 @@ public final class ProceduralModels {
             value = value * 10 + (digit - '0');
         }
         return value <= max ? value : -1;
+    }
+
+    /** Aligns the hatch handle (u = 16) with the north ladder rungs (z = 0) and hinges (u = 0) opposite (z = 16). */
+    private static Map<String, Object> scaffoldHatchCapElement() {
+        Map<String, Object> faceNodes = new LinkedHashMap<>();
+        faceNodes.put("down", object("texture", "#hatch", "rotation", 90, "tintindex", 0));
+        faceNodes.put("up", object("texture", "#hatch", "rotation", 270, "tintindex", 0));
+        return object("from", array(0, 10, 0), "to", array(16, 16, 16), "faces", faceNodes);
     }
 
     private static Map<String, Object> scaffoldElement(

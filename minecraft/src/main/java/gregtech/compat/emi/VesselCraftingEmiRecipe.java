@@ -74,20 +74,17 @@ final class VesselCraftingEmiRecipe extends EmiCraftingRecipe {
             @Override public boolean stillValid(Player player) { return false; }
             @Override public ItemStack quickMoveStack(Player player, int slot) { return ItemStack.EMPTY; }
         }, 3, 3);
-        for (int slot = 0; slot < inputs.size(); slot++) {
+        int limit = Math.min(inputs.size(), 9);
+        for (int slot = 0; slot < limit; slot++) {
             var input = inputs.get(slot);
             if (!input.isEmpty()) grid.setItem(slot, input.getEmiStacks().get(0).getItemStack().copy());
         }
-        for (int slot = 0; slot < inputs.size(); slot++) {
+        for (int slot = 0; slot < limit; slot++) {
             var original = grid.getItem(slot);
             if (original.isEmpty()) continue;
             for (var stack : inputs.get(slot).getEmiStacks()) {
                 grid.setItem(slot, stack.getItemStack().copy());
-//? if >=1.21.1 {
-                /*var remaining = recipe.getRemainingItems(grid.asCraftInput()).get(slot);
-*///?} else {
-                var remaining = recipe.getRemainingItems(grid).get(slot);
-//?}
+                var remaining = CraftingRecipeCompat.remainingItemAt(recipe, grid, slot);
                 if (!remaining.isEmpty()) stack.setRemainder(EmiStack.of(remaining));
             }
             grid.setItem(slot, original);

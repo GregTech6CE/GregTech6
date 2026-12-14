@@ -393,9 +393,23 @@ final class VirtualResourcesIntegrityTest {
         for (String path : List.of("block/tool/scaffold_1", "block/tool/scaffold_steel_galvanized_1")) {
             assertTrue(VirtualModelCatalog.contains(path), "Procedural scaffold model must be contained: " + path);
             for (String loader : List.of(FORGE_COMPOSITE, NEOFORGE_COMPOSITE)) {
-                assertNotNull(
-                        VirtualModelCatalog.renderJson(path, loader),
-                        "Procedural scaffold model must render for " + loader + ": " + path);
+                String json = VirtualModelCatalog.renderJson(path, loader);
+                assertNotNull(json, "Procedural scaffold model must render for " + loader + ": " + path);
+                assertTrue(
+                        json.contains("\"up\":{\"texture\":\"#hatch\",\"rotation\":270,\"tintindex\":0}"),
+                        "Scaffold cap top hatch must place handle on ladder side and hinges opposite: " + path);
+                assertTrue(
+                        json.contains("\"down\":{\"texture\":\"#hatch\",\"rotation\":90,\"tintindex\":0}"),
+                        "Scaffold cap bottom hatch must place handle on ladder side and hinges opposite: " + path);
+                assertFalse(
+                        json.contains("\"from\":[2,4,0],\"to\":[14,5,4],\"faces\":{\"down\":{\"texture\":\"#hatch\"")
+                                || json.contains(
+                                        "\"from\":[2,12,0],\"to\":[14,13,4],\"faces\":{\"down\":{\"texture\":\"#hatch\""),
+                        "Scaffold ladder rungs must not receive the top hatch overlay: " + path);
+                assertTrue(
+                        json.contains("\"render_type\":\"minecraft:solid\""),
+                        "Scaffold base child must declare an explicit solid render_type so item rendering does not flush hatch before base: "
+                                + path);
             }
         }
 

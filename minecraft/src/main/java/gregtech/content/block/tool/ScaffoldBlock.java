@@ -33,6 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterloggedBlock {
     public static final IntegerProperty DESIGN = IntegerProperty.create("design", 0, 3);
     private static final VoxelShape LEDGE = Block.box(0, 14, 0, 16, 16, 16);
+    private static final VoxelShape LEDGE_SELECTION = Block.box(0, 10, 0, 16, 16, 16);
     private static final VoxelShape POSTS = Shapes.or(
                     Block.box(0, 0, 0, 2, 16, 2), Block.box(0, 0, 14, 2, 16, 16),
                     Block.box(14, 0, 0, 16, 16, 2), Block.box(14, 0, 14, 16, 16, 16))
@@ -84,14 +85,29 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
         BlockState state = super.getStateForPlacement(context);
         Direction face = context.getClickedFace();
         BlockPos pos = context.getClickedPos();
-        if (face.getAxis().isVertical()) {
+        int design = designAt(context.getLevel(), pos);
+        if (design == 0) {
+            Direction aligned = platformFacing(context.getLevel(), pos, face);
+            if (aligned != null) {
+                state = state.setValue(FACING, aligned);
+            } else if (face.getAxis().isHorizontal()
+                    && context.getPlayer() != null
+                    && context.getPlayer().isShiftKeyDown()) {
+                state = state.setValue(FACING, face);
+            }
+        } else if (face.getAxis().isVertical()) {
             BlockState anchor = context.getLevel().getBlockState(pos.relative(face.getOpposite()));
             if (isScaffold(anchor)) state = state.setValue(FACING, anchor.getValue(FACING));
         } else if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
             state = state.setValue(FACING, face);
         }
-        state = state.setValue(DESIGN, designAt(context.getLevel(), pos));
+        state = state.setValue(DESIGN, design);
         return GTWaterloggable.getStateForPlacement(state, context);
+    }
+
+    @Override
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        return verticalSupport(level, pos) || groundConnection(level, pos);
     }
 
     private static boolean isScaffold(BlockState state) {
@@ -169,13 +185,48 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
 
     private static boolean groundConnection(LevelReader level, BlockPos pos) {
         for (Direction direction : Direction.Plane.HORIZONTAL) {
-            for (int distance = 1; distance < UtilityToolRules.SCAFFOLD_SEARCH; distance++) {
-                BlockPos next = pos.relative(direction, distance);
-                if (!isScaffold(level.getBlockState(next))) break;
-                if (verticalSupport(level, next)) return true;
-            }
+            if (hasGroundSupport(level, pos, direction)) return true;
         }
         return false;
+    }
+
+    private static boolean hasGroundSupport(LevelReader level, BlockPos pos, Direction direction) {
+        for (int distance = 1; distance < UtilityToolRules.SCAFFOLD_SEARCH; distance++) {
+            BlockPos next = pos.relative(direction, distance);
+            if (!isScaffold(level.getBlockState(next))) return false;
+            if (verticalSupport(level, next)) return true;
+        }
+        return false;
+    }
+
+    private static @org.jetbrains.annotations.Nullable Direction platformFacing(
+            LevelReader level, BlockPos pos, Direction clickedFace) {
+        Direction clickedNeighbor = clickedFace.getAxis().isHorizontal() ? clickedFace.getOpposite() : null;
+        if (clickedNeighbor != null && hasGroundSupport(level, pos, clickedNeighbor)) {
+            Direction facing = lateralPlatformFacing(level, pos, clickedNeighbor);
+            if (facing != null) return facing;
+        }
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (direction == clickedNeighbor || !hasGroundSupport(level, pos, direction)) continue;
+            Direction facing = lateralPlatformFacing(level, pos, direction);
+            if (facing != null) return facing;
+        }
+        if (clickedNeighbor != null) {
+            Direction facing = lateralPlatformFacing(level, pos, clickedNeighbor);
+            if (facing != null) return facing;
+        }
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (direction == clickedNeighbor) continue;
+            Direction facing = lateralPlatformFacing(level, pos, direction);
+            if (facing != null) return facing;
+        }
+        return null;
+    }
+
+    private static @org.jetbrains.annotations.Nullable Direction lateralPlatformFacing(
+            LevelReader level, BlockPos pos, Direction direction) {
+        BlockState neighbor = level.getBlockState(pos.relative(direction));
+        return isScaffold(neighbor) && neighbor.getValue(DESIGN) == 0 ? neighbor.getValue(FACING) : null;
     }
 
     // A crossing may keep its perpendicular support and never notify the rest of the span.
@@ -193,8 +244,9 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         // GT6 selects the whole cube for the three structural designs, even though their
-        // entity collision is hollow or passable; only a cantilever ledge selects as a slab.
-        return state.getValue(DESIGN) == 0 ? LEDGE : Shapes.block();
+        // entity collision is hollow or passable. Extend the cantilever ledge outline down to
+        // the bottom of its underside ribs while keeping collision at the two-pixel deck.
+        return state.getValue(DESIGN) == 0 ? LEDGE_SELECTION : Shapes.block();
     }
 
     @Override

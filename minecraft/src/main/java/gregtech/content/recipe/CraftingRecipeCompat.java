@@ -6,7 +6,10 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -92,6 +95,16 @@ public final class CraftingRecipeCompat {
         if (duplicates > 0) manager.replaceRecipes(deduped);
         return duplicates;
     }
+
+    public static ItemStack remainingItemAt(CraftingRecipe recipe, CraftingContainer grid, int slot) {
+        var positioned = grid.asPositionedCraftInput();
+        var cropped = positioned.input();
+        int croppedSlot = croppedSlotIndex(
+                slot, grid.getWidth(), positioned.left(), positioned.top(), cropped.width(), cropped.height());
+        if (croppedSlot < 0) return ItemStack.EMPTY;
+        var remaining = recipe.getRemainingItems(cropped);
+        return croppedSlot < remaining.size() ? remaining.get(croppedSlot) : ItemStack.EMPTY;
+    }
 *///?} else {
     public static <T extends ShapelessRecipe> RecipeSerializer<T> wrapShapelessSerializer(
             Function<ShapelessRecipe, T> wrap, Function<T, ShapelessRecipe> unwrap) {
@@ -161,5 +174,19 @@ public final class CraftingRecipeCompat {
         if (duplicates > 0) manager.replaceRecipes(deduped);
         return duplicates;
     }
+
+    public static ItemStack remainingItemAt(CraftingRecipe recipe, CraftingContainer grid, int slot) {
+        if (slot < 0) return ItemStack.EMPTY;
+        var remaining = recipe.getRemainingItems(grid);
+        return slot < remaining.size() ? remaining.get(slot) : ItemStack.EMPTY;
+    }
 //?}
+
+    public static int croppedSlotIndex(
+            int slot, int gridWidth, int left, int top, int croppedWidth, int croppedHeight) {
+        int x = slot % gridWidth - left;
+        int y = slot / gridWidth - top;
+        if (x < 0 || x >= croppedWidth || y < 0 || y >= croppedHeight) return -1;
+        return x + y * croppedWidth;
+    }
 }
