@@ -199,6 +199,12 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
     }
 
     @Override
+    public boolean isScaffolding(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
+        int design = state.getValue(DESIGN);
+        return design == 1 || design == 2;
+    }
+
+    @Override
     public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
         return state.getValue(DESIGN) != 3;
     }
