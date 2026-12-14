@@ -8,7 +8,11 @@ import gregtech.engine.material.ItemMaterialForm;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/** Hand-transcribed from {@code Loader_Recipes_Handlers} and {@code OP}; no generator is kept. */
+/**
+ * Hand-transcribed from {@code Loader_Recipes_Handlers} and {@code OP}; no generator is kept.
+ * Intentionally omits the 14 {@code gcd(inputCount, outputCount) > 1} integer-multiple
+ * {@code AdvancedCraftingXToY} rows (see {@code docs/decisions/parity/README.md}).
+ */
 public final class OriginalFormConversions {
     private OriginalFormConversions() {}
 
@@ -44,21 +48,8 @@ public final class OriginalFormConversions {
             new Conversion("crushedPurifiedTiny", 9, "crushedPurified", 1, false),
             new Conversion("crushedCentrifugedTiny", 9, "crushedCentrifuged", 1, false),
             new Conversion("ingot", 2, "billet", 3, false),
-            new Conversion("ingot", 3, "nugget", 27, false),
-            new Conversion("ingot", 4, "billet", 6, false),
-            new Conversion("ingot", 5, "nugget", 45, false),
-            new Conversion("ingot", 6, "billet", 9, false),
-            new Conversion("ingot", 7, "nugget", 63, false),
-            new Conversion("ingot", 8, "billet", 12, false),
             new Conversion("ingot", 9, "blockIngot", 1, false),
-            new Conversion("billet", 2, "nugget", 12, false),
             new Conversion("billet", 3, "ingot", 2, false),
-            new Conversion("billet", 4, "nugget", 24, false),
-            new Conversion("billet", 5, "nugget", 30, false),
-            new Conversion("billet", 6, "ingot", 4, false),
-            new Conversion("billet", 7, "nugget", 42, false),
-            new Conversion("billet", 8, "nugget", 48, false),
-            new Conversion("billet", 9, "ingot", 6, false),
             new Conversion("chunkGt", 4, "ingot", 1, false),
             new Conversion("chunkGt", 8, "billet", 3, false),
             new Conversion("nugget", 6, "billet", 1, false),
@@ -66,7 +57,6 @@ public final class OriginalFormConversions {
             new Conversion("dustDiv72", 8, "dustTiny", 1, false),
             new Conversion("dustTiny", 9, "dust", 1, false),
             new Conversion("dustSmall", 4, "dust", 1, false),
-            new Conversion("dustSmall", 8, "dust", 2, false),
             new Conversion("oreRaw", 9, "blockRaw", 1, false),
             new Conversion("dust", 9, "blockDust", 1, false),
             new Conversion("gem", 9, "blockGem", 1, false),

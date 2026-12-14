@@ -153,6 +153,14 @@ final class FamilyRowTablesTest {
     @Test
     void fixedFormConversionsKeepTheDustAndBlockPairs() {
         var conversions = OriginalFormConversions.FIXED;
+        assertEquals(46, conversions.size());
+        for (var conversion : conversions) {
+            assertEquals(
+                    1,
+                    gcd(conversion.inputCount(), conversion.outputCount()),
+                    conversion.input() + " " + conversion.inputCount() + " -> " + conversion.output() + " "
+                            + conversion.outputCount() + " must be irreducible");
+        }
         assertTrue(conversions.stream()
                 .anyMatch(c -> c.input().equals("dust")
                         && c.output().equals("dustTiny")
@@ -168,7 +176,42 @@ final class FamilyRowTablesTest {
                         && c.output().equals("nugget")
                         && c.inputCount() == 1
                         && c.outputCount() == 9));
+        assertTrue(conversions.stream()
+                .anyMatch(c -> c.input().equals("ingot")
+                        && c.output().equals("billet")
+                        && c.inputCount() == 2
+                        && c.outputCount() == 3));
+        assertTrue(conversions.stream()
+                .anyMatch(c -> c.input().equals("billet")
+                        && c.output().equals("ingot")
+                        && c.inputCount() == 3
+                        && c.outputCount() == 2));
+        assertTrue(conversions.stream()
+                .anyMatch(c -> c.input().equals("dustSmall")
+                        && c.output().equals("dust")
+                        && c.inputCount() == 4
+                        && c.outputCount() == 1));
+        assertFalse(conversions.stream()
+                .anyMatch(c -> c.input().equals("ingot")
+                        && c.inputCount() == 3
+                        && c.output().equals("nugget")));
+        assertFalse(conversions.stream()
+                .anyMatch(c -> c.input().equals("ingot")
+                        && c.inputCount() == 6
+                        && c.output().equals("billet")));
+        assertFalse(conversions.stream()
+                .anyMatch(c -> c.input().equals("billet")
+                        && c.inputCount() == 2
+                        && c.output().equals("nugget")));
+        assertFalse(conversions.stream()
+                .anyMatch(c -> c.input().equals("dustSmall")
+                        && c.inputCount() == 8
+                        && c.output().equals("dust")));
         assertTrue(ExternalMaterialForms.isCompositionForm(ExternalMaterialForms.TAGGED_ORE_FORM));
+    }
+
+    private static int gcd(int a, int b) {
+        return b == 0 ? a : gcd(b, a % b);
     }
 
     @Test
