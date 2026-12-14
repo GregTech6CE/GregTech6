@@ -40,7 +40,9 @@ public final class ScaffoldTests {
         player.setYRot(0);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block, 8));
         helper.runAfterDelay(3, () -> {
-            check(helper, base, 3);
+            check(helper, base, 1);
+            helper.assertTrue(block.isLadder(helper.getBlockState(base), helper.getLevel(), helper.absolutePos(base), player),
+                    "A standalone scaffold must be climbable");
             place(helper, player, base, Direction.UP);
             place(helper, player, top, Direction.EAST);
             player.setShiftKeyDown(true);
@@ -60,6 +62,11 @@ public final class ScaffoldTests {
         });
         helper.runAfterDelay(11, () -> {
             helper.assertTrue(helper.getBlockState(top.east(2)).isAir(), "Detached ledge must fall");
+            helper.setBlock(top.above(), Blocks.AIR);
+            helper.setBlock(top, Blocks.AIR);
+        });
+        helper.runAfterDelay(14, () -> {
+            check(helper, base, 1);
             helper.succeed();
         });
     }

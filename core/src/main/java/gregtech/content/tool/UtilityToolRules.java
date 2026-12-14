@@ -24,8 +24,8 @@ public final class UtilityToolRules {
         return -(8 * adjustedStrength + weaknessDivisor - 1) / weaknessDivisor;
     }
 
-    public static int scaffoldDesign(boolean vertical, boolean above, boolean below) {
-        return vertical ? above ? 2 : below ? 1 : 3 : 0;
+    public static int scaffoldDesign(boolean vertical, boolean above) {
+        return vertical ? above ? 2 : 1 : 0;
     }
 
     public static boolean dustDue(long time) {

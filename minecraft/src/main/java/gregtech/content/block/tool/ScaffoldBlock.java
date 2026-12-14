@@ -27,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * GT6 {@code MultiTileEntityScaffold}: unsupported ledges fall, while a ledge joined to a
  * vertically supported scaffold in a straight horizontal line remains in place. Design 0 is the
- * two-pixel ledge, 1 the lower hatch, 2 the open upper segment, and 3 the solid top plate.
+ * two-pixel ledge, 1 the capped frame, 2 the open frame, and 3 the legacy solid block.
  */
 public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterloggedBlock {
     public static final IntegerProperty DESIGN = IntegerProperty.create("design", 0, 3);
@@ -142,7 +142,7 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
             return;
         }
         int design = gregtech.content.tool.UtilityToolRules.scaffoldDesign(
-                vertical, isScaffold(level.getBlockState(pos.above())), isScaffold(level.getBlockState(pos.below())));
+                vertical, isScaffold(level.getBlockState(pos.above())));
         if (state.getValue(DESIGN) != design) level.setBlock(pos, state.setValue(DESIGN, design), Block.UPDATE_ALL);
     }
 
