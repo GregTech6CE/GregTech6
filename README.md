@@ -1,92 +1,90 @@
-# GregTech 6 Community Edition
+<div align="center">
+  <img src="minecraft/src/main/resources/icon.png" width="128" alt="GregTech 6 Community Edition" />
+  <h1>GregTech 6 Community Edition</h1>
+  <p><strong>Bringing GregTech 6 to modern Minecraft.</strong></p>
+  <p>
+    <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/gregtech-6-ce">CurseForge</a> | <a href="https://github.com/GregTech6CE/GregTech6/releases">Releases</a> | <a href="docs/changelog/v1.0.md">Changelog</a> | <a href="https://github.com/GregTech6CE/GregTech6/issues">Issues</a>
+  </p>
+  <p>
+    <a href="https://www.curseforge.com/minecraft/mc-mods/gregtech-6-ce"><img src="https://cf.way2muchnoise.eu/1769962.svg?badge_style=for_the_badge" alt="CurseForge" /></a>
+    <a href="https://github.com/GregTech6CE/GregTech6/releases"><img src="https://img.shields.io/github/v/release/GregTech6CE/GregTech6?style=for-the-badge&label=Release" alt="Latest Release" /></a>
+    <img src="https://img.shields.io/badge/Minecraft-1.20.1%20Forge%20%7C%201.21.1%20NeoForge-3b82f6?style=for-the-badge" alt="Supported Minecraft Versions" />
+    <a href="COPYING.LESSER"><img src="https://img.shields.io/badge/License-LGPL--3.0--or--later-22c55e?style=for-the-badge" alt="License" /></a>
+  </p>
+</div>
 
-**English** · [简体中文](README.zh-CN.md) · [Issue Tracker](https://github.com/GregTech6CE/GregTech6/issues)
+**GregTech 6 Community Edition (GT6CE)** is a community port and continuation of GregTech 6 for **Minecraft 1.20.1 (Forge)** and **Minecraft 1.21.1 (NeoForge)**.
 
-**Bringing GregTech 6 to modern Minecraft.**
+> [!WARNING]
+> GT6CE is still under active development. Updates before `v1.1` may change blocks, items, recipes, or world generation, so save compatibility across versions is not guaranteed yet. Back up your worlds and keep your previous JAR before updating. Once a world is saved on a newer build, it cannot be downgraded.
 
-Minecraft 1.20.1 · Forge | Minecraft 1.21.1 · NeoForge
+---
 
-## ⚠️ Version & Compatibility Notice
+## Download & Installation
 
-**GT6CE has released its `v1.0` baseline and is currently in the `v1.0 ~ v1.1` rapid iteration phase. Updates during this window may introduce breaking architectural and content changes alongside feature additions and bug fixes.**
+Download the matching JAR from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/gregtech-6-ce) or [GitHub Releases](https://github.com/GregTech6CE/GregTech6/releases), then place it in your instance's `mods` folder.
 
-Item and block IDs, save data formats, material and recipe registries, machine behavior, world generation, the Addon API, and scripting contracts are actively being finalized. **Save and addon compatibility across builds is not guaranteed prior to the conclusion of `v1.1`** (after which a 1–2 version migration window will be maintained for structural changes).
+| Platform | Minecraft | Loader | Java |
+| --- | --- | --- | --- |
+| **Forge** | 1.20.1 | Forge 47.4.20+ | Java 17 |
+| **NeoForge** | 1.21.1 | NeoForge 21.1.243+ | Java 21 |
 
-- Use a dedicated instance when testing early builds rather than long-term worlds or production servers.
-- **Back up your worlds, configs, and scripts before updating, and keep matching previous mod JARs.** Worlds saved on a newer build cannot be recovered by downgrading the mod.
-- Modpack and addon authors should pin a specific build and verify compatibility before upgrading.
+---
 
-## Welcome to GT6CE
+## Progression
 
-**GregTech 6 Community Edition** (**GT6CE**) is a community port and evolution of GregTech 6 for modern Minecraft, bringing hands-on thermodynamics, material processing, and multi-energy industrial engineering to **1.20.1 Forge** and **1.21.1 NeoForge**.
+In GT6CE, production happens out in the workshop rather than behind abstract progress bars, evolving across distinct industrial ages:
 
-In GregTech 6, production lives in the physical world rather than behind abstract progress bars—regulating crucible temperatures, carving molds, forging parts on anvils, and routing specialized energy forms to each machine:
+- **Stone, Pottery, and Bronze**: Prospect surface rocks and twigs, fire Clay Crucibles over burning boxes, and cast bronze and pig iron into hand-carved `5×5` molds.
+- **Steam and Mechanical Industry**: Drive early workshops with Steam Boilers, turbines, engines, axles, and gearboxes, feeding heat, rotation, and kinetic power straight into lathes, shredders, and presses.
+- **Electrification, Chemistry, Optics, and Nuclear Power**: Expand into chemical processing, crystal growth, lasers, fission and fusion reactors, and quantum synthesis, linking machines, multiblocks, pipes, hoppers, and covers into an automated industrial base.
 
-- Start in the **Stone, Pottery, and Bronze Ages**, prospecting surface rocks, firing clay crucibles, and casting molten alloys into hand-carved `5×5` molds.
-- Harness **steam, rotational, and kinetic power** through boilers, turbines, engines, axles, and gearboxes to drive mechanical workshops.
-- Expand into **electrification, chemical engineering, optics, and nuclear power**, linking machines, multiblocks, pipes, hoppers, and covers into self-consistent automated factories.
+---
 
-## Features
+## What It Plays Like
 
-- **Thermodynamic Crucible Metallurgy**: Melt, alloy, and cast metals driven by real Kelvin melting points, boiling points, and heat capacities—evolving from manual clay crucibles to dual-track small-batch and multiblock industrial automation.
-- **Multi-Energy Synergy**: Generate, convert, and coordinate heat (`HU`), cooling (`CU`), steam (`SU`), rotational (`RU`), kinetic (`KU`), electrical (`EU`), magnetic (`MU`), laser (`LU`), and quantum (`QU`) energy rather than stacking a single voltage tier.
-- **In-World Crafting & Tooling**: Carve `5×5` bitmask molds, hammer heated ingots on two-slot anvils, read physical sensor dials, and maintain modular tools with replaceable heads.
-- **Covers, Hoppers, and Piping**: Route items, fluids, and power while turning any machine face into a programmable I/O controller with conveyors, pumps, regulators, and redstone sensors.
-- **Multiblock Industrial Facilities**: Build coke ovens, distillation towers, large crucibles, heat exchangers, nuclear reactors, and logistics cores.
-- **Geological Prospecting**: Trace surface rocks, indicator flowers, and bedrock springs to uncover layered rock formations and ore veins.
-- **Viewer & Telemetry Integration**: Inspect recipes, ore processing trees, and multiblock layouts via JEI / EMI, with real-time machine and thermal telemetry built into Jade and GUIs.
-- **Extensibility**: Customize recipes, materials, energy tiers, worldgen, and reskinned machines through KubeJS, datapacks, and the dual-platform Addon SDK.
+- **Crucible Metallurgy**: Melt, mix, and cast metals driven by real Kelvin melting points, boiling points, and heat capacities. Start by firing a Clay Crucible over a burning box and pouring molten alloys through Crucible Faucets and Crucible Crossings into molds, then scale up to Smelting Crucibles and multiblock Large Crucibles.
+- **Workshops Built Around Physical Energies**: Instead of climbing a single voltage ladder, each machine calls for the energy that fits its job, and converting between energies comes with real losses. Burn fuel to heat crucibles and Steam Boilers, run early lathes, shredders, and presses off turbines, axles, and gearboxes, and branch out into electricity, refrigeration, magnetism, lasers, and quantum energy as your factory matures.
+- **Hands-On In-World Crafting**: Build a living workshop rather than clicking through menus. Carve `5×5` casting molds directly in the world with a chisel, hammer heated ingots on Stone, Bronze, or Steel Anvils (later automated with Automatic Hammers), read physical dial sensors, and scoop or feed materials right on the block.
+- **Covers & Face-Level Control**: Every machine face doubles as a programmable port. Attach conveyors, pumps, item or fluid filters, selector panels, and redstone sensors, then configure routing, filtering, and redstone interlocks directly on the block face with wrenches, monkey wrenches, screwdrivers, and wire cutters.
+- **Native Pipes, Hoppers, and Bulk Storage**: Wire up your factory with dedicated item pipes, fluid pipes, and power cables alongside regular hoppers, queue hoppers, and dust funnels. Pair them with drums, tanks, Mass Storage units, and multiblock Logistics Cores for a self-contained physical automation network.
+- **Multiblock Industrial Facilities**: Grow from early Coke Ovens into Distillation Towers, Cryo Distillation Towers, Large Crucibles, Large Heat Exchangers, Nuclear Reactors, and Fusion Reactors to tie metallurgy, chemistry, and power generation together.
+- **Geology, Underground Shelters, and Built-In Atlases**: Follow surface rocks, wood twigs, bedrock indicator flowers, and fluid spring grass to uncover stratified ore veins, pure rock bands, and bedrock deposits across dimensions, and explore procedural underground shelters stocked with loot crates and ingot piles. With JEI or EMI installed, you can also browse material tool stats, horizontal ore processing routes, worldgen layers, and multiblock previews right in game.
 
-## Supported Versions
+---
 
-| Minecraft | Target Loader | Java |
+## Roadmap & Issues
+
+- **Changelog**: [v1.0 Changelog](docs/changelog/v1.0.md)
+- **Roadmap**: [GT6CE Roadmap](docs/roadmap/README.md) (Chinese)
+- **Bug Reports & Suggestions**: Use the issue templates on our [Issue Tracker](https://github.com/GregTech6CE/GregTech6/issues).
+
+---
+
+## Development
+
+Source builds, modpack customization, and Java Addon API documentation are maintained in Chinese:
+
+- [Documentation Index](docs/README.md)
+- [Getting Started](docs/development/getting-started.md)
+- [Modpack & Scripting Guide](docs/modpack/README.md)
+- [Java Addon API](docs/addon/README.md)
+
+---
+
+## Mod Compatibility
+
+| Mod | 1.20.1 Forge | 1.21.1 NeoForge |
 | --- | --- | --- |
-| 1.20.1 | Forge 47.4.20+ | 17 |
-| 1.21.1 | NeoForge 21.1.243+ | 21 |
+| **JEI** | `15.59.0+` | `19.54.0+` |
+| **EMI** | `1.1.0+` | `1.1.13+` |
+| **Jade** | `11.0.3+` | `15.1.6+` |
+| **KubeJS** | `2001.6.5+` | `2101.7.2+` |
+| **REMI** | `4.6.7+` | `4.0.0+` |
 
-Place the matching GT6CE JAR into your instance's `mods` folder.
+---
 
-## Development Status
+## Credits & License
 
-GT6CE has reached its **`v1.0` playable baseline** on both target platforms, with single-source material and recipe registries, initial resource slimming, and core survival workflows in place. Development is now advancing through the [`v1.0 ~ v1.4` Roadmap](docs/roadmap/README.md)—stabilizing the narrow-contract Addon API, internalizing telemetry, overhauling world generation and transport networks, and deepening crucible metallurgy and native logistics. Track recent changes in the [v1.0 Changelog](docs/changelog/v1.0.md).
-
-## Get Involved
-
-**Report bugs and submit proposals on our [Issue Tracker](https://github.com/GregTech6CE/GregTech6/issues).** Please include your Minecraft and loader versions, GT6CE build filename or commit hash, reproduction steps, and relevant logs or screenshots.
-
-Pull requests, RFC discussions, translations, documentation, textures, and playtest feedback are all welcome. For code contributions, describe the motivation, scope, and verified platforms.
-
-## Developers
-
-Both target platforms are maintained in a single repository using **[Stonecutter](https://stonecutter.kikugie.dev/)**: `api` defines public extension contracts, `core` holds platform-agnostic rules and shared assets, and `minecraft` houses shared Minecraft runtime code alongside version-specific adapters.
-
-Run the Gradle task for your target build from the repository root (`./gradlew` on Linux/macOS, `.\gradlew.bat` on Windows):
-
-```bash
-# Forge 1.20.1 distribution JAR
-./gradlew :minecraft:1.20.1-forge:distributionJar
-
-# NeoForge 1.21.1 distribution JAR
-./gradlew :minecraft:1.21.1-neoforge:jar
-
-# Build both platforms
-./gradlew assembleBothPlatforms
-```
-
-Built mod JARs are placed under `minecraft/versions/<version-loader>/build/libs/`.
-
-| Resource | Purpose |
-| --- | --- |
-| [Developer Documentation](docs/README.md) · [Agent Guide](AGENTS.md) | Documentation index, engineering workflow, and repository layout (Chinese) |
-| [Getting Started](docs/development/getting-started.md) · [Validation](docs/development/validation/README.md) | Toolchain setup, build tasks, dev runs, and verification gates (Chinese) |
-| [Architecture & Packages](docs/architecture/README.md) | Source layers, platform adapters, and package responsibilities (Chinese) |
-| [Modpack Customization](docs/modpack/README.md) | Machine recipe/layout datapacks, KubeJS integration, and resource overrides (Chinese) |
-| [Java Addon API](docs/addon/README.md) | Public extension contracts, SDK artifacts, SPI lifecycle, and migration notes (Chinese) |
-| [Roadmap](docs/roadmap/README.md) · [Policies](docs/decisions/policies.md) · [Progression](docs/decisions/progression.md) | Design principles, seven-era tech tree, and version milestones (Chinese) |
-| [Changelog](docs/changelog/v1.0.md) | Versioned user-facing release notes |
-
-## License
-
-Project code is licensed under **LGPL-3.0-or-later**. See [COPYING.LESSER](COPYING.LESSER) and [COPYING](COPYING).
-
-The same code license applies repository-wide, including `api`, `core`, `minecraft`, and build tooling. Distributed mod and API SDK JARs include these documents under `META-INF/`. Assets and third-party components retain their respective licenses: upstream GT6 default assets are CC0-1.0 unless otherwise noted, and GregTech logos and derivatives are CC BY-NC 4.0. See [NOTICE](NOTICE) for details.
+- **Code**: Licensed under **LGPL-3.0-or-later** ([COPYING.LESSER](COPYING.LESSER), [COPYING](COPYING)).
+- **Upstream & Assets**: Based on **GregTech 6** by **Gregorius Techneticies** and its community. Default upstream assets are CC0-1.0 unless noted otherwise, and GregTech logos and derivatives are CC BY-NC 4.0. See [NOTICE](NOTICE) for details.

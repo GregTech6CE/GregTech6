@@ -18,7 +18,7 @@
 
 ### 次要内容
 
-* 创造模式与 EMI 中的电动工具默认配备满电与精金工具头。([4562bf8](https://github.com/GregTech6CE/GregTech6/commit/4562bf8af))
+* 创造模式与 EMI 中的电动工具默认配备满电与艾德曼合金工具头。([4562bf8](https://github.com/GregTech6CE/GregTech6/commit/4562bf8af))
 
 ### 错误修复与平衡改进
 
@@ -51,7 +51,7 @@
 
 ## 引用链接规则
 
-不再列出未关闭的“关联 issue”。每条条目末尾仅按以下**互斥优先级**标注 1 类最直接的追踪链接：
+不再列出未关闭的“关联 issue”。每条条目末尾仅按以下**互斥优先级**标注 **1 类**最直接的追踪链接，**同一条目内严禁混写 PR、Issue 与 Commit 链接**（若同主题包含不同来源的独立变动，拆分为各自独立的条目）：
 
 1. **有合入 PR**：只列出 `[PR #xxx]` 链接，不再附带 issue 或 commit hash。
 2. **无 PR，但有已关闭的 post-reset issue**：只列出已关闭的 `[#xxx]` issue 链接，不再附带 commit hash。
