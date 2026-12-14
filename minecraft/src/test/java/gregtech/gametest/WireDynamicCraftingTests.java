@@ -309,11 +309,45 @@ public final class WireDynamicCraftingTests {
         var level = helper.getLevel();
         var manager = level.getRecipeManager();
 
+        // Irreducible XToY form conversions remain registered while gcd > 1 integer-multiple rows are pruned.
+        helper.assertTrue(
+                manager.byKey(Mc.gregtechId("form_conversion/ingot_to_billet/copper_2")).isPresent(),
+                "irreducible 2 copper ingot -> 3 billet conversion remains registered");
+        helper.assertTrue(
+                manager.byKey(Mc.gregtechId("form_conversion/dustsmall_to_dust/iron_4")).isPresent(),
+                "irreducible 4 iron small dust -> 1 dust conversion remains registered");
+        helper.assertTrue(
+                manager.byKey(Mc.gregtechId("form_conversion/ingot_to_nugget/copper_3")).isEmpty()
+                        && manager.byKey(Mc.gregtechId("form_conversion/ingot_to_billet/copper_6")).isEmpty()
+                        && manager.byKey(Mc.gregtechId("form_conversion/billet_to_nugget/copper_2")).isEmpty()
+                        && manager.byKey(Mc.gregtechId("form_conversion/dustsmall_to_dust/iron_8")).isEmpty(),
+                "gcd > 1 integer-multiple form conversions are pruned");
+
 //? if >=1.21.1 {
-        /*// On 1.21.1 ImmutableMultimap preserves insertion order (vanilla shaped rows precede runtime form conversions).
-        // Running a 3-copper-ingot shapeless nugget conversion must not preempt minecraft:lightning_rod.
+        /*// Irreducible 2-copper-ingot conversion stays active, while pruned 3/6-ingot multiples
+        // no longer exist to compete with minecraft:lightning_rod or minecraft:copper_door.
         ItemStack copperIngot = new ItemStack(Items.COPPER_INGOT);
-        ItemStack copperNugget = GTItems.getStack(MaterialPrefix.nugget, Materials.Copper, 1);
+        ItemStack copperBillet = GTItems.getStack(MaterialPrefix.billet, Materials.Copper, 1);
+        ItemStack pairCopper = blueprintGrid(
+                level,
+                copperIngot,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                copperIngot,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY);
+        var pairAuto = AutocraftingRecipes.find(
+                level, null, pairCopper, List.of(new ItemStack(Items.COPPER_INGOT, 2)), List.of());
+        helper.assertTrue(
+                pairAuto != null
+                        && pairAuto.getOutput(0).is(copperBillet.getItem())
+                        && pairAuto.getOutput(0).getCount() == 3,
+                "2 copper ingots convert to 3 copper billets, got "
+                        + (pairAuto == null ? "null" : pairAuto.getOutput(0)));
+
         ItemStack diagonalCopper = blueprintGrid(
                 level,
                 copperIngot,
@@ -327,12 +361,9 @@ public final class WireDynamicCraftingTests {
                 copperIngot);
         var nuggetAuto = AutocraftingRecipes.find(
                 level, null, diagonalCopper, List.of(new ItemStack(Items.COPPER_INGOT, 3)), List.of());
-        // AutocraftingRules.optimize reduces 3 ingots -> 27 nuggets by GCD 3 to 1 ingot -> 9 nuggets.
         helper.assertTrue(
-                nuggetAuto != null
-                        && nuggetAuto.getOutput(0).is(copperNugget.getItem())
-                        && nuggetAuto.getOutput(0).getCount() == 9,
-                "3 copper ingots in non-shaped layout convert to copper nuggets (GCD-reduced 9), got "
+                nuggetAuto == null,
+                "pruned 3 copper ingots -> 27 nuggets conversion must not match, got "
                         + (nuggetAuto == null ? "null" : nuggetAuto.getOutput(0)));
 
         ItemStack columnCopper = blueprintGrid(
@@ -355,8 +386,6 @@ public final class WireDynamicCraftingTests {
                 "3 copper ingots in lightning rod layout must still craft 1 lightning rod, got "
                         + (rodAuto == null ? "null" : rodAuto.getOutput(0)));
 
-        // Running a 6-copper-ingot shapeless billet conversion must not preempt minecraft:copper_door.
-        ItemStack copperBillet = GTItems.getStack(MaterialPrefix.billet, Materials.Copper, 1);
         ItemStack billetCopper = blueprintGrid(
                 level,
                 copperIngot,
@@ -370,12 +399,9 @@ public final class WireDynamicCraftingTests {
                 copperIngot);
         var billetAuto = AutocraftingRecipes.find(
                 level, null, billetCopper, List.of(new ItemStack(Items.COPPER_INGOT, 6)), List.of());
-        // AutocraftingRules.optimize reduces 6 ingots -> 9 billets by GCD 3 to 2 ingots -> 3 billets.
         helper.assertTrue(
-                billetAuto != null
-                        && billetAuto.getOutput(0).is(copperBillet.getItem())
-                        && billetAuto.getOutput(0).getCount() == 3,
-                "6 copper ingots in non-door layout convert to copper billets (GCD-reduced 3), got "
+                billetAuto == null,
+                "pruned 6 copper ingots -> 9 billets conversion must not match, got "
                         + (billetAuto == null ? "null" : billetAuto.getOutput(0)));
 
         ItemStack doorCopper = blueprintGrid(
