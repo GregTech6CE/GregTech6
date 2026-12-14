@@ -18,7 +18,8 @@ final class VesselEmiIngredient extends MachineEmiIngredient {
         var groups = new LinkedHashMap<Object, List<EmiStack>>();
         for (var stack : stacks) {
             var item = stack.getItemStack().getItem();
-            Object shape = item instanceof PortableFluidContainerItem vessel ? vessel.shapeId()
+            Object shape = item instanceof PortableFluidContainerItem vessel
+                    ? vessel.shapeId()
                     : item instanceof WoodenBucketItem ? WoodenBucketItem.class : item;
             groups.computeIfAbsent(shape, ignored -> new ArrayList<>()).add(stack);
         }
@@ -43,13 +44,24 @@ final class VesselEmiIngredient extends MachineEmiIngredient {
     public List<ClientTooltipComponent> getTooltip() {
         var tooltip = super.getTooltip();
         long round = System.currentTimeMillis() / 1000 / shapes.size();
-        tooltip.add(1, new Row(shapes.stream().map(group -> group.get((int) (round % group.size()))).toList()));
+        tooltip.add(
+                1,
+                new Row(shapes.stream()
+                        .map(group -> group.get((int) (round % group.size())))
+                        .toList()));
         return tooltip;
     }
 
     private record Row(List<EmiStack> icons) implements ClientTooltipComponent {
-        @Override public int getWidth(Font font) { return icons.size() * 18; }
-        @Override public int getHeight() { return 18; }
+        @Override
+        public int getWidth(Font font) {
+            return icons.size() * 18;
+        }
+
+        @Override
+        public int getHeight() {
+            return 18;
+        }
 
         @Override
         public void renderImage(Font font, int x, int y, GuiGraphics graphics) {

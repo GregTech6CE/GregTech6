@@ -153,7 +153,8 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
     }
 
     private static int designAt(LevelReader level, BlockPos pos) {
-        return UtilityToolRules.scaffoldDesign(verticalSupport(level, pos), isScaffold(level.getBlockState(pos.above())));
+        return UtilityToolRules.scaffoldDesign(
+                verticalSupport(level, pos), isScaffold(level.getBlockState(pos.above())));
     }
 
     private static boolean verticalSupport(LevelReader level, BlockPos pos) {
