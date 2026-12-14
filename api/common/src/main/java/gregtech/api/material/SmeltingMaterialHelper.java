@@ -10,8 +10,8 @@ public final class SmeltingMaterialHelper {
     private SmeltingMaterialHelper() {}
 
     public static Optional<MaterialTarget> target(MaterialKey material) {
-        return GregTechMaterials.processes()
-                .findSingle(material, MaterialProcessKeys.SMELTING)
+        return GregTechMaterials.find(material)
+                .flatMap(definition -> definition.process(MaterialProcessKeys.SMELTING))
                 .map(MaterialProcessRule::value)
                 .filter(target -> target.amount() > 0);
     }

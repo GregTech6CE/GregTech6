@@ -4,8 +4,8 @@ import gregtech.api.internal.material.MaterialBridge;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
-import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.GregTechConstants;
+import gregtech.content.data.MaterialGroups;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.util.ArrayList;
@@ -75,36 +75,22 @@ public final class MaterialFuelRules {
         }
         long burnTime =
                 MaterialBridge.currentFuel(mat).map(rule -> rule.burnTime()).orElse(0L);
-        if (mat.getName().equals("Bark")) burnTime = Math.max(100, burnTime);
         if (burnTime <= 0 && prefix == null) {
             return 0;
         }
 
-        long scaled;
-        if (prefix == null) {
-            scaled = scaleUnits(burnTime, GTValues.U, amount);
-        } else if (prefix == MaterialPrefix.oreRaw) {
-            scaled = burnTime;
-        } else if (isBurnablePrefix(prefix)) {
-            scaled = scaleUnits(burnTime, GTValues.U, amount);
-            scaled = applyWoodPrefixRules(prefix, mat, scaled);
-        } else {
-            scaled = scaleUnits(burnTime, GTValues.U, amount);
-        }
-        return clampFuelValue(scaled);
+        if (prefix == MaterialPrefix.oreRaw) return clampFuelValue(burnTime);
+        long scaled = scaleUnits(burnTime, GTValues.U, amount);
+        return clampFuelValue(applyWoodPrefixRules(prefix, mat, scaled));
     }
 
     private static long applyWoodPrefixRules(MaterialPrefix prefix, GTMaterial material, long burnTime) {
-        if (!isWoodFamily(material)) {
-            return burnTime;
-        }
-        if (prefix == MaterialPrefix.stick) {
-            return Math.max(GregTechConstants.TICKS_PER_SMELT / 2L, burnTime);
-        }
-        if (prefix == MaterialPrefix.stickLong) {
-            return Math.max(GregTechConstants.TICKS_PER_SMELT, burnTime);
-        }
-        return burnTime;
+        if (prefix != MaterialPrefix.stick && prefix != MaterialPrefix.stickLong) return burnTime;
+        if (!MaterialGroups.isWoodSubstitute(material)) return burnTime;
+        long minimum = prefix == MaterialPrefix.stick
+                ? GregTechConstants.TICKS_PER_SMELT / 2L
+                : GregTechConstants.TICKS_PER_SMELT;
+        return Math.max(minimum, burnTime);
     }
 
     /** Original GT_API_Proxy: blockRaw is 10U fuel; wood bundle minima apply to blocks, not plates. */
@@ -124,32 +110,10 @@ public final class MaterialFuelRules {
                             .map(rule -> rule.burnTime())
                             .orElse(0L)
                     * 10;
-        if (isWoodFamily(material)) {
-            if (prefix == gregtech.engine.prefix.BlockMaterialPrefix.blockPlate)
-                time = Math.max(time, GregTechConstants.TICKS_PER_SMELT * 27L / 2);
-        }
+        if (prefix == gregtech.engine.prefix.BlockMaterialPrefix.blockPlate
+                && MaterialGroups.isWoodSubstitute(material))
+            time = Math.max(time, GregTechConstants.TICKS_PER_SMELT * 27L / 2);
         return clampFuelValue(time);
-    }
-
-    private static boolean isWoodFamily(GTMaterial material) {
-        return material.has(MaterialProperty.WOOD)
-                || material.resolve() == gregtech.content.material.generated.WoodMaterials.Wood.resolve();
-    }
-
-    private static boolean isBurnablePrefix(MaterialPrefix prefix) {
-        return prefix == MaterialPrefix.stick
-                || prefix == MaterialPrefix.stickLong
-                || prefix == MaterialPrefix.plate
-                || prefix == MaterialPrefix.plateDouble
-                || prefix == MaterialPrefix.plateTriple
-                || prefix == MaterialPrefix.plateQuadruple
-                || prefix == MaterialPrefix.plateQuintuple
-                || prefix == MaterialPrefix.plateDense
-                || prefix == MaterialPrefix.dust
-                || prefix == MaterialPrefix.dustSmall
-                || prefix == MaterialPrefix.dustTiny
-                || prefix == MaterialPrefix.dustDiv72
-                || prefix == MaterialPrefix.gem;
     }
 
     /** GT6 {@code UT.Code.units}. */

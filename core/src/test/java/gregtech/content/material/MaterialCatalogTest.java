@@ -3,6 +3,7 @@ package gregtech.content.material;
 import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
+import gregtech.api.internal.material.PublishedMaterial;
 import gregtech.api.material.CrushingMaterialHelper;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.GregTechMaterials;
@@ -24,6 +25,7 @@ import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +64,98 @@ class MaterialCatalogTest {
         assertFalse(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Fluorine")));
         assertTrue(MaterialPrefix.dust.isValidFor(GTMaterialRegistry.get("Iron")));
         assertTrue(MaterialPrefix.crushed.isValidFor(GTMaterialRegistry.get("Iron")));
+    }
+
+    @Test
+    void builtInOreInputsAndStorageFollowOreFormsWhileStoneKeepsRocks() {
+        MaterialTestFixture.ensureInitialized();
+        var rawBlock = BlockPrefixRegistry.byName("blockRaw");
+        for (var material : GTMaterialRegistry.sortedMaterials()) {
+            if (!GTMaterialRegistry.isCoreMaterial(material) || material.resolve() != material) continue;
+            String name = material.getName();
+            boolean ore = MaterialForms.has(material, "ORES");
+            assertEquals(ore, MaterialInfoRegistry.hasOreInput(material), name);
+            assertEquals(ore, rawBlock.isValidFor(material), name);
+            assertEquals(ore, MaterialPrefix.crushed.isValidFor(material), name);
+            assertEquals(ore, MaterialPrefix.crushedPurified.isValidFor(material), name);
+            assertEquals(ore, MaterialPrefix.crushedCentrifuged.isValidFor(material), name);
+            assertEquals(ore || material.has(MaterialProperty.STONE), MaterialPrefix.rockGt.isValidFor(material), name);
+        }
+        assertTrue(MaterialInfoRegistry.hasOreInput(GTMaterialRegistry.get("Steel")));
+        for (String name : List.of("Brass", "Bronze", "Sand", "RedSand", "Wood", "Flint")) {
+            var material = GTMaterialRegistry.get(name);
+            assertFalse(MaterialInfoRegistry.hasOreInput(material), name);
+            assertTrue(MaterialPrefix.dust.isValidFor(material), name);
+        }
+    }
+
+    @Test
+    void liquidAcidsAndContainerOnlyMaterialsDoNotGenerateSolids() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "AquaRegia",
+                "BlackVitriol",
+                "BlueVitriol",
+                "ChloroauricAcid",
+                "ChloroplatinicAcid",
+                "CyanVitriol",
+                "DisulfuricAcid",
+                "GrayVitriol",
+                "GreenVitriol",
+                "HexafluorosilicicAcid",
+                "NitricAcid",
+                "PinkVitriol",
+                "RedVitriol",
+                "StannicChloride",
+                "SulfuricAcid",
+                "TitaniumTetrachloride",
+                "VitriolOfClay",
+                "WhiteVitriol",
+                "Gravitonium",
+                "NitroCarbon")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialForms.has(material, "CONTAINERS"), name);
+            assertFalse(MaterialPrefix.dust.isValidFor(material), name);
+            assertFalse(MaterialPrefix.gem.isValidFor(material), name);
+            assertFalse(MaterialPrefix.scrapGt.isValidFor(material), name);
+            assertFalse(material.has(MaterialProperty.MAGICAL), name);
+        }
+        for (String name : List.of("BlackVitriol", "HexafluorosilicicAcid")) {
+            var acid = GTMaterialRegistry.get(name);
+            assertTrue(acid.has(MaterialProperty.ACID), name);
+            assertTrue(acid.has(MaterialProperty.ELECTROLYSER), name);
+            assertTrue(MaterialForms.has(acid, "LIQUID"), name);
+        }
+        var nc = GTMaterialRegistry.get("NitroCarbon");
+        assertTrue(nc.has(MaterialProperty.EXPLOSIVE));
+        assertTrue(nc.has(MaterialProperty.FLAMMABLE));
+        assertTrue(MaterialPrefix.dust.isValidFor(GTMaterialRegistry.get("Mercury")));
+    }
+
+    @Test
+    void nonOreProcessingTraitsMatchSourceFamilies() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of("MeatRaw", "MeatCooked", "MeatRotten", "FishRaw", "FishCooked", "FishRotten")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FOOD), name);
+            assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MORTAR), name);
+        }
+        for (String name : List.of("Greatwood", "Silverwood", "Livingwood", "Dreamwood")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.has(MaterialProperty.WOOD), name);
+            assertTrue(material.has(MaterialProperty.MAGICAL), name);
+        }
+        for (String name : List.of("Steeleaf", "Fireleaf")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.has(MaterialProperty.MAGICAL), name);
+            assertTrue(material.has(MaterialProperty.ALLOY), name);
+            assertFalse(material.has(MaterialProperty.WOOD), name);
+        }
+        for (String name : List.of("Plastic", "Rubber", "Teflon", "PVC", "Leather", "Bark"))
+            assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.FLAMMABLE), name);
+        assertTrue(GTMaterialRegistry.get("Flint").has(MaterialProperty.STONE));
+        assertTrue(GTMaterialRegistry.get("Obsidian").has(MaterialProperty.UNBURNABLE));
+        assertTrue(GTMaterialRegistry.get("Fireleaf").has(MaterialProperty.UNBURNABLE));
     }
 
     @Test
@@ -179,13 +273,43 @@ class MaterialCatalogTest {
     }
 
     @Test
+    void materialPublicationReusesTheFrozenHostProcessIndex() {
+        MaterialTestFixture.ensureInitialized();
+        var iron = GregTechMaterials.find("Iron").orElseThrow();
+        assertSame(iron, GregTechMaterials.find("Fe").orElseThrow());
+        assertSame(
+                MaterialInfoRegistry.processes(iron.key()),
+                assertInstanceOf(PublishedMaterial.class, iron).processIndex());
+    }
+
+    @Test
+    void specialMethodsAreIndexedByIdAndPreservePublicationOrder() {
+        MaterialTestFixture.ensureInitialized();
+        var catalog = GregTechMaterials.catalog();
+        assertEquals(
+                List.of(
+                        SpecialProcessMethods.SULFURIC_ACID_LEACHING,
+                        SpecialProcessMethods.AQUA_REGIA_LEACHING,
+                        SpecialProcessMethods.HYDROFLUORIC_ACID_LEACHING,
+                        SpecialProcessMethods.HYDROCHLORIC_ACID_MANGANESE_LEACHING),
+                catalog.specialProcesses().stream()
+                        .map(method -> method.process())
+                        .toList());
+        for (var method : catalog.specialProcesses())
+            assertSame(method, catalog.specialProcess(method.process().id()).orElseThrow());
+        assertTrue(catalog.specialProcess(new gregtech.api.material.DataKey("example", "missing"))
+                .isEmpty());
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> catalog.specialProcesses().clear());
+    }
+
+    @Test
     void standaloneMaterialsAndDeviceCatalogsResolveWithoutLegacyMods() {
         MaterialTestFixture.ensureInitialized();
         FluidDefinitions.prepare();
         verifyCanonicalFluids();
         verifyAlloyMeltingAndMoltenTemperature();
-        var processes = GregTechMaterials.processes();
-        // Host-internal processing flags stay on MaterialInfoRegistry without leaking to MaterialProcessesView.
         assertTrue(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("Copper"), MaterialProcessingFlag.FURNACE));
         assertFalse(
@@ -271,7 +395,7 @@ class MaterialCatalogTest {
                 GTMaterialRegistry.get("Iron"), GenerificationTargets.target(GTMaterialRegistry.get("IronMagnetic")));
         assertNull(GenerificationTargets.target(GTMaterialRegistry.get("Iron")));
         for (String keyName : java.util.List.of("Copper", "Rubber", "MeatRotten", "Marble")) {
-            assertTrue(processes.keys(new MaterialKey(keyName)).stream()
+            assertTrue(GregTechMaterials.find(keyName).orElseThrow().processKeys().stream()
                     .map(key -> key.id().path())
                     .noneMatch(path -> path.equals("furnace")
                             || path.equals("blacklisted_smelter")
@@ -308,22 +432,20 @@ class MaterialCatalogTest {
         assertTrue(LensRoles.materials(LensRoles.Color.RED).contains(GTMaterialRegistry.get("Ruby")));
         assertNull(LensRoles.color(GTMaterialRegistry.get("Iron")));
         var aquaRegia = MaterialFluidUnits.explicit("AquaRegia", "liquid").orElseThrow();
-        assertTrue(GregTechMaterials.catalog()
-                .specialProcesses()
-                .find(new gregtech.api.material.DataKey("gt6ce", "special_process/aqua_regia_leaching"))
-                .isPresent());
         assertTrue(
-                processes
-                        .find(
-                                new MaterialKey("Gold"),
-                                gregtech.content.material.SpecialProcessMethods.AQUA_REGIA_LEACHING)
+                GregTechMaterials.find("Gold")
+                        .orElseThrow()
+                        .processes(SpecialProcessMethods.AQUA_REGIA_LEACHING)
                         .stream()
                         .anyMatch(rule ->
                                 rule.value() instanceof gregtech.api.material.process.SpecialProcessValue.Target));
-        assertTrue(processes
-                .find(new MaterialKey("AquaRegia"), gregtech.content.material.SpecialProcessMethods.AQUA_REGIA_LEACHING)
-                .stream()
-                .anyMatch(rule -> rule.value() instanceof gregtech.api.material.process.SpecialProcessValue.Reagent));
+        assertTrue(
+                GregTechMaterials.find("AquaRegia")
+                        .orElseThrow()
+                        .processes(SpecialProcessMethods.AQUA_REGIA_LEACHING)
+                        .stream()
+                        .anyMatch(rule ->
+                                rule.value() instanceof gregtech.api.material.process.SpecialProcessValue.Reagent));
         assertEquals("GenLiquid_AquaRegia", aquaRegia.fluidField());
         assertEquals(1000, aquaRegia.referenceMillibuckets());
         for (var phase : gregtech.content.material.catalog.SpecialProcessData.Phase.values()) {

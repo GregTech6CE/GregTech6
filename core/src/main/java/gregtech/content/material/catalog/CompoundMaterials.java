@@ -854,19 +854,17 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .localName("Bark")
                 .source("BinnieCore", "Binnie's Mods")
+                .fuel(100L, "Ashes", 72072000L)
                 .smelting("Ashes", 162162000L)
                 .composition(
                         21L,
                         new MaterialInfoDefinition.Part("Carbon", 3891888000L),
                         new MaterialInfoDefinition.Part("Water", 9729720000L))
-                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
-                .processingFlags(
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
-                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .forms("DUSTS", "PLANTS")
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8247, "Basalz")
                 .displayName("Basalz")
@@ -1299,7 +1297,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("FeS")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Black Vitriol")
                 .composition(
@@ -1806,7 +1804,6 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Brass")
@@ -1829,7 +1826,6 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -1837,7 +1833,6 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -1887,7 +1882,6 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.SOFT,
                         MaterialProcessingFlag.THERMAL_MOLTEN)
                 .localName("Bronze")
@@ -1910,7 +1904,6 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -1919,7 +1912,6 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -3385,7 +3377,6 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -3393,12 +3384,10 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
                 .aliases("DuraniumAlloy")
-                .processingFlags(MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
     }
 
@@ -4296,12 +4285,9 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Iron", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 1945944000L),
                         new MaterialInfoDefinition.Part("Hydrogen", 1945944000L))
-                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
+                .forms("DUSTS", "PLANTS")
                 .aliases("FeO3H3")
-                .processingFlags(
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
-                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8030, "FerrousChloride")
                 .displayName("Ferrous Chloride")
@@ -4385,10 +4371,12 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
+                        MaterialProperty.MAGICAL,
+                        MaterialProperty.MAGNETIC,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
                         MaterialProperty.SMITHABLE,
-                        MaterialProperty.MAGNETIC)
+                        MaterialProperty.UNBURNABLE)
                 .localName("Fireleaf")
                 .source("TwilightForest", "Twilight Forest")
                 .tools(2, 12.0F, 288L, 4)
@@ -4409,7 +4397,6 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -4417,11 +4404,10 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(MaterialProcessingFlag.SOFT, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.SOFT)
                 .build());
         result.add(MaterialDefinition.builder(8342, "Firestone")
                 .displayName("Firestone")
@@ -4468,6 +4454,7 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.FOOD,
                         MaterialProcessingFlag.MEAT,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
@@ -4500,13 +4487,13 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.FOOD,
                         MaterialProcessingFlag.MEAT,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("FishRaw")
                 .source("Mariculture", "Mariculture")
                 .smelting("FishCooked", 648648000L)
-                .forms("DUSTS", "INGOTS", "ORE_PROCESSING", "PLANTS", "PLATES", "STICKS", "blockRaw")
+                .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
                 .processing("Forging", "FishCooked", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(9713, "FishRotten")
@@ -4525,6 +4512,7 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.FOOD,
                         MaterialProcessingFlag.MEAT,
                         MaterialProcessingFlag.ROTTEN,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
@@ -4586,7 +4574,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("(SiO₂)")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE, MaterialProperty.UUM)
                 .localName("Flint")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.5F, 48L, 1)
@@ -4597,22 +4585,18 @@ public final class CompoundMaterials {
                         "ARMORS",
                         "DUSTS",
                         "GEMS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "lens",
                         "plateGem",
+                        "rockGt",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
-                        MaterialProcessingFlag.BRITTLE)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
     }
 
@@ -5045,10 +5029,7 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY, MaterialProperty.MELTING, MaterialProperty.METAL, MaterialProperty.UUM)
-                .processingFlags(
-                        MaterialProcessingFlag.BLACKLISTED_SMELTER,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.BLACKLISTED_SMELTER, MaterialProcessingFlag.MORTAR)
                 .localName("Graphene")
                 .smelting("Carbon", 324324000L)
                 .pulverizing("Carbon", 648648000L)
@@ -5062,13 +5043,11 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "WIRES",
-                        "blockRaw",
                         "round")
                 .build());
     }
@@ -5501,7 +5480,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("H₂SiF₆")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.ACID, MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .properties(MaterialProperty.ACID, MaterialProperty.UUM)
                 .liquid()
                 .localName("Hexafluorosilicic Acid")
                 .composition(
@@ -5855,19 +5834,16 @@ public final class CompoundMaterials {
                         "DUSTS",
                         "GEMS",
                         "LENSES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "plateGem",
                         "round",
                         "toolHeadArrow")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.NO_COMPRESSOR_GEM_PLATE,
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FOOD)
@@ -5971,10 +5947,7 @@ public final class CompoundMaterials {
                 .processing("Smashing", "Iron", 648648000L)
                 .processing("Working", "Iron", 648648000L)
                 .processing("Forging", "Iron", 648648000L)
-                .processingFlags(
-                        MaterialProcessingFlag.LAYERED,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.LAYERED, MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8672, "Ironwood")
                 .displayName("Ironwood")
@@ -6300,12 +6273,11 @@ public final class CompoundMaterials {
                 .density(1.0F)
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MELTING)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING)
                 .localName("Leather")
                 .source("minecraft", "Minecraft")
                 .smelting("Ashes", 72072000L)
-                .processingFlags(MaterialProcessingFlag.NO_ORE_INPUT)
-                .forms("DUSTS", "ORE_PROCESSING", "blockRaw")
+                .forms("DUSTS")
                 .build());
         result.add(MaterialDefinition.builder(8337, "Lignite")
                 .displayName("Lignite")
@@ -6791,6 +6763,7 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.FOOD,
                         MaterialProcessingFlag.MEAT,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
@@ -6811,13 +6784,13 @@ public final class CompoundMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
+                        MaterialProcessingFlag.FOOD,
                         MaterialProcessingFlag.MEAT,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("MeatRaw")
                 .source("MineFactoryReloaded", "MineFactory Reloaded")
                 .smelting("MeatCooked", 648648000L)
-                .forms("DUSTS", "INGOTS", "ORE_PROCESSING", "PLANTS", "PLATES", "STICKS", "blockRaw")
+                .forms("DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS")
                 .processing("Forging", "MeatCooked", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(9710, "MeatRotten")
@@ -6836,6 +6809,7 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
+                        MaterialProcessingFlag.FOOD,
                         MaterialProcessingFlag.MEAT,
                         MaterialProcessingFlag.ROTTEN,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
@@ -7063,10 +7037,7 @@ public final class CompoundMaterials {
                 .processing("Smashing", "Neodymium", 648648000L)
                 .processing("Working", "Neodymium", 648648000L)
                 .processing("Forging", "Neodymium", 648648000L)
-                .processingFlags(
-                        MaterialProcessingFlag.LAYERED,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.LAYERED, MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8745, "Netherite")
                 .displayName("Netherite")
@@ -7438,7 +7409,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("NC")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MAGICAL, MaterialProperty.UUM)
+                .properties(MaterialProperty.EXPLOSIVE, MaterialProperty.FLAMMABLE, MaterialProperty.UUM)
                 .localName("Nitro Carbon")
                 .source("gt6ce", "GregTech 6 Community Edition")
                 .composition(
@@ -7529,7 +7500,7 @@ public final class CompoundMaterials {
                 .chemicalFormula("MgFe(SiO₂)₂O₄")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MAGICAL, MaterialProperty.MELTING, MaterialProperty.STONE)
+                .properties(MaterialProperty.MELTING, MaterialProperty.STONE, MaterialProperty.UNBURNABLE)
                 .localName("Obsidian")
                 .source("minecraft", "Minecraft")
                 .tools(1, 3.0F, 32L, 3)
@@ -7553,10 +7524,7 @@ public final class CompoundMaterials {
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
-                        MaterialProcessingFlag.BRITTLE)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.BRITTLE)
                 .build());
         result.add(MaterialDefinition.builder(8425, "OceanJasper")
                 .displayName("Ocean Jasper")
@@ -8159,12 +8127,11 @@ public final class CompoundMaterials {
                 .chemicalFormula("CH₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.BOUNCY)
                 .localName("Plastic")
@@ -8184,7 +8151,6 @@ public final class CompoundMaterials {
                         "INGOTS_HOT",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -8192,7 +8158,6 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -8520,12 +8485,11 @@ public final class CompoundMaterials {
                 .chemicalFormula("CH₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.BOUNCY)
                 .localName("PVC")
@@ -8545,7 +8509,6 @@ public final class CompoundMaterials {
                         "INGOTS_HOT",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -8553,7 +8516,6 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -8899,12 +8861,11 @@ public final class CompoundMaterials {
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .localName("Red Sand")
                 .source("minecraft", "Minecraft")
                 .smelting("Glass", 648648000L)
-                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
+                .forms("DUSTS", "PLANTS")
                 .processing("Forging", "Glass", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(8633, "RedSteel")
@@ -9121,12 +9082,11 @@ public final class CompoundMaterials {
                 .chemicalFormula("C₅H₈")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.BOUNCY,
                         MaterialProcessingFlag.STRETCHY)
                 .localName("Rubber")
@@ -9147,7 +9107,6 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -9155,7 +9114,6 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -9230,7 +9188,7 @@ public final class CompoundMaterials {
                 .localName("Sand")
                 .source("minecraft", "Minecraft")
                 .smelting("Glass", 648648000L)
-                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
+                .forms("DUSTS", "PLANTS")
                 .processing("Forging", "Glass", 648648000L)
                 .build());
         result.add(MaterialDefinition.builder(8304, "Sapphire")
@@ -9438,10 +9396,9 @@ public final class CompoundMaterials {
                         3L,
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Oxygen", 648648000L))
-                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
+                .forms("DUSTS", "PLANTS")
                 .processingFlags(
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.FOOD,
                         MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
@@ -10037,10 +9994,11 @@ public final class CompoundMaterials {
                 .alpha(255)
                 .properties(
                         MaterialProperty.ALLOY,
+                        MaterialProperty.MAGICAL,
+                        MaterialProperty.MAGNETIC,
                         MaterialProperty.MELTING,
                         MaterialProperty.METAL,
-                        MaterialProperty.SMITHABLE,
-                        MaterialProperty.MAGNETIC)
+                        MaterialProperty.SMITHABLE)
                 .localName("Steeleaf")
                 .source("TwilightForest", "Twilight Forest")
                 .tools(2, 8.0F, 144L, 3)
@@ -10061,7 +10019,6 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -10069,12 +10026,10 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(
-                        MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.SOFT, MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8651, "SteelGalvanized")
                 .displayName("SteelGalvanized")
@@ -10111,7 +10066,6 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -10119,12 +10073,11 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
                 .processing("Forging", "Steel", 648648000L)
-                .processingFlags(MaterialProcessingFlag.COATED, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.COATED)
                 .build());
         result.add(MaterialDefinition.builder(8646, "SteelMagnetic")
                 .displayName("SteelMagnetic")
@@ -10174,10 +10127,7 @@ public final class CompoundMaterials {
                 .processing("Smashing", "Steel", 648648000L)
                 .processing("Working", "Steel", 648648000L)
                 .processing("Forging", "Steel", 648648000L)
-                .processingFlags(
-                        MaterialProcessingFlag.LAYERED,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.LAYERED, MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8601, "SterlingSilver")
                 .displayName("Sterling Silver")
@@ -10473,12 +10423,11 @@ public final class CompoundMaterials {
                 .chemicalFormula("CH₂")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.MELTING, MaterialProperty.UUM)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.UUM)
                 .processingFlags(
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
                         MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.BOUNCY)
                 .localName("Polymer")
@@ -10498,7 +10447,6 @@ public final class CompoundMaterials {
                         "INGOTS_HOT",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -10506,7 +10454,6 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -10951,7 +10898,6 @@ public final class CompoundMaterials {
                         "MOLTEN",
                         "MULTIINGOTS",
                         "MULTIPLATES",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
@@ -10959,12 +10905,10 @@ public final class CompoundMaterials {
                         "STICKS",
                         "TOOL_HEADS",
                         "WIRES",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
                 .aliases("TritaniumAlloy")
-                .processingFlags(MaterialProcessingFlag.NO_ORE_INPUT)
                 .build());
         result.add(MaterialDefinition.builder(9813, "TritiatedWater")
                 .displayName("Tritiated Water")
@@ -11151,12 +11095,9 @@ public final class CompoundMaterials {
                         new MaterialInfoDefinition.Part("Hydrogen", 1297296000L),
                         new MaterialInfoDefinition.Part("Tungsten", 648648000L),
                         new MaterialInfoDefinition.Part("Oxygen", 2594592000L))
-                .forms("DUSTS", "ORE_PROCESSING", "PLANTS", "blockRaw")
+                .forms("DUSTS", "PLANTS")
                 .aliases("H2WO4")
-                .processingFlags(
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT,
-                        MaterialProcessingFlag.DATA_PRIORITY_DUST)
+                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.DATA_PRIORITY_DUST)
                 .build());
         result.add(MaterialDefinition.builder(8666, "Ultimet")
                 .displayName("Ultimet")

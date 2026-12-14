@@ -89,18 +89,16 @@ public final class WoodMaterials {
                 .forms(
                         "DUSTS",
                         "FOILS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9301, "Birch")
                 .displayName("Birch")
@@ -422,7 +420,11 @@ public final class WoodMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.WOOD)
+                .properties(
+                        MaterialProperty.FLAMMABLE,
+                        MaterialProperty.MAGICAL,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Dreamwood")
                 .source("Botania", "Botania")
@@ -436,18 +438,16 @@ public final class WoodMaterials {
                 .forms(
                         "DUSTS",
                         "FOILS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8296, "Greatwood")
                 .displayName("Greatwood")
@@ -459,7 +459,11 @@ public final class WoodMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.WOOD)
+                .properties(
+                        MaterialProperty.FLAMMABLE,
+                        MaterialProperty.MAGICAL,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Greatwood")
                 .source("Thaumcraft", "Thaumcraft")
@@ -473,18 +477,16 @@ public final class WoodMaterials {
                 .forms(
                         "DUSTS",
                         "FOILS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9316, "Hazel")
                 .displayName("Hazel")
@@ -573,7 +575,11 @@ public final class WoodMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MELTING, MaterialProperty.WOOD)
+                .properties(
+                        MaterialProperty.FLAMMABLE,
+                        MaterialProperty.MAGICAL,
+                        MaterialProperty.MELTING,
+                        MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Livingwood")
                 .source("Botania", "Botania")
@@ -587,18 +593,16 @@ public final class WoodMaterials {
                 .forms(
                         "DUSTS",
                         "FOILS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
     }
 
@@ -767,7 +771,7 @@ public final class WoodMaterials {
                 .chemicalFormula("C₆(H₂O)₅")
                 .atomicProperties(43, 43, 55, 0)
                 .alpha(255)
-                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.WOOD)
+                .properties(MaterialProperty.FLAMMABLE, MaterialProperty.MAGICAL, MaterialProperty.WOOD)
                 .classifications("wood_family")
                 .localName("Silverwood")
                 .source("Thaumcraft", "Thaumcraft")
@@ -781,18 +785,16 @@ public final class WoodMaterials {
                 .forms(
                         "DUSTS",
                         "FOILS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9302, "Spruce")
                 .displayName("Spruce")
@@ -938,18 +940,16 @@ public final class WoodMaterials {
                 .forms(
                         "DUSTS",
                         "FOILS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(9308, "WoodCompressed")
                 .displayName("Compressed Wood")
@@ -1216,18 +1216,16 @@ public final class WoodMaterials {
                 .forms(
                         "DUSTS",
                         "FOILS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
-                .processingFlags(MaterialProcessingFlag.MORTAR, MaterialProcessingFlag.NO_ORE_INPUT)
+                .processingFlags(MaterialProcessingFlag.MORTAR)
                 .build());
         result.add(MaterialDefinition.builder(8222, "WoodTreated")
                 .displayName("WoodTreated")

@@ -10,8 +10,8 @@ public final class FuelMaterialHelper {
     private FuelMaterialHelper() {}
 
     public static Optional<FuelRule> rule(MaterialKey material) {
-        return GregTechMaterials.processes()
-                .findSingle(material, MaterialProcessKeys.FUEL)
+        return GregTechMaterials.find(material)
+                .flatMap(definition -> definition.process(MaterialProcessKeys.FUEL))
                 .map(MaterialProcessRule::value);
     }
 

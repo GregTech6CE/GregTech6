@@ -10,8 +10,10 @@ import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.ImportedMaterialData;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.engine.machine.MaterialFuelRules;
+import gregtech.engine.material.GTMaterialRegistry;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -59,12 +61,27 @@ class FuelParityTest {
 
     @Test
     void reviewedWoodFuelsUseTheirExactSourceBurnAndAshRows() {
+        assertFuel(ImportedMaterialData.Bark, 100, ImportedMaterialData.Ash, GregTechConstants.U9, true, true);
         assertFuel(GT6Materials.Woods.WoodRubber, 50, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
         assertFuel(GT6Materials.Woods.Bamboo, 100, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
         assertFuel(GT6Materials.Woods.Livingwood, 200, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
         assertFuel(GT6Materials.Woods.Dreamwood, 400, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
         assertFuel(GT6Materials.Woods.Greatwood, 400, ImportedMaterialData.Ash, GregTechConstants.U4, true, true);
         assertFuel(GT6Materials.Woods.Silverwood, 800, null, 0, true, false);
+    }
+
+    @Test
+    void onlyWoodenRodsReceiveTheWoodFuelMinimum() {
+        for (String name : List.of("Fireleaf", "Steeleaf")) {
+            var material = GTMaterialRegistry.get(name);
+            assertEquals(0, MaterialFuelRules.getBurnValue(material, MaterialPrefix.stick, GregTechConstants.U2), name);
+            assertEquals(
+                    0, MaterialFuelRules.getBurnValue(material, MaterialPrefix.stickLong, GregTechConstants.U), name);
+        }
+        var bamboo = GT6Materials.Woods.Bamboo;
+        assertEquals(100, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.stick, GregTechConstants.U2));
+        assertEquals(200, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.stickLong, GregTechConstants.U));
+        assertEquals(50, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.dust, GregTechConstants.U2));
     }
 
     @Test

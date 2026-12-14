@@ -1,11 +1,10 @@
-package gregtech.api.material.view;
+package gregtech.api.material.group;
 
 import gregtech.api.material.MaterialKey;
-import gregtech.api.material.group.MaterialGroupKey;
 
 /** Immutable group membership; membership alone does not authorize substitution in any process. */
-public record MaterialGroupView(MaterialGroupKey key, String displayName, java.util.Set<MaterialKey> members) {
-    public MaterialGroupView {
+public record MaterialGroup(MaterialGroupKey key, String displayName, java.util.Set<MaterialKey> members) {
+    public MaterialGroup {
         java.util.Objects.requireNonNull(key);
         java.util.Objects.requireNonNull(displayName);
         members = java.util.Set.copyOf(members);

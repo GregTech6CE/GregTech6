@@ -1,13 +1,18 @@
 package gregtech.engine.material;
 
+import gregtech.api.internal.material.PublishedMaterial;
 import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.material.Material;
+import gregtech.api.material.MaterialCatalog;
 import gregtech.api.material.MaterialInfo;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormBindings;
 import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.form.MaterialFormRule;
+import gregtech.api.material.group.MaterialGroup;
 import gregtech.api.material.group.MaterialGroupKey;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.MaterialProcessRule;
@@ -16,15 +21,6 @@ import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.api.material.property.MaterialMetadata;
 import gregtech.api.material.property.MaterialProperties;
 import gregtech.api.material.property.PropertyKey;
-import gregtech.api.material.view.MaterialCatalogView;
-import gregtech.api.material.view.MaterialFormRulesView;
-import gregtech.api.material.view.MaterialFormsView;
-import gregtech.api.material.view.MaterialGroupView;
-import gregtech.api.material.view.MaterialProcessesView;
-import gregtech.api.material.view.MaterialSnapshot;
-import gregtech.api.material.view.MaterialTagsView;
-import gregtech.api.material.view.MaterialView;
-import gregtech.api.material.view.SpecialProcessesView;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.material.MaterialDefinitions;
 import gregtech.engine.addon.AddonMaterials;
@@ -39,9 +35,9 @@ public final class MaterialViews {
     private record GroupFacts(
             String owner, String displayName, Set<MaterialKey> materials, Set<MaterialGroupKey> includedGroups) {}
 
-    private static MaterialCatalogView published;
+    private static MaterialCatalog published;
     private static long contentRevision;
-    private static volatile MaterialFormsView formBindings = new MaterialFormsView() {
+    private static volatile MaterialFormBindings formBindings = new MaterialFormBindings() {
         public Set<MaterialFormBinding> find(MaterialKey material) {
             return Set.of();
         }
@@ -144,22 +140,10 @@ public final class MaterialViews {
                 throw new IllegalArgumentException("Addon '" + submission.addonId() + "' material tag '"
                         + submission.tag() + "' conflicts with owner '" + previous.owner() + "'");
         }
-        var materials = new LinkedHashMap<MaterialKey, MaterialView>();
+        var metadataByKey = new LinkedHashMap<MaterialKey, MaterialMetadata>();
         for (var entry : builders.entrySet()) {
-            var material = GTMaterialRegistry.get(entry.getKey().name());
             var metadata = entry.getValue().build();
-            String owner = AddonMaterials.owns(material) ? AddonMaterials.owner(material) : "gt6ce";
-            materials.put(
-                    entry.getKey(),
-                    new MaterialSnapshot(
-                            entry.getKey(),
-                            new MaterialInfo(
-                                    material.getId(),
-                                    material.getTranslationKey(),
-                                    material.getDisplayNameFallback(),
-                                    material.getColor(),
-                                    owner),
-                            metadata));
+            metadataByKey.put(entry.getKey(), metadata);
             for (var tag : metadata.tags()) {
                 directTagMembers
                         .computeIfAbsent(tag, ignored -> new LinkedHashSet<>())
@@ -190,7 +174,7 @@ public final class MaterialViews {
         for (var tag : tagFacts.keySet())
             tagMembers.put(tag, resolveTagMembers(tag, tagFacts, directTagMembers, tagMembers, new LinkedHashSet<>()));
         var materialTags = new LinkedHashMap<MaterialKey, Set<DataKey>>();
-        for (var material : materials.keySet()) materialTags.put(material, new LinkedHashSet<>());
+        for (var material : metadataByKey.keySet()) materialTags.put(material, new LinkedHashSet<>());
         tagMembers.forEach((tag, members) -> {
             for (var material : members) materialTags.get(material).add(tag);
         });
@@ -238,7 +222,7 @@ public final class MaterialViews {
         }
         for (var facts : groupFacts.values()) {
             for (var member : facts.materials())
-                if (!materials.containsKey(member))
+                if (!metadataByKey.containsKey(member))
                     throw new IllegalArgumentException(
                             "Material group references unknown material '" + member.name() + "'");
             for (var included : facts.includedGroups())
@@ -246,29 +230,26 @@ public final class MaterialViews {
                     throw new IllegalArgumentException(
                             "Material group references unknown group '" + included.id() + "'");
         }
-        var groups = new LinkedHashMap<MaterialGroupKey, MaterialGroupView>();
+        var groups = new LinkedHashMap<MaterialGroupKey, MaterialGroup>();
         for (var entry : groupFacts.entrySet())
             groups.put(
                     entry.getKey(),
-                    new MaterialGroupView(
+                    new MaterialGroup(
                             entry.getKey(),
                             entry.getValue().displayName(),
                             resolveGroupMembers(entry.getKey(), groupFacts, groups, new LinkedHashSet<>())));
 
-        var formRules = new LinkedHashMap<MaterialKey, Set<FormKey>>();
         var typedFormRules = new LinkedHashMap<MaterialKey, Set<MaterialFormRule>>();
         var allForms = new LinkedHashSet<FormKey>();
-        for (var material : materials.keySet()) {
-            formRules.put(material, new LinkedHashSet<>());
+        for (var material : metadataByKey.keySet()) {
             typedFormRules.put(material, new LinkedHashSet<>());
         }
         for (var definition : MaterialItemDefinitions.all()) {
             GTMaterial material = definition.material().resolve();
             if (!material.isValid()) continue;
             var materialKey = new MaterialKey(material.getName());
-            if (!formRules.containsKey(materialKey)) continue;
+            if (!typedFormRules.containsKey(materialKey)) continue;
             var form = new FormKey(definition.prefix().getName());
-            formRules.get(materialKey).add(form);
             allForms.add(form);
             typedFormRules
                     .get(materialKey)
@@ -307,88 +288,28 @@ public final class MaterialViews {
         if (waterRules != null)
             waterRules.add(
                     new MaterialFormRule(new FormKey("liquid"), MaterialFormKind.FLUID, 0, false, "vanilla water"));
-        var immutableFormRules = new LinkedHashMap<MaterialKey, Set<FormKey>>();
-        formRules.forEach((material, forms) -> immutableFormRules.put(material, Set.copyOf(forms)));
         var immutableAllForms = Set.copyOf(allForms);
-        var immutableTypedForms = new LinkedHashMap<MaterialKey, Set<MaterialFormRule>>();
-        typedFormRules.forEach((material, forms) -> immutableTypedForms.put(material, Set.copyOf(forms)));
-        MaterialFormRulesView formView = new MaterialFormRulesView() {
-            public Set<FormKey> forms() {
-                return immutableAllForms;
-            }
-
-            public Set<FormKey> forms(MaterialKey material) {
-                return immutableFormRules.getOrDefault(java.util.Objects.requireNonNull(material), Set.of());
-            }
-
-            public boolean allows(MaterialKey material, FormKey form) {
-                return forms(material).contains(java.util.Objects.requireNonNull(form));
-            }
-
-            public Set<MaterialFormRule> rules() {
-                return immutableTypedForms.values().stream()
-                        .flatMap(Set::stream)
-                        .collect(java.util.stream.Collectors.toUnmodifiableSet());
-            }
-
-            public Set<MaterialFormRule> rules(MaterialKey material) {
-                return immutableTypedForms.getOrDefault(java.util.Objects.requireNonNull(material), Set.of());
-            }
-        };
-
-        var immutableProcesses =
-                new LinkedHashMap<MaterialKey, Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>>>();
-        for (var material : materials.keySet())
-            immutableProcesses.put(
-                    material,
-                    MaterialInfoRegistry.processesForPublication(material).rules());
-        validateProcessForms(immutableProcesses, immutableTypedForms);
-        MaterialProcessesView processView = new MaterialProcessesView() {
-            public <T> List<MaterialProcessRule<T>> find(MaterialKey material, MaterialProcessKey<T> process) {
-                Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> byProcess =
-                        immutableProcesses.getOrDefault(java.util.Objects.requireNonNull(material), Map.of());
-                List<MaterialProcessRule<?>> rules =
-                        byProcess.getOrDefault(java.util.Objects.requireNonNull(process), List.of());
-                return rules.stream()
-                        .map(rule -> new MaterialProcessRule<T>(
-                                rule.forms(), process.type().cast(rule.value())))
-                        .toList();
-            }
-
-            public Set<MaterialProcessKey<?>> keys(MaterialKey material) {
-                return immutableProcesses
-                        .getOrDefault(java.util.Objects.requireNonNull(material), Map.of())
-                        .keySet();
-            }
-        };
-        var immutableTags = new LinkedHashMap<DataKey, Set<MaterialKey>>();
-        tagMembers.forEach((key, value) -> immutableTags.put(key, Set.copyOf(value)));
-        var immutableMaterialTags = new LinkedHashMap<MaterialKey, Set<DataKey>>();
-        materialTags.forEach((key, value) -> immutableMaterialTags.put(key, Set.copyOf(value)));
-        var tags = new MaterialTagsView() {
-            public Set<DataKey> tags(MaterialKey key) {
-                return immutableMaterialTags.getOrDefault(java.util.Objects.requireNonNull(key), Set.of());
-            }
-
-            public Set<MaterialKey> members(DataKey tag) {
-                return immutableTags.getOrDefault(java.util.Objects.requireNonNull(tag), Set.of());
-            }
-
-            public Optional<MaterialGroupView> group(MaterialGroupKey key) {
-                return Optional.ofNullable(groups.get(java.util.Objects.requireNonNull(key)));
-            }
-        };
-        var specialProcesses = new SpecialProcessesView() {
-            public List<SpecialProcessMethod> methods() {
-                return List.copyOf(specialProcessMethods.values());
-            }
-
-            public Optional<SpecialProcessMethod> find(DataKey id) {
-                return Optional.ofNullable(specialProcessMethods.get(java.util.Objects.requireNonNull(id)));
-            }
-        };
+        var allRules = typedFormRules.values().stream()
+                .flatMap(Set::stream)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        var materials = new LinkedHashMap<MaterialKey, Material>();
+        metadataByKey.forEach((key, metadata) -> {
+            var material = GTMaterialRegistry.get(key.name());
+            String owner = AddonMaterials.owns(material) ? AddonMaterials.owner(material) : "gt6ce";
+            var info = new MaterialInfo(
+                    material.getId(),
+                    material.getTranslationKey(),
+                    material.getDisplayNameFallback(),
+                    material.getColor(),
+                    owner);
+            var processes = MaterialInfoRegistry.processesForPublication(key);
+            var rules = typedFormRules.get(key);
+            validateProcessForms(key, processes.rules(), rules);
+            materials.put(key, new PublishedMaterial(key, info, metadata, materialTags.get(key), rules, processes));
+        });
         var indexed = Map.copyOf(materials);
         var ordered = List.copyOf(materials.values());
+        var methods = List.copyOf(specialProcessMethods.values());
         var aliases = new LinkedHashMap<String, MaterialKey>();
         GTMaterialRegistry.registeredNames().forEach((name, material) -> {
             GTMaterial canonical = material.resolve();
@@ -396,7 +317,7 @@ public final class MaterialViews {
             var key = new MaterialKey(canonical.getName());
             if (indexed.containsKey(key)) aliases.put(name, key);
         });
-        published = new MaterialCatalogView() {
+        published = new MaterialCatalog() {
             public long revision() {
                 return MaterialPublication.current().materialRevision();
             }
@@ -405,32 +326,40 @@ public final class MaterialViews {
                 return Optional.ofNullable(aliases.get(GTMaterial.sanitize(java.util.Objects.requireNonNull(name))));
             }
 
-            public MaterialTagsView tags() {
-                return tags;
+            public Set<MaterialKey> members(DataKey tag) {
+                return tagMembers.getOrDefault(Objects.requireNonNull(tag), Set.of());
             }
 
-            public Optional<MaterialView> find(MaterialKey key) {
+            public Optional<MaterialGroup> group(MaterialGroupKey key) {
+                return Optional.ofNullable(groups.get(Objects.requireNonNull(key)));
+            }
+
+            public Optional<Material> find(MaterialKey key) {
                 return Optional.ofNullable(indexed.get(java.util.Objects.requireNonNull(key)));
             }
 
-            public List<MaterialView> materials() {
+            public List<Material> materials() {
                 return ordered;
             }
 
-            public MaterialFormRulesView forms() {
-                return formView;
+            public Set<FormKey> forms() {
+                return immutableAllForms;
             }
 
-            public MaterialFormsView formBindings() {
+            public Set<MaterialFormRule> formRules() {
+                return allRules;
+            }
+
+            public MaterialFormBindings formBindings() {
                 return formBindings;
             }
 
-            public MaterialProcessesView processes() {
-                return processView;
+            public List<SpecialProcessMethod> specialProcesses() {
+                return methods;
             }
 
-            public SpecialProcessesView specialProcesses() {
-                return specialProcesses;
+            public Optional<SpecialProcessMethod> specialProcess(DataKey id) {
+                return Optional.ofNullable(specialProcessMethods.get(Objects.requireNonNull(id)));
             }
         };
     }
@@ -441,18 +370,18 @@ public final class MaterialViews {
     }
 
     private static void validateProcessForms(
-            Map<MaterialKey, Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>>> processRules,
-            Map<MaterialKey, Set<MaterialFormRule>> formRules) {
-        processRules.forEach((material, byProcess) -> byProcess.forEach((process, rules) -> {
-            var allowed = formRules.getOrDefault(material, Set.of()).stream()
-                    .map(MaterialFormRule::form)
-                    .collect(java.util.stream.Collectors.toSet());
+            MaterialKey material,
+            Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> processes,
+            Set<MaterialFormRule> formRules) {
+        if (processes.isEmpty()) return;
+        var allowed = formRules.stream().map(MaterialFormRule::form).collect(java.util.stream.Collectors.toSet());
+        processes.forEach((process, rules) -> {
             for (var rule : rules)
                 for (var form : rule.forms())
                     if (!allowed.contains(form))
                         throw new IllegalArgumentException("Material " + material.name() + " process " + process.id()
                                 + " names missing form '" + form.name() + "'");
-        }));
+        });
     }
 
     private static MaterialGroupKey groupKey(String name) {
@@ -508,7 +437,7 @@ public final class MaterialViews {
     private static Set<MaterialKey> resolveGroupMembers(
             MaterialGroupKey key,
             Map<MaterialGroupKey, GroupFacts> declarations,
-            Map<MaterialGroupKey, MaterialGroupView> resolved,
+            Map<MaterialGroupKey, MaterialGroup> resolved,
             Set<MaterialGroupKey> path) {
         var done = resolved.get(key);
         if (done != null) return done.members();
@@ -519,11 +448,11 @@ public final class MaterialViews {
             result.addAll(resolveGroupMembers(included, declarations, resolved, path));
         path.remove(key);
         var members = Set.copyOf(result);
-        resolved.put(key, new MaterialGroupView(key, declarations.get(key).displayName(), members));
+        resolved.put(key, new MaterialGroup(key, declarations.get(key).displayName(), members));
         return members;
     }
 
-    public static MaterialCatalogView catalog() {
+    public static MaterialCatalog catalog() {
         if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.READY || published == null)
             throw new IllegalStateException(
                     "Material catalog is not ready (" + GTMaterialRegistry.registrationPhase() + ")");
@@ -541,7 +470,7 @@ public final class MaterialViews {
             if (values == null)
                 throw new IllegalArgumentException("Native form binding uses unknown material "
                         + binding.material().name());
-            var matchingRules = published.forms().rules(binding.material()).stream()
+            var matchingRules = published.find(binding.material()).orElseThrow().formRules().stream()
                     .filter(rule -> rule.form().equals(binding.form()))
                     .toList();
             if (!matchingRules.isEmpty() && matchingRules.stream().noneMatch(rule -> rule.kind() == binding.kind()))
@@ -551,7 +480,7 @@ public final class MaterialViews {
         }
         var immutable = new LinkedHashMap<MaterialKey, Set<MaterialFormBinding>>();
         byMaterial.forEach((material, values) -> immutable.put(material, Set.copyOf(values)));
-        formBindings = new MaterialFormsView() {
+        formBindings = new MaterialFormBindings() {
             public Set<MaterialFormBinding> find(MaterialKey material) {
                 return immutable.getOrDefault(java.util.Objects.requireNonNull(material), Set.of());
             }

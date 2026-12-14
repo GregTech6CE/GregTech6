@@ -9,6 +9,8 @@ import java.util.List;
  * Historical extraction tools are unavailable; these declarations are maintained directly.
  * Intrinsic facts only: recipe sources and world-generation remain owned by their providers. */
 public final class GroupMaterials {
+    private static final List<String> PLASTICS = List.of("PVC", "Plastic", "Teflon");
+
     private GroupMaterials() {}
 
     public static List<MaterialDefinition.Declaration> definitions() {
@@ -544,7 +546,7 @@ public final class GroupMaterials {
                 .properties(MaterialProperty.HIDDEN)
                 .localName("AnyPlastic")
                 .group()
-                .members("PVC", "Plastic", "Teflon")
+                .members(PLASTICS.toArray(String[]::new))
                 .build());
         result.add(MaterialDefinition.builder(-1, "AnyPrismarine")
                 .displayName("AnyPrismarine")
@@ -745,6 +747,7 @@ public final class GroupMaterials {
     }
 
     private static void part3(List<MaterialDefinition.Declaration> result) {
+        var treatedWood = List.of("WoodPolished", "WoodTreated");
         result.add(MaterialDefinition.builder(-1, "AnyTreatedWood")
                 .displayName("AnyTreatedWood")
                 .color(0xFFFFFF)
@@ -757,7 +760,7 @@ public final class GroupMaterials {
                 .properties(MaterialProperty.HIDDEN)
                 .localName("AnyTreatedWood")
                 .group()
-                .members("WoodPolished", "WoodTreated")
+                .members(treatedWood.toArray(String[]::new))
                 .build());
         result.add(MaterialDefinition.builder(-1, "AnyTungsten")
                 .displayName("AnyTungsten")
@@ -773,6 +776,37 @@ public final class GroupMaterials {
                 .group()
                 .members("Tungsten", "TungstenSintered")
                 .build());
+        var untreatedWood = List.of(
+                "Acacia",
+                "Bamboo",
+                "Birch",
+                "BlueMahoe",
+                "BlueSpruce",
+                "Cherrywood",
+                "Cinnamonwood",
+                "Coconutwood",
+                "Crimsonwood",
+                "DarkOak",
+                "Dreamwood",
+                "Greatwood",
+                "Hazel",
+                "Junglewood",
+                "Livingwood",
+                "Mangrove",
+                "Maple",
+                "Oak",
+                "Rainbowood",
+                "Silverwood",
+                "Spruce",
+                "Warpedwood",
+                "Willow",
+                "Wood",
+                "WoodCompressed",
+                "WoodDead",
+                "WoodFrozen",
+                "WoodMossy",
+                "WoodRotten",
+                "WoodRubber");
         result.add(MaterialDefinition.builder(-1, "AnyUntreatedWood")
                 .displayName("AnyUntreatedWood")
                 .color(0xFFFFFF)
@@ -785,37 +819,7 @@ public final class GroupMaterials {
                 .properties(MaterialProperty.HIDDEN)
                 .localName("AnyUntreatedWood")
                 .group()
-                .members(
-                        "Acacia",
-                        "Bamboo",
-                        "Birch",
-                        "BlueMahoe",
-                        "BlueSpruce",
-                        "Cherrywood",
-                        "Cinnamonwood",
-                        "Coconutwood",
-                        "Crimsonwood",
-                        "DarkOak",
-                        "Dreamwood",
-                        "Greatwood",
-                        "Hazel",
-                        "Junglewood",
-                        "Livingwood",
-                        "Mangrove",
-                        "Maple",
-                        "Oak",
-                        "Rainbowood",
-                        "Silverwood",
-                        "Spruce",
-                        "Warpedwood",
-                        "Willow",
-                        "Wood",
-                        "WoodCompressed",
-                        "WoodDead",
-                        "WoodFrozen",
-                        "WoodMossy",
-                        "WoodRotten",
-                        "WoodRubber")
+                .members(untreatedWood.toArray(String[]::new))
                 .build());
         result.add(MaterialDefinition.builder(-1, "AnyWax")
                 .displayName("AnyWax")
@@ -830,6 +834,8 @@ public final class GroupMaterials {
                 .localName("AnyWax")
                 .group()
                 .build());
+        var wood = new ArrayList<>(untreatedWood);
+        wood.addAll(treatedWood);
         result.add(MaterialDefinition.builder(-1, "AnyWood")
                 .displayName("AnyWood")
                 .color(0xFFFFFF)
@@ -842,32 +848,11 @@ public final class GroupMaterials {
                 .properties(MaterialProperty.HIDDEN)
                 .localName("AnyWood")
                 .group()
-                .members(
-                        "Acacia",
-                        "Birch",
-                        "BlueMahoe",
-                        "BlueSpruce",
-                        "Cherrywood",
-                        "Cinnamonwood",
-                        "Coconutwood",
-                        "Crimsonwood",
-                        "DarkOak",
-                        "Hazel",
-                        "Junglewood",
-                        "Mangrove",
-                        "Maple",
-                        "Oak",
-                        "Rainbowood",
-                        "Spruce",
-                        "Warpedwood",
-                        "Willow",
-                        "Wood",
-                        "WoodCompressed",
-                        "WoodDead",
-                        "WoodFrozen",
-                        "WoodMossy",
-                        "WoodRotten")
+                .members(wood.toArray(String[]::new))
                 .build());
+        var woodOrPlastic = new ArrayList<>(wood);
+        woodOrPlastic.addAll(PLASTICS);
+        woodOrPlastic.add("PetrifiedWood");
         result.add(MaterialDefinition.builder(-1, "AnyWoodOrPlastic")
                 .displayName("AnyWoodOrPlastic")
                 .color(0xFFFFFF)
@@ -880,31 +865,7 @@ public final class GroupMaterials {
                 .properties(MaterialProperty.HIDDEN)
                 .localName("AnyWoodOrPlastic")
                 .group()
-                .members(
-                        "Acacia",
-                        "Birch",
-                        "BlueMahoe",
-                        "BlueSpruce",
-                        "Cherrywood",
-                        "Cinnamonwood",
-                        "Coconutwood",
-                        "Crimsonwood",
-                        "DarkOak",
-                        "Hazel",
-                        "Junglewood",
-                        "Mangrove",
-                        "Maple",
-                        "Oak",
-                        "PetrifiedWood",
-                        "Rainbowood",
-                        "Spruce",
-                        "Warpedwood",
-                        "Willow",
-                        "WoodCompressed",
-                        "WoodDead",
-                        "WoodFrozen",
-                        "WoodMossy",
-                        "WoodRotten")
+                .members(woodOrPlastic.toArray(String[]::new))
                 .build());
         result.add(MaterialDefinition.builder(-1, "Hexorium")
                 .displayName("Hexorium")

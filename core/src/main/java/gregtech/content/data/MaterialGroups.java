@@ -3,6 +3,7 @@ package gregtech.content.data;
 import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialKey;
+import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.group.MaterialGroupKey;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialViews;
@@ -28,7 +29,7 @@ public class MaterialGroups {
 
     /** Canonical members from the published definition view, never a second group table. */
     public static Set<GTMaterial> members(GTMaterial group) {
-        var view = MaterialViews.catalog().tags().group(key(group)).orElse(null);
+        var view = MaterialViews.catalog().group(key(group)).orElse(null);
         if (view == null) return Set.of();
         var result = new LinkedHashSet<GTMaterial>();
         for (MaterialKey member : view.members()) {
@@ -40,6 +41,18 @@ public class MaterialGroups {
 
     public static boolean contains(GTMaterial group, GTMaterial material) {
         return material != null && members(group).contains(material.resolve());
+    }
+
+    /** Built-in wood substitutes follow ANY.Wood. Addon woods retain their property-based opt-in. */
+    public static boolean isWoodSubstitute(GTMaterial material) {
+        if (material == null || !material.isValid()) return false;
+        var resolved = material.resolve();
+        if (!GTMaterialRegistry.isCoreMaterial(resolved)) return resolved.has(MaterialProperty.WOOD);
+        return MaterialViews.catalog()
+                .group(key(Wood))
+                .orElseThrow()
+                .members()
+                .contains(new MaterialKey(resolved.getName()));
     }
 
     public static final GTMaterial Glowstone = any("AnyGlowstone"),

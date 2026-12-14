@@ -243,8 +243,8 @@ public final class MaterialDecompositionPlanner {
         MaterialDecompositionRule.Phase phase = material.getBoilingPoint() <= ENVIRONMENT_TEMPERATURE
                 ? MaterialDecompositionRule.Phase.GAS
                 : MaterialDecompositionRule.Phase.LIQUID;
-        var process = GregTechMaterials.processes()
-                .findSingle(new MaterialKey(material.getName()), MaterialProcessKeys.DECOMPOSITION);
+        var process = GregTechMaterials.find(new MaterialKey(material.getName()))
+                .flatMap(definition -> definition.process(MaterialProcessKeys.DECOMPOSITION));
         if (process.isEmpty() || process.get().value().fluids().isEmpty())
             return genericAmbientOutput(material, phase, units);
         for (MaterialDecompositionRule.FluidBinding binding :

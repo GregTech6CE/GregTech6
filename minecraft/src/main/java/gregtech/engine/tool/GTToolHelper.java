@@ -592,11 +592,10 @@ public final class GTToolHelper {
         }
     }
 
+    @Nullable
     public static GTMaterial defaultHandle(GTMaterial head) {
-        if (head.has(MaterialProperty.WOOD)) {
-            return head;
-        }
-        return gregtech.content.material.generated.WoodMaterials.Wood;
+        if (head.has(MaterialProperty.WOOD)) return head;
+        return gregtech.content.tool.OriginalToolMaterials.defaultHandle(head);
     }
 
     public static boolean isValidStick(GTMaterial material) {

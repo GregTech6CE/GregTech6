@@ -3,10 +3,10 @@ package gregtech.content.recipe;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.form.MaterialFormBinding;
+import gregtech.api.material.form.MaterialFormBindings;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
-import gregtech.api.material.view.MaterialFormsView;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -202,12 +202,12 @@ public final class SharedSpecialProcessRows {
     private record MethodRules(
             SpecialProcessMethod method, List<TargetSelector> targets, List<ReagentSelector> reagents) {}
 
-    private static List<MethodRules> methodRules(gregtech.api.material.view.MaterialCatalogView catalog) {
+    private static List<MethodRules> methodRules(gregtech.api.material.MaterialCatalog catalog) {
         var targets = new LinkedHashMap<MaterialProcessKey<?>, List<TargetSelector>>();
         var reagents = new LinkedHashMap<MaterialProcessKey<?>, List<ReagentSelector>>();
         for (var material : catalog.materials()) {
-            for (var key : catalog.processes().keys(material.key())) {
-                for (var rule : catalog.processes().find(material.key(), key)) {
+            for (var key : material.processKeys()) {
+                for (var rule : material.processes(key)) {
                     if (rule.value() instanceof SpecialProcessValue.Target plan) {
                         targets.computeIfAbsent(key, ignored -> new ArrayList<>())
                                 .add(new TargetSelector(material.key(), plan.inputCounts(), plan));
@@ -218,7 +218,7 @@ public final class SharedSpecialProcessRows {
                 }
             }
         }
-        return catalog.specialProcesses().methods().stream()
+        return catalog.specialProcesses().stream()
                 .map(method -> new MethodRules(
                         method,
                         List.copyOf(targets.getOrDefault(method.process(), List.of())),
@@ -231,13 +231,13 @@ public final class SharedSpecialProcessRows {
     private record FluidKey(MaterialKey material, FormKey form, long amount) {}
 
     static final class Resolver {
-        private final MaterialFormsView bindings;
+        private final MaterialFormBindings bindings;
 
         Resolver() {
             this(MaterialViews.catalog().formBindings());
         }
 
-        Resolver(MaterialFormsView bindings) {
+        Resolver(MaterialFormBindings bindings) {
             this.bindings = bindings;
         }
 

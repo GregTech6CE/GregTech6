@@ -15,10 +15,9 @@
 | `api.addon.recipe` | 配方表、坩埚反应、模具、保留输入与概率声明，以及 `gt6ce:machine` 数据包文档 | `AddonCrucibleContributor`、`RecipeMachine`、`CrucibleReactionDeclaration`、`RecipeOutputChances`、`MachineRecipeDocument`、`MachineRecipeDocuments`、`MachineRecipeDocumentType` |
 | `api.addon.pipe` | 附属物品/流体管道的定义 | `ItemPipeDeclaration`、`FluidPipeDeclaration` |
 | `api.addon.worldgen` | 矿脉、小矿与基岩矿生成声明、高度坐标系、宿主岩石偏好与命名规则 | `AddonWorldgenContributor`、`OreVeinDeclaration`（含可选 `hostRocks`）、`SmallOreDeclaration`、`BedrockOreDeclaration`、`HeightCoordinates` |
-| `api.material` | 材料键、成分、信息与查询入口 | `MaterialKey`、`DataKey`、`MaterialComposition`、`GregTechMaterials`。保留 `GTMaterial` 供宿主兼容 |
-| `api.material.form`、`.group`、`.property`、`.process` | 形态、组、属性和工艺模型 | `FormKey`、`MaterialGroupKey`、`PropertyKey`、`MaterialProcessRule` |
-| `api.material.view` | 已发布的只读材料数据 | `MaterialCatalogView`、`MaterialSnapshot`、`MaterialFormsView` |
-| `api.internal`、`api.internal.material` | 宿主接线、共享校验和兼容投影 | `AddonRuntime`、`InstalledService`、`AddonNames`、`MaterialBridge`，附属不得依赖 |
+| `api.material` | 材料键、成分、信息与查询入口 | `MaterialKey`、`DataKey`、`MaterialComposition`、`Material`、`MaterialCatalog`、`GregTechMaterials`。保留 `GTMaterial` 供宿主兼容 |
+| `api.material.form`、`.group`、`.property`、`.process` | 形态、组、属性和工艺模型 | `MaterialFormBindings`、`MaterialGroup`、`PropertyKey`、`MaterialProcessRule`、`SpecialProcessMethod` |
+| `api.internal`、`api.internal.material` | 宿主接线、共享校验和兼容投影 | `AddonRuntime`、`InstalledService`、`AddonNames`、`MaterialBridge`、`MaterialProcessRules`、`PublishedMaterial`，附属不得依赖 |
 | `api.energy` | 能源类型、输入输出与转移契约 | `EnergyType`、`EnergyInput`、`EnergyOutput`、`GTVoltageTiers` |
 | `api.machine` | 机器面、方向掩码、输入输出、能源范围和热处理契约 | `MachineFace`、`MachineFaceMasks`、`MachineIo`、`EnergyRange`、`HeatHandler` |
 | `api.multiblock` | 布局、单元、角色、重复段、匹配约束和位置端口规则 | `StructureLayout`、`StructurePattern`、`StructureConstraint`、`CellMatch`、`StructurePorts`；不直接查询世界 |

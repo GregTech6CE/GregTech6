@@ -3,6 +3,7 @@ package gregtech.engine.material;
 import gregtech.api.addon.material.*;
 import gregtech.api.internal.AddonNames;
 import gregtech.api.internal.material.MaterialBridge;
+import gregtech.api.internal.material.MaterialProcessRules;
 import gregtech.api.material.DataKey;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialComposition;
@@ -17,6 +18,7 @@ import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.process.MaterialProcessRule;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
@@ -92,21 +94,14 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
             tooling = info.tooling();
             composition = info.composition();
             relations = info.relations();
-            processes = copyProcesses(info.processes().rules());
+            processes = new LinkedHashMap<>(info.processes().rules());
             processingFlags = info.processingFlags();
         }
 
         private PublishedMaterialInfo freeze() {
             var definition = new MaterialInfoDefinition(
-                    tooling, composition, relations, new MaterialInfoDefinition.Processes(processes), processingFlags);
+                    tooling, composition, relations, new MaterialProcessRules(processes), processingFlags);
             return new PublishedMaterialInfo(definition);
-        }
-
-        private static LinkedHashMap<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> copyProcesses(
-                Map<MaterialProcessKey<?>, List<MaterialProcessRule<?>>> source) {
-            var copy = new LinkedHashMap<MaterialProcessKey<?>, List<MaterialProcessRule<?>>>();
-            source.forEach((key, rules) -> copy.put(key, new ArrayList<>(rules)));
-            return copy;
         }
 
         private void replaceProcess(MaterialProcessKey<?> key, Optional<? extends MaterialProcessRule<?>> value) {
@@ -143,9 +138,16 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
     static void freeze() {
         if (snapshot != null) return;
         registrationsClosed = true;
+        // Resolve built-in aliases before merging normalized addon rules, so duplicates compare canonically.
+        MATERIALS.forEach((material, info) -> info.processes.replaceAll((key, rules) -> {
+            var normalized = new ArrayList<MaterialProcessRule<?>>(rules.size());
+            for (var rule : rules)
+                normalized.add(normalizeProcessRule("material '" + material.name() + "'", key, rule));
+            return normalized;
+        }));
         mergeAddonProcesses();
         normalizeLinkedFlags();
-        validateProcesses();
+        validateProcessKeys();
         validateSpecialProcesses();
         validateLinkedToolRegistrations();
         var published = new LinkedHashMap<MaterialKey, PublishedMaterialInfo>();
@@ -177,21 +179,17 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         if (!current.contains(normalized)) current.add(normalized);
     }
 
-    private static void validateProcesses() {
+    private static void validateProcessKeys() {
         var types = new LinkedHashMap<DataKey, MaterialProcessKey<?>>();
-        MATERIALS.forEach((material, info) -> info.processes.replaceAll((key, rules) -> {
-            var previous = types.putIfAbsent(key.id(), key);
-            if (previous != null && (previous.type() != key.type() || previous.cardinality() != key.cardinality()))
-                throw new IllegalArgumentException(
-                        "Material process '" + key.id() + "' has conflicting type or cardinality");
-            if (key.cardinality() == MaterialProcessCardinality.SINGLE && rules.size() != 1)
-                throw new IllegalArgumentException("Material " + material.name() + " single-valued process " + key.id()
-                        + " must have exactly one rule, found " + rules.size());
-            return rules.stream()
-                    .<MaterialProcessRule<?>>map(
-                            rule -> normalizeProcessRule("material '" + material.name() + "'", key, rule))
-                    .toList();
-        }));
+        MATERIALS
+                .values()
+                .forEach(info -> info.processes.keySet().forEach(key -> {
+                    var previous = types.putIfAbsent(key.id(), key);
+                    if (previous != null
+                            && (previous.type() != key.type() || previous.cardinality() != key.cardinality()))
+                        throw new IllegalArgumentException(
+                                "Material process '" + key.id() + "' has conflicting type or cardinality");
+                }));
     }
 
     private static void validateSpecialProcesses() {
@@ -213,10 +211,6 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
                                     "Special process target forms do not match rule forms for "
                                             + entry.getKey().name() + " in "
                                             + method.process().id());
-                        for (var output : target.itemOutputs())
-                            validateSpecialOutput(entry.getKey(), method, output.material());
-                        for (var output : target.fluidOutputs())
-                            validateSpecialOutput(entry.getKey(), method, output.material());
                     } else if (!(rule.value() instanceof SpecialProcessValue.Reagent)) {
                         throw new IllegalArgumentException("Invalid special process value for "
                                 + entry.getKey().name());
@@ -224,13 +218,6 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
                 }
             }
         }
-    }
-
-    private static void validateSpecialOutput(MaterialKey source, SpecialProcessMethod method, MaterialKey output) {
-        var material = GTMaterialRegistry.get(output.name());
-        if (material == null || !material.isValid())
-            throw new IllegalArgumentException("Unknown special process output '" + output.name() + "' for "
-                    + source.name() + " in " + method.process().id());
     }
 
     private static void installSpecialProcess(SpecialProcessSubmission submission) {
@@ -384,6 +371,7 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
 
     static MaterialProcessRule<?> normalizeProcessRule(
             String source, MaterialProcessKey<?> process, MaterialProcessRule<?> rule) {
+        if (rule.forms().isEmpty() && !(rule.value() instanceof SpecialProcessValue.Target)) return rule;
         var forms = normalizeProcessForms(source, process, rule.forms());
         if (rule.value() instanceof SpecialProcessValue.Target target) {
             var counts = new LinkedHashMap<FormKey, Integer>();
@@ -592,17 +580,17 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         return relationsForPublication(name).forms();
     }
 
-    public static MaterialInfoDefinition.Processes processes(MaterialKey key) {
+    public static MaterialProcessRules processes(MaterialKey key) {
         var published = publishedMaterial(key, true);
         return published.isEmpty()
-                ? new MaterialInfoDefinition.Processes(Map.of())
+                ? MaterialProcessRules.EMPTY
                 : published.get().definition().processes();
     }
 
-    static MaterialInfoDefinition.Processes processesForPublication(MaterialKey key) {
+    static MaterialProcessRules processesForPublication(MaterialKey key) {
         var published = publishedMaterial(key, false);
         return published.isEmpty()
-                ? new MaterialInfoDefinition.Processes(Map.of())
+                ? MaterialProcessRules.EMPTY
                 : published.get().definition().processes();
     }
 
@@ -630,15 +618,13 @@ public final class MaterialInfoRegistry implements MaterialBridge.Host {
         return key != null && processingFlags(key).contains(flag);
     }
 
-    /** True when the material participates in ore-processing input chains (not flagged {@code NO_ORE_INPUT}). */
+    /** Ore input follows the raw ore form, independently of exclusions for individual crushed forms. */
     public static boolean hasOreInput(GTMaterial material) {
-        return material != null
-                && material.isValid()
-                && !hasProcessingFlag(material, MaterialProcessingFlag.NO_ORE_INPUT);
+        return material != null && material.isValid() && MaterialPrefix.oreRaw.isValidFor(material.resolve());
     }
 
     /** True when the prefix is one of the six {@code crushed*} forms and excluded for this material. */
-    public static boolean isCrushedFormExcluded(GTMaterial material, gregtech.content.data.MaterialPrefix prefix) {
+    public static boolean isCrushedFormExcluded(GTMaterial material, MaterialPrefix prefix) {
         return prefix != null && isCrushedFormExcluded(material, prefix.getName());
     }
 

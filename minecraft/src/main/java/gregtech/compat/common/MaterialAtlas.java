@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.MaterialFormKind;
+import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
@@ -232,7 +233,8 @@ public final class MaterialAtlas {
                 .filter(s -> s.getItem() instanceof net.minecraft.world.item.BlockItem)
                 .findFirst().or(() -> groups.stream().findFirst().map(WorkstationGroup::representative))
                 .ifPresent(stack -> machines.put(map, stack)));
-        var bindings = GregTechMaterials.formBindings();
+        var catalog = GregTechMaterials.catalog();
+        var bindings = catalog.formBindings();
         for (var m : GTMaterialRegistry.sortedMaterials()) {
             if (!m.isValid() || m.resolve() != m) continue;
             var entry = entry(m);
@@ -258,18 +260,17 @@ public final class MaterialAtlas {
             }
             indexOreForms(entry);
         }
-        var processes = GregTechMaterials.processes();
         for (var entry : entries.values()) {
             if (entry.forms.stream().noneMatch(form -> form.prefix().equals("crushed"))) continue;
-            processes.findSingle(new MaterialKey(entry.material.getName()),
-                    gregtech.api.material.process.MaterialProcessKeys.ORE_PROCESSING).ifPresent(rule -> {
-                for (var key : rule.value().byproducts()) {
-                    var material = GTMaterialRegistry.get(key.name());
-                    var stack = gregtech.util.OM.dustOrIngot(material, gregtech.api.material.GTValues.U);
-                    if (!stack.isEmpty() && entry.byproducts.stream().noneMatch(s -> StackCompat.sameItem(s, stack)))
-                        entry.byproducts.add(stack);
-                }
-            });
+            var process = catalog.find(new MaterialKey(entry.material.getName()))
+                    .flatMap(definition -> definition.process(MaterialProcessKeys.ORE_PROCESSING));
+            if (process.isEmpty()) continue;
+            for (var key : process.get().value().byproducts()) {
+                var material = GTMaterialRegistry.get(key.name());
+                var stack = gregtech.util.OM.dustOrIngot(material, gregtech.api.material.GTValues.U);
+                if (!stack.isEmpty() && entry.byproducts.stream().noneMatch(s -> StackCompat.sameItem(s, stack)))
+                    entry.byproducts.add(stack);
+            }
         }
         gregtech.api.addon.platform.AddonItems.visitMaterialProducts(
                 (key, stack) -> product(GTMaterialRegistry.get(key.name()), stack));

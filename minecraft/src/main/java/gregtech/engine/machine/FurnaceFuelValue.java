@@ -1,7 +1,6 @@
 package gregtech.engine.machine;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.api.material.GTValues;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.ItemMaterialRegistry;
@@ -67,11 +66,11 @@ public final class FurnaceFuelValue {
                 && item.getBlock() instanceof gregtech.content.block.MaterialBlockLike block)
             return (int) MaterialFuelRules.blockBurnValue(block.material(), block.prefix());
         var data = ItemMaterialRegistry.get(stack).orElse(null);
-        // MT declares 100 ticks per U of bark; dry bark is its half-U item.
+        // The loader also queries non-form bark items, including half-unit dry bark.
         if (data != null
                 && data.components().size() == 1
                 && data.material().resolve().getName().equals("Bark"))
-            return (int) Math.min(32000L, 100L * data.amount() / GTValues.U);
+            return (int) getBurnValue(data.material(), data.prefix(), data.amount());
         return null;
     }
 

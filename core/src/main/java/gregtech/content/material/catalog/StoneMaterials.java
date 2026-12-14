@@ -183,22 +183,20 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                        MaterialProcessingFlag.MORTAR)
                 .localName("Concrete")
                 .tools(1, 2.5F, 32L, 0)
                 .smelting("Stone", 648648000L)
                 .composition(1L, new MaterialInfoDefinition.Part("Stone", 648648000L))
                 .forms(
                         "DUSTS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
+                        "rockGt",
                         "round",
                         "toolHeadArrow")
                 .build());
@@ -308,22 +306,20 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                        MaterialProcessingFlag.MORTAR)
                 .localName("Endstone")
                 .source("minecraft", "Minecraft")
                 .tools(1, 3.0F, 16L, 1)
                 .byproducts("Helium3", "Beryllium")
                 .forms(
                         "DUSTS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
+                        "rockGt",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -440,8 +436,7 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                        MaterialProcessingFlag.MORTAR)
                 .localName("Limestone")
                 .tools(1, 2.5F, 16L, 1)
                 .smelting("Calcite", 324324000L)
@@ -449,14 +444,13 @@ public final class StoneMaterials {
                 .byproducts("Calcite", "Phosphorite")
                 .forms(
                         "DUSTS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
+                        "rockGt",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -510,8 +504,7 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.BRITTLE,
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                        MaterialProcessingFlag.MORTAR)
                 .localName("Marble")
                 .source("Redpower", "Redpower")
                 .tools(1, 2.5F, 16L, 1)
@@ -523,14 +516,13 @@ public final class StoneMaterials {
                 .byproducts("Calcite")
                 .forms(
                         "DUSTS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
+                        "rockGt",
                         "round",
                         "toolHeadArrow",
                         "toolHeadHammer")
@@ -613,8 +605,7 @@ public final class StoneMaterials {
                         MaterialProcessingFlag.FURNACE,
                         MaterialProcessingFlag.BLACKLISTED_SMELTER,
                         MaterialProcessingFlag.EXTRUDABLE_SIMPLE,
-                        MaterialProcessingFlag.MORTAR,
-                        MaterialProcessingFlag.NO_ORE_INPUT)
+                        MaterialProcessingFlag.MORTAR)
                 .localName("Netherrack")
                 .source("minecraft", "Minecraft")
                 .tools(1, 2.0F, 8L, 0)
@@ -622,14 +613,13 @@ public final class StoneMaterials {
                 .byproducts("Sulfur")
                 .forms(
                         "DUSTS",
-                        "ORE_PROCESSING",
                         "PARTS",
                         "PLANTS",
                         "PLATES",
                         "PROJECTILES",
                         "STICKS",
                         "TOOL_HEADS",
-                        "blockRaw",
+                        "rockGt",
                         "round",
                         "toolHeadArrow")
                 .build());

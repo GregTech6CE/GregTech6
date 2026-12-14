@@ -10,8 +10,8 @@ public final class OreProcessingMaterialHelper {
     private OreProcessingMaterialHelper() {}
 
     public static OreProcessingRule rule(MaterialKey material) {
-        return GregTechMaterials.processes()
-                .findSingle(material, MaterialProcessKeys.ORE_PROCESSING)
+        return GregTechMaterials.find(material)
+                .flatMap(definition -> definition.process(MaterialProcessKeys.ORE_PROCESSING))
                 .map(MaterialProcessRule::value)
                 .orElseGet(() -> new OreProcessingRule(List.of(), 1, 1));
     }

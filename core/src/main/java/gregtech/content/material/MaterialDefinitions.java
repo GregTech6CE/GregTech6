@@ -1,5 +1,6 @@
 package gregtech.content.material;
 
+import gregtech.api.internal.material.MaterialProcessRules;
 import gregtech.api.material.process.MaterialDecompositionRule;
 import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.process.MaterialProcessRule;
@@ -47,7 +48,7 @@ public final class MaterialDefinitions {
         }
         var info = declaration.info();
         return new MaterialDefinition.Declaration(
-                declaration.material(), info.withProcesses(new MaterialInfoDefinition.Processes(processes)));
+                declaration.material(), info.withProcesses(new MaterialProcessRules(processes)));
     }
 
     private static Map<String, MaterialDefinition> index() {

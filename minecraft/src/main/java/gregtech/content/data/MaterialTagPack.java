@@ -3,6 +3,7 @@ package gregtech.content.data;
 import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.block.MaterialBlockLike;
+import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.recipe.SpecialProcessForms;
 import gregtech.content.recipe.TechnologyIngredients;
 import gregtech.content.registry.GTFluids;
@@ -10,12 +11,11 @@ import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.material.VanillaUnificationDefinitions;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.platform.Mc;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.repository.*;
 import net.minecraft.server.packs.resources.IoSupplier;
@@ -610,9 +610,9 @@ public final class MaterialTagPack extends AbstractPackResources {
     private static void addSpecialProcessTags(Map<String, Set<String>> tags) {
         var catalog = MaterialViews.catalog();
         var published = catalog.formBindings();
-        for (var method : catalog.specialProcesses().methods()) {
+        for (var method : catalog.specialProcesses()) {
             for (var material : catalog.materials()) {
-                var rules = catalog.processes().find(material.key(), method.process());
+                var rules = material.processes(method.process());
                 if (rules.isEmpty()) continue;
                 // This pack can be rebuilt before the new tags load. Never use item forms from the old tag generation.
                 var bindings = new HashSet<>(published.find(material.key()));
@@ -700,7 +700,7 @@ public final class MaterialTagPack extends AbstractPackResources {
     public Set<String> getNamespaces(PackType type) {
         if (type != PackType.SERVER_DATA) return Set.of();
         var namespaces = new HashSet<>(Set.of("forge", "gt6ce", "minecraft", "c"));
-        for (var method : MaterialViews.catalog().specialProcesses().methods())
+        for (var method : MaterialViews.catalog().specialProcesses())
             namespaces.add(method.process().id().namespace());
         return Set.copyOf(namespaces);
     }

@@ -3,29 +3,27 @@ package gregtech.api.contracts;
 import gregtech.api.addon.material.*;
 import gregtech.api.material.DataKey;
 import gregtech.api.material.GregTechMaterials;
-import gregtech.api.material.MaterialInfo;
+import gregtech.api.material.Material;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
+import gregtech.api.material.group.MaterialGroup;
 import gregtech.api.material.group.MaterialGroupKey;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.api.material.property.MaterialMetadata;
 import gregtech.api.material.property.MaterialProperties;
-import gregtech.api.material.view.MaterialGroupView;
-import gregtech.api.material.view.MaterialSnapshot;
-import gregtech.api.material.view.MaterialView;
 import java.util.List;
 
 /** Only the delivered API JAR participates in this consumer. */
-final class MaterialViewContracts {
+final class MaterialContracts {
     static void check() {
         var key = new MaterialKey("Iron");
         var metadata = MaterialMetadata.builder().property(MaterialProperties.DENSITY, 7.874F)
                 .tag(new DataKey("consumer", "metal_description")).build();
-        MaterialView view = new MaterialSnapshot(key, new MaterialInfo(260, "material.gt6ce.iron", "Iron", 0xFFFFFF, "gt6ce"), metadata);
-        if (view.property(MaterialProperties.DENSITY).orElseThrow() != 7.874F) throw new AssertionError("typed property");
-        var group = new MaterialGroupView(new MaterialGroupKey(new DataKey("consumer", "iron_group")), "Iron group", java.util.Set.of(key));
+        if (Material.class.getConstructors().length != 0) throw new AssertionError("Public material constructor");
+        if (metadata.property(MaterialProperties.DENSITY).orElseThrow() != 7.874F) throw new AssertionError("typed property");
+        var group = new MaterialGroup(new MaterialGroupKey(new DataKey("consumer", "iron_group")), "Iron group", java.util.Set.of(key));
         if (!group.members().contains(key)) throw new AssertionError("group view");
         AddonMaterialContributor contributor = new AddonMaterialContributor() {
             public String addonId() { return "consumer"; }

@@ -76,9 +76,11 @@ class AddonOreVeinsTest {
     }
 
     @Test
-    void rejectsOreProcessingMaterialsWithoutOreFormAndReportsSmallOreLabel() {
+    void rejectsNonOreAlloysAndReportsSmallOreLabel() {
         var brass = GTMaterialRegistry.get("Brass").resolve();
-        assertTrue(MaterialPrefix.crushed.isValidFor(brass));
+        assertTrue(MaterialPrefix.ingot.isValidFor(brass));
+        assertFalse(MaterialPrefix.crushed.isValidFor(brass));
+        assertFalse(BlockMaterialPrefix.blockRaw.isValidFor(brass));
         assertFalse(BlockMaterialPrefix.ore.isValidFor(brass));
         assertFalse(BlockMaterialPrefix.oreSmall.isValidFor(brass));
 

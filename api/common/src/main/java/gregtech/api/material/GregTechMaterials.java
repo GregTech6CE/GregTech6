@@ -2,10 +2,7 @@ package gregtech.api.material;
 
 import gregtech.api.internal.AddonRuntime;
 import gregtech.api.internal.material.MaterialBridge;
-import gregtech.api.material.view.MaterialCatalogView;
-import gregtech.api.material.view.MaterialFormRulesView;
-import gregtech.api.material.view.MaterialFormsView;
-import gregtech.api.material.view.MaterialProcessesView;
+import gregtech.api.material.form.MaterialFormBindings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +15,7 @@ public final class GregTechMaterials {
     private GregTechMaterials() {}
 
     /** Read-only definition view. Requires completed material bootstrap. */
-    public static MaterialCatalogView catalog() {
+    public static MaterialCatalog catalog() {
         return AddonRuntime.services().materialCatalog();
     }
 
@@ -33,18 +30,19 @@ public final class GregTechMaterials {
         return AddonRuntime.services().resolveMaterial(name);
     }
 
-    /** Read-only rules. Custom values are shared with the provider. */
-    public static MaterialProcessesView processes() {
-        return catalog().processes();
+    /** Looks up a canonical material after definition publication. */
+    public static Optional<Material> find(MaterialKey key) {
+        return catalog().find(key);
     }
 
-    /** Immutable definition-time form rules from the current definition view. */
-    public static MaterialFormRulesView forms() {
-        return catalog().forms();
+    /** Resolves a name or alias within the same published catalog. */
+    public static Optional<Material> find(String name) {
+        var catalog = catalog();
+        return catalog.resolve(name).flatMap(catalog::find);
     }
 
     /** Native item, block and fluid bindings from the most recently published content generation. */
-    public static MaterialFormsView formBindings() {
+    public static MaterialFormBindings formBindings() {
         return catalog().formBindings();
     }
 

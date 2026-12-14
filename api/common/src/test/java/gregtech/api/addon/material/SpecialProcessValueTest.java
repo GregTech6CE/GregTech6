@@ -6,12 +6,8 @@ import gregtech.api.material.form.FormKey;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
-import gregtech.api.material.view.MaterialCatalogView;
-import gregtech.api.material.view.MaterialTagsView;
-import gregtech.api.material.view.MaterialView;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -57,38 +53,6 @@ final class SpecialProcessValueTest {
         assertEquals(250, output.millibuckets());
         assertThrows(IllegalArgumentException.class,
                 () -> new SpecialProcessValue.FluidOutput(water, 250, List.of()));
-    }
-
-    @Test
-    void unsupportedCatalogFailsExplicitly() {
-        MaterialCatalogView catalog = new MaterialCatalogView() {
-            @Override
-            public long revision() {
-                return 0;
-            }
-
-            @Override
-            public Optional<MaterialKey> resolve(String name) {
-                return Optional.empty();
-            }
-
-            @Override
-            public MaterialTagsView tags() {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public Optional<MaterialView> find(MaterialKey key) {
-                return Optional.empty();
-            }
-
-            @Override
-            public List<MaterialView> materials() {
-                return List.of();
-            }
-        };
-
-        assertThrows(UnsupportedOperationException.class, catalog::specialProcesses);
     }
 
     @Test

@@ -69,7 +69,7 @@ public final class ApiContracts {
         checkMachineTemplateContracts();
         checkUnifiedValidationContracts();
         checkMaterialContracts();
-        MaterialViewContracts.check();
+        MaterialContracts.check();
         checkMachineFaceMaskContracts();
         checkStructureLayoutContracts();
         StructurePatternContracts.check();
