@@ -17,14 +17,29 @@ public final class OvenRecipeLifecycle {
     static void contribute(RecipeManager manager, RegistryAccess access) {
         List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
         contributeAll(recipes, access);
-        replaceGenerated(manager, recipes);
+        replaceDeduped(manager, recipes, access);
     }
 
     /** Rebinds form conversions against refreshed tag-derived aliases without re-running static injectors. */
     static void rebindFormConversions(RecipeManager manager, RegistryAccess access) {
         List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());
         FormConversionRecipeReplacement.apply(recipes, access);
-        replaceGenerated(manager, recipes);
+        replaceDeduped(manager, recipes, access);
+    }
+
+    /** Deduplicates IDs (existing rows win) and covered source rows before committing once to the manager. */
+    static void replaceDeduped(RecipeManager manager, Collection<RecipeHolder<?>> recipes, RegistryAccess access) {
+        Map<ResourceLocation, RecipeHolder<?>> unique = new LinkedHashMap<>(recipes.size());
+        for (var holder : recipes) {
+            if (gregtech.GregTechConfig.recipeEnabled(holder.id().toString())) {
+                unique.putIfAbsent(holder.id(), holder);
+            }
+        }
+        var deduped = new ArrayList<RecipeHolder<?>>(unique.values());
+        int duplicates = FormConversionCraftingRecipeInjector.dedupGenerated(
+                deduped, access, entry -> ((RecipeHolder<?>) entry).id(), entry -> ((RecipeHolder<?>) entry).value());
+        RecipePublication.logDuplicates(duplicates);
+        manager.replaceRecipes(deduped);
     }
 
     /** Runs all runtime crafting contributors into one shared mutable batch. */
@@ -32,7 +47,7 @@ public final class OvenRecipeLifecycle {
         NeoRuntimeCraftingContributors.addBottleFilling(recipes);
         ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         FormConversionRecipeReplacement.apply(recipes, access);
-        NeoRuntimeCraftingContributors.addHandCrafting(recipes, access);
+        NeoRuntimeCraftingContributors.addHandCrafting(recipes);
         StoneCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         NeoRuntimeCraftingContributors.addToolCrafting(recipes);
         TrackRecipeReplacement.apply(recipes, access);

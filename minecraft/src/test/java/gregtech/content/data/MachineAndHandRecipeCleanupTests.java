@@ -1,14 +1,23 @@
 package gregtech.content.data;
 
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.CraftingRecipeCompat;
+import gregtech.content.recipe.CreosoteAxleRecipe;
+import gregtech.content.recipe.GeneratedCraftingSink;
+import gregtech.content.recipe.ToolShapedRecipe;
+import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.tool.GTToolHelper;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,7 +27,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
@@ -278,6 +288,78 @@ public final class MachineAndHandRecipeCleanupTests {
                 helper.assertFalse(bolt.test(leaf) || bolt.test(fire), crate + " must reject leaf alloy bolts");
             }
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void originalHandCraftingSinkMatchesJsonEmission(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        Map<ResourceLocation, byte[]> jsonRows = new LinkedHashMap<>();
+        OriginalHandCraftingRows.add(jsonRows);
+        Set<ResourceLocation> jsonIds = new LinkedHashSet<>();
+        for (var resource : jsonRows.keySet()) {
+            String path = resource.getPath();
+            helper.assertTrue(
+                    path.startsWith("recipe/") && path.endsWith(".json"),
+                    "unexpected hand recipe resource path: " + resource);
+            jsonIds.add(ResourceLocation.fromNamespaceAndPath(
+                    resource.getNamespace(), path.substring(7, path.length() - 5)));
+        }
+
+        Set<ResourceLocation> sinkIds = new LinkedHashSet<>();
+        Map<ResourceLocation, Recipe<?>> sinkById = new LinkedHashMap<>();
+//? if >=1.21.1 {
+        /*List<RecipeHolder<?>> batch = new ArrayList<>();
+        var sink = GeneratedCraftingSink.batch(batch);
+        OriginalHandCraftingRows.add(sink, sinkIds::add);
+        for (var holder : batch) sinkById.put(holder.id(), holder.value());
+*///?} else {
+        List<Recipe<?>> batch = new ArrayList<>();
+        var sink = GeneratedCraftingSink.batch(batch);
+        OriginalHandCraftingRows.add(sink, sinkIds::add);
+        for (var recipe : batch) sinkById.put(recipe.getId(), recipe);
+//?}
+
+        helper.assertTrue(sink.writtenCount() > 0, "memory sink emitted hand crafting recipes");
+        helper.assertTrue(
+                sink.writtenCount() == sinkIds.size() && sinkById.size() == sinkIds.size(),
+                "memory sink writtenCount and callback IDs match without duplicates");
+        helper.assertTrue(
+                jsonIds.equals(sinkIds),
+                "memory sink and JSON emission produce the exact same recipe ID set");
+
+        List<Recipe<?>> creosoteAxles =
+                sinkById.values().stream().filter(CreosoteAxleRecipe.class::isInstance).toList();
+        long shapelessCount = sinkById.values().stream().filter(ToolShapelessRecipe.class::isInstance).count();
+        long shapedCount = sinkById.values().stream().filter(ToolShapedRecipe.class::isInstance).count();
+        helper.assertTrue(creosoteAxles.size() == 1, "memory sink emitted the finite creosote axle recipe");
+        helper.assertTrue(
+                creosoteAxles.get(0).getIngredients().stream()
+                        .anyMatch(ing -> CraftingRecipeCompat.customIngredientOf(ing) == CreosoteAxleRecipe.creosote()),
+                "in-memory creosote axle retains the finite 1000 mB creosote container ingredient");
+        helper.assertTrue(shapelessCount > 0, "memory sink emitted transport tool_shapeless recipes");
+        helper.assertTrue(shapedCount > 0, "memory sink emitted tool_shaped recipes");
+
+        Recipe<?> steelAxle = sinkById.get(id("hand/axle/axle_steel_1"));
+        helper.assertTrue(steelAxle instanceof ToolShapedRecipe, "axle_steel_1 built in memory");
+        ItemStack steelStick = GTItems.getStack(MaterialPrefix.stick, Materials.Steel, 1);
+        boolean matchedSteelStick = false;
+        for (Ingredient ingredient : steelAxle.getIngredients()) {
+            if (ingredient.test(steelStick)) {
+                matchedSteelStick = true;
+                assertNoDuplicateItems(helper, ingredient, "in-memory axle_steel_1 stick slot");
+            }
+        }
+        helper.assertTrue(matchedSteelStick, "in-memory axle_steel_1 accepts steel stick tag");
+
+        Recipe<?> oakClub = sinkById.get(id("hand/wood/club/vanilla/oak_log"));
+        helper.assertTrue(oakClub instanceof ToolShapedRecipe, "oak wooden club built in memory");
+        ItemStack clubOutput = oakClub.getResultItem(access);
+        helper.assertTrue(
+                GTToolHelper.getHead(clubOutput)
+                                == GTMaterialRegistry.get(gregtech.content.plant.WoodSlabCatalog.material("oak"))
+                        && GTToolHelper.getHandle(clubOutput) == GTMaterialRegistry.get("Wood"),
+                "in-memory wooden club preserves head and handle material data");
         helper.succeed();
     }
 

@@ -1,8 +1,6 @@
 package gregtech.content.recipe;
 
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.JsonOps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.OriginalHandCraftingRows;
 import gregtech.content.food.BottleFillingRows;
@@ -20,7 +18,6 @@ import gregtech.content.transport.TrackRecipeCatalog;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.tool.GTToolType;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -28,7 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -72,27 +68,10 @@ final class NeoRuntimeCraftingContributors {
         LOGGER.info("[gregtech] Runtime finite bottle filling recipes: {} rows", recipes.size() - before);
     }
 
-    static void addHandCrafting(List<RecipeHolder<?>> recipes, RegistryAccess access) {
-        Map<ResourceLocation, byte[]> rows = new LinkedHashMap<>();
-        OriginalHandCraftingRows.add(rows);
-        var ops = access.createSerializationContext(JsonOps.INSTANCE);
-        int added = 0;
-        for (var entry : rows.entrySet()) {
-            var path = entry.getKey().getPath();
-            if (!path.startsWith("recipe/") || !path.endsWith(".json")) {
-                throw new IllegalStateException("Invalid hand recipe resource " + entry.getKey());
-            }
-            var id = ResourceLocation.fromNamespaceAndPath(
-                    entry.getKey().getNamespace(), path.substring(7, path.length() - 5));
-            var json = JsonParser.parseString(new String(entry.getValue(), StandardCharsets.UTF_8));
-            var recipe = Recipe.CODEC
-                    .parse(ops, json)
-                    .getOrThrow(message ->
-                            new IllegalStateException("Invalid hand crafting recipe " + id + ": " + message));
-            recipes.add(new RecipeHolder<>(id, recipe));
-            added++;
-        }
-        LOGGER.info("[gregtech] Runtime original hand crafting recipes: {} rows", added);
+    static void addHandCrafting(List<RecipeHolder<?>> recipes) {
+        var sink = GeneratedCraftingSink.batch(recipes);
+        OriginalHandCraftingRows.add(sink);
+        LOGGER.info("[gregtech] Runtime original hand crafting recipes: {} rows", sink.writtenCount());
     }
 
     static void addToolCrafting(List<RecipeHolder<?>> recipes) {

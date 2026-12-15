@@ -545,6 +545,64 @@ public final class MaterialReloadTests {
                 && row.itemOutputs.length == 1 && row.itemOutputs[0].is(output)).count();
     }
 
+    @GameTest(template = "test_empty", batch = "material_reload", timeoutTicks = 200)
+    public static void preCommitDedupRemovesCoveredSourcesAndKeepsFirstId(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var live = helper.getLevel().getRecipeManager();
+        var liveCopy = CraftingRecipeCompat.newScratchRecipeManager(access);
+        liveCopy.replaceRecipes(live.getRecipes());
+        helper.assertTrue(
+                CraftingRecipeCompat.dedupRecipes(liveCopy, access) == 0,
+                "published recipe table has no remaining covered source rows after pre-commit dedup");
+
+        var scratch = CraftingRecipeCompat.newScratchRecipeManager(access);
+        var sharedId = ResourceLocation.fromNamespaceAndPath("gt6ce", "test_precommit/first_wins");
+        var coveredSourceId = ResourceLocation.fromNamespaceAndPath("gt6ce", "hand/pipe/test_precommit_covered");
+        var canonicalId = ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_sizes/test_precommit_canonical");
+        var stoneInput = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.STONE));
+        var gravelInput = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.GRAVEL));
+//? if >=1.21.1 {
+        /*var batch = new ArrayList<net.minecraft.world.item.crafting.RecipeHolder<?>>();
+        batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                sharedId,
+                new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.IRON_INGOT), stoneInput)));
+        batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                sharedId,
+                new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.GOLD_INGOT), stoneInput)));
+        batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                coveredSourceId,
+                new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput)));
+        batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                canonicalId,
+                new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput)));
+        OvenRecipeLifecycle.replaceDeduped(scratch, batch, access);
+        var winner = scratch.byKey(sharedId).map(holder -> holder.value()).orElse(null);
+        helper.assertTrue(
+                winner != null && winner.getResultItem(access).is(Items.IRON_INGOT),
+                "first entry wins duplicate ID before commit");
+        helper.assertTrue(scratch.byKey(coveredSourceId).isEmpty(), "covered hand/pipe source row removed before commit");
+        helper.assertTrue(scratch.byKey(canonicalId).isPresent(), "canonical pipe_sizes row kept before commit");
+*///?} else {
+        var batch = new ArrayList<net.minecraft.world.item.crafting.Recipe<?>>();
+        batch.add(new ShapelessRecipe(
+                sharedId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.IRON_INGOT), stoneInput));
+        batch.add(new ShapelessRecipe(
+                sharedId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.GOLD_INGOT), stoneInput));
+        batch.add(new ShapelessRecipe(
+                coveredSourceId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput));
+        batch.add(new ShapelessRecipe(
+                canonicalId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput));
+        RuntimeRecipeLifecycle.replaceDeduped(scratch, batch, access);
+        var winner = scratch.byKey(sharedId).orElse(null);
+        helper.assertTrue(
+                winner != null && winner.getResultItem(access).is(Items.IRON_INGOT),
+                "first entry wins duplicate ID before commit");
+        helper.assertTrue(scratch.byKey(coveredSourceId).isEmpty(), "covered hand/pipe source row removed before commit");
+        helper.assertTrue(scratch.byKey(canonicalId).isPresent(), "canonical pipe_sizes row kept before commit");
+//?}
+        helper.succeed();
+    }
+
     private static void assertAddonProcessTags(GameTestHelper helper) {
         var target = TagKey.create(Registries.ITEM,
                 ResourceLocation.fromNamespaceAndPath("gt6ce_form_test", "alias_probe/target"));

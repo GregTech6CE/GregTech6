@@ -19,18 +19,35 @@ public final class RuntimeRecipeLifecycle {
         BottleFillingRecipeInjector.apply(recipes, access);
         ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         FormConversionRuntimeInjector.apply(recipes, access);
-        HandToolCraftingRecipeInjector.apply(recipes, access);
+        HandToolCraftingRecipeInjector.apply(recipes);
         StoneCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         ToolCraftingRecipeInjector.apply(recipes, access);
         TrackRecipeInjector.apply(recipes, access);
         WoodCraftingRuntimeInjector.apply(recipes, access);
         BedrockFlowerCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
-        replaceGenerated(manager, recipes);
+        replaceDeduped(manager, recipes, access);
     }
 
     /** Rebinds form conversions against refreshed tag-derived aliases without re-running static injectors. */
     static void rebindFormConversions(RecipeManager manager, RegistryAccess access) {
-        FormConversionRuntimeInjector.apply(manager, access);
+        List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        FormConversionRuntimeInjector.apply(recipes, access);
+        replaceDeduped(manager, recipes, access);
+    }
+
+    /** Deduplicates IDs (existing rows win) and covered source rows before committing once to the manager. */
+    static void replaceDeduped(RecipeManager manager, Collection<Recipe<?>> recipes, RegistryAccess access) {
+        Map<ResourceLocation, Recipe<?>> unique = new LinkedHashMap<>(recipes.size());
+        for (var recipe : recipes) {
+            if (gregtech.GregTechConfig.recipeEnabled(recipe.getId().toString())) {
+                unique.putIfAbsent(recipe.getId(), recipe);
+            }
+        }
+        var deduped = new ArrayList<Recipe<?>>(unique.values());
+        int duplicates = FormConversionCraftingRecipeInjector.dedupGenerated(
+                deduped, access, entry -> ((Recipe<?>) entry).getId(), entry -> (Recipe<?>) entry);
+        RecipePublication.logDuplicates(duplicates);
+        manager.replaceRecipes(deduped);
     }
 
     /** Input rows precede generated rows. Existing data-pack IDs win instead of throwing duplicates. */
