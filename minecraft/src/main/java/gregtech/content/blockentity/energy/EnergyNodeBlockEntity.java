@@ -275,12 +275,12 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public boolean isRainProof(Direction side) {
-        return behavior.weatherproof();
+        return behavior.weatherproof() || super.isRainProof(side);
     }
 
     @Override
     public boolean isThunderProof(Direction side) {
-        return behavior.weatherproof();
+        return behavior.weatherproof() || super.isThunderProof(side);
     }
 
     // Steam turbines

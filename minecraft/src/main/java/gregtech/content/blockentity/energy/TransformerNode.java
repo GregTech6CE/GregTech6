@@ -4,6 +4,7 @@ import gregtech.content.block.energy.ElectricTransformerBlock;
 import gregtech.content.data.GregTechTags.Tag;
 import gregtech.content.energy.ElectricTransformerControl;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.tool.GTToolHelper;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -67,6 +68,9 @@ abstract class TransformerNode extends BufferedEnergyNode {
         var spec = host.spec();
         return inverted() ? Math.max(spec.inputRate(), spec.outputRate() * 8) : spec.inputRate() * 2;
     }
+
+    @Override
+    void checkEnvironment(boolean hadOutput) {}
 
     @Override
     long minOutput(Tag type, @Nullable Direction side) {
@@ -186,6 +190,7 @@ abstract class TransformerNode extends BufferedEnergyNode {
                                 Block.UPDATE_ALL);
             }
             host.panels().afterTick();
+            if (canEmit) MachineEnvironmentalChecks.tick(host);
         }
     }
 

@@ -4,6 +4,7 @@ import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.SolarPanelBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.energy.SolarPanelEnergy;
 import java.util.Collection;
 import java.util.List;
@@ -58,6 +59,7 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
         }
         host.panels().afterTick();
         host.setChanged();
+        if (energy.enabled() && energy.active()) MachineEnvironmentalChecks.tick(host);
     }
 
     @Override

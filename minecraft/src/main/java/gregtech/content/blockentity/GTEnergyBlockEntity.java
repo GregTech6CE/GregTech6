@@ -1,5 +1,7 @@
 package gregtech.content.blockentity;
 
+import gregtech.content.cover.CoverItems;
+import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.IEnergyBlock;
@@ -53,6 +55,31 @@ public abstract class GTEnergyBlockEntity extends GTBlockEntity implements IEner
 
     protected GTEnergyBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    /** GT6 {@code TileEntityBase06Covers#isFireProof} family: an opaque cover shields its face. */
+    private boolean hasOpaqueCover(@Nullable Direction side) {
+        return side != null && this instanceof PanelCoverHost host && CoverItems.isOpaque(host.getCover(side));
+    }
+
+    @Override
+    public boolean isFireProof(Direction side) {
+        return hasOpaqueCover(side);
+    }
+
+    @Override
+    public boolean isWaterProof(Direction side) {
+        return hasOpaqueCover(side);
+    }
+
+    @Override
+    public boolean isRainProof(Direction side) {
+        return hasOpaqueCover(side);
+    }
+
+    @Override
+    public boolean isThunderProof(Direction side) {
+        return hasOpaqueCover(side);
     }
 
     @Override

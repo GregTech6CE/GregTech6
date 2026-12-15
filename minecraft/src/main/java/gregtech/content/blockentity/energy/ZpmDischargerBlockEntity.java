@@ -4,6 +4,7 @@ import gregtech.content.block.energy.ZpmDischargerBlock;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.HandlerNbt;
 import gregtech.engine.stack.RegistryContext;
@@ -81,6 +82,7 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity implemen
             long taken=gregtech.engine.energy.ZpmWorkRules.refillAmount(buffer,ZpmEnergy.stored(module));
             if (taken>0){ZpmEnergy.set(module,ZpmEnergy.stored(module)-taken);buffer+=taken;setChanged();}
         }
+        boolean hadOutput=buffer>=ZpmEnergy.PACKET;
         if (!stopped&&loaded&&buffer>=ZpmEnergy.PACKET){
             long used=EnergyTransfer.emitEnergyToSide(outputType(),front(),ZpmEnergy.PACKET,1,this);
             if (used>0){emitted=true;buffer-=ZpmEnergy.PACKET;setChanged();}
@@ -89,6 +91,7 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity implemen
         var state=getBlockState();
         if (state.getValue(ZpmDischargerBlock.ACTIVE)!=active||state.getValue(ZpmDischargerBlock.LOADED)!=loaded)
             level.setBlockAndUpdate(worldPosition,state.setValue(ZpmDischargerBlock.ACTIVE,active).setValue(ZpmDischargerBlock.LOADED,loaded));
+        if (hadOutput) MachineEnvironmentalChecks.tick(this);
     }
     @Override public boolean isEnergyType(GregTechTags.Tag t,Direction side,boolean emitting){return emitting&&t==outputType();}
     @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side){return List.of(outputType());}

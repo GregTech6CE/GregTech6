@@ -5,6 +5,7 @@ import gregtech.content.data.GregTechTags;
 import gregtech.content.data.GregTechTags.Tag;
 import gregtech.engine.energy.EnergyPackets;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,8 +27,14 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
 
     @Override
     void tick(Level level, BlockPos pos, BlockState state) {
+        boolean active = !host.converterStopped && availableOutputPackets() > 0;
         if (host.getLevel() != null && !host.converterStopped) emitOutput();
         host.syncBufferedInput(level, pos, state);
+        checkEnvironment(active);
+    }
+
+    void checkEnvironment(boolean hadOutput) {
+        if (hadOutput) MachineEnvironmentalChecks.tick(host);
     }
 
     long availableOutputPackets() {
