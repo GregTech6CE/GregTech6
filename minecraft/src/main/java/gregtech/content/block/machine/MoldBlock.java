@@ -5,7 +5,6 @@ import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.GTMachineBlock;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.content.tool.PaintTargets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -107,7 +106,6 @@ public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, Sim
         if (level.getBlockEntity(pos) instanceof MoldBlockEntity mold) {
             mold.previewClientMoldShape(stack);
         }
-        PaintTargets.previewClientPaint(level, pos, stack);
     }
 
     @Override

@@ -3,7 +3,6 @@ package gregtech.content.block.inventory;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.GTHorizontalDirectionalBlock;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
-import gregtech.content.tool.PaintTargets;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -147,7 +146,6 @@ public class MassStorageBlock extends GTHorizontalDirectionalBlock
         if (level.getBlockEntity(pos) instanceof MassStorageBlockEntity storage) {
             storage.previewClientContents(stack, level.registryAccess());
         }
-        PaintTargets.previewClientPaint(level, pos, stack);
     }
 
     private ItemStack shell(MassStorageBlockEntity storage, @Nullable HolderLookup.Provider lookup) {

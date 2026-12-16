@@ -1,25 +1,18 @@
 package gregtech.gametest;
 
-import gregtech.content.block.machine.TankBlock;
-import gregtech.content.block.tool.MaterialAnvilBlock;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
-import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
-import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMassStorages;
 import gregtech.content.registry.GTSandwich;
 import gregtech.content.registry.GTStorageContainers;
-import gregtech.content.tool.PaintTargets;
 import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.tool.Paintable;
 import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -33,8 +26,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -249,174 +240,6 @@ public final class ItemDataPlacementSyncTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void paintedTankPlacementSyncsUpdatePacket(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        var lookup = level.registryAccess();
-        var player = mockPlayer(helper);
-        BlockPos floor = helper.absolutePos(new BlockPos(3, 0, 1));
-        BlockPos pos = floor.above();
-        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
-
-        var tankBlock = BuiltInRegistries.BLOCK.stream()
-                .filter(TankBlock.class::isInstance)
-                .map(TankBlock.class::cast)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("no tank block is registered"));
-        int paintColor = 0x33AA66;
-        ItemStack paintedTank = paintedStack(tankBlock, GTBlockEntities.TANK.get(), paintColor);
-        ItemStack alternateTank = paintedStack(tankBlock, GTBlockEntities.TANK.get(), 0xCC4422);
-
-        placeItem(helper, level, player, tankBlock, floor, paintedTank);
-        BlockState placedState = level.getBlockState(pos);
-        var placed = (TankBlockEntity) level.getBlockEntity(pos);
-        PaintTargets.previewClientPaint(level, pos, alternateTank);
-        PaintTargets.previewClientPaint(placed, alternateTank);
-        helper.assertTrue(
-                placed instanceof Paintable paint && paint.isPainted() && paint.getPaint() == paintColor,
-                "previewClientPaint does not mutate server tank paint state");
-
-        var clientLevel = new ClientPreviewTestLevel(level);
-        var preview = new TankBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, preview);
-        tankBlock.setPlacedBy(clientLevel, pos, placedState, null, paintedTank);
-        helper.assertTrue(
-                preview instanceof Paintable paint
-                        && paint.isPainted()
-                        && paint.getPaint() == paintColor
-                        && clientLevel.blockUpdates() > 0
-                        && clientLevel.blockEntityChanges() == 0
-                        && clientLevel.comparatorUpdates() == 0,
-                "TankBlock#setPlacedBy previews paint on client without dirtying chunk");
-
-        var snapshotReplica = new TankBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, snapshotReplica);
-        tankBlock.setPlacedBy(clientLevel, pos, placedState, null, alternateTank);
-        ClientPreviewTestLevel.applyUpdateTag(snapshotReplica, NbtCompat.getUpdateTag(placed, lookup), lookup);
-        helper.assertTrue(
-                snapshotReplica instanceof Paintable paint && paint.isPainted() && paint.getPaint() == paintColor,
-                "chunk snapshot corrects mismatched tank paint preview");
-
-        var packetReplica = new TankBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, packetReplica);
-        tankBlock.setPlacedBy(clientLevel, pos, placedState, null, alternateTank);
-        ClientPreviewTestLevel.applyDataPacket(packetReplica, placed.getUpdatePacket(), lookup);
-        helper.assertTrue(
-                packetReplica instanceof Paintable paint && paint.isPainted() && paint.getPaint() == paintColor,
-                "onDataPacket corrects mismatched tank paint preview");
-
-        // Server unpaint clears a pre-colored client replica via onDataPacket.
-        helper.assertTrue(((Paintable) placed).unpaint(), "server tank unpaints cleanly");
-        ClientPreviewTestLevel.applyDataPacket(packetReplica, placed.getUpdatePacket(), lookup);
-        helper.assertTrue(
-                packetReplica instanceof Paintable paint && !paint.isPainted(),
-                "onDataPacket clears pre-colored tank after server unpaint");
-
-        // Missing gt.color defaults to 0xFFFFFF on both server and client preview.
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        ItemStack missingColorTank = paintedStackWithoutColor(tankBlock, GTBlockEntities.TANK.get());
-        placeItem(helper, level, player, tankBlock, floor, missingColorTank);
-        BlockState missingColorState = level.getBlockState(pos);
-        var placedMissingColor = (TankBlockEntity) level.getBlockEntity(pos);
-        helper.assertTrue(
-                placedMissingColor instanceof Paintable paint && paint.isPainted() && paint.getPaint() == 0xFFFFFF,
-                "server defaults painted tank without gt.color to white");
-
-        var missingColorPreview = new TankBlockEntity(pos, missingColorState);
-        clientLevel.attach(pos, missingColorState, missingColorPreview);
-        tankBlock.setPlacedBy(clientLevel, pos, missingColorState, null, missingColorTank);
-        helper.assertTrue(
-                missingColorPreview instanceof Paintable paint
-                        && paint.isPainted()
-                        && paint.getPaint() == 0xFFFFFF
-                        && clientLevel.blockEntityChanges() == 0,
-                "client preview defaults painted tank without gt.color to white");
-
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void paintedAnvilPlacementSyncsUpdatePacket(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        var lookup = level.registryAccess();
-        var player = mockPlayer(helper);
-        BlockPos floor = helper.absolutePos(new BlockPos(4, 0, 1));
-        BlockPos pos = floor.above();
-        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
-
-        var anvilBlock = BuiltInRegistries.BLOCK.stream()
-                .filter(MaterialAnvilBlock.class::isInstance)
-                .map(MaterialAnvilBlock.class::cast)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("no material anvil block is registered"));
-        int paintColor = 0x2266DD;
-        ItemStack paintedAnvil = paintedStack(anvilBlock, GTBlockEntities.MATERIAL_ANVIL.get(), paintColor);
-        ItemStack alternateAnvil = paintedStack(anvilBlock, GTBlockEntities.MATERIAL_ANVIL.get(), 0xCC4422);
-
-        placeItem(helper, level, player, anvilBlock, floor, paintedAnvil);
-        BlockState placedState = level.getBlockState(pos);
-        var placed = (MaterialAnvilBlockEntity) level.getBlockEntity(pos);
-        PaintTargets.previewClientPaint(level, pos, alternateAnvil);
-        helper.assertTrue(
-                asPaintable(placed).isPainted() && asPaintable(placed).getPaint() == paintColor,
-                "previewClientPaint does not mutate server anvil paint state");
-
-        var clientLevel = new ClientPreviewTestLevel(level);
-        var preview = new MaterialAnvilBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, preview);
-        anvilBlock.setPlacedBy(clientLevel, pos, placedState, null, paintedAnvil);
-        helper.assertTrue(
-                asPaintable(preview).isPainted()
-                        && asPaintable(preview).getPaint() == paintColor
-                        && clientLevel.blockUpdates() > 0
-                        && clientLevel.blockEntityChanges() == 0,
-                "MaterialAnvilBlock#setPlacedBy previews paint on client without dirtying chunk");
-
-        var snapshotReplica = new MaterialAnvilBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, snapshotReplica);
-        anvilBlock.setPlacedBy(clientLevel, pos, placedState, null, alternateAnvil);
-        ClientPreviewTestLevel.applyUpdateTag(snapshotReplica, NbtCompat.getUpdateTag(placed, lookup), lookup);
-        helper.assertTrue(
-                asPaintable(snapshotReplica).isPainted() && asPaintable(snapshotReplica).getPaint() == paintColor,
-                "chunk snapshot corrects mismatched anvil paint preview");
-
-        var packetReplica = new MaterialAnvilBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, packetReplica);
-        anvilBlock.setPlacedBy(clientLevel, pos, placedState, null, alternateAnvil);
-        ClientPreviewTestLevel.applyDataPacket(packetReplica, placed.getUpdatePacket(), lookup);
-        helper.assertTrue(
-                asPaintable(packetReplica).isPainted() && asPaintable(packetReplica).getPaint() == paintColor,
-                "onDataPacket corrects mismatched anvil paint preview");
-
-        helper.assertTrue(asPaintable(placed).unpaint(), "server anvil unpaints cleanly");
-        ClientPreviewTestLevel.applyDataPacket(packetReplica, placed.getUpdatePacket(), lookup);
-        helper.assertTrue(
-                !asPaintable(packetReplica).isPainted(),
-                "onDataPacket clears pre-colored anvil after server unpaint");
-
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        ItemStack missingColorAnvil = paintedStackWithoutColor(anvilBlock, GTBlockEntities.MATERIAL_ANVIL.get());
-        placeItem(helper, level, player, anvilBlock, floor, missingColorAnvil);
-        BlockState missingColorState = level.getBlockState(pos);
-        var placedMissingColor = (MaterialAnvilBlockEntity) level.getBlockEntity(pos);
-        helper.assertTrue(
-                asPaintable(placedMissingColor).isPainted() && asPaintable(placedMissingColor).getPaint() == 0xFFFFFF,
-                "server defaults painted anvil without gt.color to white");
-
-        var missingColorPreview = new MaterialAnvilBlockEntity(pos, missingColorState);
-        clientLevel.attach(pos, missingColorState, missingColorPreview);
-        anvilBlock.setPlacedBy(clientLevel, pos, missingColorState, null, missingColorAnvil);
-        helper.assertTrue(
-                asPaintable(missingColorPreview).isPainted()
-                        && asPaintable(missingColorPreview).getPaint() == 0xFFFFFF
-                        && clientLevel.blockEntityChanges() == 0,
-                "client preview defaults painted anvil without gt.color to white");
-
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        helper.succeed();
-    }
-
     private static ItemStack tapedMassStorage(
             Block massBlock, Item item, long stored, HolderLookup.Provider lookup) {
         var data = new CompoundTag();
@@ -437,23 +260,6 @@ public final class ItemDataPlacementSyncTests {
         return stack;
     }
 
-    private static ItemStack paintedStack(Block block, BlockEntityType<?> type, int color) {
-        var paintTag = new CompoundTag();
-        paintTag.putBoolean("gt.painted", true);
-        paintTag.putInt("gt.color", color);
-        ItemStack stack = new ItemStack(block);
-        BlockEntityData.write(stack, paintTag, type);
-        return stack;
-    }
-
-    private static ItemStack paintedStackWithoutColor(Block block, BlockEntityType<?> type) {
-        var paintTag = new CompoundTag();
-        paintTag.putBoolean("gt.painted", true);
-        ItemStack stack = new ItemStack(block);
-        BlockEntityData.write(stack, paintTag, type);
-        return stack;
-    }
-
     private static void placeItem(
             GameTestHelper helper, ServerLevel level, Player player, Block block, BlockPos floor, ItemStack stack) {
         var item = (BlockItem) block.asItem();
@@ -466,10 +272,6 @@ public final class ItemDataPlacementSyncTests {
                 held,
                 new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false));
         helper.assertTrue(item.place(ctx).consumesAction(), "placing " + block + " succeeds through BlockItem#place");
-    }
-
-    private static Paintable asPaintable(BlockEntity entity) {
-        return (Paintable) entity;
     }
 
     private static Player mockPlayer(GameTestHelper helper) {

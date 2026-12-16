@@ -94,7 +94,6 @@ public final class ItemBehaviors {
                 case "BehaviorScanner" -> BehaviorScanner.class;
                 case "BehaviorThermometer" -> BehaviorThermometer.class;
                 case "BehaviorCropnalyzer" -> BehaviorCropnalyzer.class;
-                case "BehaviorSprayColorRemover" -> BehaviorSprayColorRemover.class;
                 case "BehaviorSprayExtinguisher" -> BehaviorSprayExtinguisher.class;
                 case "BehaviorSprayFoamHardener" -> BehaviorSprayFoamHardener.class;
                 case "BehaviorSprayFoamRemover" -> BehaviorSprayFoamRemover.class;
@@ -228,13 +227,10 @@ public final class ItemBehaviors {
             return BehaviorLighter.useOn(level, pos, side, player, stack, spec, level.getRandom(),
                     hitX, hitY, hitZ);
         }
-        // The four spray families; the "_2" ids of GTMultiItemsGen.ENTRIES are the used cans of
+        // The three spray families; the "_2" ids of GTMultiItemsGen.ENTRIES are the used cans of
         // the same family, so a prefix test covers both halves.
         if (id.startsWith("hardening_spray")) {
             return BehaviorSprayFoamHardener.useOn(level, pos, side, player, stack, hitX, hitY, hitZ);
-        }
-        if (id.startsWith("paint_removal_spray")) {
-            return BehaviorSprayColorRemover.useOn(level, pos, side, player, stack, hitX, hitY, hitZ);
         }
         if (id.startsWith("c_foam_removal_spray")) {
             return BehaviorSprayFoamRemover.useOn(level, pos, side, player, stack, hitX, hitY, hitZ);
@@ -292,7 +288,7 @@ public final class ItemBehaviors {
      *
      * <p>The USB stick ({@code Behavior_DataStorage}) and the USB drive
      * ({@code Behavior_DataStorage16}) render the data their item carries, so they have no click
-     * half at all; the tape rolls ({@code Behavior_Duct_Tape}) and the four spray families print
+     * half at all; the tape rolls ({@code Behavior_Duct_Tape}) and the three spray families print
      * their remaining uses; the lighter families ({@code Behavior_Lighter}) print their fuel counter
      * and chance; the chunk eraser, worldgen debug wand and remote activator print their original
      * hint lines. Dispatch is by id, like every other entry point in this class, and an item without
@@ -314,16 +310,11 @@ public final class ItemBehaviors {
             if (roll != null) BehaviorDuctTape.tooltip(stack, roll, lines);
             return;
         }
-        // The four spray families print their behaviour line, the counter in tenths and the
+        // The three spray families print their behaviour line, the counter in tenths and the
         // stacking note, exactly like the original spray behaviours' getAdditionalToolTips.
         if (id.startsWith("hardening_spray")) {
             sprayTooltip(stack, BehaviorSprayFoamHardener.hardeningSpray(),
                     "gt.behaviour.foamhardenerspray.tooltip", "gt.behaviour.hardenerspray.uses", lines);
-            return;
-        }
-        if (id.startsWith("paint_removal_spray")) {
-            sprayTooltip(stack, BehaviorSprayColorRemover.paintRemovalSpray(),
-                    "gt.behaviour.paintremoverspray.tooltip", "gt.behaviour.paintremoverspray.uses", lines);
             return;
         }
         if (id.startsWith("c_foam_removal_spray")) {

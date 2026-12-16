@@ -72,12 +72,11 @@ public final class CatalogVisibility {
         return true;
     }
 
-    /** The used halves of the four GT6 spray families and the sixteen paint sprays. */
+    /** The used halves of the three GT6 spray families. */
     private static boolean isUsedSprayCan(String path) {
         return switch (path) {
-            case "hardening_spray_2", "paint_removal_spray_2", "c_foam_removal_spray_2", "fire_extinguisher_co2_2" ->
-                true;
-            default -> path.startsWith("spray_paint_") && path.endsWith("_2");
+            case "hardening_spray_2", "c_foam_removal_spray_2", "fire_extinguisher_co2_2" -> true;
+            default -> false;
         };
     }
 }

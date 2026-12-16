@@ -394,8 +394,6 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
         if (temperature == GregTechConstants.DEF_ENV_TEMP) tag.remove(NBT_TEMPERATURE);
         if (!autoOutput) tag.remove(NBT_AUTO_OUTPUT);
         if (!softHammerState) tag.remove(NBT_SOFT_HAMMER);
-        if (tag.contains("gt.painted", net.minecraft.nbt.Tag.TAG_BYTE) && !tag.getBoolean("gt.painted"))
-            tag.remove("gt.painted");
         if (tank.getFluidLong().isEmpty() && tank.getAmount() == 0
                 && tank.baseCapacity() == spec.capacity()) tag.remove("gt.tank");
         // Forge writes these wrappers even when there is no persistent capability data, while

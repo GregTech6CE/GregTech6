@@ -3,8 +3,8 @@
 package gregtech.content.transport;
 
 import gregtech.content.block.ConstructionRules;
+import gregtech.content.data.DyeCatalog;
 import gregtech.content.storage.BottleCrateVariants;
-import gregtech.content.tool.PaintingRules;
 import java.util.*;
 
 /** Loader_MultiTileEntities; original panels are cover items, never placed blocks. */
@@ -105,7 +105,7 @@ public final class PanelCatalog {
         result.add(colored("asphalt", "asphalt", "gray", 8, false));
         result.add(colored("colored_gray", "concrete", "gray", 8, false));
         result.add(colored("colored_black", "concrete", "black", 0, false));
-        for (var dye : PaintingRules.DYES)
+        for (var dye : DyeCatalog.DYES)
             for (String kind : List.of("concrete", "cfoam", "asphalt"))
                 result.add(colored(kind + "_" + dye.id(), kind, dye.id(), dye.index(), true));
         for (var wood : BottleCrateVariants.WOODS) {

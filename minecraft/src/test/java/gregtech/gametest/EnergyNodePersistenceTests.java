@@ -158,7 +158,6 @@ public final class EnergyNodePersistenceTests {
         tag.putBoolean("gt.converter_stopped", true);
         tag.putLong("gt.turbine_pending", 0L);
         tag.putLong("gt.steam_remainder", 0L);
-        tag.putBoolean("gt.painted", false);
         return tag;
     }
 

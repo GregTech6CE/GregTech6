@@ -33,16 +33,6 @@ public class CFoamBlockEntity extends GTBlockEntity {
         return dried;
     }
 
-    public long timer() {
-        return timer;
-    }
-
-    /** Repainting changes the registered block identity, but must not restart its drying grace period. */
-    public void restoreTimer(long timer) {
-        this.timer = Math.max(0, timer);
-        setChanged();
-    }
-
     public void tick() {
         if (level == null || level.isClientSide || dried) return;
         timer++;

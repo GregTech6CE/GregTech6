@@ -9,7 +9,6 @@
     "AbstractMinecartSpeedCapMixin",
     "AutoCollectDropMixin",
     "BaseSpawnerAccessor",
-    "BlockEntityPaintMixin",
     "ColoredBookLecternMixin",
     "ColoredBookUseMixin",
     "ComponentCoverCapabilitiesMixin",
@@ -56,14 +55,12 @@
     "VanillaOreVeinMixin",
     "VanillaToolDurabilityBarMixin",
     "VanillaToolDurabilityMixin",
-    "WolfCollarAccessor",
     "WrenchDamageMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
-    "BlockPaintColorMixin",
     "ColoredBookLecternScreenMixin",
     "ColoredBookOpenPacketMixin",
     "CreativeModeInventoryScreenMixin",
@@ -71,7 +68,6 @@
     "FormConversionGhostPlaceMixin",
     "GasFluidRenderMixin",
     "GeneratedTagLanguageMixin",
-    "ItemPaintColorMixin",
     "JadeOreHarvestToolMixin",
     "OreTerrainParticleMixin",
     "PacketFrameDecoderMixin",
