@@ -40,11 +40,17 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 `MaterialReloadTests` 通过两次真实资源重载检查特殊工艺和浸泡槽配方不累积、印记代次，并注入失败检查基线恢复和旧印记保留。
 
-`SpecialProcessRecipeTests` 检查特殊工艺的已发布流体绑定与不限形态试剂、缺失产物拒绝、王水配方完整发布和唯一归属、过硫酸盐四种投料组合与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的 `gt6ce:any_water` / `gt6ce:undistilled_water` 运行时匹配以及 IC2 冷却液的蒸馏水与未蒸馏水区分、汞浴浸洗与汞相／钛铁熔炼行，以及竹／橡胶木／处理木粉的造纸标签；`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
+`SpecialProcessRecipeTests` 检查特殊工艺的已发布流体绑定与不限形态试剂、缺失产物拒绝、王水配方完整发布和唯一归属、过硫酸盐四种投料组合与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的 `gt6ce:any_water` / `gt6ce:undistilled_water` 运行时匹配以及 IC2 冷却液的蒸馏水与未蒸馏水区分、汞浴浸洗与汞相／钛铁熔炼行，以及竹／橡胶木／处理木粉的造纸候选输入。`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
+
+- `SpecialProcessRecipeTests` 还检查浸洗与木板候选、木粒产量与用胶量、木台阶石化不能混投、两种批量的泡沫颜色，以及面板染液的查找、展示成员和移除。检查注册表时区分已移除的私有路径和保留的石粉、面板标签。
+- `RecipeMapRegistrationTests` 检查空候选和缺失标签 ID 在构造时被拒绝、合法未绑定标签可保留，以及仅流体分组和混合输入行中的普通物品槽按物品标识移除。`MaterialTagConvergenceTests` 用数据包重载验证通用形态标签对造纸候选的影响。
+- `CraftingRecipeIssueSmokeTests` 检查压印原料不发布全局模具标签，铁系小块可用而铜系不可用，砖块和木棍可用，长杆需要两个独立原料槽。`CraftingAlternativeTests` 进一步检查双槽原料的同族约束和形态转换的可合成范围。
+- `RecipeInputSourceTests` 检查发动机、长距离传输设备和活塞保留原配方 ID，槽内候选生效且旧分组停止发布。材料单位来源页与挤压机模具、液化炉回收配方的可用输入按实际查询结果对照。
+- `MaterialTagConvergenceTests` 检查气态砹和熔融砹的独立注册、误生成父标签的移除、通用储存块的单一可逆形态，以及 GT 工具与原版采集等级的分离。外部钢杆在初次加载、标签重载增删时，对照挤压机钢板配方和查看器来源列表。`SpecialProcessRecipeTests` 另对照王水配方检查目标和试剂标签。
 
 材料测试附属还重复请求已有朱砂粉，验证碎解机仍发布三个源产物槽；特殊工艺用 `Fe` 和 `casingSmall` 检查规范化后的形态绑定与配方发布。
 
-`MaterialProcessingRecipeTests` 分别验证非矿材料不注册原矿和碎矿、钢原矿破碎、鱼肉与兽肉研磨，以及烟熏炉和高炉的配方分流。烟熏炉将生兽肉粉制成熟兽肉粉（`dust`），将生鱼肉粉制成熟鱼肉（`ingot`），高炉必须拒绝这两种输入。木擀面杖与木瓶子箱配方检查钢叶、炙热钢叶不能充当木材。`SpecialProcessRecipeTests` 验证 8 种木材的杆和长杆水切割产物，造纸标签必须接受指定木粉并排除石化木、钢叶和炙热钢叶。
+`MaterialProcessingRecipeTests` 分别验证非矿材料不注册原矿和碎矿、钢原矿破碎、鱼肉与兽肉研磨，以及烟熏炉和高炉的配方分流。烟熏炉将生兽肉粉制成熟兽肉粉（`dust`），将生鱼肉粉制成熟鱼肉（`ingot`），高炉必须拒绝这两种输入。木擀面杖与木瓶子箱配方检查钢叶、炙热钢叶不能充当木材。`SpecialProcessRecipeTests` 验证 8 种木材的杆和长杆水切割产物，造纸候选输入必须接受指定木粉并排除石化木、钢叶和炙热钢叶。
 
 针对性回归用数据表维护，不为每个 issue 新建测试类、namespace 或结构模板。GameTest 表是运行时权威，只保留 R 级运行时行；静态源检查由 core 的 `crafting-issue-static-cases.tsv` 维护。
 

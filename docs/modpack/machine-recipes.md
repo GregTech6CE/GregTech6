@@ -69,5 +69,23 @@
 
 - `clear: true` 删除目标配方表的全部静态行，不能与其他匹配条件同时出现。
 - 未写 `clear` 时至少提供一个匹配条件；所有条件均须满足。槽位匹配采用集合分配而非顺序贪心，书写顺序不影响匹配结果。
+- 局部候选占一个输入槽。具体物品或流体命中任一实际成员即可匹配该槽，标签条件则要求当前标签与候选有交集。同一槽不能满足两个条件。命中后移除整行，例如按红色花卉染液移除面板染色配方时，同一行的其他红色染液也会一起失效。
 - 移除条件中省略 `count` 表示不限数量；省略 `chance` 或设为 `0` 表示不限概率；省略流体 `amount` 表示不限数量；`material` + `form` 若未知或无形态，记录诊断且不匹配。
 - 移除文档不允许携带 `priority`。
+
+## 读取导出结果与迁移旧输入组
+
+`RecipeDump` 在代表栈旁记录槽位规则。单标签槽带 `tag`，局部候选槽带 `alternatives`，后者列出当前实际成员和用量。代表栈本身不保证可用。`alternatives` 仅供诊断，不能直接写入 `gt6ce:machine` 或移除文档。需要自定义一组输入时，在自己的命名空间定义标签，用 `tag` 引用。
+
+以下 `gt6ce:` 路径已停止随内置数据包发布。继续为旧路径添加成员不会改变相应的内置配方。
+
+- 物品组包括 `bath_materials/*`、`pulp_dusts/*`、`untreated_wood/*`、`wood_pellet_dusts/*`、`petrifiable_wood_slabs`、`stone_dust_blocks/aggregate`、`stone_dusts/*`、`silica_dusts`、`clay_dusts` 和 `small_clay_dusts`。原有的 `gt6ce:stone_dusts` 总标签仍保留。
+- 流体组包括 `dyes/*`。按具体物品或流体移除原行后，可用自己的标签追加替代行。仍可扩展的水、油和原料分类见[资源标签分级与准入规范](../decisions/resource-tags.md#现有类别与边界)。
+- 工作台原料组包括 `molds/forms/*` 及父标签 `molds`、`engines/*`、`long_distance/*` 和 `technology/piston_ingots`。要修改槽内候选，按原配方 ID 覆盖工作台配方，例如 `gt6ce:clay_molds/imprint_214_anyiron`。压印配方按材料族分行，修改双槽配方时要保持同族要求。
+- `smeltable/*` 和 `extrudable/*` 已由材料单位配方的来源页取代。要改变可用原料，请修改对应的材料形态绑定或配方，仅向旧标签添加成员无效。
+
+迁移按材料合并物态的旧标签时，原 `gt6ce:fluid` 和 `gt6ce:fluid/<材料>` 在物品、流体注册表中都已停用。流体槽请指定实际 ID，例如气态砹用 `gt6ce:astatine`，熔融砹用 `gt6ce:molten_astatine`。若确实需要两者互换，可在自己的数据包里定义流体标签。物品标签 `gt6ce:material/astatine` 还包括其他材料形态，仅适合按材料检索。
+
+查询特殊工艺时使用具体的目标或试剂标签，例如 `gt6ce:special_process/aqua_regia_leaching/reagent`。标签成员由工艺规则导出。GT6CE 不再自动创建 `gt6ce:special_process`、`gt6ce:technology`、`gt6ce:ammunition` 或 `minecraft:mineable` 顶层标签。
+
+GT6CE 向 `c:storage_blocks/<材料>` 和 `forge:storage_blocks/<材料>` 写入成员时，每种材料只选一种可逆储存形态。需要特定粉块的配方可选用 `gt6ce:block_dust/<材料>`。需要铁粉块或磁铁矿砂作为作物基底的附属，可在自己的方块标签中分别加入 `gt6ce:block_dust_iron`、`gt6ce:sand_magnetite`。

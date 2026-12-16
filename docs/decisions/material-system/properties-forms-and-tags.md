@@ -36,3 +36,7 @@
 | **行为能力 Flag** | `MaterialProperty` 布尔标志集合（经确定性闭包收敛） | 表达可锻造、酸性、易燃等加工或物理性质 | 作为形态声明的回退入口，或绕过 `MaterialDecompositionRule` 开放分解配方 |
 | **材料替代组** | `MaterialGroupKey` / `MaterialGroup`（来自 `GroupMaterials` 与 `AddonMaterialContributor` 组声明） | 承接 `Any*` 等等价组匹配（如工具头与特定工艺槽位中的材料替代） | 通过 `setRegistration` 将组成员合并为同一真实材料；组本身不可拥有独立物性与 ID；组嵌套禁止环路 |
 | **原生资源 Tag** | `MaterialEquivalence` 集中维护常见前缀的拼写别名（如 `aluminium`/`aluminum`）与资源 Tag 映射 | 从已确认纯形态导出官方资源 Tag；在 Tag 加载后作为 `FORM_TAG` 低优先级候选提交给成分裁决 | 反写材料目录生成规则、凭多 Tag 猜测材料份量，或在重载时创建/删除原生物品 |
+
+## 配方输入与公共标签
+
+哪些候选留在配方槽内、哪些分类可以发布到数据包，以及公共标签的成员边界和查看器展示方式，见[资源标签分级与准入规范](../resource-tags.md)。
