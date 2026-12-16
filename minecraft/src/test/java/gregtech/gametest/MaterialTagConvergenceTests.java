@@ -2,18 +2,24 @@ package gregtech.gametest;
 
 import com.google.gson.JsonElement;
 import gregtech.content.block.DenseOreBlock;
+import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
+import gregtech.content.data.BlockHarvestPolicy;
 import gregtech.content.data.MachineRecipeIngredients;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecoveryRecipePublisherTests;
+import gregtech.content.registry.GTFluidItems;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +30,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -55,6 +62,118 @@ public final class MaterialTagConvergenceTests {
     private static final String BATCH = "material_tag_convergence";
 
     private MaterialTagConvergenceTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void phaseBindingsAndRecipeInputsDoNotPublishAccidentalParents(GameTestHelper helper) {
+        for (var registry : List.of(BuiltInRegistries.ITEM, BuiltInRegistries.FLUID)) {
+            var unwanted = registry.getTagNames().map(tag -> tag.location().toString())
+                    .filter(id -> id.equals("gt6ce:fluid") || id.startsWith("gt6ce:fluid/")
+                            || id.equals("gt6ce:special_process") || id.equals("gt6ce_form_test:alias_probe")
+                            || id.equals("gt6ce:technology") || id.equals("gt6ce:ammunition")).toList();
+            helper.assertTrue(unwanted.isEmpty(), "unexpected tag families " + unwanted);
+        }
+        var material = ItemTags.create(Mc.gregtechId("material/astatine"));
+        for (var entry : Map.of("GenGas_Astatine", "astatine", "GenMolten_Astatine", "molten_astatine").entrySet()) {
+            var fluid = GTFluids.stillFluid(entry.getKey());
+            helper.assertTrue(fluid != null && Mc.gregtechId(entry.getValue()).equals(BuiltInRegistries.FLUID.getKey(fluid)),
+                    entry.getKey() + " retains its fluid identity");
+            helper.assertTrue(new ItemStack(GTFluidItems.get(entry.getKey())).is(material),
+                    entry.getKey() + " remains discoverable by material");
+        }
+        helper.assertTrue(new ItemStack(Items.STICK).is(ItemTags.create(Mc.gregtechId("ammunition/sticks_wood")))
+                        && new ItemStack(Items.REDSTONE).is(ItemTags.create(Mc.gregtechId("technology/redstone"))),
+                "crafting ingredients retain their individual tags");
+        helper.assertTrue(new ItemStack(Items.IRON_INGOT).is(ItemTags.create(Mc.gregtechId("ingot")))
+                        && new ItemStack(Items.IRON_BLOCK).is(ItemTags.create(ResourceLocation.parse("c:storage_blocks"))),
+                "material forms and common storage blocks keep their aggregate tags");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void woodenRodsConvertToSticksOnlyInOneDirection(GameTestHelper helper) {
+        var rods = ItemTags.create(Mc.gregtechId("convertible_wooden_rods"));
+        var vanilla = new ItemStack(Items.STICK);
+        helper.assertFalse(vanilla.is(rods), "vanilla sticks cannot match the conversion input");
+        helper.assertFalse(tryCraftViaRecipeManager(helper, grid(1, 1, vanilla)).is(Items.STICK),
+                "a stick must not craft itself");
+        for (String path : List.of("stick_wood", "stick_oak", "stick_woodtreated")) {
+            var rod = stack(path);
+            helper.assertTrue(rod.is(rods), path + " keeps its registered identity in the conversion");
+            var output = craftViaRecipeManager(helper, grid(1, 1, rod));
+            helper.assertTrue(output.is(Items.STICK) && output.getCount() == 1, path + " converts into one stick");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void commonStorageBlocksKeepOneReversibleFormPerMaterial(GameTestHelper helper) {
+        for (String namespace : List.of("c", "forge")) {
+            var selected = new HashMap<String, String>();
+            for (var block : Mc.blocks()) {
+                if (!(block instanceof MaterialBlockLike form)) continue;
+                String prefix = form.prefix().getName();
+                if (!prefix.equals("blockDust") && !prefix.equals("blockIngot") && !prefix.equals("blockGem")) continue;
+                String material = MaterialEquivalence.materialName(form.material());
+                var tag = ResourceLocation.fromNamespaceAndPath(namespace, "storage_blocks/" + material);
+                if (!block.defaultBlockState().is(BlockTags.create(tag))) continue;
+                String previous = selected.putIfAbsent(material, prefix);
+                helper.assertTrue(previous == null || previous.equals(prefix), tag + " mixes " + previous + " and " + prefix);
+            }
+            helper.assertTrue("blockIngot".equals(selected.get("iron")), "legacy iron ingot blocks stay recognized");
+            helper.assertTrue("blockGem".equals(selected.get("coal")), "vanilla coal uses the gem form");
+            helper.assertTrue("blockDust".equals(selected.get("redstone")), "redstone follows the vanilla dust target");
+            for (var entry : Map.of(
+                    "iron", Items.IRON_BLOCK, "coal", Items.COAL_BLOCK, "redstone", Items.REDSTONE_BLOCK,
+                    "tantalum", item("block_ingot_tantalum"), "charcoal", item("block_gem_charcoal"),
+                    "magnetite", item("block_dust_magnetite"), "raw_iron", item("block_raw_iron"),
+                    "wheat", Items.HAY_BLOCK).entrySet()) {
+                var tag = ResourceLocation.fromNamespaceAndPath(namespace, "storage_blocks/" + entry.getKey());
+                var item = entry.getValue();
+                helper.assertTrue(new ItemStack(item).is(ItemTags.create(tag))
+                                && ((BlockItem) item).getBlock().defaultBlockState().is(BlockTags.create(tag)),
+                        tag + " includes the preferred item and block");
+            }
+            var all = ResourceLocation.fromNamespaceAndPath(namespace, "storage_blocks");
+            for (var excluded : List.of(item("block_dust_iron"), item("block_ingot_coal"), item("block_gem_tantalum"),
+                    item("block_ingot_charcoal"), item("sand_magnetite"), item("block_dust_wheat"),
+                    Items.GRAVEL, Items.SAND, Items.SOUL_SAND)) {
+                helper.assertFalse(new ItemStack(excluded).is(ItemTags.create(all))
+                                || ((BlockItem) excluded).getBlock().defaultBlockState().is(BlockTags.create(all)),
+                        excluded + " must not enter " + all);
+            }
+        }
+        helper.assertTrue(stack("block_dust_iron").is(ItemTags.create(Mc.gregtechId("block_dust/iron")))
+                        && stack("sand_magnetite").is(ItemTags.create(Mc.gregtechId("block_dust/magnetite"))),
+                "GT recipes retain their specific dust block inputs");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void gtToolLevelsRemainIndependentOfVanillaHarvestTags(GameTestHelper helper) {
+        var checked = new HashSet<BlockHarvestPolicy.Tool>();
+        for (var block : Mc.blocks()) {
+            var id = Mc.blockId(block);
+            if (id == null || !id.getNamespace().equals("gt6ce")) continue;
+            var tool = BlockHarvestPolicy.tool(block);
+            int level = BlockHarvestPolicy.level(block);
+            if (level <= 0) continue;
+            var state = block.defaultBlockState();
+            boolean vanilla = tool == BlockHarvestPolicy.Tool.PICKAXE || tool == BlockHarvestPolicy.Tool.AXE
+                    || tool == BlockHarvestPolicy.Tool.SHOVEL;
+            int published = state.is(BlockTags.NEEDS_DIAMOND_TOOL) ? 3
+                    : state.is(BlockTags.NEEDS_IRON_TOOL) ? 2 : state.is(BlockTags.NEEDS_STONE_TOOL) ? 1 : 0;
+            helper.assertTrue(published == (vanilla ? Math.min(3, level) : 0), id + " unexpected vanilla tier " + published);
+            if (tool == BlockHarvestPolicy.Tool.WRENCH || tool == BlockHarvestPolicy.Tool.CUTTER) {
+                helper.assertTrue(state.is(BlockTags.create(ResourceLocation.parse(BlockHarvestPolicy.tag(tool))))
+                                && GTToolHelper.requiredHarvestLevel(state) == level,
+                        id + " keeps its GT tool and required quality");
+            }
+            checked.add(tool);
+        }
+        helper.assertTrue(checked.containsAll(List.of(BlockHarvestPolicy.Tool.WRENCH, BlockHarvestPolicy.Tool.CUTTER,
+                BlockHarvestPolicy.Tool.PICKAXE)), "checked positive levels for both GT and vanilla tools");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void formConversionAndHandRecipesEmitSingleTagWithoutDuplicateItems(GameTestHelper helper) {

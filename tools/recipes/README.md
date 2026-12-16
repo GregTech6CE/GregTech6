@@ -26,7 +26,7 @@ python tools/recipes/audit_recipes.py --strict   # 有 error 时返回 1
   shapeless/smelting 的必填字段、结果（含 `"result": "id"` 简写）是否合法。
 - **标签**：配方引用的 `gt6ce:` 标签是否有静态定义或运行时生成。运行时生成的家庭
   从 `MaterialTagPack`、`MaterialPrefixes`、`MaterialPrefix`、`BlockPrefixRegistry`
-  的源码里提取（材料形态、`wire_NN`/`cable_NN`、`pipe_*`、`molds/forms/*`、
+  的源码里提取（材料形态、`wire_NN`/`cable_NN`、`pipe_*`、
   `ammunition/*`、`technology/*`、`rechargeable_batteries/*` 等）。提取不到的第一段
   会作为 error 报出。
 - **电路家族**：ingredient 位置出现 `circuit_basic|good|advanced|elite|master|ultimate`、

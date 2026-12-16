@@ -59,7 +59,9 @@ public final class BehaviorPlugLeak {
                     || !(state.is(BlockTags.MINEABLE_WITH_PICKAXE) || state.is(BlockTags.MINEABLE_WITH_SHOVEL)))
                 continue;
             boolean valuable = false;
-            for (String tag : new String[] {"forge:ores", "forge:storage_blocks", "c:ores", "c:storage_blocks"})
+            // Also protect GT forms that do not represent the material's common storage block.
+            for (String tag : new String[] {"forge:ores", "forge:storage_blocks", "c:ores", "c:storage_blocks",
+                    "gt6ce:block_dust", "gt6ce:block_ingot", "gt6ce:block_gem"})
                 valuable |= state.is(net.minecraft.tags.TagKey.create(
                         net.minecraft.core.registries.Registries.BLOCK,
                         net.minecraft.resources.ResourceLocation.parse(tag)));

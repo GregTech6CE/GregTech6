@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.content.recipe.ClayMoldCatalog.Form;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -30,14 +31,13 @@ public final class ClayMoldRecipeRules {
     private static final String CLAY_BALL = "minecraft:clay_ball";
     private static final String TOOL_SHAPELESS = "gt6ce:tool_shapeless";
     private static final String VANILLA_SHAPELESS = "minecraft:crafting_shapeless";
-    private static final String FORM_TAG = "gt6ce:molds/forms/";
 
     /** One ingredient of a shaped recipe: {@code item:<id>} or {@code tag:<id>}. */
     public record Key(char symbol, String spec) {}
 
     /**
-     * One published recipe; {@code path} is relative to {@link #DIRECTORY}. Shaped rows carry
-     * {@code pattern} and {@code key}, shapeless rows carry {@code ingredients}. {@code count} is
+     * One published recipe; {@code path} is relative to {@link #DIRECTORY}. Shapeless rows
+     * list fixed ingredients first, then one slot for each material form. {@code count} is
      * {@code null} where the original JSON leaves the result count implicit.
      */
     public record Recipe(
@@ -47,6 +47,7 @@ public final class ClayMoldRecipeRules {
             List<String> pattern,
             List<Key> key,
             List<String> ingredients,
+            List<Form> forms,
             String result,
             Integer count) {
         public boolean shaped() {
@@ -56,7 +57,7 @@ public final class ClayMoldRecipeRules {
 
     /**
      * The sixteen material families a numeric imprint id expands over, in registration order. Spellings
-     * match {@link ClayMoldCatalog.Form}; ids and tags use the lower case form.
+     * match {@link ClayMoldCatalog.Form}; ids use the lower case form.
      */
     private static final List<String> FAMILIES = List.of(
             "AnyCu",
@@ -76,20 +77,33 @@ public final class ClayMoldRecipeRules {
             "Sn",
             "Zn");
 
-    /**
-     * One imprint row per source item or tag, for shapes that are not cast per material. The empty mold
-     * is implicit and only the sources are listed.
-     */
-    private record Single(int id, String result, List<String> ingredients) {}
-
-    /**
-     * One imprint row per family: the optional {@code extra} tag, then the family tag of each entry in
-     * {@code forms}, so a repeated form prefix asks for two of the same family tag.
-     */
     private record Family(int id, String result, String extra, List<String> forms) {}
 
-    private static Single single(int id, String result, String... ingredients) {
-        return new Single(id, result, List.of(ingredients));
+    private static Recipe single(int id, String result, String... ingredients) {
+        var sources = new ArrayList<String>();
+        sources.add(MOLD_SPEC);
+        sources.addAll(List.of(ingredients));
+        return imprint(id, "all", result, sources, List.of());
+    }
+
+    private static Recipe anyMaterial(int id, String result, String... prefixes) {
+        var forms = java.util.Arrays.stream(prefixes)
+                .map(prefix -> new Form(prefix, "all"))
+                .toList();
+        return imprint(id, "all", result, List.of(MOLD_SPEC), forms);
+    }
+
+    private static Recipe imprint(int id, String suffix, String result, List<String> inputs, List<Form> forms) {
+        return new Recipe(
+                DIRECTORY + "/imprint_" + id + "_" + suffix,
+                TOOL_SHAPELESS,
+                null,
+                null,
+                null,
+                List.copyOf(inputs),
+                forms,
+                result,
+                1);
     }
 
     private static Family family(int id, String result, String extra, String... forms) {
@@ -107,12 +121,13 @@ public final class ClayMoldRecipeRules {
                     new Key('k', "tag:forge:tools/knife"),
                     new Key('R', "tag:forge:tools/rolling_pin")),
             null,
+            List.of(),
             MOLD,
             null);
 
-    /** Shapes imprinted from one item or tag that stands for every material at once. */
-    private static final List<Single> SINGLE_IMPRINTS = List.of(
-            single(137, "gt6ce:clay_ingot_mold", "tag:" + FORM_TAG + "ingot/brick"),
+    /** Imprints that need no separate row per material family. */
+    private static final List<Recipe> SINGLE_IMPRINTS = List.of(
+            imprint(137, "all", "gt6ce:clay_ingot_mold", List.of(MOLD_SPEC), List.of(new Form("ingot", "Brick"))),
             single(138, "gt6ce:clay_plate_mold", "tag:forge:glass_panes"),
             single(139, "gt6ce:clay_plate_mold", "tag:minecraft:planks"),
             single(140, "gt6ce:clay_arrow_mold", "item:minecraft:flint"),
@@ -148,50 +163,42 @@ public final class ClayMoldRecipeRules {
             single(170, "gt6ce:clay_sense_mold", "item:gt6ce:tool_sense"),
             single(171, "gt6ce:clay_plow_mold", "item:gt6ce:tool_plow"),
             single(172, "gt6ce:clay_builders_wand_mold", "item:gt6ce:tool_builder_wand"),
-            single(175, "gt6ce:clay_sword_mold", "tag:" + FORM_TAG + "toolheadsword/all"),
-            single(176, "gt6ce:clay_sword_mold", "tag:" + FORM_TAG + "toolheadrawsword/all"),
-            single(177, "gt6ce:clay_pickaxe_mold", "tag:" + FORM_TAG + "toolheadpickaxe/all"),
-            single(178, "gt6ce:clay_pickaxe_mold", "tag:" + FORM_TAG + "toolheadrawpickaxe/all"),
-            single(179, "gt6ce:clay_spade_mold", "tag:" + FORM_TAG + "toolheadspade/all"),
-            single(180, "gt6ce:clay_spade_mold", "tag:" + FORM_TAG + "toolheadrawspade/all"),
-            single(181, "gt6ce:clay_shovel_mold", "tag:" + FORM_TAG + "toolheadshovel/all"),
-            single(182, "gt6ce:clay_shovel_mold", "tag:" + FORM_TAG + "toolheadrawshovel/all"),
-            single(183, "gt6ce:clay_universal_spade_mold", "tag:" + FORM_TAG + "toolheaduniversalspade/all"),
-            single(184, "gt6ce:clay_universal_spade_mold", "tag:" + FORM_TAG + "toolheadrawuniversalspade/all"),
-            single(185, "gt6ce:clay_axe_mold", "tag:" + FORM_TAG + "toolheadaxe/all"),
-            single(186, "gt6ce:clay_axe_mold", "tag:" + FORM_TAG + "toolheadrawaxe/all"),
-            single(
-                    187,
-                    "gt6ce:clay_double_axe_mold",
-                    "tag:" + FORM_TAG + "toolheadaxe/all",
-                    "tag:" + FORM_TAG + "toolheadaxe/all"),
-            single(
-                    188,
-                    "gt6ce:clay_double_axe_mold",
-                    "tag:" + FORM_TAG + "toolheadrawaxe/all",
-                    "tag:" + FORM_TAG + "toolheadrawaxe/all"),
-            single(189, "gt6ce:clay_double_axe_mold", "tag:" + FORM_TAG + "toolheadaxedouble/all"),
-            single(190, "gt6ce:clay_double_axe_mold", "tag:" + FORM_TAG + "toolheadrawaxedouble/all"),
-            single(191, "gt6ce:clay_saw_mold", "tag:" + FORM_TAG + "toolheadsaw/all"),
-            single(192, "gt6ce:clay_saw_mold", "tag:" + FORM_TAG + "toolheadrawsaw/all"),
-            single(193, "gt6ce:clay_hammer_mold", "tag:" + FORM_TAG + "toolheadhammer/all"),
-            single(194, "gt6ce:clay_file_mold", "tag:" + FORM_TAG + "toolheadfile/all"),
-            single(195, "gt6ce:clay_screwdriver_mold", "tag:" + FORM_TAG + "toolheadscrewdriver/all"),
-            single(196, "gt6ce:clay_chisel_mold", "tag:" + FORM_TAG + "toolheadchisel/all"),
-            single(197, "gt6ce:clay_chisel_mold", "tag:" + FORM_TAG + "toolheadrawchisel/all"),
-            single(198, "gt6ce:clay_arrow_mold", "tag:" + FORM_TAG + "toolheadarrow/all"),
-            single(199, "gt6ce:clay_arrow_mold", "tag:" + FORM_TAG + "toolheadrawarrow/all"),
-            single(200, "gt6ce:clay_arrow_mold", "tag:" + FORM_TAG + "arrowgtwood/all"),
-            single(201, "gt6ce:clay_arrow_mold", "tag:" + FORM_TAG + "arrowgtplastic/all"),
-            single(202, "gt6ce:clay_hoe_mold", "tag:" + FORM_TAG + "toolheadhoe/all"),
-            single(203, "gt6ce:clay_hoe_mold", "tag:" + FORM_TAG + "toolheadrawhoe/all"),
-            single(204, "gt6ce:clay_sense_mold", "tag:" + FORM_TAG + "toolheadsense/all"),
-            single(205, "gt6ce:clay_sense_mold", "tag:" + FORM_TAG + "toolheadrawsense/all"),
-            single(206, "gt6ce:clay_plow_mold", "tag:" + FORM_TAG + "toolheadplow/all"),
-            single(207, "gt6ce:clay_plow_mold", "tag:" + FORM_TAG + "toolheadrawplow/all"),
-            single(208, "gt6ce:clay_builders_wand_mold", "tag:" + FORM_TAG + "toolheadbuilderwand/all"));
+            anyMaterial(175, "gt6ce:clay_sword_mold", "toolHeadSword"),
+            anyMaterial(176, "gt6ce:clay_sword_mold", "toolHeadRawSword"),
+            anyMaterial(177, "gt6ce:clay_pickaxe_mold", "toolHeadPickaxe"),
+            anyMaterial(178, "gt6ce:clay_pickaxe_mold", "toolHeadRawPickaxe"),
+            anyMaterial(179, "gt6ce:clay_spade_mold", "toolHeadSpade"),
+            anyMaterial(180, "gt6ce:clay_spade_mold", "toolHeadRawSpade"),
+            anyMaterial(181, "gt6ce:clay_shovel_mold", "toolHeadShovel"),
+            anyMaterial(182, "gt6ce:clay_shovel_mold", "toolHeadRawShovel"),
+            anyMaterial(183, "gt6ce:clay_universal_spade_mold", "toolHeadUniversalSpade"),
+            anyMaterial(184, "gt6ce:clay_universal_spade_mold", "toolHeadRawUniversalSpade"),
+            anyMaterial(185, "gt6ce:clay_axe_mold", "toolHeadAxe"),
+            anyMaterial(186, "gt6ce:clay_axe_mold", "toolHeadRawAxe"),
+            anyMaterial(187, "gt6ce:clay_double_axe_mold", "toolHeadAxe", "toolHeadAxe"),
+            anyMaterial(188, "gt6ce:clay_double_axe_mold", "toolHeadRawAxe", "toolHeadRawAxe"),
+            anyMaterial(189, "gt6ce:clay_double_axe_mold", "toolHeadAxeDouble"),
+            anyMaterial(190, "gt6ce:clay_double_axe_mold", "toolHeadRawAxeDouble"),
+            anyMaterial(191, "gt6ce:clay_saw_mold", "toolHeadSaw"),
+            anyMaterial(192, "gt6ce:clay_saw_mold", "toolHeadRawSaw"),
+            anyMaterial(193, "gt6ce:clay_hammer_mold", "toolHeadHammer"),
+            anyMaterial(194, "gt6ce:clay_file_mold", "toolHeadFile"),
+            anyMaterial(195, "gt6ce:clay_screwdriver_mold", "toolHeadScrewdriver"),
+            anyMaterial(196, "gt6ce:clay_chisel_mold", "toolHeadChisel"),
+            anyMaterial(197, "gt6ce:clay_chisel_mold", "toolHeadRawChisel"),
+            anyMaterial(198, "gt6ce:clay_arrow_mold", "toolHeadArrow"),
+            anyMaterial(199, "gt6ce:clay_arrow_mold", "toolHeadRawArrow"),
+            anyMaterial(200, "gt6ce:clay_arrow_mold", "arrowGtWood"),
+            anyMaterial(201, "gt6ce:clay_arrow_mold", "arrowGtPlastic"),
+            anyMaterial(202, "gt6ce:clay_hoe_mold", "toolHeadHoe"),
+            anyMaterial(203, "gt6ce:clay_hoe_mold", "toolHeadRawHoe"),
+            anyMaterial(204, "gt6ce:clay_sense_mold", "toolHeadSense"),
+            anyMaterial(205, "gt6ce:clay_sense_mold", "toolHeadRawSense"),
+            anyMaterial(206, "gt6ce:clay_plow_mold", "toolHeadPlow"),
+            anyMaterial(207, "gt6ce:clay_plow_mold", "toolHeadRawPlow"),
+            anyMaterial(208, "gt6ce:clay_builders_wand_mold", "toolHeadBuilderwand"));
 
-    /** Shapes imprinted from a form tag of every material family. */
+    /** One row per material family, keeping repeated forms in separate slots. */
     private static final List<Family> FAMILY_IMPRINTS = List.of(
             family(212, "gt6ce:clay_ingot_mold", null, "ingot"),
             family(213, "gt6ce:clay_billet_mold", null, "billet"),
@@ -218,51 +225,28 @@ public final class ClayMoldRecipeRules {
     public static List<Recipe> recipes() {
         var recipes = new ArrayList<Recipe>(422);
         recipes.add(FORMING);
-        for (var imprint : SINGLE_IMPRINTS) {
-            recipes.add(shapeless(
-                    "imprint_" + imprint.id() + "_all",
-                    TOOL_SHAPELESS,
-                    withMold(imprint.ingredients()),
-                    imprint.result(),
-                    1));
-        }
+        recipes.addAll(SINGLE_IMPRINTS);
         for (var imprint : FAMILY_IMPRINTS) {
+            var inputs = imprint.extra() == null ? List.of(MOLD_SPEC) : List.of(MOLD_SPEC, "tag:" + imprint.extra());
             for (var family : FAMILIES) {
-                String suffix = family.toLowerCase(Locale.ROOT);
-                recipes.add(shapeless(
-                        "imprint_" + imprint.id() + "_" + suffix,
-                        TOOL_SHAPELESS,
-                        familyIngredients(imprint, suffix),
-                        imprint.result(),
-                        1));
+                var forms = imprint.forms().stream()
+                        .map(prefix -> new Form(prefix, family))
+                        .toList();
+                recipes.add(imprint(imprint.id(), family.toLowerCase(Locale.ROOT), imprint.result(), inputs, forms));
             }
         }
         for (var raw : ClayMoldCatalog.RAW) {
-            recipes.add(shapeless(
-                    "reclaim_" + raw.id(), VANILLA_SHAPELESS, List.of("item:gt6ce:" + raw.id()), CLAY_BALL, 5));
+            recipes.add(new Recipe(
+                    DIRECTORY + "/reclaim_" + raw.id(),
+                    VANILLA_SHAPELESS,
+                    null,
+                    null,
+                    null,
+                    List.of("item:gt6ce:" + raw.id()),
+                    List.of(),
+                    CLAY_BALL,
+                    5));
         }
         return List.copyOf(recipes);
-    }
-
-    /** The empty mold plus the fixed extra tag, then one form tag per {@code forms} entry. */
-    private static List<String> familyIngredients(Family imprint, String family) {
-        var sources = new ArrayList<String>(imprint.forms().size() + 1);
-        if (imprint.extra() != null) sources.add("tag:" + imprint.extra());
-        for (var form : imprint.forms()) {
-            sources.add("tag:" + FORM_TAG + form.toLowerCase(Locale.ROOT) + "/" + family);
-        }
-        return withMold(sources);
-    }
-
-    /** The empty mold followed by {@code sources}. */
-    private static List<String> withMold(List<String> sources) {
-        var ingredients = new ArrayList<String>(sources.size() + 1);
-        ingredients.add(MOLD_SPEC);
-        ingredients.addAll(sources);
-        return List.copyOf(ingredients);
-    }
-
-    private static Recipe shapeless(String path, String type, List<String> ingredients, String result, int count) {
-        return new Recipe(DIRECTORY + "/" + path, type, null, null, null, ingredients, result, count);
     }
 }

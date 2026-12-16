@@ -9,6 +9,7 @@ import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -35,12 +36,23 @@ public final class CraftingMaterialForms {
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     public static Ingredient ingredient(ItemStack input) {
-        return ingredient(input, ItemMaterialForms.aliases());
+        var form = ItemMaterialForms.form(input);
+        if (form == null) return Ingredient.of(input);
+        return ingredient(input, ItemMaterialForms.aliases(), form, id -> true);
     }
 
-    static Ingredient ingredient(ItemStack input, Map<ItemMaterialForm, List<Item>> aliases) {
-        var expected = ItemMaterialForms.form(input);
-        if (expected == null) return Ingredient.of(input);
+    /** A conversion also checks the declared form in ToolShapelessRecipe, even for a broad tag. */
+    static Ingredient conversionIngredient(
+            ItemStack input, Map<ItemMaterialForm, List<Item>> aliases, ItemMaterialForm expected) {
+        return ingredient(input, aliases, expected, id -> ItemMaterialForms.matches(
+                expected.prefix(), expected.material(), new ItemStack(BuiltInRegistries.ITEM.get(id))));
+    }
+
+    private static Ingredient ingredient(
+            ItemStack input,
+            Map<ItemMaterialForm, List<Item>> aliases,
+            ItemMaterialForm expected,
+            Predicate<ResourceLocation> accepts) {
         var explicitIds = new ArrayList<ResourceLocation>();
         for (var item : aliases.getOrDefault(expected, List.of(input.getItem()))) {
             // Runtime rebinding bypasses the JSON recipe rewrite. Do not reintroduce the
@@ -52,7 +64,7 @@ public final class CraftingMaterialForms {
         ResourceLocation canonicalTag =
                 ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(expected.prefix(), material));
         boolean tagsBound = BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
-        var choice = resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers);
+        var choice = resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers, accepts);
         if (choice.tag() != null && choice.items().isEmpty()) {
             return Ingredient.of(ItemTags.create(choice.tag()));
         }
@@ -77,7 +89,7 @@ public final class CraftingMaterialForms {
             var item = BuiltInRegistries.ITEM.get(id);
             if (item != net.minecraft.world.item.Items.AIR) uniqueItems.add(item);
         }
-        if (uniqueItems.isEmpty()) return Ingredient.of(input);
+        if (uniqueItems.isEmpty()) return Ingredient.EMPTY;
         return Ingredient.of(uniqueItems.stream().map(ItemStack::new).toArray(ItemStack[]::new));
     }
 
@@ -95,53 +107,51 @@ public final class CraftingMaterialForms {
             ResourceLocation canonicalTag,
             boolean tagsBound,
             Function<ResourceLocation, Set<ResourceLocation>> tagMembers) {
+        return resolveChoice(explicitItems, canonicalTag, tagsBound, tagMembers, id -> true);
+    }
+
+    static IngredientChoice resolveChoice(
+            List<ResourceLocation> explicitItems,
+            ResourceLocation canonicalTag,
+            boolean tagsBound,
+            Function<ResourceLocation, Set<ResourceLocation>> tagMembers,
+            Predicate<ResourceLocation> accepts) {
         if (!tagsBound) {
             return new IngredientChoice(canonicalTag, List.of());
         }
         var memberSet = tagMembers.apply(canonicalTag);
-        if (!memberSet.isEmpty()) {
-            var uncovered = new LinkedHashSet<ResourceLocation>();
-            for (var id : explicitItems) {
-                if (!memberSet.contains(id)) uncovered.add(id);
-            }
-            return new IngredientChoice(canonicalTag, List.copyOf(uncovered));
+        var items = new LinkedHashSet<ResourceLocation>();
+        for (var id : memberSet) {
+            if (accepts.test(id)) items.add(id);
         }
-        return new IngredientChoice(null, List.copyOf(new LinkedHashSet<>(explicitItems)));
+        // A tag cannot express a subset. Publish only the matching members in this slot.
+        boolean keepTag = !items.isEmpty() && items.size() == memberSet.size();
+        if (keepTag) items.clear();
+        for (var id : explicitItems) {
+            if (!memberSet.contains(id) && accepts.test(id)) items.add(id);
+        }
+        return new IngredientChoice(keepTag ? canonicalTag : null, List.copyOf(items));
     }
 
     private static Set<ResourceLocation> boundTagMembers(ResourceLocation tagId) {
-        var members = new HashSet<ResourceLocation>();
+        var members = new LinkedHashSet<ResourceLocation>();
         for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(ItemTags.create(tagId))) {
             members.add(BuiltInRegistries.ITEM.getKey(holder.value()));
         }
         return members;
     }
-    /** Form of the ingredient's first candidate without expanding its tags into item stacks. */
+
+    /** Only a homogeneous slot can be represented by one form in a conversion grid. */
     private static ItemMaterialForm ingredientForm(Ingredient ingredient) {
-//? if >=1.21.1 {
-        /*if (ingredient.isCustom()) {
-            var expanded = ingredient.getItems();
-            return expanded.length == 0 ? null : ItemMaterialForms.plainForm(expanded[0]);
+        var items = CraftingRecipeCompat.plainCandidates(ingredient);
+        if (items == null) return null;
+        ItemMaterialForm form = null;
+        for (var item : items) {
+            var candidate = ItemMaterialForms.plainForm(new ItemStack(item));
+            if (candidate == null || (form != null && !form.equals(candidate))) return null;
+            form = candidate;
         }
-        var values = ingredient.getValues();
-        if (values.length == 0) {
-            var expanded = ingredient.getItems();
-            return expanded.length == 0 ? null : ItemMaterialForms.plainForm(expanded[0]);
-        }
-        // Vanilla flattens values in order, so only the first value decides values[0].
-        // An empty tag contributes a barrier stack there, whose form is also null.
-        var first = values[0];
-        if (first instanceof Ingredient.ItemValue item) return ItemMaterialForms.plainForm(item.item());
-        if (first instanceof Ingredient.TagValue tag) {
-            var iterator = BuiltInRegistries.ITEM.getTagOrEmpty(tag.tag()).iterator();
-            return iterator.hasNext() ? ItemMaterialForms.plainForm(new ItemStack(iterator.next().value())) : null;
-        }
-        var expanded = ingredient.getItems();
-        return expanded.length == 0 ? null : ItemMaterialForms.plainForm(expanded[0]);
-*///?} else {
-        var values = ingredient.getItems();
-        return values.length == 0 ? null : ItemMaterialForms.plainForm(values[0]);
-//?}
+        return form;
     }
 
     public static boolean replaces(CraftingRecipe recipe, RegistryAccess access) {
@@ -171,7 +181,6 @@ public final class CraftingMaterialForms {
         if (!OriginalFormConversions.canReplaceOutput(output, occupied)) return false;
 
         var cells = new ArrayList<ItemMaterialForm>(ingredients.size());
-        ItemMaterialForm first = null;
         for (var ingredient : ingredients) {
             if (ingredient == Ingredient.EMPTY) {
                 cells.add(null);
@@ -179,10 +188,6 @@ public final class CraftingMaterialForms {
             }
             var form = ingredientForm(ingredient);
             if (form == null) return false;
-            if (first == null) {
-                if (form.material().isEmpty()) return false;
-                first = form;
-            } else if (!form.prefix().equals(first.prefix())) return false;
             cells.add(form);
         }
         int width = shapeless ? cells.size() : recipe instanceof ToolShapedRecipe tool

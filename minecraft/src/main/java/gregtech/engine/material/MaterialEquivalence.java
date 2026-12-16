@@ -62,7 +62,17 @@ public final class MaterialEquivalence {
     private MaterialEquivalence() {}
 
     public static Form form(ItemStack stack) {
-        var data = ItemMaterialRegistry.get(stack).orElse(null);
+        return formOf(ItemMaterialRegistry.get(stack).orElse(null));
+    }
+
+    /** Generated packs must not import tag-derived compositions from the previous reload. */
+    public static Form registeredForm(Item item) {
+        if (item instanceof MaterialFormItem materialItem)
+            return new Form(materialItem.getPrefix(), materialItem.getMaterial().resolve());
+        return formOf(ItemMaterialRegistry.declared(item).orElse(null));
+    }
+
+    private static Form formOf(ItemComposition data) {
         if (data == null
                 || data.prefix() == null
                 || data.components().size() != 1

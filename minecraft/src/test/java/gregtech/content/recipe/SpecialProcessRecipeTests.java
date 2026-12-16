@@ -26,8 +26,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
@@ -180,6 +183,8 @@ public final class SpecialProcessRecipeTests {
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void aquaRegiaRowsHaveOneOwnerAndAllOutputs(GameTestHelper helper) {
         var catalog = MaterialViews.catalog();
+        var target = ItemTags.create(Mc.gregtechId("special_process/aqua_regia_leaching/target"));
+        var reagent = TagKey.create(Registries.FLUID, Mc.gregtechId("special_process/aqua_regia_leaching/reagent"));
         for (String name : List.of("Gold", "Copper", "Tin", "Cassiterite", "Platinum", "Nickel")) {
             var material = new MaterialKey(name);
             var plan = (SpecialProcessValue.Target) catalog.find(material).orElseThrow().processes(SpecialProcessMethods.AQUA_REGIA_LEACHING)
@@ -197,6 +202,8 @@ public final class SpecialProcessRecipeTests {
                         new SharedSpecialProcessRows.Resolver());
                 helper.assertTrue(result.recipe() != null, name + "/" + input.getKey() + ": " + result.reason());
                 var built = result.recipe();
+                helper.assertTrue(built.itemInputs[0].is(target) && built.fluidInputs[0].getFluid().defaultFluidState().is(reagent),
+                        "aqua regia retains its separate target and reagent tags for " + name);
                 helper.assertTrue(built.itemOutputs.length == 6 && built.fluidOutputs.length == 3, "all aqua-regia outputs resolve");
                 for (int i = 0; i < 6; i++) helper.assertTrue(built.outputChances[i] == (i == 0 ? 10000 : 5000), "source output chances");
                 for (int i = 0; i < 3; i++) helper.assertTrue(built.fluidOutputs[i].getAmount() == sourceFluidAmounts[i], "source fluid amounts");
@@ -618,7 +625,7 @@ public final class SpecialProcessRecipeTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void foamColourAndBatchSizeUseTheExactRockGroup(GameTestHelper helper) {
-        var stones = net.minecraft.tags.ItemTags.create(Mc.gregtechId("stone_dusts"));
+        var stones = ItemTags.create(Mc.gregtechId("stone_dusts"));
         for (int scale : List.of(1, 4)) {
             var sand = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Glass"), 2 * scale);
             var clay = GTItems.getStack(scale == 1 ? MaterialPrefix.dustSmall : MaterialPrefix.dust,
@@ -629,7 +636,8 @@ public final class SpecialProcessRecipeTests {
                 helper.assertTrue(rock.is(stones), "the public stone dust tag still includes " + rock);
                 var row = MachineRecipeMaps.Mixer.findRecipe(List.of(rock, sand, clay), List.of(water), false, 9, 9);
                 var expected = DyeProcessingRecipes.fluid(entry.getValue(), water.getAmount());
-                helper.assertTrue(row != null && row.hasItemAlternatives(0) && row.itemChoices(0).tags().isEmpty()
+                helper.assertTrue(row != null && row.hasItemAlternatives(0) && row.hasItemAlternatives(1)
+                                && row.hasItemAlternatives(2) && row.itemChoices().values().stream().allMatch(group -> group.tags().isEmpty())
                                 && row.fluidOutputs[0].getFluid() == expected.getFluid()
                                 && row.fluidOutputs[0].getAmount() == expected.getAmount(),
                         rock + " and " + water.getAmount() + " mB water produce " + entry.getValue());
@@ -639,9 +647,27 @@ public final class SpecialProcessRecipeTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void petrifyingSlabsRequiresNineOfOneSpecies(GameTestHelper helper) {
+        var water = List.of(DyeProcessingRecipes.fluid("MnWtr", 500));
+        var expected = GTItems.getStack(MaterialPrefix.rockGt, GTMaterialRegistry.get("PetrifiedWood"), 2);
+        var maple = new ItemStack(Mc.item(Mc.gregtechId("slab_maple")), 9);
+        var hazel = new ItemStack(Mc.item(Mc.gregtechId("slab_hazel")), 9);
+        for (var slabs : List.of(maple, hazel)) {
+            var row = MachineRecipeMaps.Injector.findRecipe(List.of(slabs), water, false, 9, 9);
+            helper.assertTrue(row != null && row.hasItemAlternatives(0) && ItemStack.matches(row.itemOutputs[0], expected),
+                    slabs + " petrify into two rocks");
+        }
+        helper.assertTrue(MachineRecipeMaps.Injector.findRecipe(
+                List.of(maple.copyWithCount(5), hazel.copyWithCount(4)), water, false, 9, 9) == null,
+                "different slab species must not combine into one batch");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void privateGroupsStayOutOfRegistriesAndPanelDyeingKeepsEveryChoice(GameTestHelper helper) {
+        var retired = Set.of("gt6ce:petrifiable_wood_slabs", "gt6ce:silica_dusts", "gt6ce:clay_dusts", "gt6ce:small_clay_dusts");
         var privateItems = BuiltInRegistries.ITEM.getTagNames().map(tag -> tag.location().toString())
-                .filter(id -> id.startsWith("gt6ce:bath_materials/") || id.startsWith("gt6ce:pulp_dusts/")
+                .filter(id -> retired.contains(id) || id.startsWith("gt6ce:bath_materials/") || id.startsWith("gt6ce:pulp_dusts/")
                         || id.startsWith("gt6ce:untreated_wood/") || id.startsWith("gt6ce:wood_pellet_dusts/")
                         || id.startsWith("gt6ce:stone_dusts/") || id.startsWith("gt6ce:stone_dust_blocks/"))
                 .toList();

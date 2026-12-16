@@ -27,6 +27,7 @@ public final class TagNameTranslations {
         // Explicit tag vocabulary takes precedence over creative-group and tool labels.
         language.forEach((key, value) -> {
             if (key.startsWith("gt6ce.tag.part.")) terms.put(normalize(key.substring(15)), value);
+            if (key.startsWith("gt6ce.tag.form.")) forms.put(normalize(key.substring(15)), value);
         });
     }
 
@@ -34,6 +35,7 @@ public final class TagNameTranslations {
         if (!key.startsWith("tag.")) return null;
         String path = key.substring(4);
         if (path.startsWith("item.")) path = path.substring(5);
+        else if (path.startsWith("block.")) path = path.substring(6);
         else if (path.startsWith("fluid.")) path = path.substring(6);
         int dot = path.indexOf('.');
         if (dot < 0) return null;
@@ -44,8 +46,9 @@ public final class TagNameTranslations {
         path = path.substring(dot + 1);
         String[] parts = path.split("\\.");
         if (parts.length == 2) {
-            String template = forms.get(normalize(alias(parts[0])));
-            String material = material(parts[1]);
+            boolean rawBlock = parts[0].equals("storage_blocks") && parts[1].startsWith("raw_");
+            String template = forms.get(normalize(rawBlock ? "block_raw" : alias(parts[0])));
+            String material = material(rawBlock ? parts[1].substring(4) : parts[1]);
             if (template != null && material != null) return template.replace("%s", material);
         }
         StringBuilder result = new StringBuilder();
@@ -97,6 +100,7 @@ public final class TagNameTranslations {
             case "tiny_dusts" -> "dust_tiny";
             case "foils" -> "foil";
             case "gears" -> "gear_gt";
+            case "small_gears" -> "gear_gt_small";
             case "gems" -> "gem";
             case "ingots" -> "ingot";
             case "nuggets" -> "nugget";
@@ -107,7 +111,6 @@ public final class TagNameTranslations {
             case "long_rods" -> "stick_long";
             case "screws" -> "screw";
             case "ores" -> "ore";
-            case "storage_blocks" -> "block_solid";
             case "casingSmall", "casingsmall" -> "item_casing";
             default -> part;
         };

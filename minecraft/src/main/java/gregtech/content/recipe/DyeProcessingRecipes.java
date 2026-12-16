@@ -46,7 +46,7 @@ public final class DyeProcessingRecipes {
             add(MachineRecipeMaps.Mixer,recipe.withItemTagInput(0,
                     ResourceLocation.fromNamespaceAndPath("forge","dyes/"+vanilla)));
             var naturalDyes=RecipeInputGroups.privateFluids("Dye_Water_"+color,"Dye_Flower_"+color);
-            var oils=RecipeInputGroups.fluids("vegetable_oils","Oil_Sunflower","Oil_Olive","Oil_Nut","Oil_Seed","Oil_Lin","Oil_Hemp");
+            var oils=RecipeInputTags.fluids("vegetable_oils");
             var chemical=new Recipe(null,null,null,new FluidStack[]{naturalDyes.stack(216),oils.stack(20)},
                     new FluidStack[]{fluid("Dye_Chemical_"+color,288)},16,16,0);
             naturalDyes.apply(chemical,0); oils.apply(chemical,1); add(MachineRecipeMaps.Mixer,chemical);
@@ -118,17 +118,15 @@ public final class DyeProcessingRecipes {
      * recipe takes one full dust.
      */
     private static void foamFamilies(){
-        var sand = RecipeInputGroups.exactItems("silica_dusts", Arrays.stream(FOAM_SANDS).map(name -> dust(name, 1)).toList());
-        var clay = RecipeInputGroups.exactItems("clay_dusts", Arrays.stream(FOAM_CLAYS).map(name -> dust(name, 1)).toList());
-        var smallClay = RecipeInputGroups.exactItems("small_clay_dusts", Arrays.stream(FOAM_CLAYS)
+        var sand = RecipeInputGroups.privateExactItems(Arrays.stream(FOAM_SANDS).map(name -> dust(name, 1)).toList());
+        var clay = RecipeInputGroups.privateExactItems(Arrays.stream(FOAM_CLAYS).map(name -> dust(name, 1)).toList());
+        var smallClay = RecipeInputGroups.privateExactItems(Arrays.stream(FOAM_CLAYS)
                 .map(name -> GTItems.getStack(MaterialPrefix.dustSmall, GTMaterialRegistry.get(name), 1)).toList());
         var water = RecipeInputGroups.waters();
-        var stones = new ArrayList<ItemStack>();
         for (String[] group : FOAM_ROCKS_BY_DYE) {
             String dye = group[0];
             String output = dye.isEmpty() ? "CFoam" : "CFoam_Dyed_" + dye;
             var dusts = Arrays.stream(group, 1, group.length).map(name -> dust(name, 1)).toList();
-            stones.addAll(dusts);
             var rock = RecipeInputGroups.privateExactItems(dusts);
             for (boolean large : new boolean[]{false, true}) {
                 int multiplier = large ? 4 : 1;
@@ -143,8 +141,12 @@ public final class DyeProcessingRecipes {
                 add(MachineRecipeMaps.Mixer, recipe);
             }
         }
-        // Preserve the former parent tag without exposing the recipe's output colours.
-        RecipeInputGroups.exactItems("stone_dusts", stones);
+    }
+
+    static List<ItemStack> stoneDusts() {
+        return Arrays.stream(FOAM_ROCKS_BY_DYE)
+                .flatMap(group -> Arrays.stream(group, 1, group.length))
+                .map(name -> dust(name, 1)).toList();
     }
 
     /**
@@ -165,10 +167,9 @@ public final class DyeProcessingRecipes {
             var whiteSlab=colored("cfoam_slab",net.minecraft.world.item.DyeColor.WHITE,1);
             var colouredSlab=colored("cfoam_slab",target,1);
             for (var d:dyeGroups(dye.index())) bath(whiteSlab,null,d,colouredSlab,48);
-            for (String kind:new String[]{"concrete","cfoam","asphalt"}){
+            for (String kind:RecipeInputTags.PANELS){
                 var out=item("gt6ce:panel_"+kind+"_"+dye.id(),1);
-                var panels=RecipeInputGroups.exactItems("panels/"+kind,DyeCatalog.DYES.stream()
-                        .map(source->item("gt6ce:panel_"+kind+"_"+source.id(),1)).toList());
+                var panels=RecipeInputTags.items("panels/"+kind);
                 for (var d:dyeGroups(dye.index())) bath(panels.stack(1),panels,d,out,144);
             }
         }

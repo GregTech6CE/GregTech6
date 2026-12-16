@@ -5,6 +5,7 @@ import gregtech.content.recipe.EnergyEquipmentRecipeRules.Ingredient;
 import gregtech.content.recipe.EnergyEquipmentRecipeRules.Row;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -33,11 +34,17 @@ public final class EnergyEquipmentRecipePack {
         return GeneratedRecipeJson.shaped(row.type(), row.pattern(), key, row.resultId(), 1, row.allowMirror());
     }
 
-    private static Map<String, Object> ingredient(Ingredient ingredient) {
+    private static Object ingredient(Ingredient ingredient) {
+        var ids = ingredient.ids();
         return switch (ingredient.kind()) {
-            case ITEM -> GeneratedRecipeJson.item(ingredient.id());
-            case TAG -> GeneratedRecipeJson.tag(ingredient.id());
-            case LUBRICANT_CONTAINER -> lubricantContainer(ingredient.id());
+            case ITEM -> GeneratedRecipeJson.item(ids.get(0));
+            case TAG -> ids.size() == 1
+                    ? GeneratedRecipeJson.tag(ids.get(0))
+                    : ids.stream().map(GeneratedRecipeJson::tag).toList();
+            case OPTIONAL_ITEMS -> ids.stream()
+                    .filter(id -> BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id)))
+                    .map(GeneratedRecipeJson::item).toList();
+            case LUBRICANT_CONTAINER -> lubricantContainer(ids.get(0));
         };
     }
 

@@ -1,12 +1,15 @@
 package gregtech.content.data;
 
+import gregtech.api.material.GTMaterial;
+import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.item.FluidDisplayItemLike;
+import gregtech.content.recipe.RecipeInputTags;
 import gregtech.content.recipe.SpecialProcessForms;
+import gregtech.content.recipe.TechnologicalItemDefinitions;
 import gregtech.content.recipe.TechnologyIngredients;
-import gregtech.content.registry.GTFluids;
 import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialViews;
@@ -64,34 +67,25 @@ public final class MaterialTagPack extends AbstractPackResources {
         if (resources!=null) return resources;
         var tags=new TreeMap<String,Set<String>>();
         var preferredItems = new HashMap<String, String>();
-        gregtech.content.recipe.RecipeInputGroups.tags(
-                (path,id)->addInputGroup(tags,"items",path,id),
-                (path,id)->addInputGroup(tags,"fluids",path,id));
-        gregtech.content.recipe.MaterialUnitInputTags.tags((path,id)->addInputGroup(tags,"items",path,id));
+        RecipeInputTags.tags(
+                (path,id)->add(tags,"gt6ce","items",path,id),
+                (path,id)->add(tags,"gt6ce","fluids",path,id));
         var copperMaterials=MaterialGroups.members(MaterialGroups.Cu).stream().map(m->m.resolve()).collect(java.util.stream.Collectors.toSet());
         var ironMaterials=MaterialGroups.members(MaterialGroups.Iron).stream().map(m->m.resolve()).collect(java.util.stream.Collectors.toSet());
         var clayMaterials=MaterialGroups.members(MaterialGroups.Clay);
         // Per-material tag: every form of one material (gear, rod, ingot, dust, block, fluid, unit...)
         // shares "gt6ce:material/<material>", which is what recipe filtering and pack scripts want.
-        // Per-form tags drop the "items" directory from their name: the tag is
-
-// Per-form tags drop the "item" directory from their name: the tag is
-        // "gt6ce:<prefix registry name>/<material>" (e.g. gt6ce:ingot/iron).
         // There is deliberately NO umbrella "gt6ce:material" tag that lists all of them: resolving it
         // enumerates every material item in the mod, which costs JEI several seconds on each open.
         add(tags,"gt6ce","items","ammunition/sticks_wood","minecraft:stick");
-        add(tags,"gt6ce","items","technology/piston_ingots","minecraft:iron_ingot");
         add(tags,"gt6ce","items","technology/redstone","minecraft:redstone");
-        // Vanilla sticks are the source Wood stick even before material-link bootstrap finishes.
-        add(tags,"gt6ce","items","molds/forms/stick/anywoodplastic","minecraft:stick");
-        add(tags,"forge","items","clay_balls","minecraft:clay_ball");
-        add(tags,"gt6ce","items","molds/forms/ingot/brick","minecraft:brick");
-        add(tags,"gt6ce","items","ingot/brick","minecraft:brick");
-        add(tags,"forge","items","chests/wooden","minecraft:chest");
-        add(tags,"forge","items","chests/wooden","minecraft:trapped_chest");
-        add(tags,"forge","items","slimeballs","minecraft:slime_ball");
+        addCommon(tags,"items","clay_balls","minecraft:clay_ball");
+        addFamily(tags,"gt6ce","items","ingot/brick","minecraft:brick");
+        addCommon(tags,"items","chests/wooden","minecraft:chest");
+        addCommon(tags,"items","chests/wooden","minecraft:trapped_chest");
+        addCommon(tags,"items","slimeballs","minecraft:slime_ball");
         for (String sandstone : java.util.List.of("sandstone","cut_sandstone","smooth_sandstone","red_sandstone","cut_red_sandstone","smooth_red_sandstone"))
-            add(tags,"forge","items","sandstone","minecraft:"+sandstone);
+            addCommon(tags,"items","sandstone","minecraft:"+sandstone);
         // GT6 ore-dictionary identities that modern loaders publish under different tag names.
         // The referenced tag exists in each loader's own data pack.
 //? if >=1.21.1 {
@@ -111,8 +105,6 @@ public final class MaterialTagPack extends AbstractPackResources {
         add(tags,"gt6ce","items","crafting_hardened_clay","minecraft:terracotta");
         for (var dyeColor : net.minecraft.world.item.DyeColor.values())
             add(tags,"gt6ce","items","crafting_hardened_clay","minecraft:"+dyeColor.getName()+"_terracotta");
-        var moldForms=gregtech.content.recipe.ClayMoldCatalog.FORMS.stream()
-                .collect(java.util.stream.Collectors.groupingBy(f -> f.prefix().equals("casingSmall") ? "itemCasing" : f.prefix()));
         var technologyFamilies = TechnologyIngredients.FAMILIES.stream()
                 .collect(java.util.stream.Collectors.groupingBy(TechnologyIngredients.Family::prefix));
         var craftingToolKinds = new HashMap<String, List<String>>();
@@ -122,8 +114,9 @@ public final class MaterialTagPack extends AbstractPackResources {
         }
         var byMaterial=new TreeMap<String,Set<String>>();
         var blocksByMaterial=new TreeMap<String,Set<String>>();
-        // Block-form items keyed by "material|blockPrefix", for the other mods' own material tags.
-        var materialBlockItems=new java.util.HashMap<String,String>();
+        var materialBlockItems = new HashMap<GTMaterial, Map<String, String>>();
+        var vanillaBlocks = new HashMap<GTMaterial, VanillaUnificationDefinitions.BlockTarget>();
+        var convertibleRods = new TreeSet<String>();
         for (var item:Mc.items()) {
             var id=Mc.itemId(item); if (id==null||item==Items.AIR)continue;
             var preferred = gregtech.engine.material.MaterialUnification.canonical(new ItemStack(item));
@@ -135,24 +128,19 @@ public final class MaterialTagPack extends AbstractPackResources {
                 add(tags,"minecraft","items","stone_crafting_materials",id.toString());
             if (item instanceof BlockItem pane && (pane.getBlock() instanceof net.minecraft.world.level.block.StainedGlassPaneBlock
                     || id.toString().equals("minecraft:glass_pane")))
-                add(tags,"forge","items","glass_panes",id.toString());
-            if (item instanceof DyeItem dye) add(tags,"forge","items","dyes/"+dye.getDyeColor().getName(),id.toString());
+                addCommon(tags,"items","glass_panes",id.toString());
+            if (item instanceof DyeItem dye) addCommon(tags,"items","dyes/"+dye.getDyeColor().getName(),id.toString());
             if (id.getNamespace().equals("minecraft") && id.getPath().startsWith("music_disc_"))
                 add(tags,"minecraft","items","music_discs",id.toString());
-            var form=registeredForm(item);
+            var form=MaterialEquivalence.registeredForm(item);
             if (form!=null) {
                 // Clay-family dusts share crafting inputs without changing their material identity.
                 if (form.prefix()==MaterialPrefix.dust && clayMaterials.contains(form.material().resolve())) {
-                    add(tags,"forge","items","dusts/clay",id.toString());
-                    add(tags,"gt6ce","items","dust/clay",id.toString());
+                    addCommon(tags,"items","dusts/clay",id.toString());
+                    addFamily(tags,"gt6ce","items","dust/clay",id.toString());
                 }
-                if (gregtech.content.recipe.TechnologyIngredients.pistonIngot(form.prefix(), form.material()))
-                    add(tags,"gt6ce","items","technology/piston_ingots",id.toString());
                 if (gregtech.content.recipe.TechnologyIngredients.craftingRedstone(form.prefix(), form.material()))
                     add(tags,"gt6ce","items","technology/redstone",id.toString());
-                for (var moldForm:moldForms.getOrDefault(form.prefix().getName(),java.util.List.of()))
-                    if (moldForm.accepts(form.prefix(),form.material()))
-                        add(tags,"gt6ce","items",moldForm.tag(),id.toString());
                 for (var family : technologyFamilies.getOrDefault(form.prefix(), List.of()))
                     if (family.accepts(form.prefix(),form.material()))
                         add(tags,"gt6ce","items","technology/"+family.tag(),id.toString());
@@ -174,10 +162,9 @@ public final class MaterialTagPack extends AbstractPackResources {
                         add(tags,"gt6ce","items","ammunition/sticks_wood",id.toString());
                     // Forge's wooden-rod convention (GT6 stickWood); sealed sticks keep their own identity.
                     if (form.prefix()==MaterialPrefix.stick && wood && !material.getName().equals("WoodTreated"))
-                        add(tags,"forge","items","rods/wooden",id.toString());
-                    // One-way convenience conversion; vanilla sticks must not match their own recipe.
+                        addCommon(tags,"items","rods/wooden",id.toString());
                     if (form.prefix()==MaterialPrefix.stick && wood && item != Items.STICK)
-                        add(tags,"gt6ce","items","convertible_wooden_rods",id.toString());
+                        convertibleRods.add(id.toString());
                     if (plastic)
                         add(tags,"gt6ce","items",form.prefix()==MaterialPrefix.stick
                                 ? "ammunition/sticks_plastic" : "ammunition/tiny_plastic_plates",id.toString());
@@ -188,21 +175,21 @@ public final class MaterialTagPack extends AbstractPackResources {
                 // GT6's dye materials are the same sixteen colours as the vanilla dyes
                 // (LoaderOreDictReRegistrations: dust<Color> -> dyeMixable<Color> -> dye<Color>).
                 String dyeColor=dyeTagColor(form);
-                if (dyeColor!=null) add(tags,"forge","items","dyes/"+dyeColor,id.toString());
+                if (dyeColor!=null) addCommon(tags,"items","dyes/"+dyeColor,id.toString());
                 String common=MaterialEquivalence.tagPath(form);
-                if (common!=null) add(tags,"forge","items",common,id.toString());
+                if (common!=null) addCommon(tags,"items",common,id.toString());
                 addMaterial(byMaterial,form.material(),id.toString());
                 // The canonical WoodTreated plate is a placeable BlockItem. Material
                 // forms backed by blocks still need the same GT prefix tag as an item.
-                add(tags,"gt6ce","items",form.prefix().getRegistryName()+"/"
+                addFamily(tags,"gt6ce","items",form.prefix().getRegistryName()+"/"
                         +MaterialEquivalence.materialName(form.material()),id.toString());
                 String sourcePrefix = gregtech.engine.prefix.PrefixRegistry.sourceName(form.prefix().getName());
                 if (!sourcePrefix.equals(form.prefix().getName()))
-                    add(tags,"gt6ce","items",MaterialPrefix.camelToSnake(sourcePrefix)+"/"
+                    addFamily(tags,"gt6ce","items",MaterialPrefix.camelToSnake(sourcePrefix)+"/"
                             +MaterialEquivalence.materialName(form.material()),id.toString());
                 if (id.getNamespace().equals("minecraft"))
                     for (var extraForm : VanillaUnificationDefinitions.extraPrefixes(id.getPath()))
-                        add(tags,"gt6ce","items",extraForm.getRegistryName()+"/"
+                        addFamily(tags,"gt6ce","items",extraForm.getRegistryName()+"/"
                                 +MaterialEquivalence.materialName(form.material()),id.toString());
             } else {
                 // Vanilla-unified items (minecraft:iron_block, ...) carry a material without a prefix.
@@ -220,14 +207,14 @@ public final class MaterialTagPack extends AbstractPackResources {
                         String name=MaterialEquivalence.materialName(material);
                         // Vanilla block shapes are explicit; a 2U axle/log is not an ore.
                         if (blockTarget!=null) {
-                            add(tags,"gt6ce","items",MaterialPrefix.camelToSnake(blockTarget.blockPrefix())+"/"+name,id.toString());
+                            addFamily(tags,"gt6ce","items",MaterialPrefix.camelToSnake(blockTarget.blockPrefix())+"/"+name,id.toString());
                             if (!blockTarget.blockPrefix().equals("blockSolid"))
-                                add(tags,"forge","items","storage_blocks/"+name,id.toString());
+                                vanillaBlocks.put(material, blockTarget);
                         } else if (item instanceof BlockItem && data.components().size()==1
                                 && (id.getPath().endsWith("_ore") || id.getPath().equals("ancient_debris"))) {
-                            add(tags,"forge","items","ores/"+name,id.toString());
+                            addCommon(tags,"items","ores/"+name,id.toString());
                             // ItemMaterialForms exposes native ores through this GT form too.
-                            add(tags,"gt6ce","items",MaterialPrefix.camelToSnake(
+                            addFamily(tags,"gt6ce","items",MaterialPrefix.camelToSnake(
                                     VanillaUnificationDefinitions.vanillaOreForm(id.getPath()))+"/"+name,id.toString());
                         }
                     }
@@ -237,58 +224,44 @@ public final class MaterialTagPack extends AbstractPackResources {
                 for (String tag : TechnologyIngredients.usbTags(id.getPath()))
                     add(tags, "gt6ce", "items", tag, id.toString());
                 for (String toolKind : craftingToolKinds.getOrDefault(id.getPath(), List.of()))
-                    add(tags, "forge", "items", "tools/" + toolKind, id.toString());
+                    addCommon(tags, "items", "tools/" + toolKind, id.toString());
             }
             // GT tools: standard Forge convention, e.g. forge:tools/wrench, plus the extra GT6
             // identities of the same tool (a Knife is also a blade, a Monkey Wrench also a wrench).
 // Registry tags describe tool identities, before any stack receives material/durability data.
             if (item instanceof gregtech.content.item.GTToolItem tool)
                 for (String toolKind:gregtech.content.tool.ToolTagIdentities.all(tool.toolType().id()))
-                    add(tags,"forge","items","tools/"+toolKind,id.toString());
-            // GT6 fluid containers: one item per fluid, so a material's fluid forms belong to that
-            // material's tag (RegisteredFluids knows which material a fluid was created from).
+                    addCommon(tags,"items","tools/"+toolKind,id.toString());
+            // Display items belong to the material index. A gas and a melt are distinct recipe inputs.
             if (item instanceof FluidDisplayItemLike fluidItem) {
-                // GT6's fluids know their material: either as the declaration's materialKey (the molten
-                // and generated entries) or through the side binding created when a generated gas/liquid
-                // reuses a dedicated fluid (RegisteredFluids.BOUND_MATERIALS).
-                String bound=fluidItem.fluidEntry().materialKey();
-                if (bound==null) bound=RegisteredFluids.boundMaterial(fluidItem.fluidEntry().registryName());
-                if (bound!=null) {
-                    var material=gregtech.engine.material.GTMaterialRegistry.get(bound);
-                    if (material!=null&&material.isValid()) {
-                        String name=MaterialEquivalence.materialName(material);
-                        add(tags,"gt6ce","items","fluid/"+name,id.toString());
-                        addMaterial(byMaterial,material,id.toString());
-                    }
-                }
+                String bound = fluidItem.fluidEntry().boundMaterialName();
+                if (bound != null) addMaterial(byMaterial, gregtech.engine.material.GTMaterialRegistry.get(bound), id.toString());
                 continue;
             }
             if (item instanceof BlockItem b && b.getBlock() instanceof MaterialBlockLike m) {
                 String name=MaterialEquivalence.materialName(m.material());
-                String group=switch (m.prefix().getName()) {
-                    case "blockIngot","blockGem","blockDust" -> "storage_blocks";
-                    case "blockRaw" -> "storage_blocks/raw";
-                    case "ore" -> "ores";
+                String common=switch (m.prefix().getName()) {
+                    case "blockRaw" -> "storage_blocks/raw_" + name;
+                    case "ore" -> "ores/" + name;
                     default -> null;
                 };
                 for (String kind:List.of("items","blocks")) {
-                    add(tags,"gt6ce",kind,m.prefix().getRegistryName()+"/"+name,id.toString());
-                    if (group!=null) add(tags,"forge",kind,group.equals("storage_blocks/raw")?"storage_blocks/raw_"+name:group+"/"+name,id.toString());
+                    addFamily(tags,"gt6ce",kind,m.prefix().getRegistryName()+"/"+name,id.toString());
+                    if (common!=null) addCommon(tags,kind,common,id.toString());
                     if (!m.prefix().oreDictionary().isEmpty())
-                        add(tags,"forge",kind,m.prefix().oreDictionary()+"/"+name,id.toString());
+                        addCommon(tags,kind,m.prefix().oreDictionary()+"/"+name,id.toString());
                 }
                 if (ironMaterials.contains(m.material().resolve()))
-                    add(tags,"gt6ce","items",m.prefix().getRegistryName()+"/any_iron_or_steel",id.toString());
+                    addFamily(tags,"gt6ce","items",m.prefix().getRegistryName()+"/any_iron_or_steel",id.toString());
                 addMaterial(blocksByMaterial,m.material(),id.toString());
-                materialBlockItems.putIfAbsent(m.material().resolve().getName()+"|"+m.prefix().getName(),id.toString());
+                materialBlockItems.computeIfAbsent(m.material().resolve(), ignored -> new HashMap<>())
+                        .putIfAbsent(m.prefix().getName(), id.toString());
             }
 
             if (item instanceof BlockItem b && b.getBlock() instanceof gregtech.content.block.BlackSandBlock sand) {
                 String name=MaterialEquivalence.materialName(sand.material());
-                for (String kind:List.of("items","blocks")) {
-                    add(tags,"gt6ce",kind,"block_dust/"+name,id.toString());
-                    add(tags,"forge",kind,"storage_blocks/"+name,id.toString());
-                }
+                for (String kind:List.of("items","blocks"))
+                    addFamily(tags,"gt6ce",kind,"block_dust/"+name,id.toString());
                 add(tags,"minecraft","blocks","mineable/shovel",id.toString());
                 addMaterial(blocksByMaterial,sand.material(),id.toString());
             }
@@ -296,35 +269,36 @@ public final class MaterialTagPack extends AbstractPackResources {
                 var block=b.getBlock();
                 if (block instanceof gregtech.content.transport.pipe.fluid.FluidPipeBlock pipe
                         && ironMaterials.contains(pipe.spec().material().resolve()))
-                    add(tags,"gt6ce","items","pipe_"+pipe.spec().size().name().toLowerCase(java.util.Locale.ROOT)+"/any_iron_or_steel",id.toString());
+                    addFamily(tags,"gt6ce","items","pipe_"+pipe.spec().size().name().toLowerCase(java.util.Locale.ROOT)+"/any_iron_or_steel",id.toString());
                 if (block instanceof gregtech.content.transport.pipe.item.ItemPipeBlock pipe
                         && ironMaterials.contains(pipe.spec().material().resolve()) && !pipe.spec().size().restrictive())
-                    add(tags,"gt6ce","items","pipe_"+pipe.spec().size().name().toLowerCase(java.util.Locale.ROOT)+"/any_iron_or_steel",id.toString());
+                    addFamily(tags,"gt6ce","items","pipe_"+pipe.spec().size().name().toLowerCase(java.util.Locale.ROOT)+"/any_iron_or_steel",id.toString());
                 if (block instanceof gregtech.engine.energy.WireMaterialLike wire) {
                     String wireForm=(wire.spec().insulated()?"cable_":"wire_")+String.format(java.util.Locale.ROOT,"%02d",wire.spec().size());
                     String wireMaterial=MaterialEquivalence.materialName(wire.spec().material());
-                    add(tags,"gt6ce","items",wireForm+"/"+wireMaterial,id.toString());
+                    addFamily(tags,"gt6ce","items",wireForm+"/"+wireMaterial,id.toString());
                     String sourceForm=(wire.spec().insulated()?"cable_gt":"wire_gt")+String.format(java.util.Locale.ROOT,"%02d",wire.spec().size());
-                    add(tags,"gt6ce","items",sourceForm+"/"+wireMaterial,id.toString());
+                    addFamily(tags,"gt6ce","items",sourceForm+"/"+wireMaterial,id.toString());
                     if (!wire.spec().insulated() && wire.spec().size() == 1)
-                        add(tags,"forge","items","wires/"+wireMaterial,id.toString());
+                        addCommon(tags,"items","wires/"+wireMaterial,id.toString());
                     if (copperMaterials.contains(wire.spec().material().resolve()))
-                        add(tags,"gt6ce","items",wireForm+"/any_copper",id.toString());
+                        addFamily(tags,"gt6ce","items",wireForm+"/any_copper",id.toString());
                     if (ironMaterials.contains(wire.spec().material().resolve()))
-                        add(tags,"gt6ce","items",wireForm+"/any_iron_or_steel",id.toString());
+                        addFamily(tags,"gt6ce","items",wireForm+"/any_iron_or_steel",id.toString());
                 }
                 if (block instanceof gregtech.content.block.DenseOreBlock denseOre
                         && denseOre.material().isValid()) {
                     String name=MaterialEquivalence.materialName(denseOre.material());
                     // The existing block item is the GT6 oreDense form, not a new material item.
                     for (String kind:List.of("items","blocks")) {
-                        add(tags,"gt6ce",kind,"ore_dense/"+name,id.toString());
-                        add(tags,"forge",kind,"ores/"+name,id.toString());
+                        addFamily(tags,"gt6ce",kind,"ore_dense/"+name,id.toString());
+                        addCommon(tags,kind,"ores/"+name,id.toString());
                     }
                     addMaterial(blocksByMaterial,denseOre.material(),id.toString());
                 }
             }
         }
+        addStorageBlocks(tags, materialBlockItems, vanillaBlocks);
         // Another mod's own material tags are the 1.20.1 replacement for GT6's OreDictionary
         // unification (LoaderUnificationTargets BOTA rows): GT's equivalent items join them so both
         // mods' recipes accept either mod's item.
@@ -341,7 +315,7 @@ public final class MaterialTagPack extends AbstractPackResources {
                     item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             }
             if (binding.blockPrefix() != null)
-                item = materialBlockItems.get(material.resolve().getName() + "|" + binding.blockPrefix());
+                item = materialBlockItems.getOrDefault(material.resolve(), Map.of()).get(binding.blockPrefix());
             if (item != null) {
                 add(tags, binding.namespace(), "items", binding.path(), item);
                 if (binding.blockPrefix() != null)
@@ -364,15 +338,6 @@ public final class MaterialTagPack extends AbstractPackResources {
             tag.addAll(values);
             tag.addAll(blocksByMaterial.getOrDefault(name,Set.of()));
         });
-        for (var fluid : GTFluids.entries().entrySet()) {
-            String bound = fluid.getValue().materialKey();
-            if (bound == null) bound = RegisteredFluids.boundMaterial(fluid.getValue().registryName());
-            if (bound == null) continue;
-            var material = gregtech.engine.material.GTMaterialRegistry.get(bound);
-            if (material == null || !material.isValid()) continue;
-            add(tags, "gt6ce", "fluids", "fluid/" + MaterialEquivalence.materialName(material.resolve()),
-                    fluid.getKey().toString());
-        }
         addSpecialProcessTags(tags);
         // Wood form tags for the wooden-pipe recipes (GT6's OD.plankAnyWood / OD.beamWood): vanilla
         // planks and slabs join through nested tag references, the port's own species are listed.
@@ -458,8 +423,10 @@ public final class MaterialTagPack extends AbstractPackResources {
             for (String value : values) canonical.add(preferredItems.getOrDefault(value, value));
             return canonical;
         });
+        // A one-way conversion consumes the registered rod, even when its preferred output is a vanilla stick.
+        tags.put(tagPath("gt6ce:tags/items/convertible_wooden_rods.json"), convertibleRods);
         var gson=new com.google.gson.Gson(); var result=new HashMap<ResourceLocation,byte[]>();
-        tags.forEach((path,values)->result.put(ResourceLocation.parse(path),gson.toJson(Map.of("replace",false,"values",gregtech.content.recipe.RecipeInputGroups.tagValues(path,preferredIron(path,compatibleValues(path,values,aliases,registeredForgeTags))))).getBytes(StandardCharsets.UTF_8)));
+        tags.forEach((path,values)->result.put(ResourceLocation.parse(path),gson.toJson(Map.of("replace",false,"values",RecipeInputTags.tagValues(path,preferredIron(path,compatibleValues(path,values,aliases,registeredForgeTags))))).getBytes(StandardCharsets.UTF_8)));
         consumerInputTags(registeredForgeTags, aliases).forEach((consumerId, values) -> result.put(
                 consumerId, gson.toJson(Map.of("replace", false, "values", values)).getBytes(StandardCharsets.UTF_8)));
         result.put(ResourceLocation.parse(tagPath("gt6ce:tags/items/ammunition/feathers.json")),gson.toJson(Map.of(
@@ -470,6 +437,41 @@ public final class MaterialTagPack extends AbstractPackResources {
         for (var id : result.keySet()) index.add(id);
         this.index = index;
         resources=Collections.unmodifiableMap(result); return resources;
+    }
+
+    /** Publish one reversible storage form per material. GT prefix tags retain every distinct form. */
+    private static void addStorageBlocks(
+            Map<String, Set<String>> tags,
+            Map<GTMaterial, Map<String, String>> blocks,
+            Map<GTMaterial, VanillaUnificationDefinitions.BlockTarget> vanilla) {
+        vanilla.forEach((material, target) -> {
+            // Gravel and sands stand in for GT dust blocks but are not vanilla storage blocks.
+            if (!target.itemPath().endsWith("_block")) return;
+            String path = "storage_blocks/" + MaterialEquivalence.materialName(material);
+            String id = "minecraft:" + target.itemPath();
+            addCommon(tags, "items", path, id);
+            addCommon(tags, "blocks", path, id);
+            // Legacy placed blocks of the same form still exist after item unification.
+            String legacy = blocks.getOrDefault(material, Map.of()).get(target.blockPrefix());
+            if (legacy != null) addCommon(tags, "blocks", path, legacy);
+        });
+        blocks.forEach((material, forms) -> {
+            if (vanilla.containsKey(material)) return;
+            String id = primaryStorageBlock(material, forms);
+            if (id == null) return;
+            String path = "storage_blocks/" + MaterialEquivalence.materialName(material);
+            addCommon(tags, "items", path, id);
+            addCommon(tags, "blocks", path, id);
+        });
+    }
+
+    private static String primaryStorageBlock(GTMaterial material, Map<String, String> forms) {
+        // Common wheat storage unpacks to nine crops. The GT dust block unpacks to flour.
+        if (material == gregtech.content.material.Materials.Wheat) return TechnologicalItemDefinitions.ALIASES.get("bale_wheat");
+        String ingot = forms.get("blockIngot");
+        String gem = forms.get("blockGem");
+        if (ingot != null && (gem == null || material.has(MaterialProperty.METAL))) return ingot;
+        return gem != null ? gem : forms.get("blockDust");
     }
 
     /**
@@ -582,16 +584,6 @@ public final class MaterialTagPack extends AbstractPackResources {
         return MaterialGroups.contains(MaterialGroups.Iron, resolved);
     }
 
-    /** Owned items and explicitly registered compositions only. Tag-derived data must not re-enter this pack. */
-    private static MaterialEquivalence.Form registeredForm(Item item) {
-        if (item instanceof gregtech.engine.material.MaterialFormItem materialItem)
-            return new MaterialEquivalence.Form(materialItem.getPrefix(), materialItem.getMaterial().resolve());
-        var data = gregtech.engine.material.ItemMaterialRegistry.declared(item).orElse(null);
-        if (data == null || data.prefix() == null || data.components().size() != 1
-                || data.amount() != data.prefix().getMaterialWeight()) return null;
-        return new MaterialEquivalence.Form(data.prefix(), data.material().resolve());
-    }
-
     /** Vanilla dye colour of a GT6 dye dust, or null for every other form. */
     private static String dyeTagColor(MaterialEquivalence.Form form) {
         if (form.prefix() != MaterialPrefix.dust) return null;
@@ -615,7 +607,7 @@ public final class MaterialTagPack extends AbstractPackResources {
                 var bindings = new HashSet<>(published.find(material.key()));
                 bindings.removeIf(binding -> {
                     if (binding.kind() != MaterialFormKind.ITEM) return false;
-                    var form = registeredForm(SpecialProcessForms.item(binding));
+                    var form = MaterialEquivalence.registeredForm(SpecialProcessForms.item(binding));
                     return form == null || !form.material().getName().equals(material.key().name())
                             || !form.prefix().getName().equals(binding.form().name());
                 });
@@ -638,25 +630,23 @@ public final class MaterialTagPack extends AbstractPackResources {
             }
         }
     }
+    /** Recipe inputs and process keys name exactly one tag, even when their path contains slashes. */
     private static void add(Map<String,Set<String>> tags,String ns,String kind,String path,String value) {
-        kind = tagKind(kind);
-        addOne(tags,ns,kind,path,value);
-        // NeoForge reads the c: namespace for common tags; the forge: spelling stays for older consumers.
-        if (ns.equals("forge")) addOne(tags,"c",kind,path,value);
+        tags.computeIfAbsent(ns+":tags/"+tagKind(kind)+"/"+path+".json",k->new TreeSet<>()).add(value);
     }
-    /** Input domains have no all-material parent: it would be huge and unusable as an ingredient. */
-    private static void addInputGroup(Map<String,Set<String>> tags,String kind,String path,String value) {
-        tags.computeIfAbsent("gt6ce:tags/"+tagKind(kind)+"/"+path+".json",k->new TreeSet<>()).add(value);
-    }
-    private static void addOne(Map<String,Set<String>> tags,String ns,String kind,String path,String value) {
-        tags.computeIfAbsent(ns+":tags/"+kind+"/"+path+".json",k->new TreeSet<>()).add(value);
+
+    /** Material forms and common families also expose the union of their members. */
+    private static void addFamily(Map<String,Set<String>> tags,String ns,String kind,String path,String value) {
+        add(tags,ns,kind,path,value);
         int slash=path.indexOf('/');
-        if (slash>0) tags.computeIfAbsent(ns+":tags/"+kind+"/"+path.substring(0,slash)+".json",k->new TreeSet<>()).add("#"+ns+":"+path);
+        if (slash>0) add(tags,ns,kind,path.substring(0,slash),"#"+ns+":"+path);
     }
-    /**
-     * 1.21 registries use singular resource directories. Historical callers still supply plural
-     * Forge names; normalize before both leaf and parent creation.
-     */
+
+    private static void addCommon(Map<String,Set<String>> tags,String kind,String path,String value) {
+        addFamily(tags,"forge",kind,path,value);
+        addFamily(tags,"c",kind,path,value);
+    }
+
     private static String tagKind(String kind) {
 //? if >=1.21.1 {
         /*return switch (kind) { case "items" -> "item"; case "blocks" -> "block"; case "fluids" -> "fluid"; default -> kind; };

@@ -37,10 +37,6 @@ public final class TreatedWoodRecipes extends OriginalRecipeBatch {
     private static final String[] VANILLA_PLANKS = {
         "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry"
     };
-    /** Loader_Recipes_Handlers. */
-    private static final String[] TREATED_OILS = {
-        "Oil_Seed", "Oil_Lin", "Oil_Hemp", "Oil_Nut", "Oil_Olive", "Oil_Sunflower", "Oil_Creosote"
-    };
     /** Loader_Recipes_Handlers with their per-unit amounts. */
     private static final String[] POLISHED_OILS = {"Oil_Fish"};
 
@@ -218,7 +214,7 @@ public final class TreatedWoodRecipes extends OriginalRecipeBatch {
     }
 
     private void flush() {
-        var oils = RecipeInputGroups.fluids("wood_treatment_oils", TREATED_OILS);
+        var oils = RecipeInputTags.fluids("wood_treatment_oils");
         for (var entry : batches.entrySet()) {
             var batch = entry.getValue();
             var woods = RecipeInputGroups.privateItems(batch.inputs());

@@ -270,8 +270,10 @@ public final class FormConversionCraftingRecipeInjector {
             GTMaterial material,
             ItemStack input,
             ItemStack output) {
-        NonNullList<Ingredient> ingredients =
-                NonNullList.withSize(conversion.inputCount(), CraftingMaterialForms.ingredient(input, aliases));
+        var form = new ItemMaterialForm(conversion.input(), material.resolve().getName());
+        var ingredient = CraftingMaterialForms.conversionIngredient(input, aliases, form);
+        if (ingredient == Ingredient.EMPTY) return;
+        var ingredients = NonNullList.withSize(conversion.inputCount(), ingredient);
         ItemStack result = ItemMaterialForms.canonical(output.copy());
         ResourceLocation id = conversionId(conversion, material);
         sink.orderedFormConversion(
@@ -281,8 +283,8 @@ public final class FormConversionCraftingRecipeInjector {
                 result,
                 ingredients,
                 OriginalFormConversions.selector(conversion),
-                conversion.input(),
-                material.resolve().getName());
+                form.prefix(),
+                form.material());
         REGISTERED.add(id.toString());
     }
 

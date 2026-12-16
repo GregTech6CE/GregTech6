@@ -44,7 +44,7 @@ public final class VanillaCraftingReplacements {
                 "WWW/CBC/CRC",
                 "W=tag:minecraft:planks",
                 "C=tag:minecraft:stone_crafting_materials",
-                "B=tag:gt6ce:technology/piston_ingots",
+                "B=piston_ingots",
                 "R=tag:gt6ce:technology/redstone");
         shaped(rows, "paper", 1, "XXX", "X=item:minecraft:sugar_cane");
         rows.add(new Row(

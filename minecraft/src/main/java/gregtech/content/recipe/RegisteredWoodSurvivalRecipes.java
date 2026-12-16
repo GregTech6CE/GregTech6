@@ -65,7 +65,7 @@ public final class RegisteredWoodSurvivalRecipes extends OriginalRecipeBatch {
         var choices = WoodSlabCatalog.WOODS.stream()
                 .map(wood -> item("gt6ce:slab_" + wood, 1))
                 .toList();
-        var group = RecipeInputGroups.exactItems("petrifiable_wood_slabs", choices);
+        var group = RecipeInputGroups.privateExactItems(choices);
         var recipe = new gregtech.engine.recipe.Recipe(
                 items(group.stack(9)),
                 items(mat(MaterialPrefix.rockGt, "PetrifiedWood", 2)),
