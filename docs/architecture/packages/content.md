@@ -84,7 +84,21 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 过硫酸钠／钾、汞和火石浸洗仍由 `SharedOreWashingRows` 根据洗矿事实生成；它们处理碎矿并产出洁净矿，酸浸处理洁净矿并产出离心矿，属于不同阶段。过硫酸盐保留四种投料组合、900/100 mB 水（经 `gt6ce:any_water` 流体标签收敛三水，试剂经 `gt6ce:bath_reagents/persulfate/{dust,dusttiny}` 物品标签收敛钠／钾盐；若附属另行注册 `Pyrotheum`／`Octine`，火石族同样经 `gt6ce:bath_reagents/firestone/{dust,dusttiny}` 收敛，产物与试剂组成员重叠时退回逐成员具体试剂行以保证精确抵消）和 144/16 tick 比例，不产生蒸汽。浸泡槽造纸接收[木材替代组](../../decisions/material-system/properties-forms-and-tags.md)的粉末，以及树皮和纸粉，流体输入统一为 `gt6ce:any_water`（125 mB）。石化木、钢叶和炙热钢叶不能用来造纸。
 
-`SpecialProcessRecipeTests` 覆盖平台发布的附属流体绑定、不限形态的物品／流体试剂、缺失流体产物整行拒绝、王水完整产物与单一归属、过硫酸盐投料比例与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的水标签匹配及 IC2 冷却液的蒸馏水与未蒸馏水区分、43 种矿石的 86 条汞浴配方与汞相校验、钛／铁粉熔炼行，以及竹／橡胶木／处理木粉末的造纸输入；`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
+`SpecialProcessRecipeTests` 覆盖平台发布的附属流体绑定、不限形态的物品／流体试剂、缺失流体产物整行拒绝、王水完整产物与单一归属、过硫酸盐投料比例与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的水标签匹配及 IC2 冷却液的蒸馏水与未蒸馏水区分、43 种矿石的 86 条汞浴配方与汞相校验、钛／铁粉熔炼行，以及竹／橡胶木／处理木粉末的造纸输入。`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
+
+### 配方候选与查看器
+
+`RecipeInputTags` 声明[可供数据包扩展的公共标签](../../decisions/resource-tags.md)，由 `MaterialTagPack` 发布。`RecipeInputGroups` 只构造配方槽的候选。`privateItems` 同时引用材料形态的等价标签，`privateExactItems` 和 `privateFluids` 保留指定成员。
+
+`ClayMoldRecipePack` 把已注册形态写入工作台原料槽，缺少必需形态时跳过该行。单槽压印保留按材料族划分的配方 ID，双槽压印要求同族原料。发动机、长距离传输设备和活塞也直接在工作台槽内声明候选。
+
+EMI 用所有实际候选建立用途索引。按 `U` 查到配方后，输入槽继续轮播全部可选原料，方便查看替代品。坩埚的代表物别名只用于无分组的槽。JEI 将候选交给原生槽位，由查看器按查询焦点显示。
+
+`MaterialUnitSources` 从已发布的液化炉、挤压机配方收集材料来源。JEI 和 EMI 共用来源列表，挤压机按模具区分可用原料，无需再发布 `smeltable/*` 或 `extrudable/*` 标签。
+
+`BlockLootPack` 仅为使用镐、斧或锹的方块写入原版 `needs_*_tool` 等级。扳手和剪线钳等工具沿用 GT 采集规则。两个查看器插件均不拦截原版 `incorrect_for_*_tool` 页面。
+
+`SpecialProcessRecipeTests` 还检查浸洗转换、木粒产量、木台阶石化、泡沫颜色与批量，以及面板染色候选和移除匹配。压印槽的实际合成由 `CraftingRecipeIssueSmokeTests` 检查。
 
 ## 验收
 
