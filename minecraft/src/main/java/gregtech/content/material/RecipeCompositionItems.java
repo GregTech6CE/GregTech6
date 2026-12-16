@@ -105,7 +105,6 @@ final class RecipeCompositionItems {
             "hdd",
             "compass_",
             "robot_arm_",
-            "spray_paint_",
             "activity_detector_",
             "auto_reboot_switch_",
             "scannermolecular_",
@@ -256,8 +255,7 @@ final class RecipeCompositionItems {
         if (item instanceof SelectorTagItem && !path.equals("integrated_circuit_0"))
             return item("integrated_circuit_0");
         if (path.startsWith("spike_ball_falling_")) return item(path.replace("spike_ball_falling_", "spike_ball_"));
-        if ((path.contains("_spray") || path.startsWith("spray_paint_")) && !path.equals("empty_spray_can"))
-            return item("empty_spray_can");
+        if (path.contains("_spray") && !path.equals("empty_spray_can")) return item("empty_spray_can");
         return switch (path) {
             case "tape_2", "duct_tape_2", "braintech_aerospace_advanced_reinforced_duct_tape_fal_84_2" ->
                 item(path.substring(0, path.length() - 2));

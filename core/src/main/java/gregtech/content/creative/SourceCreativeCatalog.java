@@ -1581,8 +1581,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("overseer_bumblebee_scanned_drone", new Entry("equipment", 1138));
         ITEMS.put("overseer_bumblebee_scanned_princess", new Entry("equipment", 1139));
         ITEMS.put("overseer_bumblebee_scanned_queen", new Entry("equipment", 1140));
-        ITEMS.put("paint_removal_spray", new Entry("equipment", 49));
-        ITEMS.put("paint_removal_spray_2", new Entry("equipment", 50));
         ITEMS.put("papaya_juice", new Entry("bottles", 298));
         ITEMS.put("papaya_smoothie", new Entry("bottles", 299));
         ITEMS.put("peach_smoothie", new Entry("bottles", 274));

@@ -3,7 +3,7 @@
  * RecipeMapPrinter; CoverTextureCanvas. */
 package gregtech.content.cover;
 
-import gregtech.content.tool.PaintingRules;
+import gregtech.content.data.DyeCatalog;
 import java.util.*;
 
 /** Stable image identities and original dye order, independent of loader and registry indices. */
@@ -16,7 +16,7 @@ public final class CanvasRules {
 
     public record Variant(int originalId, String path, String dye, String name, int rgb) {}
 
-    public static final List<Variant> VARIANTS = PaintingRules.DYES.stream()
+    public static final List<Variant> VARIANTS = DyeCatalog.DYES.stream()
             .map(dye -> new Variant(
                     7030 + dye.index(), "canvas_" + dye.id(), dye.id(), display(dye.id()) + " Canvas", dye.rgb()))
             .toList();

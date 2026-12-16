@@ -53,7 +53,6 @@ public final class GTMultiItems {
             BY_ID.put(id, registrar.item(REGISTRY_NAMESPACE, id, () -> create(id, name, category, props)));
         }
         registerWoodenBuckets(registrar);
-        registerPaintSprays(registrar);
         // GT6's Dusty Guide Book (MultiItemBooks, addItem 32765) opens the gt.books table. The port
         // registers it by hand: it is the only MultiItemBooks entry the loot chain needs, and
         // transpile_gt6_multiitems.py has a HAND_REGISTERED set so a later "books" category never
@@ -113,14 +112,5 @@ public final class GTMultiItems {
                 BY_ID.put(id, registrar.item(REGISTRY_NAMESPACE, id,
                         () -> new gregtech.content.item.WoodenBucketItem(band, content)));
             }
-    }
-
-    private static void registerPaintSprays(ContentRegistrar registrar) {
-        for (var dye : gregtech.content.tool.PaintingRules.DYES) {
-            BY_ID.put(dye.fullId(), registrar.item(REGISTRY_NAMESPACE, dye.fullId(),
-                    () -> new gregtech.content.item.PaintSprayItem(dye, new Item.Properties().stacksTo(1))));
-            BY_ID.put(dye.usedId(), registrar.item(REGISTRY_NAMESPACE, dye.usedId(),
-                    () -> new gregtech.content.item.PaintSprayItem(dye, new Item.Properties().stacksTo(1))));
-        }
     }
 }

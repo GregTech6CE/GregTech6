@@ -40,8 +40,6 @@ public final class ItemBehaviorCatalog {
             new Entry("hardening_spray_2", "BehaviorSprayFoamHardener"),
             new Entry("fire_extinguisher_co2", "BehaviorSprayExtinguisher"),
             new Entry("fire_extinguisher_co2_2", "BehaviorSprayExtinguisher"),
-            new Entry("paint_removal_spray", "BehaviorSprayColorRemover"),
-            new Entry("paint_removal_spray_2", "BehaviorSprayColorRemover"),
             new Entry("chunk_eraser", "BehaviorChunkEraser"),
             new Entry("worldgen_debug_wand", "BehaviorWorldgenDebugger"),
             new Entry("remote_activator", "BehaviorRemote"),

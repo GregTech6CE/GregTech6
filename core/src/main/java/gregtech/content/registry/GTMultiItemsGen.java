@@ -60,8 +60,6 @@ final class GTMultiItemsGen {
         "clay_measuring_pot", "Clay Measuring Pot", "randomtools", "T",
         "empty_food_can", "Empty Food Can", "randomtools", "T",
         "empty_spray_can", "Empty Spray Can", "randomtools", "T",
-        "paint_removal_spray", "Paint Removal Spray", "randomtools", "T",
-        "paint_removal_spray_2", "Paint Removal Spray", "randomtools", "T",
         "c_foam_removal_spray", "C-Foam Removal Spray", "randomtools", "T",
         "c_foam_removal_spray_2", "C-Foam Removal Spray", "randomtools", "T",
         "hardening_spray", "Hardening Spray", "randomtools", "T",

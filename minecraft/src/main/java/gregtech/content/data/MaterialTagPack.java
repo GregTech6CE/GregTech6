@@ -598,7 +598,7 @@ public final class MaterialTagPack extends AbstractPackResources {
     /** Vanilla dye colour of a GT6 dye dust, or null for every other form. */
     private static String dyeTagColor(MaterialEquivalence.Form form) {
         if (form.prefix() != MaterialPrefix.dust) return null;
-        return gregtech.content.tool.PaintingRules.dyeColor(form.material().getName());
+        return DyeCatalog.dyeColor(form.material().getName());
     }
 
     /** Aggregate tag value list for one material (forms + its blocks). */

@@ -317,7 +317,7 @@ public final class MaterialReloadTests {
                 "usb3_hdd", "portable_scanner", "robot_arm_wrench_tip", "long_dist_pipe_tungsten")) {
             helper.assertTrue(ItemMaterialRegistry.base(item(path)).isPresent(), path + " has derived composition");
         }
-        var spray = new ItemStack(item("spray_paint_red_2"));
+        var spray = new ItemStack(item("hardening_spray_2"));
         helper.assertTrue(ItemMaterialRegistry.get(spray).orElseThrow().components().equals(
                 ItemMaterialRegistry.base(item("empty_spray_can")).orElseThrow().components()),
                 "spray variants retain only the empty can's composition");

@@ -3179,8 +3179,6 @@ item/overseer_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item
 item/overseer_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee
 item/overseer_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/overseer_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/paint_removal_spray	minecraft:item/generated		layer0=gt6ce:item/randomtools/paint_removal_spray
-item/paint_removal_spray_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/paint_removal_spray_2
 item/panel_asphalt	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/asphalt;surface=gt6ce:block/iconsets/asphalt
 item/panel_asphalt_black	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/asphalt;surface=gt6ce:block/iconsets/asphalt
 item/panel_asphalt_blue	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/asphalt;surface=gt6ce:block/iconsets/asphalt
@@ -3824,38 +3822,6 @@ item/spike_steel_blue_steel	gt6ce:block/decoration/spike_wall_down
 item/spike_steel_red_steel	gt6ce:block/decoration/spike_wall_down		
 item/spike_super_adamantium	gt6ce:block/decoration/spike_wall_down		
 item/spike_super_tungstensteel	gt6ce:block/decoration/spike_wall_down		
-item/spray_paint_black	minecraft:item/generated		layer0=gt6ce:item/spray/paint_black
-item/spray_paint_black_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_black
-item/spray_paint_blue	minecraft:item/generated		layer0=gt6ce:item/spray/paint_blue
-item/spray_paint_blue_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_blue
-item/spray_paint_brown	minecraft:item/generated		layer0=gt6ce:item/spray/paint_brown
-item/spray_paint_brown_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_brown
-item/spray_paint_cyan	minecraft:item/generated		layer0=gt6ce:item/spray/paint_cyan
-item/spray_paint_cyan_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_cyan
-item/spray_paint_gray	minecraft:item/generated		layer0=gt6ce:item/spray/paint_gray
-item/spray_paint_gray_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_gray
-item/spray_paint_green	minecraft:item/generated		layer0=gt6ce:item/spray/paint_green
-item/spray_paint_green_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_green
-item/spray_paint_light_blue	minecraft:item/generated		layer0=gt6ce:item/spray/paint_light_blue
-item/spray_paint_light_blue_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_light_blue
-item/spray_paint_light_gray	minecraft:item/generated		layer0=gt6ce:item/spray/paint_light_gray
-item/spray_paint_light_gray_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_light_gray
-item/spray_paint_lime	minecraft:item/generated		layer0=gt6ce:item/spray/paint_lime
-item/spray_paint_lime_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_lime
-item/spray_paint_magenta	minecraft:item/generated		layer0=gt6ce:item/spray/paint_magenta
-item/spray_paint_magenta_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_magenta
-item/spray_paint_orange	minecraft:item/generated		layer0=gt6ce:item/spray/paint_orange
-item/spray_paint_orange_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_orange
-item/spray_paint_pink	minecraft:item/generated		layer0=gt6ce:item/spray/paint_pink
-item/spray_paint_pink_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_pink
-item/spray_paint_purple	minecraft:item/generated		layer0=gt6ce:item/spray/paint_purple
-item/spray_paint_purple_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_purple
-item/spray_paint_red	minecraft:item/generated		layer0=gt6ce:item/spray/paint_red
-item/spray_paint_red_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_red
-item/spray_paint_white	minecraft:item/generated		layer0=gt6ce:item/spray/paint_white
-item/spray_paint_white_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_white
-item/spray_paint_yellow	minecraft:item/generated		layer0=gt6ce:item/spray/paint_yellow
-item/spray_paint_yellow_2	minecraft:item/generated		layer0=gt6ce:item/spray/paint_yellow
 item/spumoni_chocolate_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/spumoni_chocolate_ice_cream
 item/stainless_steel_boiler_main_barometer	gt6ce:block/machine/multiblock/stainless_steel_boiler_main_barometer_inventory		
 item/stainless_steel_dynamo_main_housing	gt6ce:block/machine/multiblock/stainless_steel_dynamo_main_housing		

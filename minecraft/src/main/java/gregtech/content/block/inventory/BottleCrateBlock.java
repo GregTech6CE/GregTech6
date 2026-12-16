@@ -3,7 +3,6 @@ package gregtech.content.block.inventory;
 import gregtech.api.material.*;
 import gregtech.content.block.GTHorizontalDirectionalBlock;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
-import gregtech.content.tool.PaintTargets;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.stack.StackCompat;
 import java.util.List;
@@ -203,7 +202,6 @@ public class BottleCrateBlock extends GTHorizontalDirectionalBlock
         if (level.getBlockEntity(pos) instanceof BottleCrateBlockEntity crate) {
             crate.previewClientContents(stack, level.registryAccess());
         }
-        PaintTargets.previewClientPaint(level, pos, stack);
     }
 
     @Override

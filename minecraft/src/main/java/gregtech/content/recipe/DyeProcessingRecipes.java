@@ -4,7 +4,6 @@ import gregtech.engine.recipe.*;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.content.data.*;
 import gregtech.content.registry.*;
-import gregtech.content.tool.PaintingRules;
 import gregtech.platform.Mc;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.*;
@@ -52,10 +51,6 @@ public final class DyeProcessingRecipes {
                     new FluidStack[]{fluid("Dye_Chemical_"+color,288)},16,16,0);
             naturalDyes.apply(chemical,0); oils.apply(chemical,1); add(MachineRecipeMaps.Mixer,chemical);
             mixer(16,null,new FluidStack[]{fluid("Dye_Chemical_"+color,16),fluid("CFoam",100)},fluid("CFoam_Dyed_"+color,100));
-            // MultiItemRandomTools: 16 dye units (16 * 144 mB), 256 ticks at 16 EU/t.
-            add(MachineRecipeMaps.Canner,new Recipe(new ItemStack[]{item("gt6ce:empty_spray_can",1)},
-                    new ItemStack[]{item("gt6ce:spray_paint_"+vanilla,1)},null,
-                    new FluidStack[]{fluid("Dye_Chemical_"+color,2304)},null,256,16,0));
             var dyeColor = net.minecraft.world.item.DyeColor.byName(vanilla, net.minecraft.world.item.DyeColor.WHITE);
             var wet = colored("cfoam_fresh", dyeColor, 1);
             // Loader_Recipes_Other injects every registered air; spectral dew is not an air here.
@@ -163,7 +158,7 @@ public final class DyeProcessingRecipes {
      * blueberry juice for blue, cranberry juice for red). EU 0, 16 ticks.
      */
     private static void bathDyeing(){
-        for (PaintingRules.Dye dye:PaintingRules.DYES){
+        for (DyeCatalog.Dye dye:DyeCatalog.DYES){
             var target=net.minecraft.world.item.DyeColor.byName(dye.id(),net.minecraft.world.item.DyeColor.WHITE);
             for (String family:new String[]{"cfoam","asphalt","concrete","concrete_reinforced"}){
                 var white=colored(family,net.minecraft.world.item.DyeColor.WHITE,1);
@@ -176,7 +171,7 @@ public final class DyeProcessingRecipes {
             for (var d:dyeGroups(dye.index())) bath(whiteSlab,null,d,colouredSlab,48);
             for (String kind:new String[]{"concrete","cfoam","asphalt"}){
                 var out=item("gt6ce:panel_"+kind+"_"+dye.id(),1);
-                var panels=RecipeInputGroups.exactItems("panels/"+kind,PaintingRules.DYES.stream()
+                var panels=RecipeInputGroups.exactItems("panels/"+kind,DyeCatalog.DYES.stream()
                         .map(source->item("gt6ce:panel_"+kind+"_"+source.id(),1)).toList());
                 for (var d:dyeGroups(dye.index())) bath(panels.stack(1),panels,d,out,144);
             }
@@ -185,7 +180,7 @@ public final class DyeProcessingRecipes {
     /** One colour's dye fluids with their unit amounts in mB. */
     private static List<String[]> dyeFluids(int index){
         StringBuilder camel=new StringBuilder();
-        for (String part:PaintingRules.DYES.get(index).id().split("_"))
+        for (String part:DyeCatalog.DYES.get(index).id().split("_"))
             camel.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
         List<String[]> fluids=new ArrayList<>();
         for (String kind:new String[]{"Water","Flower","Chemical"})
@@ -205,7 +200,7 @@ public final class DyeProcessingRecipes {
             Map<Integer,List<String>> groups=new LinkedHashMap<>();
             for (String[] dye:dyeFluids(key))groups.computeIfAbsent(Integer.parseInt(dye[1]),ignored->new ArrayList<>()).add(dye[0]);
             return groups.entrySet().stream().map(e->new DyeGroup(e.getKey(),RecipeInputGroups.fluids(
-                    "dyes/"+PaintingRules.DYES.get(key).id()+"/"+(e.getKey()==144?"standard":"juices"),
+                    "dyes/"+DyeCatalog.DYES.get(key).id()+"/"+(e.getKey()==144?"standard":"juices"),
                     e.getValue().toArray(String[]::new)))).toList();
         });
     }
