@@ -1,7 +1,16 @@
 package gregtech.api.addon.platform;
 
 import gregtech.api.addon.platform.internal.AddonPlatform;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
@@ -9,8 +18,13 @@ import net.minecraftforge.fluids.FluidStack;
 //?}
 import gregtech.api.addon.recipe.RecipeOutputChances;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
 
@@ -66,6 +80,58 @@ public final class AddonRecipes {
     }
 
     /**
+     * Accepted registry identities for a single input slot. One identity must supply the full amount,
+     * even across multiple stacks or tanks. Values and tags retain their iteration order. Referenced
+     * tags are resolved against the current registry so a reload can change membership.
+     *
+     * <p>For recipe-local choices the representative supplies only the amount. It contributes no
+     * accepted identity or empty-container requirement. Mark retained slots explicitly with
+     * {@link Line.Builder#keptInputs(int...)} or {@link Line.Builder#keptFluidInputs(int...)}.
+     * A single item tag alone retains the legacy representative-based catalyst and empty-container checks.</p>
+     */
+    public record InputChoices<T>(Set<T> values, Set<TagKey<T>> tags) {
+        public InputChoices {
+            if (values.isEmpty() && tags.isEmpty()) throw new IllegalArgumentException("Empty input choices");
+            var direct = new LinkedHashSet<T>();
+            for (T value : values) {
+                if (value instanceof Item item && item == Items.AIR || value instanceof Fluid fluid && fluid == Fluids.EMPTY)
+                    throw new IllegalArgumentException("Empty input choice");
+                direct.add(Objects.requireNonNull(value));
+            }
+            var references = new LinkedHashSet<TagKey<T>>();
+            for (var tag : tags) {
+                Objects.requireNonNull(tag.location(), "Input tag id");
+                references.add(tag);
+            }
+            values = Collections.unmodifiableSet(direct);
+            tags = Collections.unmodifiableSet(references);
+        }
+
+        public static <T> InputChoices<T> tagged(TagKey<T> tag) {
+            return new InputChoices<>(Set.of(), Set.of(tag));
+        }
+
+        /** The public tag when it alone defines this input, or null for a recipe-local union. */
+        public @Nullable TagKey<T> singleTag() {
+            return values.isEmpty() && tags.size() == 1 ? tags.iterator().next() : null;
+        }
+
+        public boolean accepts(Holder<T> holder) {
+            if (values.contains(holder.value())) return true;
+            for (var tag : tags) if (holder.is(tag)) return true;
+            return false;
+        }
+
+        public Set<T> members(Registry<T> registry) {
+            if (tags.isEmpty()) return values;
+            var members = new LinkedHashSet<>(values);
+            for (var tag : tags)
+                for (var holder : registry.getTagOrEmpty(tag)) members.add(holder.value());
+            return Collections.unmodifiableSet(members);
+        }
+    }
+
+    /**
      * An immutable recipe snapshot. Construction and array accessors copy arrays and their stacks;
      * changing a supplied or returned object never changes this row.
      * {@code keptInputs} lists item-input indexes the machine checks for and does not consume.
@@ -95,48 +161,74 @@ public final class AddonRecipes {
         private final int[] keptInputs;
         private final int[] keptFluidInputs;
         private final int[] presenceFluidInputs;
-        private final java.util.Map<Integer, net.minecraft.resources.ResourceLocation> itemTags;
-        private final java.util.Map<Integer, net.minecraft.resources.ResourceLocation> fluidTags;
+        private final Map<Integer, InputChoices<Item>> itemChoices;
+        private final Map<Integer, InputChoices<Fluid>> fluidChoices;
 
         private java.util.Map<Integer, gregtech.api.addon.recipe.MaterialUnitIngredient> materialInputs = java.util.Map.of();
         public java.util.Map<Integer, gregtech.api.addon.recipe.MaterialUnitIngredient> materialInputs() { return materialInputs; }
         /** Material inputs are rules, never executable unit-item placeholders. */
         public Line withMaterialInput(int index, gregtech.api.addon.recipe.MaterialUnitIngredient ingredient) {
-            if (ingredient == null || index < 0 || index >= itemInputs.length || itemTags.containsKey(index)
+            if (ingredient == null || index < 0 || index >= itemInputs.length || itemChoices.containsKey(index)
                     || java.util.Arrays.stream(keptInputs).anyMatch(value -> value == index))
                 throw new IllegalArgumentException("Material input " + index);
             if (!materialInputs.isEmpty() && !materialInputs.containsKey(index))
                 throw new IllegalArgumentException("Only one material-unit input is supported per rule");
-            var copy = new Line(this, itemTags, fluidTags);
+            var copy = new Line(this, itemChoices, fluidChoices);
             copy.materialInputs = java.util.Map.of(index, ingredient);
             return copy;
         }
 
-        /** Input tag ids keyed by slot. Representatives provide counts, not additional accepted identities. */
-        public java.util.Map<Integer, net.minecraft.resources.ResourceLocation> itemTags() { return itemTags; }
-        public java.util.Map<Integer, net.minecraft.resources.ResourceLocation> fluidTags() { return fluidTags; }
+        /** Single public tags, keyed by slot. See itemChoices and fluidChoices for all grouped inputs. */
+        public Map<Integer, ResourceLocation> itemTags() { return tagIds(itemChoices); }
+        public Map<Integer, ResourceLocation> fluidTags() { return tagIds(fluidChoices); }
 
-        /** A detached snapshot with native input tags. Empty tags cannot match; outputs remain concrete. */
-        public Line withInputTags(java.util.Map<Integer, net.minecraft.resources.ResourceLocation> items,
-                java.util.Map<Integer, net.minecraft.resources.ResourceLocation> fluids) {
+        private static <T> Map<Integer, ResourceLocation> tagIds(Map<Integer, InputChoices<T>> groups) {
+            if (groups.isEmpty()) return Map.of();
+            var result = new HashMap<Integer, ResourceLocation>();
+            groups.forEach((index, group) -> {
+                var tag = group.singleTag();
+                if (tag != null) result.put(index, tag.location());
+            });
+            return Map.copyOf(result);
+        }
+
+        public Map<Integer, InputChoices<Item>> itemChoices() { return itemChoices; }
+        public Map<Integer, InputChoices<Fluid>> fluidChoices() { return fluidChoices; }
+
+        /** Replace native tags, retaining recipe-local choices on other slots. */
+        public Line withInputTags(Map<Integer, ResourceLocation> items, Map<Integer, ResourceLocation> fluids) {
+            var newItems = privateChoices(itemChoices);
+            var newFluids = privateChoices(fluidChoices);
+            items.forEach((slot, id) -> newItems.put(slot, InputChoices.tagged(TagKey.create(Registries.ITEM, id))));
+            fluids.forEach((slot, id) -> newFluids.put(slot, InputChoices.tagged(TagKey.create(Registries.FLUID, id))));
+            return withInputChoices(newItems, newFluids);
+        }
+
+        private static <T> Map<Integer, InputChoices<T>> privateChoices(Map<Integer, InputChoices<T>> groups) {
+            var result = new HashMap<>(groups);
+            result.values().removeIf(group -> group.singleTag() != null);
+            return result;
+        }
+
+        /** Replaces all input groups. Slots omitted from the maps keep their concrete stacks. */
+        public Line withInputChoices(Map<Integer, InputChoices<Item>> items, Map<Integer, InputChoices<Fluid>> fluids) {
             for (int index : items.keySet()) if (index < 0 || index >= itemInputs.length || itemInputs[index].isEmpty())
-                throw new IllegalArgumentException("Item tag input " + index);
+                throw new IllegalArgumentException("Item choice input " + index);
             for (int index : fluids.keySet()) if (index < 0 || index >= fluidInputs.length || fluidInputs[index].isEmpty())
-                throw new IllegalArgumentException("Fluid tag input " + index);
+                throw new IllegalArgumentException("Fluid choice input " + index);
             for (int index : materialInputs.keySet()) if (items.containsKey(index))
-                throw new IllegalArgumentException("Material input cannot also be a tag");
+                throw new IllegalArgumentException("Material input cannot also have choices");
             return new Line(this, items, fluids);
         }
 
-        private Line(Line source, java.util.Map<Integer, net.minecraft.resources.ResourceLocation> items,
-                java.util.Map<Integer, net.minecraft.resources.ResourceLocation> fluids) {
+        private Line(Line source, Map<Integer, InputChoices<Item>> items, Map<Integer, InputChoices<Fluid>> fluids) {
             materialInputs = source.materialInputs;
             itemInputs = source.itemInputs; itemOutputs = source.itemOutputs;
             fluidInputs = source.fluidInputs; fluidOutputs = source.fluidOutputs;
             duration = source.duration; energyPerTick = source.energyPerTick; special = source.special;
             outputChances = source.outputChances; keptInputs = source.keptInputs;
             keptFluidInputs = source.keptFluidInputs; presenceFluidInputs = source.presenceFluidInputs;
-            itemTags = java.util.Map.copyOf(items); fluidTags = java.util.Map.copyOf(fluids);
+            itemChoices = Map.copyOf(items); fluidChoices = Map.copyOf(fluids);
         }
 
         /** Named construction with the same validation and defaults as the public constructors. */
@@ -228,7 +320,7 @@ public final class AddonRecipes {
         private Line(boolean reading, ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs,
                      FluidStack[] fluidOutputs, long duration, long energyPerTick, long special, int[] outputChances,
                      int[] keptInputs, int[] keptFluidInputs, int[] presenceFluidInputs) {
-            itemTags = java.util.Map.of(); fluidTags = java.util.Map.of();
+            itemChoices = Map.of(); fluidChoices = Map.of();
             if (!reading) {
                 for (int i = 0; i < itemInputs.length; i++)
                     if (itemInputs[i].isEmpty()) throw new IllegalArgumentException("Item input " + i + " is empty");
@@ -368,8 +460,8 @@ public final class AddonRecipes {
                     && Arrays.equals(keptInputs, line.keptInputs)
                     && Arrays.equals(keptFluidInputs, line.keptFluidInputs)
                     && Arrays.equals(presenceFluidInputs, line.presenceFluidInputs)
-                    && itemTags.equals(line.itemTags)
-                    && fluidTags.equals(line.fluidTags);
+                    && itemChoices.equals(line.itemChoices)
+                    && fluidChoices.equals(line.fluidChoices);
         }
 
         @Override public int hashCode() {
@@ -384,8 +476,8 @@ public final class AddonRecipes {
             result = 31 * result + Arrays.hashCode(keptInputs);
             result = 31 * result + Arrays.hashCode(keptFluidInputs);
             result = 31 * result + Arrays.hashCode(presenceFluidInputs);
-            result = 31 * result + itemTags.hashCode();
-            return 31 * result + fluidTags.hashCode();
+            result = 31 * result + itemChoices.hashCode();
+            return 31 * result + fluidChoices.hashCode();
         }
 
         private static boolean sameItems(ItemStack[] left, ItemStack[] right) {

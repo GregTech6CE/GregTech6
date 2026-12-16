@@ -62,3 +62,11 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
   - `AddonRecipes.RecipeMap#addDynamic` 固定以中立优先级 `0` 运行，并只接收分离快照；动态配方必须返回具体批次，不能返回材料单位规则（材料级规则使用 `RecipeMap#addMaterial`）。
   - 在逻辑服务端主线程按需调用 `AddonStructures.diagnose` 和 `AddonStructures.notifyChanged`。两者都不会强制加载区块。诊断会重新扫描结构，避免每 tick 调用。
   - `diagnose` 返回空列表表示本次扫描未发现问题。目标或主控所在区块未加载时返回 `StructureProblem.Unloaded`。找不到可诊断的主控或在客户端调用时返回 `StructureProblem.Unavailable`。
+
+### 配方输入候选
+
+`AddonRecipes.Line.itemChoices()` 和 `fluidChoices()` 按从零开始的槽号返回只读映射，覆盖单标签和局部候选。`itemTags()` 和 `fluidTags()` 只返回完全由一个标签定义的槽。修改方法的替换范围见[迁移说明](migration.md#1180-配方候选输入迁移)。
+
+- `InputChoices<T>` 按传入顺序保存直接成员 `values` 和标签引用 `tags` 的快照。`members(registry)` 使用当前注册表展开并去重，重载后应重新查询。可以引用尚未绑定的标签。两组不能同时为空，成员不能是 `null`、`Items.AIR` 或 `Fluids.EMPTY`，标签和标签 ID 也不能为空。
+- 一个槽只选一种物品或流体。同一种可从多个栈或储罐凑足用量。分组须绑定到已有的非空输入槽，物品槽不能同时声明材料单位规则。
+- 局部候选的代表栈提供数量，不自动加入候选，也不推导催化剂或空容器限制。要保留投入物，显式使用 `Line.Builder.keptInputs(...)` 或 `keptFluidInputs(...)`。单物品标签沿用原有的代表栈催化剂和空容器判断。
