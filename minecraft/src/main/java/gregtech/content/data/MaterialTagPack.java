@@ -64,9 +64,6 @@ public final class MaterialTagPack extends AbstractPackResources {
         if (resources!=null) return resources;
         var tags=new TreeMap<String,Set<String>>();
         var preferredItems = new HashMap<String, String>();
-        gregtech.content.recipe.DyeProcessingRecipes.foamTags(
-                (path,stack)->add(tags,"gt6ce","items",path,BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
-                (path,stack)->add(tags,"gt6ce","fluids",path,BuiltInRegistries.FLUID.getKey(stack.getFluid()).toString()));
         gregtech.content.recipe.RecipeInputGroups.tags(
                 (path,id)->addInputGroup(tags,"items",path,id),
                 (path,id)->addInputGroup(tags,"fluids",path,id));

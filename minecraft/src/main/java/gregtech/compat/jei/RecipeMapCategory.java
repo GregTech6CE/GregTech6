@@ -105,7 +105,8 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
                 continue;
             }
             var choices=input?recipe.viewerInputAlternatives(i):java.util.List.<ItemStack>of();
-            if (input && recipe.itemTag(i) == null && !recipe.exactItemInputs && !recipe.hasItemInputGuard(i)) {
+            boolean grouped = input && recipe.itemChoices(i) != null;
+            if (input && !grouped && !recipe.exactItemInputs && !recipe.hasItemInputGuard(i)) {
                 var displayed = choices.isEmpty() ? java.util.List.of(items[i]) : choices;
                 var expanded = new java.util.ArrayList<ItemStack>();
                 for (var candidate : displayed) {
@@ -115,8 +116,9 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
                 }
                 choices = expanded;
             }
-            if (choices.isEmpty()){if (!input||recipe.itemTag(i)==null)itemSlot.addItemStack(items[i]);}else itemSlot.addItemStacks(choices);
-            if (!input || recipe.itemTag(i) == null) {
+            if (!choices.isEmpty()) itemSlot.addItemStacks(choices);
+            else if (!grouped) itemSlot.addItemStack(items[i]);
+            if (!grouped) {
                 var aliases = gregtech.content.recipe.CrucibleDisplayItems.isCrucible(map)
                         ? gregtech.content.recipe.CrucibleDisplayItems.aliases(items[i])
                         : gregtech.engine.material.MaterialDisplayBinding.alternatives(items[i]);

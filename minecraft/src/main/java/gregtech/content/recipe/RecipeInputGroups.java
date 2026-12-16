@@ -1,21 +1,27 @@
 package gregtech.content.recipe;
 
-import gregtech.engine.recipe.Recipe;
+import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialUnification;
+import gregtech.engine.recipe.Recipe;
 import java.util.*;
 import java.util.function.BiConsumer;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 //?}
 
-/** Semantic input groups shared by recipe bootstrap and the built-in server datapack.
- * Membership is collected before world/datapack loading; reloads use the live registry tags.
- * Only interchangeable identities belong here: counts, timing and outputs remain on each recipe.
+/** Only named groups are published by the built-in datapack. Recipe-local unions keep
+ * live form-tag references, so the same substitutions survive a datapack reload.
  */
 public final class RecipeInputGroups {
     private static final Map<String, Set<String>> ITEMS = new LinkedHashMap<>();
@@ -23,50 +29,63 @@ public final class RecipeInputGroups {
 
     private RecipeInputGroups() {}
 
-    public record Items(ResourceLocation tag, ItemStack representative) {
+    public record Items(InputChoices<Item> choices, ItemStack representative) {
         public ItemStack stack(int count) { return representative.copyWithCount(count); }
-        public Recipe apply(Recipe recipe, int slot) { return recipe.withItemTagInput(slot, tag); }
+        public Recipe apply(Recipe recipe, int slot) { return recipe.withItemChoices(slot, choices); }
+        public ResourceLocation tag() {
+            var tag = choices.singleTag();
+            return tag == null ? null : tag.location();
+        }
     }
 
-    public record Fluids(ResourceLocation tag, FluidStack representative) {
+    public record Fluids(InputChoices<Fluid> choices, FluidStack representative) {
         public FluidStack stack(int amount) { var copy = representative.copy(); copy.setAmount(amount); return copy; }
-        public Recipe apply(Recipe recipe, int slot) { return recipe.withFluidTagInput(slot, tag); }
+        public Recipe apply(Recipe recipe, int slot) { return recipe.withFluidChoices(slot, choices); }
+        public ResourceLocation tag() {
+            var tag = choices.singleTag();
+            return tag == null ? null : tag.location();
+        }
     }
 
-    public static Items items(String path, Collection<ItemStack> choices) { return items(path, choices, true); }
+    public static Items privateItems(Collection<ItemStack> choices) { return collectItems(choices, true); }
 
-    public static Items exactItems(String path, Collection<ItemStack> choices) { return items(path, choices, false); }
+    public static Items items(String path, Collection<ItemStack> choices) {
+        return publish(path, privateItems(choices));
+    }
 
-    private static Items items(String path, Collection<ItemStack> choices, boolean equivalents) {
+    /** Exact identities for recipes where material equivalence would change the product. */
+    public static Items privateExactItems(Collection<ItemStack> choices) { return collectItems(choices, false); }
+
+    public static Items exactItems(String path, Collection<ItemStack> choices) {
+        return publish(path, privateExactItems(choices));
+    }
+
+    private static Items publish(String path, Items group) {
         var ids = new LinkedHashSet<String>();
+        for (var tag : group.choices().tags()) ids.add("#" + tag.location());
+        for (var item : group.choices().values()) ids.add(BuiltInRegistries.ITEM.getKey(item).toString());
+        var tag = ItemTags.create(define(ITEMS, path, ids));
+        return new Items(InputChoices.tagged(tag), group.representative());
+    }
+
+    private static Items collectItems(Collection<ItemStack> choices, boolean equivalents) {
+        var items = new LinkedHashSet<Item>();
+        var tags = new LinkedHashSet<TagKey<Item>>();
         ItemStack representative = ItemStack.EMPTY;
         for (var stack : choices) {
             if (stack.isEmpty()) continue;
             if (!ItemStack.matches(stack.copyWithCount(1), new ItemStack(stack.getItem())))
-                throw new IllegalArgumentException("Input group cannot discard item data: " + path);
+                throw new IllegalArgumentException("Input group cannot discard item data: " + stack);
             if (representative.isEmpty()) representative = stack.copyWithCount(1);
-            ids.add(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-            // Preserve the equal-form substitutions that concrete machine inputs already accept.
-            // Recolouring uses exactItems: sharing material alone must not erase a panel's identity.
+            // Mirror MaterialTagPack's preferred-item replacement for local members too.
+            items.add(MaterialUnification.canonical(stack).getItem());
             var form = equivalents ? MaterialEquivalence.form(stack) : null;
-            if (form != null) {
-                ids.add("#gt6ce:" + form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()));
-                String common = MaterialEquivalence.equivalentTagPath(form);
-                if (common != null) {
-                    commonTags(ids, common);
-                    String alternate = MaterialEquivalence.nonCollidingAlternatePath(common);
-                    if (alternate != null) commonTags(ids, alternate);
-                }
-            }
+            if (form == null) continue;
+            tags.add(ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce",
+                    form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()))));
+            MaterialEquivalence.addTagKeys(form, tags);
         }
-        return new Items(define(ITEMS, path, ids), representative);
-    }
-
-    private static void commonTags(Set<String> values, String path) {
-        values.add("#forge:" + path);
-//? if >=1.21.1 {
-        /*values.add("#c:" + path);
-*///?}
+        return new Items(new InputChoices<>(items, tags), representative);
     }
 
     /** External common tags are optional; an absent compatibility mod cannot empty the group. */
@@ -78,19 +97,26 @@ public final class RecipeInputGroups {
                 ? Map.of("id", id, "required", false) : value).toList();
     }
 
-    public static Fluids fluids(String path, String... fields) {
-        var ids = new LinkedHashSet<String>();
+    public static Fluids privateFluids(String... fields) {
+        var fluids = new LinkedHashSet<Fluid>();
         FluidStack representative = FluidStack.EMPTY;
         for (String field : fields) {
             var stack = DyeProcessingRecipes.fluid(field, 1);
             if (representative.isEmpty()) representative = stack;
-            ids.add(BuiltInRegistries.FLUID.getKey(stack.getFluid()).toString());
+            fluids.add(stack.getFluid());
         }
-        return new Fluids(define(FLUIDS, path, ids), representative);
+        return new Fluids(new InputChoices<>(fluids, Set.of()), representative);
+    }
+
+    public static Fluids fluids(String path, String... fields) {
+        var group = privateFluids(fields);
+        var ids = new LinkedHashSet<String>();
+        for (var fluid : group.choices().values()) ids.add(BuiltInRegistries.FLUID.getKey(fluid).toString());
+        var tag = TagKey.create(Registries.FLUID, define(FLUIDS, path, ids));
+        return new Fluids(InputChoices.tagged(tag), group.representative());
     }
 
     private static synchronized ResourceLocation define(Map<String, Set<String>> catalog, String path, Set<String> ids) {
-        if (ids.isEmpty()) throw new IllegalArgumentException("Empty input group: " + path);
         var previous = catalog.putIfAbsent(path, Set.copyOf(ids));
         if (previous != null && !previous.equals(ids)) throw new IllegalStateException("Conflicting input group: " + path);
         return ResourceLocation.fromNamespaceAndPath("gt6ce", path);

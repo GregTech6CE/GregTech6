@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
@@ -40,8 +41,8 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     private final AtomicLong revision = new AtomicLong();
     private volatile long observedComposition = -1;
     private volatile long observedPublication = -1;
-    private final Set<Recipe> tagged = Collections.newSetFromMap(new IdentityHashMap<>());
-    Collection<Recipe> tagged() { return tagged; }
+    private final Set<Recipe> grouped = Collections.newSetFromMap(new IdentityHashMap<>());
+    Collection<Recipe> grouped() { return grouped; }
     private final Deque<Candidates> recent = new ArrayDeque<>();
 
     static final class Candidates {
@@ -130,7 +131,18 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     RecipeLookupTable(Collection<Recipe> rows, String name) {
         this.rows = rows;
         this.name = name;
-        for (Recipe row : rows) if (row.hasTaggedInputs()) tagged.add(row);
+        refreshGroups();
+    }
+
+    private void refreshGroups() {
+        grouped.clear();
+        for (Recipe row : rows) if (row.hasGroupedInputs()) grouped.add(row);
+    }
+
+    /** Only in-place edits bypass the incremental membership updates in add and remove. */
+    void inputsChanged() {
+        refreshGroups();
+        invalidate();
     }
 
     void invalidate() {
@@ -165,18 +177,18 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
 
     @Override public int size() { return rows.size(); }
     @Override public boolean contains(Object row) { return rows.contains(row); }
-    @Override public boolean add(Recipe row) { invalidate(); boolean added = rows.add(row); if (added && row.hasTaggedInputs()) tagged.add(row); return added; }
-    @Override public void clear() { invalidate(); tagged.clear(); rows.clear(); }
-    @Override public boolean remove(Object row) { invalidate(); tagged.remove(row); return rows.remove(row); }
-    @Override public boolean removeAll(Collection<?> removed) { invalidate(); tagged.removeAll(removed); return rows.removeAll(removed); }
-    @Override public boolean retainAll(Collection<?> kept) { invalidate(); tagged.retainAll(kept); return rows.retainAll(kept); }
+    @Override public boolean add(Recipe row) { invalidate(); boolean added = rows.add(row); if (added && row.hasGroupedInputs()) grouped.add(row); return added; }
+    @Override public void clear() { invalidate(); grouped.clear(); rows.clear(); }
+    @Override public boolean remove(Object row) { invalidate(); grouped.remove(row); return rows.remove(row); }
+    @Override public boolean removeAll(Collection<?> removed) { invalidate(); grouped.removeAll(removed); return rows.removeAll(removed); }
+    @Override public boolean retainAll(Collection<?> kept) { invalidate(); grouped.retainAll(kept); return rows.retainAll(kept); }
     @Override public Iterator<Recipe> iterator() {
         var source = rows.iterator();
         return new Iterator<>() {
             private Recipe current;
             public boolean hasNext() { return source.hasNext(); }
             public Recipe next() { return current = source.next(); }
-            public void remove() { invalidate(); source.remove(); tagged.remove(current); }
+            public void remove() { invalidate(); source.remove(); grouped.remove(current); }
         };
     }
 
@@ -272,7 +284,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             int best = Integer.MAX_VALUE;
             for (int slot = 0; slot < row.itemInputs.length; slot++) {
                 ItemStack required = row.itemInputs[slot];
-                if (row.itemTag(slot) != null) continue;
+                if (row.itemChoices(slot) != null) continue;
                 if (empty(required)) continue;
                 int count = itemFrequency.get(required.getItem());
                 if (count < best) { best = count; anchor = required.getItem(); }
@@ -280,7 +292,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             if (anchor == null) {
                 for (int slot = 0; slot < row.fluidInputs.length; slot++) {
                     FluidStack required = row.fluidInputs[slot];
-                    if (row.fluidTag(slot) != null) continue;
+                    if (row.fluidChoices(slot) != null) continue;
                     if (required == null || required.isEmpty()) continue;
                     int count = fluidFrequency.get(required.getFluid());
                     if (count < best) { best = count; anchor = required.getFluid(); }
@@ -288,7 +300,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             }
             if (anchor instanceof Item item) itemBuckets.computeIfAbsent(item, k -> new IntList()).add(i);
             else if (anchor instanceof Fluid fluid) fluidBuckets.computeIfAbsent(fluid, k -> new IntList()).add(i);
-            else if (!indexTaggedAnchor(row, i, itemBuckets, fluidBuckets)) exactFallback.add(i);
+            else if (!indexGroupedAnchor(row, i, itemBuckets, fluidBuckets)) exactFallback.add(i);
         }
 
         var keys = new KeyProvider();
@@ -340,7 +352,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             }
         }
 
-        // Include every accepted fluid identity, not just each tag's display representative.
+        // Index every accepted fluid and keep tag-based tank demands live.
         Map<Fluid, IntList> fluidInputBuckets = new IdentityHashMap<>();
         Map<Fluid, Long> directFluidTankSizes = new IdentityHashMap<>();
         Map<net.minecraft.tags.TagKey<Fluid>, Long> taggedFluidTankSizes = new HashMap<>();
@@ -349,16 +361,17 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             rowFluids.clear();
             Recipe row = snapshot[i];
             for (int slot = 0; slot < row.fluidInputs.length; slot++) {
-                var tag = row.fluidTag(slot);
+                var group = row.fluidChoices(slot);
                 FluidStack required = row.fluidInputs[slot];
                 boolean hasFluid = required != null
                         && required.getFluid() != net.minecraft.world.level.material.Fluids.EMPTY;
                 boolean liveFluid = row.enabled && !row.fakeRecipe && hasFluid;
-                if (tag != null) {
-                    for (var holder : net.minecraft.core.registries.BuiltInRegistries.FLUID.getTagOrEmpty(tag))
-                        rowFluids.add(holder.value());
+                if (group != null) {
+                    rowFluids.addAll(group.members(BuiltInRegistries.FLUID));
                     if (liveFluid) {
-                        taggedFluidTankSizes.merge(tag, (long) Math.max(1, required.getAmount()), Math::max);
+                        long amount = Math.max(1, required.getAmount());
+                        for (var fluid : group.values()) directFluidTankSizes.merge(fluid, amount, Math::max);
+                        for (var tag : group.tags()) taggedFluidTankSizes.merge(tag, amount, Math::max);
                     }
                 } else if (hasFluid) {
                     rowFluids.add(required.getFluid());
@@ -377,18 +390,18 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
                 Collections.unmodifiableMap(directFluidTankSizes), Map.copyOf(taggedFluidTankSizes));
     }
 
-    /** All-tag rows need one whole accepted domain as their exact-stage anchor. */
-    private static boolean indexTaggedAnchor(Recipe row, int index, Map<Item, IntList> items, Map<Fluid, IntList> fluids) {
+    /** Rows without concrete inputs need one whole accepted domain as their exact-stage anchor. */
+    private static boolean indexGroupedAnchor(Recipe row, int index, Map<Item, IntList> items, Map<Fluid, IntList> fluids) {
         for (int slot = 0; slot < row.itemInputs.length; slot++) {
-            if (row.itemTag(slot) == null || empty(row.itemInputs[slot])) continue;
-            for (var holder : net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(row.itemTag(slot)))
-                items.computeIfAbsent(holder.value(), key -> new IntList()).add(index);
+            if (row.itemChoices(slot) == null || empty(row.itemInputs[slot])) continue;
+            for (var member : row.itemChoices(slot).members(BuiltInRegistries.ITEM))
+                items.computeIfAbsent(member, key -> new IntList()).add(index);
             return true;
         }
         for (int slot = 0; slot < row.fluidInputs.length; slot++) {
-            if (row.fluidTag(slot) == null || row.fluidInputs[slot].isEmpty()) continue;
-            for (var holder : net.minecraft.core.registries.BuiltInRegistries.FLUID.getTagOrEmpty(row.fluidTag(slot)))
-                fluids.computeIfAbsent(holder.value(), key -> new IntList()).add(index);
+            if (row.fluidChoices(slot) == null || row.fluidInputs[slot].isEmpty()) continue;
+            for (var member : row.fluidChoices(slot).members(BuiltInRegistries.FLUID))
+                fluids.computeIfAbsent(member, key -> new IntList()).add(index);
             return true;
         }
         return false;
@@ -399,8 +412,13 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         private final IdentityHashMap<Item, Object[]> plain = new IdentityHashMap<>();
 
         Object[] require(Recipe recipe, int slot) {
-            var tag = recipe.itemTag(slot);
-            return tag == null ? require(recipe.itemInputs[slot]) : new Object[] {tag};
+            var group = recipe.itemChoices(slot);
+            if (group == null) return require(recipe.itemInputs[slot]);
+            var keys = new Object[group.values().size() + group.tags().size()];
+            int i = 0;
+            for (var item : group.values()) keys[i++] = item;
+            for (var tag : group.tags()) keys[i++] = tag;
+            return keys;
         }
 
         Object[] require(ItemStack stack) {
@@ -564,8 +582,8 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             // Same-item container capabilities may depend on stack count. Keep these candidates;
             // the live matcher checks contents/components rather than caching that admission result.
             for (var available : items) {
-                if (!available.isEmpty() && (row.itemTag(input) != null ? available.is(row.itemTag(input))
-                        : required.is(available.getItem()) || RecipeInputs.matches(required, available))) {
+                if (!available.isEmpty() && (row.acceptsItemIdentity(input, available)
+                        || row.itemChoices(input) == null && RecipeInputs.matches(required, available))) {
                     found = true; break;
                 }
             }

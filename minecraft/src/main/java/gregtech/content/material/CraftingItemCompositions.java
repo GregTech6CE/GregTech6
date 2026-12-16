@@ -240,21 +240,14 @@ public final class CraftingItemCompositions {
                 incorporated.add(MaterialComponent.of(material, unit.amount()));
                 continue;
             }
-            var tag = recipe.itemTag(i);
-            if (tag == null) {
-                inputs.add(List.of(input));
-            } else {
-                var choices = new ArrayList<ItemStack>();
-                for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag))
-                    choices.add(new ItemStack(holder.value(), input.getCount()));
-                if (choices.isEmpty()) return;
-                inputs.add(choices);
-            }
+            var choices = recipe.itemInputMembers(i);
+            if (choices.isEmpty()) return;
+            inputs.add(choices);
         }
         if (inputs.isEmpty() && incorporated.isEmpty()) return;
         if (map == MachineRecipeMaps.Bath || map == MachineRecipeMaps.Assembler) {
             for (int i = 0; i < recipe.fluidInputs.length; i++) {
-                if (recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i) || recipe.fluidTag(i) != null) continue;
+                if (recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i) || recipe.fluidChoices(i) != null) continue;
                 var fluid = recipe.fluidInputs[i];
                 var material = MoltenFluidHandler.material(fluid);
                 if (material != null && !material.has(MaterialProperty.LIQUID))

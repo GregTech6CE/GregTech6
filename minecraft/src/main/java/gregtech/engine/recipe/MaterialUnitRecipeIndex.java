@@ -16,9 +16,8 @@ import net.minecraftforge.fluids.FluidStack;
 final class MaterialUnitRecipeIndex {
     private static final Map<RecipeMap, MaterialUnitRecipeIndex> MAPS = new IdentityHashMap<>();
     private final Map<Item, List<MaterialUnitRecipe>> byItem = new IdentityHashMap<>();
-    private final Map<MaterialUnitRecipe, Set<Item>> sourceKeys = new IdentityHashMap<>();
+    private final Map<Recipe, MaterialUnitRecipe> byTemplate = new IdentityHashMap<>();
     private final Map<GTMaterial, List<MaterialUnitRecipe>> byMaterial = new IdentityHashMap<>();
-    private final Map<Item, List<MaterialUnitRecipe>> catalysts = new IdentityHashMap<>();
     private int fluidRuleCount;
     private record Key(MaterialUnitRecipe rule, Item item) {}
     private final Map<Key, Recipe> batches = new LinkedHashMap<>(256, .75f, true) {
@@ -32,36 +31,29 @@ final class MaterialUnitRecipeIndex {
             return index;
         });
     }
-    void add(MaterialUnitRecipe rule, Set<Item> items) {
-        if (sourceKeys.put(rule, items) == null && rule.template.fluidInputs.length > 0) fluidRuleCount++;
-        for (Item item : items) byItem.computeIfAbsent(item, ignored -> new ArrayList<>()).add(rule);
+    void add(MaterialUnitRecipe rule) {
+        if (byTemplate.put(rule.template, rule) == null && rule.template.fluidInputs.length > 0) fluidRuleCount++;
+        for (Item item : rule.sourceItems()) byItem.computeIfAbsent(item, ignored -> new ArrayList<>()).add(rule);
         byMaterial.computeIfAbsent(rule.material, ignored -> new ArrayList<>()).add(rule);
-        for (int i = 0; i < rule.template.itemInputs.length; i++) if (i != rule.inputIndex)
-            catalysts.computeIfAbsent(rule.template.itemInputs[i].getItem(), ignored -> new ArrayList<>()).add(rule);
     }
     static void discardUnregistered() {
         for (var entry : MAPS.entrySet()) {
-            var rules = new java.util.HashSet<MaterialUnitRecipe>();
-            entry.getValue().byMaterial.values().forEach(rules::addAll);
-            for (var rule : rules) if (!entry.getKey().recipeRows.contains(rule.template)) entry.getValue().remove(rule);
+            var index = entry.getValue();
+            for (var rule : List.copyOf(index.byTemplate.values()))
+                if (!entry.getKey().recipeRows.contains(rule.template)) index.remove(rule);
         }
     }
     void remove(MaterialUnitRecipe rule) {
-        var keys = sourceKeys.remove(rule);
-        if (keys != null) {
-            if (rule.template.fluidInputs.length > 0) fluidRuleCount = Math.max(0, fluidRuleCount - 1);
-            for (Item key : keys) {
-                var list = byItem.get(key);
-                if (list != null) { list.remove(rule); if (list.isEmpty()) byItem.remove(key); }
-            }
+        if (!byTemplate.remove(rule.template, rule)) return;
+        if (rule.template.fluidInputs.length > 0) fluidRuleCount--;
+        for (Item key : rule.sourceItems()) {
+            var list = byItem.get(key);
+            list.remove(rule);
+            if (list.isEmpty()) byItem.remove(key);
         }
         var materialRules = byMaterial.get(rule.material);
-        if (materialRules != null) { materialRules.remove(rule); if (materialRules.isEmpty()) byMaterial.remove(rule.material); }
-        for (int i = 0; i < rule.template.itemInputs.length; i++) if (i != rule.inputIndex) {
-            var item = rule.template.itemInputs[i].getItem();
-            var list = catalysts.get(item);
-            if (list != null) { list.remove(rule); if (list.isEmpty()) catalysts.remove(item); }
-        }
+        materialRules.remove(rule);
+        if (materialRules.isEmpty()) byMaterial.remove(rule.material);
         batches.keySet().removeIf(key -> key.rule == rule);
     }
     private long revision = -1;
@@ -73,15 +65,28 @@ final class MaterialUnitRecipeIndex {
     }
     private boolean accepts(ItemStack stack) {
         for (var rule : candidates(stack)) if (rule.accepts(stack)) return true;
-        for (var rule : catalysts.getOrDefault(stack.getItem(), List.of())) if (rule.active())
-            for (int i = 0; i < rule.template.itemInputs.length; i++)
-                if (i != rule.inputIndex && rule.template.matchesItemInput(i, stack)) return true;
         return false;
+    }
+
+    /** The map's admission index already includes auxiliary inputs of material display rows. */
+    static boolean acceptsAuxiliary(RecipeMap map, Recipe template, ItemStack stack) {
+        var index = MAPS.get(map);
+        if (index == null) return false;
+        var rule = index.byTemplate.get(template);
+        if (rule == null || !rule.active()) return false;
+        for (int i = 0; i < template.itemInputs.length; i++)
+            if (i != rule.inputIndex && template.matchesItemInput(i, stack)) return true;
+        return false;
+    }
+
+    static void invalidateBatches(RecipeMap map) {
+        var index = MAPS.get(map);
+        if (index != null) index.batches.clear();
     }
     static boolean acceptsFluid(RecipeMap map, FluidStack fluid) {
         var index = MAPS.get(map);
         if (index == null) return false;
-        for (var rules : index.byMaterial.values()) for (var rule : rules) if (rule.active())
+        for (var rule : index.byTemplate.values()) if (rule.active())
             for (int i = 0; i < rule.template.fluidInputs.length; i++)
                 if (rule.template.matchesFluidInput(i, fluid)) return true;
         return false;
@@ -94,13 +99,13 @@ final class MaterialUnitRecipeIndex {
         if (index == null || index.fluidRuleCount <= 0) return 0L;
         long max = 0L;
         var holder = fluid.builtInRegistryHolder();
-        for (var rule : index.sourceKeys.keySet()) {
+        for (var rule : index.byTemplate.values()) {
             if (!rule.active()) continue;
             for (int i = 0; i < rule.template.fluidInputs.length; i++) {
                 var required = rule.template.fluidInputs[i];
                 if (required == null || required.getFluid() == net.minecraft.world.level.material.Fluids.EMPTY) continue;
-                var tag = rule.template.fluidTag(i);
-                boolean matches = tag != null ? holder.is(tag) : required.getFluid() == fluid;
+                var group = rule.template.fluidChoices(i);
+                boolean matches = group != null ? group.accepts(holder) : required.getFluid() == fluid;
                 if (matches) max = Math.max(max, Math.max(1L, required.getAmount()));
             }
         }

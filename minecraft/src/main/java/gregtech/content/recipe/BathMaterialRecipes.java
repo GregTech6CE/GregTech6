@@ -85,7 +85,7 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
             var candidates = sources.stream().map(m -> GTItems.getStack(prefix, m, 1))
                     .filter(stack -> !stack.isEmpty()).toList();
             if (candidates.isEmpty()) continue;
-            var group = RecipeInputGroups.items("pulp_dusts/" + DUST_FORMS[form].toLowerCase(java.util.Locale.ROOT), candidates);
+            var group = RecipeInputGroups.privateItems(candidates);
             var recipe = new Recipe(items(group.stack(DUST_COUNTS[form])), items(new ItemStack(Items.PAPER)),
                     null, fluids(waters.stack(125)), null, PAPER_TICKS, 0, 0);
             group.apply(recipe, 0);
@@ -232,7 +232,7 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
             var recipe = new Recipe(items(batch.inputs().get(0)), items(batch.output()), null,
                     fluids(batch.fluid()), null, batch.ticks(), 0, 0);
             if (batch.inputs().size() > 1) {
-                var group = RecipeInputGroups.items("bath_materials/" + entry.getKey(), batch.inputs());
+                var group = RecipeInputGroups.privateItems(batch.inputs());
                 group.apply(recipe, 0);
             }
             publish("convert/" + entry.getKey(), MachineRecipeMaps.Bath, recipe);

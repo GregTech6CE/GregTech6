@@ -4,32 +4,37 @@ import gregtech.api.addon.recipe.FluidComponent;
 import gregtech.api.addon.recipe.ItemComponent;
 import gregtech.api.addon.recipe.ItemResult;
 import gregtech.api.addon.recipe.MachineRecipeRemovalDocument;
+import gregtech.engine.recipe.IngredientAllocation;
+import java.util.List;
+import java.util.function.BiPredicate;
 
 /** Static-row matching for {@link MachineRecipeRemovalDocument}. Dynamic providers are not visible here. */
 public final class MachineRecipeMatch {
     private MachineRecipeMatch() {}
 
+    /** All candidate ids occupy one slot. Public tags retain their identity, even when empty. */
+    public record Input(List<String> ids, String tag, long amount) {
+        private boolean matches(
+                String id,
+                String requestedTag,
+                BiPredicate<String, String> inTag,
+                BiPredicate<String, String> tagsOverlap) {
+            if (tag != null) return requestedTag == null ? inTag.test(id, tag) : tagsOverlap.test(requestedTag, tag);
+            if (requestedTag == null) return ids.contains(id);
+            for (String member : ids) if (inTag.test(member, requestedTag)) return true;
+            return false;
+        }
+    }
+
     /** A recipe reduced to ids, counts and chances. Empty stacks are already omitted. */
     public interface RecipeView {
         int inputItems();
 
-        String inputItem(int index);
-
-        default String inputItemTag(int index) {
-            return null;
-        }
-
-        int inputItemCount(int index);
+        Input inputItem(int index);
 
         int inputFluids();
 
-        String inputFluid(int index);
-
-        default String inputFluidTag(int index) {
-            return null;
-        }
-
-        long inputFluidAmount(int index);
+        Input inputFluid(int index);
 
         int outputItems();
 
@@ -69,20 +74,11 @@ public final class MachineRecipeMatch {
 
     public static boolean matches(MachineRecipeRemovalDocument spec, RecipeView recipe, TagQuery tags) {
         if (spec.clear()) return true;
-        // Matching, not a first-match scan: a broad removal condition must not consume the one
-        // input that a later, more specific condition can only match. Each condition and entry are
-        // compared once, then bipartite matching decides the assignment, so large lists stay
-        // polynomial instead of enumerating every permutation.
-        return assign(
-                        spec.itemInputs(),
-                        recipe.inputItems(),
-                        (need, i) -> itemMatches(
-                                need, recipe.inputItem(i), recipe.inputItemTag(i), recipe.inputItemCount(i), tags))
+        return assign(spec.itemInputs(), recipe.inputItems(), (need, i) -> itemMatches(need, recipe.inputItem(i), tags))
                 && assign(
                         spec.fluidInputs(),
                         recipe.inputFluids(),
-                        (need, i) -> fluidInputMatches(
-                                need, recipe.inputFluid(i), recipe.inputFluidTag(i), recipe.inputFluidAmount(i), tags))
+                        (need, i) -> fluidInputMatches(need, recipe.inputFluid(i), tags))
                 && assign(spec.itemOutputs(), recipe.outputItems(), (need, i) -> outputMatches(need, recipe, i, tags))
                 && assign(
                         spec.fluidOutputs(),
@@ -90,59 +86,24 @@ public final class MachineRecipeMatch {
                         (need, i) -> fluidOutputMatches(need, recipe, i, tags));
     }
 
-    @FunctionalInterface
-    private interface SlotTest<T> {
-        boolean accepts(T need, int index);
+    private static <T> boolean assign(List<T> needs, int size, BiPredicate<T, Integer> accepts) {
+        return IngredientAllocation.canAssignDistinct(
+                needs.size(), size, (need, slot) -> accepts.test(needs.get(need), slot));
     }
 
-    /** One need per distinct recipe entry; adjacency is built once and solved as a matching. */
-    private static <T> boolean assign(java.util.List<T> needs, int size, SlotTest<T> accepts) {
-        if (needs.isEmpty()) return true;
-        if (needs.size() > size) return false;
-        var adjacency = new boolean[needs.size()][size];
-        for (int need = 0; need < needs.size(); need++)
-            for (int slot = 0; slot < size; slot++) adjacency[need][slot] = accepts.accepts(needs.get(need), slot);
-        var slotOwner = new int[size];
-        java.util.Arrays.fill(slotOwner, -1);
-        for (int need = 0; need < needs.size(); need++)
-            if (!augment(need, adjacency, slotOwner, new boolean[size])) return false;
-        return true;
-    }
-
-    /** Kuhn's augmenting path: a need may displace the need currently holding a slot. */
-    private static boolean augment(int need, boolean[][] adjacency, int[] slotOwner, boolean[] seen) {
-        for (int slot = 0; slot < slotOwner.length; slot++) {
-            if (seen[slot] || !adjacency[need][slot]) continue;
-            seen[slot] = true;
-            if (slotOwner[slot] < 0 || augment(slotOwner[slot], adjacency, slotOwner, seen)) {
-                slotOwner[slot] = need;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean itemMatches(ItemComponent need, String item, String tag, int count, TagQuery tags) {
-        if (need.count() != 0 && need.count() != count) return false;
+    private static boolean itemMatches(ItemComponent need, Input input, TagQuery tags) {
+        if (need.count() != 0 && need.count() != input.amount()) return false;
         String resolvedItem = need.item();
         if (need.material() != null) {
             resolvedItem = tags.materialItem(need.material(), need.form());
             if (resolvedItem == null) return false;
         }
-        if (tag != null)
-            return need.tag() != null ? tags.itemTagsOverlap(need.tag(), tag) : tags.itemInTag(resolvedItem, tag);
-        if (resolvedItem != null) return resolvedItem.equals(item);
-        return tags.itemInTag(item, need.tag());
+        return input.matches(resolvedItem, need.tag(), tags::itemInTag, tags::itemTagsOverlap);
     }
 
-    private static boolean fluidInputMatches(
-            FluidComponent need, String fluid, String tag, long amount, TagQuery tags) {
-        if (need.amount() != 0 && need.amount() != amount) return false;
-        if (tag != null)
-            return need.tag() != null ? tags.fluidTagsOverlap(need.tag(), tag) : tags.fluidInTag(need.fluid(), tag);
-        return need.tag() != null
-                ? tags.fluidInTag(fluid, need.tag())
-                : need.fluid().equals(fluid);
+    private static boolean fluidInputMatches(FluidComponent need, Input input, TagQuery tags) {
+        if (need.amount() != 0 && need.amount() != input.amount()) return false;
+        return input.matches(need.fluid(), need.tag(), tags::fluidInTag, tags::fluidTagsOverlap);
     }
 
     private static boolean outputMatches(ItemResult need, RecipeView recipe, int index, TagQuery tags) {

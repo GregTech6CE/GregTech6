@@ -43,6 +43,8 @@ import net.minecraftforge.registries.RegisterEvent;
 final class MaterialTagProbeFixture extends AbstractPackResources {
     static final String NAMESPACE = "gt6ce_tag_probe";
     static final ResourceLocation EXT_IRON_ORE = id("ext_iron_ore");
+    static final ResourceLocation EXT_BAMBOO_DUST = id("ext_bamboo_dust");
+    static final ResourceLocation EXT_BAMBOO_DUST_C = id("ext_bamboo_dust_c");
     static final ResourceLocation EXT_IRON_ORE_RELOAD_TOGGLE = id("ext_iron_ore_reload_toggle");
     static final ResourceLocation EXT_ALUMINUM_LONG_ROD = id("ext_aluminum_long_rod");
     static final ResourceLocation EXT_COAL_RAW = id("ext_coal_raw");
@@ -52,10 +54,10 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_TUNGSTENSTEEL_PLATE = id("ext_tungstensteel_plate");
     static final ResourceLocation EXT_IRON_ORE_PLAIN_RECIPE = id("ext_iron_ore_to_raw");
 
-    private static volatile boolean includeReloadToggleOre;
+    private static volatile boolean includeReloadMembers;
 
-    static void setIncludeReloadToggleOre(boolean enabled) {
-        includeReloadToggleOre = enabled;
+    static void setIncludeReloadMembers(boolean enabled) {
+        includeReloadMembers = enabled;
     }
 
     static ItemStack stack(ResourceLocation itemId) {
@@ -82,6 +84,8 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
             for (var itemId : new ResourceLocation[] {
                 EXT_IRON_ORE,
                 EXT_IRON_ORE_RELOAD_TOGGLE,
+                EXT_BAMBOO_DUST,
+                EXT_BAMBOO_DUST_C,
                 EXT_ALUMINUM_LONG_ROD,
                 EXT_COAL_RAW,
                 EXT_COPPER_PLATE_GT_ONLY,
@@ -155,7 +159,14 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
 //?}
 
         var resources = new LinkedHashMap<ResourceLocation, byte[]>();
-        String ironOreValues = includeReloadToggleOre
+        if (includeReloadMembers) {
+            put(resources, "gt6ce", tagDir + "dust/bamboo.json",
+                    "{\"replace\":false,\"values\":[\"" + EXT_BAMBOO_DUST + "\"]}");
+            // As with steel rods below, this required edge wins over the optional Forge -> c edge.
+            put(resources, "c", tagDir + "dusts/bamboo.json",
+                    "{\"replace\":false,\"values\":[\"#forge:dusts/bamboo\",\"" + EXT_BAMBOO_DUST_C + "\"]}");
+        }
+        String ironOreValues = includeReloadMembers
                 ? "[\"" + EXT_IRON_ORE + "\",\"" + EXT_IRON_ORE_RELOAD_TOGGLE + "\"]"
                 : "[\"" + EXT_IRON_ORE + "\"]";
         put(resources, "c", tagDir + "ores/iron.json", "{\"replace\":false,\"values\":" + ironOreValues + "}");

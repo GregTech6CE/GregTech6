@@ -461,7 +461,7 @@ public class RecipeMap {
     private static void canonicalInputs(Recipe recipe) {
         if (recipe.exactItemInputs || recipe.hasRuntimeResolver()) return;
         for (int i = 0; i < recipe.itemInputs.length; i++) {
-            if (recipe.itemTag(i) == null && !recipe.hasItemInputGuard(i) && !recipe.hasSameItemInputPredicate(i))
+            if (recipe.itemChoices(i) == null && !recipe.hasItemInputGuard(i) && !recipe.hasSameItemInputPredicate(i))
                 recipe.itemInputs[i] = gregtech.engine.material.MaterialUnification.canonical(recipe.itemInputs[i]);
         }
     }
@@ -645,11 +645,27 @@ public class RecipeMap {
     /** Removes all recipes that use the given item as one of their inputs. */
     public synchronized boolean removeRecipesByInput(ItemStack input) {
         if (empty(input)) return false;
-        var removed = new HashSet<Recipe>(recipesByInputItem.getOrDefault(input.getItem(), List.of()));
-        for (Recipe recipe : lookupTable.tagged()) if (containsInput(recipe, input, false)) removed.add(recipe);
+        var removed = new ArrayList<Recipe>();
+        for (Recipe recipe : recipesByInputItem.getOrDefault(input.getItem(), List.of()))
+            if (!recipe.hasGroupedInputs()) removed.add(recipe);
+        for (Recipe recipe : lookupTable.grouped())
+            if (matchesRemovalInput(recipe, input)) removed.add(recipe);
         if (removed.isEmpty()) return false;
         removeAll(removed);
         return true;
+    }
+
+    private static boolean matchesRemovalInput(Recipe recipe, ItemStack input) {
+        for (int slot = 0; slot < recipe.itemInputs.length; slot++) {
+            if (recipe.itemChoices(slot) == null) {
+                // Concrete slots keep direct index removal. Only live rows also match material aliases.
+                if (indexedItemMatches(recipe.itemInputs[slot], input.getItem())) return true;
+                if (!recipe.enabled || recipe.fakeRecipe) continue;
+            }
+            // A group's actual members also remove disabled rows and material templates.
+            if (recipe.matchesItemInput(slot, input)) return true;
+        }
+        return false;
     }
 
     // ── Added-row capture ────────────────────────────────────────────────
@@ -822,10 +838,8 @@ public class RecipeMap {
 
     static boolean exactItems(Recipe recipe, List<ItemStack> inputs) {
         for (int input = 0; input < recipe.itemInputs.length; input++) {
-            var required = recipe.itemInputs[input];
             boolean found = false;
-            for (var available : inputs) if (recipe.itemTag(input) != null ? available.is(recipe.itemTag(input))
-                    : required.is(available.getItem())) { found = true; break; }
+            for (var available : inputs) if (recipe.acceptsItemIdentity(input, available)) { found = true; break; }
             if (!found) return false;
         }
         return true;
@@ -833,8 +847,9 @@ public class RecipeMap {
 
     /** Call after mutating the ingredients of an already registered row in place. */
     public void invalidateLookup() {
-        lookupTable.invalidate();
+        lookupTable.inputsChanged();
         collisionIndex.invalidate();
+        MaterialUnitRecipeIndex.invalidateBatches(this);
     }
 
     /** Whether a null {@link #findRecipe} answer can only come from the static row table. */
@@ -909,8 +924,11 @@ public class RecipeMap {
         var recipes = recipesByInputItem.get(stack.getItem());
         if (recipes != null && recipes.stream().anyMatch(r -> containsInput(r, stack, true))) return true;
         // Second stage keeps the original per-row test; the admission index only narrows the rows.
-        for (Recipe candidate : lookupTable.admissionCandidates(stack))
-            if (containsInput(candidate, stack, false)) return true;
+        for (Recipe candidate : lookupTable.admissionCandidates(stack)) {
+            if (candidate.fakeRecipe) {
+                if (MaterialUnitRecipeIndex.acceptsAuxiliary(this, candidate, stack)) return true;
+            } else if (containsInput(candidate, stack, false)) return true;
+        }
         if (dynamicInputAdmission != null && dynamicInputAdmission.test(stack)) return true;
         // Only a rule family with a published enumeration answers an item it has not indexed yet.
         if (dynamicEnumeration == null) return false;
@@ -920,20 +938,21 @@ public class RecipeMap {
 
     private static boolean containsInput(Recipe recipe, ItemStack stack, boolean indexed) {
         if (!recipe.enabled || recipe.fakeRecipe) return false;
-        if (indexed && !recipe.hasTaggedInputs() && !recipe.hasSameItemInputPredicates() && !recipe.hasItemInputGuards()) return true;
+        if (indexed && !recipe.hasGroupedInputs() && !recipe.hasSameItemInputPredicates() && !recipe.hasItemInputGuards()) return true;
         for (int input = 0; input < recipe.itemInputs.length; input++) {
-            ItemStack required = recipe.itemInputs[input];
-            if (empty(required)) continue;
-            if (recipe.hasTaggedInputs() || recipe.hasSameItemInputPredicate(input) || recipe.hasItemInputGuard(input) || !indexed) {
+            if (recipe.hasGroupedInputs() || recipe.hasSameItemInputPredicate(input) || recipe.hasItemInputGuard(input) || !indexed) {
                 if (recipe.matchesItemInput(input, stack)) return true;
-            } else {
-                // Preserve the old index-only admission for unmarked inputs, including palette aliases.
-                // An unrelated unmarked slot must not bypass a marked slot's predicate.
-                if (required.is(stack.getItem())) return true;
-                for (var color : gregtech.content.block.misc.LegacyConstructionBlockItem.matchingAlternatives(required))
-                    if (color.is(stack.getItem())) return true;
-            }
+            } else if (indexedItemMatches(recipe.itemInputs[input], stack.getItem())) return true;
         }
+        return false;
+    }
+
+    /** The direct item and palette aliases indexed by add(), independent of stack data. */
+    private static boolean indexedItemMatches(ItemStack required, Item item) {
+        if (empty(required)) return false;
+        if (required.is(item)) return true;
+        for (var color : gregtech.content.block.misc.LegacyConstructionBlockItem.matchingAlternatives(required))
+            if (color.is(item)) return true;
         return false;
     }
 
@@ -943,7 +962,7 @@ public class RecipeMap {
         if (MaterialUnitRecipeIndex.acceptsFluid(this, fluid)) return true;
         var recipes = recipesByInputFluid.get(fluidKey(fluid));
         if (recipes != null && recipes.stream().anyMatch(r -> acceptsFluid(r, fluid))) return true;
-        return lookupTable.tagged().stream().anyMatch(r -> acceptsFluid(r, fluid));
+        return lookupTable.grouped().stream().anyMatch(r -> acceptsFluid(r, fluid));
     }
 
     private static boolean acceptsFluid(Recipe recipe, FluidStack fluid) {
@@ -953,13 +972,13 @@ public class RecipeMap {
         return false;
     }
 
-    /** Concrete index plus tag rows, without materializing a recipe for each tag member. */
+    /** Concrete index plus grouped rows, without materializing a recipe for each member. */
     public Collection<Recipe> recipesForFluid(FluidStack fluid) {
         if (fluid == null || fluid.isEmpty()) return List.of();
         var rows = new LinkedHashSet<Recipe>();
         for (var recipe : recipesByInputFluid.getOrDefault(fluidKey(fluid), List.of()))
             if (acceptsFluid(recipe, fluid)) rows.add(recipe);
-        for (var recipe : lookupTable.tagged()) if (acceptsFluid(recipe, fluid)) rows.add(recipe);
+        for (var recipe : lookupTable.grouped()) if (acceptsFluid(recipe, fluid)) rows.add(recipe);
         return rows;
     }
 }

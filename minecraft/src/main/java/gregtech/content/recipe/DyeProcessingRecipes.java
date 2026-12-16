@@ -45,7 +45,7 @@ public final class DyeProcessingRecipes {
                     new FluidStack[]{waters.stack(144)},new FluidStack[]{fluid("Dye_Water_"+color,216)},16,16,0),0);
             add(MachineRecipeMaps.Mixer,recipe.withItemTagInput(0,
                     ResourceLocation.fromNamespaceAndPath("forge","dyes/"+vanilla)));
-            var naturalDyes=RecipeInputGroups.fluids("dyes/"+vanilla+"/natural","Dye_Water_"+color,"Dye_Flower_"+color);
+            var naturalDyes=RecipeInputGroups.privateFluids("Dye_Water_"+color,"Dye_Flower_"+color);
             var oils=RecipeInputGroups.fluids("vegetable_oils","Oil_Sunflower","Oil_Olive","Oil_Nut","Oil_Seed","Oil_Lin","Oil_Hemp");
             var chemical=new Recipe(null,null,null,new FluidStack[]{naturalDyes.stack(216),oils.stack(20)},
                     new FluidStack[]{fluid("Dye_Chemical_"+color,288)},16,16,0);
@@ -112,43 +112,39 @@ public final class DyeProcessingRecipes {
     }
 
     /**
-     * {@code Loader_Recipes_Other}: one tagged row per colour and batch size.
+     * {@code Loader_Recipes_Other}: one row per colour and batch size.
      * A rock's group decides the foam colour, and the first
      * group leaves it undyed. GT6's {@code OM.dust(clay, U4)} is one small pile while the large
      * recipe takes one full dust.
      */
     private static void foamFamilies(){
-        for (String[] group:FOAM_ROCKS_BY_DYE){
-            String dye=group[0];
-            String output=dye.isEmpty()?"CFoam":"CFoam_Dyed_"+dye;
-            for (boolean large:new boolean[]{false,true}) {
-                int multiplier=large?4:1;
-                var recipe=new Recipe(new ItemStack[]{dust(group[1],6*multiplier),dust(FOAM_SANDS[0],2*multiplier),
-                        GTItems.getStack(large?MaterialPrefix.dust:MaterialPrefix.dustSmall,GTMaterialRegistry.get(FOAM_CLAYS[0]),1)},
-                        null,null,new FluidStack[]{fluid("Water",1000*multiplier)},
-                        new FluidStack[]{fluid(output,1000*multiplier)},128*multiplier,16,0)
-                        .withItemTagInput(0,materialTag("stone_dusts/"+(dye.isEmpty()?"neutral":dye.toLowerCase(Locale.ROOT))))
-                        .withItemTagInput(1,materialTag("silica_dusts"))
-                        .withItemTagInput(2,materialTag(large?"clay_dusts":"small_clay_dusts"))
-                        .withFluidTagInput(0,RecipeInputGroups.waters().tag());
-                add(MachineRecipeMaps.Mixer,recipe);
+        var sand = RecipeInputGroups.exactItems("silica_dusts", Arrays.stream(FOAM_SANDS).map(name -> dust(name, 1)).toList());
+        var clay = RecipeInputGroups.exactItems("clay_dusts", Arrays.stream(FOAM_CLAYS).map(name -> dust(name, 1)).toList());
+        var smallClay = RecipeInputGroups.exactItems("small_clay_dusts", Arrays.stream(FOAM_CLAYS)
+                .map(name -> GTItems.getStack(MaterialPrefix.dustSmall, GTMaterialRegistry.get(name), 1)).toList());
+        var water = RecipeInputGroups.waters();
+        var stones = new ArrayList<ItemStack>();
+        for (String[] group : FOAM_ROCKS_BY_DYE) {
+            String dye = group[0];
+            String output = dye.isEmpty() ? "CFoam" : "CFoam_Dyed_" + dye;
+            var dusts = Arrays.stream(group, 1, group.length).map(name -> dust(name, 1)).toList();
+            stones.addAll(dusts);
+            var rock = RecipeInputGroups.privateExactItems(dusts);
+            for (boolean large : new boolean[]{false, true}) {
+                int multiplier = large ? 4 : 1;
+                var binder = large ? clay : smallClay;
+                var recipe = new Recipe(new ItemStack[]{rock.stack(6 * multiplier), sand.stack(2 * multiplier), binder.stack(1)},
+                        null, null, new FluidStack[]{water.stack(1000 * multiplier)},
+                        new FluidStack[]{fluid(output, 1000 * multiplier)}, 128 * multiplier, 16, 0);
+                rock.apply(recipe, 0);
+                sand.apply(recipe, 1);
+                binder.apply(recipe, 2);
+                water.apply(recipe, 0);
+                add(MachineRecipeMaps.Mixer, recipe);
             }
         }
-    }
-
-    private static ResourceLocation materialTag(String path){return ResourceLocation.fromNamespaceAndPath("gt6ce",path);}
-
-    /** Feed the built-in datapack from the same material groups used by the mixer recipes. */
-    public static void foamTags(java.util.function.BiConsumer<String,ItemStack> items,
-            java.util.function.BiConsumer<String,FluidStack> fluids){
-        for (String[] group:FOAM_ROCKS_BY_DYE)
-            for (int rock=1;rock<group.length;rock++) items.accept(materialTag("stone_dusts/"+
-                    (group[0].isEmpty()?"neutral":group[0].toLowerCase(Locale.ROOT))).getPath(),dust(group[rock],1));
-        for (String sand:FOAM_SANDS) items.accept(materialTag("silica_dusts").getPath(),dust(sand,1));
-        for (String clay:FOAM_CLAYS){
-            items.accept(materialTag("clay_dusts").getPath(),dust(clay,1));
-            items.accept(materialTag("small_clay_dusts").getPath(),GTItems.getStack(MaterialPrefix.dustSmall,GTMaterialRegistry.get(clay),1));
-        }
+        // Preserve the former parent tag without exposing the recipe's output colours.
+        RecipeInputGroups.exactItems("stone_dusts", stones);
     }
 
     /**
@@ -199,8 +195,7 @@ public final class DyeProcessingRecipes {
         return DYE_GROUPS.computeIfAbsent(index,key->{
             Map<Integer,List<String>> groups=new LinkedHashMap<>();
             for (String[] dye:dyeFluids(key))groups.computeIfAbsent(Integer.parseInt(dye[1]),ignored->new ArrayList<>()).add(dye[0]);
-            return groups.entrySet().stream().map(e->new DyeGroup(e.getKey(),RecipeInputGroups.fluids(
-                    "dyes/"+DyeCatalog.DYES.get(key).id()+"/"+(e.getKey()==144?"standard":"juices"),
+            return groups.entrySet().stream().map(e->new DyeGroup(e.getKey(),RecipeInputGroups.privateFluids(
                     e.getValue().toArray(String[]::new)))).toList();
         });
     }

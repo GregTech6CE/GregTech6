@@ -75,26 +75,16 @@ public final class MaterialEquivalence {
         if (m.getName().equals("Tungstensteel")) return "tungsten_steel";
         return m.getName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
     }
-    /** One tag path plus its non-colliding alternate spelling accepted by {@link #hasForgeTag}. */
-    private record TagForms(String path, String alternate) {}
 
-    /**
-     * Immutable-swap snapshot binding registered material names to their derived tag caches so
-     * concurrent readers never observe torn or cross-generation entries, and phase transitions
-     * ({@code DEFINITIONS -> LINKS -> READY}) invalidate any pre-link lookups.
-     */
+    /** A registration phase change invalidates tag keys derived from the previous material names. */
     private record RegisteredNamesSnapshot(
             int materialCount,
             GTMaterialRegistry.RegistrationPhase phase,
             Set<String> names,
-            Map<String, TagForms> pathTags,
             Map<String, List<TagKey<Item>>> tagKeys) {}
 
     private static volatile RegisteredNamesSnapshot registeredSnapshot =
-            new RegisteredNamesSnapshot(-1, null, Set.of(), Map.of(), Map.of());
-
-    private static final Map<String, TagKey<Item>> FORGE_TAGS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Map<String, TagKey<Item>> COMMON_TAGS = new java.util.concurrent.ConcurrentHashMap<>();
+            new RegisteredNamesSnapshot(-1, null, Set.of(), Map.of());
 
     private static RegisteredNamesSnapshot registeredSnapshot() {
         var all = GTMaterialRegistry.allMaterials();
@@ -113,11 +103,7 @@ public final class MaterialEquivalence {
                 if (material.isValid()) names.add(materialName(material.resolve()));
             }
             var next = new RegisteredNamesSnapshot(
-                    count,
-                    phase,
-                    Set.copyOf(names),
-                    new java.util.concurrent.ConcurrentHashMap<>(),
-                    new java.util.concurrent.ConcurrentHashMap<>());
+                    count, phase, Set.copyOf(names), new java.util.concurrent.ConcurrentHashMap<>());
             registeredSnapshot = next;
             return next;
         }
@@ -191,61 +177,35 @@ public final class MaterialEquivalence {
         return null;
     }
 
-    /** Check the canonical Forge form tag and non-colliding alternate material spellings. */
+    /** Check both common namespaces and non-colliding alternate material spellings. */
     public static boolean hasForgeTag(ItemStack candidate, String path) {
-        var forms = pathForms(registeredSnapshot(), path);
-        if (tagged(candidate, forms.path())) return true;
-        return forms.alternate() != null && tagged(candidate, forms.alternate());
+        for (var tag : tagKeys(path)) if (candidate.is(tag)) return true;
+        return false;
     }
 
-    /**
-     * Tags {@link #hasForgeTag(ItemStack, String)} may test for this form. The recipe lookup index
-     * uses these as requirement keys; change this together with {@code hasForgeTag} and
-     * {@link #matches(ItemStack, ItemStack)}.
-     */
-    public static void addTagKeys(Form form, Set<Object> out) {
+    /** Recipe groups and lookup keys use the same tags as {@link #hasForgeTag(ItemStack, String)}. */
+    public static void addTagKeys(Form form, Set<? super TagKey<Item>> out) {
         String path = equivalentTagPath(form);
-        if (path == null) return;
-        out.addAll(tagKeys(registeredSnapshot(), path));
-    }
-
-    private static TagForms pathForms(RegisteredNamesSnapshot snapshot, String path) {
-        return snapshot.pathTags()
-                .computeIfAbsent(
-                        path,
-                        p -> new TagForms(
-                                p, MaterialTagAliases.nonCollidingAlternatePath(p, snapshot.names()::contains)));
+        if (path != null) out.addAll(tagKeys(path));
     }
 
     /** Forge and common tags of the canonical path, then of its non-colliding alternate spelling. */
-    private static List<TagKey<Item>> tagKeys(RegisteredNamesSnapshot snapshot, String path) {
+    private static List<TagKey<Item>> tagKeys(String path) {
+        var snapshot = registeredSnapshot();
         return snapshot.tagKeys().computeIfAbsent(path, p -> {
-            var forms = pathForms(snapshot, p);
+            String alternate = MaterialTagAliases.nonCollidingAlternatePath(p, snapshot.names()::contains);
             var keys = new ArrayList<TagKey<Item>>(4);
-            addTagKeys(keys, forms.path());
-            if (forms.alternate() != null) addTagKeys(keys, forms.alternate());
+            addTagKeys(keys, p);
+            if (alternate != null) addTagKeys(keys, alternate);
             return List.copyOf(keys);
         });
     }
 
     private static void addTagKeys(List<TagKey<Item>> out, String path) {
-        out.add(forgeTag(path));
-        out.add(commonTag(path));
+        out.add(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", path)));
+        out.add(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", path)));
     }
 
-    private static TagKey<Item> forgeTag(String path) {
-        return FORGE_TAGS.computeIfAbsent(
-                path, p -> ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", p)));
-    }
-
-    private static TagKey<Item> commonTag(String path) {
-        return COMMON_TAGS.computeIfAbsent(path, p -> ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", p)));
-    }
-
-    /** The tag pack mirrors every {@code forge:} form tag into the {@code c:} namespace on both nodes. */
-    private static boolean tagged(ItemStack candidate, String path) {
-        return candidate.is(forgeTag(path)) || candidate.is(commonTag(path));
-    }
     /** Modern vanilla raw metals have their own recipes, not GT6 oreRaw substitutions. */
     private static boolean vanillaRaw(ItemStack stack) {
         var item = stack.getItem();

@@ -71,11 +71,10 @@ public final class UtilityProcessingRecipes extends OriginalRecipeBatch {
                     .computeIfAbsent(count, ignored -> new java.util.ArrayList<>())
                     .add(powder);
         }
-        // Magical woods have different yields and glue consumption; only equal-yield dusts
-        // share a tag, rather than accepting every wood in the cheapest recipe.
+        // Only equal-yield dusts share a recipe because glue costs scale with pellet count.
         for (var entry : pelletInputs.entrySet()) {
             int count = entry.getKey();
-            var group = RecipeInputGroups.items("wood_pellet_dusts/yield_" + count, entry.getValue());
+            var group = RecipeInputGroups.privateItems(entry.getValue());
             var recipe = new Recipe(
                     items(group.stack(1)),
                     items(item("gt6ce:wood_pellet", count)),

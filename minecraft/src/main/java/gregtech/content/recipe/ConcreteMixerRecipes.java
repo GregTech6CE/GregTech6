@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.world.item.ItemStack;
 
 /** Loader_Recipes_Other, GT6 3703e403: the five dry-concrete mixing forms.
@@ -43,12 +44,12 @@ public final class ConcreteMixerRecipes {
         }
         stones.remove(concrete);
         stones.removeAll(calcites);
-        var stoneDust = group("stone_dusts/aggregate", stones, false);
-        var stoneBlocks = group("stone_dust_blocks/aggregate", stones, true);
-        var calciteDust = group("calcite_dusts", calcites, false);
-        var calciteBlocks = group("calcite_dust_blocks", calcites, true);
-        var ashDust = group("ash_dusts", ashes, false);
-        var ashBlocks = group("ash_dust_blocks", ashes, true);
+        var stoneDust = group(stones, false, RecipeInputGroups::privateItems);
+        var stoneBlocks = group(stones, true, RecipeInputGroups::privateItems);
+        var calciteDust = group(calcites, false, stacks -> RecipeInputGroups.items("calcite_dusts", stacks));
+        var calciteBlocks = group(calcites, true, stacks -> RecipeInputGroups.items("calcite_dust_blocks", stacks));
+        var ashDust = group(ashes, false, stacks -> RecipeInputGroups.items("ash_dusts", stacks));
+        var ashBlocks = group(ashes, true, stacks -> RecipeInputGroups.items("ash_dust_blocks", stacks));
         add(1296, stoneBlocks, 9, calciteBlocks, 1, ashBlocks, 1, block(concrete, 11));
         add(1296, stoneBlocks, 9, calciteBlocks, 1, ashDust, 9, block(concrete, 11));
         add(1296, stoneBlocks, 9, calciteDust, 9, ashBlocks, 1, block(concrete, 11));
@@ -73,12 +74,13 @@ public final class ConcreteMixerRecipes {
         return stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(count);
     }
 
-    private static RecipeInputGroups.Items group(String name, Set<GTMaterial> materials, boolean blocks) {
+    private static RecipeInputGroups.Items group(
+            Set<GTMaterial> materials, boolean blocks, Function<List<ItemStack>, RecipeInputGroups.Items> create) {
         var stacks = materials.stream()
                 .map(m -> blocks ? block(m, 1) : dust(m, 1))
                 .filter(stack -> !stack.isEmpty())
                 .toList();
-        return stacks.isEmpty() ? null : RecipeInputGroups.items(name, stacks);
+        return stacks.isEmpty() ? null : create.apply(stacks);
     }
 
     private static void add(

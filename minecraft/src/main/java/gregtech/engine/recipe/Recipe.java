@@ -1,6 +1,15 @@
 package gregtech.engine.recipe;
 
+import gregtech.api.addon.platform.AddonRecipes.InputChoices;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
@@ -18,49 +27,78 @@ public class Recipe {
     private static final FluidStack[] NO_FLUIDS = new FluidStack[0];
     private static final long[] NO_CHANCES = new long[0];
 
-    private java.util.Map<Integer, net.minecraft.tags.TagKey<net.minecraft.world.item.Item>> itemTags = java.util.Map.of();
-    private java.util.Map<Integer, net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>> fluidTags = java.util.Map.of();
+    private Map<Integer, InputChoices<Item>> itemChoices = Map.of();
+    private Map<Integer, InputChoices<Fluid>> fluidChoices = Map.of();
 
-    /** Representatives retain amounts/layout; the tag, not its representative, defines acceptance. */
-    public Recipe withItemTagInput(int index, net.minecraft.resources.ResourceLocation id) {
-        if (index < 0 || index >= itemInputs.length || itemInputs[index].isEmpty()) throw new IllegalArgumentException("Item tag input " + index);
-        var tags = new java.util.HashMap<>(itemTags);
-        tags.put(index, net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, id));
-        itemTags = java.util.Map.copyOf(tags);
+    /** Representatives retain amounts and layout. One public tag or a local union defines acceptance. */
+    public Recipe withItemTagInput(int index, ResourceLocation id) {
+        return withItemChoices(index, InputChoices.tagged(TagKey.create(Registries.ITEM, id)));
+    }
+
+    public Recipe withFluidTagInput(int index, ResourceLocation id) {
+        return withFluidChoices(index, InputChoices.tagged(TagKey.create(Registries.FLUID, id)));
+    }
+
+    public Recipe withItemChoices(int index, InputChoices<Item> choices) {
+        if (index < 0 || index >= itemInputs.length || itemInputs[index].isEmpty())
+            throw new IllegalArgumentException("Item choice input " + index);
+        itemChoices = withChoices(itemChoices, index, choices);
         return this;
     }
 
-    public Recipe withFluidTagInput(int index, net.minecraft.resources.ResourceLocation id) {
-        if (index < 0 || index >= fluidInputs.length || fluidInputs[index].isEmpty()) throw new IllegalArgumentException("Fluid tag input " + index);
-        var tags = new java.util.HashMap<>(fluidTags);
-        tags.put(index, net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.FLUID, id));
-        fluidTags = java.util.Map.copyOf(tags);
+    public Recipe withFluidChoices(int index, InputChoices<Fluid> choices) {
+        if (index < 0 || index >= fluidInputs.length || fluidInputs[index].isEmpty())
+            throw new IllegalArgumentException("Fluid choice input " + index);
+        fluidChoices = withChoices(fluidChoices, index, choices);
         return this;
     }
 
-    public net.minecraft.tags.TagKey<net.minecraft.world.item.Item> itemTag(int index) { return itemTags.get(index); }
-    public net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> fluidTag(int index) { return fluidTags.get(index); }
-    public boolean hasTaggedItemInputs() { return !itemTags.isEmpty(); }
-    public boolean hasTaggedFluidInputs() { return !fluidTags.isEmpty(); }
-    public boolean hasTaggedInputs() { return hasTaggedItemInputs() || hasTaggedFluidInputs(); }
+    private static <T> Map<Integer, InputChoices<T>> withChoices(
+            Map<Integer, InputChoices<T>> current, int index, InputChoices<T> choices) {
+        if (current.isEmpty()) return Map.of(index, choices);
+        var copy = new HashMap<>(current);
+        copy.put(index, choices);
+        return Map.copyOf(copy);
+    }
+
+    public Map<Integer, InputChoices<Item>> itemChoices() { return itemChoices; }
+    public Map<Integer, InputChoices<Fluid>> fluidChoices() { return fluidChoices; }
+    public InputChoices<Item> itemChoices(int index) { return itemChoices.get(index); }
+    public InputChoices<Fluid> fluidChoices(int index) { return fluidChoices.get(index); }
+    public TagKey<Item> itemTag(int index) {
+        var choices = itemChoices(index);
+        return choices == null ? null : choices.singleTag();
+    }
+    public TagKey<Fluid> fluidTag(int index) {
+        var choices = fluidChoices(index);
+        return choices == null ? null : choices.singleTag();
+    }
+    public boolean hasItemAlternatives(int index) { return itemChoices.containsKey(index) && itemTag(index) == null; }
+    public boolean hasFluidAlternatives(int index) { return fluidChoices.containsKey(index) && fluidTag(index) == null; }
+    public boolean hasGroupedInputs() { return !itemChoices.isEmpty() || !fluidChoices.isEmpty(); }
 
     public boolean matchesFluidInput(int index, FluidStack available) {
         if (index < 0 || index >= fluidInputs.length || available == null || available.isEmpty()
                 || fluidInputs[index] == null || fluidInputs[index].isEmpty()) return false;
-        var tag = fluidTags.get(index);
-        return tag == null ? RecipeInputs.sameFluid(available, fluidInputs[index])
-                : available.getFluid().builtInRegistryHolder().is(tag);
+        var choices = fluidChoices(index);
+        return choices == null ? RecipeInputs.sameFluid(available, fluidInputs[index])
+                : choices.accepts(available.getFluid().builtInRegistryHolder());
     }
 
     public java.util.List<FluidStack> viewerFluidInputAlternatives(int index) {
-        var tag = fluidTags.get(index);
-        if (tag == null) return java.util.List.of(fluidInputs[index]);
+        return fluidInputMembers(index);
+    }
+
+    public java.util.List<FluidStack> fluidInputMembers(int index) {
+        var group = fluidChoices(index);
+        if (group == null) return java.util.List.of(fluidInputs[index]);
         var choices = new java.util.ArrayList<FluidStack>();
-        for (var holder : net.minecraft.core.registries.BuiltInRegistries.FLUID.getTagOrEmpty(tag))
-            if (holder.value() != net.minecraft.world.level.material.Fluids.EMPTY)
-                choices.add(new FluidStack(holder.value(), fluidInputs[index].getAmount()));
+        for (var fluid : group.members(BuiltInRegistries.FLUID))
+            if (fluid != net.minecraft.world.level.material.Fluids.EMPTY)
+                choices.add(new FluidStack(fluid, fluidInputs[index].getAmount()));
         return java.util.List.copyOf(choices);
     }
+
     public record MaterialInputDisplay(long amount, java.util.List<ItemStack> alternatives, gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding, net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
         public MaterialInputDisplay(long amount, java.util.List<ItemStack> alternatives, gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding) {
             this(amount, alternatives, rounding, null);
@@ -262,20 +300,38 @@ public class Recipe {
         return !sameItemInputPredicates.isEmpty();
     }
 
+    /** Identity check shared by the exact lookup stage and its candidate filter. */
+    boolean acceptsItemIdentity(int index, ItemStack available) {
+        var group = itemChoices(index);
+        return group == null ? itemInputs[index].is(available.getItem())
+                : group.accepts(available.getItem().builtInRegistryHolder());
+    }
+
     /** Count-independent ingredient match. Exact-input, catalyst and recovery rules remain in Matcher. */
     public boolean matchesItemInput(int index, ItemStack available) {
         if (index < 0 || index >= itemInputs.length || available == null || available.isEmpty()) return false;
         ItemStack required = itemInputs[index];
         if (required == null || required.isEmpty()) return false;
         var predicate = sameItemInputPredicates.get(index);
-        var tag = itemTags.get(index);
-        boolean matches = tag != null ? available.is(tag) && RecipeInputs.emptyContainerMatches(required, available)
-                && (predicate == null || predicate.test(available))
-                : predicate == null ? RecipeInputs.matches(required, available)
-                : required.is(available.getItem()) && RecipeInputs.emptyContainerMatches(required, available)
-                && predicate.test(available);
+        var choices = itemChoices(index);
+        if (choices == null && predicate == null) {
+            if (!RecipeInputs.matches(required, available)) return false;
+        } else {
+            if (!acceptsItemIdentity(index, available)) return false;
+            // Only concrete inputs and legacy single tags derive container restrictions from their stack.
+            if (!hasItemAlternatives(index) && !RecipeInputs.emptyContainerMatches(required, available)) return false;
+            if (predicate != null && !predicate.test(available)) return false;
+        }
         var guard = itemInputGuards.get(index);
-        return matches && (guard == null || guard.test(available));
+        return guard == null || guard.test(available);
+    }
+
+    /** Batches keep the template's restrictions without matching the same ingredient a second time. */
+    void copyItemInputRules(Recipe template, int index) {
+        if (template.itemChoices(index) != null) withItemChoices(index, template.itemChoices(index));
+        if (template.hasSameItemInputPredicate(index))
+            withSameItemInputPredicate(index, template.sameItemInputPredicates.get(index));
+        if (template.hasItemInputGuard(index)) withItemInputGuard(index, template.itemInputGuards.get(index));
     }
 
     private java.util.Map<Integer, java.util.List<ItemStack>> viewerInputAlternatives = java.util.Map.of();
@@ -286,15 +342,19 @@ public class Recipe {
         viewerInputAlternatives.put(index, alternatives.stream().map(ItemStack::copy).toList());
         return this;
     }
+    /** Machine inputs only. Display hints can include stacks the machine does not accept. */
+    public java.util.List<ItemStack> itemInputMembers(int index) {
+        var group = itemChoices(index);
+        if (group == null) return java.util.List.of(itemInputs[index]);
+        var choices = new java.util.ArrayList<ItemStack>();
+        for (var item : group.members(BuiltInRegistries.ITEM))
+            if (item != net.minecraft.world.item.Items.AIR)
+                choices.add(new ItemStack(item, itemInputs[index].getCount()));
+        return java.util.List.copyOf(choices);
+    }
+
     public java.util.List<ItemStack> viewerInputAlternatives(int index) {
-        var tag = itemTags.get(index);
-        if (tag != null) {
-            var choices = new java.util.ArrayList<ItemStack>();
-            for (var holder : net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(tag))
-                if (holder.value() != net.minecraft.world.item.Items.AIR)
-                    choices.add(new ItemStack(holder.value(), itemInputs[index].getCount()));
-            return java.util.List.copyOf(choices);
-        }
+        if (itemChoices.containsKey(index)) return itemInputMembers(index);
         var stored = viewerInputAlternatives.get(index);
         if (stored == null)
             return gregtech.content.block.misc.LegacyConstructionBlockItem.ingredientAlternatives(itemInputs[index]);
@@ -328,7 +388,7 @@ public class Recipe {
     }
     public boolean isCatalystInput(int index) {
         boolean marked = catalystInputs != null && catalystInputs.get(index);
-        boolean itemCatalyst = !marked && !explicitCatalystsOnly
+        boolean itemCatalyst = !marked && !explicitCatalystsOnly && !hasItemAlternatives(index)
                 && itemInputs[index].getItem() instanceof RecipeCatalystLike tool && tool.isCatalyst();
         return RecipeCatalystInputs.isCatalyst(explicitCatalystsOnly, marked, itemCatalyst);
     }

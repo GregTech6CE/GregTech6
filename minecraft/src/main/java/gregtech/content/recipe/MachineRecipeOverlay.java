@@ -10,8 +10,10 @@ import gregtech.api.addon.recipe.ItemResult;
 import gregtech.api.addon.recipe.MachineRecipeDocument;
 import gregtech.api.addon.recipe.MachineRecipeDocumentTypes;
 import gregtech.api.addon.recipe.MachineRecipeRemovalDocument;
+import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.api.addon.platform.MachineRecipeDocumentProvider;
 import gregtech.engine.recipe.data.MachineRecipeMatch;
+import gregtech.engine.recipe.data.MachineRecipeMatch.Input;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.registry.GTBlocks;
@@ -21,6 +23,7 @@ import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialPublication;
 import gregtech.platform.Mc;
 import com.mojang.logging.LogUtils;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -427,7 +430,7 @@ public final class MachineRecipeOverlay {
      * first matching marker keeps the attribution.
      */
     private static void removeMarkers(List<Marker> markers, Tally tally) {
-        var perMap = new java.util.LinkedHashMap<RecipeMap, List<Marker>>();
+        var perMap = new java.util.LinkedHashMap<RecipeMap, List<MachineRecipeRemovalDocument>>();
         for (var marker : markers) {
             if (marker.removal() == null) continue;
             var map = RecipeMap.RECIPE_MAPS.get(marker.removal().map());
@@ -436,14 +439,18 @@ public final class MachineRecipeOverlay {
                 problem(marker.id() + " unknown recipe map " + marker.removal().map());
                 continue;
             }
-            perMap.computeIfAbsent(map, unused -> new ArrayList<>()).add(marker);
+            perMap.computeIfAbsent(map, unused -> new ArrayList<>()).add(marker.removal());
         }
         for (var entry : perMap.entrySet()) {
+            var removals = entry.getValue();
+            // Expand only the input groups queried by this map's removal rules, once per row.
+            boolean checkItems = removals.stream().anyMatch(rule -> !rule.itemInputs().isEmpty());
+            boolean checkFluids = removals.stream().anyMatch(rule -> !rule.fluidInputs().isEmpty());
             var drop = new ArrayList<Recipe>();
             for (var recipe : entry.getKey().recipeRows) {
-                var view = view(recipe);
-                for (var marker : entry.getValue())
-                    if (MachineRecipeMatch.matches(marker.removal(), view, TAG_QUERY)) {
+                var view = view(recipe, checkItems, checkFluids);
+                for (var rule : removals)
+                    if (MachineRecipeMatch.matches(rule, view, TAG_QUERY)) {
                         drop.add(recipe);
                         break;
                     }
@@ -489,30 +496,31 @@ public final class MachineRecipeOverlay {
     };
 
     static boolean matchesRemoval(MachineRecipeRemovalDocument spec, Recipe recipe) {
-        return MachineRecipeMatch.matches(spec, view(recipe), TAG_QUERY);
+        var view = view(recipe, !spec.itemInputs().isEmpty(), !spec.fluidInputs().isEmpty());
+        return MachineRecipeMatch.matches(spec, view, TAG_QUERY);
     }
 
-    private static MachineRecipeMatch.RecipeView view(Recipe recipe) {
-        var items = new ArrayList<ItemStack>();
-        var itemCounts = new ArrayList<Integer>();
-        var itemTags = new ArrayList<String>();
-        for (int input = 0; input < recipe.itemInputs.length; input++) {
-            var stack = recipe.itemInputs[input];
+    private static <T> Input removalInput(Registry<T> registry, T representative, InputChoices<T> choices, int amount) {
+        if (choices == null) return new Input(List.of(registry.getKey(representative).toString()), null, amount);
+        var tag = choices.singleTag();
+        if (tag != null) return new Input(List.of(), tag.location().toString(), amount);
+        var ids = choices.members(registry).stream().map(member -> registry.getKey(member).toString()).toList();
+        return new Input(ids, null, amount);
+    }
+
+    private static MachineRecipeMatch.RecipeView view(Recipe recipe, boolean checkItems, boolean checkFluids) {
+        var items = new ArrayList<Input>();
+        if (checkItems) for (int i = 0; i < recipe.itemInputs.length; i++) {
+            var stack = recipe.itemInputs[i];
             if (stack == null || stack.isEmpty()) continue;
-            items.add(stack);
-            itemCounts.add(stack.getCount());
-            itemTags.add(recipe.itemTag(input) == null ? null : recipe.itemTag(input).location().toString());
+            items.add(removalInput(BuiltInRegistries.ITEM, stack.getItem(), recipe.itemChoices(i), stack.getCount()));
         }
-        var fluids = new ArrayList<FluidStack>();
-        var fluidAmounts = new ArrayList<Integer>();
-        var fluidTags = new ArrayList<String>();
-        for (int i = 0; i < recipe.fluidInputs.length; i++) {
+        var fluids = new ArrayList<Input>();
+        if (checkFluids) for (int i = 0; i < recipe.fluidInputs.length; i++) {
             var fluid = recipe.fluidInputs[i];
-            if (fluid != null && !fluid.isEmpty()) {
-                fluids.add(fluid);
-                fluidAmounts.add(recipe.isPresenceFluidInput(i) ? 0 : fluid.getAmount());
-                fluidTags.add(recipe.fluidTag(i) == null ? null : recipe.fluidTag(i).location().toString());
-            }
+            if (fluid == null || fluid.isEmpty()) continue;
+            int amount = recipe.isPresenceFluidInput(i) ? 0 : fluid.getAmount();
+            fluids.add(removalInput(BuiltInRegistries.FLUID, fluid.getFluid(), recipe.fluidChoices(i), amount));
         }
         var outputs = new ArrayList<ItemStack>();
         var chances = new ArrayList<Integer>();
@@ -526,13 +534,9 @@ public final class MachineRecipeOverlay {
         for (var fluid : recipe.fluidOutputs) if (fluid != null && !fluid.isEmpty()) fluidOutputs.add(fluid);
         return new MachineRecipeMatch.RecipeView() {
             public int inputItems() { return items.size(); }
-            public String inputItem(int index) { return BuiltInRegistries.ITEM.getKey(items.get(index).getItem()).toString(); }
-            public String inputItemTag(int index) { return itemTags.get(index); }
-            public int inputItemCount(int index) { return itemCounts.get(index); }
+            public Input inputItem(int index) { return items.get(index); }
             public int inputFluids() { return fluids.size(); }
-            public String inputFluid(int index) { return fluidKey(fluids.get(index)); }
-            public String inputFluidTag(int index) { return fluidTags.get(index); }
-            public long inputFluidAmount(int index) { return fluidAmounts.get(index); }
+            public Input inputFluid(int index) { return fluids.get(index); }
             public int outputItems() { return outputs.size(); }
             public String outputItem(int index) { return BuiltInRegistries.ITEM.getKey(outputs.get(index).getItem()).toString(); }
             public int outputItemCount(int index) { return outputs.get(index).getCount(); }

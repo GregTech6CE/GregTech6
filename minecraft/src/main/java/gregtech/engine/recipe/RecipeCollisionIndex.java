@@ -53,7 +53,7 @@ final class RecipeCollisionIndex {
         }
 
         Recipe findCollision(Recipe candidate) {
-            if (candidate.hasTaggedInputs()) return map.findCollision(candidate);
+            if (candidate.hasGroupedInputs()) return map.findCollision(candidate);
             for (ItemStack input : candidate.itemInputs) {
                 if (empty(input)) continue;
                 var pool = anchors.get(input.getItem());
@@ -71,7 +71,7 @@ final class RecipeCollisionIndex {
         }
 
         void add(Recipe row) {
-            if (row.hasTaggedInputs()) {
+            if (row.hasGroupedInputs()) {
                 // covers() cannot prove guarded domains; do not rescan them for every concrete row.
                 if (!row.hasItemInputGuards() && !row.hasSameItemInputPredicates()) unanchored.add(row);
                 return;
@@ -85,7 +85,7 @@ final class RecipeCollisionIndex {
     }
 
     private boolean collisionReachable(Recipe existing, Recipe candidate) {
-        if (existing.hasTaggedInputs() || candidate.hasTaggedInputs()) return true;
+        if (existing.hasGroupedInputs() || candidate.hasGroupedInputs()) return true;
         for (ItemStack input : candidate.itemInputs) if (!empty(input)) {
             var pool = map.recipesByInputItem.get(input.getItem());
             if (pool != null && pool.contains(existing)) return true;
@@ -108,12 +108,12 @@ final class RecipeCollisionIndex {
         // Guarded rows narrow their domain with an opaque predicate; no other row can prove it
         // covers or is covered by that domain, so they coexist instead of one being rejected.
         if (recipe.hasItemInputGuards() || recipe.hasSameItemInputPredicates()) return null;
-        if (recipe.hasTaggedInputs()) {
+        if (recipe.hasGroupedInputs()) {
             for (Recipe existing : map.recipeRows)
                 if (conditionsEqual(existing, recipe) && RecipeTagInputs.covers(existing, recipe)) return existing;
             return null;
         }
-        for (Recipe existing : lookupTable.tagged())
+        for (Recipe existing : lookupTable.grouped())
             if (conditionsEqual(existing, recipe) && RecipeTagInputs.covers(existing, recipe)) return existing;
         if (collisionDirty || indexedCollisionRows != map.recipeRows.size()) rebuildCollisionIndex();
         int[] keys = availableCollisionIds(recipe);
@@ -165,7 +165,7 @@ final class RecipeCollisionIndex {
 
     /** Reject unrelated mold/tool buckets before allocating entries in the collision visited set. */
     private static boolean collisionItemTypesPossible(Recipe existingRecipe, Recipe candidateRecipe) {
-        if (existingRecipe.hasTaggedInputs() || candidateRecipe.hasTaggedInputs()) return true;
+        if (existingRecipe.hasGroupedInputs() || candidateRecipe.hasGroupedInputs()) return true;
         for (ItemStack required : existingRecipe.itemInputs) {
             if (empty(required)) continue;
             boolean present = false;
@@ -214,7 +214,7 @@ final class RecipeCollisionIndex {
             long candidateEmpty = java.util.Arrays.stream(candidateRecipe.itemInputs).filter(RecipeMap::empty).count();
             if (requiredEmpty != candidateEmpty) return false;
         }
-        if (existingRecipe.hasTaggedInputs() || candidateRecipe.hasTaggedInputs()) return RecipeTagInputs.covers(existingRecipe, candidateRecipe);
+        if (existingRecipe.hasGroupedInputs() || candidateRecipe.hasGroupedInputs()) return RecipeTagInputs.covers(existingRecipe, candidateRecipe);
         // Common inputs such as molds put many unrelated recipes in the same index bucket.
         // Reject an impossible item match before copying any stacks, while retaining the full
         // count and NBT/component comparison below for every possible match.

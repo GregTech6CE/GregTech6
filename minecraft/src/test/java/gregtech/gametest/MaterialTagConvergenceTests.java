@@ -10,6 +10,7 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecoveryRecipePublisherTests;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
@@ -293,23 +294,23 @@ public final class MaterialTagConvergenceTests {
         Item denseOreRaw = GTItems.getStack(MaterialPrefix.oreRaw, denseMaterial, 1).getItem();
 
         // 1) First load (before any /reload): plain external ore recipe is replaced and form conversion works immediately.
-        assertOreConversionState(
+        assertReloadState(
                 helper, extIronOre, toggleOre, oreRawIron, denseOreStack, denseOreRaw, false, "first load");
         assertExternalTagLoaderInvariants(helper);
 
         // 2) Real /reload adding toggleOre to #c:ores/iron: new tag member must take effect immediately (not one reload late).
         var server = helper.getLevel().getServer();
         var packs = List.copyOf(server.getPackRepository().getSelectedIds());
-        MaterialTagProbeFixture.setIncludeReloadToggleOre(true);
+        MaterialTagProbeFixture.setIncludeReloadMembers(true);
         runReload(helper, server, packs, () -> {
-            assertOreConversionState(
+            assertReloadState(
                     helper, extIronOre, toggleOre, oreRawIron, denseOreStack, denseOreRaw, true, "after enable reload");
             assertExternalTagLoaderInvariants(helper);
 
             // 3) Real /reload removing toggleOre from #c:ores/iron: must stop matching immediately while extIronOre stays valid.
-            MaterialTagProbeFixture.setIncludeReloadToggleOre(false);
+            MaterialTagProbeFixture.setIncludeReloadMembers(false);
             runReload(helper, server, packs, () -> {
-                assertOreConversionState(
+                assertReloadState(
                         helper,
                         extIronOre,
                         toggleOre,
@@ -345,19 +346,19 @@ public final class MaterialTagConvergenceTests {
             return;
         }
         if (failure.get() != null) {
-            MaterialTagProbeFixture.setIncludeReloadToggleOre(false);
+            MaterialTagProbeFixture.setIncludeReloadMembers(false);
             helper.fail("resource reload failed: " + failure.get());
             return;
         }
         try {
             onComplete.run();
         } catch (RuntimeException error) {
-            MaterialTagProbeFixture.setIncludeReloadToggleOre(false);
+            MaterialTagProbeFixture.setIncludeReloadMembers(false);
             throw error;
         }
     }
 
-    private static void assertOreConversionState(
+    private static void assertReloadState(
             GameTestHelper helper,
             ItemStack extIronOre,
             ItemStack toggleOre,
@@ -366,6 +367,26 @@ public final class MaterialTagConvergenceTests {
             Item denseOreRaw,
             boolean toggleExpected,
             String phase) {
+        var bamboo = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Bamboo"));
+        var commonDust = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST_C);
+        helper.assertTrue(commonDust.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "dusts/bamboo"))) == toggleExpected,
+                phase + ": the common dust follows the test pack");
+        helper.assertFalse(commonDust.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "dusts/bamboo"))),
+                phase + ": the common dust must stay outside the Forge tag");
+        helper.assertTrue(RecipeInputs.matches(bamboo, commonDust) == toggleExpected,
+                phase + ": the concrete input follows the common bamboo dust tag");
+        var water = new FluidStack(Fluids.WATER, 125);
+        var bath = MachineRecipeMaps.Bath;
+        var paper = bath.findRecipe(List.of(bamboo), List.of(water), false, 9, 9);
+        helper.assertTrue(paper != null && paper.hasItemAlternatives(0) && paper.itemOutputs[0].is(Items.PAPER),
+                phase + ": paper uses the local dust group");
+        for (var dust : List.of(MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST), commonDust)) {
+            helper.assertTrue((bath.findRecipe(List.of(dust), List.of(water), false, 9, 9) == paper) == toggleExpected,
+                    phase + ": the bath lookup follows current tags for " + dust);
+            helper.assertTrue(paper.viewerInputAlternatives(0).stream().anyMatch(s -> s.is(dust.getItem())) == toggleExpected,
+                    phase + ": the viewer follows current tags for " + dust);
+        }
+
         var manager = helper.getLevel().getRecipeManager();
         helper.assertTrue(
                 manager.byKey(MaterialTagProbeFixture.EXT_IRON_ORE_PLAIN_RECIPE).isEmpty(),

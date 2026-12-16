@@ -1,8 +1,40 @@
 package gregtech.engine.recipe;
 
+import java.util.function.BiPredicate;
+
 /** Allocates overlapping ingredients without expanding their Cartesian product into recipes. */
 public final class IngredientAllocation {
     private IngredientAllocation() {}
+
+    /**
+     * Match each requirement to one distinct slot. Test each pair at most once, then allow a
+     * narrower requirement to displace a broader one along an augmenting path.
+     */
+    public static boolean canAssignDistinct(int needs, int slots, BiPredicate<Integer, Integer> accepts) {
+        if (needs == 0) return true;
+        if (needs > slots) return false;
+        if (slots == 1) return accepts.test(0, 0);
+        var adjacency = new boolean[needs][slots];
+        var owner = new int[slots];
+        java.util.Arrays.fill(owner, -1);
+        for (int need = 0; need < needs; need++) {
+            for (int slot = 0; slot < slots; slot++) adjacency[need][slot] = accepts.test(need, slot);
+            if (!augment(need, adjacency, owner, new boolean[slots])) return false;
+        }
+        return true;
+    }
+
+    private static boolean augment(int need, boolean[][] adjacency, int[] owner, boolean[] seen) {
+        for (int slot = 0; slot < owner.length; slot++) {
+            if (seen[slot] || !adjacency[need][slot]) continue;
+            seen[slot] = true;
+            if (owner[slot] < 0 || augment(owner[slot], adjacency, owner, seen)) {
+                owner[slot] = need;
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * Each homogeneous requirement chooses one identity, but may consume it from multiple slots.
