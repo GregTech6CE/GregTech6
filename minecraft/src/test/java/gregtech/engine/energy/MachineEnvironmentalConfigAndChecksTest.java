@@ -111,6 +111,23 @@ final class MachineEnvironmentalConfigAndChecksTest {
     }
 
     @Test
+    void overrideRuleStateEnablesSingleRuleAndClearingRestoresDefaults() {
+        RuleState waterBreakOnly = new RuleState(false, false, false, false, false, true, false, false);
+        try {
+            GregTechConfig.overrideEnvironmentRuleStateForTesting(waterBreakOnly);
+            assertTrue(GregTechConfig.anyEnvironmentalRuleEnabled());
+            assertEquals(waterBreakOnly, GregTechConfig.environmentalRules());
+            assertTrue(GregTechConfig.Rule.WATER_BREAKING.enabled());
+            assertFalse(GregTechConfig.Rule.WATER_EXPLOSIONS.enabled());
+            assertFalse(GregTechConfig.Rule.RAIN_BREAKING.enabled());
+        } finally {
+            GregTechConfig.overrideEnvironmentRuleStateForTesting(null);
+        }
+        assertFalse(GregTechConfig.anyEnvironmentalRuleEnabled());
+        assertEquals(ALL_DISABLED, GregTechConfig.environmentalRules());
+    }
+
+    @Test
     void removedMachineIsRejectedBeforeTouchingTheLevel() {
         var machine = mock(BasicMachineBlockEntity.class);
         when(machine.isRemoved()).thenReturn(true);
@@ -234,12 +251,45 @@ final class MachineEnvironmentalConfigAndChecksTest {
     @Test
     void energyTransferDoesNotInvokeEnvironmentalChecksOrRejectPackets() {
         var receiver = mock(BasicMachineBlockEntity.class);
+        when(receiver.isEnergyAcceptingFrom(GregTechTags.Energy.EU, Direction.UP, false)).thenReturn(true);
         when(receiver.doEnergyInjection(eq(GregTechTags.Energy.EU), eq(Direction.UP), eq(32L), eq(1L), eq(true)))
                 .thenReturn(1L);
 
         assertEquals(1L, EnergyTransfer.insertEnergyInto(GregTechTags.Energy.EU, Direction.UP, 32L, 1L, receiver));
         verify(receiver, never()).getEnergyTypes(any());
         verify(receiver, never()).getLevel();
+    }
+
+    @Test
+    void energyTransferRejectsRemovedReceiverAndEmitter() {
+        var removedReceiver = mock(BasicMachineBlockEntity.class);
+        when(removedReceiver.isRemoved()).thenReturn(true);
+        assertEquals(
+                0L, EnergyTransfer.insertEnergyInto(GregTechTags.Energy.EU, Direction.UP, 32L, 1L, removedReceiver));
+        assertEquals(
+                0L, EnergyTransfer.extractEnergyFrom(GregTechTags.Energy.EU, Direction.UP, 32L, 1L, removedReceiver));
+        verify(removedReceiver, never()).doEnergyInjection(any(), any(), eq(32L), eq(1L), eq(true));
+        verify(removedReceiver, never()).doEnergyExtraction(any(), any(), eq(32L), eq(1L), eq(true));
+
+        var removedEmitter = mock(BasicMachineBlockEntity.class);
+        when(removedEmitter.isRemoved()).thenReturn(true);
+        assertEquals(
+                0L, EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.EU, Direction.EAST, 32L, 1L, removedEmitter));
+        assertEquals(0L, EnergyTransfer.emitEnergyToNetwork(GregTechTags.Energy.EU, 32L, 1L, removedEmitter));
+        verify(removedEmitter, never()).getLevel();
+        verify(removedEmitter, never()).isEnergyEmittingTo(any(), any(), eq(false));
+
+        var emitterRemovedMidLoop = mock(BasicMachineBlockEntity.class);
+        boolean[] removed = new boolean[1];
+        when(emitterRemovedMidLoop.isRemoved()).thenAnswer(invocation -> removed[0]);
+        when(emitterRemovedMidLoop.isEnergyEmittingTo(eq(GregTechTags.Energy.EU), any(), eq(false))).thenReturn(true);
+        when(emitterRemovedMidLoop.getLevel()).thenAnswer(invocation -> {
+            removed[0] = true;
+            return null;
+        });
+
+        assertEquals(0L, EnergyTransfer.emitEnergyToNetwork(GregTechTags.Energy.EU, 32L, 2L, emitterRemovedMidLoop));
+        verify(emitterRemovedMidLoop, times(1)).isEnergyEmittingTo(eq(GregTechTags.Energy.EU), any(), eq(false));
     }
 
     private static WorldView basePhaseWorld() {

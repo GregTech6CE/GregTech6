@@ -125,7 +125,7 @@ public final class GregTechConfig {
     /** Set only by runtime tests that need a mode different from the loaded config file. */
     private static FluidDistribution fluidDistributionOverride;
     private static Boolean tanksRequireFluidToolsOverride;
-    private static Boolean environmentalRulesOverride;
+    private static volatile MachineEnvironmentalRules.RuleState environmentalRulesOverride;
 
     public enum Rule {
         STREETS("worldgen.center.streets", false),
@@ -212,7 +212,7 @@ public final class GregTechConfig {
                 return tanksRequireFluidToolsOverride;
             if (isEnvironmentalRule(this))
                 return MachineEnvironmentalRules.effectiveRule(
-                        RULES.get(this).getAsBoolean(), environmentalRulesOverride);
+                        RULES.get(this).getAsBoolean(), environmentalRuleOverride(this));
             return RULES.get(this).getAsBoolean();
         }
     }
@@ -478,7 +478,31 @@ public final class GregTechConfig {
 
     /** Runtime tests only: override all eight machine environmental rules without rewriting config files; {@code null} clears it. */
     public static void overrideEnvironmentRulesForTesting(Boolean enabled) {
-        environmentalRulesOverride = enabled;
+        environmentalRulesOverride = enabled == null
+                ? null
+                : new MachineEnvironmentalRules.RuleState(
+                        enabled, enabled, enabled, enabled, enabled, enabled, enabled, enabled);
+    }
+
+    /** Runtime tests only: override individual machine environmental rules without rewriting config files; {@code null} clears it. */
+    public static void overrideEnvironmentRuleStateForTesting(MachineEnvironmentalRules.RuleState rules) {
+        environmentalRulesOverride = rules;
+    }
+
+    private static Boolean environmentalRuleOverride(Rule rule) {
+        MachineEnvironmentalRules.RuleState override = environmentalRulesOverride;
+        if (override == null) return null;
+        return switch (rule) {
+            case FIRE_EXPLOSIONS -> override.fireExplosion();
+            case FIRE_BREAKING -> override.fireBreaking();
+            case RAIN_EXPLOSIONS -> override.rainExplosion();
+            case RAIN_BREAKING -> override.rainBreaking();
+            case WATER_EXPLOSIONS -> override.waterExplosion();
+            case WATER_BREAKING -> override.waterBreaking();
+            case THUNDER_EXPLOSIONS -> override.thunderExplosion();
+            case THUNDER_BREAKING -> override.thunderBreaking();
+            default -> null;
+        };
     }
 
     /** Effective values of the eight machine environmental hazard rules. */

@@ -81,11 +81,6 @@ abstract class TransformerNode extends BufferedEnergyNode {
 
     static final class Electric extends TransformerNode {
         @Override
-        boolean allowsCovers() {
-            return false;
-        }
-
-        @Override
         boolean supportsControlPanels() {
             return true;
         }
@@ -152,6 +147,8 @@ abstract class TransformerNode extends BufferedEnergyNode {
         @Override
         void emitOutput() {
             host.panels().beforeTick();
+            host.tickCoverComponents(host.getLevel());
+            if (!isCurrent()) return;
             var spec = host.spec();
             long offeredPackets = inverted() ? 1 : spec.inputRate() / spec.outputRate();
             long packetSize = inverted() ? host.bufferedInput : host.bufferedInput / offeredPackets;
@@ -190,7 +187,11 @@ abstract class TransformerNode extends BufferedEnergyNode {
                                 Block.UPDATE_ALL);
             }
             host.panels().afterTick();
-            if (canEmit) MachineEnvironmentalChecks.tick(host);
+        }
+
+        @Override
+        void checkEnvironment(boolean hadOutput) {
+            if (!host.converterStopped && electricControl.running()) MachineEnvironmentalChecks.tick(host);
         }
     }
 

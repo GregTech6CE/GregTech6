@@ -1,13 +1,21 @@
 package gregtech.gametest;
 
 import gregtech.GregTechConfig;
+import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.blockentity.energy.ZpmDischargerBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.energy.ChemicalBatterySpec;
+import gregtech.content.energy.ZpmEnergy;
+import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTItems;
+import gregtech.content.registry.GTLasers;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
+import gregtech.engine.energy.MachineEnvironmentalRules.RuleState;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.platform.Mc;
@@ -21,6 +29,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,8 +37,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.AABB;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -46,6 +57,11 @@ public final class MachineEnvironmentalHazardTests {
     private static final String BATCH_EXPOSED = "machine_environment_exposed";
     private static final String BATCH_TOP_ONLY = "machine_environment_top_only";
     private static final String BATCH_PROTECTED = "machine_environment_protected";
+    private static final String BATCH_ZPM_WATER = "machine_environment_zpm_water";
+    private static final String BATCH_REMOVED_TRANSFER = "machine_environment_removed_transfer";
+    private static final String BATCH_NODE_COVERS = "machine_environment_node_covers";
+    private static final RuleState WATER_BREAK_ONLY =
+            new RuleState(false, false, false, false, false, true, false, false);
 
     private MachineEnvironmentalHazardTests() {}
 
@@ -265,6 +281,238 @@ public final class MachineEnvironmentalHazardTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH_ZPM_WATER, timeoutTicks = 720)
+    public static void stoppedAdvancedZpmDischargerWaterBreakDropsZpmWithoutMiningDuplication(GameTestHelper helper) {
+        var level = helper.getLevel();
+        GregTechConfig.overrideEnvironmentRuleStateForTesting(WATER_BREAK_ONLY);
+        var wetPos = helper.absolutePos(new BlockPos(1, 1, 2));
+        var dryPos = helper.absolutePos(new BlockPos(4, 1, 2));
+        var block = GTLasers.ZPM_DISCHARGER_ADVANCED.get();
+        level.setBlockAndUpdate(wetPos, block.defaultBlockState());
+        level.setBlockAndUpdate(dryPos, block.defaultBlockState());
+        var wet = (ZpmDischargerBlockEntity) level.getBlockEntity(wetPos);
+        var dry = (ZpmDischargerBlockEntity) level.getBlockEntity(dryPos);
+        helper.assertTrue(wet != null && dry != null, "advanced ZPM discharger fixtures are missing");
+        wet.toggleStopped();
+        dry.toggleStopped();
+        helper.assertTrue(wet.stopped() && dry.stopped(), "both ZPM dischargers must start stopped");
+        helper.assertTrue(
+                wet.inventory().insertItem(0, ZpmEnergy.charged(), false).isEmpty()
+                        && dry.inventory().insertItem(0, ZpmEnergy.charged(), false).isEmpty(),
+                "charged ZPM fixtures must load into both dischargers");
+
+        long[] expectedWetCharge = new long[1];
+        boolean[] waterPlaced = new boolean[1];
+        long steadyCharge = ZpmEnergy.CAPACITY - ZpmEnergy.PACKET * 80;
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        ZpmEnergy.stored(wet.inventory().getStackInSlot(0)) <= steadyCharge
+                                && ZpmEnergy.stored(dry.inventory().getStackInSlot(0)) <= steadyCharge,
+                        "waiting for ZPM buffer refill to reach steady state"))
+                .thenExecute(() -> {
+                    expectedWetCharge[0] = ZpmEnergy.stored(wet.inventory().getStackInSlot(0));
+                    placeContainedTopWater(level, wetPos);
+                    waterPlaced[0] = true;
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        waterPlaced[0] && level.getGameTime() % 600 == 5, "waiting for water check phase"))
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    restoreEnvironmentOverrides();
+                    try {
+                        helper.assertTrue(
+                                level.getBlockEntity(wetPos) == null && level.getBlockState(wetPos).isAir(),
+                                "stopped loaded advanced ZPM discharger must break under top water");
+                        var droppedZpms = level.getEntitiesOfClass(ItemEntity.class, new AABB(wetPos).inflate(2.0D))
+                                .stream()
+                                .map(ItemEntity::getItem)
+                                .filter(ZpmEnergy::isModule)
+                                .toList();
+                        helper.assertTrue(
+                                droppedZpms.size() == 1 && droppedZpms.get(0).getCount() == 1,
+                                "0.1F water break must drop exactly one ZPM module, found " + droppedZpms.size());
+                        helper.assertTrue(
+                                expectedWetCharge[0] < ZpmEnergy.CAPACITY
+                                        && ZpmEnergy.stored(droppedZpms.get(0)) == expectedWetCharge[0],
+                                "dropped ZPM module must preserve its remaining QU charge");
+
+                        var dryDrops = Block.getDrops(level.getBlockState(dryPos), level, dryPos, dry);
+                        helper.assertTrue(
+                                dryDrops.size() == 1
+                                        && dryDrops.get(0).is(block.asItem())
+                                        && ZpmDischargerBlockEntity.hasPackedModule(
+                                                dryDrops.get(0), level.registryAccess()),
+                                "normal mining loot must keep the ZPM module packed in the discharger item");
+                        level.removeBlock(dryPos, false);
+                        var looseDryZpms = level.getEntitiesOfClass(ItemEntity.class, new AABB(dryPos).inflate(2.0D))
+                                .stream()
+                                .map(ItemEntity::getItem)
+                                .filter(ZpmEnergy::isModule)
+                                .toList();
+                        helper.assertTrue(
+                                looseDryZpms.isEmpty(),
+                                "normal block removal must not duplicate a loose ZPM alongside packed mining loot");
+                    } finally {
+                        clearContainedTopWater(level, wetPos);
+                        level.removeBlock(wetPos, false);
+                        level.removeBlock(dryPos, false);
+                        discardItemEntities(level, wetPos);
+                        discardItemEntities(level, dryPos);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH_REMOVED_TRANSFER, timeoutTicks = 60)
+    public static void removedEnergyBlockEntitiesRejectTransferInWorld(GameTestHelper helper) {
+        var level = helper.getLevel();
+        GregTechConfig.overrideEnvironmentRulesForTesting(false);
+        var mixerPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var emitterPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        var targetPos = emitterPos.above();
+        try {
+            level.setBlockAndUpdate(mixerPos, machineBlock().defaultBlockState());
+            var mixer = (BasicMachineBlockEntity) level.getBlockEntity(mixerPos);
+            helper.assertTrue(mixer != null && mixer.spec() != null, "mixer fixture is missing");
+            long packet = mixer.spec().energyInMax();
+            helper.assertTrue(
+                    EnergyTransfer.insertEnergyInto(GregTechTags.Energy.EU, Direction.DOWN, packet, 1, mixer) == 1,
+                    "live mixer must accept EU");
+            level.removeBlock(mixerPos, false);
+            helper.assertTrue(mixer.isRemoved(), "removed mixer must report isRemoved()");
+            long storedAfterRemoval = mixer.getEnergyStored(GregTechTags.Energy.EU, null);
+            helper.assertTrue(
+                    EnergyTransfer.insertEnergyInto(GregTechTags.Energy.EU, Direction.DOWN, packet, 1, mixer) == 0
+                            && mixer.getEnergyStored(GregTechTags.Energy.EU, null) == storedAfterRemoval,
+                    "removed mixer must reject EU injection without modifying stored energy");
+
+            level.setBlockAndUpdate(
+                    emitterPos,
+                    blockById("battery_box_lv")
+                            .defaultBlockState()
+                            .setValue(DirectionalBlock.FACING, Direction.UP));
+            level.setBlockAndUpdate(targetPos, machineBlock().defaultBlockState());
+            var emitter = (EnergyNodeBlockEntity) level.getBlockEntity(emitterPos);
+            var target = (BasicMachineBlockEntity) level.getBlockEntity(targetPos);
+            helper.assertTrue(emitter != null && target != null, "emitter and receiver fixtures are missing");
+            helper.assertTrue(
+                    EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.EU, Direction.UP, 32, 1, emitter) == 1,
+                    "live emitter must send EU to adjacent receiver");
+            level.removeBlock(emitterPos, false);
+            helper.assertTrue(emitter.isRemoved(), "removed emitter must report isRemoved()");
+            helper.assertTrue(
+                    EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.EU, Direction.UP, 32, 1, emitter) == 0
+                            && EnergyTransfer.emitEnergyToNetwork(GregTechTags.Energy.EU, 32, 1, emitter) == 0,
+                    "removed emitter must not emit EU to neighbors or the network");
+        } finally {
+            restoreEnvironmentOverrides();
+            level.removeBlock(mixerPos, false);
+            level.removeBlock(emitterPos, false);
+            level.removeBlock(targetPos, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH_NODE_COVERS, timeoutTicks = 720)
+    public static void batteryBoxAndElectricTransformerAcceptOpaqueCoversAndSurviveTopWater(GameTestHelper helper) {
+        var level = helper.getLevel();
+        GregTechConfig.overrideEnvironmentRuleStateForTesting(WATER_BREAK_ONLY);
+        var plate = GTItems.getStack(MaterialPrefix.plate, GTMaterialRegistry.get("Steel"), 1);
+        helper.assertTrue(!plate.isEmpty(), "the steel plate cover fixture is missing");
+
+        var shieldedBoxPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var bareBoxPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        var shieldedTxPos = helper.absolutePos(new BlockPos(1, 1, 3));
+        var bareTxPos = helper.absolutePos(new BlockPos(3, 1, 3));
+
+        var boxBlock = blockById("battery_box_lv");
+        var txBlock = blockById("transformer_ulv_lv");
+        level.setBlockAndUpdate(shieldedBoxPos, boxBlock.defaultBlockState());
+        level.setBlockAndUpdate(bareBoxPos, boxBlock.defaultBlockState());
+        level.setBlockAndUpdate(shieldedTxPos, txBlock.defaultBlockState());
+        level.setBlockAndUpdate(bareTxPos, txBlock.defaultBlockState());
+
+        var shieldedBox = (EnergyNodeBlockEntity) level.getBlockEntity(shieldedBoxPos);
+        var bareBox = (EnergyNodeBlockEntity) level.getBlockEntity(bareBoxPos);
+        var shieldedTx = (EnergyNodeBlockEntity) level.getBlockEntity(shieldedTxPos);
+        var bareTx = (EnergyNodeBlockEntity) level.getBlockEntity(bareTxPos);
+        helper.assertTrue(
+                shieldedBox != null && bareBox != null && shieldedTx != null && bareTx != null,
+                "battery box and electric transformer fixtures are missing");
+        var cell = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LEAD_ACID, 1);
+        helper.assertTrue(
+                shieldedBox.installBattery(new ItemStack(cell)) && bareBox.installBattery(new ItemStack(cell)),
+                "battery box fixtures must accept a lead-acid cell");
+
+        helper.assertTrue(
+                CoverAdmission.allowCovers(shieldedBox, Direction.UP)
+                        && CoverAdmission.allowCovers(shieldedTx, Direction.UP),
+                "battery box and electric transformer must allow covers");
+        helper.assertTrue(
+                shieldedBox.attachCover(Direction.UP, plate.copy())
+                        && shieldedTx.attachCover(Direction.UP, plate.copy()),
+                "steel plate cover must attach to top of battery box and electric transformer");
+        helper.assertTrue(
+                shieldedBox.isWaterProof(Direction.UP)
+                        && shieldedTx.isWaterProof(Direction.UP)
+                        && !bareBox.isWaterProof(Direction.UP)
+                        && !bareTx.isWaterProof(Direction.UP),
+                "top steel plate cover must waterproof only the plated nodes");
+
+        for (var pos : List.of(shieldedBoxPos, bareBoxPos, shieldedTxPos, bareTxPos)) {
+            placeContainedTopWater(level, pos);
+        }
+
+        helper.onEachTick(() -> {
+            for (var node : List.of(shieldedBox, bareBox, shieldedTx, bareTx)) {
+                if (level.getBlockEntity(node.getBlockPos()) == node) {
+                    EnergyTransfer.insertEnergyInto(GregTechTags.Energy.EU, null, node.spec().inputRate(), 1, node);
+                }
+            }
+        });
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        shieldedBox.machineControl(null).running()
+                                && bareBox.machineControl(null).running()
+                                && shieldedTx.machineControl(null).running()
+                                && bareTx.machineControl(null).running(),
+                        "waiting for battery boxes and transformers to enter running state"))
+                .thenWaitUntil(() -> helper.assertTrue(
+                        level.getGameTime() % 600 == 5, "waiting for water check phase"))
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    restoreEnvironmentOverrides();
+                    try {
+                        helper.assertTrue(
+                                level.getBlockEntity(shieldedBoxPos) == shieldedBox
+                                        && CoverItems.isOpaque(shieldedBox.getCover(Direction.UP)),
+                                "top-plated LV battery box must survive top water");
+                        helper.assertTrue(
+                                level.getBlockEntity(shieldedTxPos) == shieldedTx
+                                        && CoverItems.isOpaque(shieldedTx.getCover(Direction.UP)),
+                                "top-plated ULV-LV electric transformer must survive top water");
+                        helper.assertTrue(
+                                level.getBlockEntity(bareBoxPos) == null && level.getBlockState(bareBoxPos).isAir(),
+                                "bare LV battery box must break under top water");
+                        helper.assertTrue(
+                                level.getBlockEntity(bareTxPos) == null && level.getBlockState(bareTxPos).isAir(),
+                                "bare ULV-LV electric transformer must break under top water");
+                    } finally {
+                        var positions = List.of(shieldedBoxPos, bareBoxPos, shieldedTxPos, bareTxPos);
+                        for (var pos : positions) {
+                            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+                        }
+                        for (var pos : positions) {
+                            clearContainedTopWater(level, pos);
+                            level.removeBlock(pos, false);
+                            discardItemEntities(level, pos);
+                        }
+                    }
+                })
+                .thenSucceed();
+    }
+
     private static long inject(BasicMachineBlockEntity machine) {
         return EnergyTransfer.insertEnergyInto(
                 GregTechTags.Energy.EU, null, machine.spec().energyInMax(), 1, machine);
@@ -290,9 +538,46 @@ public final class MachineEnvironmentalHazardTests {
         restoreEnvironmentOverrides();
     }
 
+    @AfterBatch(batch = BATCH_ZPM_WATER)
+    public static void restoreZpmWaterOverrides(ServerLevel level) {
+        restoreEnvironmentOverrides();
+    }
+
+    @AfterBatch(batch = BATCH_REMOVED_TRANSFER)
+    public static void restoreRemovedTransferOverrides(ServerLevel level) {
+        restoreEnvironmentOverrides();
+    }
+
+    @AfterBatch(batch = BATCH_NODE_COVERS)
+    public static void restoreNodeCoversOverrides(ServerLevel level) {
+        restoreEnvironmentOverrides();
+    }
+
     private static void restoreEnvironmentOverrides() {
         GregTechConfig.overrideEnvironmentRulesForTesting(null);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(null);
+    }
+
+    private static void placeContainedTopWater(ServerLevel level, BlockPos machinePos) {
+        var top = machinePos.above();
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            level.setBlockAndUpdate(top.relative(side), Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(top, Blocks.WATER.defaultBlockState());
+    }
+
+    private static void clearContainedTopWater(ServerLevel level, BlockPos machinePos) {
+        var top = machinePos.above();
+        level.setBlockAndUpdate(top, Blocks.AIR.defaultBlockState());
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            level.setBlockAndUpdate(top.relative(side), Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    private static void discardItemEntities(ServerLevel level, BlockPos pos) {
+        for (var entity : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2.5D))) {
+            entity.discard();
+        }
     }
 
     private record PlacedMachine(BasicMachineBlockEntity machine, BlockPos pos, @Nullable ChunkPos forcedChunk) {
@@ -379,7 +664,11 @@ public final class MachineEnvironmentalHazardTests {
     }
 
     private static Block machineBlock() {
-        return BuiltInRegistries.BLOCK.get(Mc.gregtechId("electricmixer_galvanized_steel"));
+        return blockById("electricmixer_galvanized_steel");
+    }
+
+    private static Block blockById(String path) {
+        return BuiltInRegistries.BLOCK.get(Mc.gregtechId(path));
     }
 
     private static Item itemById(String path) {

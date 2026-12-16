@@ -14,11 +14,14 @@ public final class EnergyTransfer {
     private EnergyTransfer() {}
 
     public static long emitEnergyToNetwork(GregTechTags.Tag energyType, long size, long amount, IEnergyBlock emitter) {
-        if (!(emitter instanceof BlockEntity blockEntity) || amount <= 0) {
+        if (!(emitter instanceof BlockEntity blockEntity) || blockEntity.isRemoved() || amount <= 0) {
             return 0;
         }
         long used = 0;
         for (Direction side : GTEnergySides.ALL) {
+            if (blockEntity.isRemoved()) {
+                break;
+            }
             if (emitter.isEnergyEmittingTo(energyType, side, false)) {
                 used += emitEnergyToSide(energyType, side, size, amount - used, blockEntity);
                 if (used >= amount) {
@@ -31,7 +34,7 @@ public final class EnergyTransfer {
 
     public static long emitEnergyToSide(
             GregTechTags.Tag energyType, Direction sideOutOf, long size, long amount, BlockEntity emitter) {
-        if (amount <= 0 || emitter.getLevel() == null) {
+        if (emitter == null || emitter.isRemoved() || amount <= 0 || emitter.getLevel() == null) {
             return 0;
         }
         BlockEntity receiver = GTEnergySides.getNeighbor(emitter.getLevel(), emitter.getBlockPos(), sideOutOf);
@@ -43,7 +46,7 @@ public final class EnergyTransfer {
 
     public static long insertEnergyInto(
             GregTechTags.Tag energyType, @Nullable Direction sideInto, long size, long amount, BlockEntity receiver) {
-        if (amount <= 0 || size == 0) return 0;
+        if (receiver == null || receiver.isRemoved() || amount <= 0 || size == 0) return 0;
         IEnergyBlock energyBlock = EnergyBlockViews.view(receiver);
         if (energyBlock != null) {
             return energyBlock.doEnergyInjection(energyType, sideInto, size, amount, true);
@@ -53,6 +56,7 @@ public final class EnergyTransfer {
 
     public static long extractEnergyFrom(
             GregTechTags.Tag energyType, @Nullable Direction sideOutOf, long size, long amount, BlockEntity receiver) {
+        if (receiver == null || receiver.isRemoved()) return 0;
         IEnergyBlock energyBlock = EnergyBlockViews.view(receiver);
         if (energyBlock != null) {
             return energyBlock.doEnergyExtraction(energyType, sideOutOf, size, amount, true);

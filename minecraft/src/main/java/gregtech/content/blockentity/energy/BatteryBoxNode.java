@@ -56,11 +56,6 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
     }
 
     @Override
-    boolean allowsCovers() {
-        return false;
-    }
-
-    @Override
     boolean supportsControlPanels() {
         return true;
     }

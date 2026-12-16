@@ -24,7 +24,8 @@ import java.util.*;
 import javax.annotation.Nullable;
 
 /** GT6 11170/11171: one artifact, QU buffer, one front packet per tick. */
-public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity implements gregtech.api.platform.machine.MachineControl.Provider {
+public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
+        implements gregtech.api.platform.machine.MachineControl.Provider, gregtech.engine.inventory.BlockContents {
     public static final String INVENTORY_KEY = "gt.zpm.inventory";
 
     private long buffer;
@@ -56,6 +57,10 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity implemen
 //?}
     public ZpmDischargerBlockEntity(BlockPos p,BlockState s){super(gregtech.content.registry.GTBlockEntities.ZPM_DISCHARGER.get(),p,s);}
     public IItemHandler inventory(){return inventory;}
+    @Override
+    public void dropContents() {
+        gregtech.engine.inventory.BlockContents.drop(this, inventory);
+    }
     public static boolean hasPackedModule(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
         var data = BlockEntityData.read(stack);
         if (data == null || !data.contains(INVENTORY_KEY, net.minecraft.nbt.Tag.TAG_COMPOUND)) return false;

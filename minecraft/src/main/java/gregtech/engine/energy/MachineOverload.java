@@ -48,7 +48,10 @@ public final class MachineOverload {
         if (level == null || level.isClientSide || power <= 0 || machine.isRemoved()
                 || level.getBlockEntity(machine.getBlockPos()) != machine) return;
         var pos = machine.getBlockPos();
-        level.removeBlock(pos, false);
+        if (!level.removeBlock(pos, false)) return;
+        if (machine instanceof gregtech.engine.inventory.BlockContents contents) {
+            contents.dropContents();
+        }
         if (power >= 1) {
             level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                     power, Level.ExplosionInteraction.BLOCK);
