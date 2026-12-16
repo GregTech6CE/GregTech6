@@ -2,8 +2,12 @@ package gregtech.content.recipe;
 
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
@@ -96,6 +100,20 @@ public final class CraftingRecipeCompat {
         return duplicates;
     }
 
+    public static void replaceDeduped(
+            RecipeManager manager, Collection<RecipeHolder<?>> recipes, RegistryAccess access) {
+        replaceDeduped(manager, recipes, access, configuredEnabledFilter());
+    }
+
+    static void replaceDeduped(
+            RecipeManager manager,
+            Collection<RecipeHolder<?>> recipes,
+            RegistryAccess access,
+            @Nullable Predicate<ResourceLocation> enabled) {
+        var deduped = prepareDeduped(recipes, access, RecipeHolder::id, RecipeHolder::value, enabled);
+        manager.replaceRecipes(deduped);
+    }
+
     public static ItemStack remainingItemAt(CraftingRecipe recipe, CraftingContainer grid, int slot) {
         var positioned = grid.asPositionedCraftInput();
         var cropped = positioned.input();
@@ -175,12 +193,52 @@ public final class CraftingRecipeCompat {
         return duplicates;
     }
 
+    public static void replaceDeduped(RecipeManager manager, Collection<Recipe<?>> recipes, RegistryAccess access) {
+        replaceDeduped(manager, recipes, access, configuredEnabledFilter());
+    }
+
+    static void replaceDeduped(
+            RecipeManager manager,
+            Collection<Recipe<?>> recipes,
+            RegistryAccess access,
+            @Nullable Predicate<ResourceLocation> enabled) {
+        var deduped = prepareDeduped(recipes, access, Recipe::getId, Function.identity(), enabled);
+        manager.replaceRecipes(deduped);
+    }
+
     public static ItemStack remainingItemAt(CraftingRecipe recipe, CraftingContainer grid, int slot) {
         if (slot < 0) return ItemStack.EMPTY;
         var remaining = recipe.getRemainingItems(grid);
         return slot < remaining.size() ? remaining.get(slot) : ItemStack.EMPTY;
     }
 //?}
+
+    private static @Nullable Predicate<ResourceLocation> configuredEnabledFilter() {
+        var disabled = gregtech.GregTechConfig.disabledRecipes();
+        return disabled.isEmpty() ? null : id -> !disabled.contains(id.toString());
+    }
+
+    /** Filters disabled IDs, keeps first entry per ID, and drops covered source rows in one pass before commit. */
+    @SuppressWarnings("unchecked")
+    private static <T> List<T> prepareDeduped(
+            Collection<T> recipes,
+            RegistryAccess access,
+            Function<T, ResourceLocation> idOf,
+            Function<T, Recipe<?>> valueOf,
+            @Nullable Predicate<ResourceLocation> enabled) {
+        int size = recipes.size();
+        var unique = new ArrayList<T>(size);
+        var seen = new HashSet<ResourceLocation>(Math.max(16, (int) (size / 0.75f) + 1));
+        for (var entry : recipes) {
+            var id = idOf.apply(entry);
+            if (enabled != null && !enabled.test(id)) continue;
+            if (seen.add(id)) unique.add(entry);
+        }
+        int duplicates = FormConversionCraftingRecipeInjector.dedupGenerated(
+                unique, access, entry -> idOf.apply((T) entry), entry -> valueOf.apply((T) entry));
+        RecipePublication.logDuplicates(duplicates);
+        return unique;
+    }
 
     public static int croppedSlotIndex(
             int slot, int gridWidth, int left, int top, int croppedWidth, int croppedHeight) {

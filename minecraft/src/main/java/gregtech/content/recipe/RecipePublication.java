@@ -61,7 +61,6 @@ public final class RecipePublication {
                 RuntimeRecipeLifecycle.rebindFormConversions(working, access);
                 //?}
             }
-            dedup(working, access);
         } catch (RuntimeException failure) {
             ExternalOreProcessing.resetTagBinding();
             gregtech.engine.material.ItemMaterialRegistry.restoreTagGeneration(checkpoint);
@@ -88,9 +87,8 @@ public final class RecipePublication {
                         overlay.failed() ? "machine baseline" : "machine overlay");
     }
 
-    /** Drops source rows that a generated row already covers; input rows keep the first identity. */
-    private static void dedup(RecipeManager manager, RegistryAccess access) {
-        int duplicates = CraftingRecipeCompat.dedupRecipes(manager, access);
+    /** Logs source rows removed during pre-commit generated-recipe deduplication. */
+    static void logDuplicates(int duplicates) {
         if (duplicates > 0) {
             com.mojang.logging.LogUtils.getLogger()
                     .info("[gregtech] Removed {} duplicate source crafting rows", duplicates);

@@ -8,6 +8,7 @@ import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -374,7 +375,15 @@ public final class GregTechConfig {
         return WorldgenDatapackConfig.current().oreVeinSettings(Rule.VEIN_HOST_MATCHING.enabled());
     }
 
-    public static boolean recipeEnabled(String id) { return !DISABLED_RECIPES.get().contains(id); }
+    public static Set<String> disabledRecipes() {
+        var disabled = DISABLED_RECIPES.get();
+        return disabled.isEmpty() ? Set.of() : Set.copyOf(disabled);
+    }
+
+    public static boolean recipeEnabled(String id) {
+        var disabled = DISABLED_RECIPES.get();
+        return disabled.isEmpty() || !disabled.contains(id);
+    }
 
     public static boolean toolRecipeEnabled(String material, boolean head) {
         return (head ? DISABLED_HEADS : DISABLED_TOOLS).get().stream().noneMatch(name -> name.trim().equalsIgnoreCase(material));

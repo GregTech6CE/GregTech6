@@ -27,6 +27,11 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
     private final boolean allowMirror;
     private final boolean requireEmptyFluidContainers;
 
+    /** Whether fluid containers used in this recipe must be empty. */
+    public boolean requiresEmptyFluidContainers() {
+        return requireEmptyFluidContainers;
+    }
+
     public ToolShapedRecipe(ShapedRecipe base) {
         this(base, true);
     }

@@ -19,18 +19,20 @@ public final class RuntimeRecipeLifecycle {
         BottleFillingRecipeInjector.apply(recipes, access);
         ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         FormConversionRuntimeInjector.apply(recipes, access);
-        HandToolCraftingRecipeInjector.apply(recipes, access);
+        HandToolCraftingRecipeInjector.apply(recipes);
         StoneCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         ToolCraftingRecipeInjector.apply(recipes, access);
         TrackRecipeInjector.apply(recipes, access);
         WoodCraftingRuntimeInjector.apply(recipes, access);
         BedrockFlowerCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
-        replaceGenerated(manager, recipes);
+        CraftingRecipeCompat.replaceDeduped(manager, recipes, access);
     }
 
     /** Rebinds form conversions against refreshed tag-derived aliases without re-running static injectors. */
     static void rebindFormConversions(RecipeManager manager, RegistryAccess access) {
-        FormConversionRuntimeInjector.apply(manager, access);
+        List<Recipe<?>> recipes = new ArrayList<>(manager.getRecipes());
+        FormConversionRuntimeInjector.apply(recipes, access);
+        CraftingRecipeCompat.replaceDeduped(manager, recipes, access);
     }
 
     /** Input rows precede generated rows. Existing data-pack IDs win instead of throwing duplicates. */

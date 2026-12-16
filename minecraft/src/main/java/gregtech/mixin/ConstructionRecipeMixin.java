@@ -24,6 +24,8 @@ public abstract class ConstructionRecipeMixin {
 
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "replaceRecipes", at = @At("HEAD"), argsOnly = true, require = 1)
     private Iterable<?> gt6ce$disabledRuntimeRecipes(Iterable<?> recipes) {
+        var disabled = gregtech.GregTechConfig.disabledRecipes();
+        if (disabled.isEmpty()) return recipes;
         var kept = new java.util.ArrayList<Object>();
         for (Object entry : recipes) {
 //? if >=1.21.1 {
@@ -31,7 +33,7 @@ public abstract class ConstructionRecipeMixin {
 *///?} else {
             var id = ((net.minecraft.world.item.crafting.Recipe<?>) entry).getId();
 //?}
-            if (gregtech.GregTechConfig.recipeEnabled(id.toString())) kept.add(entry);
+            if (!disabled.contains(id.toString())) kept.add(entry);
         }
         return kept;
     }

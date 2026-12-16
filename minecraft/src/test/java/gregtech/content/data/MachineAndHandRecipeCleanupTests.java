@@ -1,14 +1,23 @@
 package gregtech.content.data;
 
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.CraftingRecipeCompat;
+import gregtech.content.recipe.CreosoteAxleRecipe;
+import gregtech.content.recipe.GeneratedCraftingSink;
+import gregtech.content.recipe.ToolShapedRecipe;
+import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.tool.GTToolHelper;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,9 +27,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import gregtech.GregTechConfig;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -278,6 +289,105 @@ public final class MachineAndHandRecipeCleanupTests {
                 helper.assertFalse(bolt.test(leaf) || bolt.test(fire), crate + " must reject leaf alloy bolts");
             }
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void originalHandCraftingRuntimeSinkSemantics(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        Set<ResourceLocation> sinkIds = new LinkedHashSet<>();
+        Map<ResourceLocation, Recipe<?>> sinkById = new LinkedHashMap<>();
+//? if >=1.21.1 {
+        /*List<RecipeHolder<?>> batch = new ArrayList<>();
+        var sink = GeneratedCraftingSink.batch(batch);
+        OriginalHandCraftingRows.add(sink, sinkIds::add);
+        for (var holder : batch) {
+            helper.assertTrue(
+                    sinkById.putIfAbsent(holder.id(), holder.value()) == null,
+                    "memory sink emitted duplicate recipe holder ID: " + holder.id());
+        }
+        Map<ResourceLocation, byte[]> datapackRows = new LinkedHashMap<>();
+        boolean rejectedDatapack = false;
+        try {
+            OriginalHandCraftingRows.add(GeneratedCraftingSink.datapack(datapackRows));
+        } catch (UnsupportedOperationException expected) {
+            rejectedDatapack = true;
+        }
+        helper.assertTrue(rejectedDatapack, "datapack sink is rejected upfront by OriginalHandCraftingRows");
+        helper.assertTrue(datapackRows.isEmpty(), "rejected datapack sink writes zero partial rows");
+*///?} else {
+        List<Recipe<?>> batch = new ArrayList<>();
+        var sink = GeneratedCraftingSink.batch(batch);
+        OriginalHandCraftingRows.add(sink, sinkIds::add);
+        for (var recipe : batch) {
+            helper.assertTrue(
+                    sinkById.putIfAbsent(recipe.getId(), recipe) == null,
+                    "memory sink emitted duplicate recipe ID: " + recipe.getId());
+        }
+        var runtimeScratch = CraftingRecipeCompat.newScratchRecipeManager(access);
+        var runtimeSink = GeneratedCraftingSink.runtime(runtimeScratch);
+        OriginalHandCraftingRows.add(runtimeSink);
+        Set<ResourceLocation> expectedRuntimeIds = new LinkedHashSet<>();
+        for (ResourceLocation recipeId : sinkById.keySet()) {
+            if (GregTechConfig.recipeEnabled(recipeId.toString())) expectedRuntimeIds.add(recipeId);
+        }
+        Set<ResourceLocation> actualRuntimeIds = new LinkedHashSet<>();
+        for (var recipe : runtimeScratch.getRecipes()) actualRuntimeIds.add(recipe.getId());
+        helper.assertTrue(
+                actualRuntimeIds.equals(expectedRuntimeIds),
+                "runtime(manager) sink commits enabled hand crafting IDs automatically inside"
+                        + " OriginalHandCraftingRows.add");
+//?}
+
+        helper.assertTrue(sink.writtenCount() > 0, "memory sink emitted hand crafting recipes");
+        helper.assertTrue(
+                sink.writtenCount() == sinkIds.size() && sinkById.keySet().equals(sinkIds),
+                "memory sink writtenCount, recipe map keys, and callback IDs match without duplicates");
+
+        List<Recipe<?>> creosoteAxles =
+                sinkById.values().stream().filter(CreosoteAxleRecipe.class::isInstance).toList();
+        long shapelessCount = sinkById.values().stream().filter(ToolShapelessRecipe.class::isInstance).count();
+        long shapedCount = sinkById.values().stream().filter(ToolShapedRecipe.class::isInstance).count();
+        helper.assertTrue(creosoteAxles.size() == 1, "memory sink emitted the finite creosote axle recipe");
+        helper.assertTrue(
+                creosoteAxles.get(0).getIngredients().stream()
+                        .anyMatch(ing -> CraftingRecipeCompat.customIngredientOf(ing) == CreosoteAxleRecipe.creosote()),
+                "in-memory creosote axle retains the finite 1000 mB creosote container ingredient");
+        helper.assertTrue(shapelessCount > 0, "memory sink emitted transport tool_shapeless recipes");
+        helper.assertTrue(shapedCount > 0, "memory sink emitted tool_shaped recipes");
+
+        Recipe<?> steelAxle = sinkById.get(id("hand/axle/axle_steel_1"));
+        helper.assertTrue(steelAxle instanceof ToolShapedRecipe, "axle_steel_1 built in memory");
+        helper.assertFalse(
+                ((ToolShapedRecipe) steelAxle).requiresEmptyFluidContainers(),
+                "non-pipe hand recipe does not require empty fluid containers");
+        ItemStack steelStick = GTItems.getStack(MaterialPrefix.stick, Materials.Steel, 1);
+        boolean matchedSteelStick = false;
+        for (Ingredient ingredient : steelAxle.getIngredients()) {
+            if (ingredient.test(steelStick)) {
+                matchedSteelStick = true;
+                assertNoDuplicateItems(helper, ingredient, "in-memory axle_steel_1 stick slot");
+            }
+        }
+        helper.assertTrue(matchedSteelStick, "in-memory axle_steel_1 accepts steel stick tag");
+
+        Recipe<?> shapedPipe = sinkById.get(id("hand/pipe/fluid/pipe_quadruple_steel"));
+        helper.assertTrue(
+                shapedPipe instanceof ToolShapedRecipe shaped && shaped.requiresEmptyFluidContainers(),
+                "shaped fluid pipe bundling recipe enforces empty fluid containers");
+        Recipe<?> shapelessPipe = sinkById.get(id("hand/pipe/unpack/pipe_quadruple_steel"));
+        helper.assertTrue(
+                shapelessPipe instanceof ToolShapelessRecipe shapeless && shapeless.requiresEmptyFluidContainers(),
+                "shapeless fluid pipe unpack recipe enforces empty fluid containers");
+
+        Recipe<?> oakClub = sinkById.get(id("hand/wood/club/vanilla/oak_log"));
+        helper.assertTrue(oakClub instanceof ToolShapedRecipe, "oak wooden club built in memory");
+        ItemStack clubOutput = oakClub.getResultItem(access);
+        helper.assertTrue(
+                GTToolHelper.getHead(clubOutput)
+                                == GTMaterialRegistry.get(gregtech.content.plant.WoodSlabCatalog.material("oak"))
+                        && GTToolHelper.getHandle(clubOutput) == GTMaterialRegistry.get("Wood"),
+                "in-memory wooden club preserves head and handle material data");
         helper.succeed();
     }
 
