@@ -1,12 +1,11 @@
 package gregtech.compat.jade;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.client.SmelteryCompanionTooltips;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
-import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.machine.ITileEntityMold;
 import gregtech.engine.machine.crucible.MoldShapes;
-import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.NbtCompat;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
@@ -113,19 +112,8 @@ public enum MoldJadeProvider implements IBlockComponentProvider, IServerDataProv
         for (MoldShapes.Entry entry : plan.outputs()) {
             MoldShapes.Recipe recipe = entry.recipe();
             CompoundTag item = new CompoundTag();
-            if (recipe.blockSolid()) {
-                item.putString(NBT_ENTRY_FALLBACK, BlockMaterialPrefix.blockSolid.getDisplayName());
-                item.putString(NBT_ENTRY_KEY, "itemGroup.gt6ce." + BlockMaterialPrefix.blockSolid.getRegistryName());
-            } else {
-                MaterialPrefix mp = recipe.itemPrefix();
-                item.putString(NBT_ENTRY_FALLBACK, mp.getDisplayName());
-                // The pinned original billet tab is English even in its Chinese language file.
-                item.putString(
-                        NBT_ENTRY_KEY,
-                        mp == MaterialPrefix.billet
-                                ? "jade.gt6ce.mold.shape.billet"
-                                : "itemGroup.gt6ce." + mp.getRegistryName());
-            }
+            item.putString(NBT_ENTRY_FALLBACK, SmelteryCompanionTooltips.shapeDisplayFallback(recipe));
+            item.putString(NBT_ENTRY_KEY, SmelteryCompanionTooltips.shapeTranslationKey(recipe));
             item.putInt(NBT_ENTRY_COUNT, entry.count());
             list.add(item);
         }
