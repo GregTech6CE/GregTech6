@@ -540,7 +540,6 @@ public final class SourceExtruderRecipes {
         for (UnitRule rule : UNIT_RULES.values()) {
             var template = rule.rule.publish(MachineRecipeMaps.Extruder, pool);
             if (template == null) continue;
-            template.withMaterialInputTag(0, MaterialUnitInputTags.extrudable(rule.material));
             ENTRIES.add(new Entry(
                     rule.material,
                     rule.target,

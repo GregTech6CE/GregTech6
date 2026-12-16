@@ -32,7 +32,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiConsumer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -111,17 +110,6 @@ final class SharedThermalRecyclingRows {
         if (data == null || data.components().isEmpty()) return;
         for (var row : plan(input, data.components())) {
             row.admitStatic();
-        }
-    }
-
-    static void smeltingInputs(BiConsumer<ItemStack, FluidStack> visitor) {
-        if (!initialized) return;
-        for (var candidate : candidates()) {
-            for (var row : plan(candidate.stack(), candidate.components())) {
-                if (row.map() == MachineRecipeMaps.Smelter) {
-                    visitor.accept(row.input(), row.output());
-                }
-            }
         }
     }
 

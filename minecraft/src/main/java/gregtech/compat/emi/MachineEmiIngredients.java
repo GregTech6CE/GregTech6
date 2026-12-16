@@ -2,6 +2,8 @@ package gregtech.compat.emi;
 
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.engine.material.MaterialDisplayBinding;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeMap;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.world.item.Item;
@@ -9,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -19,33 +22,34 @@ import net.minecraftforge.fluids.FluidStack;
 /** One cache per EMI reload; mutable amounts/chances are copied, alias lists are shared. */
 final class MachineEmiIngredients {
     private final EmiItemCandidates candidates;
+    private final Map<List<ItemStack>, MaterialUnitEmiRecipe> unitPages;
 
-    MachineEmiIngredients(EmiItemCandidates candidates) {
+    MachineEmiIngredients(EmiItemCandidates candidates, Map<List<ItemStack>, MaterialUnitEmiRecipe> unitPages) {
         this.candidates = candidates;
+        this.unitPages = unitPages;
     }
     private final Map<Item, EmiIngredient> plain = new IdentityHashMap<>();
-    private final Map<Item, java.util.List<EmiStack>> unitAliases = new IdentityHashMap<>();
+    private final Map<List<ItemStack>, List<EmiStack>> unitAliases = new IdentityHashMap<>();
     private record FluidKey(Fluid fluid, Object data, int amount) {}
     private record FluidGroupKey(InputChoices<Fluid> group, int amount) {}
     // Container aliases are one bucket even when the native fluid amount is larger; keep that ratio.
-    private final Map<FluidKey, java.util.List<EmiStack>> fluidAliases = new java.util.HashMap<>();
-    private final Map<FluidGroupKey, java.util.List<EmiStack>> fluidGroupAliases = new java.util.HashMap<>();
-    private final Map<net.minecraft.tags.TagKey<Item>, EmiIngredient> unitTags = new java.util.HashMap<>();
+    private final Map<FluidKey, List<EmiStack>> fluidAliases = new java.util.HashMap<>();
+    private final Map<FluidGroupKey, List<EmiStack>> fluidGroupAliases = new java.util.HashMap<>();
 
     EmiIngredient fluidIngredient(gregtech.engine.recipe.Recipe recipe, int index) {
         var fluid = recipe.fluidInputs[index];
-        java.util.List<EmiStack> aliases;
+        List<EmiStack> aliases;
         var group = recipe.fluidChoices(index);
         if (group != null) {
             aliases = fluidGroupAliases.computeIfAbsent(new FluidGroupKey(group, fluid.getAmount()), ignored -> {
                 var choices = new java.util.LinkedHashSet<EmiStack>();
                 for (var member : recipe.viewerFluidInputAlternatives(index)) choices.addAll(fluidAliases(member));
-                return java.util.List.copyOf(choices);
+                return List.copyOf(choices);
             });
         } else aliases = fluidAliases(fluid);
         return aliases.isEmpty() ? EmiStack.EMPTY : new MachineEmiIngredient(aliases, 1);
     }
-    private java.util.List<EmiStack> fluidAliases(FluidStack fluid) {
+    private List<EmiStack> fluidAliases(FluidStack fluid) {
 //? if >=1.21.1 {
         /*var key = new FluidKey(fluid.getFluid(), fluid.getComponentsPatch(), fluid.getAmount());
 *///?} else {
@@ -59,21 +63,22 @@ final class MachineEmiIngredients {
             choices.add(EmiStack.of(fluid.getFluid(), fluid.getTag(), fluid.getAmount()));
 //?}
             for (var container : gregtech.engine.fluid.FluidContainerDisplayBinding.containers(fluid)) choices.add(EmiStack.of(container));
-            return java.util.List.copyOf(choices);
+            return List.copyOf(choices);
         });
     }
-    EmiIngredient ingredient(gregtech.engine.recipe.Recipe recipe, int index, boolean visible) {
+    EmiIngredient ingredient(RecipeMap map, Recipe recipe, int index, boolean visible) {
         var unit = recipe.materialInputDisplay(index);
         if (unit != null) {
             var stack = recipe.itemInputs[index];
-            var aliases = unitAliases.computeIfAbsent(stack.getItem(), ignored -> {
+            var inputs = map.viewerMaterialInputs(recipe, unit);
+            var aliases = unitAliases.computeIfAbsent(inputs, members -> {
                 var all = new ArrayList<EmiStack>();
                 all.add(EmiStack.of(stack.copyWithCount(1)));
-                for (var alias : MaterialDisplayBinding.alternatives(stack)) all.add(EmiStack.of(alias.copyWithCount(1)));
-                return java.util.List.copyOf(all);
+                all.addAll(candidates.of(members));
+                return List.copyOf(all);
             });
             return new MaterialUnitEmiIngredient(EmiStack.of(stack.copyWithCount(1)), aliases, unit,
-                    unit.tag() == null ? null : unitTags.computeIfAbsent(unit.tag(), EmiIngredient::of));
+                    unitPages.get(inputs));
         }
         if (recipe.itemTag(index) != null)
             return EmiIngredient.of(recipe.itemTag(index), recipe.itemInputs[index].getCount());

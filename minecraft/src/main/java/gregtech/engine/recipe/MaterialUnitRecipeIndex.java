@@ -1,6 +1,7 @@
 package gregtech.engine.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.stack.StackData;
 import java.util.*;
@@ -18,6 +19,7 @@ final class MaterialUnitRecipeIndex {
     private final Map<Item, List<MaterialUnitRecipe>> byItem = new IdentityHashMap<>();
     private final Map<Recipe, MaterialUnitRecipe> byTemplate = new IdentityHashMap<>();
     private final Map<GTMaterial, List<MaterialUnitRecipe>> byMaterial = new IdentityHashMap<>();
+    private final Map<List<ItemStack>, List<ItemStack>> viewerSources = new IdentityHashMap<>();
     private int fluidRuleCount;
     private record Key(MaterialUnitRecipe rule, Item item) {}
     private final Map<Key, Recipe> batches = new LinkedHashMap<>(256, .75f, true) {
@@ -32,6 +34,7 @@ final class MaterialUnitRecipeIndex {
         });
     }
     void add(MaterialUnitRecipe rule) {
+        viewerSources.clear();
         if (byTemplate.put(rule.template, rule) == null && rule.template.fluidInputs.length > 0) fluidRuleCount++;
         for (Item item : rule.sourceItems()) byItem.computeIfAbsent(item, ignored -> new ArrayList<>()).add(rule);
         byMaterial.computeIfAbsent(rule.material, ignored -> new ArrayList<>()).add(rule);
@@ -39,12 +42,15 @@ final class MaterialUnitRecipeIndex {
     static void discardUnregistered() {
         for (var entry : MAPS.entrySet()) {
             var index = entry.getValue();
+            // Startup rows survive reloads, their external tag aliases do not.
+            index.viewerSources.clear();
             for (var rule : List.copyOf(index.byTemplate.values()))
                 if (!entry.getKey().recipeRows.contains(rule.template)) index.remove(rule);
         }
     }
     void remove(MaterialUnitRecipe rule) {
         if (!byTemplate.remove(rule.template, rule)) return;
+        viewerSources.clear();
         if (rule.template.fluidInputs.length > 0) fluidRuleCount--;
         for (Item key : rule.sourceItems()) {
             var list = byItem.get(key);
@@ -57,6 +63,34 @@ final class MaterialUnitRecipeIndex {
         batches.keySet().removeIf(key -> key.rule == rule);
     }
     private long revision = -1;
+
+    /** Tags bind after bootstrap. Expand each shared source list only when a viewer needs it. */
+    static List<ItemStack> viewerInputs(RecipeMap map, Recipe template, List<ItemStack> sources) {
+        var index = MAPS.get(map);
+        var rule = index == null ? null : index.byTemplate.get(template);
+        if (rule == null) return sources;
+        return index.viewerSources.computeIfAbsent(sources, items -> index.withAliases(rule, items));
+    }
+
+    private List<ItemStack> withAliases(MaterialUnitRecipe rule, List<ItemStack> sources) {
+        var aliases = ItemMaterialForms.aliases();
+        var extra = new LinkedHashMap<Item, ItemStack>();
+        for (var source : sources) {
+            var form = ItemMaterialForms.plainForm(source);
+            if (form == null) continue;
+            for (var item : aliases.getOrDefault(form, List.of())) {
+                // Direct inputs use only the rules indexed for that exact item.
+                if (byItem.containsKey(item) || extra.containsKey(item)) continue;
+                var stack = new ItemStack(item);
+                if (candidates(stack).contains(rule) && rule.accepts(stack)) extra.put(item, stack);
+            }
+        }
+        if (extra.isEmpty()) return sources;
+        var members = new ArrayList<>(sources);
+        members.addAll(extra.values());
+        return List.copyOf(members);
+    }
+
     private List<MaterialUnitRecipe> candidates(ItemStack stack) {
         var direct = byItem.get(stack.getItem());
         if (direct != null) return direct;

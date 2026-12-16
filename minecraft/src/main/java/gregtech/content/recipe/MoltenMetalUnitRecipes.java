@@ -7,6 +7,8 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
+import net.minecraft.core.registries.BuiltInRegistries;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import java.util.*;
@@ -60,8 +62,15 @@ final class MoltenMetalUnitRecipes {
         return true;
     }
 
-    static GTMaterial inputMaterial(ItemStack input, FluidStack output) {
-        if (input.isEmpty() || output.isEmpty() || MaterialUnitInputTags.isBullet(input)) return null;
+    private static boolean isBullet(ItemStack stack) {
+        var form = MaterialEquivalence.form(stack);
+        if (form != null && form.prefix().getName().toLowerCase(Locale.ROOT).startsWith("bullet")) return true;
+        var path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return path.startsWith("bullet_") || path.startsWith("bulletgt");
+    }
+
+    private static GTMaterial inputMaterial(ItemStack input, FluidStack output) {
+        if (input.isEmpty() || output.isEmpty() || isBullet(input)) return null;
         var composition = ItemMaterialRegistry.get(input).orElse(null);
         if (composition == null || composition.components().isEmpty()) return null;
         var fluid = gregtech.content.registry.GTFluids.entryForFluid(output.getFluid());
@@ -114,9 +123,7 @@ final class MoltenMetalUnitRecipes {
                     Math.max(1, ticks), key.power, 0);
             var rule = new MaterialUnitRecipe(template, 0, key.material, GTValues.U, Rounding.EXACT_RATIO);
             for (Input input : inputs) rule.source(input.item, input.units, input.guard, input.ticks, input.fluidAmount);
-            var published = rule.publish(MachineRecipeMaps.Smelter);
-            if (published != null) {
-                published.withMaterialInputTag(0, MaterialUnitInputTags.smeltable(key.material));
+            if (rule.publish(MachineRecipeMaps.Smelter) != null) {
                 OWNED.add(rule);
                 physical += inputs.size();
             }

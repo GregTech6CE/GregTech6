@@ -14,16 +14,16 @@ public final class MaterialUnitEmiIngredient implements EmiIngredient {
     private final EmiStack icon;
     private final List<EmiStack> aliases;
     private final Recipe.MaterialInputDisplay input;
-    private final EmiIngredient tag;
+    private final MaterialUnitEmiRecipe page;
     private long amount = 1;
     private float chance = 1;
 
     MaterialUnitEmiIngredient(
-            EmiStack icon, List<EmiStack> aliases, Recipe.MaterialInputDisplay input, EmiIngredient tag) {
+            EmiStack icon, List<EmiStack> aliases, Recipe.MaterialInputDisplay input, MaterialUnitEmiRecipe page) {
         this.icon = icon;
         this.aliases = aliases;
         this.input = input;
-        this.tag = tag;
+        this.page = page;
     }
 
     @Override
@@ -31,13 +31,15 @@ public final class MaterialUnitEmiIngredient implements EmiIngredient {
         return aliases;
     }
 
-    public boolean openTag() {
-        return input.tag() != null && MaterialUnitTagEmiRecipe.open(input.tag());
+    public boolean openSources() {
+        if (page == null) return false;
+        dev.emi.emi.api.EmiApi.displayRecipe(page);
+        return true;
     }
 
     @Override
     public EmiIngredient copy() {
-        return new MaterialUnitEmiIngredient(icon, aliases, input, tag)
+        return new MaterialUnitEmiIngredient(icon, aliases, input, page)
                 .setAmount(amount)
                 .setChance(chance);
     }
@@ -75,7 +77,6 @@ public final class MaterialUnitEmiIngredient implements EmiIngredient {
         var result = new ArrayList<>(icon.getTooltip());
         for (var line : MaterialUnitDisplay.tooltip(input))
             result.add(ClientTooltipComponent.create(line.getVisualOrderText()));
-        if (tag != null) result.addAll(tag.getTooltip());
         return result;
     }
 }

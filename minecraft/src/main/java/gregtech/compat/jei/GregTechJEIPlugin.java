@@ -5,7 +5,7 @@ import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
 import gregtech.compat.common.MaterialAtlas;
-import gregtech.compat.common.MaterialUnitTagDisplay;
+import gregtech.compat.common.MaterialUnitSources;
 import gregtech.compat.common.MoldChiselDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
@@ -274,8 +274,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
         categories.clear();
         machines = RecipeMachines.collectGroups();
         IGuiHelper guiHelper = registration.getJeiHelpers().getGuiHelper();
-        for (var family : MaterialUnitTagCategory.FAMILIES)
-            registration.addRecipeCategories(new MaterialUnitTagCategory(guiHelper, family));
+        for (var family : MaterialUnitCategory.FAMILIES)
+            registration.addRecipeCategories(new MaterialUnitCategory(guiHelper, family));
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
             if (!map.viewerAllowed
                     || map.recipeRows.stream().noneMatch(recipe -> recipe.enabled && !recipe.hidden)
@@ -366,10 +366,10 @@ public final class GregTechJEIPlugin implements IModPlugin {
             registration.addRecipes(ToolAssemblyCategory.TYPE, assemblies);
             atlas = new MaterialAtlas(assemblies, machines);
             registration.addRecipes(MoldChiselCategory.TYPE, MoldChiselDisplay.recipes());
-            var unitTags = MaterialUnitTagDisplay.entries();
-            for (var family : MaterialUnitTagCategory.FAMILIES)
+            var unitSources = MaterialUnitSources.entries();
+            for (var family : MaterialUnitCategory.FAMILIES)
                 registration.addRecipes(
-                        MaterialUnitTagCategory.type(family), MaterialUnitTagCategory.pages(family, unitTags));
+                        MaterialUnitCategory.type(family), MaterialUnitCategory.pages(family, unitSources));
             for (Map.Entry<RecipeMap, RecipeMapCategory> entry : categories.entrySet()) {
                 List<Recipe> recipes = new ArrayList<>();
                 entry.getKey().visitDisplayRows((row, index) -> {

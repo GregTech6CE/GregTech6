@@ -39,7 +39,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
                 search.add(EmiStack.of(stack.copyWithCount(1)));
                 for (var alias : CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
                 ingredient = new MachineEmiIngredient(search, stack.getCount());
-            } else ingredient = ingredients.ingredient(recipe, i, false);
+            } else ingredient = ingredients.ingredient(map, recipe, i, false);
             (recipe.isCatalystInput(i) ? catalysts : inputs).add(ingredient);
         }
         for (int i = 0; i < recipe.fluidInputs.length; i++) {
@@ -116,7 +116,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
         }
         @Override public boolean mouseClicked(int mouseX, int mouseY, int button) {
             if ((button == 0 || button == 1) && getBounds().contains(mouseX, mouseY)
-                    && stack instanceof MaterialUnitEmiIngredient unit && unit.openTag()) return true;
+                    && stack instanceof MaterialUnitEmiIngredient unit && unit.openSources()) return true;
             return super.mouseClicked(mouseX, mouseY, button);
         }
         @Override public void render(net.minecraft.client.gui.GuiGraphics graphics,int mouseX,int mouseY,float delta) {
@@ -137,7 +137,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
             if (items[i] == null || items[i].isEmpty()) continue;
             var p = layout.point(input, false, i);
             int chance = input ? 0 : recipe.getOutputChance(i);
-            var ingredient = input ? ingredients.ingredient(recipe, i, true) : EmiStack.of(items[i]).setChance(chance / 10000f);
+            var ingredient = input ? ingredients.ingredient(map, recipe, i, true) : EmiStack.of(items[i]).setChance(chance / 10000f);
             var slot = widgets.add(new FittedSlot(ingredient,p.x()-1,p.y()-1,scale,offset));
             if (input && recipe.isCatalystInput(i)) slot.catalyst(true).appendTooltip(Component.translatable("gt6ce.jei.catalyst"));
             if (input && !recipe.viewerInputNote(i).isEmpty())

@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import com.google.gson.JsonElement;
+import gregtech.compat.common.MaterialUnitSources;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
@@ -486,6 +487,7 @@ public final class MaterialTagConvergenceTests {
             Item denseOreRaw,
             boolean toggleExpected,
             String phase) {
+        assertSteelPlateInputs(helper, toggleExpected, phase);
         var bamboo = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Bamboo"));
         var commonDust = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST_C);
         helper.assertTrue(commonDust.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "dusts/bamboo"))) == toggleExpected,
@@ -532,6 +534,24 @@ public final class MaterialTagConvergenceTests {
             helper.assertTrue(
                     toggleOut.isEmpty(),
                     phase + ": untagged external ore must not match ore_raw_iron conversion, got " + toggleOut);
+        }
+    }
+
+    private static void assertSteelPlateInputs(GameTestHelper helper, boolean toggleExpected, String phase) {
+        var mold = stack("extruder_shape_plate");
+        var page = MaterialUnitSources.entries().stream()
+                .filter(entry -> entry.unit().is(item("unit_steel"))
+                        && entry.molds().stream().anyMatch(stack -> stack.is(mold.getItem())))
+                .findFirst().orElseThrow();
+        for (var id : List.of(MaterialTagProbeFixture.EXT_STEEL_ROD_C, MaterialTagProbeFixture.EXT_STEEL_ROD_FORGE,
+                MaterialTagProbeFixture.EXT_STEEL_ROD_TOGGLE)) {
+            var rods = MaterialTagProbeFixture.stack(id).copyWithCount(2);
+            boolean expected = !id.equals(MaterialTagProbeFixture.EXT_STEEL_ROD_TOGGLE) || toggleExpected;
+            var row = MachineRecipeMaps.Extruder.findRecipe(List.of(rods, mold), List.of(), false, 2, 3);
+            helper.assertTrue(expected ? row != null && row.getOutput(0).is(item("plate_steel")) : row == null,
+                    phase + " extruder input " + id);
+            long shown = page.members().stream().filter(stack -> stack.is(rods.getItem())).count();
+            helper.assertTrue(shown == (expected ? 1 : 0), phase + " steel plate viewer input " + id);
         }
     }
 

@@ -51,6 +51,7 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_COPPER_PLATE_GT_ONLY = id("ext_copper_plate_gt_only");
     static final ResourceLocation EXT_STEEL_ROD_FORGE = id("ext_steel_rod_forge");
     static final ResourceLocation EXT_STEEL_ROD_C = id("ext_steel_rod_c");
+    static final ResourceLocation EXT_STEEL_ROD_TOGGLE = id("ext_steel_rod_toggle");
     static final ResourceLocation EXT_TUNGSTENSTEEL_PLATE = id("ext_tungstensteel_plate");
     static final ResourceLocation EXT_IRON_ORE_PLAIN_RECIPE = id("ext_iron_ore_to_raw");
 
@@ -91,6 +92,7 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
                 EXT_COPPER_PLATE_GT_ONLY,
                 EXT_STEEL_ROD_FORGE,
                 EXT_STEEL_ROD_C,
+                EXT_STEEL_ROD_TOGGLE,
                 EXT_TUNGSTENSTEEL_PLATE
             }) {
                 helper.register(itemId, new Item(new Item.Properties()));
@@ -183,8 +185,9 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
         //    alongside MaterialTagPack's optional #c:rods/steel edge must resolve cleanly with zero lost entries.
         put(resources, "forge", tagDir + "rods/steel.json",
                 "{\"replace\":false,\"values\":[\"#gt6ce:stick/steel\",\"" + EXT_STEEL_ROD_FORGE + "\"]}");
+        String extraRod = includeReloadMembers ? ",\"" + EXT_STEEL_ROD_TOGGLE + "\"" : "";
         put(resources, "c", tagDir + "rods/steel.json",
-                "{\"replace\":false,\"values\":[\"#forge:rods/steel\",\"" + EXT_STEEL_ROD_C + "\"]}");
+                "{\"replace\":false,\"values\":[\"#forge:rods/steel\",\"" + EXT_STEEL_ROD_C + "\"" + extraRod + "]}");
         // 3) Item added only to #forge:plates/tungstensteel enters consumer tag without leaking to #forge:plates/tungsten_steel.
         put(resources, "forge", tagDir + "plates/tungstensteel.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_TUNGSTENSTEEL_PLATE + "\"]}");
