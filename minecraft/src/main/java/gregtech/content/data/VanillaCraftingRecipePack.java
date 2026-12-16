@@ -1,7 +1,13 @@
 package gregtech.content.data;
 
 import com.google.gson.Gson;
+import gregtech.content.recipe.TechnologyIngredients;
+import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialUnification;
+import gregtech.platform.Mc;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -75,7 +81,20 @@ public final class VanillaCraftingRecipePack {
                 GSON.toJson(json).getBytes(StandardCharsets.UTF_8));
     }
 
+    private static List<Map<String, Object>> pistonIngots() {
+        var ids = new java.util.TreeSet<String>();
+        ids.add("minecraft:iron_ingot");
+        for (var item : Mc.items()) {
+            var form = MaterialEquivalence.registeredForm(item);
+            if (form == null || !TechnologyIngredients.pistonIngot(form.prefix(), form.material())) continue;
+            var ingot = MaterialUnification.canonical(new ItemStack(item));
+            ids.add(BuiltInRegistries.ITEM.getKey(ingot.getItem()).toString());
+        }
+        return ids.stream().map(GeneratedRecipeJson::item).toList();
+    }
+
     private static Object ingredient(String spec) {
+        if (spec.equals("piston_ingots")) return pistonIngots();
         if (spec.startsWith("tag:")) {
             // Vanilla has no wooden_chests tag; preserve GT6's ordinary chest ingredient.
             return spec.equals("tag:minecraft:wooden_chests")

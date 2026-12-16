@@ -320,18 +320,10 @@ public final class SharedOreWashingRows {
      */
     static Reagent reagent(MaterialProcessingFlag flag, BathShape shape) {
         boolean persulfate = flag == MaterialProcessingFlag.WASH_PERSULFATE;
-        String[] names = persulfate
-                ? new String[] {"SodiumPersulfate", "PotassiumPersulfate"}
-                : new String[] {"Firestone", "Pyrotheum", "Octine"};
-        var stacks = new ArrayList<ItemStack>();
-        for (String name : names) {
-            ItemStack stack = directForm(shape.reagent(), GTMaterialRegistry.get(name), shape.reagentCount());
-            if (!stack.isEmpty()) stacks.add(stack);
-        }
+        var stacks = RecipeInputTags.reagentMembers(persulfate, shape.reagent(), shape.reagentCount());
         if (stacks.isEmpty()) return null;
         if (stacks.size() == 1) return new Reagent(stacks.get(0), null, List.of(stacks.get(0)));
-        var group = RecipeInputGroups.items("bath_reagents/" + (persulfate ? "persulfate" : "firestone") + "/"
-                + shape.reagent().getName().toLowerCase(Locale.ROOT), stacks);
+        var group = RecipeInputTags.items(RecipeInputTags.reagentPath(persulfate, shape.reagent()));
         return new Reagent(group.stack(shape.reagentCount()), group.tag(), List.copyOf(stacks));
     }
 

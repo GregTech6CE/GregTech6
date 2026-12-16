@@ -5,9 +5,6 @@ import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.recipe.Recipe;
 import java.util.*;
-import java.util.function.BiConsumer;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -20,13 +17,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 //?}
 
-/** Only named groups are published by the built-in datapack. Recipe-local unions keep
- * live form-tag references, so the same substitutions survive a datapack reload.
- */
+/** Recipe-local slot alternatives. Referencing a tag here never publishes or changes it. */
 public final class RecipeInputGroups {
-    private static final Map<String, Set<String>> ITEMS = new LinkedHashMap<>();
-    private static final Map<String, Set<String>> FLUIDS = new LinkedHashMap<>();
-
     private RecipeInputGroups() {}
 
     public record Items(InputChoices<Item> choices, ItemStack representative) {
@@ -49,24 +41,8 @@ public final class RecipeInputGroups {
 
     public static Items privateItems(Collection<ItemStack> choices) { return collectItems(choices, true); }
 
-    public static Items items(String path, Collection<ItemStack> choices) {
-        return publish(path, privateItems(choices));
-    }
-
     /** Exact identities for recipes where material equivalence would change the product. */
     public static Items privateExactItems(Collection<ItemStack> choices) { return collectItems(choices, false); }
-
-    public static Items exactItems(String path, Collection<ItemStack> choices) {
-        return publish(path, privateExactItems(choices));
-    }
-
-    private static Items publish(String path, Items group) {
-        var ids = new LinkedHashSet<String>();
-        for (var tag : group.choices().tags()) ids.add("#" + tag.location());
-        for (var item : group.choices().values()) ids.add(BuiltInRegistries.ITEM.getKey(item).toString());
-        var tag = ItemTags.create(define(ITEMS, path, ids));
-        return new Items(InputChoices.tagged(tag), group.representative());
-    }
 
     private static Items collectItems(Collection<ItemStack> choices, boolean equivalents) {
         var items = new LinkedHashSet<Item>();
@@ -88,50 +64,23 @@ public final class RecipeInputGroups {
         return new Items(new InputChoices<>(items, tags), representative);
     }
 
-    /** External common tags are optional; an absent compatibility mod cannot empty the group. */
-    public static synchronized Collection<?> tagValues(String resource, Collection<?> values) {
-        String prefix = resource.startsWith("gt6ce:tags/items/") ? "gt6ce:tags/items/" : "gt6ce:tags/item/";
-        if (!resource.startsWith(prefix) || !resource.endsWith(".json")
-                || !ITEMS.containsKey(resource.substring(prefix.length(), resource.length() - 5))) return values;
-        return values.stream().map(value -> value instanceof String id && (id.startsWith("#forge:") || id.startsWith("#c:"))
-                ? Map.of("id", id, "required", false) : value).toList();
-    }
-
     public static Fluids privateFluids(String... fields) {
         var fluids = new LinkedHashSet<Fluid>();
         FluidStack representative = FluidStack.EMPTY;
         for (String field : fields) {
-            var stack = DyeProcessingRecipes.fluid(field, 1);
+            var stack = gregtech.content.registry.GTFluids.stack(field, 1);
+            if (stack == null || stack.isEmpty()) throw new IllegalStateException("Missing input fluid " + field);
             if (representative.isEmpty()) representative = stack;
             fluids.add(stack.getFluid());
         }
         return new Fluids(new InputChoices<>(fluids, Set.of()), representative);
     }
 
-    public static Fluids fluids(String path, String... fields) {
-        var group = privateFluids(fields);
-        var ids = new LinkedHashSet<String>();
-        for (var fluid : group.choices().values()) ids.add(BuiltInRegistries.FLUID.getKey(fluid).toString());
-        var tag = TagKey.create(Registries.FLUID, define(FLUIDS, path, ids));
-        return new Fluids(InputChoices.tagged(tag), group.representative());
-    }
-
-    private static synchronized ResourceLocation define(Map<String, Set<String>> catalog, String path, Set<String> ids) {
-        var previous = catalog.putIfAbsent(path, Set.copyOf(ids));
-        if (previous != null && !previous.equals(ids)) throw new IllegalStateException("Conflicting input group: " + path);
-        return ResourceLocation.fromNamespaceAndPath("gt6ce", path);
-    }
-
-    public static synchronized void tags(BiConsumer<String, String> items, BiConsumer<String, String> fluids) {
-        ITEMS.forEach((path, members) -> members.forEach(id -> items.accept(path, id)));
-        FLUIDS.forEach((path, members) -> members.forEach(id -> fluids.accept(path, id)));
-    }
-
     /** Water, mineral water and distilled water: any of them serves a recipe that consumes water. */
-    public static Fluids waters() { return fluids("any_water", "Water", "MnWtr", "DistW"); }
+    public static Fluids waters() { return RecipeInputTags.fluids("any_water"); }
 
     /** Water and mineral water only, for rows that exclude distilled water. */
-    public static Fluids undistilledWaters() { return fluids("undistilled_water", "Water", "MnWtr"); }
+    public static Fluids undistilledWaters() { return RecipeInputTags.fluids("undistilled_water"); }
 
     /** Named fluid groups that source tables may reference without depending on this class. */
     public static Fluids fluidGroup(String path) {
@@ -151,7 +100,7 @@ public final class RecipeInputGroups {
     public static synchronized List<Coolant> coolants(boolean food) {
         if (coolants == null) coolants = List.of(
                 new Coolant("Water", 4, waters()),
-                new Coolant("Lubricant", 1, fluids("lubricants", "Lubricant", "Lubricant")));
+                new Coolant("Lubricant", 1, RecipeInputTags.fluids("lubricants")));
         return food ? coolants.subList(0, 1) : coolants;
     }
 }

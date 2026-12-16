@@ -506,7 +506,7 @@ def runtime_tag_families():
     pack = REPO / "minecraft/src/main/java/gregtech/content/data/MaterialTagPack.java"
     text = pack.read_text(encoding="utf-8")
     families.update(re.findall(r"tags/items/([a-z0-9_]+)", text))
-    families.update(re.findall(r'add\(tags,"gt6ce","items","([a-z0-9_]+)', text))
+    families.update(re.findall(r'\badd(?:Family)?\(tags,\s*"gt6ce",\s*"items",\s*"([a-z0-9_]+)', text))
     return families
 
 

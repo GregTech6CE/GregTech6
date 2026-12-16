@@ -1,8 +1,11 @@
 package gregtech.gametest;
 
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.ToolShapedRecipe;
+import gregtech.content.registry.GTItems;
 import gregtech.engine.tool.GTToolHelper;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -20,6 +23,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
@@ -65,6 +69,40 @@ public final class CraftingRecipeIssueSmokeTests {
     public static void runtimeCasesMatchAndAssemble(GameTestHelper helper) {
         runLevel(helper, "R", CraftingRecipeIssueSmokeTests::checkRuntime);
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "crafting_issue_smoke")
+    public static void moldImprintsKeepChoicesInTheirCraftingSlots(GameTestHelper helper) {
+        helper.assertFalse(BuiltInRegistries.ITEM.getTagNames().map(tag -> tag.location()).anyMatch(id ->
+                        id.getNamespace().equals("gt6ce") && (id.getPath().equals("molds") || id.getPath().startsWith("molds/"))),
+                "imprint forms must not create global mold tags");
+
+        var mold = new ItemStack(item("gt6ce:clay_mold"));
+        var chunk = imprint(helper, "214_anyiron");
+        var iron = GTItems.getStack(MaterialPrefix.chunkGt, Materials.Iron);
+        var copper = GTItems.getStack(MaterialPrefix.chunkGt, Materials.Copper);
+        helper.assertTrue(chunk.getIngredients().size() == 2 && chunk.getIngredients().get(1).getItems().length > 1,
+                "iron chunks share one imprint slot");
+        helper.assertTrue(matches(helper, chunk, 2, 1, List.of(mold, iron))
+                        && assemble(helper, chunk, 2, 1, List.of(mold, iron)).is(item("gt6ce:clay_chunk_mold")),
+                "iron chunk imprints the chunk mold");
+        helper.assertTrue(!copper.isEmpty() && !matches(helper, chunk, 2, 1, List.of(mold, copper)),
+                "copper must not enter the iron family");
+
+        var stick = new ItemStack(Items.STICK);
+        helper.assertTrue(matches(helper, imprint(helper, "137_all"), 2, 1, List.of(mold, new ItemStack(Items.BRICK))),
+                "vanilla brick imprints the ingot mold");
+        helper.assertTrue(matches(helper, imprint(helper, "221_anywoodplastic"), 2, 1, List.of(mold, stick)),
+                "vanilla stick imprints the rod mold");
+        var longRod = imprint(helper, "222_anywoodplastic");
+        helper.assertTrue(matches(helper, longRod, 3, 1, List.of(mold, stick, stick.copy()))
+                        && !matches(helper, longRod, 2, 1, List.of(mold, stick.copyWithCount(2))),
+                "two sticks require two separate slots");
+        helper.succeed();
+    }
+
+    private static Recipe<?> imprint(GameTestHelper helper, String suffix) {
+        return byKey(helper, ResourceLocation.fromNamespaceAndPath("gt6ce", "clay_molds/imprint_" + suffix)).orElseThrow();
     }
 
     // Runs all rows of one level, collecting every failure before aborting the test.

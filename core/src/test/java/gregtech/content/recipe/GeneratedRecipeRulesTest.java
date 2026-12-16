@@ -13,6 +13,9 @@ final class GeneratedRecipeRulesTest {
     void clayMoldRulesAreCompleteAndUnique() {
         var recipes = ClayMoldRecipeRules.recipes();
         assertEquals(422, recipes.size());
+        assertEquals(
+                273,
+                recipes.stream().flatMap(row -> row.forms().stream()).distinct().count());
         Set<String> paths = new HashSet<>();
         for (var recipe : recipes) {
             assertTrue(paths.add(recipe.path()), "duplicate clay mold path " + recipe.path());

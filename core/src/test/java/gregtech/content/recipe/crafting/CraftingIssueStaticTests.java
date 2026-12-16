@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import gregtech.content.recipe.ClayMoldCatalog;
 import gregtech.content.recipe.ClayMoldRecipeRules;
 import gregtech.content.recipe.ComponentAndSmelteryRecipeRules;
 import gregtech.content.recipe.OriginalFormConversions;
@@ -47,7 +46,6 @@ final class CraftingIssueStaticTests {
             case "rule" -> verifyRule(testCase);
             case "vanilla" -> verifyVanilla(testCase);
             case "form" -> verifyForm(testCase);
-            case "mold" -> verifyMold(testCase);
             default -> throw new AssertionError(testCase.label("unknown source " + testCase.source()));
         }
     }
@@ -135,11 +133,13 @@ final class CraftingIssueStaticTests {
                         .findFirst()
                         .orElseThrow(() -> new AssertionError(testCase.label("missing clay mold rule")));
                 assertEquals(testCase.expected().get("type"), row.type(), testCase.label("type"));
+                var ingredients = new ArrayList<>(row.ingredients());
+                for (var form : row.forms()) ingredients.add("form:" + form.prefix() + "/" + form.family());
                 for (var entry : testCase.expected().entrySet()) {
                     if (!entry.getKey().startsWith("ingredient:")) continue;
                     var index = Integer.parseInt(entry.getKey().substring("ingredient:".length()));
-                    assertTrue(index < row.ingredients().size(), testCase.label("ingredient " + index));
-                    assertEquals(entry.getValue(), row.ingredients().get(index), testCase.label("ingredient " + index));
+                    assertTrue(index < ingredients.size(), testCase.label("ingredient " + index));
+                    assertEquals(entry.getValue(), ingredients.get(index), testCase.label("ingredient " + index));
                 }
                 assertEquals(testCase.expected().get("result"), row.result(), testCase.label("result"));
                 int count = row.count() == null ? 1 : row.count();
@@ -195,20 +195,6 @@ final class CraftingIssueStaticTests {
                 testCase.label("output count"));
         assertEquals(
                 Boolean.parseBoolean(testCase.expected().get("single")), conversion.single(), testCase.label("single"));
-    }
-
-    // Compares one clay-mold form and its generated tag with the table.
-    private static void verifyMold(Case testCase) {
-        assertEquals("form", testCase.kind(), testCase.label("kind"));
-        assertExpectedKeys(testCase, null, "prefix", "family", "tag");
-        var prefix = testCase.expected().get("prefix");
-        var family = testCase.expected().get("family");
-        var form = ClayMoldCatalog.FORMS.stream()
-                .filter(candidate ->
-                        candidate.prefix().equals(prefix) && candidate.family().equals(family))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError(testCase.label("missing mold form")));
-        assertEquals(testCase.expected().get("tag"), form.tag(), testCase.label("mold tag"));
     }
 
     // Compares result item/count, accepting both item and id keys.

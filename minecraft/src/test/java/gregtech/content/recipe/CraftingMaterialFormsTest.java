@@ -71,6 +71,19 @@ class CraftingMaterialFormsTest {
     }
 
     @Test
+    void restrictedConversionKeepsValidTagMembersAndUncoveredAliasesWithoutWideningTheSlot() {
+        var clay = id("gt6ce:dust_clay");
+        var red = id("gt6ce:dust_clayred");
+        var alias = id("other:clay_powder");
+        var broad = id("gt6ce:crafting_inputs/dusts/clay");
+        var choice = CraftingMaterialForms.resolveChoice(
+                List.of(red, clay, alias, alias), broad, true, tag -> Set.of(clay, red), item -> !red.equals(item));
+
+        assertNull(choice.tag());
+        assertEquals(List.of(clay, alias), choice.items());
+    }
+
+    @Test
     void materialEquivalenceSeparatesEquivalentGroupsFromExportOnlyBroadGroups() {
         var iron = new GTMaterial(1, "Iron", "Iron", 0xFFFFFF);
 

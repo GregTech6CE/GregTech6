@@ -14,7 +14,6 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
 import net.minecraft.world.item.ItemStack;
 
 /** Loader_Recipes_Other, GT6 3703e403: the five dry-concrete mixing forms.
@@ -34,7 +33,6 @@ public final class ConcreteMixerRecipes {
         if (!REGISTERED.isEmpty()) throw new IllegalStateException("Concrete mixing recipes registered twice");
         GTMaterial concrete = GTMaterialRegistry.get("Concrete").resolve();
         Set<GTMaterial> calcites = members(MaterialGroups.Calcite);
-        Set<GTMaterial> ashes = members(MaterialGroups.Ash);
         Set<GTMaterial> stones = new LinkedHashSet<>();
         // The shared source factory catalog includes ANY.Stone members omitted by the old
         // imported group. It uses original material identities, not every arbitrary rock tag.
@@ -44,12 +42,12 @@ public final class ConcreteMixerRecipes {
         }
         stones.remove(concrete);
         stones.removeAll(calcites);
-        var stoneDust = group(stones, false, RecipeInputGroups::privateItems);
-        var stoneBlocks = group(stones, true, RecipeInputGroups::privateItems);
-        var calciteDust = group(calcites, false, stacks -> RecipeInputGroups.items("calcite_dusts", stacks));
-        var calciteBlocks = group(calcites, true, stacks -> RecipeInputGroups.items("calcite_dust_blocks", stacks));
-        var ashDust = group(ashes, false, stacks -> RecipeInputGroups.items("ash_dusts", stacks));
-        var ashBlocks = group(ashes, true, stacks -> RecipeInputGroups.items("ash_dust_blocks", stacks));
+        var stoneDust = group(stones, false);
+        var stoneBlocks = group(stones, true);
+        var calciteDust = RecipeInputTags.items("calcite_dusts");
+        var calciteBlocks = RecipeInputTags.items("calcite_dust_blocks");
+        var ashDust = RecipeInputTags.items("ash_dusts");
+        var ashBlocks = RecipeInputTags.items("ash_dust_blocks");
         add(1296, stoneBlocks, 9, calciteBlocks, 1, ashBlocks, 1, block(concrete, 11));
         add(1296, stoneBlocks, 9, calciteBlocks, 1, ashDust, 9, block(concrete, 11));
         add(1296, stoneBlocks, 9, calciteDust, 9, ashBlocks, 1, block(concrete, 11));
@@ -58,7 +56,7 @@ public final class ConcreteMixerRecipes {
         return REGISTERED.size();
     }
 
-    private static Set<GTMaterial> members(GTMaterial group) {
+    static Set<GTMaterial> members(GTMaterial group) {
         Set<GTMaterial> result = new LinkedHashSet<>();
         for (GTMaterial material : MaterialGroups.members(group))
             if (material.isValid()) result.add(material.resolve());
@@ -74,13 +72,12 @@ public final class ConcreteMixerRecipes {
         return stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(count);
     }
 
-    private static RecipeInputGroups.Items group(
-            Set<GTMaterial> materials, boolean blocks, Function<List<ItemStack>, RecipeInputGroups.Items> create) {
+    static RecipeInputGroups.Items group(Set<GTMaterial> materials, boolean blocks) {
         var stacks = materials.stream()
                 .map(m -> blocks ? block(m, 1) : dust(m, 1))
                 .filter(stack -> !stack.isEmpty())
                 .toList();
-        return stacks.isEmpty() ? null : create.apply(stacks);
+        return stacks.isEmpty() ? null : RecipeInputGroups.privateItems(stacks);
     }
 
     private static void add(

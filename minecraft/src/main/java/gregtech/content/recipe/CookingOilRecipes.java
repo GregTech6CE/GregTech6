@@ -2,10 +2,8 @@ package gregtech.content.recipe;
 
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.RegisteredFluids;
 import gregtech.content.food.GTFoodItems;
 import gregtech.content.food.MeatCutCatalog;
-import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
@@ -21,7 +19,6 @@ import net.minecraftforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.TreeSet;
 
 /**
  * GT6 6.17 cooking-oil furnace rows ({@code RecipeMapFurnace}): smelting a raw meat or fish
@@ -53,7 +50,7 @@ public final class CookingOilRecipes {
     public static int register() {
         COVERED.clear();
         registered = 0;
-        var oils = cookingOils();
+        var oils = RecipeInputTags.fluids("cooking_oils");
         if (oils == null) return 0;
         // Whole GT meat cuts; the ham slice has no meat ore-dict name and is not a doubling cut.
         for (var cut : MeatCutCatalog.CUTS) {
@@ -72,18 +69,6 @@ public final class CookingOilRecipes {
         variant(oils, "minecraft:salmon", "minecraft:cooked_salmon");
         Mc.logger().info("Registered {} GT6 cooking-oil furnace rows", registered);
         return registered;
-    }
-
-    /** The COOKING_OIL fluids as one tag input group, sorted so the representative is deterministic. */
-    private static RecipeInputGroups.Fluids cookingOils() {
-        var fields = new TreeSet<String>();
-        for (var entry : RegisteredFluids.all().entrySet()) {
-            if (!entry.getValue().hasFlag(RegisteredFluids.FluidFlags.COOKING_OIL)) continue;
-            var stack = GTFluids.stack(entry.getKey(), 1);
-            if (stack != null && !stack.isEmpty()) fields.add(entry.getKey());
-        }
-        if (fields.isEmpty()) return null;
-        return RecipeInputGroups.fluids("cooking_oils", fields.toArray(new String[0]));
     }
 
     private static void materialForm(RecipeInputGroups.Fluids oils, MaterialPrefix prefix) {

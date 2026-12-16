@@ -1,17 +1,22 @@
 package gregtech.content.recipe;
 
 import com.google.gson.JsonElement;
+import gregtech.engine.stack.StackData;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.CustomRecipe;
@@ -37,6 +42,19 @@ import net.minecraft.network.FriendlyByteBuf;
 /** Version-compatibility helpers for custom crafting recipe serializers and ingredients. */
 public final class CraftingRecipeCompat {
     private CraftingRecipeCompat() {}
+
+    /** Distinguish a blank slot from an unresolved tag or a predicate that item ids cannot express. */
+    static @Nullable Set<Item> plainCandidates(Ingredient ingredient) {
+        if (ingredient == Ingredient.EMPTY) return Set.of();
+        // NeoForge decodes JSON arrays as CompoundIngredient. Simple unions still enumerate every item.
+        if (!ingredient.isSimple()) return null;
+        var items = new LinkedHashSet<Item>();
+        for (var stack : ingredient.getItems()) {
+            if (stack.isEmpty() || stack.is(Items.BARRIER) || StackData.hasAnyData(stack)) return null;
+            items.add(stack.getItem());
+        }
+        return items.isEmpty() ? null : items;
+    }
 
 //? if >=1.21.1 {
     /*public static <T extends ShapelessRecipe> RecipeSerializer<T> wrapShapelessSerializer(

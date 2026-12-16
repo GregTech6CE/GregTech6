@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -43,23 +42,27 @@ public final class EnergyEquipmentRecipeRules {
     public enum IngredientKind {
         ITEM,
         TAG,
-        /** A 1000 mB fluid container; {@link Ingredient#id()} names the fluid. */
+        OPTIONAL_ITEMS,
+        /** A 1000 mB fluid container with one fluid name. */
         LUBRICANT_CONTAINER
     }
 
-    /** One key symbol's ingredient, expressed as a GT6CE item id, tag id or fluid container. */
-    public record Ingredient(IngredientKind kind, String id) {
+    /** Each symbol is one slot. Alternatives in a slot share the same ingredient kind. */
+    public record Ingredient(IngredientKind kind, List<String> ids) {
         public static Ingredient item(String id) {
-            return new Ingredient(IngredientKind.ITEM, id);
+            return new Ingredient(IngredientKind.ITEM, List.of(id));
         }
 
-        public static Ingredient tag(String id) {
-            return new Ingredient(IngredientKind.TAG, id);
+        public static Ingredient tag(String... ids) {
+            return new Ingredient(IngredientKind.TAG, List.of(ids));
         }
 
-        /** The diesel engines' lubricant slot: any container holding 1000 mB of the given fluid. */
+        static Ingredient optionalItems(String... ids) {
+            return new Ingredient(IngredientKind.OPTIONAL_ITEMS, List.of(ids));
+        }
+
         public static Ingredient lubricantContainer(String fluid) {
-            return new Ingredient(IngredientKind.LUBRICANT_CONTAINER, fluid);
+            return new Ingredient(IngredientKind.LUBRICANT_CONTAINER, List.of(fluid));
         }
     }
 
@@ -159,15 +162,14 @@ public final class EnergyEquipmentRecipeRules {
 
     // ---------------------------------------------------------------- engines
 
-    /** Materials that only exist as a family tag ({@code gt6ce:engines/<form>/any_<family>}). */
-    private static final Set<String> ENGINE_FAMILIES = Set.of("steel", "tungsten");
-
-    /** One material form of an engine, resolved through the family tag where the material has none. */
+    /** Keep live form tags, including substitutions added by other packs. */
     private static Ingredient formTag(String form, String material) {
-        return Ingredient.tag(
-                ENGINE_FAMILIES.contains(material)
-                        ? "gt6ce:engines/" + form + "/any_" + material
-                        : "gt6ce:" + form + "/" + material);
+        String prefix = "gt6ce:" + form + "/";
+        return switch (material) {
+            case "steel" -> Ingredient.tag(prefix + "steel", prefix + "knightmetal");
+            case "tungsten" -> Ingredient.tag(prefix + "tungsten", prefix + "tungsten_sintered");
+            default -> Ingredient.tag(prefix + material);
+        };
     }
 
     private static final List<String> DIESEL_MATERIALS = List.of(
@@ -363,7 +365,8 @@ public final class EnergyEquipmentRecipeRules {
 
     // ---------------------------------------------------------------- long_distance
 
-    private static final String LONG_DISTANCE_PLASTIC = "gt6ce:long_distance/plate/any_plastic";
+    private static final Ingredient LONG_DISTANCE_PLASTIC =
+            Ingredient.tag("gt6ce:plate/plastic", "gt6ce:plate/pvc", "gt6ce:plate/teflon");
 
     /** A long-distance endpoint: the pipe it accepts and the machine casing it is built on. */
     private record LongDistanceEndpoint(String id, String pipe, String casing) {}
@@ -382,7 +385,7 @@ public final class EnergyEquipmentRecipeRules {
             new LongDistancePipe("long_dist_pipe_fluid", Ingredient.item("gt6ce:pipe_medium_stainless_steel")),
             new LongDistancePipe("long_dist_pipe_item", Ingredient.item("gt6ce:item_pipe_medium_electrum")),
             new LongDistancePipe(
-                    "long_dist_pipe_tungsten", Ingredient.tag("gt6ce:long_distance/pipe_medium/any_tungsten")));
+                    "long_dist_pipe_tungsten", Ingredient.optionalItems("gt6ce:pipe_medium_tungsten", "gt6ce:pipe_medium_tungsten_sintered")));
 
     /** A long-distance transformer and the HV transformer it is built from. */
     private record LongDistanceTransformer(String id, String transformer) {}
@@ -406,15 +409,15 @@ public final class EnergyEquipmentRecipeRules {
             new LongDistanceWire("long_dist_wire_ev", Ingredient.item("gt6ce:wire_16_tin")),
             new LongDistanceWire("long_dist_wire_gold", Ingredient.item("gt6ce:wire_16_gold")),
             new LongDistanceWire("long_dist_wire_graphene", Ingredient.item("gt6ce:wire_16_graphene")),
-            new LongDistanceWire("long_dist_wire_iv", Ingredient.tag("gt6ce:long_distance/wire_16/any_copper")),
+            new LongDistanceWire("long_dist_wire_iv", Ingredient.optionalItems("gt6ce:wire_16_copper", "gt6ce:wire_16_annealed_copper")),
             new LongDistanceWire("long_dist_wire_lead", Ingredient.item("gt6ce:wire_16_lead")),
             new LongDistanceWire("long_dist_wire_luv", Ingredient.item("gt6ce:wire_16_silver")),
             new LongDistanceWire("long_dist_wire_naquadah", Ingredient.item("gt6ce:wire_16_naquadah")),
             new LongDistanceWire("long_dist_wire_platinum", Ingredient.item("gt6ce:wire_16_platinum")),
-            new LongDistanceWire("long_dist_wire_tungsten", Ingredient.tag("gt6ce:long_distance/wire_16/any_tungsten")),
+            new LongDistanceWire("long_dist_wire_tungsten", Ingredient.optionalItems("gt6ce:wire_16_tungsten", "gt6ce:wire_16_tungsten_sintered")),
             new LongDistanceWire("long_dist_wire_tungsten_steel", Ingredient.item("gt6ce:wire_16_tungsten_steel")),
             new LongDistanceWire("long_dist_wire_uv", Ingredient.item("gt6ce:wire_16_osmium")),
-            new LongDistanceWire("long_dist_wire_zpm", Ingredient.tag("gt6ce:long_distance/wire_16/any_steel")));
+            new LongDistanceWire("long_dist_wire_zpm", Ingredient.optionalItems("gt6ce:wire_16_steel", "gt6ce:wire_16_knightmetal")));
 
     private static void longDistance(List<Row> rows) {
         for (LongDistanceEndpoint endpoint : LONG_DISTANCE_ENDPOINTS) {
@@ -425,7 +428,7 @@ public final class EnergyEquipmentRecipeRules {
                     keys(Map.of(
                             'M', Ingredient.item(endpoint.casing()),
                             'P', Ingredient.item(endpoint.pipe()),
-                            'Z', Ingredient.tag(LONG_DISTANCE_PLASTIC)))));
+                            'Z', LONG_DISTANCE_PLASTIC))));
         }
         for (LongDistancePipe pipe : LONG_DISTANCE_PIPES) {
             rows.add(toolRow(
@@ -434,7 +437,7 @@ public final class EnergyEquipmentRecipeRules {
                     List.of("SPS", "PwP", "SPS"),
                     keys(Map.of(
                             'P', pipe.pipe(),
-                            'S', Ingredient.tag(LONG_DISTANCE_PLASTIC),
+                            'S', LONG_DISTANCE_PLASTIC,
                             'w', Ingredient.item(WRENCH)))));
         }
         for (LongDistanceTransformer transformer : LONG_DISTANCE_TRANSFORMERS) {
@@ -453,7 +456,7 @@ public final class EnergyEquipmentRecipeRules {
                     wire.id(),
                     List.of("RSR", "PWP", "RSR"),
                     keys(Map.of(
-                            'P', Ingredient.tag("gt6ce:long_distance/plate_curved/any_copper"),
+                            'P', Ingredient.tag("gt6ce:plate_curved/copper", "gt6ce:plate_curved/annealed_copper"),
                             'R', Ingredient.tag("gt6ce:plate/rubber"),
                             'S', Ingredient.tag("gt6ce:plate_curved/aluminium"),
                             'W', wire.wire()))));

@@ -76,9 +76,12 @@ public final class BlockLootPack extends AbstractPackResources {
             if (id == null || !id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) || block instanceof net.minecraft.world.level.block.LiquidBlock) continue;
             String tag = BlockHarvestPolicy.tag(BlockHarvestPolicy.tool(block));
             tags.computeIfAbsent(tag, k -> new TreeSet<>()).add(id.toString());
-            int level = BlockHarvestPolicy.level(block);
-            if (level > 0) tags.computeIfAbsent("minecraft:needs_" + (level >= 3 ? "diamond" : level == 2 ? "iron" : "stone") + "_tool",
-                    k -> new TreeSet<>()).add(id.toString());
+            // GT-only tools read the material requirement directly from BlockHarvestPolicy.
+            if (tag.startsWith("minecraft:mineable/")) {
+                int level = BlockHarvestPolicy.level(block);
+                if (level > 0) tags.computeIfAbsent("minecraft:needs_" + (level >= 3 ? "diamond" : level == 2 ? "iron" : "stone") + "_tool",
+                        k -> new TreeSet<>()).add(id.toString());
+            }
             if (block.asItem() == Items.AIR) continue;
             // Supply vanilla loot only. Blocks overriding getDrops retain their specialized NBT/drop behavior.
             // Only blocks with stack-carried variants copy state; flattened variants drop their own item ID.
