@@ -575,13 +575,20 @@ public final class MaterialReloadTests {
         batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
                 canonicalId,
                 new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput)));
-        OvenRecipeLifecycle.replaceDeduped(scratch, batch, access);
+        CraftingRecipeCompat.replaceDeduped(scratch, batch, access);
         var winner = scratch.byKey(sharedId).map(holder -> holder.value()).orElse(null);
         helper.assertTrue(
                 winner != null && winner.getResultItem(access).is(Items.IRON_INGOT),
                 "first entry wins duplicate ID before commit");
         helper.assertTrue(scratch.byKey(coveredSourceId).isEmpty(), "covered hand/pipe source row removed before commit");
         helper.assertTrue(scratch.byKey(canonicalId).isPresent(), "canonical pipe_sizes row kept before commit");
+
+        var disabledScratch = CraftingRecipeCompat.newScratchRecipeManager(access);
+        CraftingRecipeCompat.replaceDeduped(disabledScratch, batch, access, id -> !id.equals(canonicalId));
+        helper.assertTrue(disabledScratch.byKey(canonicalId).isEmpty(), "disabled canonical pipe_sizes row is filtered out");
+        helper.assertTrue(
+                disabledScratch.byKey(coveredSourceId).isPresent(),
+                "fallback hand/pipe unpack row stays available when canonical pipe_sizes row is disabled");
 *///?} else {
         var batch = new ArrayList<net.minecraft.world.item.crafting.Recipe<?>>();
         batch.add(new ShapelessRecipe(
@@ -592,13 +599,20 @@ public final class MaterialReloadTests {
                 coveredSourceId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput));
         batch.add(new ShapelessRecipe(
                 canonicalId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput));
-        RuntimeRecipeLifecycle.replaceDeduped(scratch, batch, access);
+        CraftingRecipeCompat.replaceDeduped(scratch, batch, access);
         var winner = scratch.byKey(sharedId).orElse(null);
         helper.assertTrue(
                 winner != null && winner.getResultItem(access).is(Items.IRON_INGOT),
                 "first entry wins duplicate ID before commit");
         helper.assertTrue(scratch.byKey(coveredSourceId).isEmpty(), "covered hand/pipe source row removed before commit");
         helper.assertTrue(scratch.byKey(canonicalId).isPresent(), "canonical pipe_sizes row kept before commit");
+
+        var disabledScratch = CraftingRecipeCompat.newScratchRecipeManager(access);
+        CraftingRecipeCompat.replaceDeduped(disabledScratch, batch, access, id -> !id.equals(canonicalId));
+        helper.assertTrue(disabledScratch.byKey(canonicalId).isEmpty(), "disabled canonical pipe_sizes row is filtered out");
+        helper.assertTrue(
+                disabledScratch.byKey(coveredSourceId).isPresent(),
+                "fallback hand/pipe unpack row stays available when canonical pipe_sizes row is disabled");
 //?}
         helper.succeed();
     }

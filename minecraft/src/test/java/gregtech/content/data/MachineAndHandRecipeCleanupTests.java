@@ -292,41 +292,49 @@ public final class MachineAndHandRecipeCleanupTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void originalHandCraftingSinkMatchesJsonEmission(GameTestHelper helper) {
+    public static void originalHandCraftingRuntimeSinkSemantics(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
-        Map<ResourceLocation, byte[]> jsonRows = new LinkedHashMap<>();
-        OriginalHandCraftingRows.add(jsonRows);
-        Set<ResourceLocation> jsonIds = new LinkedHashSet<>();
-        for (var resource : jsonRows.keySet()) {
-            String path = resource.getPath();
-            helper.assertTrue(
-                    path.startsWith("recipe/") && path.endsWith(".json"),
-                    "unexpected hand recipe resource path: " + resource);
-            jsonIds.add(ResourceLocation.fromNamespaceAndPath(
-                    resource.getNamespace(), path.substring(7, path.length() - 5)));
-        }
-
         Set<ResourceLocation> sinkIds = new LinkedHashSet<>();
         Map<ResourceLocation, Recipe<?>> sinkById = new LinkedHashMap<>();
 //? if >=1.21.1 {
         /*List<RecipeHolder<?>> batch = new ArrayList<>();
         var sink = GeneratedCraftingSink.batch(batch);
         OriginalHandCraftingRows.add(sink, sinkIds::add);
-        for (var holder : batch) sinkById.put(holder.id(), holder.value());
+        for (var holder : batch) {
+            helper.assertTrue(
+                    sinkById.putIfAbsent(holder.id(), holder.value()) == null,
+                    "memory sink emitted duplicate recipe holder ID: " + holder.id());
+        }
+        Map<ResourceLocation, byte[]> datapackRows = new LinkedHashMap<>();
+        boolean rejectedDatapack = false;
+        try {
+            OriginalHandCraftingRows.add(GeneratedCraftingSink.datapack(datapackRows));
+        } catch (UnsupportedOperationException expected) {
+            rejectedDatapack = true;
+        }
+        helper.assertTrue(rejectedDatapack, "datapack sink is rejected upfront by OriginalHandCraftingRows");
+        helper.assertTrue(datapackRows.isEmpty(), "rejected datapack sink writes zero partial rows");
 *///?} else {
         List<Recipe<?>> batch = new ArrayList<>();
         var sink = GeneratedCraftingSink.batch(batch);
         OriginalHandCraftingRows.add(sink, sinkIds::add);
-        for (var recipe : batch) sinkById.put(recipe.getId(), recipe);
+        for (var recipe : batch) {
+            helper.assertTrue(
+                    sinkById.putIfAbsent(recipe.getId(), recipe) == null,
+                    "memory sink emitted duplicate recipe ID: " + recipe.getId());
+        }
+        var runtimeScratch = CraftingRecipeCompat.newScratchRecipeManager(access);
+        var runtimeSink = GeneratedCraftingSink.runtime(runtimeScratch);
+        OriginalHandCraftingRows.add(runtimeSink);
+        helper.assertTrue(
+                runtimeScratch.getRecipes().size() == runtimeSink.writtenCount(),
+                "runtime(manager) sink commits automatically inside OriginalHandCraftingRows.add");
 //?}
 
         helper.assertTrue(sink.writtenCount() > 0, "memory sink emitted hand crafting recipes");
         helper.assertTrue(
-                sink.writtenCount() == sinkIds.size() && sinkById.size() == sinkIds.size(),
-                "memory sink writtenCount and callback IDs match without duplicates");
-        helper.assertTrue(
-                jsonIds.equals(sinkIds),
-                "memory sink and JSON emission produce the exact same recipe ID set");
+                sink.writtenCount() == sinkIds.size() && sinkById.keySet().equals(sinkIds),
+                "memory sink writtenCount, recipe map keys, and callback IDs match without duplicates");
 
         List<Recipe<?>> creosoteAxles =
                 sinkById.values().stream().filter(CreosoteAxleRecipe.class::isInstance).toList();
@@ -342,6 +350,9 @@ public final class MachineAndHandRecipeCleanupTests {
 
         Recipe<?> steelAxle = sinkById.get(id("hand/axle/axle_steel_1"));
         helper.assertTrue(steelAxle instanceof ToolShapedRecipe, "axle_steel_1 built in memory");
+        helper.assertFalse(
+                ((ToolShapedRecipe) steelAxle).requiresEmptyFluidContainers(),
+                "non-pipe hand recipe does not require empty fluid containers");
         ItemStack steelStick = GTItems.getStack(MaterialPrefix.stick, Materials.Steel, 1);
         boolean matchedSteelStick = false;
         for (Ingredient ingredient : steelAxle.getIngredients()) {
@@ -351,6 +362,15 @@ public final class MachineAndHandRecipeCleanupTests {
             }
         }
         helper.assertTrue(matchedSteelStick, "in-memory axle_steel_1 accepts steel stick tag");
+
+        Recipe<?> shapedPipe = sinkById.get(id("hand/pipe/fluid/pipe_quadruple_steel"));
+        helper.assertTrue(
+                shapedPipe instanceof ToolShapedRecipe shaped && shaped.requiresEmptyFluidContainers(),
+                "shaped fluid pipe bundling recipe enforces empty fluid containers");
+        Recipe<?> shapelessPipe = sinkById.get(id("hand/pipe/unpack/pipe_quadruple_steel"));
+        helper.assertTrue(
+                shapelessPipe instanceof ToolShapelessRecipe shapeless && shapeless.requiresEmptyFluidContainers(),
+                "shapeless fluid pipe unpack recipe enforces empty fluid containers");
 
         Recipe<?> oakClub = sinkById.get(id("hand/wood/club/vanilla/oak_log"));
         helper.assertTrue(oakClub instanceof ToolShapedRecipe, "oak wooden club built in memory");

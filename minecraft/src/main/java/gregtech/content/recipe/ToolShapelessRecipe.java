@@ -31,6 +31,7 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
     /** Read-only placement metadata for accurate recipe-viewer layout and transfer. */
     public FormConversionSelector formSelector() { return formSelector; }
     public FormConversionPlacement formPlacement() { return formPlacement; }
+    public boolean requiresEmptyFluidContainers() { return requireEmptyFluidContainers; }
 
     public ToolShapelessRecipe(ShapelessRecipe base) {
         this(base, FormConversionSelector.NONE);

@@ -123,6 +123,17 @@ public final class GeneratedCraftingSink {
             ItemStack output,
             List<Ingredient> ingredients,
             FormConversionSelector selector) {
+        toolShapeless(id, group, category, output, ingredients, selector, false);
+    }
+
+    public void toolShapeless(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            List<Ingredient> ingredients,
+            FormConversionSelector selector,
+            boolean requireEmptyFluidContainers) {
         if (recipes != null) {
             recipes.add(new RecipeHolder<>(
                     id,
@@ -131,30 +142,14 @@ public final class GeneratedCraftingSink {
                             selector,
                             "",
                             "",
-                            false,
+                            requireEmptyFluidContainers,
                             FormConversionPlacement.FIXED)));
             return;
         }
+        if (requireEmptyFluidContainers) {
+            throw new UnsupportedOperationException("Empty fluid container flag requires runtime batch sink");
+        }
         OriginalCraftingJson.toolShapeless(data, id, group, category, output, ingredients);
-    }
-
-    public void toolShapelessWithTools(
-            ResourceLocation id,
-            String group,
-            CraftingBookCategory category,
-            ItemStack output,
-            List<Ingredient> ingredients,
-            boolean requireEmptyFluidContainers) {
-        if (recipes == null) throw new UnsupportedOperationException("Tool shapeless requires runtime batch sink");
-        recipes.add(new RecipeHolder<>(
-                id,
-                new ToolShapelessRecipe(
-                        new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
-                        FormConversionSelector.NONE,
-                        "",
-                        "",
-                        requireEmptyFluidContainers,
-                        FormConversionPlacement.FIXED)));
     }
 
     public void orderedFormConversion(
@@ -285,25 +280,20 @@ public final class GeneratedCraftingSink {
             ItemStack output,
             List<Ingredient> ingredients,
             FormConversionSelector selector) {
-        recipes.add(new ToolShapelessRecipe(
-                new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)),
-                selector,
-                "",
-                "",
-                false,
-                FormConversionPlacement.FIXED));
+        toolShapeless(id, group, category, output, ingredients, selector, false);
     }
 
-    public void toolShapelessWithTools(
+    public void toolShapeless(
             ResourceLocation id,
             String group,
             CraftingBookCategory category,
             ItemStack output,
             List<Ingredient> ingredients,
+            FormConversionSelector selector,
             boolean requireEmptyFluidContainers) {
         recipes.add(new ToolShapelessRecipe(
                 new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)),
-                FormConversionSelector.NONE,
+                selector,
                 "",
                 "",
                 requireEmptyFluidContainers,
