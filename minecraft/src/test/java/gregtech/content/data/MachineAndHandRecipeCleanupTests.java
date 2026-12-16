@@ -31,6 +31,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import gregtech.GregTechConfig;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -326,9 +327,16 @@ public final class MachineAndHandRecipeCleanupTests {
         var runtimeScratch = CraftingRecipeCompat.newScratchRecipeManager(access);
         var runtimeSink = GeneratedCraftingSink.runtime(runtimeScratch);
         OriginalHandCraftingRows.add(runtimeSink);
+        Set<ResourceLocation> expectedRuntimeIds = new LinkedHashSet<>();
+        for (ResourceLocation recipeId : sinkById.keySet()) {
+            if (GregTechConfig.recipeEnabled(recipeId.toString())) expectedRuntimeIds.add(recipeId);
+        }
+        Set<ResourceLocation> actualRuntimeIds = new LinkedHashSet<>();
+        for (var recipe : runtimeScratch.getRecipes()) actualRuntimeIds.add(recipe.getId());
         helper.assertTrue(
-                runtimeScratch.getRecipes().size() == runtimeSink.writtenCount(),
-                "runtime(manager) sink commits automatically inside OriginalHandCraftingRows.add");
+                actualRuntimeIds.equals(expectedRuntimeIds),
+                "runtime(manager) sink commits enabled hand crafting IDs automatically inside"
+                        + " OriginalHandCraftingRows.add");
 //?}
 
         helper.assertTrue(sink.writtenCount() > 0, "memory sink emitted hand crafting recipes");
