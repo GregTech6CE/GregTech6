@@ -59,18 +59,7 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
     }
 
     public static boolean isDust(ItemStack stack) {
-        var form = gregtech.engine.material.MaterialEquivalence.form(stack);
-        if (form != null && gregtech.content.tool.UtilityToolRules.dust(form.prefix().getName())) return true;
-        if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem item)) return false;
-        if (item.getBlock() instanceof gregtech.content.block.MaterialBlockLike block)
-            return block.prefix() == gregtech.engine.prefix.BlockMaterialPrefix.blockDust;
-        // GT6 black sands are their material's blockDust without MaterialBlockLike: they keep their
-        // own name and texture, so only the GTBlocks binding identifies them as that form.
-        var data = gregtech.engine.material.ItemMaterialRegistry.base(item).orElse(null);
-        if (data == null || data.components().size() != 1) return false;
-        var bound = gregtech.content.registry.GTBlocks.getStack(
-                gregtech.engine.prefix.BlockMaterialPrefix.blockDust, data.material());
-        return !bound.isEmpty() && bound.getItem() == item;
+        return CrucibleItemInput.isDust(stack);
     }
 
     /** @return how many items were taken from the held stack */

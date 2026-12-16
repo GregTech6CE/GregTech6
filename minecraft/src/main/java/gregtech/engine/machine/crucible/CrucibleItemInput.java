@@ -10,8 +10,12 @@ import gregtech.content.block.stone.StoneMaterialWeights;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
+import gregtech.content.registry.GTBlocks;
+import gregtech.content.tool.UtilityToolRules;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;
@@ -20,14 +24,36 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 
-/** Parses item stacks into crucible material payloads (GT6 {@code OM.anydata_} + ore crushing).
- * Admission is material data, not recovery authority: rows marked descriptive for recycling
- * ({@code recoverable=false}) still melt exactly as their tooltip composition says.
- */
-
-/** Neo stack boundary for shared material/raw-ore and vanilla composition inputs. */
+/** Resolves single-item crucible inputs independently of bulk recycling permissions. */
 public final class CrucibleItemInput {
     private CrucibleItemInput() {}
+
+    /** Loose feed can react while solid. Other items stay intact until one component reaches its melting point. */
+    public static List<CrucibleMaterialStack> parseReady(ItemStack stack, long temperatureK) {
+        var parts = parse(stack);
+        if (parts.isEmpty()) return parts;
+        for (var part : parts) {
+            if (temperatureK >= part.material.getMeltingPoint()) return parts;
+        }
+        var form = MaterialEquivalence.form(stack);
+        if (form != null && form.prefix() == MaterialPrefix.scrapGt) return parts;
+        return isDust(stack, form) ? parts : List.of();
+    }
+
+    public static boolean isDust(ItemStack stack) {
+        return isDust(stack, MaterialEquivalence.form(stack));
+    }
+
+    private static boolean isDust(ItemStack stack, MaterialEquivalence.Form form) {
+        if (form != null && UtilityToolRules.dust(form.prefix().getName())) return true;
+        if (!(stack.getItem() instanceof BlockItem item)) return false;
+        if (item.getBlock() instanceof MaterialBlockLike block) return block.prefix() == BlockMaterialPrefix.blockDust;
+        // Black sands use their blockDust binding without implementing MaterialBlockLike.
+        var data = ItemMaterialRegistry.base(item).orElse(null);
+        if (data == null || data.components().size() != 1) return false;
+        var bound = GTBlocks.getObject(BlockMaterialPrefix.blockDust, data.material());
+        return bound != null && bound.isPresent() && bound.get() == item.getBlock();
+    }
 
     public static List<CrucibleMaterialStack> parse(ItemStack stack) {
         List<CrucibleMaterialStack> result = new ArrayList<>();

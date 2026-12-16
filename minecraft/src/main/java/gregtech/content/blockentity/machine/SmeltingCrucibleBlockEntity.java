@@ -13,6 +13,7 @@ import gregtech.engine.machine.InitialSmelteryDefinitions;
 import gregtech.engine.machine.crucible.*;
 import gregtech.engine.stack.HandlerNbt;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.util.GTEntityHelper;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -28,6 +29,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -502,9 +504,12 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             }
         }
         ItemStack item = getCacheStack();
-        if (!item.isEmpty() && addMaterialStacks(CrucibleItemInput.parse(item), environmentTemperature())) {
-            item.shrink(1);
-            if (item.isEmpty()) cache.setStackInSlot(0, ItemStack.EMPTY);
+        if (!item.isEmpty()) {
+            var incoming = CrucibleItemInput.parseReady(item, getTemperature());
+            if (!incoming.isEmpty() && addMaterialStacks(incoming, environmentTemperature())) {
+                item.shrink(1);
+                if (item.isEmpty()) cache.setStackInSlot(0, ItemStack.EMPTY);
+            }
         }
         var phase = CrucibleProcess.process(
                 content,
@@ -597,23 +602,24 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             return scrapeSolidContent(player, hand, held);
         }
 
-        if (!canHandScrape(player, hand)) {
-            return InteractionResult.PASS;
-        }
+        boolean pincers = GTToolHelper.matchesTool(held, GTToolType.PINCERS);
+        if (!pincers && !canHandScrape(player, hand)) return InteractionResult.PASS;
 
-        if (held.isEmpty()) {
-            ItemStack cached = cache.getStackInSlot(0);
-            if (!cached.isEmpty()) {
-                giveItemPreferMainHand(player, cached.copy());
-                cache.setStackInSlot(0, ItemStack.EMPTY);
+        ItemStack cached = getCacheStack();
+        if ((pincers || held.isEmpty()) && !cached.isEmpty()) {
+            giveItemPreferMainHand(player, cached.copy());
+            cache.setStackInSlot(0, ItemStack.EMPTY);
+            if (pincers) {
+                GTToolHelper.damageForUse(
+                        held, 1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+            } else {
                 GTEntityHelper.applyTemperatureDamage(player, getTemperature(), 1.0F, 5.0F);
-                sync();
-                player.swing(hand, true);
-                return InteractionResult.CONSUME;
             }
-            return handScrapeSolidContent(player, hand);
+            sync();
+            player.swing(hand, true);
+            return InteractionResult.CONSUME;
         }
-        return handScrapeSolidContent(player, hand);
+        return pincers ? InteractionResult.PASS : handScrapeSolidContent(player, hand);
     }
 
     /**
@@ -653,6 +659,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         if (GTToolHelper.isCrucibleScrapeShovel(held)) {
             return findLightestSolidStack() != null;
         }
+        if (GTToolHelper.matchesTool(held, GTToolType.PINCERS)) return !getCacheStack().isEmpty();
         if (!canHandScrape(player, hand)) {
             return false;
         }
@@ -814,9 +821,8 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             player.setItemInHand(InteractionHand.MAIN_HAND, main);
             return;
         }
-        if (!player.addItem(stack)) {
-            player.drop(stack, false);
-        }
+        player.addItem(stack);
+        if (!stack.isEmpty()) player.drop(stack, false);
     }
 
     public void dropContents() {

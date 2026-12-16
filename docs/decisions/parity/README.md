@@ -51,6 +51,7 @@
 | 反应堆燃料棒 | 删除 `reactor_rod_9229`、`reactor_rod_9239`、`reactor_rod_9249` 与乏燃料 `reactor_rod_9329`、`reactor_rod_9339`、`reactor_rod_9349`（Yellorium、Blutonium、Ludicrite）。 | 对应材料停注，见[材料移除](material-removal.md)。 |
 | 储物桶封存读取 | 贴胶布后统一不向 `IItemHandler`/AE 存储总线暴露内容，拆封后恢复；原版存在“先读后贴仍可见但不可提取、先贴后读不可见”的时序差异。 | 统一为贴胶布时读不到，避免“可见但不可提取”的终态；内容仍保存在方块内。 |
 | 储物桶自动输出到空气 | 下方无容器且无碰撞时掉落一组物品；岩浆、火不特殊处理，抗火物品可在岩浆中存活。原版 `ST.put` 对岩浆、火和世界底部无效方块直接销毁。 | 保留现代物品实体的燃烧与拾取行为；铁轨因有碰撞形状实际不会掉落。 |
+| 坩埚物品拆分与取回 | 原版 GT6 会烧毁无成分杂物。本端的大小坩埚保留单格缓存，杂物和未拆分物品均可从顶面整组取回。徒手取物按炉温结算伤害，使用钳子可免受该伤害，成功取物消耗一次工具耐久。 | 按 [#421 中 kuzuanpa 的建议](https://github.com/GregTech6CE/GregTech6/issues/421) 保留误投后的取回机会，同时允许高熔点粉末以固态参与反应。详见[坩埚物品入炉](../material-system/item-composition.md#坩埚物品入炉)。 |
 | 石墨碳产率 | 石墨的熔炼/坩埚转换与热回收按 1 单位石墨产出 1 单位碳计算；原版为 0.5 U（石墨:碳 = 2:1）。 | 石墨作为碳源效率过低，按 [#290](https://github.com/GregTech6CE/GregTech6/issues/290) 提高碳产率。 |
 | 瓶装饮料饮用时长 | 瓶装饮料按 `max(32, 食物值 × 8)` tick 结算，最低 32 tick（1.6 秒）；原版 GT6 的 `MultiItemRandom.getMaxItemUseDuration` 为 `max(食物值 × 8, 16)`，最低 16 tick。汞瓶食物值为 0，因此本端 32 tick、原版 16 tick。 | 采用原版 MC 药水的 1.6 秒作为下限，避免误触消耗；见 [#334](https://github.com/GregTech6CE/GregTech6/issues/334)。 |
 | 72U 及以上大份量物品粉尘回收 | 原版 GT6 `OM.dust` 按单栈 64 上限截断超出部分；本端保留 `OM.dust`（另附未表示余量报告）服务单输出槽兼容路径，对支持多输出的分解、零件余料与外部矿石路径改用 `OM.dustAll` / `MaterialRecoveryRules.dustPlan()`，按 64 上限拆分为多组合法堆叠（如 72U 附魔金苹果拆为 64 + 8 堆叠）。 | 修复大份量材料在回收与分解时的无声截断，保证材料数量守恒并兼顾既有单输出槽约束。 |
