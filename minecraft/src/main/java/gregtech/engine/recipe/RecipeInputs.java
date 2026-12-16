@@ -49,9 +49,9 @@ public final class RecipeInputs {
             if (parallel < 1) return false;
             resetItems();
             resetFluids();
-            return (recipe.hasTaggedItemInputs() ? matchTaggedItems(recipe, parallel) : matchItems(recipe, parallel))
-                    && (recipe.hasTaggedFluidInputs()
-                            ? matchTaggedFluids(recipe, parallel)
+            return (!recipe.itemChoices().isEmpty() ? matchGroupedItems(recipe, parallel) : matchItems(recipe, parallel))
+                    && (!recipe.fluidChoices().isEmpty()
+                            ? matchGroupedFluids(recipe, parallel)
                             : matchFluids(recipe, parallel));
         }
 
@@ -177,9 +177,12 @@ public final class RecipeInputs {
 
         private boolean acceptsItem(Recipe recipe, int input, ItemStack required, ItemStack available) {
             if (!recipe.matchesItemInput(input, available)) return false;
-            if (recipe.itemTag(input) == null && recipe.exactItemInputs && !sameItem(required, available)) return false;
-            if (recipe.requiresEmptyContainerInputs
-                    && gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(available)) return false;
+            if (recipe.itemChoices(input) == null && recipe.exactItemInputs && !sameItem(required, available)) return false;
+            if (recipe.requiresEmptyContainerInputs) {
+                if (gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(available)) return false;
+                if (recipe.hasItemAlternatives(input) && available.getItem() instanceof gregtech.engine.inventory.ContainerShapeLike
+                        && !StackCompat.fluidContained(available).isEmpty()) return false;
+            }
             return !recipe.materialRecovery || gregtech.engine.material.ItemMaterialRegistry.canRecover(available);
         }
 
@@ -193,14 +196,14 @@ public final class RecipeInputs {
             Arrays.fill(retainedFluids, 0);
         }
 
-        private boolean matchTaggedItems(Recipe recipe, int parallel) {
+        private boolean matchGroupedItems(Recipe recipe, int parallel) {
             long[] itemDemand = new long[recipe.itemInputs.length];
             boolean[][] itemAccepts = new boolean[itemDemand.length][items.size()];
             boolean[] homogeneousItems = new boolean[itemDemand.length];
             for (int input = 0; input < itemDemand.length; input++) {
                 ItemStack required = recipe.itemInputs[input];
                 if (required == null || required.isEmpty()) continue;
-                homogeneousItems[input] = recipe.itemTag(input) != null;
+                homogeneousItems[input] = recipe.itemChoices(input) != null;
                 itemDemand[input] = (long) required.getCount() * (recipe.isCatalystInput(input) ? 1 : parallel);
                 for (int slot = 0; slot < items.size(); slot++) {
                     itemAccepts[input][slot] = acceptsItem(recipe, input, required, items.get(slot));
@@ -222,7 +225,7 @@ public final class RecipeInputs {
             return true;
         }
 
-        private boolean matchTaggedFluids(Recipe recipe, int parallel) {
+        private boolean matchGroupedFluids(Recipe recipe, int parallel) {
             long[] fluidDemand = new long[recipe.fluidInputs.length];
             boolean[][] fluidAccepts = new boolean[fluidDemand.length][fluids.size()];
             boolean[] homogeneousFluids = new boolean[fluidDemand.length];
@@ -239,7 +242,7 @@ public final class RecipeInputs {
                     continue;
                 }
                 if (required.isEmpty()) continue;
-                homogeneousFluids[input] = recipe.fluidTag(input) != null;
+                homogeneousFluids[input] = recipe.fluidChoices(input) != null;
                 fluidDemand[input] = RecipeKeptInputs.fluidDemand(
                         recipe.isCatalystFluidInput(input), required.getAmount(), parallel);
                 for (int tank = 0; tank < fluids.size(); tank++) {
@@ -314,10 +317,13 @@ public final class RecipeInputs {
         return !gregtech.engine.stack.StackData.hasAnyData(required) || StackCompat.sameItem(required, available);
     }
 
+    static boolean requiresEmptyContainer(ItemStack required) {
+        return required.getItem() instanceof gregtech.engine.inventory.ContainerShapeLike
+                && StackCompat.fluidContained(required).isEmpty();
+    }
+
     /** Empty shells must stay empty even when a recipe supplies its own stack-data predicate. */
     static boolean emptyContainerMatches(ItemStack required, ItemStack available) {
-        return !(required.getItem() instanceof gregtech.engine.inventory.ContainerShapeLike
-                && StackCompat.fluidContained(required).isEmpty()
-                && !StackCompat.fluidContained(available).isEmpty());
+        return !requiresEmptyContainer(required) || StackCompat.fluidContained(available).isEmpty();
     }
 }

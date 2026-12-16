@@ -34,12 +34,12 @@ public final class MachineEmiRecipe implements EmiRecipe {
             var stack = recipe.itemInputs[i];
             if (stack == null || stack.isEmpty()) continue;
             EmiIngredient ingredient;
-            if (crucible) {
+            if (crucible && recipe.itemChoices(i) == null) {
                 var search = new ArrayList<EmiStack>();
                 search.add(EmiStack.of(stack.copyWithCount(1)));
                 for (var alias : CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
                 ingredient = new MachineEmiIngredient(search, stack.getCount());
-            } else ingredient = ingredients.ingredient(recipe, i);
+            } else ingredient = ingredients.ingredient(recipe, i, false);
             (recipe.isCatalystInput(i) ? catalysts : inputs).add(ingredient);
         }
         for (int i = 0; i < recipe.fluidInputs.length; i++) {
@@ -137,7 +137,8 @@ public final class MachineEmiRecipe implements EmiRecipe {
             if (items[i] == null || items[i].isEmpty()) continue;
             var p = layout.point(input, false, i);
             int chance = input ? 0 : recipe.getOutputChance(i);
-            var slot = widgets.add(new FittedSlot(input ? ingredients.ingredient(recipe,i) : EmiStack.of(items[i]).setChance(chance / 10000f),p.x()-1,p.y()-1,scale,offset));
+            var ingredient = input ? ingredients.ingredient(recipe, i, true) : EmiStack.of(items[i]).setChance(chance / 10000f);
+            var slot = widgets.add(new FittedSlot(ingredient,p.x()-1,p.y()-1,scale,offset));
             if (input && recipe.isCatalystInput(i)) slot.catalyst(true).appendTooltip(Component.translatable("gt6ce.jei.catalyst"));
             if (input && !recipe.viewerInputNote(i).isEmpty())
                 slot.appendTooltip(Component.translatable(recipe.viewerInputNote(i)));
@@ -150,9 +151,18 @@ public final class MachineEmiRecipe implements EmiRecipe {
         for (int i = 0; i < fluids.length; i++) {
             if (fluids[i] == null || fluids[i].isEmpty()) continue;
             var p = layout.point(input, true, i);
-            EmiIngredient ingredient = input && recipe.fluidTag(i) != null
-                    ? EmiIngredient.of(recipe.fluidTag(i), fluids[i].getAmount())
-                    : displayFluid(fluids[i]);
+            EmiIngredient ingredient;
+            if (input && recipe.hasFluidAlternatives(i)) {
+                var choices = recipe.viewerFluidInputAlternatives(i);
+                if (choices.size() == 1) ingredient = displayFluid(choices.get(0));
+                else {
+                    // Encode the real volume in the icon before normalizing the list members.
+                    var options = choices.stream().map(member -> displayFluid(member).setAmount(1)).toList();
+                    ingredient = EmiIngredient.of(options, fluids[i].getAmount());
+                }
+            } else if (input && recipe.fluidTag(i) != null) {
+                ingredient = EmiIngredient.of(recipe.fluidTag(i), fluids[i].getAmount());
+            } else ingredient = displayFluid(fluids[i]);
             var slot = widgets.add(new FittedSlot(ingredient,p.x()-1,p.y()-1,scale,offset));
             if (input && (recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i)))
                 slot.catalyst(true).appendTooltip(Component.translatable(recipe.isPresenceFluidInput(i)

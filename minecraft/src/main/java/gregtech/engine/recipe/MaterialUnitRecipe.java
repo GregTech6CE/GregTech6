@@ -23,7 +23,7 @@ public final class MaterialUnitRecipe {
     /** Bootstrap-scoped interning; only immutable proofs with identical eligibility are shared. */
     public static final class SourcePool {
         private record Key(Item item, int count, long units, Predicate<ItemStack> guard, long ticks, int fluidAmount) {}
-        private record Shared(Map<Item, Source> sources, List<ItemStack> stacks, Set<Item> keys) {}
+        private record Shared(Map<Item, Source> sources, List<ItemStack> stacks) {}
         private final Map<Key, Source> values = new HashMap<>();
         private final Map<Set<Key>, Shared> sets = new HashMap<>();
         private Shared share(Map<Item, Source> source) {
@@ -44,7 +44,7 @@ public final class MaterialUnitRecipe {
         }
         private static Shared freeze(Map<Item, Source> source) {
             var frozen = Collections.unmodifiableMap(new LinkedHashMap<>(source));
-            return new Shared(frozen, frozen.values().stream().map(Source::stack).toList(), Set.copyOf(frozen.keySet()));
+            return new Shared(frozen, frozen.values().stream().map(Source::stack).toList());
         }
     }
     public final Recipe template;
@@ -85,7 +85,7 @@ public final class MaterialUnitRecipe {
             owner = null;
             return null;
         }
-        MaterialUnitRecipeIndex.of(map).add(this, shared.keys);
+        MaterialUnitRecipeIndex.of(map).add(this);
         return template;
     }
 
@@ -97,6 +97,8 @@ public final class MaterialUnitRecipe {
     }
 
     boolean active() { return owner != null && template.enabled && owner.recipeRows.contains(template); }
+
+    Set<Item> sourceItems() { return sources.keySet(); }
 
     private Source source(ItemStack stack) {
         Source direct = sources.get(stack.getItem());
@@ -180,13 +182,8 @@ public final class MaterialUnitRecipe {
             result.materialRecovery = template.materialRecovery;
             result.withItemInputGuard(inputIndex, stack -> active() && source.guard.test(stack)
                     && RecipeInputs.matches(source.stack, stack));
-            for (int i = 0; i < inputs.length; i++) if (i != inputIndex) {
-                final int index = i;
-                result.withItemInputGuard(i, stack -> template.matchesItemInput(index, stack));
-                if (template.itemTag(i) != null) result.withItemTagInput(i, template.itemTag(i).location());
-            }
-            for (int i = 0; i < fluidInputs.length; i++)
-                if (template.fluidTag(i) != null) result.withFluidTagInput(i, template.fluidTag(i).location());
+            for (int i = 0; i < inputs.length; i++) if (i != inputIndex) result.copyItemInputRules(template, i);
+            template.fluidChoices().forEach(result::withFluidChoices);
             return result;
         } catch (ArithmeticException tooLarge) { return null; }
     }

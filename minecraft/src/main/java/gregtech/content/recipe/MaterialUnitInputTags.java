@@ -53,7 +53,7 @@ public final class MaterialUnitInputTags {
                         || row.itemOutputs.length != 0
                         || row.fluidInputs.length != 0
                         || row.fluidOutputs.length != 1
-                        || row.hasTaggedInputs()
+                        || row.hasGroupedInputs()
                         || row.isCatalystInput(0)
                         || row.specialValue != 0) continue;
                 var material = MoltenMetalUnitRecipes.inputMaterial(row.itemInputs[0], row.fluidOutputs[0]);

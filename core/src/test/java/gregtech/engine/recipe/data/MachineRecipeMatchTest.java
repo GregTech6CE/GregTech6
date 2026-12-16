@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gregtech.api.addon.recipe.MachineRecipeDocuments;
 import gregtech.api.addon.recipe.MachineRecipeFields;
 import gregtech.api.addon.recipe.MachineRecipeRemovalDocument;
+import gregtech.engine.recipe.data.MachineRecipeMatch.Input;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -138,7 +139,8 @@ final class MachineRecipeMatchTest {
                 };
             }
         };
-        var taggedRow = taggedInput("gt6ce:dust_sodiumpersulfate", "gt6ce:bath_reagents/persulfate/dust");
+        var taggedRow =
+                new Row(List.of(new Input(List.of(), "gt6ce:bath_reagents/persulfate/dust", 1)), List.of(), null);
 
         // Representative member matches identically via item ID and material+form.
         assertTrue(MachineRecipeMatch.matches(removal("""
@@ -168,180 +170,112 @@ final class MachineRecipeMatchTest {
                         """), taggedRow, tags));
     }
 
-    private static MachineRecipeMatch.RecipeView taggedInput(String representativeItem, String tag) {
-        return new MachineRecipeMatch.RecipeView() {
-            public int inputItems() {
-                return 1;
-            }
-
-            public String inputItem(int index) {
-                return representativeItem;
+    @Test
+    void privateCandidatesMatchByAnyMemberOrOverlappingTagButStillUseOneSlot() {
+        var row = new Row(
+                List.of(new Input(List.of("test:oak", "test:birch"), null, 2)),
+                List.of(new Input(List.of("test:water", "test:juice"), null, 125)),
+                null);
+        var tags = new MachineRecipeMatch.TagQuery() {
+            @Override
+            public boolean itemInTag(String itemId, String tagId) {
+                return tagId.equals("test:paper") && itemId.equals("test:birch");
             }
 
             @Override
-            public String inputItemTag(int index) {
-                return tag;
+            public boolean fluidInTag(String fluidId, String tagId) {
+                return tagId.equals("test:dye") && fluidId.equals("test:juice");
             }
 
-            public int inputItemCount(int index) {
-                return 1;
-            }
-
-            public int inputFluids() {
-                return 0;
-            }
-
-            public String inputFluid(int index) {
-                return "";
-            }
-
-            public long inputFluidAmount(int index) {
-                return 0;
-            }
-
-            public int outputItems() {
-                return 0;
-            }
-
-            public String outputItem(int index) {
-                return "";
-            }
-
-            public int outputItemCount(int index) {
-                return 0;
-            }
-
-            public int outputItemChance(int index) {
-                return 0;
-            }
-
-            public int outputFluids() {
-                return 0;
-            }
-
-            public String outputFluid(int index) {
-                return "";
-            }
-
-            public long outputFluidAmount(int index) {
-                return 0;
+            @Override
+            public String materialItem(String material, String form) {
+                return material.equals("Birch") && form.equals("dust") ? "test:birch" : null;
             }
         };
+        assertTrue(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"item":"test:birch","count":2}],
+                         "fluid_inputs":[{"fluid":"test:juice","amount":125}]}
+                        """), row, tags));
+        assertTrue(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"material":"Birch","form":"dust"}]}
+                        """), row, tags));
+        assertTrue(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"tag":"test:paper"}],
+                         "fluid_inputs":[{"tag":"test:dye"}]}
+                        """), row, tags));
+        assertFalse(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"item":"test:oak"},{"item":"test:birch"}]}
+                        """), row, tags));
+        assertFalse(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","fluid_inputs":[{"tag":"test:dye"},{"fluid":"test:water"}]}
+                        """), row, tags));
+        assertFalse(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","item_inputs":[{"item":"test:birch","count":1}]}
+                        """), row, tags));
+        assertFalse(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","fluid_inputs":[{"tag":"test:dye","amount":144}]}
+                        """), row, tags));
+        assertFalse(MachineRecipeMatch.matches(removal("""
+                        {"map":"gt.recipe.bath","fluid_inputs":[{"tag":"test:oil"}]}
+                        """), row, tags));
     }
 
     private static MachineRecipeRemovalDocument removal(String json) {
         return MachineRecipeDocuments.removal(JsonMaps.object(json));
     }
 
-    private static MachineRecipeMatch.RecipeView outputs(String output) {
-        return new MachineRecipeMatch.RecipeView() {
-            public int inputItems() {
-                return 0;
-            }
-
-            public String inputItem(int index) {
-                return "";
-            }
-
-            public int inputItemCount(int index) {
-                return 0;
-            }
-
-            public int inputFluids() {
-                return 0;
-            }
-
-            public String inputFluid(int index) {
-                return "";
-            }
-
-            public long inputFluidAmount(int index) {
-                return 0;
-            }
-
-            public int outputItems() {
-                return 1;
-            }
-
-            public String outputItem(int index) {
-                return output;
-            }
-
-            public int outputItemCount(int index) {
-                return 1;
-            }
-
-            public int outputItemChance(int index) {
-                return MachineRecipeFields.CHANCE_CERTAIN;
-            }
-
-            public int outputFluids() {
-                return 0;
-            }
-
-            public String outputFluid(int index) {
-                return "";
-            }
-
-            public long outputFluidAmount(int index) {
-                return 0;
-            }
-        };
+    private static Row outputs(String output) {
+        return new Row(List.of(), List.of(), output);
     }
 
-    private static MachineRecipeMatch.RecipeView view(List<String> inputItems) {
-        return new MachineRecipeMatch.RecipeView() {
-            public int inputItems() {
-                return inputItems.size();
-            }
+    private static Row view(List<String> inputItems) {
+        return new Row(
+                inputItems.stream().map(id -> new Input(List.of(id), null, 1)).toList(), List.of(), null);
+    }
 
-            public String inputItem(int index) {
-                return inputItems.get(index);
-            }
+    private record Row(List<Input> items, List<Input> fluids, String output) implements MachineRecipeMatch.RecipeView {
+        public int inputItems() {
+            return items.size();
+        }
 
-            public int inputItemCount(int index) {
-                return 1;
-            }
+        public Input inputItem(int index) {
+            return items.get(index);
+        }
 
-            public int inputFluids() {
-                return 0;
-            }
+        public int inputFluids() {
+            return fluids.size();
+        }
 
-            public String inputFluid(int index) {
-                return "";
-            }
+        public Input inputFluid(int index) {
+            return fluids.get(index);
+        }
 
-            public long inputFluidAmount(int index) {
-                return 0;
-            }
+        public int outputItems() {
+            return output == null ? 0 : 1;
+        }
 
-            public int outputItems() {
-                return 0;
-            }
+        public String outputItem(int index) {
+            return output;
+        }
 
-            public String outputItem(int index) {
-                return "";
-            }
+        public int outputItemCount(int index) {
+            return 1;
+        }
 
-            public int outputItemCount(int index) {
-                return 0;
-            }
+        public int outputItemChance(int index) {
+            return MachineRecipeFields.CHANCE_CERTAIN;
+        }
 
-            public int outputItemChance(int index) {
-                return 0;
-            }
+        public int outputFluids() {
+            return 0;
+        }
 
-            public int outputFluids() {
-                return 0;
-            }
+        public String outputFluid(int index) {
+            return "";
+        }
 
-            public String outputFluid(int index) {
-                return "";
-            }
-
-            public long outputFluidAmount(int index) {
-                return 0;
-            }
-        };
+        public long outputFluidAmount(int index) {
+            return 0;
+        }
     }
 }

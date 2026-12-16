@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.api.addon.recipe.MachineRecipeDocuments;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
@@ -19,10 +20,12 @@ import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
+import gregtech.platform.Mc;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -536,27 +539,143 @@ public final class SpecialProcessRecipeTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void woodDustsStillMakePaper(GameTestHelper helper) {
-        for (String name : List.of("Bamboo", "WoodRubber", "WoodTreated")) {
-            for (var prefix : List.of(MaterialPrefix.dust, MaterialPrefix.dustSmall, MaterialPrefix.dustTiny)) {
-                var stack = GTItems.getStack(prefix, GTMaterialRegistry.get(name), 1);
+        var counts = Map.of(MaterialPrefix.dust, 1, MaterialPrefix.dustSmall, 4, MaterialPrefix.dustTiny, 9);
+        for (var prefix : counts.keySet()) {
+            Recipe paper = null;
+            for (String name : List.of("Bamboo", "WoodRubber", "WoodTreated")) {
+                var stack = GTItems.getStack(prefix, GTMaterialRegistry.get(name), counts.get(prefix));
                 helper.assertTrue(!stack.isEmpty(), name + "/" + prefix.getName() + " must exist");
-                helper.assertTrue(MachineRecipeMaps.Bath.recipeRows.stream().anyMatch(row -> row.itemInputs.length == 1
-                        && row.itemTag(0) != null && stack.is(row.itemTag(0))
-                        && Arrays.stream(row.itemOutputs).anyMatch(output -> output.is(Items.PAPER))),
-                        name + "/" + prefix.getName() + " remains in the paper input tag");
+                var row = MachineRecipeMaps.Bath.findRecipe(
+                        List.of(stack), List.of(DyeProcessingRecipes.fluid("Water", 125)), false, 9, 9);
+                helper.assertTrue(row != null && row.itemInputs.length == 1 && row.hasItemAlternatives(0)
+                                && Arrays.stream(row.itemOutputs).anyMatch(output -> output.is(Items.PAPER)),
+                        name + "/" + prefix.getName() + " makes paper");
+                helper.assertTrue(paper == null || row == paper, "one paper recipe per dust size");
+                helper.assertTrue(row.viewerInputAlternatives(0).stream().anyMatch(choice -> ItemStack.matches(choice, stack)),
+                        "viewer includes the required amount of " + stack);
+                helper.assertTrue(row.fluidTag(0) != null && row.fluidTag(0).location().equals(RecipeInputGroups.waters().tag()),
+                        "the paper recipe keeps the public water tag");
+                paper = row;
             }
-        }
-        for (String name : List.of("PetrifiedWood", "Steeleaf", "Fireleaf")) {
-            for (var prefix : List.of(MaterialPrefix.dust, MaterialPrefix.dustSmall, MaterialPrefix.dustTiny)) {
-                var dust = GTItems.getStack(prefix, GTMaterialRegistry.get(name), 1);
+            for (String name : List.of("PetrifiedWood", "Steeleaf", "Fireleaf")) {
+                var dust = GTItems.getStack(prefix, GTMaterialRegistry.get(name), counts.get(prefix));
                 helper.assertTrue(!dust.isEmpty(), name + " dust must exist");
                 helper.assertFalse(MachineRecipeMaps.Bath.recipeRows.stream().anyMatch(row -> row.itemInputs.length == 1
-                        && row.itemTag(0) != null && dust.is(row.itemTag(0))
+                        && row.matchesItemInput(0, dust)
                         && Arrays.stream(row.itemOutputs).anyMatch(output -> output.is(Items.PAPER))),
                         name + " is excluded from paper pulp");
             }
+            var representative = paper.itemInputs[0].getItem();
+            var alternate = paper.viewerInputAlternatives(0).stream()
+                    .filter(choice -> !choice.is(representative)).findFirst().orElseThrow();
+            helper.assertTrue(removesBathInput(paper, "item_inputs", Map.of(
+                            "item", BuiltInRegistries.ITEM.getKey(alternate.getItem()).toString(), "count", counts.get(prefix))),
+                    "removal finds a non-representative paper input");
+            helper.assertTrue(removesBathInput(paper, "item_inputs", Map.of("material", "WoodRubber", "form", prefix.getName())),
+                    "removal resolves a paper input by material and form");
+            helper.assertFalse(removesBathInput(paper, "item_inputs", Map.of("material", "Steeleaf", "form", prefix.getName())),
+                    "removal rejects unrelated dust");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void bathConversionsAndPlanksKeepTheirAlternatives(GameTestHelper helper) {
+        var diamond = BathMaterialRecipes.INSTANCE.entries().stream()
+                .filter(entry -> entry.id().equals("convert/netherizeddiamond/gem/molten.netherite"))
+                .findFirst().orElseThrow().recipe();
+        var gems = diamond.viewerInputAlternatives(0);
+        helper.assertTrue(diamond.hasItemAlternatives(0) && gems.size() >= 2, "diamond gem alternatives are local");
+        for (var gem : gems) {
+            helper.assertTrue(MachineRecipeMaps.Bath.findRecipe(List.of(gem), List.of(diamond.fluidInputs[0]), false, 9, 9) == diamond,
+                    "molten netherite accepts " + gem);
+        }
+        var oil = DyeProcessingRecipes.fluid("Oil_Lin", 100);
+        var oak = MachineRecipeMaps.Bath.findRecipe(List.of(new ItemStack(Items.OAK_PLANKS)), List.of(oil), false, 9, 9);
+        var birch = MachineRecipeMaps.Bath.findRecipe(List.of(new ItemStack(Items.BIRCH_PLANKS)), List.of(oil), false, 9, 9);
+        var treated = GTItems.getStack(MaterialPrefix.plate, GTMaterialRegistry.get("WoodTreated"), 1);
+        helper.assertTrue(oak != null && oak == birch && oak.hasItemAlternatives(0) && oak.fluidTag(0) != null
+                        && ItemStack.matches(oak.itemOutputs[0], treated), "plank species share a treated wood recipe");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void woodPelletsKeepYieldAndGlueCost(GameTestHelper helper) {
+        var pellet = Mc.item(Mc.gregtechId("wood_pellet"));
+        var yields = Map.of("Bark", 1, "Livingwood", 2, "Greatwood", 2, "Dreamwood", 4, "Silverwood", 4);
+        for (var entry : yields.entrySet()) {
+            var powder = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(entry.getKey()), 1);
+            helper.assertTrue(!powder.isEmpty(), entry.getKey() + " dust must exist");
+            int count = entry.getValue();
+            var glue = DyeProcessingRecipes.fluid("Glue", 25 * count);
+            var row = MachineRecipeMaps.Mixer.findRecipe(List.of(powder), List.of(glue), false, 9, 9);
+            helper.assertTrue(row != null && row.hasItemAlternatives(0) && row.itemOutputs[0].is(pellet)
+                            && row.itemOutputs[0].getCount() == count && row.fluidInputs[0].getAmount() == glue.getAmount(),
+                    entry.getKey() + " makes " + count + " pellets with " + glue.getAmount() + " mB glue");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void foamColourAndBatchSizeUseTheExactRockGroup(GameTestHelper helper) {
+        var stones = net.minecraft.tags.ItemTags.create(Mc.gregtechId("stone_dusts"));
+        for (int scale : List.of(1, 4)) {
+            var sand = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Glass"), 2 * scale);
+            var clay = GTItems.getStack(scale == 1 ? MaterialPrefix.dustSmall : MaterialPrefix.dust,
+                    GTMaterialRegistry.get("Clay"), 1);
+            var water = DyeProcessingRecipes.fluid("Water", 1000 * scale);
+            for (var entry : Map.of("Talc", "CFoam", "Marble", "CFoam_Dyed_White", "Deepslate", "CFoam_Dyed_Black").entrySet()) {
+                var rock = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(entry.getKey()), 6 * scale);
+                helper.assertTrue(rock.is(stones), "the public stone dust tag still includes " + rock);
+                var row = MachineRecipeMaps.Mixer.findRecipe(List.of(rock, sand, clay), List.of(water), false, 9, 9);
+                var expected = DyeProcessingRecipes.fluid(entry.getValue(), water.getAmount());
+                helper.assertTrue(row != null && row.hasItemAlternatives(0) && row.itemChoices(0).tags().isEmpty()
+                                && row.fluidOutputs[0].getFluid() == expected.getFluid()
+                                && row.fluidOutputs[0].getAmount() == expected.getAmount(),
+                        rock + " and " + water.getAmount() + " mB water produce " + entry.getValue());
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void privateGroupsStayOutOfRegistriesAndPanelDyeingKeepsEveryChoice(GameTestHelper helper) {
+        var privateItems = BuiltInRegistries.ITEM.getTagNames().map(tag -> tag.location().toString())
+                .filter(id -> id.startsWith("gt6ce:bath_materials/") || id.startsWith("gt6ce:pulp_dusts/")
+                        || id.startsWith("gt6ce:untreated_wood/") || id.startsWith("gt6ce:wood_pellet_dusts/")
+                        || id.startsWith("gt6ce:stone_dusts/") || id.startsWith("gt6ce:stone_dust_blocks/"))
+                .toList();
+        helper.assertTrue(privateItems.isEmpty(), "unexpected global item tags " + privateItems);
+        helper.assertFalse(BuiltInRegistries.FLUID.getTagNames().anyMatch(tag -> tag.location().toString().startsWith("gt6ce:dyes/")),
+                "dye alternatives stay local to the recipe");
+
+        var panel = new ItemStack(Mc.item(Mc.gregtechId("panel_concrete_white")));
+        var red = Mc.item(Mc.gregtechId("panel_concrete_red"));
+        Recipe dyeing = null;
+        for (String field : List.of("Dye_Water_Red", "Dye_Flower_Red", "Dye_Chemical_Red")) {
+            var dye = DyeProcessingRecipes.fluid(field, 1);
+            var row = MachineRecipeMaps.Bath.findRecipe(List.of(panel), List.of(dye), false, 9, 9);
+            helper.assertTrue(row != null && row.hasFluidAlternatives(0) && row.itemOutputs[0].is(red),
+                    field + " dyes the concrete panel red");
+            helper.assertTrue(row.itemTag(0) != null && row.itemTag(0).location().equals(Mc.gregtechId("panels/concrete")),
+                    "panel family remains a public tag");
+            helper.assertTrue(dyeing == null || row == dyeing, "all three dyes resolve to the same recipe");
+            helper.assertTrue(row.viewerFluidInputAlternatives(0).stream()
+                            .anyMatch(choice -> choice.getFluid() == dye.getFluid() && choice.getAmount() == 1),
+                    "viewer includes 1 mB of " + field);
+            helper.assertTrue(removesBathInput(row, "fluid_inputs", Map.of(
+                            "fluid", BuiltInRegistries.FLUID.getKey(dye.getFluid()).toString())),
+                    "removal finds " + field);
+            dyeing = row;
+        }
+        helper.assertFalse(removesBathInput(dyeing, "fluid_inputs", Map.of("fluid", "minecraft:water")),
+                "removal by plain water cannot match a dye input");
+        helper.succeed();
+    }
+
+    private static boolean removesBathInput(Recipe recipe, String field, Map<String, ?> input) {
+        return MachineRecipeOverlay.matchesRemoval(
+                MachineRecipeDocuments.removal(Map.of("map", "gt.recipe.bath", field, List.of(input))), recipe);
     }
 
     private static boolean sameInputs(Recipe row, Recipe expected) {

@@ -28,7 +28,7 @@ public final class MaterialUnitRecipes {
     }
 
     public static Recipe add(RecipeMap map, Recipe template, int slot, MaterialUnitIngredient ingredient) {
-        if (slot < 0 || slot >= template.itemInputs.length || template.itemTag(slot) != null)
+        if (slot < 0 || slot >= template.itemInputs.length || template.itemChoices(slot) != null)
             throw new IllegalArgumentException("Material input slot");
         var display = display(ingredient);
         template.itemInputs[slot] = display;

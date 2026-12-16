@@ -169,7 +169,7 @@ public final class TreatedWoodRecipes extends OriginalRecipeBatch {
         }
     }
 
-    private record Batch(String group, long ticks, int mb, String oil, ItemStack output, List<ItemStack> inputs) {}
+    private record Batch(long ticks, int mb, String oil, ItemStack output, List<ItemStack> inputs) {}
 
     private final Map<String, Batch> batches = new LinkedHashMap<>();
 
@@ -203,8 +203,8 @@ public final class TreatedWoodRecipes extends OriginalRecipeBatch {
 
     private void queue(String group, long ticks, int mb, String oil, ItemStack input, ItemStack output) {
         String key = group + "/" + oil;
-        var batch = batches.computeIfAbsent(
-                key, ignored -> new Batch(group, ticks, mb, oil, output.copy(), new ArrayList<>()));
+        var batch =
+                batches.computeIfAbsent(key, ignored -> new Batch(ticks, mb, oil, output.copy(), new ArrayList<>()));
         if (batch.ticks() != ticks || batch.mb() != mb || !ItemStack.matches(batch.output(), output))
             throw new IllegalStateException("Non-equivalent wood treatment: " + key);
         batch.inputs().add(input.copy());
@@ -221,8 +221,7 @@ public final class TreatedWoodRecipes extends OriginalRecipeBatch {
         var oils = RecipeInputGroups.fluids("wood_treatment_oils", TREATED_OILS);
         for (var entry : batches.entrySet()) {
             var batch = entry.getValue();
-            var woods =
-                    RecipeInputGroups.items("untreated_wood/" + batch.group().toLowerCase(Locale.ROOT), batch.inputs());
+            var woods = RecipeInputGroups.privateItems(batch.inputs());
             boolean treated = batch.oil().equals("treated");
             var recipe = new Recipe(
                     items(woods.stack(1)),

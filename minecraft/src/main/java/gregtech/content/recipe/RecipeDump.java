@@ -55,8 +55,8 @@ import java.util.Locale;
  * are not left to display-name comparison. Fluid names use the catalog's original name
  * ({@code molten.cobalt}) rather than the sanitised registry path.
  * Stack data (NBT / data components) is not serialised on either side, so rows that differ only by
- * stack data compare as equal. A tagged input carries a {@code tag} property next to its display
- * representative, so a comparator can expand it to every accepted identity.</p>
+ * stack data compare as equal. A grouped input carries its public {@code tag} or its private
+ * {@code alternatives} next to the representative, preserving a single input slot.</p>
  */
 public final class RecipeDump {
 
@@ -192,7 +192,6 @@ public final class RecipeDump {
         return json;
     }
 
-    /** A tagged input slot also names its tag; the stack is only the display representative. */
     private static JsonArray itemInputArray(Recipe recipe) {
         JsonArray array = new JsonArray();
         for (int i = 0; i < recipe.itemInputs.length; i++) {
@@ -200,6 +199,8 @@ public final class RecipeDump {
             if (stack == null || stack.isEmpty()) continue;
             JsonObject json = itemJson(stack);
             if (recipe.itemTag(i) != null) json.addProperty("tag", recipe.itemTag(i).location().toString());
+            if (recipe.hasItemAlternatives(i))
+                json.add("alternatives", itemArray(recipe.itemInputMembers(i).toArray(ItemStack[]::new)));
             array.add(json);
         }
         return array;
@@ -212,6 +213,8 @@ public final class RecipeDump {
             if (stack == null || stack.isEmpty()) continue;
             JsonObject json = fluidJson(stack);
             if (recipe.fluidTag(i) != null) json.addProperty("tag", recipe.fluidTag(i).location().toString());
+            if (recipe.hasFluidAlternatives(i))
+                json.add("alternatives", fluidArray(recipe.fluidInputMembers(i).toArray(FluidStack[]::new)));
             array.add(json);
         }
         return array;

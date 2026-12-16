@@ -81,7 +81,7 @@ public final class RecipeDiagnostics {
             if (stack == null || stack.isEmpty()) continue;
             if (!recipe.exactItemInputs) stack = MaterialUnification.canonical(stack);
             Object data = gregtech.engine.stack.StackData.dataKey(stack);
-            var key = new StackKey(recipe.itemTag(i) == null ? stack.getItem() : recipe.itemTag(i), data, stack.getCount(),
+            var key = new StackKey(recipe.itemChoices(i) == null ? stack.getItem() : recipe.itemChoices(i), data, stack.getCount(),
                     recipe.isCatalystInput(i), false);
             items.merge(key, 1, Integer::sum);
         }
@@ -93,7 +93,7 @@ public final class RecipeDiagnostics {
 *///?} else {
             Object data = stack.getTag();
 //?}
-            var key = new StackKey(recipe.fluidTag(i) == null ? stack.getFluid() : recipe.fluidTag(i), data, stack.getAmount(),
+            var key = new StackKey(recipe.fluidChoices(i) == null ? stack.getFluid() : recipe.fluidChoices(i), data, stack.getAmount(),
                     recipe.isCatalystFluidInput(i), recipe.isPresenceFluidInput(i));
             fluids.merge(key, 1, Integer::sum);
         }

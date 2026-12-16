@@ -9,9 +9,7 @@ import gregtech.engine.recipe.RecipeKeptInputs;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
@@ -143,8 +141,8 @@ final class AddonRecipeMap implements AddonRecipes.RecipeMap {
                 .withCatalystInputs(line.keptInputs())
                 .withCatalystFluidInputs(line.keptFluidInputs())
                 .withPresenceFluidInputs(line.presenceFluidInputs());
-        line.itemTags().forEach(recipe::withItemTagInput);
-        line.fluidTags().forEach(recipe::withFluidTagInput);
+        line.itemChoices().forEach(recipe::withItemChoices);
+        line.fluidChoices().forEach(recipe::withFluidChoices);
         return recipe;
     }
 
@@ -154,15 +152,10 @@ final class AddonRecipeMap implements AddonRecipes.RecipeMap {
         for (int i = 0; i < outputs; i++)
             chances[i] = recipe.outputChances != null && i < recipe.outputChances.length
                     ? (int) recipe.outputChances[i] : RecipeOutputChances.CERTAIN;
-        var itemTags = new HashMap<Integer, ResourceLocation>();
-        var fluidTags = new HashMap<Integer, ResourceLocation>();
-        for (int i = 0; i < recipe.itemInputs.length; i++)
-            if (recipe.itemTag(i) != null) itemTags.put(i, recipe.itemTag(i).location());
-        for (int i = 0; i < recipe.fluidInputs.length; i++)
-            if (recipe.fluidTag(i) != null) fluidTags.put(i, recipe.fluidTag(i).location());
         var snapshot = AddonRecipes.Line.read(recipe.itemInputs, recipe.itemOutputs, recipe.fluidInputs, recipe.fluidOutputs,
                 recipe.durationTicks, recipe.energyPerTick, recipe.specialValue, chances, recipe.explicitCatalystInputs(),
-                recipe.explicitCatalystFluidInputs(), recipe.explicitPresenceFluidInputs()).withInputTags(itemTags, fluidTags);
+                recipe.explicitCatalystFluidInputs(), recipe.explicitPresenceFluidInputs())
+                .withInputChoices(recipe.itemChoices(), recipe.fluidChoices());
         for (var declaration : recipe.materialDeclarations.entrySet())
             snapshot = snapshot.withMaterialInput(declaration.getKey(), declaration.getValue());
         return snapshot;
