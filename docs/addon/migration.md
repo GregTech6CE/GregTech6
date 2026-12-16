@@ -8,7 +8,8 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.17.0**（当前） | 统一只读材料对象和目录，移除 `material.view` 与独立的材料加工查询入口。依赖旧签名的附属须更新 API 和对应平台 SDK 并重新编译 |
+| **1.18.0**（当前） | 平台 SDK 新增 `AddonRecipes.InputChoices<T>`。读取、复制或修改配方输入的附属应检查局部候选槽 |
+| **1.17.0** | 统一只读材料对象和目录，移除 `material.view` 与独立的材料加工查询入口。依赖旧签名的附属须更新 API 和对应平台 SDK 并重新编译 |
 | **1.16.0** | 合并平台服务绑定，保留现有附属查询入口。配方机和行为机接受任意正整数层级。材料前缀的显示文本取消 64 字符和单行限制。附属 ID 与机器配方文档类型的命名空间均不得使用 `gt6ce`、`gregtech6` 或 `minecraft`。分离材料读写契约、坩埚和世界生成服务，统一声明键，移除历史签名。附属须迁移并重新编译 |
 | **1.15.0** | 退役 `MaterialProperty` 的固态形态与生成标记，统一使用材料声明和形态视图 |
 | **1.14.0** | 移除自 `1.12.0` 起弃用的运行时版本查询成员（`GregTechAddons.apiVersion()` / `API_VERSION` / `apiMajor()` / `apiMinor()` 与 `GregTechAddon.Context.apiVersion()`）；版本约束统一交由加载器依赖范围与配套 SDK |
@@ -21,6 +22,20 @@
 | **1.7.0** | 公开 `gregtech.api.addon.recipe` 机器配方文档模型与 `MachineRecipeDocumentTypes`（移出内部 `engine.recipe.data`）；材料目录新增 `forms()` 与 `formBindings()` 视图 |
 | **1.6.0** | 确立 `MaterialCatalogView`、`MaterialMetadata`、`MaterialTagDeclaration`、`MaterialGroupDeclaration` 与 `GregTechMaterials.resolve(...)` |
 | **1.3.0** | 新增显式多方块绑定 `withStructure(layout)`、`StructureConstraint`、`StructurePorts`、`StructureAccess.cells()`、结构边沿回调与 `AddonStructures.diagnose` |
+
+## 1.18.0 配方候选输入迁移
+
+`AddonRecipes.Line` 保留旧方法签名。只使用单个标签的附属可以继续调用 `itemTags()`、`fluidTags()` 和 `withInputTags(...)`。内置配方中的部分标签已改为局部候选，因此这两张标签表为空时，输入仍可能有多种选项。
+
+需要完整读取或复制输入时，将 API 和对应平台 SDK 一起更新到 1.18.0 并重新编译。改用 `itemChoices()` 和 `fluidChoices()` 读取所有分组槽。`withInputChoices(...)` 会整体替换两张表，省略的分组槽恢复为原来的具体栈。只改一个物品槽时，复制原表并保留流体表。例如将已有配方 `line` 的第一个普通物品槽改为接受任意木板，数量沿用原槽。
+
+```java
+var items = new java.util.HashMap<>(line.itemChoices());
+items.put(0, AddonRecipes.InputChoices.tagged(net.minecraft.tags.ItemTags.PLANKS));
+var updated = line.withInputChoices(items, line.fluidChoices());
+```
+
+旧方法 `withInputTags(...)` 只替换全部单标签声明。其他槽位的局部候选会保留，显式写入同一槽位的新标签则覆盖该槽原有候选。详见[配方输入候选](contracts.md#配方输入候选)。
 
 ## 1.17.0 材料查询迁移
 
