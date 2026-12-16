@@ -1,6 +1,6 @@
 package gregtech.compat.jei;
 
-import gregtech.compat.common.MaterialUnitTagDisplay;
+import gregtech.compat.common.MaterialUnitSources;
 import java.util.ArrayList;
 import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -16,17 +16,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Paginated tag contents, indexed as both recipes and uses of the unit icon. */
-final class MaterialUnitTagCategory implements IRecipeCategory<MaterialUnitTagCategory.Page> {
+/** Paginated physical inputs, indexed as both recipes and uses of the unit icon. */
+final class MaterialUnitCategory implements IRecipeCategory<MaterialUnitCategory.Page> {
     static final List<String> FAMILIES = List.of("smeltable", "extrudable");
     private static final int PAGE_SIZE = 45;
 
-    record Page(MaterialUnitTagDisplay.Entry entry, List<ItemStack> members, int number, int total) {}
+    record Page(MaterialUnitSources.Entry entry, List<ItemStack> members, int number, int total) {}
 
     private final String family;
     private final IDrawable background, icon, slot;
 
-    MaterialUnitTagCategory(IGuiHelper helper, String family) {
+    MaterialUnitCategory(IGuiHelper helper, String family) {
         this.family = family;
         background = helper.createBlankDrawable(162, 126);
         icon = helper.createDrawableItemStack(new ItemStack(Items.IRON_INGOT));
@@ -37,7 +37,7 @@ final class MaterialUnitTagCategory implements IRecipeCategory<MaterialUnitTagCa
         return RecipeType.create("gt6ce", "material_inputs/" + family, Page.class);
     }
 
-    static List<Page> pages(String family, List<MaterialUnitTagDisplay.Entry> entries) {
+    static List<Page> pages(String family, List<MaterialUnitSources.Entry> entries) {
         var pages = new ArrayList<Page>();
         for (var entry : entries)
             if (entry.family().equals(family)) {
@@ -80,9 +80,11 @@ final class MaterialUnitTagCategory implements IRecipeCategory<MaterialUnitTagCa
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, Page page, IFocusGroup focuses) {
         builder.addSlot(RecipeIngredientRole.INPUT, 1, 1)
-                .addItemStack(page.entry().unit())
-                .addTooltipCallback((view, lines) ->
-                        lines.add(Component.literal("#" + page.entry().tag().location())));
+                .addItemStack(page.entry().unit());
+        if (!page.entry().molds().isEmpty())
+            builder.addSlot(RecipeIngredientRole.RENDER_ONLY, 145, 1)
+                    .setBackground(slot, -1, -1)
+                    .addItemStacks(page.entry().molds());
         builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT)
                 .addItemStack(page.entry().unit());
         for (int i = 0; i < page.members().size(); i++)
@@ -94,7 +96,7 @@ final class MaterialUnitTagCategory implements IRecipeCategory<MaterialUnitTagCa
     @Override
     public void draw(Page page, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
         var font = net.minecraft.client.Minecraft.getInstance().font;
-        String name = font.plainSubstrByWidth(page.entry().unit().getHoverName().getString(), 140);
+        String name = font.plainSubstrByWidth(page.entry().unit().getHoverName().getString(), 120);
         graphics.drawString(font, name, 22, 5, 0x404040, false);
         graphics.drawString(font, page.number() + " / " + page.total(), 1, 23, 0x606060, false);
     }

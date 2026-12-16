@@ -6,6 +6,7 @@ import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import java.util.*;
 import java.util.function.Predicate;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
@@ -44,7 +45,13 @@ public final class MaterialUnitRecipe {
         }
         private static Shared freeze(Map<Item, Source> source) {
             var frozen = Collections.unmodifiableMap(new LinkedHashMap<>(source));
-            return new Shared(frozen, frozen.values().stream().map(Source::stack).toList());
+            // A viewer lists eligible identities. Quantities belong to the resolved batch.
+            // Freeze once per proof set so every mold sharing it can reuse the same list.
+            var members = frozen.values().stream()
+                    .map(value -> value.stack.copyWithCount(1))
+                    .sorted(Comparator.comparing(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem())))
+                    .toList();
+            return new Shared(frozen, List.copyOf(members));
         }
     }
     public final Recipe template;

@@ -169,6 +169,10 @@ public class RecipeMap {
         };
     }
 
+    public List<ItemStack> viewerMaterialInputs(Recipe row, Recipe.MaterialInputDisplay input) {
+        return MaterialUnitRecipeIndex.viewerInputs(this, row, input.alternatives());
+    }
+
     /** Enumerate once; hidden rows still count toward the generation-local viewer index. */
     public int visitDisplayRows(java.util.function.ObjIntConsumer<Recipe> visitor) {
         int index = 0;

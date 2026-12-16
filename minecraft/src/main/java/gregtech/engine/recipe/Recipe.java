@@ -99,10 +99,7 @@ public class Recipe {
         return java.util.List.copyOf(choices);
     }
 
-    public record MaterialInputDisplay(long amount, java.util.List<ItemStack> alternatives, gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding, net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
-        public MaterialInputDisplay(long amount, java.util.List<ItemStack> alternatives, gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding) {
-            this(amount, alternatives, rounding, null);
-        }
+    public record MaterialInputDisplay(long amount, java.util.List<ItemStack> alternatives, gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding) {
         public MaterialInputDisplay {
             if (amount <= 0) throw new IllegalArgumentException("Material input amount");
             alternatives = java.util.List.copyOf(alternatives);
@@ -118,15 +115,6 @@ public class Recipe {
         return this;
     }
     public MaterialInputDisplay materialInputDisplay(int index) { return materialInputDisplays.get(index); }
-    /** Viewer membership is separate from quantity-aware physical matching. */
-    public Recipe withMaterialInputTag(int index, net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
-        var display = java.util.Objects.requireNonNull(materialInputDisplays.get(index));
-        var displays = new java.util.HashMap<>(materialInputDisplays);
-        displays.put(index, new MaterialInputDisplay(display.amount(), display.alternatives(), display.rounding(), tag));
-        materialInputDisplays = java.util.Map.copyOf(displays);
-        return this;
-    }
-
     public java.util.Map<Integer, gregtech.api.addon.recipe.MaterialUnitIngredient> materialDeclarations = java.util.Map.of();
 
     public final ItemStack[] itemInputs;

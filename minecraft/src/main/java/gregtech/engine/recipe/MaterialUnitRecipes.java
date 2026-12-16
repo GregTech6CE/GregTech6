@@ -5,7 +5,6 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialDisplayBinding;
 import gregtech.engine.material.MaterialEquivalence;
 import net.minecraft.world.item.ItemStack;
 
@@ -40,7 +39,8 @@ public final class MaterialUnitRecipes {
                 .resolve();
         var rule = new MaterialUnitRecipe(template, slot, material, ingredient.amount(), ingredient.rounding());
         var found = new java.util.HashSet<String>();
-        for (var candidate : MaterialDisplayBinding.alternatives(display)) {
+        for (var item : ItemMaterialRegistry.materialItems(material)) {
+            var candidate = new ItemStack(item);
             var form = MaterialEquivalence.form(candidate);
             if (form == null
                     || form.material().resolve() != material

@@ -31,7 +31,6 @@ import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
-import gregtech.engine.material.MaterialDisplayBinding;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
 import gregtech.engine.stack.StackCompat;
@@ -134,10 +133,8 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         LootEmiRecipe.register(registry);
         StructureEmiRecipe.register(registry, MultiblockInfoData.recipes());
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
-        // Rebuild aliases from this reload's compositions before creating ingredient templates.
-        MaterialDisplayBinding.invalidate();
-        MaterialUnitTagEmiRecipe.register(registry);
-        var ingredients = new MachineEmiIngredients(candidates);
+        var unitPages = MaterialUnitEmiRecipe.register(registry, candidates);
+        var ingredients = new MachineEmiIngredients(candidates, unitPages);
         long started = System.nanoTime();
         int rows = 0, categories = 0;
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {

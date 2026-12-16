@@ -43,13 +43,6 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
     private IDrawable background;
     private final IDrawable icon;
     private final IGuiHelper helper;
-    private final java.util.Map<net.minecraft.world.item.Item, java.util.List<ItemStack>> materialAliases = new java.util.IdentityHashMap<>();
-    private long materialRevision = -1;
-    private java.util.List<ItemStack> unitAliases(ItemStack stack) {
-        long revision = gregtech.engine.material.MaterialDisplayBinding.revision();
-        if (revision != materialRevision) { materialAliases.clear(); materialRevision = revision; }
-        return materialAliases.computeIfAbsent(stack.getItem(), ignored -> gregtech.engine.material.MaterialDisplayBinding.alternatives(stack));
-    }
     public RecipeMapCategory(IGuiHelper helper,RecipeMap map,ItemStack icon) {
         this.map=map;
         type=recipeType(map);
@@ -101,7 +94,7 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
                 if (visual) itemSlot
                         .setCustomRenderer(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, new MaterialUnitRenderer(unit.amount()))
                         .addTooltipCallback((view, tooltip) -> tooltip.addAll(gregtech.client.MaterialUnitDisplay.tooltip(unit)));
-                builder.addInvisibleIngredients(itemRole).addItemStacks(unitAliases(items[i]));
+                builder.addInvisibleIngredients(itemRole).addItemStacks(map.viewerMaterialInputs(recipe, unit));
                 continue;
             }
             var choices=input?recipe.viewerInputAlternatives(i):java.util.List.<ItemStack>of();

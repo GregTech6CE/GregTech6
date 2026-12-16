@@ -1,7 +1,6 @@
 package gregtech.content.recipe;
 
 import gregtech.content.material.CraftingItemCompositions;
-import gregtech.engine.material.MaterialDisplayBinding;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.api.addon.recipe.FluidComponent;
@@ -152,7 +151,6 @@ public final class MachineRecipeOverlay {
         DynamicMachineRecipeProducers.rebuildRecovery();
         long producersMillis = (System.nanoTime() - producersStarted) / 1_000_000L
                 - tally.removeMillis - tally.installMillis;
-        MaterialDisplayBinding.invalidate();
         var furnaceBefore = furnaceRows();
         tally.merge(applyMarkers(remaining));
         furnaceOverlay = FurnaceChanges.since(furnaceBefore);
@@ -276,7 +274,6 @@ public final class MachineRecipeOverlay {
     }
 
     private static void invalidateLookups() {
-        MaterialDisplayBinding.invalidate();
         for (var map : RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
     }
 

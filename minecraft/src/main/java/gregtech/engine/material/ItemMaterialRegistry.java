@@ -31,6 +31,7 @@ public final class ItemMaterialRegistry {
     private static final Map<Item, ItemCompositionResolution> DIAGNOSTICS = new IdentityHashMap<>();
     private static Map<Item, ItemComposition> effectiveSnapshot = Map.of();
     private static long effectiveSnapshotRevision = Long.MIN_VALUE;
+    private static Map<GTMaterial, List<Item>> materialItems;
 
     public enum CompositionLookupState {
         PRESENT,
@@ -319,6 +320,7 @@ public final class ItemMaterialRegistry {
             tagFormIndex = checkpoint.tagFormIndex;
             effectiveSnapshot = Map.of();
             effectiveSnapshotRevision = Long.MIN_VALUE;
+            materialItems = null;
         }
         MaterialFormContent.publish();
     }
@@ -420,9 +422,28 @@ public final class ItemMaterialRegistry {
             long revision = COMPOSITION_REVISION.get();
             if (effectiveSnapshotRevision != revision) {
                 effectiveSnapshot = stableSnapshot(EFFECTIVE);
+                materialItems = null;
                 effectiveSnapshotRevision = revision;
             }
             return effectiveSnapshot;
+        }
+    }
+
+    /** Single-material physical identities from the same snapshot used by composition lookup. */
+    public static List<Item> materialItems(GTMaterial material) {
+        synchronized (LOCK) {
+            var snapshot = entries();
+            if (materialItems == null) {
+                var index = new IdentityHashMap<GTMaterial, List<Item>>();
+                snapshot.forEach((item, data) -> {
+                    if (item instanceof MaterialFormItem form && form.getPrefix() == MaterialPrefix.unit) return;
+                    if (data.components().size() == 1 && data.amount() > 0)
+                        index.computeIfAbsent(data.material().resolve(), ignored -> new ArrayList<>()).add(item);
+                });
+                index.replaceAll((key, items) -> List.copyOf(items));
+                materialItems = index;
+            }
+            return materialItems.getOrDefault(material.resolve(), List.of());
         }
     }
 
