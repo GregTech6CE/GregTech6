@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.engine.fluid.MoltenFluidHandler;
 import gregtech.engine.fluid.MoltenFluidPlans;
 import gregtech.engine.machine.ITileEntityMold;
+import gregtech.engine.machine.crucible.MoldCastingRules;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
@@ -22,6 +23,11 @@ public final class MoldAutomation implements IFluidHandler, IItemHandler {
         long fillMold(GTMaterial material, long amount, long temperature, int side, boolean execute);
         ItemStack automaticOutput();
         ItemStack extractAutomaticOutput(int count, boolean simulate);
+        default int automaticOutputSlots() { return 1; }
+        default ItemStack automaticOutput(int slot) { return slot == 0 ? automaticOutput() : ItemStack.EMPTY; }
+        default ItemStack extractAutomaticOutput(int slot, int count, boolean simulate) {
+            return slot == 0 ? extractAutomaticOutput(count, simulate) : ItemStack.EMPTY;
+        }
     }
 
     private final Access mold;
@@ -32,11 +38,11 @@ public final class MoldAutomation implements IFluidHandler, IItemHandler {
         this.side = (side == null ? Direction.UP : side).ordinal();
     }
 
-    @Override public int getSlots() { return 1; }
-    @Override public ItemStack getStackInSlot(int slot) { return slot == 0 ? mold.automaticOutput() : ItemStack.EMPTY; }
+    @Override public int getSlots() { return mold.automaticOutputSlots(); }
+    @Override public ItemStack getStackInSlot(int slot) { return mold.automaticOutput(slot); }
     @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return stack; }
     @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        return slot == 0 && amount > 0 ? mold.extractAutomaticOutput(amount, simulate) : ItemStack.EMPTY;
+        return amount > 0 ? mold.extractAutomaticOutput(slot, amount, simulate) : ItemStack.EMPTY;
     }
     @Override public int getSlotLimit(int slot) { return 64; }
     @Override public boolean isItemValid(int slot, ItemStack stack) { return false; }
@@ -49,7 +55,7 @@ public final class MoldAutomation implements IFluidHandler, IItemHandler {
     }
     @Override public boolean isFluidValid(int tank, FluidStack fluid) {
         return tank == 0 && mold.isMoldInputSide(side) && !fluid.isEmpty()
-                && MoltenFluidHandler.material(fluid) != null;
+                && MoldCastingRules.canCast(MoltenFluidHandler.material(fluid));
     }
     @Override public int fill(FluidStack fluid, FluidAction action) {
         if (!isFluidValid(0, fluid)) return 0;

@@ -50,6 +50,8 @@ public enum FluidUnitsJadeProvider implements
         var handler = entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER).orElse(null);
 //?}
         if (handler == null) return null;
+        // Molds and basins report casting content via MoldJadeProvider; hide the always-empty fluid bar.
+        if (handler instanceof gregtech.content.blockentity.machine.MoldAutomation) return List.of();
         var tanks = new ArrayList<CompoundTag>();
         for (int i = 0; i < handler.getTanks(); i++) {
             var fluid = handler.getFluidInTank(i);

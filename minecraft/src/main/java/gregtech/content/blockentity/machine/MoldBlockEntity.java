@@ -3,23 +3,30 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.machine.BlockFace;
 
 import gregtech.engine.machine.CrucibleSpec;
+import gregtech.engine.machine.crucible.CastingMaterials;
+import gregtech.engine.machine.crucible.MoldCastingRules;
 import gregtech.engine.machine.crucible.MoldShapes;
 import gregtech.engine.machine.ITileEntityCrucible;
 import gregtech.engine.machine.ITileEntityMold;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.NbtCompat;
-import gregtech.content.data.MaterialPrefix;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.machine.MoldItemData;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTItems;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -96,8 +103,11 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     /** Whether the content has solidified (stays visible at 2px height). */
     private boolean contentSolidified = false;
 
-    /** Solidified output item for pickup (set when pickup happens, not on solidify). */
-    private ItemStack solidOutput = ItemStack.EMPTY;
+    /** Maximum output slots exposed by a 5x5 multi-cavity mold (at most 6 separate cavities fit). */
+    public static final int MAX_OUTPUT_SLOTS = 6;
+
+    /** Solidified output items waiting for pickup/extraction (materialized on partial automated extraction). */
+    private final NonNullList<ItemStack> solidOutputs = NonNullList.withSize(MAX_OUTPUT_SLOTS, ItemStack.EMPTY);
 
     private static final String NBT_SHAPE = "gt.mold.shape";
     private static final String NBT_AUTO_PULL = "gt.mold.auto_pull";
@@ -107,6 +117,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     private static final String NBT_CONTENT_AMOUNT = "gt.content.amount";
     private static final String NBT_CONTENT_SOLIDIFIED = "gt.content.solidified";
     private static final String NBT_SOLID_OUTPUT = "gt.mold.solid_output";
+    private static final String NBT_SOLID_OUTPUTS = "gt.mold.solid_outputs";
 
     public MoldBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -132,19 +143,14 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     }
 
     private void tickServer() {
-        // Update temperature toward environment
-        long envTemp = environmentTemperature();
-        temperature = gregtech.engine.machine.crucible.MoldCastingRules.cool(temperature, envTemp);
-
         // Clear empty content
-        if (contentAmount <= 0) {
-            if (contentMaterial != null) {
-                contentMaterial = null;
-            }
+        if (contentAmount <= 0 && contentMaterial != null) {
+            contentMaterial = null;
+            contentSolidified = false;
         }
 
         // Auto-pull from adjacent crucibles
-        boolean auto = autoPullDirections != 0 && contentMaterial == null;
+        boolean auto = autoPullDirections != 0 && contentMaterial == null && !hasSolidOutput();
         if (auto) {
             boolean needsRedstone = useRedstone && !hasRedstoneIncoming();
             if (!needsRedstone) {
@@ -164,11 +170,9 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         // Check for meltdown
         long effectiveTemp = temperature;
         GTMaterial effectiveMat = contentMaterial;
-        long effectiveAmt = contentAmount;
         MoldBasinBlockEntity basin = getBasinBelow();
         if (basin != null && effectiveMat == null) {
             effectiveMat = basin.getMoldContentMaterial();
-            effectiveAmt = basin.getMoldContentAmount();
             effectiveTemp = basin.getTemperature();
         }
         if (effectiveMat != null && effectiveTemp > getMoldMaxTemperature()) {
@@ -179,10 +183,25 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
             return;
         }
 
-        // Check for solidification
-        if (contentMaterial != null && temperature < contentMaterial.getMeltingPoint() && contentAmount > 0) {
-            solidify();
-        } else if (contentMaterial == null && basin != null) {
+        // Vaporize boiling content before cooling so material slightly above boiling point still boils off
+        if (MoldCastingRules.shouldVaporize(contentMaterial, contentAmount, temperature)) {
+            vaporizeContent();
+            return;
+        }
+
+        // Update temperature toward environment
+        long envTemp = environmentTemperature();
+        temperature = MoldCastingRules.cool(temperature, envTemp);
+
+        // Check for solidification / remelting state sync
+        if (contentMaterial != null && contentAmount > 0) {
+            if (temperature < contentMaterial.getMeltingPoint()) {
+                solidify();
+            } else if (contentSolidified) {
+                contentSolidified = false;
+                syncToClient();
+            }
+        } else if (contentMaterial == null && !hasSolidOutput() && basin != null) {
             GTMaterial basinMat = basin.getMoldContentMaterial();
             if (basinMat != null && basin.getMoldContentAmount() > 0
                     && basin.getTemperature() < basinMat.getMeltingPoint()) {
@@ -205,11 +224,20 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         setChanged();
     }
 
+    private void vaporizeContent() {
+        contentMaterial = null;
+        contentAmount = 0;
+        contentSolidified = false;
+        SmelteryBlockEntityHelper.vaporize(level, worldPosition);
+        setChanged();
+        syncToClient();
+    }
+
     private void solidify() {
         if (contentMaterial == null || contentAmount <= 0) return;
         // GT6 converts the stored material as it freezes, not only the extracted item.
         // Also normalize older saves whose solidified flag still carries the liquid source.
-        GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial);
+        GTMaterial solidMaterial = CastingMaterials.solidifying(contentMaterial);
         if (contentSolidified && contentMaterial == solidMaterial) return;
         contentMaterial = solidMaterial;
         // Mark as solidified — content stays visible in mold at 2px height, cools gradually
@@ -226,85 +254,140 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         level.addFreshEntity(entity);
     }
 
-    /** Store solidified output in container instead of auto-popping. */
-    private void storeOutputItem(ItemStack stack) {
-        stack = gregtech.engine.material.MaterialUnification.canonical(stack);
-        if (solidOutput.isEmpty()) {
-            solidOutput = stack;
-        } else {
-            // Fallback: if output slot is full, spawn as entity
-            spawnOutputItem(stack);
+    public MoldShapes.CastingPlan getCastingPlan() {
+        return MoldShapes.plan(moldShape);
+    }
+
+    public boolean hasSolidOutput() {
+        for (ItemStack stack : solidOutputs) {
+            if (!stack.isEmpty()) return true;
         }
-        syncToClient();
+        return false;
     }
 
-    @Override public ItemStack automaticOutput() {
-        if (level == null || temperature >= SmelteryBlockEntityHelper.environmentTemperature(level, worldPosition) + 50)
+    /** Copy of all non-empty stored solid outputs (for UI/Jade inspection). */
+    public List<ItemStack> getSolidOutputs() {
+        List<ItemStack> outputs = new ArrayList<>();
+        for (ItemStack stack : solidOutputs) {
+            if (!stack.isEmpty()) outputs.add(stack.copy());
+        }
+        return List.copyOf(outputs);
+    }
+
+    @Override public int automaticOutputSlots() { return MAX_OUTPUT_SLOTS; }
+
+    @Override public ItemStack automaticOutput() { return automaticOutput(0); }
+
+    @Override public ItemStack automaticOutput(int slot) {
+        if (slot < 0 || slot >= MAX_OUTPUT_SLOTS || level == null
+                || temperature >= SmelteryBlockEntityHelper.environmentTemperature(level, worldPosition) + 50)
             return ItemStack.EMPTY;
-        if (!solidOutput.isEmpty()) return solidOutput.copy();
-        if (contentMaterial == null || temperature >= contentMaterial.getMeltingPoint()
-                || contentAmount < getMoldRequiredMaterialUnits()) return ItemStack.EMPTY;
-        return castingOutput(contentMaterial);
+        if (hasSolidOutput()) return solidOutputs.get(slot).copy();
+        long required = getMoldRequiredMaterialUnits();
+        if (contentMaterial == null || required <= 0 || temperature >= contentMaterial.getMeltingPoint()
+                || contentAmount < required) return ItemStack.EMPTY;
+        List<ItemStack> outputs = castingOutputs(contentMaterial);
+        return slot < outputs.size() ? outputs.get(slot).copy() : ItemStack.EMPTY;
     }
 
-    private ItemStack castingOutput(GTMaterial molten) {
-        Object prefix = getMoldRecipePrefix();
-        GTMaterial material = gregtech.engine.machine.crucible.CastingMaterials.solidifying(molten);
-        if (material == null) return ItemStack.EMPTY;
-        ItemStack result = prefix instanceof BlockMaterialPrefix block ? gregtech.engine.machine.crucible.CastingMaterials.block(block, material)
-                : prefix instanceof MaterialPrefix item ? GTItems.getStack(item, material) : ItemStack.EMPTY;
-        if (!result.isEmpty() && isNuggetFallback()) result.setCount(Integer.bitCount(moldShape));
-        return gregtech.engine.material.MaterialUnification.canonical(result);
+    /** Resolves all planned outputs for {@code molten}; empty if any planned cavity has no valid item. */
+    private List<ItemStack> castingOutputs(@Nullable GTMaterial molten) {
+        if (molten == null) return List.of();
+        MoldShapes.CastingPlan plan = getCastingPlan();
+        if (plan.isEmpty()) return List.of();
+        GTMaterial material = CastingMaterials.solidifying(molten);
+        if (material == null || !material.isValid()) return List.of();
+        List<ItemStack> outputs = new ArrayList<>();
+        for (MoldShapes.Entry entry : plan.outputs()) {
+            if (entry.count() <= 0) return List.of();
+            MoldShapes.Recipe recipe = entry.recipe();
+            ItemStack base = recipe.blockSolid()
+                    ? CastingMaterials.block(BlockMaterialPrefix.blockSolid, material)
+                    : GTItems.getStack(recipe.itemPrefix(), material);
+            base = MaterialUnification.canonical(base);
+            if (base.isEmpty()) return List.of();
+            int maxStack = Math.max(1, base.getMaxStackSize());
+            int remaining = entry.count();
+            while (remaining > 0) {
+                int part = Math.min(remaining, maxStack);
+                outputs.add(base.copyWithCount(part));
+                remaining -= part;
+            }
+        }
+        return outputs;
     }
 
     @Override public ItemStack extractAutomaticOutput(int count, boolean simulate) {
-        if (count <= 0) return ItemStack.EMPTY;
-        ItemStack output = automaticOutput();
+        return extractAutomaticOutput(0, count, simulate);
+    }
+
+    @Override public ItemStack extractAutomaticOutput(int slot, int count, boolean simulate) {
+        if (slot < 0 || slot >= MAX_OUTPUT_SLOTS || count <= 0) return ItemStack.EMPTY;
+        ItemStack output = automaticOutput(slot);
         if (output.isEmpty()) return ItemStack.EMPTY;
         ItemStack extracted = output.copyWithCount(Math.min(count, output.getCount()));
         if (!simulate) {
-            if (solidOutput.isEmpty()) {
-                solidOutput = output;
-                contentAmount -= getMoldRequiredMaterialUnits();
-                if (contentAmount == 0) contentMaterial = null;
+            if (!hasSolidOutput()) {
+                List<ItemStack> outputs = castingOutputs(contentMaterial);
+                for (int i = 0; i < outputs.size() && i < MAX_OUTPUT_SLOTS; i++) {
+                    solidOutputs.set(i, outputs.get(i));
+                }
+                for (int i = MAX_OUTPUT_SLOTS; i < outputs.size(); i++) {
+                    spawnOutputItem(outputs.get(i));
+                }
+                contentAmount = Math.max(0L, contentAmount - getMoldRequiredMaterialUnits());
+                if (contentAmount <= 0) contentMaterial = null;
                 contentSolidified = false;
             }
-            solidOutput.shrink(extracted.getCount());
+            ItemStack stored = solidOutputs.get(slot);
+            stored.shrink(extracted.getCount());
+            if (stored.isEmpty()) solidOutputs.set(slot, ItemStack.EMPTY);
             setChanged();
             syncToClient();
         }
         return extracted;
     }
 
-    /** Get the stored solid output (for hopper/automation extraction). */
+    /** First stored solid output (preserved for single-stack callers). */
     public ItemStack getSolidOutput() {
-        return solidOutput;
+        for (ItemStack stack : solidOutputs) {
+            if (!stack.isEmpty()) return stack;
+        }
+        return ItemStack.EMPTY;
     }
 
-    /** Extract the stored solid output (returns the stack, clears internal storage). */
-    public ItemStack extractSolidOutput() {
-        ItemStack result = solidOutput;
-        solidOutput = ItemStack.EMPTY;
-        syncToClient();
-        return result;
+    /** Extract all stored solid outputs and clear internal storage. */
+    public List<ItemStack> extractSolidOutputs() {
+        List<ItemStack> results = new ArrayList<>();
+        for (int i = 0; i < solidOutputs.size(); i++) {
+            ItemStack stack = solidOutputs.get(i);
+            if (!stack.isEmpty()) {
+                results.add(stack);
+                solidOutputs.set(i, ItemStack.EMPTY);
+            }
+        }
+        if (!results.isEmpty()) {
+            setChanged();
+            syncToClient();
+        }
+        return results;
     }
 
     private void solidifyFromBasin(MoldBasinBlockEntity basin) {
-        if (basin == null) return;
+        if (basin == null || contentMaterial != null || hasSolidOutput()) return;
         GTMaterial basinMat = basin.getMoldContentMaterial();
         long required = getMoldRequiredMaterialUnits();
-        if (basinMat == null || gregtech.engine.machine.crucible.MoldCastingRules.castingAmount(
-                basin.getMoldContentAmount(), required) == 0) return;
+        if (!MoldCastingRules.canCast(basinMat)
+                || MoldCastingRules.castingAmount(basin.getMoldContentAmount(), required) == 0) return;
+        if (castingOutputs(basinMat).isEmpty()) return;
 
         // Produce shaped output from basin content + mold shape — cools gradually
-        if (contentMaterial == null) {
-            contentMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(basinMat);
-            contentAmount = required;
-            contentSolidified = true;
-            temperature = basin.getTemperature();
-            basin.consumeContent(required);
-            syncToClient();
-        }
+        contentMaterial = CastingMaterials.solidifying(basinMat);
+        contentAmount = required;
+        contentSolidified = true;
+        temperature = basin.getTemperature();
+        basin.consumeContent(required);
+        syncToClient();
     }
 
     @Nullable
@@ -318,6 +401,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         SmelteryBlockEntityHelper.meltdown(level, worldPosition);
         contentMaterial = null;
         contentAmount = 0;
+        contentSolidified = false;
     }
 
     private boolean hasRedstoneIncoming() {
@@ -335,16 +419,12 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         return recipe == null ? null : recipe.blockSolid() ? BlockMaterialPrefix.blockSolid : recipe.itemPrefix();
     }
 
-    private boolean isNuggetFallback() {
-        return MoldShapes.isNuggetFallback(moldShape);
-    }
-
     /**
      * GT6 chisel shape selection on the 5x5 top surface. Carves an untouched cell; an already
      * carved cell is a no-op so the caller neither plays the sound nor damages the chisel.
      */
     public boolean trySelectShape(Player player, InteractionHand hand, double hitX, double hitZ) {
-        if (contentMaterial != null) return false;
+        if (contentMaterial != null || hasSolidOutput()) return false;
         if (hitX < 2 / 16.0D || hitX > 14 / 16.0D) return false;
         if (hitZ < 2 / 16.0D || hitZ > 14 / 16.0D) return false;
 
@@ -373,7 +453,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     /** A central top click searches horizontal neighbors; an edge selects that neighbor. */
     public InteractionResult tryPour(Player player, Direction selectedSide) {
         if (level == null || level.isClientSide) return InteractionResult.PASS;
-        if (contentMaterial != null || !solidOutput.isEmpty()) return InteractionResult.PASS;
+        if (contentMaterial != null || hasSolidOutput()) return InteractionResult.PASS;
 
         // GT6 MultiTileEntityMold.onBlockActivated3 only requests horizontal inputs.
         for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -436,62 +516,52 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     public boolean tryPickupWithPincers(Player player, boolean usingPincers) {
         if (level == null || level.isClientSide) return false;
 
-        // Check for solid output item first
-        if (!solidOutput.isEmpty()) {
-            ItemStack output = extractSolidOutput();
-            if (!player.getInventory().add(output)) {
-                spawnOutputItem(output);
+        // Check for already-materialized solid outputs first
+        if (hasSolidOutput()) {
+            if (!usingPincers) {
+                SmelteryBlockEntityHelper.applyHeatDamage(player, temperature);
             }
-            syncToClient();
+            deliverOutputsToPlayer(player, extractSolidOutputs());
             playPickupSound();
             return true;
         }
 
         // Pickup solidified content from mold or basin below
         MoldBasinBlockEntity basin = getBasinBelow();
-        boolean pickedUp = false;
-
         if (contentMaterial != null && contentAmount > 0 && contentSolidified) {
-            if (temperature >= contentMaterial.getMeltingPoint()) return false;
-            GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial);
-            Object prefix = getMoldRecipePrefix();
-            if (prefix != null && solidMaterial != null) {
-                ItemStack output;
-                if (prefix instanceof BlockMaterialPrefix blockPrefix) {
-                    output = gregtech.engine.machine.crucible.CastingMaterials.block(blockPrefix, solidMaterial);
-                } else if (prefix instanceof MaterialPrefix materialPrefix) {
-                    output = GTItems.getStack(materialPrefix, solidMaterial);
-                    if (isNuggetFallback()) {
-                        output.setCount(Integer.bitCount(moldShape));
-                    }
-                } else {
-                    output = ItemStack.EMPTY;
-                }
-                output = gregtech.engine.material.MaterialUnification.canonical(output);
-                if (!output.isEmpty()) {
-                    // Heat damage: if solid is above skin-burn temperature and no pincers, damage player
-                    if (!usingPincers) {
-                        SmelteryBlockEntityHelper.applyHeatDamage(player, temperature);
-                    }
-                    if (!player.getInventory().add(output)) {
-                        spawnOutputItem(output);
-                    }
-                    contentMaterial = null;
-                    contentAmount = 0;
-                    contentSolidified = false;
-                    temperature = environmentTemperature();
-                    pickedUp = true;
-                }
+            long required = getMoldRequiredMaterialUnits();
+            if (required <= 0 || contentAmount < required || temperature >= contentMaterial.getMeltingPoint()) {
+                return false;
             }
-        } else if (contentMaterial == null && basin != null) {
-            return tryPickupFromBasin(player, basin, usingPincers);
-        }
-
-        if (pickedUp) {
+            List<ItemStack> outputs = castingOutputs(contentMaterial);
+            if (outputs.isEmpty()) return false;
+            // Heat damage: apply once if solid is above skin-burn temperature and no pincers
+            if (!usingPincers) {
+                SmelteryBlockEntityHelper.applyHeatDamage(player, temperature);
+            }
+            deliverOutputsToPlayer(player, outputs);
+            contentMaterial = null;
+            contentAmount = 0;
+            contentSolidified = false;
+            temperature = environmentTemperature();
+            setChanged();
             syncToClient();
             playPickupSound();
+            return true;
         }
-        return pickedUp;
+        if (contentMaterial == null && basin != null) {
+            return tryPickupFromBasin(player, basin, usingPincers);
+        }
+        return false;
+    }
+
+    private void deliverOutputsToPlayer(Player player, List<ItemStack> outputs) {
+        for (ItemStack output : outputs) {
+            if (output.isEmpty()) continue;
+            if (!player.getInventory().add(output)) {
+                spawnOutputItem(output);
+            }
+        }
     }
 
     private void playPickupSound() {
@@ -501,68 +571,45 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     private boolean tryPickupFromBasin(Player player, MoldBasinBlockEntity basin, boolean usingPincers) {
         GTMaterial basinMat = basin.getMoldContentMaterial();
         long required = getMoldRequiredMaterialUnits();
-        if (basinMat == null || gregtech.engine.machine.crucible.MoldCastingRules.castingAmount(
-                basin.getMoldContentAmount(), required) == 0) return false;
+        if (!MoldCastingRules.canCast(basinMat)
+                || MoldCastingRules.castingAmount(basin.getMoldContentAmount(), required) == 0) return false;
         if (basin.getTemperature() >= basinMat.getMeltingPoint()) return false;
 
-        GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(basinMat);
-        Object prefix = getMoldRecipePrefix();
-        if (prefix == null || solidMaterial == null) return false;
-
-        ItemStack output;
-        if (prefix instanceof BlockMaterialPrefix blockPrefix) {
-            output = gregtech.engine.machine.crucible.CastingMaterials.block(blockPrefix, solidMaterial);
-        } else if (prefix instanceof MaterialPrefix materialPrefix) {
-            output = GTItems.getStack(materialPrefix, solidMaterial);
-            if (isNuggetFallback()) {
-                output.setCount(Integer.bitCount(moldShape));
-            }
-        } else {
-            return false;
-        }
-
-        output = gregtech.engine.material.MaterialUnification.canonical(output);
-        if (output.isEmpty()) return false;
+        List<ItemStack> outputs = castingOutputs(basinMat);
+        if (outputs.isEmpty()) return false;
 
         if (!usingPincers) {
             SmelteryBlockEntityHelper.applyHeatDamage(player, basin.getTemperature());
         }
         if (basin.consumeContent(required) != required) return false;
-        if (!player.getInventory().add(output)) {
-            spawnOutputItem(output);
-        }
+        deliverOutputsToPlayer(player, outputs);
         playPickupSound();
         return true;
     }
 
-    /** Drop content as item when block is removed. */
+    /** Drop solidified outputs when block is removed; unsolidified liquid is discarded (GT6 MultiTileEntityMold). */
     public void dropContent() {
-        // Drop solidified output first
-        if (!solidOutput.isEmpty()) {
-            spawnOutputItem(solidOutput.copy());
-            solidOutput = ItemStack.EMPTY;
-        }
-        if (level == null || contentMaterial == null || contentAmount <= 0) return;
-        GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial);
-        Object prefix = getMoldRecipePrefix();
-        if (prefix == null || solidMaterial == null) return;
-        ItemStack output;
-        if (prefix instanceof BlockMaterialPrefix blockPrefix) {
-            output = gregtech.engine.machine.crucible.CastingMaterials.block(blockPrefix, solidMaterial);
-        } else if (prefix instanceof MaterialPrefix materialPrefix) {
-            output = GTItems.getStack(materialPrefix, solidMaterial);
-            if (isNuggetFallback()) {
-                output.setCount(Integer.bitCount(moldShape));
+        if (level == null || level.isClientSide) return;
+        // Drop already-materialized solidified outputs first
+        for (int i = 0; i < solidOutputs.size(); i++) {
+            ItemStack stack = solidOutputs.get(i);
+            if (!stack.isEmpty()) {
+                spawnOutputItem(stack.copy());
+                solidOutputs.set(i, ItemStack.EMPTY);
             }
-        } else {
-            return;
         }
-        output = gregtech.engine.material.MaterialUnification.canonical(output);
-        if (!output.isEmpty()) {
-            spawnOutputItem(output);
+        if (contentMaterial == null || contentAmount <= 0) return;
+        if (MoldCastingRules.canDropSolidContent(
+                contentMaterial, contentAmount, getMoldRequiredMaterialUnits(), temperature, contentSolidified)) {
+            for (ItemStack output : castingOutputs(contentMaterial)) {
+                if (!output.isEmpty()) {
+                    spawnOutputItem(output);
+                }
+            }
         }
         contentMaterial = null;
         contentAmount = 0;
+        contentSolidified = false;
     }
 
     // === ITileEntityMold implementation ===
@@ -590,10 +637,10 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
 
     @Override
     public long fillMold(GTMaterial material, long amount, long temperature, int side, boolean execute) {
-        if (material == null) return 0;
+        if (!MoldCastingRules.canCast(material)) return 0;
         if (!isMoldInputSide(side)) return 0;
         // GT6: acid melts reject non-acid-proof molds
-        if (!spec().acidProof() && material.has(gregtech.api.material.MaterialProperty.ACID)) return 0;
+        if (!spec().acidProof() && material.resolve().has(gregtech.api.material.MaterialProperty.ACID)) return 0;
 
         // Mold-basin stacking: redirect fill to basin below if present
         MoldBasinBlockEntity basin = getBasinBelow();
@@ -601,17 +648,17 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
             return basin.fillMold(material, amount, temperature, Direction.UP.ordinal(), execute);
         }
 
-        if (contentMaterial != null) return 0; // Already filled
-        if (!solidOutput.isEmpty()) return 0; // Solid output not yet extracted
-        if (castingOutput(material).isEmpty()) return 0;
+        if (contentMaterial != null || hasSolidOutput()) return 0; // Already filled or solid output unextracted
+        if (castingOutputs(material).isEmpty()) return 0;
 
         long required = getMoldRequiredMaterialUnits();
-        long accepted = gregtech.engine.machine.crucible.MoldCastingRules.acceptedAmount(
-                material, amount, required, spec().acidProof(), contentMaterial != null || !solidOutput.isEmpty());
+        long accepted = MoldCastingRules.acceptedAmount(
+                material, amount, required, spec().acidProof(), contentMaterial != null || hasSolidOutput());
         if (accepted > 0) {
             if (!execute) return accepted;
             contentMaterial = material;
             contentAmount = accepted;
+            contentSolidified = false;
             this.temperature = temperature;
             syncToClient();
             return accepted;
@@ -663,17 +710,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         }
         contentAmount = tag.contains(NBT_CONTENT_AMOUNT) ? tag.getLong(NBT_CONTENT_AMOUNT) : 0;
         contentSolidified = tag.getBoolean(NBT_CONTENT_SOLIDIFIED);
-        if (tag.contains("gt.mold.has_solid")) {
-            if (tag.getBoolean("gt.mold.has_solid") && tag.contains(NBT_SOLID_OUTPUT)) {
-                solidOutput = NbtCompat.readItem(tag.getCompound(NBT_SOLID_OUTPUT), lookup);
-            } else {
-                solidOutput = ItemStack.EMPTY;
-            }
-        } else if (tag.contains(NBT_SOLID_OUTPUT)) {
-            solidOutput = NbtCompat.readItem(tag.getCompound(NBT_SOLID_OUTPUT), lookup);
-        } else {
-            solidOutput = ItemStack.EMPTY;
-        }
+        loadSolidOutputs(tag, lookup, false);
     }
 
     @Override
@@ -688,9 +725,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         }
         tag.putLong(NBT_CONTENT_AMOUNT, contentAmount);
         tag.putBoolean(NBT_CONTENT_SOLIDIFIED, contentSolidified);
-        if (!solidOutput.isEmpty()) {
-            tag.put(NBT_SOLID_OUTPUT, gregtech.engine.stack.NbtCompat.saveItem(solidOutput, lookup));
-        }
+        saveSolidOutputs(tag, lookup);
     }
 
     @Override
@@ -706,10 +741,8 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         }
         tag.putLong(NBT_CONTENT_AMOUNT, contentAmount);
         tag.putBoolean(NBT_CONTENT_SOLIDIFIED, contentSolidified);
-        tag.putBoolean("gt.mold.has_solid", !solidOutput.isEmpty());
-        if (!solidOutput.isEmpty()) {
-            tag.put(NBT_SOLID_OUTPUT, gregtech.engine.stack.NbtCompat.saveItem(solidOutput, lookup));
-        }
+        tag.putBoolean("gt.mold.has_solid", hasSolidOutput());
+        saveSolidOutputs(tag, lookup);
     }
 
     @Override
@@ -730,14 +763,59 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         }
         if (tag.contains(NBT_CONTENT_AMOUNT)) contentAmount = tag.getLong(NBT_CONTENT_AMOUNT);
         if (tag.contains(NBT_CONTENT_SOLIDIFIED)) contentSolidified = tag.getBoolean(NBT_CONTENT_SOLIDIFIED);
-        if (tag.contains("gt.mold.has_solid")) {
-            if (tag.getBoolean("gt.mold.has_solid") && tag.contains(NBT_SOLID_OUTPUT)) {
-                solidOutput = NbtCompat.readItem(tag.getCompound(NBT_SOLID_OUTPUT), lookup);
-            } else {
-                solidOutput = ItemStack.EMPTY;
+        loadSolidOutputs(tag, lookup, true);
+    }
+
+    private void saveSolidOutputs(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        ListTag list = new ListTag();
+        for (int i = 0; i < solidOutputs.size(); i++) {
+            ItemStack stack = solidOutputs.get(i);
+            if (!stack.isEmpty()) {
+                CompoundTag entry = new CompoundTag();
+                entry.putByte("Slot", (byte) i);
+                entry.put("Item", NbtCompat.saveItem(stack, lookup));
+                list.add(entry);
             }
-        } else if (tag.contains(NBT_SOLID_OUTPUT)) {
-            solidOutput = NbtCompat.readItem(tag.getCompound(NBT_SOLID_OUTPUT), lookup);
+        }
+        if (!list.isEmpty()) {
+            tag.put(NBT_SOLID_OUTPUTS, list);
+        }
+    }
+
+    private void loadSolidOutputs(CompoundTag tag, @Nullable HolderLookup.Provider lookup, boolean partialUpdate) {
+        if (tag.contains(NBT_SOLID_OUTPUTS, Tag.TAG_LIST)) {
+            clearSolidOutputs();
+            ListTag list = tag.getList(NBT_SOLID_OUTPUTS, Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag entry = list.getCompound(i);
+                int slot = entry.getByte("Slot") & 0xFF;
+                if (slot < solidOutputs.size() && entry.contains("Item", Tag.TAG_COMPOUND)) {
+                    ItemStack stack = NbtCompat.readItem(entry.getCompound("Item"), lookup);
+                    if (!stack.isEmpty()) {
+                        solidOutputs.set(slot, stack);
+                    }
+                }
+            }
+            return;
+        }
+        if (tag.contains("gt.mold.has_solid")) {
+            clearSolidOutputs();
+            if (tag.getBoolean("gt.mold.has_solid") && tag.contains(NBT_SOLID_OUTPUT, Tag.TAG_COMPOUND)) {
+                solidOutputs.set(0, NbtCompat.readItem(tag.getCompound(NBT_SOLID_OUTPUT), lookup));
+            }
+            return;
+        }
+        if (tag.contains(NBT_SOLID_OUTPUT, Tag.TAG_COMPOUND)) {
+            clearSolidOutputs();
+            solidOutputs.set(0, NbtCompat.readItem(tag.getCompound(NBT_SOLID_OUTPUT), lookup));
+        } else if (!partialUpdate) {
+            clearSolidOutputs();
+        }
+    }
+
+    private void clearSolidOutputs() {
+        for (int i = 0; i < solidOutputs.size(); i++) {
+            solidOutputs.set(i, ItemStack.EMPTY);
         }
     }
 
@@ -782,7 +860,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     /** Initialise a newly generated dungeon mould with an actual castable cavity. */
     public boolean setDungeonShape(int shape) {
         if (shape != 0 && !MoldShapes.recipes().containsKey(shape)) return false;
-        if (contentAmount != 0 || !solidOutput.isEmpty()) return false;
+        if (contentAmount != 0 || hasSolidOutput()) return false;
         moldShape = shape;
         syncToClient();
         return true;

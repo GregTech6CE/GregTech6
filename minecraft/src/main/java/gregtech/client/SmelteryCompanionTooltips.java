@@ -8,32 +8,39 @@ import gregtech.engine.machine.crucible.MoldShapes;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 
 public final class SmelteryCompanionTooltips {
     private SmelteryCompanionTooltips() {}
 
     public static void appendMold(ItemStack stack, CrucibleSpec spec, List<Component> tooltip) {
-        int shape = MoldItemData.shape(stack);
-        if (shape == 0)
+        MoldShapes.CastingPlan plan = MoldShapes.plan(MoldItemData.shape(stack));
+        if (plan.isEmpty())
             tooltip.add(Component.translatable("gt.lang.recipes.mold.select").withStyle(ChatFormatting.AQUA));
-        else {
-            var recipe = MoldShapes.recipe(shape);
-            String prefix = MoldShapes.sourcePrefixName(recipe);
-            tooltip.add(Component.translatable("gt.lang.recipes.mold")
-                    .append(" ")
-                    .append(Component.translatable("oredict.prefix." + prefix))
-                    .append(Component.translatable(
-                                    "tooltip.gt6ce.ui.units",
-                                    MaterialTooltips.displayUnits(MoldShapes.requiredMaterialUnits(shape)))
-                            .withStyle(ChatFormatting.WHITE))
-                    .withStyle(ChatFormatting.AQUA));
-        }
+        else tooltip.add(formatMoldSummary(plan));
         appendInteract(tooltip, true);
         appendHeat(spec, tooltip, true);
         add(tooltip, "tooltip.gt6ce.smeltery.tool.pincers", ChatFormatting.DARK_GRAY);
         add(tooltip, "gt.lang.use.monkey.wrench.to.toggle.auto.inputs", ChatFormatting.DARK_GRAY);
         add(tooltip, "gt.lang.use.soft.hammer.to.reset", ChatFormatting.DARK_GRAY);
+    }
+
+    static Component formatMoldSummary(MoldShapes.CastingPlan plan) {
+        MutableComponent outputs = Component.empty();
+        for (int i = 0; i < plan.outputs().size(); i++) {
+            if (i > 0) outputs.append(" + ");
+            MoldShapes.Entry entry = plan.outputs().get(i);
+            if (entry.count() > 1) outputs.append(entry.count() + "× ");
+            outputs.append(Component.translatable("oredict.prefix." + MoldShapes.sourcePrefixName(entry.recipe())));
+        }
+        return Component.translatable("gt.lang.recipes.mold")
+                .append(" ")
+                .append(outputs)
+                .append(Component.translatable(
+                                "tooltip.gt6ce.ui.units", MaterialTooltips.displayUnits(plan.requiredMaterialUnits()))
+                        .withStyle(ChatFormatting.WHITE))
+                .withStyle(ChatFormatting.AQUA);
     }
 
     public static void appendMoldBasin(CrucibleSpec spec, List<Component> tooltip) {
