@@ -1,6 +1,5 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.GregTechConfig;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.BatteryBoxBlock;
 import gregtech.content.data.GregTechTags;
@@ -212,7 +211,6 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
     private void overload(long packet) {
         Level level = host.getLevel();
         if (level == null || level.isClientSide) return;
-        if (GregTechConfig.breakByOverload()) host.dropContents();
         MachineOverload.apply(host, packet, spec.inType());
     }
 

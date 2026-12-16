@@ -126,6 +126,8 @@ public final class GregTechConfig {
     private static FluidDistribution fluidDistributionOverride;
     private static Boolean tanksRequireFluidToolsOverride;
     private static volatile MachineEnvironmentalRules.RuleState environmentalRulesOverride;
+    private static volatile Boolean overloadBreakingOverride;
+    private static volatile Boolean overloadExplosionsOverride;
 
     public enum Rule {
         STREETS("worldgen.center.streets", false),
@@ -538,12 +540,20 @@ public final class GregTechConfig {
         };
     }
 
+    /** Runtime tests only: override overload breaking/explosion rules without rewriting config files; {@code null} clears each flag. */
+    public static void overrideOverloadRulesForTesting(Boolean breaking, Boolean exploding) {
+        overloadBreakingOverride = breaking;
+        overloadExplosionsOverride = exploding;
+    }
+
     public static boolean explodeByOverload() {
-        return OVERLOAD_EXPLOSIONS.getAsBoolean();
+        Boolean override = overloadExplosionsOverride;
+        return override != null ? override : OVERLOAD_EXPLOSIONS.getAsBoolean();
     }
 
     public static boolean breakByOverload() {
-        return explodeByOverload() || OVERLOAD_BREAKING.getAsBoolean();
+        Boolean override = overloadBreakingOverride;
+        return explodeByOverload() || (override != null ? override : OVERLOAD_BREAKING.getAsBoolean());
     }
 
     /** Loader-exposed common-config value, read by the one-time machine-recipe bootstrap.

@@ -54,6 +54,7 @@ final class MachineEnvironmentalConfigAndChecksTest {
     @AfterEach
     void clearOverrides() {
         GregTechConfig.overrideEnvironmentRulesForTesting(null);
+        GregTechConfig.overrideOverloadRulesForTesting(null, null);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(null);
     }
 
@@ -125,6 +126,23 @@ final class MachineEnvironmentalConfigAndChecksTest {
         }
         assertFalse(GregTechConfig.anyEnvironmentalRuleEnabled());
         assertEquals(ALL_DISABLED, GregTechConfig.environmentalRules());
+    }
+
+    @Test
+    void overrideOverloadRulesControlsBreakingAndExplosionsIndependently() {
+        try {
+            GregTechConfig.overrideOverloadRulesForTesting(true, false);
+            assertTrue(GregTechConfig.breakByOverload());
+            assertFalse(GregTechConfig.explodeByOverload());
+
+            GregTechConfig.overrideOverloadRulesForTesting(false, true);
+            assertTrue(GregTechConfig.explodeByOverload());
+            assertTrue(GregTechConfig.breakByOverload());
+        } finally {
+            GregTechConfig.overrideOverloadRulesForTesting(null, null);
+        }
+        assertFalse(GregTechConfig.breakByOverload());
+        assertFalse(GregTechConfig.explodeByOverload());
     }
 
     @Test

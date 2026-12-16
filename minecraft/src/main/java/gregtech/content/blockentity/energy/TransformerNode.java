@@ -87,7 +87,7 @@ abstract class TransformerNode extends BufferedEnergyNode {
 
         @Override
         boolean coverPossible() {
-            return control().running();
+            return true;
         }
 
         private final ElectricTransformerControl electricControl;

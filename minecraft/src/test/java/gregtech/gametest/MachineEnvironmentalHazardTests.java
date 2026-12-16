@@ -6,6 +6,9 @@ import gregtech.content.blockentity.energy.ZpmDischargerBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverItems;
+import gregtech.content.cover.CoverStackData;
+import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ChemicalBatterySpec;
@@ -16,8 +19,10 @@ import gregtech.content.registry.GTLasers;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.energy.MachineEnvironmentalRules.RuleState;
+import gregtech.engine.inventory.NativeItemInventories;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
+import gregtech.engine.stack.NbtCompat;
 import gregtech.platform.Mc;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -60,6 +65,8 @@ public final class MachineEnvironmentalHazardTests {
     private static final String BATCH_ZPM_WATER = "machine_environment_zpm_water";
     private static final String BATCH_REMOVED_TRANSFER = "machine_environment_removed_transfer";
     private static final String BATCH_NODE_COVERS = "machine_environment_node_covers";
+    private static final String BATCH_NODE_COVER_BEHAVIORS = "machine_environment_node_cover_behaviors";
+    private static final String BATCH_BATTERY_OVERLOAD_DROP = "machine_environment_battery_overload_drop";
     private static final RuleState WATER_BREAK_ONLY =
             new RuleState(false, false, false, false, false, true, false, false);
 
@@ -513,6 +520,163 @@ public final class MachineEnvironmentalHazardTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH_NODE_COVER_BEHAVIORS, timeoutTicks = 120)
+    public static void batteryBoxSidedInventoryRespectsItemFilterBeforeAndAfterReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var alkaline = new ItemStack(GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.ALKALINE, 1));
+        var leadAcid = new ItemStack(GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LEAD_ACID, 1));
+        try {
+            level.setBlockAndUpdate(pos, blockById("battery_box_lv").defaultBlockState());
+            var box = (EnergyNodeBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(box != null, "LV battery box fixture is missing");
+            helper.assertTrue(
+                    box.attachCover(Direction.UP, new ItemStack(itemById("item_filter"))),
+                    "item_filter must attach to top of LV battery box");
+            helper.assertTrue(
+                    CoverUtilityBehaviors.setItemFilter(box.getCover(Direction.UP), alkaline, lookup),
+                    "item_filter must accept LV alkaline battery whitelist");
+            box.batteryInventory().setStackInSlot(1, leadAcid.copy());
+
+            var top = NativeItemInventories.at(level, pos, Direction.UP);
+            var unsided = NativeItemInventories.at(level, pos, null);
+            helper.assertTrue(top != null && unsided != null, "battery box item capabilities are missing");
+            helper.assertTrue(
+                    !top.isItemValid(0, leadAcid)
+                            && top.insertItem(0, leadAcid.copy(), false).getCount() == 1
+                            && top.extractItem(1, 1, false).isEmpty(),
+                    "whitelisted item_filter on battery box must reject inserting and extracting mismatched batteries");
+            helper.assertTrue(
+                    top.isItemValid(0, alkaline)
+                            && top.insertItem(0, alkaline.copy(), false).isEmpty()
+                            && top.extractItem(0, 1, false).is(alkaline.getItem()),
+                    "whitelisted item_filter on battery box must allow inserting and extracting matching batteries");
+            helper.assertTrue(
+                    unsided.extractItem(1, 1, true).is(leadAcid.getItem()),
+                    "unsided battery box capability must remain unfiltered");
+
+            var saved = NbtCompat.saveWithoutMetadata(box, lookup);
+            NbtCompat.loadBlockEntity(box, saved, lookup);
+            var reloadedTop = NativeItemInventories.at(level, pos, Direction.UP);
+            helper.assertTrue(reloadedTop != null, "reloaded top capability is missing");
+            helper.assertTrue(
+                    !reloadedTop.isItemValid(0, leadAcid)
+                            && reloadedTop.insertItem(0, leadAcid.copy(), false).getCount() == 1
+                            && reloadedTop.extractItem(1, 1, false).isEmpty(),
+                    "reloaded battery box item_filter must keep rejecting mismatched batteries");
+            helper.assertTrue(
+                    reloadedTop.isItemValid(0, alkaline)
+                            && reloadedTop.insertItem(0, alkaline.copy(), false).isEmpty()
+                            && reloadedTop.extractItem(0, 1, false).is(alkaline.getItem()),
+                    "reloaded battery box item_filter must keep allowing matching batteries");
+        } finally {
+            level.removeBlock(pos, false);
+            discardItemEntities(level, pos);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH_NODE_COVER_BEHAVIORS, timeoutTicks = 120)
+    public static void idleElectricTransformerWithAutomaticSwitchAcceptsFirstRatedPacket(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(3, 1, 1));
+        level.setBlockAndUpdate(
+                pos,
+                blockById("transformer_ulv_lv")
+                        .defaultBlockState()
+                        .setValue(DirectionalBlock.FACING, Direction.NORTH));
+        var tx = (EnergyNodeBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(tx != null, "ULV-LV electric transformer fixture is missing");
+        helper.assertTrue(
+                tx.attachCover(Direction.UP, new ItemStack(itemById("automatic_machine_switch"))),
+                "automatic_machine_switch must attach to top of electric transformer");
+        helper.assertTrue(
+                tx.coverPossible(Direction.UP),
+                "electric transformer coverPossible() must report true like other converters");
+
+        helper.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    try {
+                        helper.assertTrue(
+                                tx.machineControl(null).enabled(),
+                                "idle electric transformer with automatic_machine_switch must remain enabled");
+                        long accepted = EnergyTransfer.insertEnergyInto(
+                                GregTechTags.Energy.EU, Direction.NORTH, 32, 1, tx);
+                        helper.assertTrue(
+                                accepted == 1 && tx.stored() == 32,
+                                "idle electric transformer with automatic_machine_switch must accept its first 32 EU packet, got accepted="
+                                        + accepted + " stored=" + tx.stored());
+                    } finally {
+                        level.removeBlock(pos, false);
+                        discardItemEntities(level, pos);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH_BATTERY_OVERLOAD_DROP, timeoutTicks = 120)
+    public static void overloadedBatteryBoxDropsDetachedShutterAndBatteryWithoutDuplication(GameTestHelper helper) {
+        var level = helper.getLevel();
+        GregTechConfig.overrideOverloadRulesForTesting(true, false);
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var cellItem = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LEAD_ACID, 1);
+        var shutterItem = itemById("shutter_cover");
+        level.setBlockAndUpdate(
+                pos,
+                blockById("battery_box_lv")
+                        .defaultBlockState()
+                        .setValue(DirectionalBlock.FACING, Direction.NORTH));
+        var box = (EnergyNodeBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(box != null, "LV battery box fixture is missing");
+        helper.assertTrue(box.installBattery(new ItemStack(cellItem)), "LV battery box must accept a lead-acid cell");
+        var shutter = new ItemStack(shutterItem);
+        CoverStackData.putBoolean(shutter, "gt.cover.inverted", true);
+        helper.assertTrue(
+                box.attachCover(Direction.UP, shutter)
+                        && MachineCoverSpec.inverted(box.getCover(Direction.UP)),
+                "inverted shutter_cover must attach to top of LV battery box");
+
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    try {
+                        long accepted = EnergyTransfer.insertEnergyInto(
+                                GregTechTags.Energy.EU, Direction.SOUTH, 128, 1, box);
+                        helper.assertTrue(accepted == 1, "over-voltage packet must trigger overload handler");
+                        helper.assertTrue(
+                                level.getBlockEntity(pos) == null && level.getBlockState(pos).isAir(),
+                                "overloaded LV battery box must break when break_by_overload is enabled");
+
+                        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2.5D));
+                        int batteryCount = 0;
+                        int shutterCount = 0;
+                        ItemStack droppedShutter = ItemStack.EMPTY;
+                        for (var entity : drops) {
+                            var stack = entity.getItem();
+                            if (stack.is(cellItem)) batteryCount += stack.getCount();
+                            if (stack.is(shutterItem)) {
+                                shutterCount += stack.getCount();
+                                droppedShutter = stack;
+                            }
+                        }
+                        helper.assertTrue(
+                                batteryCount == 1 && shutterCount == 1,
+                                "overloaded LV battery box must drop exactly one battery and one shutter, got batteries="
+                                        + batteryCount + " shutters=" + shutterCount);
+                        helper.assertTrue(
+                                !MachineCoverSpec.inverted(droppedShutter),
+                                "shutter_cover dropped on battery box overload must clear gt.cover.inverted via CoverStackData.detached");
+                    } finally {
+                        restoreEnvironmentOverrides();
+                        level.removeBlock(pos, false);
+                        discardItemEntities(level, pos);
+                    }
+                })
+                .thenSucceed();
+    }
+
     private static long inject(BasicMachineBlockEntity machine) {
         return EnergyTransfer.insertEnergyInto(
                 GregTechTags.Energy.EU, null, machine.spec().energyInMax(), 1, machine);
@@ -553,8 +717,19 @@ public final class MachineEnvironmentalHazardTests {
         restoreEnvironmentOverrides();
     }
 
+    @AfterBatch(batch = BATCH_NODE_COVER_BEHAVIORS)
+    public static void restoreNodeCoverBehaviorsOverrides(ServerLevel level) {
+        restoreEnvironmentOverrides();
+    }
+
+    @AfterBatch(batch = BATCH_BATTERY_OVERLOAD_DROP)
+    public static void restoreBatteryOverloadDropOverrides(ServerLevel level) {
+        restoreEnvironmentOverrides();
+    }
+
     private static void restoreEnvironmentOverrides() {
         GregTechConfig.overrideEnvironmentRulesForTesting(null);
+        GregTechConfig.overrideOverloadRulesForTesting(null, null);
         MachineEnvironmentalChecks.overrideHazardRandomForTesting(null);
     }
 
