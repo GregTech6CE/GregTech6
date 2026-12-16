@@ -3,8 +3,10 @@
 package gregtech.client;
 
 import gregtech.content.block.machine.MoldItemData;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.crucible.MoldShapes;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -12,7 +14,31 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 
 public final class SmelteryCompanionTooltips {
+    private static final MoldShapes.Recipe BLOCK_SOLID_RECIPE = new MoldShapes.Recipe(null, true);
+
     private SmelteryCompanionTooltips() {}
+
+    /** Unified localization key shared by mold item tooltips and Jade across all shapes and blockSolid. */
+    public static String shapeTranslationKey(MoldShapes.Recipe recipe) {
+        if (recipe.blockSolid()) {
+            return "itemGroup.gt6ce." + BlockMaterialPrefix.blockSolid.getRegistryName();
+        }
+        MaterialPrefix prefix = recipe.itemPrefix();
+        // The pinned original billet tab is English even in its Chinese language file.
+        return prefix == MaterialPrefix.billet
+                ? "jade.gt6ce.mold.shape.billet"
+                : "itemGroup.gt6ce." + prefix.getRegistryName();
+    }
+
+    public static String shapeDisplayFallback(MoldShapes.Recipe recipe) {
+        return recipe.blockSolid()
+                ? BlockMaterialPrefix.blockSolid.getDisplayName()
+                : recipe.itemPrefix().getDisplayName();
+    }
+
+    private static Component shapeName(MoldShapes.Recipe recipe) {
+        return Component.translatableWithFallback(shapeTranslationKey(recipe), shapeDisplayFallback(recipe));
+    }
 
     public static void appendMold(ItemStack stack, CrucibleSpec spec, List<Component> tooltip) {
         MoldShapes.CastingPlan plan = MoldShapes.plan(MoldItemData.shape(stack));
@@ -26,28 +52,35 @@ public final class SmelteryCompanionTooltips {
         add(tooltip, "gt.lang.use.soft.hammer.to.reset", ChatFormatting.DARK_GRAY);
     }
 
-    static Component formatMoldSummary(MoldShapes.CastingPlan plan) {
+    public static Component formatMoldSummary(MoldShapes.CastingPlan plan) {
         MutableComponent outputs = Component.empty();
         for (int i = 0; i < plan.outputs().size(); i++) {
             if (i > 0) outputs.append(" + ");
             MoldShapes.Entry entry = plan.outputs().get(i);
             if (entry.count() > 1) outputs.append(entry.count() + "× ");
-            outputs.append(Component.translatable("oredict.prefix." + MoldShapes.sourcePrefixName(entry.recipe())));
+            outputs.append(shapeName(entry.recipe()));
         }
         return Component.translatable("gt.lang.recipes.mold")
                 .append(" ")
                 .append(outputs)
-                .append(Component.translatable(
-                                "tooltip.gt6ce.ui.units", MaterialTooltips.displayUnits(plan.requiredMaterialUnits()))
+                .append(" ")
+                .append(Component.literal("(")
+                        .append(Component.translatable(
+                                "tooltip.gt6ce.ui.units", MaterialTooltips.displayUnits(plan.requiredMaterialUnits())))
+                        .append(")")
                         .withStyle(ChatFormatting.WHITE))
                 .withStyle(ChatFormatting.AQUA);
     }
 
-    public static void appendMoldBasin(CrucibleSpec spec, List<Component> tooltip) {
-        tooltip.add(Component.translatable("gt.lang.recipes.mold")
+    public static Component formatBasinSummary() {
+        return Component.translatable("gt.lang.recipes.mold")
                 .append(" ")
-                .append(Component.translatable("oredict.prefix.blockSolid"))
-                .withStyle(ChatFormatting.AQUA));
+                .append(shapeName(BLOCK_SOLID_RECIPE))
+                .withStyle(ChatFormatting.AQUA);
+    }
+
+    public static void appendMoldBasin(CrucibleSpec spec, List<Component> tooltip) {
+        tooltip.add(formatBasinSummary());
         appendInteract(tooltip, true);
         appendHeat(spec, tooltip, true);
         add(tooltip, "tooltip.gt6ce.smeltery.tool.pincers", ChatFormatting.DARK_GRAY);
