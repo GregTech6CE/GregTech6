@@ -164,7 +164,7 @@ public final class GeneratedCraftingSink {
         if (recipes != null) {
             recipes.add(new RecipeHolder<>(
                     id,
-                    new ToolShapelessRecipe(
+                    ToolShapelessRecipe.withExpandedTools(
                             new ShapelessRecipe(group, category, output, toNonNullList(ingredients)),
                             selector,
                             inputPrefix,
@@ -309,7 +309,7 @@ public final class GeneratedCraftingSink {
             FormConversionSelector selector,
             String inputPrefix,
             String materialName) {
-        recipes.add(new ToolShapelessRecipe(
+        recipes.add(ToolShapelessRecipe.withExpandedTools(
                 new ShapelessRecipe(id, group, category, output, toNonNullList(ingredients)),
                 selector,
                 inputPrefix,

@@ -53,7 +53,25 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
 
     public ToolShapelessRecipe(ShapelessRecipe base, FormConversionSelector formSelector,
             String conversionInput, String conversionMaterial, boolean requireEmptyFluidContainers, FormConversionPlacement formPlacement) {
-        super(expand(base));
+        this(base, formSelector, conversionInput, conversionMaterial, requireEmptyFluidContainers, formPlacement, true);
+    }
+
+    /** Wraps a shapeless recipe whose slot ingredients already have no unexpanded GT tool placeholders. */
+    public static ToolShapelessRecipe withExpandedTools(
+            ShapelessRecipe base,
+            FormConversionSelector formSelector,
+            String conversionInput,
+            String conversionMaterial,
+            boolean requireEmptyFluidContainers,
+            FormConversionPlacement formPlacement) {
+        return new ToolShapelessRecipe(
+                base, formSelector, conversionInput, conversionMaterial, requireEmptyFluidContainers, formPlacement, false);
+    }
+
+    private ToolShapelessRecipe(ShapelessRecipe base, FormConversionSelector formSelector,
+            String conversionInput, String conversionMaterial, boolean requireEmptyFluidContainers,
+            FormConversionPlacement formPlacement, boolean expandTools) {
+        super(expandTools ? expand(base) : base);
         this.requireEmptyFluidContainers = requireEmptyFluidContainers;
         this.formSelector = formSelector;
         this.formPlacement = java.util.Objects.requireNonNull(formPlacement);
@@ -147,13 +165,17 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
                 buffer.writeBoolean(recipe.requireEmptyFluidContainers);
                 buffer.writeEnum(recipe.formPlacement);
             },
-            buffer -> new ToolShapelessRecipe(
-                    ShapelessRecipe.Serializer.STREAM_CODEC.decode(buffer),
-                    new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()),
-                    buffer.readUtf(),
-                    buffer.readUtf(),
-                    buffer.readBoolean(),
-                    buffer.readEnum(FormConversionPlacement.class)));
+            buffer -> {
+                var recipe = ToolShapelessRecipe.withExpandedTools(
+                        ShapelessRecipe.Serializer.STREAM_CODEC.decode(buffer),
+                        new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()),
+                        buffer.readUtf(),
+                        buffer.readUtf(),
+                        buffer.readBoolean(),
+                        buffer.readEnum(FormConversionPlacement.class));
+                recipe.getIngredients().replaceAll(DecodedIngredientPool::intern);
+                return recipe;
+            });
 
     public static final RecipeSerializer<ToolShapelessRecipe> SERIALIZER = new RecipeSerializer<>() {
         @Override
@@ -183,8 +205,15 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
 
         @Override
         public ToolShapelessRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            return new ToolShapelessRecipe(vanilla.fromNetwork(id, buffer),
-                    new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()), buffer.readUtf(), buffer.readUtf(), buffer.readBoolean(), buffer.readEnum(FormConversionPlacement.class));
+            var recipe = ToolShapelessRecipe.withExpandedTools(
+                    vanilla.fromNetwork(id, buffer),
+                    new FormConversionSelector(buffer.readVarInt(), buffer.readVarInt()),
+                    buffer.readUtf(),
+                    buffer.readUtf(),
+                    buffer.readBoolean(),
+                    buffer.readEnum(FormConversionPlacement.class));
+            recipe.getIngredients().replaceAll(DecodedIngredientPool::intern);
+            return recipe;
         }
 
         @Override

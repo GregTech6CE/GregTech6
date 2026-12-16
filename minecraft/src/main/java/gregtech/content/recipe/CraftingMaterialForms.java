@@ -1,13 +1,13 @@
 package gregtech.content.recipe;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,11 +15,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import org.jetbrains.annotations.Nullable;
 
 /** Adapts shared material-form identities to the original hand conversions. */
 public final class CraftingMaterialForms {
+    private record IngredientPool(
+            ItemMaterialRegistry.CompositionState state,
+            boolean tagsBound,
+            Map<ItemMaterialForm, List<Item>> aliases,
+            Map<ItemMaterialForm, Ingredient> byForm) {}
+
+    private static volatile IngredientPool ingredientPool;
+
     private CraftingMaterialForms() {}
 
     /** Single-input conversions whose output depends on which slot the input occupies. */
@@ -39,10 +48,45 @@ public final class CraftingMaterialForms {
     }
 
     static Ingredient ingredient(ItemStack input, Map<ItemMaterialForm, List<Item>> aliases) {
-        var expected = ItemMaterialForms.form(input);
+        var expected = ItemMaterialForms.plainForm(input);
         if (expected == null) return Ingredient.of(input);
-        var explicitIds = new ArrayList<ResourceLocation>();
-        for (var item : aliases.getOrDefault(expected, List.of(input.getItem()))) {
+        boolean tagsBound = BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
+        var items = aliases.get(expected);
+        if (items == null || items.isEmpty()) {
+            return buildIngredient(input, expected, List.of(input.getItem()), tagsBound);
+        }
+        return poolFor(tagsBound, aliases)
+                .computeIfAbsent(expected, form -> buildIngredient(input, form, items, tagsBound));
+    }
+
+    private static Map<ItemMaterialForm, Ingredient> poolFor(
+            boolean tagsBound, Map<ItemMaterialForm, List<Item>> aliases) {
+        var state = ItemMaterialRegistry.compositionState();
+        var current = ingredientPool;
+        if (current != null
+                && current.state().equals(state)
+                && current.tagsBound() == tagsBound
+                && current.aliases() == aliases) {
+            return current.byForm();
+        }
+        synchronized (CraftingMaterialForms.class) {
+            state = ItemMaterialRegistry.compositionState();
+            current = ingredientPool;
+            if (current == null
+                    || !current.state().equals(state)
+                    || current.tagsBound() != tagsBound
+                    || current.aliases() != aliases) {
+                current = new IngredientPool(state, tagsBound, aliases, new ConcurrentHashMap<>());
+                ingredientPool = current;
+            }
+            return current.byForm();
+        }
+    }
+
+    private static Ingredient buildIngredient(
+            ItemStack fallbackInput, ItemMaterialForm expected, List<Item> aliasItems, boolean tagsBound) {
+        var explicitIds = new ArrayList<ResourceLocation>(aliasItems.size());
+        for (var item : aliasItems) {
             // Runtime rebinding bypasses the JSON recipe rewrite. Do not reintroduce the
             // hidden GT copies through explicit alternatives after tags were unified.
             var canonical = MaterialUnification.canonical(new ItemStack(item));
@@ -51,33 +95,27 @@ public final class CraftingMaterialForms {
         String material = MaterialEquivalence.materialName(GTMaterialRegistry.get(expected.material()));
         ResourceLocation canonicalTag =
                 ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(expected.prefix(), material));
-        boolean tagsBound = BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
         var choice = resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers);
         if (choice.tag() != null && choice.items().isEmpty()) {
             return Ingredient.of(ItemTags.create(choice.tag()));
         }
         if (choice.tag() != null) {
-            var json = new JsonArray();
-            var tagEntry = new JsonObject();
-            tagEntry.addProperty("tag", choice.tag().toString());
-            json.add(tagEntry);
+            var values = new ArrayList<Ingredient.Value>(choice.items().size() + 1);
+            values.add(new Ingredient.TagValue(ItemTags.create(choice.tag())));
             for (var id : choice.items()) {
-                var itemEntry = new JsonObject();
-                itemEntry.addProperty("item", id.toString());
-                json.add(itemEntry);
+                var item = BuiltInRegistries.ITEM.get(id);
+                if (item != Items.AIR) {
+                    values.add(new Ingredient.ItemValue(new ItemStack(item)));
+                }
             }
-//? if >=1.21.1 {
-            /*return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
-*///?} else {
-            return Ingredient.fromJson(json);
-//?}
+            return Ingredient.fromValues(values.stream());
         }
         var uniqueItems = new LinkedHashSet<Item>();
         for (var id : choice.items()) {
             var item = BuiltInRegistries.ITEM.get(id);
-            if (item != net.minecraft.world.item.Items.AIR) uniqueItems.add(item);
+            if (item != Items.AIR) uniqueItems.add(item);
         }
-        if (uniqueItems.isEmpty()) return Ingredient.of(input);
+        if (uniqueItems.isEmpty()) return Ingredient.of(fallbackInput);
         return Ingredient.of(uniqueItems.stream().map(ItemStack::new).toArray(ItemStack[]::new));
     }
 
@@ -139,6 +177,25 @@ public final class CraftingMaterialForms {
         var expanded = ingredient.getItems();
         return expanded.length == 0 ? null : ItemMaterialForms.plainForm(expanded[0]);
 *///?} else {
+        if (ingredient.getClass() == Ingredient.class
+                && ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor) {
+            var values = accessor.gt6ce$values();
+            if (values.length == 0) return null;
+            // Vanilla flattens values in order, so only the first value decides values[0].
+            // An empty tag contributes a barrier stack there, whose form is also null.
+            var first = values[0];
+            if (first instanceof Ingredient.ItemValue item) {
+                var iterator = item.getItems().iterator();
+                return iterator.hasNext() ? ItemMaterialForms.plainForm(iterator.next()) : null;
+            }
+            if (first instanceof Ingredient.TagValue tag
+                    && tag instanceof gregtech.mixin.IngredientTagValueAccessor tagAccessor) {
+                var iterator = BuiltInRegistries.ITEM
+                        .getTagOrEmpty(tagAccessor.gt6ce$tag())
+                        .iterator();
+                return iterator.hasNext() ? ItemMaterialForms.plainForm(new ItemStack(iterator.next().value())) : null;
+            }
+        }
         var values = ingredient.getItems();
         return values.length == 0 ? null : ItemMaterialForms.plainForm(values[0]);
 //?}
