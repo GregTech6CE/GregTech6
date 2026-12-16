@@ -1,63 +1,178 @@
 package gregtech.engine.energy;
 
-import gregtech.GregTechConfig.Rule;
-import gregtech.content.blockentity.machine.BurningBoxBlockEntity;
-import gregtech.content.blockentity.machine.SolidBurningBoxBlockEntity;
+import gregtech.GregTechConfig;
+import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
-import java.util.WeakHashMap;
+import gregtech.engine.energy.MachineEnvironmentalRules.Hazard;
+import gregtech.engine.energy.MachineEnvironmentalRules.RuleState;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** GT6 TileEntityBase01Root.doDefaultStructuralChecks, sampled only for working energy devices. */
+/**
+ * GT6 {@code TileEntityBase01Root#doDefaultStructuralChecks}, invoked from each applicable device's server tick
+ * on the 600-tick check phase while active/running.
+ */
 public final class MachineEnvironmentalChecks {
-    private static final WeakHashMap<BlockEntity, Long> LAST_CHECK = new WeakHashMap<>();
+    private static volatile RandomSource hazardRandomOverride;
+
+    interface WorldView {
+        boolean isClientSide();
+
+        long gameTime();
+
+        boolean hasChunkAt(BlockPos pos);
+
+        boolean isBurning(BlockPos pos);
+
+        boolean hasFluid(BlockPos pos);
+
+        boolean isRainingAt(BlockPos pos);
+
+        boolean isThundering();
+
+        RandomSource random();
+    }
+
+    @FunctionalInterface
+    interface DamageAction {
+        void apply(BlockEntity machine, float power);
+    }
 
     private MachineEnvironmentalChecks() {}
 
-    public static boolean check(BlockEntity machine, IEnergyBlock energy) {
-        var level = machine.getLevel();
-        if (level == null || level.isClientSide || energy == null) return true;
-        if (machine.isRemoved()) return false;
-        // Transport has its own insulation/temperature rules, not the machine structural check.
-        if (!(machine instanceof gregtech.content.blockentity.GTEnergyBlockEntity)) return true;
-        // GT6 burning boxes emit HU without running the converter's structural checks.
-        if (machine instanceof SolidBurningBoxBlockEntity || machine instanceof BurningBoxBlockEntity) return true;
-        long now = level.getGameTime();
-        Long last = LAST_CHECK.get(machine);
-        if (last != null && now - last < 600) return true;
-        LAST_CHECK.put(machine, now);
-        for (var type : energy.getEnergyTypes(null))
-            for (Direction side : Direction.values()) {
-                var adjacent = machine.getBlockPos().relative(side);
-                if (!level.hasChunkAt(adjacent)) continue;
-                if (GregTechTags.Energy.ALL_WEAK_TO_FIRE.contains(type)
-                        && !energy.isFireProof(side)
-                        && level.getBlockState(adjacent).getBlock() instanceof BaseFireBlock
-                        && level.random.nextInt(10) == 0)
-                    return damage(machine, type, Rule.FIRE_EXPLOSIONS, Rule.FIRE_BREAKING);
-                if (side == Direction.DOWN) continue;
-                if (GregTechTags.Energy.ALL_WEAK_TO_WATER.contains(type)) {
-                    if (!energy.isWaterProof(side)
-                            && !level.getFluidState(adjacent).isEmpty())
-                        return damage(machine, type, Rule.WATER_EXPLOSIONS, Rule.WATER_BREAKING);
-                    if (!energy.isRainProof(side) && level.isRainingAt(adjacent) && level.random.nextInt(100) == 0)
-                        return damage(machine, type, Rule.RAIN_EXPLOSIONS, Rule.RAIN_BREAKING);
+    /** Periodic environmental check called at the end of a working device's own server tick. */
+    public static boolean tick(GTEnergyBlockEntity machine) {
+        return tick(machine, machine);
+    }
+
+    public static boolean tick(BlockEntity machine, IEnergyBlock energy) {
+        if (machine == null || machine.isRemoved() || energy == null) return false;
+        Level level = machine.getLevel();
+        if (level == null || level.isClientSide) return true;
+        if (!MachineEnvironmentalRules.onCheckPhase(level.getGameTime())) return true;
+        if (!GregTechConfig.anyEnvironmentalRuleEnabled()) return true;
+        return check(
+                machine, energy, new LevelWorld(level), GregTechConfig.environmentalRules(), MachineOverload::explode);
+    }
+
+    static boolean check(
+            BlockEntity machine, IEnergyBlock energy, WorldView world, RuleState rules, DamageAction damage) {
+        if (machine == null || machine.isRemoved() || energy == null) return false;
+        if (world.isClientSide()) return true;
+        if (!MachineEnvironmentalRules.onCheckPhase(world.gameTime())) return true;
+        if (!rules.anyEnabled()) return true;
+
+        BlockPos origin = machine.getBlockPos();
+        RandomSource random = world.random();
+        for (GregTechTags.Tag type : energy.getEnergyTypes(null)) {
+            if (rules.active(Hazard.FIRE) && GregTechTags.Energy.ALL_WEAK_TO_FIRE.contains(type)) {
+                for (Direction side : Direction.values()) {
+                    if (energy.isFireProof(side)) continue;
+                    BlockPos adjacent = origin.relative(side);
+                    if (world.hasChunkAt(adjacent) && world.isBurning(adjacent) && random.nextInt(10) == 0) {
+                        return trigger(machine, type, Hazard.FIRE, rules, damage);
+                    }
                 }
-                if (GregTechTags.Energy.ALL_WEAK_TO_THUNDER.contains(type)
-                        && !energy.isThunderProof(side)
-                        && level.isThundering()
-                        && level.isRainingAt(adjacent)
-                        && level.random.nextInt(1000) == 0)
-                    return damage(machine, type, Rule.THUNDER_EXPLOSIONS, Rule.THUNDER_BREAKING);
             }
+
+            boolean waterRule = rules.active(Hazard.WATER) && GregTechTags.Energy.ALL_WEAK_TO_WATER.contains(type);
+            boolean rainRule = rules.active(Hazard.RAIN) && GregTechTags.Energy.ALL_WEAK_TO_WATER.contains(type);
+            if (waterRule || rainRule) {
+                for (Direction side : Direction.values()) {
+                    if (side == Direction.DOWN) continue;
+                    boolean checkWater = waterRule && !energy.isWaterProof(side);
+                    boolean checkRain = rainRule && !energy.isRainProof(side);
+                    if (!checkWater && !checkRain) continue;
+                    BlockPos adjacent = origin.relative(side);
+                    if (!world.hasChunkAt(adjacent)) continue;
+                    if (checkWater && world.hasFluid(adjacent)) {
+                        return trigger(machine, type, Hazard.WATER, rules, damage);
+                    }
+                    if (checkRain && world.isRainingAt(adjacent) && random.nextInt(100) == 0) {
+                        return trigger(machine, type, Hazard.RAIN, rules, damage);
+                    }
+                }
+            }
+
+            if (rules.active(Hazard.THUNDER)
+                    && GregTechTags.Energy.ALL_WEAK_TO_THUNDER.contains(type)
+                    && world.isThundering()) {
+                for (Direction side : Direction.values()) {
+                    if (side == Direction.DOWN || energy.isThunderProof(side)) continue;
+                    BlockPos adjacent = origin.relative(side);
+                    if (world.hasChunkAt(adjacent) && world.isRainingAt(adjacent) && random.nextInt(1000) == 0) {
+                        return trigger(machine, type, Hazard.THUNDER, rules, damage);
+                    }
+                }
+            }
+        }
         return true;
     }
 
-    private static boolean damage(BlockEntity machine, GregTechTags.Tag type, Rule explosion, Rule breaking) {
-        if (explosion.enabled() || breaking.enabled())
-            MachineOverload.explode(
-                    machine, explosion.enabled() && GregTechTags.Energy.ALL_EXPLODING.contains(type) ? 4F : 0.1F);
+    private static boolean trigger(
+            BlockEntity machine, GregTechTags.Tag type, Hazard hazard, RuleState rules, DamageAction damage) {
+        float power = rules.power(hazard, GregTechTags.Energy.ALL_EXPLODING.contains(type));
+        if (power <= 0.0F) return true;
+        damage.apply(machine, power);
         return false;
+    }
+
+    /** Runtime tests only: replace the hazard roll source without changing level randomness; {@code null} clears it. */
+    public static void overrideHazardRandomForTesting(@Nullable RandomSource random) {
+        hazardRandomOverride = random;
+    }
+
+    private static final class LevelWorld implements WorldView {
+        private final Level level;
+
+        LevelWorld(Level level) {
+            this.level = level;
+        }
+
+        @Override
+        public boolean isClientSide() {
+            return level.isClientSide;
+        }
+
+        @Override
+        public long gameTime() {
+            return level.getGameTime();
+        }
+
+        @Override
+        public boolean hasChunkAt(BlockPos pos) {
+            return level.hasChunkAt(pos);
+        }
+
+        @Override
+        public boolean isBurning(BlockPos pos) {
+            return level.getBlockState(pos).getBlock() instanceof BaseFireBlock;
+        }
+
+        @Override
+        public boolean hasFluid(BlockPos pos) {
+            return !level.getFluidState(pos).isEmpty();
+        }
+
+        @Override
+        public boolean isRainingAt(BlockPos pos) {
+            return level.isRainingAt(pos);
+        }
+
+        @Override
+        public boolean isThundering() {
+            return level.isThundering();
+        }
+
+        @Override
+        public RandomSource random() {
+            RandomSource override = hazardRandomOverride;
+            return override != null ? override : level.random;
+        }
     }
 }

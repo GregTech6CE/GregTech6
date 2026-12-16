@@ -4,6 +4,7 @@ import gregtech.content.block.energy.ElectricTransformerBlock;
 import gregtech.content.data.GregTechTags.Tag;
 import gregtech.content.energy.ElectricTransformerControl;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.tool.GTToolHelper;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -69,6 +70,9 @@ abstract class TransformerNode extends BufferedEnergyNode {
     }
 
     @Override
+    void checkEnvironment(boolean hadOutput) {}
+
+    @Override
     long minOutput(Tag type, @Nullable Direction side) {
         if (!acceptsOutputType(type)) return super.minOutput(type, side);
         var spec = host.spec();
@@ -77,18 +81,13 @@ abstract class TransformerNode extends BufferedEnergyNode {
 
     static final class Electric extends TransformerNode {
         @Override
-        boolean allowsCovers() {
-            return false;
-        }
-
-        @Override
         boolean supportsControlPanels() {
             return true;
         }
 
         @Override
         boolean coverPossible() {
-            return control().running();
+            return true;
         }
 
         private final ElectricTransformerControl electricControl;
@@ -148,6 +147,8 @@ abstract class TransformerNode extends BufferedEnergyNode {
         @Override
         void emitOutput() {
             host.panels().beforeTick();
+            host.tickCoverComponents(host.getLevel());
+            if (!isCurrent()) return;
             var spec = host.spec();
             long offeredPackets = inverted() ? 1 : spec.inputRate() / spec.outputRate();
             long packetSize = inverted() ? host.bufferedInput : host.bufferedInput / offeredPackets;
@@ -186,6 +187,11 @@ abstract class TransformerNode extends BufferedEnergyNode {
                                 Block.UPDATE_ALL);
             }
             host.panels().afterTick();
+        }
+
+        @Override
+        void checkEnvironment(boolean hadOutput) {
+            if (!host.converterStopped && electricControl.running()) MachineEnvironmentalChecks.tick(host);
         }
     }
 

@@ -8,6 +8,7 @@ import gregtech.content.energy.OriginalRotaryConverter;
 import gregtech.content.energy.OriginalThermalConverter;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.machine.AdjacentEnergyControl;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.function.BiPredicate;
@@ -196,6 +197,7 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
         }
         host.panels().afterTick();
         host.setChanged();
+        if (conversion.possible()) MachineEnvironmentalChecks.tick(host);
     }
 
     BlockState visualState(BlockState blockState, OriginalRotaryConverter.Tick conversion) {

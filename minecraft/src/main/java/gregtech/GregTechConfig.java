@@ -5,6 +5,7 @@ import gregtech.content.worldgen.OreVeinSettings;
 import gregtech.content.worldgen.SurfaceIndicatorSettings;
 import gregtech.content.worldgen.WorldgenDatapackConfig;
 import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
+import gregtech.engine.energy.MachineEnvironmentalRules;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -124,6 +125,9 @@ public final class GregTechConfig {
     /** Set only by runtime tests that need a mode different from the loaded config file. */
     private static FluidDistribution fluidDistributionOverride;
     private static Boolean tanksRequireFluidToolsOverride;
+    private static volatile MachineEnvironmentalRules.RuleState environmentalRulesOverride;
+    private static volatile Boolean overloadBreakingOverride;
+    private static volatile Boolean overloadExplosionsOverride;
 
     public enum Rule {
         STREETS("worldgen.center.streets", false),
@@ -147,14 +151,14 @@ public final class GregTechConfig {
         PORTAL_NETHER("worldgen.dungeon.PortalNether", true),
         PORTAL_END("worldgen.dungeon.PortalEnd", false),
         ZPMS("worldgen.dungeon.ZPMs", true),
-        FIRE_EXPLOSIONS("machines.explode_by_fire", true),
-        FIRE_BREAKING("machines.break_by_fire", true),
-        RAIN_EXPLOSIONS("machines.explode_by_rain", true),
-        RAIN_BREAKING("machines.break_by_rain", true),
-        WATER_EXPLOSIONS("machines.explode_by_water", true),
-        WATER_BREAKING("machines.break_by_water", true),
-        THUNDER_EXPLOSIONS("machines.explode_by_thunder", true),
-        THUNDER_BREAKING("machines.break_by_thunder", true),
+        FIRE_EXPLOSIONS("machines.explode_by_fire", false),
+        FIRE_BREAKING("machines.break_by_fire", false),
+        RAIN_EXPLOSIONS("machines.explode_by_rain", false),
+        RAIN_BREAKING("machines.break_by_rain", false),
+        WATER_EXPLOSIONS("machines.explode_by_water", false),
+        WATER_BREAKING("machines.break_by_water", false),
+        THUNDER_EXPLOSIONS("machines.explode_by_thunder", false),
+        THUNDER_BREAKING("machines.break_by_thunder", false),
         CONSTANT_ENERGY("general.UninterruptedEnergyRequirement", true),
         OBSTRUCTION_CHECKS("general.ObstructionChecks", true),
         EU_AS_RF("general.Emit_EU_as_RF_from_Blocks", false),
@@ -208,6 +212,9 @@ public final class GregTechConfig {
         public boolean enabled() {
             if (this == TANKS_REQUIRE_FLUID_TOOLS && tanksRequireFluidToolsOverride != null)
                 return tanksRequireFluidToolsOverride;
+            if (isEnvironmentalRule(this))
+                return MachineEnvironmentalRules.effectiveRule(
+                        RULES.get(this).getAsBoolean(), environmentalRuleOverride(this));
             return RULES.get(this).getAsBoolean();
         }
     }
@@ -272,6 +279,14 @@ public final class GregTechConfig {
                 case VANILLA_STORAGE_BLOCK_RECIPES -> "Enable vanilla crafting recipes for compressing materials into storage blocks.";
                 case COVER_SNEAK -> "Require sneaking to place or preview covers. Disable to attach and preview covers with a plain right-click, as in original GT6.";
                 case TANKS_REQUIRE_FLUID_TOOLS -> "Require taps, funnels or other fluid-transfer tools to fill or empty GT tanks by hand. Disable to allow direct right-click transfer with buckets and other fluid containers. Does not affect pipes or automation.";
+                case FIRE_EXPLOSIONS -> "Original GT6 environmental fire hazard, disabled by default; enable to restore fire explosions for working machines weak to fire (EU, CU). explode_by_fire = true always destroys the machine even when break_by_fire is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
+                case FIRE_BREAKING -> "Original GT6 environmental fire hazard, disabled by default; enable to restore fire breaking for working machines weak to fire (EU, CU). With explode_by_fire = false, break_by_fire = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_fire = true always destroys the machine.";
+                case RAIN_EXPLOSIONS -> "Original GT6 environmental rain hazard, disabled by default; enable to restore rain explosions for working machines weak to water (EU, HU, CU). explode_by_rain = true always destroys the machine even when break_by_rain is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
+                case RAIN_BREAKING -> "Original GT6 environmental rain hazard, disabled by default; enable to restore rain breaking for working machines weak to water (EU, HU, CU). With explode_by_rain = false, break_by_rain = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_rain = true always destroys the machine.";
+                case WATER_EXPLOSIONS -> "Original GT6 environmental water hazard, disabled by default; enable to restore adjacent-fluid explosions for working machines weak to water (EU, HU, CU). explode_by_water = true always destroys the machine even when break_by_water is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
+                case WATER_BREAKING -> "Original GT6 environmental water hazard, disabled by default; enable to restore adjacent-fluid breaking for working machines weak to water (EU, HU, CU). With explode_by_water = false, break_by_water = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_water = true always destroys the machine.";
+                case THUNDER_EXPLOSIONS -> "Original GT6 environmental thunder hazard, disabled by default; enable to restore thunder explosions for working machines weak to thunder (EU). explode_by_thunder = true always destroys the machine even when break_by_thunder is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
+                case THUNDER_BREAKING -> "Original GT6 environmental thunder hazard, disabled by default; enable to restore thunder breaking for working machines weak to thunder (EU). With explode_by_thunder = false, break_by_thunder = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_thunder = true always destroys the machine.";
                 default -> rule.key.substring(rule.key.lastIndexOf('.') + 1);
             };
             settings.put(rule, option(builder, rule.key, rule.initial, description));
@@ -463,12 +478,82 @@ public final class GregTechConfig {
         tanksRequireFluidToolsOverride = enabled;
     }
 
+    /** Runtime tests only: override all eight machine environmental rules without rewriting config files; {@code null} clears it. */
+    public static void overrideEnvironmentRulesForTesting(Boolean enabled) {
+        environmentalRulesOverride = enabled == null
+                ? null
+                : new MachineEnvironmentalRules.RuleState(
+                        enabled, enabled, enabled, enabled, enabled, enabled, enabled, enabled);
+    }
+
+    /** Runtime tests only: override individual machine environmental rules without rewriting config files; {@code null} clears it. */
+    public static void overrideEnvironmentRuleStateForTesting(MachineEnvironmentalRules.RuleState rules) {
+        environmentalRulesOverride = rules;
+    }
+
+    private static Boolean environmentalRuleOverride(Rule rule) {
+        MachineEnvironmentalRules.RuleState override = environmentalRulesOverride;
+        if (override == null) return null;
+        return switch (rule) {
+            case FIRE_EXPLOSIONS -> override.fireExplosion();
+            case FIRE_BREAKING -> override.fireBreaking();
+            case RAIN_EXPLOSIONS -> override.rainExplosion();
+            case RAIN_BREAKING -> override.rainBreaking();
+            case WATER_EXPLOSIONS -> override.waterExplosion();
+            case WATER_BREAKING -> override.waterBreaking();
+            case THUNDER_EXPLOSIONS -> override.thunderExplosion();
+            case THUNDER_BREAKING -> override.thunderBreaking();
+            default -> null;
+        };
+    }
+
+    /** Effective values of the eight machine environmental hazard rules. */
+    public static MachineEnvironmentalRules.RuleState environmentalRules() {
+        return new MachineEnvironmentalRules.RuleState(
+                Rule.FIRE_EXPLOSIONS.enabled(),
+                Rule.FIRE_BREAKING.enabled(),
+                Rule.RAIN_EXPLOSIONS.enabled(),
+                Rule.RAIN_BREAKING.enabled(),
+                Rule.WATER_EXPLOSIONS.enabled(),
+                Rule.WATER_BREAKING.enabled(),
+                Rule.THUNDER_EXPLOSIONS.enabled(),
+                Rule.THUNDER_BREAKING.enabled());
+    }
+
+    /** Entry guard for periodic environmental checks; avoids touching the world while all eight rules are disabled. */
+    public static boolean anyEnvironmentalRuleEnabled() {
+        return Rule.FIRE_EXPLOSIONS.enabled()
+                || Rule.FIRE_BREAKING.enabled()
+                || Rule.RAIN_EXPLOSIONS.enabled()
+                || Rule.RAIN_BREAKING.enabled()
+                || Rule.WATER_EXPLOSIONS.enabled()
+                || Rule.WATER_BREAKING.enabled()
+                || Rule.THUNDER_EXPLOSIONS.enabled()
+                || Rule.THUNDER_BREAKING.enabled();
+    }
+
+    private static boolean isEnvironmentalRule(Rule rule) {
+        return switch (rule) {
+            case FIRE_EXPLOSIONS, FIRE_BREAKING, RAIN_EXPLOSIONS, RAIN_BREAKING, WATER_EXPLOSIONS, WATER_BREAKING,
+                    THUNDER_EXPLOSIONS, THUNDER_BREAKING -> true;
+            default -> false;
+        };
+    }
+
+    /** Runtime tests only: override overload breaking/explosion rules without rewriting config files; {@code null} clears each flag. */
+    public static void overrideOverloadRulesForTesting(Boolean breaking, Boolean exploding) {
+        overloadBreakingOverride = breaking;
+        overloadExplosionsOverride = exploding;
+    }
+
     public static boolean explodeByOverload() {
-        return OVERLOAD_EXPLOSIONS.getAsBoolean();
+        Boolean override = overloadExplosionsOverride;
+        return override != null ? override : OVERLOAD_EXPLOSIONS.getAsBoolean();
     }
 
     public static boolean breakByOverload() {
-        return explodeByOverload() || OVERLOAD_BREAKING.getAsBoolean();
+        Boolean override = overloadBreakingOverride;
+        return explodeByOverload() || (override != null ? override : OVERLOAD_BREAKING.getAsBoolean());
     }
 
     /** Loader-exposed common-config value, read by the one-time machine-recipe bootstrap.

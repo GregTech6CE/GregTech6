@@ -1,6 +1,5 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.GregTechConfig;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.BatteryBoxBlock;
 import gregtech.content.data.GregTechTags;
@@ -8,6 +7,7 @@ import gregtech.content.energy.BatteryBoxEnergy;
 import gregtech.content.energy.OriginalEnergyDeviceTooltipData;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -52,11 +52,6 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
     @Override
     void onHostChanged() {
         updatePending = true;
-    }
-
-    @Override
-    boolean allowsCovers() {
-        return false;
     }
 
     @Override
@@ -145,6 +140,7 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
         host.panels().beforeTick();
         host.tickCoverComponents(level);
         energy.tick(time, level, pos);
+        boolean active = energy.running();
         long offered = energy.offered();
         if (offered > 0) {
             long sent = EnergyTransfer.emitEnergyToSide(
@@ -163,6 +159,7 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
             }
         }
+        if (active) MachineEnvironmentalChecks.tick(host);
     }
 
     @Override
@@ -214,7 +211,6 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
     private void overload(long packet) {
         Level level = host.getLevel();
         if (level == null || level.isClientSide) return;
-        if (GregTechConfig.breakByOverload()) host.dropContents();
         MachineOverload.apply(host, packet, spec.inType());
     }
 

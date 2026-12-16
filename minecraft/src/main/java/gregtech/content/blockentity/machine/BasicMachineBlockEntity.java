@@ -21,6 +21,7 @@ import gregtech.content.recipe.AutocraftingRecipes;
 import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.IEnergyBlock;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.FluidToolTarget;
@@ -371,6 +372,9 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
             updateBlockStates(running, active);
         }
         updateCoverSignals();
+        if (running && !(this instanceof TrackedMultiblock)) {
+            MachineEnvironmentalChecks.tick(this);
+        }
     }
 
     private boolean prepareProcessing(Level level, BlockPos pos) {

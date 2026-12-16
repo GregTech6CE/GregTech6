@@ -5,6 +5,7 @@ import gregtech.content.block.energy.LaserConverterBlock;
 import gregtech.content.energy.LaserSpec;
 import gregtech.engine.energy.LaserWorkRules;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.*;
@@ -76,6 +77,7 @@ public final class LaserConverterBlockEntity extends GTEnergyBlockEntity impleme
         if (energy!=0){energy=0;setChanged();}
         if (getBlockState().getValue(LaserConverterBlock.ACTIVE)!=active)
             level.setBlockAndUpdate(worldPosition,getBlockState().setValue(LaserConverterBlock.ACTIVE,active));
+        if (active) MachineEnvironmentalChecks.tick(this);
     }
     @Override public boolean isEnergyType(GregTechTags.Tag type,Direction side,boolean emitting){return type==(emitting?spec().outputType():spec().inputType());}
     @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side){return List.of(spec().inputType(),spec().outputType());}

@@ -115,6 +115,11 @@ public final class CoverItems {
         return behavior(stack) != null;
     }
 
+    /** Whether this cover physically shields its machine face from fire, water, rain and thunder. */
+    public static boolean isOpaque(ItemStack stack) {
+        return CoverEnvironmentRules.isOpaque(behavior(stack));
+    }
+
     /**
      * GT6 tier index of a compact component: 0 = ULV … 9 = PUV1, matching the {@code IL.*} arrays.
      * Returns -1 for covers that are not tiered components.

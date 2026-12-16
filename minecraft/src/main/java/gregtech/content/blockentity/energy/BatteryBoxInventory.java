@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.engine.inventory.menu.HopperContainerMenu;
-import gregtech.content.cover.ComponentCoverRuntime;
+import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.BatteryBoxEnergy;
 import gregtech.content.registry.GTMenuTypes;
@@ -159,43 +159,7 @@ final class BatteryBoxInventory implements IItemHandlerModifiable {
     }
 
     private IItemHandler sided(Direction side) {
-        return new IItemHandler() {
-            // Native battery automation checks shutters and component direction. Item filters are separate.
-            private boolean allowsTransfer(boolean insert) {
-                return available() && !host.panels().shuttered(side)
-                        && ComponentCoverRuntime.allowsItem(host.getCover(side), insert);
-            }
-
-            @Override
-            public int getSlots() {
-                return BatteryBoxInventory.this.getSlots();
-            }
-
-            @Override
-            public ItemStack getStackInSlot(int slot) {
-                return BatteryBoxInventory.this.getStackInSlot(slot);
-            }
-
-            @Override
-            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                return allowsTransfer(true) ? BatteryBoxInventory.this.insertItem(slot, stack, simulate) : stack;
-            }
-
-            @Override
-            public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                return allowsTransfer(false) ? BatteryBoxInventory.this.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
-            }
-
-            @Override
-            public int getSlotLimit(int slot) {
-                return BatteryBoxInventory.this.getSlotLimit(slot);
-            }
-
-            @Override
-            public boolean isItemValid(int slot, ItemStack stack) {
-                return BatteryBoxInventory.this.isItemValid(slot, stack) && !host.panels().shuttered(side);
-            }
-        };
+        return ComponentCoverAccess.items(host, side, this);
     }
 
 //? if >=1.21.1 {

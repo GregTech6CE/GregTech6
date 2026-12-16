@@ -2,6 +2,7 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
+import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.machine.PistonEngineState;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.data.GregTechTags;
@@ -130,6 +131,7 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity impl
             syncToClient();
         }
         if (packet != 0) setChanged();
+        if (pistonState.active()) MachineEnvironmentalChecks.tick(this);
     }
 
     @Override protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
