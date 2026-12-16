@@ -3,8 +3,11 @@ package gregtech.content.blockentity.machine;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.ITileEntityCrucible;
 import gregtech.engine.machine.ITileEntityMold;
+import gregtech.engine.machine.crucible.CastingMaterials;
+import gregtech.engine.machine.crucible.MoldCastingRules;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialUnification;
 import gregtech.api.material.GTValues;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.content.block.machine.MoldBasinBlock;
@@ -118,17 +121,13 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
     }
 
     private void tickServer() {
-        // Update temperature toward environment
-        long envTemp = environmentTemperature();
-        temperature=gregtech.engine.machine.crucible.MoldCastingRules.cool(temperature,envTemp);
-
         // Clear empty content
         if (contentAmount <= 0) {
             contentMaterial = null;
         }
 
         // Auto-pull from adjacent crucibles
-        boolean auto = autoPullDirections != 0 && contentMaterial == null;
+        boolean auto = autoPullDirections != 0 && contentMaterial == null && solidOutput.isEmpty();
         if (auto) {
             for (Direction side : Direction.values()) {
                 if ((autoPullDirections & directionToBit(side)) != 0) {
@@ -148,9 +147,23 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
             return;
         }
 
+        // Vaporize boiling content before cooling so material slightly above boiling point still boils off
+        if (MoldCastingRules.shouldVaporize(contentMaterial, contentAmount, temperature)) {
+            contentMaterial = null;
+            contentAmount = 0;
+            SmelteryBlockEntityHelper.vaporize(level, worldPosition);
+            setChanged();
+            syncToClient();
+            return;
+        }
+
+        // Update temperature toward environment
+        long envTemp = environmentTemperature();
+        temperature = MoldCastingRules.cool(temperature, envTemp);
+
         // Even a partial charge, or one beneath a mold, becomes the solid material on cooling.
         if (contentMaterial != null && contentAmount > 0 && temperature < contentMaterial.getMeltingPoint()) {
-            GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial);
+            GTMaterial solidMaterial = CastingMaterials.solidifying(contentMaterial);
             if (solidMaterial != contentMaterial) {
                 contentMaterial = solidMaterial;
                 syncToClient();
@@ -308,16 +321,24 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         return true;
     }
 
-    /** Drop content as item when block is removed. */
+    /** Drop solidified content when block is removed; unsolidified liquid is discarded (GT6 MultiTileEntityBasin). */
     public void dropContent() {
+        if (level == null || level.isClientSide) return;
         // Drop solidified output first
         if (!solidOutput.isEmpty()) {
             spawnOutputItem(solidOutput.copy());
             solidOutput = ItemStack.EMPTY;
+            solidOutputTint = 0xFFFFFFFF;
         }
-        if (level == null || contentMaterial == null || contentAmount <= 0) return;
-        GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial);
-        ItemStack output = gregtech.engine.material.MaterialUnification.canonical(gregtech.engine.machine.crucible.CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
+        if (contentMaterial == null || contentAmount <= 0) return;
+        if (!MoldCastingRules.isSolidified(contentMaterial, contentAmount, temperature)) {
+            contentMaterial = null;
+            contentAmount = 0;
+            return;
+        }
+        GTMaterial solidMaterial = CastingMaterials.solidifying(contentMaterial);
+        ItemStack output = MaterialUnification.canonical(
+                CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
         if (!output.isEmpty() && contentAmount >= getMoldRequiredMaterialUnits()) {
             spawnOutputItem(output);
             contentAmount -= getMoldRequiredMaterialUnits();
@@ -408,25 +429,20 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
 
     @Override
     public long fillMold(GTMaterial material, long amount, long temp, int side, boolean execute) {
-        if (material == null) return 0;
-        if (contentMaterial != null) return 0; // Already filled
-        if (!solidOutput.isEmpty()) return 0; // Solid output not yet extracted
         if (!isMoldInputSide(side)) return 0;
-        // GT6: acid melts reject non-acid-proof basins
-        if (!spec().acidProof() && material.has(gregtech.api.material.MaterialProperty.ACID)) return 0;
-        if (gregtech.engine.machine.crucible.CastingMaterials.block(BlockMaterialPrefix.blockSolid, gregtech.engine.machine.crucible.CastingMaterials.solidifying(material)).isEmpty()) return 0;
-
         long required = getMoldRequiredMaterialUnits();
-        if (required <= 0) return 0;
-        if (amount >= required) {
-            if (!execute) return required;
-            contentMaterial = material;
-            contentAmount = required;
-            this.temperature = temp;
-            syncToClient();
-            return required;
+        long accepted = MoldCastingRules.acceptedAmount(
+                material, amount, required, spec().acidProof(), contentMaterial != null || !solidOutput.isEmpty());
+        if (accepted <= 0) return 0;
+        if (CastingMaterials.block(BlockMaterialPrefix.blockSolid, CastingMaterials.solidifying(material)).isEmpty()) {
+            return 0;
         }
-        return 0;
+        if (!execute) return accepted;
+        contentMaterial = material;
+        contentAmount = accepted;
+        this.temperature = temp;
+        syncToClient();
+        return accepted;
     }
 
     @Override

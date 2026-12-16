@@ -4,6 +4,7 @@ import gregtech.content.data.GregTechConstants;
 import gregtech.util.GTEntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +39,16 @@ public final class SmelteryBlockEntityHelper {
         AABB area = new AABB(pos).inflate(0.5);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, area)) {
             GTEntityHelper.applyHeatDamage(entity, 4.0F);
+        }
+    }
+
+    /** Vaporize boiling mold/basin content with a hiss and smoke puff, leaving the hull intact. */
+    public static void vaporize(Level level, BlockPos pos) {
+        if (level == null || level.isClientSide) return;
+        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
+        if (level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(
+                    ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.2, 0.15, 0.2, 0.02);
         }
     }
 

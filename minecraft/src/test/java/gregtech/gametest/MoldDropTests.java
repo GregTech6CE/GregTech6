@@ -1,9 +1,18 @@
 package gregtech.gametest;
 
+import gregtech.api.material.GTValues;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.machine.MoldItemData;
+import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
+import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
+import gregtech.content.data.GregTechTags;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.ClayMoldCatalog;
+import gregtech.content.registry.GTItems;
+import gregtech.engine.machine.crucible.CrucibleMaterialStack;
+import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.stack.NbtCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -13,8 +22,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -22,14 +33,21 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -151,6 +169,296 @@ public final class MoldDropTests {
 
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         helper.succeed();
+    }
+
+    private static final int BOLT_SHAPE = (1 << 0) | (1 << 5);
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void waterRejectedByMoldBasinAndAutomationWhileCastablesPass(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos cruciblePos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos moldPos = cruciblePos.east();
+        BlockPos basinPos = helper.absolutePos(new BlockPos(3, 1, 1));
+
+        Block crucibleBlock = block("smelting_crucible_ceramic");
+        Block moldBlock = block("mold_ceramic");
+        Block basinBlock = block("mold_basin_ceramic");
+        level.setBlockAndUpdate(cruciblePos, crucibleBlock.defaultBlockState());
+        level.setBlockAndUpdate(moldPos, moldBlock.defaultBlockState());
+        level.setBlockAndUpdate(basinPos, basinBlock.defaultBlockState());
+
+        var crucible = (SmeltingCrucibleBlockEntity) level.getBlockEntity(cruciblePos);
+        var mold = (MoldBlockEntity) level.getBlockEntity(moldPos);
+        var basin = (MoldBasinBlockEntity) level.getBlockEntity(basinPos);
+        helper.assertTrue(crucible != null && mold != null && basin != null, "smeltery fixtures missing");
+        helper.assertTrue(mold.setDungeonShape(BOLT_SHAPE), "carving bolt shape on mold failed");
+
+        var cheese = GTMaterialRegistry.get("Cheese");
+        var ice = GTMaterialRegistry.get("Ice");
+        helper.assertTrue(cheese.isValid() && ice.isValid(), "Cheese and Ice materials must be registered");
+
+        // Crucible at 350K holds both rainwater (mp 273K) and molten Cheese (mp 320K):
+        // Water is rejected without stalling Cheese casting into the mold.
+        setCrucibleTemperature(crucible, level, 350L);
+        helper.assertTrue(
+                crucible.addMaterialStacks(
+                        List.of(
+                                CrucibleMaterialStack.of(Materials.Water, 10L * GTValues.U),
+                                CrucibleMaterialStack.of(cheese, 2L * GTValues.U)),
+                        350L),
+                "adding Water and Cheese to crucible failed");
+        helper.assertTrue(
+                crucible.fillMoldAtSide(mold, Direction.EAST.ordinal(), Direction.WEST.ordinal()),
+                "crucible should skip Water and pour Cheese into mold");
+        helper.assertTrue(
+                mold.getMoldContentMaterial() == cheese
+                        && mold.getMoldContentAmount() == MaterialPrefix.bolt.getMaterialWeight(),
+                "mold must contain one bolt charge of Cheese, not Water");
+        long waterRemaining = crucible.getContentView().stream()
+                .filter(stack -> stack.material.resolve() == Materials.Water.resolve())
+                .mapToLong(stack -> stack.amount)
+                .sum();
+        helper.assertTrue(waterRemaining == 10L * GTValues.U, "crucible Water must remain unconsumed");
+
+        // Water-only crucible is rejected by the basin as well; direct Ice/Snow pours are rejected too.
+        level.setBlockAndUpdate(cruciblePos, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(cruciblePos, crucibleBlock.defaultBlockState());
+        crucible = (SmeltingCrucibleBlockEntity) level.getBlockEntity(cruciblePos);
+        setCrucibleTemperature(crucible, level, 350L);
+        crucible.addMaterialStacks(List.of(CrucibleMaterialStack.of(Materials.Water, 10L * GTValues.U)), 350L);
+        helper.assertFalse(
+                crucible.fillMoldAtSide(basin, Direction.DOWN.ordinal(), Direction.UP.ordinal()),
+                "basin must reject Water from crucible");
+        helper.assertTrue(basin.getMoldContentMaterial() == null, "basin must remain empty after Water rejection");
+
+        // Reset mold to empty bolt mold and verify MoldAutomation fluid eligibility.
+        level.setBlockAndUpdate(moldPos, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(moldPos, moldBlock.defaultBlockState());
+        mold = (MoldBlockEntity) level.getBlockEntity(moldPos);
+        mold.setDungeonShape(BOLT_SHAPE);
+        helper.assertTrue(
+                mold.fillMold(ice, GTValues.U, 350L, Direction.UP.ordinal()) == 0,
+                "mold must reject direct Ice casting");
+
+        var waterFluid = new FluidStack(Fluids.WATER, 1000);
+        var lavaFluid = new FluidStack(Fluids.LAVA, 1000);
+        var moldAuto = mold.automation(Direction.UP);
+        var basinAuto = basin.automation(Direction.UP);
+        helper.assertFalse(moldAuto.isFluidValid(0, waterFluid), "mold automation must reject water as invalid fluid");
+        helper.assertTrue(
+                moldAuto.fill(waterFluid, IFluidHandler.FluidAction.EXECUTE) == 0,
+                "mold automation must refuse filling water");
+        helper.assertFalse(
+                basinAuto.isFluidValid(0, waterFluid), "basin automation must reject water as invalid fluid");
+        helper.assertTrue(
+                basinAuto.fill(waterFluid, IFluidHandler.FluidAction.EXECUTE) == 0,
+                "basin automation must refuse filling water");
+        helper.assertTrue(moldAuto.isFluidValid(0, lavaFluid), "mold automation must accept lava");
+        helper.assertTrue(basinAuto.isFluidValid(0, lavaFluid), "basin automation must accept lava");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void breakingLiquidMoldOrBasinDropsNoItemsWhileSolidifiedDropsOutput(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos moldPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos basinPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        Block moldBlock = block("mold_ceramic");
+        Block basinBlock = block("mold_basin_ceramic");
+        var bronze = GTMaterialRegistry.get("Bronze");
+        var mercury = GTMaterialRegistry.get("Mercury");
+        helper.assertTrue(bronze.isValid() && mercury.isValid(), "Bronze and Mercury materials missing");
+
+        // 1. Hot molten Bronze in mold -> dropContent discards liquid, drops nothing.
+        clearItemsNear(level, moldPos);
+        level.setBlockAndUpdate(moldPos, moldBlock.defaultBlockState());
+        var mold = (MoldBlockEntity) level.getBlockEntity(moldPos);
+        mold.setDungeonShape(BOLT_SHAPE);
+        helper.assertTrue(
+                mold.fillMold(bronze, GTValues.U, 1500L, Direction.UP.ordinal())
+                        == MaterialPrefix.bolt.getMaterialWeight(),
+                "mold should accept molten Bronze");
+        mold.dropContent();
+        helper.assertTrue(itemsNear(level, moldPos).isEmpty(), "liquid molten Bronze mold must drop nothing on break");
+
+        // 2. Room-temperature liquid Mercury (295K > mp 234K) in mold -> drops nothing.
+        helper.assertTrue(
+                mold.fillMold(mercury, GTValues.U, 295L, Direction.UP.ordinal())
+                        == MaterialPrefix.bolt.getMaterialWeight(),
+                "mold should accept room-temperature liquid Mercury");
+        MoldBlockEntity.serverTick(level, moldPos, level.getBlockState(moldPos), mold);
+        helper.assertFalse(mold.isContentSolidified(), "295K Mercury must remain liquid");
+        mold.dropContent();
+        helper.assertTrue(itemsNear(level, moldPos).isEmpty(), "liquid Mercury mold must drop nothing on break");
+
+        // 3. Solidified Bronze in mold -> drops bronze bolt.
+        helper.assertTrue(
+                mold.fillMold(bronze, GTValues.U, 1500L, Direction.UP.ordinal())
+                        == MaterialPrefix.bolt.getMaterialWeight(),
+                "mold should accept Bronze for solidification test");
+        mold.doInject(GregTechTags.Energy.CU, Direction.DOWN, mold.getTemperature() - 300L, 1, true);
+        MoldBlockEntity.serverTick(level, moldPos, level.getBlockState(moldPos), mold);
+        helper.assertTrue(mold.isContentSolidified(), "cooled Bronze must solidify in mold");
+        mold.dropContent();
+        var expectedBolt = GTItems.getStack(MaterialPrefix.bolt, bronze);
+        List<ItemEntity> moldDrops = itemsNear(level, moldPos);
+        helper.assertTrue(
+                moldDrops.size() == 1
+                        && moldDrops.get(0).getItem().is(expectedBolt.getItem())
+                        && moldDrops.get(0).getItem().getCount() == 1,
+                "solidified Bronze mold must drop one bronze bolt");
+        clearItemsNear(level, moldPos);
+
+        // 4. Liquid Bronze (1500K) and liquid Mercury (295K) in basin -> drop nothing.
+        clearItemsNear(level, basinPos);
+        level.setBlockAndUpdate(basinPos, basinBlock.defaultBlockState());
+        var basin = (MoldBasinBlockEntity) level.getBlockEntity(basinPos);
+        helper.assertTrue(
+                basin.fillMold(bronze, 9L * GTValues.U, 1500L, Direction.UP.ordinal()) == 9L * GTValues.U,
+                "basin should accept 9U molten Bronze");
+        basin.dropContent();
+        helper.assertTrue(itemsNear(level, basinPos).isEmpty(), "liquid Bronze basin must drop nothing on break");
+
+        helper.assertTrue(
+                basin.fillMold(mercury, 9L * GTValues.U, 295L, Direction.UP.ordinal()) == 9L * GTValues.U,
+                "basin should accept 9U liquid Mercury");
+        basin.dropContent();
+        helper.assertTrue(itemsNear(level, basinPos).isEmpty(), "liquid Mercury basin must drop nothing on break");
+
+        // 5. Solidified Bronze in basin -> drops solid bronze block.
+        helper.assertTrue(
+                basin.fillMold(bronze, 9L * GTValues.U, 1500L, Direction.UP.ordinal()) == 9L * GTValues.U,
+                "basin should accept Bronze for solidification test");
+        setTemperatureViaNbt(basin, level, 300L);
+        MoldBasinBlockEntity.serverTick(level, basinPos, level.getBlockState(basinPos), basin);
+        helper.assertFalse(basin.getSolidOutput().isEmpty(), "cooled Bronze basin must solidify into block");
+        basin.dropContent();
+        List<ItemEntity> basinDrops = itemsNear(level, basinPos);
+        helper.assertTrue(
+                basinDrops.size() == 1 && !basinDrops.get(0).getItem().isEmpty(),
+                "solidified Bronze basin must drop its solid block");
+        clearItemsNear(level, basinPos);
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void boilingContentVaporizesWithoutMeltdownInMoldAndBasin(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos moldPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos basinPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        Block moldBlock = block("mold_ceramic");
+        Block basinBlock = block("mold_basin_ceramic");
+        var mercury = GTMaterialRegistry.get("Mercury");
+
+        // 1. Ceramic mold (max 2500K) holding 700K Mercury (bp 629K) vaporizes without melting the mold.
+        level.setBlockAndUpdate(moldPos, moldBlock.defaultBlockState());
+        var mold = (MoldBlockEntity) level.getBlockEntity(moldPos);
+        mold.setDungeonShape(BOLT_SHAPE);
+        helper.assertTrue(
+                mold.fillMold(mercury, GTValues.U, 700L, Direction.UP.ordinal())
+                        == MaterialPrefix.bolt.getMaterialWeight(),
+                "mold should accept 700K Mercury");
+        MoldBlockEntity.serverTick(level, moldPos, level.getBlockState(moldPos), mold);
+        helper.assertTrue(
+                level.getBlockState(moldPos).is(moldBlock)
+                        && mold.getMoldContentMaterial() == null
+                        && mold.getMoldContentAmount() == 0,
+                "boiling Mercury in ceramic mold must vaporize and clear content without meltdown");
+
+        // 2. Legacy saved mold carrying 380K Water (bp 373K) vaporizes on first tick.
+        var lookup = level.registryAccess();
+        CompoundTag legacyWater = NbtCompat.saveWithoutMetadata(mold, lookup);
+        legacyWater.putString("gt.content.material", "Water");
+        legacyWater.putLong("gt.content.amount", MaterialPrefix.bolt.getMaterialWeight());
+        legacyWater.putLong("gt.temperature", 380L);
+        NbtCompat.loadBlockEntity(mold, legacyWater, lookup);
+        helper.assertTrue(mold.getMoldContentMaterial() == Materials.Water, "legacy Water tag did not load");
+        MoldBlockEntity.serverTick(level, moldPos, level.getBlockState(moldPos), mold);
+        helper.assertTrue(
+                level.getBlockState(moldPos).is(moldBlock)
+                        && mold.getMoldContentMaterial() == null
+                        && mold.getMoldContentAmount() == 0,
+                "legacy 380K Water in mold must vaporize cleanly");
+
+        // 3. Ceramic basin holding 700K Mercury vaporizes without melting the basin.
+        level.setBlockAndUpdate(basinPos, basinBlock.defaultBlockState());
+        var basin = (MoldBasinBlockEntity) level.getBlockEntity(basinPos);
+        helper.assertTrue(
+                basin.fillMold(mercury, 9L * GTValues.U, 700L, Direction.UP.ordinal()) == 9L * GTValues.U,
+                "basin should accept 700K Mercury");
+        MoldBasinBlockEntity.serverTick(level, basinPos, level.getBlockState(basinPos), basin);
+        helper.assertTrue(
+                level.getBlockState(basinPos).is(basinBlock)
+                        && basin.getMoldContentMaterial() == null
+                        && basin.getMoldContentAmount() == 0,
+                "boiling Mercury in ceramic basin must vaporize and clear content without meltdown");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void fluidUnitsJadeHidesEmptyTankBarForMoldAndBasin(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos moldPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos basinPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        level.setBlockAndUpdate(moldPos, block("mold_ceramic").defaultBlockState());
+        level.setBlockAndUpdate(basinPos, block("mold_basin_ceramic").defaultBlockState());
+
+        var mold = (MoldBlockEntity) level.getBlockEntity(moldPos);
+        var basin = (MoldBasinBlockEntity) level.getBlockEntity(basinPos);
+        helper.assertTrue(mold != null && basin != null, "mold/basin fixture missing");
+        mold.setDungeonShape(BOLT_SHAPE);
+
+        List<?> moldGroups = fluidUnitsJadeGroups(level, mold);
+        List<?> basinGroups = fluidUnitsJadeGroups(level, basin);
+        helper.assertTrue(moldGroups != null && moldGroups.isEmpty(), "mold must not expose an empty Jade fluid bar");
+        helper.assertTrue(
+                basinGroups != null && basinGroups.isEmpty(), "basin must not expose an empty Jade fluid bar");
+
+        helper.succeed();
+    }
+
+    private static Block block(String path) {
+        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", path));
+        if (block == Blocks.AIR) throw new IllegalStateException("missing block gt6ce:" + path);
+        return block;
+    }
+
+    private static void setCrucibleTemperature(SmeltingCrucibleBlockEntity crucible, ServerLevel level, long tempK) {
+        var lookup = level.registryAccess();
+        CompoundTag tag = NbtCompat.saveWithoutMetadata(crucible, lookup);
+        tag.putLong("gt.temperature", tempK);
+        tag.putLong("gt.temperature.old", tempK);
+        NbtCompat.loadBlockEntity(crucible, tag, lookup);
+    }
+
+    private static void setTemperatureViaNbt(BlockEntity entity, ServerLevel level, long tempK) {
+        var lookup = level.registryAccess();
+        CompoundTag tag = NbtCompat.saveWithoutMetadata(entity, lookup);
+        tag.putLong("gt.temperature", tempK);
+        NbtCompat.loadBlockEntity(entity, tag, lookup);
+    }
+
+    private static List<ItemEntity> itemsNear(ServerLevel level, BlockPos pos) {
+        return level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.25));
+    }
+
+    private static void clearItemsNear(ServerLevel level, BlockPos pos) {
+        for (ItemEntity entity : itemsNear(level, pos)) entity.discard();
+    }
+
+    private static List<?> fluidUnitsJadeGroups(ServerLevel level, BlockEntity entity) {
+//? if >=1.21.1 {
+        /*var accessor = (snownee.jade.api.BlockAccessor) java.lang.reflect.Proxy.newProxyInstance(
+                snownee.jade.api.BlockAccessor.class.getClassLoader(),
+                new Class<?>[] {snownee.jade.api.BlockAccessor.class},
+                (proxy, method, args) -> method.getName().equals("getBlockEntity") ? entity : null);
+        return gregtech.compat.jade.FluidUnitsJadeProvider.INSTANCE.getGroups(accessor);
+*///?} else {
+        return gregtech.compat.jade.FluidUnitsJadeProvider.INSTANCE.getGroups(null, level, entity, false);
+//?}
     }
 
     private static void placeMold(

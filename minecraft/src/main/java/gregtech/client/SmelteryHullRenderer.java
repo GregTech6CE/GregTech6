@@ -46,9 +46,8 @@ public final class SmelteryHullRenderer implements BlockEntityRenderer<BlockEnti
         // 1. Mold grid — solid cells (bit=0) render as raised bumps at y=1/16 to 3/16
         renderMoldGrid(mold, poseStack, bufferSource, packedLight);
 
-        // 2. Solid output item (already extracted, nothing to render in-world)
-        ItemStack solidOutput = mold.getSolidOutput();
-        if (!solidOutput.isEmpty()) {
+        // 2. Solid output item (already materialized for extraction, nothing to render in-world)
+        if (mold.hasSolidOutput()) {
             return;
         }
 
@@ -209,7 +208,7 @@ public final class SmelteryHullRenderer implements BlockEntityRenderer<BlockEnti
     @Override
     public boolean shouldRenderOffScreen(BlockEntity be) {
         if (be instanceof MoldBlockEntity mold) {
-            return mold.getMoldContentAmount() > 0 || !mold.getSolidOutput().isEmpty();
+            return mold.getMoldContentAmount() > 0 || mold.hasSolidOutput();
         }
         if (be instanceof MoldBasinBlockEntity basin) {
             return basin.getMoldContentAmount() > 0 || !basin.getSolidOutput().isEmpty();
