@@ -414,6 +414,21 @@ public final class MachineAndHandRecipeCleanupTests {
                 actualRuntimeIds.equals(expectedRuntimeIds),
                 "runtime(manager) sink commits enabled hand crafting IDs automatically inside"
                         + " OriginalHandCraftingRows.add");
+
+        var phased = CraftingRecipeCompat.newScratchRecipeManager(access);
+        OriginalHandCraftingRows.addRodsAndCasings(GeneratedCraftingSink.runtime(phased));
+        var earlyIds = new HashSet<ResourceLocation>();
+        for (var recipeId : expectedRuntimeIds) {
+            String path = recipeId.getPath();
+            if (path.startsWith("hand/rod/") || path.startsWith("hand/machine_casing/")) earlyIds.add(recipeId);
+        }
+        actualRuntimeIds.clear();
+        for (var recipe : phased.getRecipes()) actualRuntimeIds.add(recipe.getId());
+        helper.assertTrue(actualRuntimeIds.equals(earlyIds), "first phase commits only rods and casings");
+        OriginalHandCraftingRows.addRemaining(GeneratedCraftingSink.runtime(phased));
+        actualRuntimeIds.clear();
+        for (var recipe : phased.getRecipes()) actualRuntimeIds.add(recipe.getId());
+        helper.assertTrue(actualRuntimeIds.equals(expectedRuntimeIds), "both phases commit the same IDs as add");
 //?}
 
         helper.assertTrue(sink.writtenCount() > 0, "memory sink emitted hand crafting recipes");

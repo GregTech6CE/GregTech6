@@ -34,10 +34,9 @@ public final class OvenRecipeLifecycle {
         ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         // NeoForge checks recipes in insertion order. Keep pack overrides first, but let these
         // tool grids match before the large batch of shapeless material conversions.
-        var hand = new OriginalHandCraftingRows(GeneratedCraftingSink.batch(recipes));
-        hand.addRodsAndCasings();
+        OriginalHandCraftingRows.addRodsAndCasings(GeneratedCraftingSink.batch(recipes));
         FormConversionRecipeReplacement.apply(recipes, access);
-        hand.addRemaining();
+        OriginalHandCraftingRows.addRemaining(GeneratedCraftingSink.batch(recipes));
         StoneCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         NeoRuntimeCraftingContributors.addToolCrafting(recipes);
         TrackRecipeReplacement.apply(recipes, access);
