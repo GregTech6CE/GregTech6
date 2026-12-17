@@ -13,7 +13,6 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -287,7 +286,7 @@ public final class MaterialTagConvergenceTests {
             for (var order : List.of(List.of(gt, external), List.of(external, gt))) {
                 MaterialTagProbeFixture.setMarbleRocks(order);
                 server.reloadResources(packs).join();
-                var loaded = new ArrayList<ResourceLocation>();
+                var loaded = new java.util.ArrayList<ResourceLocation>();
                 for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
                     loaded.add(BuiltInRegistries.ITEM.getKey(holder.value()));
                 }

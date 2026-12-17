@@ -46,9 +46,9 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final String NAMESPACE = "gt6ce_tag_probe";
     static final ResourceLocation EXT_IRON_ORE = id("ext_iron_ore");
     static final ResourceLocation EXT_IRON_ORE_RELOAD_TOGGLE = id("ext_iron_ore_reload_toggle");
-    static final ResourceLocation EXT_MARBLE_ROCK = id("ext_marble_rock");
     static final ResourceLocation EXT_ALUMINUM_LONG_ROD = id("ext_aluminum_long_rod");
     static final ResourceLocation EXT_COAL_RAW = id("ext_coal_raw");
+    static final ResourceLocation EXT_MARBLE_ROCK = id("ext_marble_rock");
     static final ResourceLocation EXT_COPPER_PLATE_GT_ONLY = id("ext_copper_plate_gt_only");
     static final ResourceLocation EXT_STEEL_ROD_FORGE = id("ext_steel_rod_forge");
     static final ResourceLocation EXT_STEEL_ROD_C = id("ext_steel_rod_c");
@@ -56,11 +56,12 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_IRON_ORE_PLAIN_RECIPE = id("ext_iron_ore_to_raw");
 
     private static volatile boolean includeReloadToggleOre;
-    private static volatile List<ResourceLocation> marbleRocks = List.of();
 
     static void setIncludeReloadToggleOre(boolean enabled) {
         includeReloadToggleOre = enabled;
     }
+
+    private static volatile List<ResourceLocation> marbleRocks = List.of();
 
     static void setMarbleRocks(List<ResourceLocation> members) {
         marbleRocks = List.copyOf(members);
@@ -90,9 +91,9 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
             for (var itemId : new ResourceLocation[] {
                 EXT_IRON_ORE,
                 EXT_IRON_ORE_RELOAD_TOGGLE,
-                EXT_MARBLE_ROCK,
                 EXT_ALUMINUM_LONG_ROD,
                 EXT_COAL_RAW,
+                EXT_MARBLE_ROCK,
                 EXT_COPPER_PLATE_GT_ONLY,
                 EXT_STEEL_ROD_FORGE,
                 EXT_STEEL_ROD_C,
@@ -164,12 +165,6 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
 //?}
 
         var resources = new LinkedHashMap<ResourceLocation, byte[]>();
-        var rocks = marbleRocks;
-        if (!rocks.isEmpty()) {
-            var values = new JsonArray();
-            rocks.forEach(rock -> values.add(rock.toString()));
-            put(resources, "gt6ce", tagDir + "rock_gt/marble.json", "{\"replace\":true,\"values\":" + values + "}");
-        }
         String ironOreValues = includeReloadToggleOre
                 ? "[\"" + EXT_IRON_ORE + "\",\"" + EXT_IRON_ORE_RELOAD_TOGGLE + "\"]"
                 : "[\"" + EXT_IRON_ORE + "\"]";
@@ -178,6 +173,13 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
                 "{\"replace\":false,\"values\":[\"" + EXT_ALUMINUM_LONG_ROD + "\"]}");
         put(resources, "c", tagDir + "raw_materials/coal.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_COAL_RAW + "\"]}");
+
+        var rocks = marbleRocks;
+        if (!rocks.isEmpty()) {
+            var values = new JsonArray();
+            rocks.forEach(rock -> values.add(rock.toString()));
+            put(resources, "gt6ce", tagDir + "rock_gt/marble.json", "{\"replace\":true,\"values\":" + values + "}");
+        }
 
         // Real TagLoader scenarios:
         // 1) Item added only to #gt6ce:plate/copper enters consumer tag without leaking to #forge:plates/copper.
