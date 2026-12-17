@@ -168,7 +168,6 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
             return;
         }
         design = clamped;
-        gregtech.engine.multiblock.tracking.StructureScanProbe.onDesignWrite();
         setChanged();
         if (level != null && !level.isClientSide)
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -176,16 +175,10 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
     }
 
     public void bind(BlockPos owner,MultiblockLayout.Role role) {
-        gregtech.engine.multiblock.tracking.StructureScanProbe.onBind();
-        gregtech.engine.multiblock.tracking.StructureScanProbe.pause();
-        try {
-            if (level instanceof ServerLevel server && !WorldStructureClaims.claim(server, worldPosition, owner)) return;
-            this.controller=owner.immutable(); this.role=role;
-            gregtech.engine.multiblock.tracking.ClientFormedSync.send(this);
-            updateCrucibleVisual(owner() instanceof gregtech.engine.multiblock.CrucibleStructureOwner);
-        } finally {
-            gregtech.engine.multiblock.tracking.StructureScanProbe.resume();
-        }
+        if (level instanceof ServerLevel server && !WorldStructureClaims.claim(server, worldPosition, owner)) return;
+        this.controller=owner.immutable(); this.role=role;
+        gregtech.engine.multiblock.tracking.ClientFormedSync.send(this);
+        updateCrucibleVisual(owner() instanceof gregtech.engine.multiblock.CrucibleStructureOwner);
     }
     @Override public void onLoad() {
         super.onLoad();
@@ -216,17 +209,11 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
         if (isBoundTo(owner)) {
             if (level instanceof ServerLevel server)
                 WorldStructureClaims.release(server, worldPosition, owner);
-            gregtech.engine.multiblock.tracking.StructureScanProbe.onRelease();
-            gregtech.engine.multiblock.tracking.StructureScanProbe.pause();
-            try {
-                controller = null;
-                role = null;
-                gregtech.engine.multiblock.tracking.ClientFormedSync.send(this);
-                updateCrucibleVisual(false);
-                restoreStructureDesign();
-            } finally {
-                gregtech.engine.multiblock.tracking.StructureScanProbe.resume();
-            }
+            controller = null;
+            role = null;
+            gregtech.engine.multiblock.tracking.ClientFormedSync.send(this);
+            updateCrucibleVisual(false);
+            restoreStructureDesign();
         }
     }
     @Override public boolean canLogistics(Direction side) {

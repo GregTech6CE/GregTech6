@@ -146,25 +146,20 @@ public abstract class GTEnergyBlockEntity extends GTBlockEntity implements IEner
 
     protected void syncToClient() {
         if (level == null || level.isClientSide || !(level instanceof ServerLevel serverLevel)) return;
-        gregtech.engine.multiblock.tracking.StructureScanProbe.pause();
-        try {
-            setChanged();
-            BlockState state = getBlockState();
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
-            ClientboundBlockEntityDataPacket packet = null;
-            double x = worldPosition.getX() + 0.5;
-            double y = worldPosition.getY() + 0.5;
-            double z = worldPosition.getZ() + 0.5;
-            double distSq = 64.0 * 64.0;
-            for (ServerPlayer player : serverLevel.players()) {
-                if (player.distanceToSqr(x, y, z) <= distSq) {
-                    // Keep the immediate delivery, but serialize only if it has a recipient.
-                    if (packet == null) packet = ClientboundBlockEntityDataPacket.create(this);
-                    player.connection.send(packet);
-                }
+        setChanged();
+        BlockState state = getBlockState();
+        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        ClientboundBlockEntityDataPacket packet = null;
+        double x = worldPosition.getX() + 0.5;
+        double y = worldPosition.getY() + 0.5;
+        double z = worldPosition.getZ() + 0.5;
+        double distSq = 64.0 * 64.0;
+        for (ServerPlayer player : serverLevel.players()) {
+            if (player.distanceToSqr(x, y, z) <= distSq) {
+                // Keep the immediate delivery, but serialize only if it has a recipient.
+                if (packet == null) packet = ClientboundBlockEntityDataPacket.create(this);
+                player.connection.send(packet);
             }
-        } finally {
-            gregtech.engine.multiblock.tracking.StructureScanProbe.resume();
         }
     }
 

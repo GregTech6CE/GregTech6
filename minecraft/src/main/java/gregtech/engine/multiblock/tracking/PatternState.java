@@ -133,7 +133,6 @@ public final class PatternState {
 
     private void evaluateFixed(Level level, BlockPos origin, BlockPos.MutableBlockPos cursor, int index) {
         cursor.setWithOffset(origin, pattern.dx(index), pattern.dy(index), pattern.dz(index));
-        StructureScanProbe.matcher();
         BlockState state;
         int choice;
         if (!level.hasChunkAt(cursor)) {
@@ -183,7 +182,6 @@ public final class PatternState {
     private void evaluateRepeat(
             Level level, BlockPos origin, BlockPos.MutableBlockPos cursor, int cell, int copy, int slot) {
         cursor.setWithOffset(origin, pattern.repeatDx(cell), pattern.repeatDy(cell, copy), pattern.repeatDz(cell));
-        StructureScanProbe.matcher();
         BlockState state;
         int choice;
         if (!level.hasChunkAt(cursor)) {

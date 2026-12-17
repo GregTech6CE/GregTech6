@@ -34,14 +34,8 @@ public final class StructureClaims {
             Predicate<BlockPos> canClaim,
             BiConsumer<BlockPos, MultiblockLayout.Role> claim,
             Consumer<BlockPos> release) {
-        StructureScanProbe.pause();
-        PartBindings.Outcome outcome;
-        try {
-            outcome =
-                    bindings.update(parts, canClaim, (pos, role) -> stillBound(controller, pos, role), claim, release);
-        } finally {
-            StructureScanProbe.resume();
-        }
+        PartBindings.Outcome outcome =
+                bindings.update(parts, canClaim, (pos, role) -> stillBound(controller, pos, role), claim, release);
         if (controller.getLevel() instanceof ServerLevel server)
             WorldStructureClaims.retain(
                     server,
@@ -97,15 +91,6 @@ public final class StructureClaims {
     public static void cleared(BlockEntity controller) {
         if (controller.getLevel() instanceof ServerLevel server)
             WorldStructureClaims.releaseController(server, controller.getBlockPos());
-    }
-
-    public static void runQuiet(Runnable work) {
-        StructureScanProbe.pause();
-        try {
-            work.run();
-        } finally {
-            StructureScanProbe.resume();
-        }
     }
 
     /** The part entity can be recreated by a chunk reload; its derived cache must agree too. */

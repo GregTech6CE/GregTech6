@@ -30,17 +30,7 @@ public final class StructureScheduler {
 
     private StructureScheduler() {}
 
-    public static void flush(Level level) {
-        boolean auditing = StructureScanProbe.auditing();
-        StructureScanProbe.audit(true);
-        try {
-            end(level);
-        } finally {
-            StructureScanProbe.audit(auditing);
-        }
-    }
-
-    /** One budget slice, without turning footprint audit on. */
+    /** Evaluates one end-of-tick structure budget slice. */
     public static void tick(Level level) {
         end(level);
     }

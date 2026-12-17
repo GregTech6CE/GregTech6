@@ -111,7 +111,7 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
         }
     }
     private boolean unbind() {
-        gregtech.engine.multiblock.tracking.StructureClaims.runQuiet(() -> bindings.clear(this::releasePart));
+        bindings.clear(this::releasePart);
         gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
         processors = null;
         network = LogisticsNetwork.Snapshot.empty();

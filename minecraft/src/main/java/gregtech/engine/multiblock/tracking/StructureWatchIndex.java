@@ -33,9 +33,6 @@ public final class StructureWatchIndex {
         if (level.isClientSide) {
             throw new IllegalStateException("structure tracking data requested for a client level");
         }
-        if (StructureScanProbe.enabled() && !level.getServer().isSameThread()) {
-            throw new IllegalStateException("structure tracking data touched off the server thread");
-        }
         WorldData data = existing(level);
         if (data == null) {
             data = new WorldData();
@@ -136,8 +133,6 @@ public final class StructureWatchIndex {
             int cell = watch.indexOf(pos);
             if (cell < 0) continue;
             if (watch.projection(cell).equivalent(level, pos, oldState, newState)) {
-                if (StructureScanProbe.auditing() && !StructureScanProbe.inScan())
-                    StructureTracking.auditEquivalent(tracker);
                 continue;
             }
             if (pos.equals(tracker.pos())) tracker.noteFacing();

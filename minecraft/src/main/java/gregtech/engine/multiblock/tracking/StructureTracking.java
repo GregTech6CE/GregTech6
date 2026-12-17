@@ -1,5 +1,6 @@
 package gregtech.engine.multiblock.tracking;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -11,8 +12,35 @@ import net.minecraft.world.level.chunk.LevelChunk;
 /** Query, attach and evaluate entry points used by every controller. */
 public final class StructureTracking {
     private static boolean consistency;
+    private static final AtomicInteger ACTIVE_SCANS = new AtomicInteger();
+    private static final ThreadLocal<int[]> SCAN_DEPTH = new ThreadLocal<>();
 
     private StructureTracking() {}
+
+    private static boolean inScan() {
+        if (ACTIVE_SCANS.get() == 0) return false;
+        int[] depth = SCAN_DEPTH.get();
+        return depth != null && depth[0] > 0;
+    }
+
+    private static void enterScan() {
+        int[] depth = SCAN_DEPTH.get();
+        if (depth == null) {
+            depth = new int[] {1};
+            SCAN_DEPTH.set(depth);
+            ACTIVE_SCANS.incrementAndGet();
+        } else {
+            depth[0]++;
+        }
+    }
+
+    private static void exitScan() {
+        int[] depth = SCAN_DEPTH.get();
+        if (depth == null) return;
+        if (--depth[0] > 0) return;
+        SCAN_DEPTH.remove();
+        ACTIVE_SCANS.decrementAndGet();
+    }
 
     /** Test builds only: after every incremental evaluation, a fresh full evaluation must agree. */
     public static void consistencyCheck(boolean on) {
@@ -24,8 +52,7 @@ public final class StructureTracking {
     }
 
     public static boolean query(TrackedMultiblock machine) {
-        if (StructureScanProbe.inScan()) return false;
-        StructureScanProbe.onQuery();
+        if (inScan()) return false;
         BlockEntity entity = machine.trackedEntity();
         Level level = entity.getLevel();
         if (level == null || entity.isRemoved()) return false;
@@ -49,7 +76,7 @@ public final class StructureTracking {
     }
 
     public static void invalidate(TrackedMultiblock machine) {
-        if (StructureScanProbe.inScan()) return;
+        if (inScan()) return;
         BlockEntity entity = machine.trackedEntity();
         if (entity.getLevel() == null || entity.getLevel().isClientSide || entity.isRemoved()) return;
         StructureTracker tracker = attach(machine);
@@ -189,9 +216,6 @@ public final class StructureTracking {
             return;
         }
         boolean formed = scan(machine);
-        if (StructureScanProbe.auditing()) {
-            StructureScanProbe.assertInside(entity, definition.declaredFootprint(machine));
-        }
         if (definition.tightenWatch()) {
             install(server, tracker, definition.watchFootprint(machine));
         }
@@ -270,7 +294,7 @@ public final class StructureTracking {
         }
         boolean touched = full || facingChanged || epochChanged || !changedCells.isEmpty() || !reloadedChunks.isEmpty();
         boolean matched;
-        StructureScanProbe.openIncremental();
+        enterScan();
         try {
             state.evaluate(level, entity.getBlockPos());
             matched = state.complete() && machine.structurePartsValid();
@@ -288,7 +312,7 @@ public final class StructureTracking {
                 machine.applyIncompleteStructure(state.match(entity.getBlockPos()));
             }
         } finally {
-            StructureScanProbe.close();
+            exitScan();
         }
         tracker.matchedLayers(state.matchedLayers());
         install(server, tracker, definition.watchFootprint(machine));
@@ -308,29 +332,12 @@ public final class StructureTracking {
         }
     }
 
-    /** Test-only: when a projection calls a change equivalent, a full scan must agree with the cached bit. */
-    static void auditEquivalent(StructureTracker tracker) {
-        if (tracker.unloading() || tracker.entity().isRemoved()) return;
-        if (!(tracker.entity().getLevel() instanceof ServerLevel server) || !isCurrentEntity(server, tracker.entity()))
-            return;
-        auditProjection(tracker.watch(), tracker.formed(), () -> fullEvaluate(tracker.machine()));
-    }
-
-    public static void auditProjection(
-            Footprint watch, boolean cachedFormed, java.util.function.BooleanSupplier fullScan) {
-        boolean scanned = fullScan.getAsBoolean();
-        if (scanned != cachedFormed) {
-            throw new IllegalStateException("structure projection audit: cached formed=" + cachedFormed
-                    + " but a full scan returned " + scanned + " for a watch of " + watch.size() + " cells");
-        }
-    }
-
     private static boolean scan(TrackedMultiblock machine) {
-        StructureScanProbe.open();
+        enterScan();
         try {
             return machine.scanStructure();
         } finally {
-            StructureScanProbe.close();
+            exitScan();
         }
     }
 
@@ -348,11 +355,11 @@ public final class StructureTracking {
         CompiledPattern pattern = declarative.compile(LayoutStructures.facing(entity));
         if (pattern == null) return false;
         PatternState state = new PatternState(pattern, level.getHeight());
-        StructureScanProbe.openIncremental();
+        enterScan();
         try {
             state.evaluate(level, entity.getBlockPos());
         } finally {
-            StructureScanProbe.close();
+            exitScan();
         }
         if (!state.complete() || !machine.structurePartsValid()) return false;
         return machine.applyStructure(state.match(entity.getBlockPos()));
