@@ -38,12 +38,15 @@ public final class EnergyEquipmentRecipePack {
         var ids = ingredient.ids();
         return switch (ingredient.kind()) {
             case ITEM -> GeneratedRecipeJson.item(ids.get(0));
-            case TAG -> ids.size() == 1
-                    ? GeneratedRecipeJson.tag(ids.get(0))
-                    : ids.stream().map(GeneratedRecipeJson::tag).toList();
-            case OPTIONAL_ITEMS -> ids.stream()
-                    .filter(id -> BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id)))
-                    .map(GeneratedRecipeJson::item).toList();
+            case TAG ->
+                ids.size() == 1
+                        ? GeneratedRecipeJson.tag(ids.get(0))
+                        : ids.stream().map(GeneratedRecipeJson::tag).toList();
+            case OPTIONAL_ITEMS ->
+                ids.stream()
+                        .filter(id -> BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id)))
+                        .map(GeneratedRecipeJson::item)
+                        .toList();
             case LUBRICANT_CONTAINER -> lubricantContainer(ids.get(0));
         };
     }

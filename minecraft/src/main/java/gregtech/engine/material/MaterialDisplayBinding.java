@@ -11,6 +11,8 @@ public final class MaterialDisplayBinding {
     public static List<ItemStack> alternatives(ItemStack display) {
         if (!(display.getItem() instanceof MaterialFormItem item) || item.getPrefix() != MaterialPrefix.unit)
             return List.of();
-        return ItemMaterialRegistry.materialItems(item.getMaterial()).stream().map(ItemStack::new).toList();
+        return ItemMaterialRegistry.materialItems(item.getMaterial()).stream()
+                .map(ItemStack::new)
+                .toList();
     }
 }

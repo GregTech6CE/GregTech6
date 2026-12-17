@@ -12,9 +12,9 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
 /** An ingredient page belongs to the current EMI registration and the exact source set of a row. */
@@ -25,8 +25,12 @@ final class MaterialUnitEmiRecipe extends EmiIngredientRecipe {
     private final List<EmiStack> members;
     private final List<EmiStack> molds;
 
-    private MaterialUnitEmiRecipe(EmiRecipeCategory category, ResourceLocation id, EmiStack unit,
-            List<EmiStack> members, List<EmiStack> molds) {
+    private MaterialUnitEmiRecipe(
+            EmiRecipeCategory category,
+            ResourceLocation id,
+            EmiStack unit,
+            List<EmiStack> members,
+            List<EmiStack> molds) {
         this.category = category;
         this.id = id;
         this.unit = unit;
@@ -56,8 +60,8 @@ final class MaterialUnitEmiRecipe extends EmiIngredientRecipe {
             var key = BuiltInRegistries.ITEM.getKey(entry.unit().getItem());
             String path = "/material_inputs/" + family + "/" + key.getNamespace() + "/" + key.getPath();
             var id = ResourceLocation.fromNamespaceAndPath("gt6ce", path + "/" + ids.merge(path, 1, Integer::sum));
-            var page = new MaterialUnitEmiRecipe(category, id, unit,
-                    candidates.of(entry.members()), candidates.of(entry.molds()));
+            var page = new MaterialUnitEmiRecipe(
+                    category, id, unit, candidates.of(entry.members()), candidates.of(entry.molds()));
             registry.addRecipe(page);
             pages.put(entry.members(), page);
         }
