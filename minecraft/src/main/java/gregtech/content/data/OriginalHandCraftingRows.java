@@ -31,24 +31,41 @@ import java.util.function.Consumer;
 
 /** Original registration-pattern hand recipes shared by both native recipe-loading adapters. */
 public final class OriginalHandCraftingRows {
-    private OriginalHandCraftingRows() {}
+    private final Emitter data;
+
+    public OriginalHandCraftingRows(GeneratedCraftingSink sink) {
+        this(sink, null);
+    }
+
+    private OriginalHandCraftingRows(GeneratedCraftingSink sink, Consumer<ResourceLocation> onAdded) {
+        if (sink.isDatapack()) {
+            throw new UnsupportedOperationException("OriginalHandCraftingRows requires a runtime crafting sink");
+        }
+        data = new Emitter(sink, onAdded);
+    }
 
     public static void add(GeneratedCraftingSink sink) {
         add(sink, null);
     }
 
     public static void add(GeneratedCraftingSink sink, Consumer<ResourceLocation> onAdded) {
-        if (sink.isDatapack()) {
-            throw new UnsupportedOperationException("OriginalHandCraftingRows requires a runtime crafting sink");
-        }
-        var data = new Emitter(sink, onAdded);
+        var rows = new OriginalHandCraftingRows(sink, onAdded);
+        rows.addRodsAndCasings();
+        rows.addRemaining();
+        if (sink.writtenCount() > 0) sink.commit();
+    }
+
+    public void addRodsAndCasings() {
+        rods(data);
+        machineCasings(data);
+    }
+
+    public void addRemaining() {
         legacyEnergyDevices(data);
         crystalChargersAndItemBarrels(data);
-        rods(data);
         finishRawToolHeads(data);
         circularSawBlades(data);
         int electricHeads = electricToolHeads(data);
-        machineCasings(data);
         woodenBuckets(data);
         woodenClubs(data);
         addAxles(data);
@@ -57,9 +74,8 @@ public final class OriginalHandCraftingRows {
         int wire = wires(data), pipe = pipes(data), anvil = anvils(data), bar = bars(data);
         int circuit = circuits(data), cell = cells(data), store = storage(data);
         int wall = metalWalls(data);
-        if (sink.writtenCount() > 0) sink.commit();
-        com.mojang.logging.LogUtils.getLogger().info("[gregtech] Original native hand crafting: gearboxes={} transformers={} rotation-engines={} pumps={} wire={} pipes={} anvils={} bars={} circuits={} cells={} storage={} walls={} electric-heads={}",
-                gearboxes, transformers, engines, pumps, wire, pipe, anvil, bar, circuit, cell, store, wall, electricHeads);
+        com.mojang.logging.LogUtils.getLogger().info("[gregtech] Original native hand crafting: total={} gearboxes={} transformers={} rotation-engines={} pumps={} wire={} pipes={} anvils={} bars={} circuits={} cells={} storage={} walls={} electric-heads={}",
+                data.seen.size(), gearboxes, transformers, engines, pumps, wire, pipe, anvil, bar, circuit, cell, store, wall, electricHeads);
     }
 
     private static final class Emitter {

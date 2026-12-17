@@ -6,6 +6,7 @@ import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
@@ -69,6 +70,10 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
 
     @Override
     protected boolean onMatches(CraftingGridView grid, Level level) {
+        var ingredients = getIngredients();
+        int occupied = grid.occupiedCount();
+        if (occupied != ingredients.size()) return false;
+        if (occupied > 1 && !mayMatchFirstIngredient(ingredients.get(0), grid)) return false;
         if (!super.onMatches(grid, level)) return false;
         for (var stack : grid.items()) {
             if (!stack.isEmpty() && !conversionInput.isEmpty()
@@ -82,8 +87,25 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
             if (!gregtech.content.item.behavior.BehaviorLighter.usableForCrafting(stack)) return false;
         }
         if (formSelector.variants() == 0) return true;
-        return formPlacement.matches(formSelector, grid.formGridSize(), grid.formFirstSlot(), grid.occupiedCount());
+        return formPlacement.matches(formSelector, grid.formGridSize(), grid.formFirstSlot(), occupied);
     }
+
+    // Reject impossible grids before the shapeless matcher allocates its search state.
+    // The first ingredient may occupy any slot. Leave custom ingredient semantics to the loader.
+    private static boolean mayMatchFirstIngredient(Ingredient first, CraftingGridView grid) {
+//? if >=1.21.1 {
+        /*if (first.isCustom()) return true;
+*///?} else {
+        if (!first.isVanilla()) return true;
+//?}
+        if (first.isEmpty()) return true;
+        for (int slot = 0; slot < grid.size(); slot++) {
+            var stack = grid.getItem(slot);
+            if (!stack.isEmpty() && first.test(stack)) return true;
+        }
+        return false;
+    }
+
     @Override
     public boolean canCraftInDimensions(int width, int height) {
         return super.canCraftInDimensions(width, height) && width * height >= formSelector.minimumGridSize();
