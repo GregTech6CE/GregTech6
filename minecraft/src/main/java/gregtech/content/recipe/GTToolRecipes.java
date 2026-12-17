@@ -53,11 +53,7 @@ public final class GTToolRecipes {
         }
 
         public List<Character> letters() {
-            return rows[0].chars()
-                    .mapToObj(c -> (char) c)
-                    .filter(c -> c != ' ')
-                    .distinct()
-                    .toList();
+            return ManualToolRecipeCatalog.Pattern.letters(rows);
         }
     }
 

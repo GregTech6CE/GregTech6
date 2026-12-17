@@ -11,6 +11,8 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialDataRules;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.FluidDisplayItemLike;
+import gregtech.content.item.MaterialItem;
+import gregtech.content.recipe.GTToolRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidCompat;
@@ -31,6 +33,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -106,7 +109,14 @@ public final class MaterialAtlas {
     }
 
     public static ResourceLocation toolId(ToolAssemblyCatalog.ToolAssemblyInfo tool) {
-        return Mc.gregtechId("/tool_assembly/" + tool.type().id() + "/" + GTToolHelper.getHead(tool.output()).getId());
+        if (tool.producesHead())
+            return Mc.gregtechId("/tool_head/" + tool.type().id() + "/" + tool.patternIndex() + "/"
+                    + MaterialItem.getMaterial(tool.output()).getId());
+        // Keep existing ids for assemblies and the first one-piece pattern.
+        var path = "/tool_assembly/" + tool.type().id() + "/";
+        if (!tool.headAssembly() && (tool.patternIndex() != 0 || GTToolRecipes.isHeadAssembly(tool.type())))
+            path += "shaped/" + tool.patternIndex() + "/";
+        return Mc.gregtechId(path + GTToolHelper.getHead(tool.output()).getId());
     }
 
     public record Assembly(ItemStack output, ResourceLocation id, ToolAssemblyCatalog.ToolAssemblyInfo tool,
@@ -229,6 +239,18 @@ public final class MaterialAtlas {
 
     public MaterialAtlas(List<ToolAssemblyCatalog.ToolAssemblyInfo> assemblies,
                          Map<RecipeMap, List<WorkstationGroup>> workstations) {
+        this(assemblies, workstations, Client.level());
+    }
+
+    // Keep ClientLevel out of the shared index so it can also be built from a server level.
+    private static final class Client {
+        static Level level() {
+            return Minecraft.getInstance().level;
+        }
+    }
+
+    MaterialAtlas(List<ToolAssemblyCatalog.ToolAssemblyInfo> assemblies,
+                  Map<RecipeMap, List<WorkstationGroup>> workstations, Level level) {
         workstations.forEach((map, groups) -> groups.stream().map(WorkstationGroup::representative)
                 .filter(s -> s.getItem() instanceof net.minecraft.world.item.BlockItem)
                 .findFirst().or(() -> groups.stream().findFirst().map(WorkstationGroup::representative))
@@ -275,22 +297,10 @@ public final class MaterialAtlas {
         gregtech.api.addon.platform.AddonItems.visitMaterialProducts(
                 (key, stack) -> product(GTMaterialRegistry.get(key.name()), stack));
         for (var row : assemblies) {
-            var grid = new ArrayList<ItemStack>(Collections.nCopies(9, ItemStack.EMPTY));
-            int i = 0;
-            if (row.pattern() == null) {
-                for (var cell : row.inputs()) grid.set(i++, cell.get(0));
-            } else {
-                var p = row.pattern();
-                for (int y = 0; y < p.height(); y++) {
-                    for (int x = 0; x < p.width(); x++) {
-                        if (p.at(x, y) != ' ') grid.set(y * 3 + x, row.inputs().get(i++).get(0));
-                    }
-                }
-            }
-            var tool = new Assembly(row.output(), toolId(row), row, null, grid);
-            entry(GTToolHelper.getHead(row.output())).tools.add(tool);
+            var tool = new Assembly(row.output(), toolId(row), row, null, row.grid());
+            if (row.producesHead()) previews.putIfAbsent(row.output().getItem(), tool);
+            else entry(GTToolHelper.getHead(row.output())).tools.add(tool);
         }
-        var level = Minecraft.getInstance().level;
         if (level == null) return;
         record ToolKey(GTMaterial material, Item model) {}
         var electricTools = new LinkedHashMap<ToolKey, Assembly>();
@@ -312,12 +322,17 @@ public final class MaterialAtlas {
                 var key = new ToolKey(electric.headMaterial(result).resolve(), electric);
                 electricTools.merge(key, assembly, (a, b) -> a.id().compareTo(b.id()) <= 0 ? a : b);
             } else if (displayItems.contains(result.getItem())) {
-                previews.merge(result.getItem(), assembly, (a, b) -> a.id().compareTo(b.id()) <= 0 ? a : b);
+                previews.merge(result.getItem(), assembly, (a, b) ->
+                        directHead(a) || a.id().compareTo(b.id()) <= 0 ? a : b);
             }
         }
         electricTools.values().stream().sorted(Comparator.comparing(Assembly::id)).forEach(tool ->
                 entry(((ElectricToolItem) tool.output().getItem()).headMaterial(tool.output())).tools.add(tool));
         craftingPreviews.putAll(previews);
+    }
+
+    private static boolean directHead(Preview preview) {
+        return preview instanceof Assembly assembly && assembly.tool() != null && assembly.tool().producesHead();
     }
 
     private void indexOreForms(Entry entry) {
@@ -381,7 +396,9 @@ public final class MaterialAtlas {
             var primary = recipe.itemOutputs[0];
             if (!primary.isEmpty() && displayItems.contains(primary.getItem())) {
                 var old = previews.get(primary.getItem());
-                if (!(old instanceof MachineRow previous) || priority(map) < priority(previous.map()))
+                // Keep the direct head recipe visible even when sharpening is also available.
+                if (!directHead(old)
+                        && (!(old instanceof MachineRow previous) || priority(map) < priority(previous.map())))
                     previews.put(primary.getItem(), row);
             }
         }

@@ -154,6 +154,11 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
 
     /** Whether the resolved material may be used for this row; GT6 gates this per registration. */
     protected boolean acceptsMaterial(GTMaterial material) {
+        return acceptsMaterial(type, pattern, material, headRecipe);
+    }
+
+    static boolean acceptsMaterial(
+            GTToolType type, GTToolRecipes.Pattern pattern, GTMaterial material, boolean headRecipe) {
         if (material == null
                 || !material.isValid()
                 || !gregtech.GregTechConfig.toolRecipeEnabled(material.getName(), headRecipe)) return false;
@@ -230,11 +235,14 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
         }
         MaterialPrefix prefix = pattern.forms().get(letter);
         if (prefix == null) return null;
-        var form = MaterialEquivalence.form(stack);
-        if (form == null || form.prefix() != prefix) return null;
-        GTMaterial found = form.material().resolve();
-        if (found == null) return null;
+        var found = formMaterial(stack, prefix);
         return material == null || material == found ? found : null;
+    }
+
+    @Nullable
+    static GTMaterial formMaterial(ItemStack stack, MaterialPrefix prefix) {
+        var form = MaterialEquivalence.form(stack);
+        return form != null && form.prefix() == prefix ? form.material().resolve() : null;
     }
 
     /** The output of this row: the tool, or the head, built from the matched material. */
@@ -327,12 +335,14 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
             ItemStack stick = GTItems.getStack(MaterialPrefix.stick, handle, 1);
             return stick.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stick);
         }
-        MaterialPrefix prefix = letter == 'A' && type.headPrefix() != null
-                ? type.headPrefix()
-                : pattern.forms().get(letter);
+        MaterialPrefix prefix = materialPrefix(type, pattern, letter);
         if (prefix == null) return Ingredient.EMPTY;
         ItemStack stack = GTItems.getStack(prefix, material, 1);
         return stack.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stack);
+    }
+
+    static MaterialPrefix materialPrefix(GTToolType type, GTToolRecipes.Pattern pattern, char letter) {
+        return letter == 'A' && type.headPrefix() != null ? type.headPrefix() : pattern.forms().get(letter);
     }
 
     private static GTMaterial handleMaterial(@Nullable GTMaterial material, GTToolRecipes.Pattern pattern) {
@@ -373,6 +383,11 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
 
     private static ItemStack displayResult(GTToolType type, GTToolRecipes.Pattern pattern, boolean head) {
         GTMaterial material = displayMaterial(type, pattern);
+        return displayResult(type, pattern, head, material, head ? null : handleMaterial(material, pattern));
+    }
+
+    static ItemStack displayResult(
+            GTToolType type, GTToolRecipes.Pattern pattern, boolean head, GTMaterial material, GTMaterial handle) {
         return head
                 ? GTItems.getStack(GTToolRecipes.headPrefix(type), material, 1)
                 : GTToolItem.create(
@@ -384,6 +399,6 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
                                         ? GTMaterialRegistry.get("Blue")
                                         : type == GTToolType.FLINT_AND_TINDER
                                                 ? gregtech.content.material.Materials.Flint
-                                                : handleMaterial(material, pattern));
+                                                : handle);
     }
 }

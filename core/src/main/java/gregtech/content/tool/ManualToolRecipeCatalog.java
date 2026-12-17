@@ -113,6 +113,10 @@ public final class ManualToolRecipeCatalog {
 
         /** Every letter in the pattern, in row order. */
         public List<Character> letters() {
+            return letters(rows);
+        }
+
+        public static List<Character> letters(String[] rows) {
             return java.util.Arrays.stream(rows)
                     .flatMapToInt(String::chars)
                     .mapToObj(c -> (char) c)
