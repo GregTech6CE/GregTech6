@@ -2,6 +2,7 @@ package gregtech.content.block.tool;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
+import gregtech.content.tool.AnvilRules;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import java.util.function.Supplier;
@@ -61,8 +62,7 @@ public final class MaterialAnvilBlock extends ShapedToolBlock implements EntityB
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         var rotation = super.useBlock(state, level, pos, player, hand, hit);
         if (rotation != null && rotation.consumesAction()) return rotation;
-        if (hit.getDirection() == net.minecraft.core.Direction.DOWN || hit.getLocation().y - pos.getY() < .25)
-            return InteractionResult.PASS;
+        if (!AnvilRules.canInteract(hit)) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof MaterialAnvilBlockEntity anvil)
             anvil.interact(player, hand, hit);
         return InteractionResult.sidedSuccess(level.isClientSide);

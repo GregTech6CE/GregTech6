@@ -4,6 +4,7 @@ import gregtech.content.block.misc.AutoToolBlockEntity;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.machine.*;
 import gregtech.content.blockentity.tool.*;
+import gregtech.content.tool.AnvilRules;
 import gregtech.engine.machine.ITileEntityMold;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -18,13 +19,12 @@ final class OmniMachineInfo {
             info.line("durability", anvil.remainingDurability() / 10000);
             var facing = entity.getBlockState().getValue(gregtech.content.block.tool.MaterialAnvilBlock.FACING);
             var hit = accessor.getHitResult();
-            double half = facing.getAxis() == Direction.Axis.Z
-                    ? hit.getLocation().x - entity.getBlockPos().getX()
-                    : hit.getLocation().z - entity.getBlockPos().getZ();
-            var surface = gregtech.content.tool.AnvilRules.surface(facing, hit.getDirection(), half);
-            info.line(
-                    "anvil_surface",
-                    JadeInspection.label("anvil_" + surface.name().toLowerCase(java.util.Locale.ROOT)));
+            if (AnvilRules.canInteract(hit)) {
+                var surface = AnvilRules.target(facing, hit).surface();
+                info.line(
+                        "anvil_surface",
+                        JadeInspection.label("anvil_" + surface.name().toLowerCase(java.util.Locale.ROOT)));
+            }
             info.item("input", 0, anvil.workpiece(0));
             info.item("input", 1, anvil.workpiece(1));
         } else if (entity instanceof ManualToolBlockEntity tool) {

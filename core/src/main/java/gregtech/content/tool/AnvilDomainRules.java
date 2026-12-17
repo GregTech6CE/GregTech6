@@ -1,20 +1,24 @@
 package gregtech.content.tool;
 /** Pure GT6 top/side routing and overflow-safe wear. Direction ordinals are DOWN,UP,NORTH,SOUTH,WEST,EAST. */
 public final class AnvilDomainRules {
+    static final int TABLE_INSET = 2;
+
     private AnvilDomainRules() {}
 
     public static int surface(int facing, int side, double half, boolean powered) {
-        if (side == 1 || powered && side == 0) return 0;
-        if (facing < 2 || facing > 5 || side < 2 || side > 5) throw new IllegalArgumentException("Anvil face");
-        boolean small = (side / 2 == facing / 2)
-                ? ((facing == 2 || facing == 4) ? half < .5 : half > .5)
-                : side
-                        == switch (facing) {
-                            case 4 -> 2;
-                            case 5 -> 3;
-                            case 2 -> 4;
-                            default -> 5;
-                        };
+        // Only the two lowered ends extend beyond the table and base along the long axis.
+        if (powered && (side == 0 || side == 1)) return 0;
+        if (side == 1 && half >= TABLE_INSET / 16d && half <= 1 - TABLE_INSET / 16d) return 0;
+        if (side < 1 || side > 5) throw new IllegalArgumentException("Anvil face");
+        // The small end rotates counterclockwise from the facing. Even sides point toward lower coordinates.
+        int smallSide = switch (facing) {
+            case 2 -> 4;
+            case 5 -> 2;
+            case 3 -> 5;
+            case 4 -> 3;
+            default -> throw new IllegalArgumentException("Anvil facing");
+        };
+        boolean small = side / 2 == smallSide / 2 ? side == smallSide : (smallSide % 2 == 0 ? half < .5 : half > .5);
         return small ? 1 : 2;
     }
 

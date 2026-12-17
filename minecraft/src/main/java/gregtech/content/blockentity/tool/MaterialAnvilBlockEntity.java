@@ -5,6 +5,7 @@ import gregtech.engine.tool.*;
 import gregtech.content.block.tool.MaterialAnvilBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.tool.AnvilRules;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.*;
@@ -76,30 +77,31 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity implements gre
         return true;
     }
     public void interact(Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide || !AnvilRules.canInteract(hit)) return;
         ItemStack held = player.getItemInHand(hand);
         Direction facing = getBlockState().getValue(MaterialAnvilBlock.FACING);
-        double half = facing.getAxis() == Direction.Axis.Z ? hit.getLocation().x - worldPosition.getX() : hit.getLocation().z - worldPosition.getZ();
-        if (hit.getLocation().y - worldPosition.getY() < .25) return;
+        var target = AnvilRules.target(facing, hit);
+        boolean top = target.surface() == AnvilRules.Surface.TOP;
         boolean storedHammer = gregtech.content.tool.AnvilHammerDisplay.isHammer(work[0])
                 || gregtech.content.tool.AnvilHammerDisplay.isHammer(work[1]);
-        if (storedHammer && hit.getDirection() == Direction.UP) {
+        if (storedHammer) {
+            if (!top) return;
             int occupied = work[0].isEmpty() ? 1 : 0;
             give(player, work[occupied]); work[occupied] = ItemStack.EMPTY; markUpdated(); return;
         }
         if (GTToolHelper.matchesTool(held, GTToolType.HARD_HAMMER)) {
-            if (hit.getDirection() == Direction.UP && work[0].isEmpty() && work[1].isEmpty()) {
-                work[half < .5 ? 0 : 1] = held.copy();
+            if (top && work[0].isEmpty() && work[1].isEmpty()) {
+                work[target.slot()] = held.copy();
                 if (!player.getAbilities().instabuild) held.setCount(0);
                 markUpdated();
-            } else hammer(player, held, facing, hit.getDirection(), half, Long.MAX_VALUE);
+            } else hammer(player, held, target.surface(), Long.MAX_VALUE);
             return;
         }
-        if (hit.getDirection() != Direction.UP) { splitWork(player); return; }
+        if (!top) { splitWork(player); return; }
         if (!held.isEmpty() && !MachineRecipeMaps.Anvil.containsInput(held)
                 && !MachineRecipeMaps.AnvilBendSmall.containsInput(held)
                 && !MachineRecipeMaps.AnvilBendBig.containsInput(held)) return;
-        int slot = half < .5 ? 0 : 1;
+        int slot = target.slot();
         if (held.isEmpty()) {
             // Source falls through to the side split when the aimed half has nothing to take.
             if (work[slot].isEmpty()) { splitWork(player); return; }
@@ -129,11 +131,12 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity implements gre
     }
     @Override public long usePoweredHammer(Direction side,long budget,int quality) {
         if (level==null || level.isClientSide) return 0;
-        return hammer(null,ItemStack.EMPTY,getBlockState().getValue(MaterialAnvilBlock.FACING),side,.5,budget);
+        var facing = getBlockState().getValue(MaterialAnvilBlock.FACING);
+        return hammer(null, ItemStack.EMPTY, AnvilRules.surface(facing, side, .5, true), budget);
     }
-    private long hammer(Player player, ItemStack hammer, Direction facing, Direction side, double half, long budget) {
+    private long hammer(Player player, ItemStack hammer, AnvilRules.Surface surface, long budget) {
         if (durability == 0) return 0;
-        RecipeMap map = switch (gregtech.content.tool.AnvilRules.surface(facing, side, half, player==null)) {
+        RecipeMap map = switch (surface) {
             case TOP -> MachineRecipeMaps.Anvil; case SMALL -> MachineRecipeMaps.AnvilBendSmall; case BIG -> MachineRecipeMaps.AnvilBendBig;
         };
         for (Recipe recipe : map.recipeRows) {

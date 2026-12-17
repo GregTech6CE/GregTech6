@@ -1,5 +1,7 @@
 package gregtech.content.tool;
 
+import static gregtech.content.tool.AnvilDomainRules.TABLE_INSET;
+
 /** Original MultiTileEntityAnvil workpiece bounds, in block-local coordinates. */
 public final class AnvilWorkpieceBounds {
     public record Bounds(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {}
@@ -19,7 +21,7 @@ public final class AnvilWorkpieceBounds {
 
     public static Bounds bounds(int shape, int slot, boolean axisZ) {
         if (slot < 0 || slot > 1) throw new IllegalArgumentException("Horizontal anvil slot required");
-        int x0 = 1, x1 = 7, z0 = 5, z1 = 11, y0 = 12, y1 = 16;
+        int x0 = TABLE_INSET, x1 = 7, z0 = 5, z1 = 11, y0 = 12, y1 = 16;
         switch (shape) {
             case 1 -> {
                 x0 = 3;
@@ -57,8 +59,7 @@ public final class AnvilWorkpieceBounds {
                 x1 = 6;
             }
             case 9 -> {
-                x0 = 1;
-                x1 = 15;
+                x1 = 16 - TABLE_INSET;
                 z0 = 7;
                 z1 = 9;
                 y0 = 13;
