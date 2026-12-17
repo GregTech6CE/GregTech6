@@ -73,7 +73,7 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
         var ingredients = getIngredients();
         int occupied = grid.occupiedCount();
         if (occupied != ingredients.size()) return false;
-        if (occupied > 1 && !mayMatchFirstIngredient(ingredients.get(0), grid)) return false;
+        if (occupied > 0 && !mayMatchFirstIngredient(ingredients.get(0), grid)) return false;
         if (!super.onMatches(grid, level)) return false;
         for (var stack : grid.items()) {
             if (!stack.isEmpty() && !conversionInput.isEmpty()
@@ -94,7 +94,8 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
     // The first ingredient may occupy any slot. Leave custom ingredient semantics to the loader.
     private static boolean mayMatchFirstIngredient(Ingredient first, CraftingGridView grid) {
 //? if >=1.21.1 {
-        /*if (first.isCustom()) return true;
+        /*// NeoForge already tests a single-cell input directly.
+        if (grid.size() == 1 || first.isCustom()) return true;
 *///?} else {
         if (!first.isVanilla()) return true;
 //?}
