@@ -33,7 +33,6 @@
     "DungeonRedstoneInitializationMixin",
     "EndermanEnchantmentMixin",
     "EntityFallingOreDropMixin",
-    "ExperienceOrbCountAccessor",
     "FormConversionServerPlaceMixin",
     "GasImmersionMixin",
     "GTStateTransitionsMixin",
