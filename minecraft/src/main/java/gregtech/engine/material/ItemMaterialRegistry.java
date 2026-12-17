@@ -438,7 +438,8 @@ public final class ItemMaterialRegistry {
                 snapshot.forEach((item, data) -> {
                     if (item instanceof MaterialFormItem form && form.getPrefix() == MaterialPrefix.unit) return;
                     if (data.components().size() == 1 && data.amount() > 0)
-                        index.computeIfAbsent(data.material().resolve(), ignored -> new ArrayList<>()).add(item);
+                        index.computeIfAbsent(data.material().resolve(), ignored -> new ArrayList<>())
+                                .add(item);
                 });
                 index.replaceAll((key, items) -> List.copyOf(items));
                 materialItems = index;

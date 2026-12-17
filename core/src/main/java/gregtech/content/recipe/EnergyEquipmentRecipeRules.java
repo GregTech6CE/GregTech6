@@ -385,7 +385,8 @@ public final class EnergyEquipmentRecipeRules {
             new LongDistancePipe("long_dist_pipe_fluid", Ingredient.item("gt6ce:pipe_medium_stainless_steel")),
             new LongDistancePipe("long_dist_pipe_item", Ingredient.item("gt6ce:item_pipe_medium_electrum")),
             new LongDistancePipe(
-                    "long_dist_pipe_tungsten", Ingredient.optionalItems("gt6ce:pipe_medium_tungsten", "gt6ce:pipe_medium_tungsten_sintered")));
+                    "long_dist_pipe_tungsten",
+                    Ingredient.optionalItems("gt6ce:pipe_medium_tungsten", "gt6ce:pipe_medium_tungsten_sintered")));
 
     /** A long-distance transformer and the HV transformer it is built from. */
     private record LongDistanceTransformer(String id, String transformer) {}
@@ -409,15 +410,21 @@ public final class EnergyEquipmentRecipeRules {
             new LongDistanceWire("long_dist_wire_ev", Ingredient.item("gt6ce:wire_16_tin")),
             new LongDistanceWire("long_dist_wire_gold", Ingredient.item("gt6ce:wire_16_gold")),
             new LongDistanceWire("long_dist_wire_graphene", Ingredient.item("gt6ce:wire_16_graphene")),
-            new LongDistanceWire("long_dist_wire_iv", Ingredient.optionalItems("gt6ce:wire_16_copper", "gt6ce:wire_16_annealed_copper")),
+            new LongDistanceWire(
+                    "long_dist_wire_iv",
+                    Ingredient.optionalItems("gt6ce:wire_16_copper", "gt6ce:wire_16_annealed_copper")),
             new LongDistanceWire("long_dist_wire_lead", Ingredient.item("gt6ce:wire_16_lead")),
             new LongDistanceWire("long_dist_wire_luv", Ingredient.item("gt6ce:wire_16_silver")),
             new LongDistanceWire("long_dist_wire_naquadah", Ingredient.item("gt6ce:wire_16_naquadah")),
             new LongDistanceWire("long_dist_wire_platinum", Ingredient.item("gt6ce:wire_16_platinum")),
-            new LongDistanceWire("long_dist_wire_tungsten", Ingredient.optionalItems("gt6ce:wire_16_tungsten", "gt6ce:wire_16_tungsten_sintered")),
+            new LongDistanceWire(
+                    "long_dist_wire_tungsten",
+                    Ingredient.optionalItems("gt6ce:wire_16_tungsten", "gt6ce:wire_16_tungsten_sintered")),
             new LongDistanceWire("long_dist_wire_tungsten_steel", Ingredient.item("gt6ce:wire_16_tungsten_steel")),
             new LongDistanceWire("long_dist_wire_uv", Ingredient.item("gt6ce:wire_16_osmium")),
-            new LongDistanceWire("long_dist_wire_zpm", Ingredient.optionalItems("gt6ce:wire_16_steel", "gt6ce:wire_16_knightmetal")));
+            new LongDistanceWire(
+                    "long_dist_wire_zpm",
+                    Ingredient.optionalItems("gt6ce:wire_16_steel", "gt6ce:wire_16_knightmetal")));
 
     private static void longDistance(List<Row> rows) {
         for (LongDistanceEndpoint endpoint : LONG_DISTANCE_ENDPOINTS) {

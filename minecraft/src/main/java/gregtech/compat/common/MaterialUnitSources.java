@@ -39,6 +39,9 @@ public final class MaterialUnitSources {
             }
         }
         groups.forEach((key, molds) -> entries.add(new Entry(
-                family, new ItemStack(key.unit()), key.members(), molds.stream().map(ItemStack::new).toList())));
+                family,
+                new ItemStack(key.unit()),
+                key.members(),
+                molds.stream().map(ItemStack::new).toList())));
     }
 }

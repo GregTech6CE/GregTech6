@@ -46,7 +46,8 @@ public final class RecipeInputTags {
         for (String kind : PANELS) {
             var panels = DyeCatalog.DYES.stream()
                     .map(dye -> ResourceLocation.fromNamespaceAndPath("gt6ce", "panel_" + kind + "_" + dye.id()))
-                    .map(id -> new ItemStack(BuiltInRegistries.ITEM.getOptional(id).orElseThrow()))
+                    .map(id ->
+                            new ItemStack(BuiltInRegistries.ITEM.getOptional(id).orElseThrow()))
                     .toList();
             groups.put("panels/" + kind, RecipeInputGroups.privateExactItems(panels));
         }
@@ -65,11 +66,13 @@ public final class RecipeInputTags {
     }
 
     static List<ItemStack> reagentMembers(boolean persulfate, MaterialPrefix prefix, int count) {
-        var names = persulfate ? List.of("SodiumPersulfate", "PotassiumPersulfate")
+        var names = persulfate
+                ? List.of("SodiumPersulfate", "PotassiumPersulfate")
                 : List.of("Firestone", "Pyrotheum", "Octine");
         return names.stream()
                 .map(name -> SharedOreWashingRows.directForm(prefix, GTMaterialRegistry.get(name), count))
-                .filter(stack -> !stack.isEmpty()).toList();
+                .filter(stack -> !stack.isEmpty())
+                .toList();
     }
 
     private static Map<String, Fluids> fluidDefaults() {
@@ -77,17 +80,22 @@ public final class RecipeInputTags {
         groups.put("any_water", RecipeInputGroups.privateFluids("Water", "MnWtr", "DistW"));
         groups.put("undistilled_water", RecipeInputGroups.privateFluids("Water", "MnWtr"));
         groups.put("lubricants", RecipeInputGroups.privateFluids("Lubricant"));
-        groups.put("vegetable_oils", RecipeInputGroups.privateFluids(
-                "Oil_Sunflower", "Oil_Olive", "Oil_Nut", "Oil_Seed", "Oil_Lin", "Oil_Hemp"));
-        groups.put("wood_treatment_oils", RecipeInputGroups.privateFluids(
-                "Oil_Seed", "Oil_Lin", "Oil_Hemp", "Oil_Nut", "Oil_Olive", "Oil_Sunflower", "Oil_Creosote"));
+        groups.put(
+                "vegetable_oils",
+                RecipeInputGroups.privateFluids(
+                        "Oil_Sunflower", "Oil_Olive", "Oil_Nut", "Oil_Seed", "Oil_Lin", "Oil_Hemp"));
+        groups.put(
+                "wood_treatment_oils",
+                RecipeInputGroups.privateFluids(
+                        "Oil_Seed", "Oil_Lin", "Oil_Hemp", "Oil_Nut", "Oil_Olive", "Oil_Sunflower", "Oil_Creosote"));
         var cooking = new TreeSet<String>();
         RegisteredFluids.all().forEach((field, entry) -> {
             if (!entry.hasFlag(RegisteredFluids.FluidFlags.COOKING_OIL)) return;
             var stack = GTFluids.stack(field, 1);
             if (stack != null && !stack.isEmpty()) cooking.add(field);
         });
-        if (!cooking.isEmpty()) groups.put("cooking_oils", RecipeInputGroups.privateFluids(cooking.toArray(String[]::new)));
+        if (!cooking.isEmpty())
+            groups.put("cooking_oils", RecipeInputGroups.privateFluids(cooking.toArray(String[]::new)));
         return groups;
     }
 
@@ -108,19 +116,26 @@ public final class RecipeInputTags {
     public static void tags(BiConsumer<String, String> items, BiConsumer<String, String> fluids) {
         ItemDefaults.ALL.forEach((path, group) -> {
             for (var tag : group.choices().tags()) items.accept(path, "#" + tag.location());
-            for (var item : group.choices().values()) items.accept(path, BuiltInRegistries.ITEM.getKey(item).toString());
+            for (var item : group.choices().values())
+                items.accept(path, BuiltInRegistries.ITEM.getKey(item).toString());
         });
         FluidDefaults.ALL.forEach((path, group) -> {
-            for (var fluid : group.choices().values()) fluids.accept(path, BuiltInRegistries.FLUID.getKey(fluid).toString());
+            for (var fluid : group.choices().values())
+                fluids.accept(path, BuiltInRegistries.FLUID.getKey(fluid).toString());
         });
     }
 
     /** Optional common tags must not invalidate the group when the other loader is absent. */
     public static Collection<?> tagValues(String resource, Collection<?> values) {
         String prefix = resource.startsWith("gt6ce:tags/items/") ? "gt6ce:tags/items/" : "gt6ce:tags/item/";
-        if (!resource.startsWith(prefix) || !resource.endsWith(".json")
-                || !ItemDefaults.ALL.containsKey(resource.substring(prefix.length(), resource.length() - 5))) return values;
-        return values.stream().map(value -> value instanceof String id && (id.startsWith("#forge:") || id.startsWith("#c:"))
-                ? Map.of("id", id, "required", false) : value).toList();
+        if (!resource.startsWith(prefix)
+                || !resource.endsWith(".json")
+                || !ItemDefaults.ALL.containsKey(resource.substring(prefix.length(), resource.length() - 5)))
+            return values;
+        return values.stream()
+                .map(value -> value instanceof String id && (id.startsWith("#forge:") || id.startsWith("#c:"))
+                        ? Map.of("id", id, "required", false)
+                        : value)
+                .toList();
     }
 }

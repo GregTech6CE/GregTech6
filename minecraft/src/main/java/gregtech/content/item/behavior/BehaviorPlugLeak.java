@@ -60,8 +60,15 @@ public final class BehaviorPlugLeak {
                 continue;
             boolean valuable = false;
             // Also protect GT forms that do not represent the material's common storage block.
-            for (String tag : new String[] {"forge:ores", "forge:storage_blocks", "c:ores", "c:storage_blocks",
-                    "gt6ce:block_dust", "gt6ce:block_ingot", "gt6ce:block_gem"})
+            for (String tag : new String[] {
+                "forge:ores",
+                "forge:storage_blocks",
+                "c:ores",
+                "c:storage_blocks",
+                "gt6ce:block_dust",
+                "gt6ce:block_ingot",
+                "gt6ce:block_gem"
+            })
                 valuable |= state.is(net.minecraft.tags.TagKey.create(
                         net.minecraft.core.registries.Registries.BLOCK,
                         net.minecraft.resources.ResourceLocation.parse(tag)));
