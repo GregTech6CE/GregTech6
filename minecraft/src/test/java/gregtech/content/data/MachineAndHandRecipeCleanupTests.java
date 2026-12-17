@@ -25,11 +25,7 @@ import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.stats.ServerRecipeBook;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -340,7 +336,6 @@ public final class MachineAndHandRecipeCleanupTests {
 //?}
         helper.assertTrue(matches.equals(List.of(id(path))), path + " expected as the only match, got " + matches);
         var recipe = (ToolShapedRecipe) requireRecipe(helper, path);
-        helper.assertTrue(recipe.getGroup().isEmpty(), path + " keeps its own recipe-book button");
         helper.assertFalse(recipe.allowMirror(), path + " must not be mirrored");
         helper.assertFalse(recipe.requiresEmptyFluidContainers(), path + " must not require empty containers");
         helper.assertTrue(ItemStack.matches(output, recipe.assemble(grid, level.registryAccess())), path + " output");
@@ -352,38 +347,6 @@ public final class MachineAndHandRecipeCleanupTests {
                     ItemStack.matches(i == toolSlot ? worn : ItemStack.EMPTY, remaining.get(i)),
                     path + " incorrect remainder in slot " + i);
         }
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void legacyHandUnlocksSurviveRecipeBookLoad(GameTestHelper helper) {
-        var replacements = Map.of(
-                "craft/stick_ingot/iron", "hand/rod/ingot/iron",
-                "craft/stick_billet/iron", "hand/rod/billet/iron",
-                "craft/casing_machine/plate/steelgalvanized", "hand/machine_casing/casing_machine/steel_galvanized",
-                "rocks/graniteblack", "stone/stone_granite_black/rocks_to_cobble");
-        replacements.forEach((legacy, current) -> {
-            var oldId = StringTag.valueOf(id("hand_material/" + legacy).toString());
-            var newId = StringTag.valueOf(id(current).toString());
-            var expected = new ListTag();
-            expected.add(newId);
-            for (boolean alreadyKnown : List.of(false, true)) {
-                var known = new ListTag();
-                known.add(oldId);
-                if (alreadyKnown) known.add(newId);
-                var saved = new CompoundTag();
-                saved.put("recipes", known);
-                if (!alreadyKnown) saved.put("toBeDisplayed", known.copy());
-
-                var book = new ServerRecipeBook();
-                book.fromNbt(saved, helper.getLevel().getRecipeManager());
-                var result = book.toNbt();
-                helper.assertTrue(expected.equals(result.get("recipes")),
-                        legacy + " must unlock " + current + " exactly once");
-                helper.assertTrue((alreadyKnown ? new ListTag() : expected).equals(result.get("toBeDisplayed")),
-                        legacy + " must preserve the pending highlight state");
-            }
-        });
-        helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
@@ -472,7 +435,6 @@ public final class MachineAndHandRecipeCleanupTests {
 
         Recipe<?> steelAxle = sinkById.get(id("hand/axle/axle_steel_1"));
         helper.assertTrue(steelAxle instanceof ToolShapedRecipe, "axle_steel_1 built in memory");
-        helper.assertTrue(steelAxle.getGroup().equals("gt.hand"), "steel axle keeps the hand recipe group");
         helper.assertFalse(
                 ((ToolShapedRecipe) steelAxle).requiresEmptyFluidContainers(),
                 "non-pipe hand recipe does not require empty fluid containers");

@@ -389,7 +389,7 @@ public final class HandMaterialCraftingRecipes {
         return result;
     }
 
-    static String slug(GTMaterial material) {
+    private static String slug(GTMaterial material) {
         return material.getName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
     }
 
