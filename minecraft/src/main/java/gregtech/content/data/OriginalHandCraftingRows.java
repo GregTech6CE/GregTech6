@@ -105,8 +105,11 @@ public final class OriginalHandCraftingRows {
                 boolean requireEmptyFluidContainers,
                 String duplicateLabel) {
             claimUnique(id, duplicateLabel);
+            // The retired material-pack rows had their own recipe-book buttons on both loaders.
+            String path = id.getPath();
+            String group = path.startsWith("hand/rod/") || path.startsWith("hand/machine_casing/") ? "" : "gt.hand";
             sink.shaped(
-                    id, "gt.hand", CraftingBookCategory.MISC, output, pattern, keys, allowMirror, requireEmptyFluidContainers);
+                    id, group, CraftingBookCategory.MISC, output, pattern, keys, allowMirror, requireEmptyFluidContainers);
             notifyAdded(id);
         }
 

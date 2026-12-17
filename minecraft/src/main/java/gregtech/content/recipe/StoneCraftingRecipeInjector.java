@@ -307,7 +307,7 @@ public final class StoneCraftingRecipeInjector {
         return 1;
     }
 
-    private static ItemStack block(StoneType type, StoneVariant variant) {
+    static ItemStack block(StoneType type, StoneVariant variant) {
         Block block = GTBlocks.getStone(type, variant);
         return block == null ? ItemStack.EMPTY : new ItemStack(block);
     }
