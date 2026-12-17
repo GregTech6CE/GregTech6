@@ -4,11 +4,15 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.GeneratedCraftingSink;
+import gregtech.content.recipe.HandMaterialCraftingRecipes;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
+import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -24,19 +28,24 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeType;
 //? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.RecipeHolder;
+/*import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import gregtech.GregTechConfig;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
-/** Live-registry GameTests for #488 (fail-fast MachineRecipeIngredients) and #489 (OriginalHandCraftingRows). */
+/** Live-registry GameTests for machine ingredients (#488) and hand crafting (#489, #549). */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class MachineAndHandRecipeCleanupTests {
@@ -265,11 +274,79 @@ public final class MachineAndHandRecipeCleanupTests {
         helper.assertTrue(byKey(helper, id("hand/rod/ingot/steel")).isPresent(), "steel rod hand recipe exists");
         helper.assertTrue(
                 byKey(helper, id("hand/rod/ingot/steel_galvanized")).isEmpty(),
-                "coated SteelGalvanized excluded from rod hand recipes");
+                "coated SteelGalvanized excluded from ingot rod recipes");
+        helper.assertTrue(
+                byKey(helper, id("hand/rod/billet/steel_galvanized")).isEmpty(),
+                "coated SteelGalvanized excluded from billet rod recipes");
         helper.assertTrue(
                 byKey(helper, id("hand/buzzsaw/plate/steel_galvanized")).isEmpty(),
                 "coated SteelGalvanized excluded from buzzsaw hand recipes");
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void rodsAndMachineCasingsHaveOneToolRecipe(GameTestHelper helper) {
+        // Check the pack before publication as well, so a deduplication pass cannot hide a second source.
+        var duplicate = HandMaterialCraftingRecipes.recipes().keySet().stream()
+                .map(ResourceLocation::getPath)
+                .filter(path -> path.startsWith("hand_material/craft/stick_ingot/")
+                        || path.startsWith("hand_material/craft/stick_billet/")
+                        || path.startsWith("hand_material/craft/casing_machine/"))
+                .findFirst();
+        helper.assertTrue(duplicate.isEmpty(), "duplicate built-in hand recipe " + duplicate);
+
+        var rod = GTItems.getStack(MaterialPrefix.stick, Materials.Iron);
+        var file = GTToolHelper.displayTool(GTToolType.FILE);
+        assertSingleToolCraft(helper, "hand/rod/ingot/iron", rod, 2, 3,
+                new ItemStack(Items.IRON_INGOT), ItemStack.EMPTY, ItemStack.EMPTY, file);
+        assertSingleToolCraft(helper, "hand/rod/billet/iron", rod, 2, 3,
+                GTItems.getStack(MaterialPrefix.billet, Materials.Iron), ItemStack.EMPTY, ItemStack.EMPTY, file);
+
+        // Coated materials keep all four casing grades even though filing them into rods is disabled.
+        var material = Materials.SteelGalvanized;
+        var longRod = GTItems.getStack(MaterialPrefix.stickLong, material);
+        var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+        var grades = Map.of(
+                MaterialPrefix.plate, BlockMaterialPrefix.casingMachine,
+                MaterialPrefix.plateDouble, BlockMaterialPrefix.casingMachineDouble,
+                MaterialPrefix.plateQuadruple, BlockMaterialPrefix.casingMachineQuadruple,
+                MaterialPrefix.plateDense, BlockMaterialPrefix.casingMachineDense);
+        grades.forEach((form, casing) -> {
+            var plate = GTItems.getStack(form, material);
+            String path = "hand/machine_casing/" + casing.getRegistryName() + "/steel_galvanized";
+            assertSingleToolCraft(helper, path, GTBlocks.getStack(casing, material), 3, 4,
+                    longRod, plate, plate, plate, wrench, plate, plate, plate, longRod);
+        });
+        helper.succeed();
+    }
+
+    private static void assertSingleToolCraft(
+            GameTestHelper helper, String path, ItemStack output, int side, int toolSlot, ItemStack... slots) {
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+//? if >=1.21.1 {
+        /*var grid = CraftingInput.ofPositioned(side, side, List.of(slots)).input();
+        var matches = manager.getRecipesFor(RecipeType.CRAFTING, grid, level).stream()
+                .map(RecipeHolder::id).toList();
+*///?} else {
+        var grid = new TransientCraftingContainer(
+                helper.makeMockPlayer().inventoryMenu, side, side, NonNullList.of(ItemStack.EMPTY, slots));
+        var matches = manager.getRecipesFor(RecipeType.CRAFTING, grid, level).stream()
+                .map(Recipe::getId).toList();
+//?}
+        helper.assertTrue(matches.equals(List.of(id(path))), path + " expected as the only match, got " + matches);
+        var recipe = (ToolShapedRecipe) requireRecipe(helper, path);
+        helper.assertFalse(recipe.allowMirror(), path + " must not be mirrored");
+        helper.assertFalse(recipe.requiresEmptyFluidContainers(), path + " must not require empty containers");
+        helper.assertTrue(ItemStack.matches(output, recipe.assemble(grid, level.registryAccess())), path + " output");
+        var worn = slots[toolSlot].copy();
+        worn.setDamageValue(worn.getDamageValue() + GTToolHelper.craftDamage(worn));
+        var remaining = recipe.getRemainingItems(grid);
+        for (int i = 0; i < slots.length; i++) {
+            helper.assertTrue(
+                    ItemStack.matches(i == toolSlot ? worn : ItemStack.EMPTY, remaining.get(i)),
+                    path + " incorrect remainder in slot " + i);
+        }
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)

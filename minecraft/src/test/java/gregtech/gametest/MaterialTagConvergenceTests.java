@@ -13,6 +13,7 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -273,6 +274,58 @@ public final class MaterialTagConvergenceTests {
     public static void realTagLoaderResolvesExternalPacksAndCyclesWithoutLeakingPublicTags(GameTestHelper helper) {
         assertExternalTagLoaderInvariants(helper);
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "marble_rock_reload", timeoutTicks = 6000)
+    public static void marbleCobbleIgnoresRockTagOrderAcrossReload(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var packs = List.copyOf(server.getPackRepository().getSelectedIds());
+        var tag = ItemTags.create(Mc.gregtechId("rock_gt/marble"));
+        var gt = Mc.gregtechId("rock_gt_marble");
+        var external = MaterialTagProbeFixture.EXT_MARBLE_ROCK;
+        try {
+            for (var order : List.of(List.of(gt, external), List.of(external, gt))) {
+                MaterialTagProbeFixture.setMarbleRocks(order);
+                server.reloadResources(packs).join();
+                var loaded = new ArrayList<ResourceLocation>();
+                for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
+                    loaded.add(BuiltInRegistries.ITEM.getKey(holder.value()));
+                }
+                helper.assertTrue(loaded.equals(order), "expected marble tag " + order + ", got " + loaded);
+                helper.assertTrue(
+                        server.getRecipeManager().byKey(Mc.gregtechId("hand_material/rocks/marble")).isEmpty(),
+                        "duplicate marble recipe survived with " + order);
+                assertMarbleCobble(helper, order, gt, gt);
+                assertMarbleCobble(helper, order, external, external);
+                assertMarbleCobble(helper, order, gt, external);
+            }
+        } finally {
+            MaterialTagProbeFixture.setMarbleRocks(List.of());
+            server.reloadResources(packs).join();
+        }
+        helper.assertFalse(MaterialTagProbeFixture.stack(external).is(tag), "marble tag override was removed");
+        helper.succeed();
+    }
+
+    private static void assertMarbleCobble(
+            GameTestHelper helper, List<ResourceLocation> order, ResourceLocation first, ResourceLocation second) {
+        var a = MaterialTagProbeFixture.stack(first);
+        var b = MaterialTagProbeFixture.stack(second);
+        var input = grid(2, 2, a, b, b.copy(), a.copy());
+        var level = helper.getLevel();
+//? if >=1.21.1 {
+        /*var ids = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, input.asCraftInput(), level).stream()
+                .map(holder -> holder.id()).toList();
+*///?} else {
+        var ids = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, input, level).stream()
+                .map(CraftingRecipe::getId).toList();
+//?}
+        String context = "marble tag " + order + " with " + first + " and " + second;
+        helper.assertTrue(ids.equals(List.of(Mc.gregtechId("stone/stone_marble/rocks_to_cobble"))),
+                context + " matched " + ids);
+        var output = craftViaRecipeManager(helper, input);
+        helper.assertTrue(output.is(item("stone_marble_cobble")) && output.getCount() == 1,
+                context + " crafted " + output);
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 6000)

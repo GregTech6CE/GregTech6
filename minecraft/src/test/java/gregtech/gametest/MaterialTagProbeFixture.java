@@ -1,10 +1,12 @@
 package gregtech.gametest;
 
+import com.google.gson.JsonArray;
 import gregtech.engine.mod.GregTechIdentity;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -44,6 +46,7 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final String NAMESPACE = "gt6ce_tag_probe";
     static final ResourceLocation EXT_IRON_ORE = id("ext_iron_ore");
     static final ResourceLocation EXT_IRON_ORE_RELOAD_TOGGLE = id("ext_iron_ore_reload_toggle");
+    static final ResourceLocation EXT_MARBLE_ROCK = id("ext_marble_rock");
     static final ResourceLocation EXT_ALUMINUM_LONG_ROD = id("ext_aluminum_long_rod");
     static final ResourceLocation EXT_COAL_RAW = id("ext_coal_raw");
     static final ResourceLocation EXT_COPPER_PLATE_GT_ONLY = id("ext_copper_plate_gt_only");
@@ -53,9 +56,14 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_IRON_ORE_PLAIN_RECIPE = id("ext_iron_ore_to_raw");
 
     private static volatile boolean includeReloadToggleOre;
+    private static volatile List<ResourceLocation> marbleRocks = List.of();
 
     static void setIncludeReloadToggleOre(boolean enabled) {
         includeReloadToggleOre = enabled;
+    }
+
+    static void setMarbleRocks(List<ResourceLocation> members) {
+        marbleRocks = List.copyOf(members);
     }
 
     static ItemStack stack(ResourceLocation itemId) {
@@ -82,6 +90,7 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
             for (var itemId : new ResourceLocation[] {
                 EXT_IRON_ORE,
                 EXT_IRON_ORE_RELOAD_TOGGLE,
+                EXT_MARBLE_ROCK,
                 EXT_ALUMINUM_LONG_ROD,
                 EXT_COAL_RAW,
                 EXT_COPPER_PLATE_GT_ONLY,
@@ -155,6 +164,12 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
 //?}
 
         var resources = new LinkedHashMap<ResourceLocation, byte[]>();
+        var rocks = marbleRocks;
+        if (!rocks.isEmpty()) {
+            var values = new JsonArray();
+            rocks.forEach(rock -> values.add(rock.toString()));
+            put(resources, "gt6ce", tagDir + "rock_gt/marble.json", "{\"replace\":true,\"values\":" + values + "}");
+        }
         String ironOreValues = includeReloadToggleOre
                 ? "[\"" + EXT_IRON_ORE + "\",\"" + EXT_IRON_ORE_RELOAD_TOGGLE + "\"]"
                 : "[\"" + EXT_IRON_ORE + "\"]";

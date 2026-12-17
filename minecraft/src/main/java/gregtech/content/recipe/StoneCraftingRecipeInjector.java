@@ -116,7 +116,7 @@ public final class StoneCraftingRecipeInjector {
                 sink,
                 path + "/rocks_to_cobble",
                 new String[] {"XX", "XX"},
-                Map.of('X', Ingredient.of(rock)),
+                Map.of('X', CraftingMaterialForms.ingredient(rock)),
                 cobble,
                 false);
         added += shaped(

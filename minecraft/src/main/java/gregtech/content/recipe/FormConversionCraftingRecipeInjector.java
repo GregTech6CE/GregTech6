@@ -131,7 +131,6 @@ public final class FormConversionCraftingRecipeInjector {
         String path = id.getPath();
         return path.startsWith("axial/")
                 || path.startsWith("hand/pipe/")
-                || path.startsWith("hand_material/rocks/")
                 || path.startsWith("machines/basic/massfab_")
                 || path.startsWith("machines/multiblock/");
     }
@@ -141,8 +140,6 @@ public final class FormConversionCraftingRecipeInjector {
         String path = id.getPath();
         return path.startsWith("form_conversion/")
                 || path.startsWith("pipe_sizes/")
-                || path.startsWith("hand_material/shapeless/cable/")
-                || path.startsWith("stone/")
                 || path.startsWith("matter/")
                 || path.startsWith("fusion/");
     }
