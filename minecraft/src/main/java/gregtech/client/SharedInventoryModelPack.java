@@ -31,23 +31,18 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.ModelEvent;
+/*import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
-import net.neoforged.neoforge.event.AddPackFindersEvent;
-import net.neoforged.bus.api.SubscribeEvent;
 *///?} else {
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
 import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
-import net.minecraftforge.event.AddPackFindersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 //?}
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,11 +64,6 @@ import org.jetbrains.annotations.Nullable;
  * <p>Material icons are resolved against the packs the resource manager currently mounts, so an
  * external icon set is honoured by the first bake rather than after the next reload.
  */
-//? if >=1.21.1 {
-/*@net.neoforged.fml.common.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-*///?} else {
-@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-//?}
 public final class SharedInventoryModelPack extends VirtualAssetPackResources {
     /** Pack id shared with the loader wiring and the item-override probe. */
     public static final String PACK_ID = "gt6ce:shared_inventory";
@@ -93,10 +83,9 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
     public SharedInventoryModelPack(String id) { super(id); }
 //?}
 
-    @SubscribeEvent
-    public static void packs(AddPackFindersEvent event) {
-        if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
-        event.addRepositorySource(output -> {
+    public static void addPack(PackType packType, Consumer<RepositorySource> adder) {
+        if (packType != PackType.CLIENT_RESOURCES) return;
+        adder.accept(output -> {
             Pack pack = ClientPackFacade.createSharedInventoryPack();
             if (pack != null) output.accept(pack);
         });

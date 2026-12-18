@@ -30,6 +30,7 @@ public final class ClientRegistration {
         EnergyClientRegistration.registerRenderers(renderers);
         LogisticsClientRegistration.registerRenderers(renderers);
         StorageClientRegistration.registerRenderers(renderers);
+        MaterialFluidClientRegistration.registerRenderers(renderers);
         WorldToolClientRegistration.registerRenderers(renderers);
     }
 
@@ -47,6 +48,7 @@ public final class ClientRegistration {
 
     public static void clientSetup(ClientRegistrar.ClientSetup setup) {
         EnergyClientRegistration.clientSetup(setup);
+        LogisticsClientRegistration.clientSetup(setup);
         MaterialFluidClientRegistration.clientSetup(setup);
         WorldToolClientRegistration.clientSetup(setup);
     }
@@ -55,5 +57,7 @@ public final class ClientRegistration {
         StorageClientRegistration.registerTooltipFactories(factories);
     }
 
-    public static void registerReloadListeners(ClientRegistrar.ReloadListeners listeners) {}
+    public static void registerReloadListeners(ClientRegistrar.ReloadListeners listeners) {
+        listeners.register(gregtech.client.gui.MachineGuiChrome.reloadListener());
+    }
 }

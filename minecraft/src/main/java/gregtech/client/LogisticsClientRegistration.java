@@ -1,5 +1,6 @@
 package gregtech.client;
 
+import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.AddonPipeRegistration;
 import gregtech.content.registry.GTBlockEntities;
@@ -8,6 +9,10 @@ import gregtech.content.registry.GTHoppers;
 import gregtech.content.registry.GTItemPipes;
 import gregtech.content.registry.GTRelaysFilters;
 import gregtech.content.registry.GTTanks;
+import gregtech.platform.Mc;
+import java.util.List;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 
 /** Shared client registration for pipes, tanks, hoppers, logistics nodes, filters, and sensors. */
 public final class LogisticsClientRegistration {
@@ -106,5 +111,16 @@ public final class LogisticsClientRegistration {
         renderers.blockEntity(GTBlockEntities.LOGISTICS_WIRE.get(), LogisticsCoverRenderer::new);
         renderers.blockEntity(GTBlockEntities.EXTENDER.get(), ExtenderCoverRenderer::new);
         renderers.blockEntity(GTBlockEntities.SENSOR.get(), SensorRenderer::new);
+    }
+
+    public static void clientSetup(ClientRegistrar.ClientSetup setup) {
+        ResourceLocation property = Mc.gregtechId("cover_inverted");
+        setup.enqueueWork(() -> {
+            for (String id : List.of("item_filter", "fluid_filter", "item_retriever_cover")) {
+                var item = Mc.item(Mc.gregtechId(id));
+                ItemProperties.register(
+                        item, property, (stack, level, entity, seed) -> MachineCoverSpec.inverted(stack) ? 1.0F : 0.0F);
+            }
+        });
     }
 }

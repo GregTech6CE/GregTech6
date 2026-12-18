@@ -4,6 +4,9 @@ import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.block.energy.LaserConverterBlock;
 import gregtech.content.block.energy.ZpmDischargerBlock;
 import gregtech.content.block.energy.ZpmModuleBlock;
+import gregtech.content.block.misc.LongDistEndpointBlock;
+import gregtech.content.block.misc.LongDistanceTransformerBlock;
+import gregtech.content.blockentity.energy.ChemicalBatteryBlockEntity;
 import gregtech.content.energy.SignalWireColors;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.content.item.ChemicalBatteryItem;
@@ -16,6 +19,7 @@ import gregtech.content.registry.GTEnergyNodes;
 import gregtech.content.registry.GTFuelRods;
 import gregtech.content.registry.GTGearboxes;
 import gregtech.content.registry.GTLasers;
+import gregtech.content.registry.GTLegacyEnergyDevices;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.content.registry.GTWires;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -83,6 +87,33 @@ public final class EnergyClientRegistration {
             colors.registerRgb(rod.tintRgb(), rod.getBlock());
         }
         colors.registerRgb(Materials.Lead.getColor(), reactorBlocks());
+        for (var holder : GTChemicalBatteries.allRegistered()) {
+            var block = holder.get();
+            if (!block.spec().barIndicator()) {
+                colors.register(
+                        (state, level, pos, layer) -> block.spec()
+                                .tint(
+                                        level != null
+                                                        && pos != null
+                                                        && level.getBlockEntity(pos)
+                                                                instanceof ChemicalBatteryBlockEntity cell
+                                                ? cell.stored()
+                                                : 0),
+                        block);
+            }
+        }
+        colors.registerRgb(0x808080, GTLegacyEnergyDevices.MAGIC_FIELD_ABSORBER.get());
+        for (var holder : GTLegacyEnergyDevices.POWER_CELLS) {
+            var block = holder.get();
+            colors.registerRgb(block.spec().color(), block);
+        }
+        for (Block block : Mc.blocks()) {
+            if (block instanceof LongDistEndpointBlock endpoint) {
+                colors.registerRgb(endpoint.material().getColor(), block);
+            } else if (block instanceof LongDistanceTransformerBlock transformer) {
+                colors.registerRgb(transformer.material().getColor(), block);
+            }
+        }
     }
 
     public static void registerItemColors(ClientRegistrar.ItemColors colors) {
@@ -143,6 +174,18 @@ public final class EnergyClientRegistration {
             colors.registerRgb(rod.tintRgb(), rod);
         }
         colors.registerRgb(Materials.Lead.getColor(), reactorBlocks());
+        colors.registerRgb(0x808080, GTLegacyEnergyDevices.MAGIC_FIELD_ABSORBER.get());
+        for (var holder : GTLegacyEnergyDevices.POWER_CELLS) {
+            var block = holder.get();
+            colors.registerRgb(block.spec().color(), block);
+        }
+        for (Block block : Mc.blocks()) {
+            if (block instanceof LongDistEndpointBlock endpoint) {
+                colors.registerRgb(endpoint.material().getColor(), block);
+            } else if (block instanceof LongDistanceTransformerBlock transformer) {
+                colors.registerRgb(transformer.material().getColor(), block);
+            }
+        }
     }
 
     public static void registerRenderers(ClientRegistrar.Renderers renderers) {

@@ -6,14 +6,17 @@ import gregtech.client.gui.FilterScreen;
 import gregtech.client.gui.HopperScreen;
 import gregtech.compat.common.AtlasRecipeCard;
 import gregtech.content.block.inventory.MassStorageBlock;
+import gregtech.content.material.Materials;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTBookShelves;
 import gregtech.content.registry.GTCraftingTables;
+import gregtech.content.registry.GTItemBarrels;
 import gregtech.content.registry.GTMassStorages;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.registry.GTMetalChests;
 import gregtech.content.registry.GTSafes;
 import gregtech.content.registry.GTStorageContainers;
+import gregtech.platform.Mc;
 import java.util.stream.Stream;
 import net.minecraft.world.level.ItemLike;
 
@@ -61,6 +64,14 @@ public final class StorageClientRegistration {
             var block = holder.get();
             colors.registerRgb(block.material().getColor(), block);
         }
+        for (var holder : GTItemBarrels.ALL) {
+            var block = holder.get();
+            colors.registerRgb(block.material().getColor(), block);
+        }
+        int steel = Materials.Steel.getColor();
+        for (String id : new String[] {"ender_garbage_dump", "ender_garbage_bin"}) {
+            colors.registerRgb(steel, Mc.block(Mc.gregtechId(id)));
+        }
     }
 
     public static void registerItemColors(ClientRegistrar.ItemColors colors) {
@@ -103,6 +114,14 @@ public final class StorageClientRegistration {
         for (var holder : GTStorageContainers.LOCKERS) {
             var block = holder.get();
             colors.registerRgb(block.material().getColor(), block);
+        }
+        for (var holder : GTItemBarrels.ALL) {
+            var block = holder.get();
+            colors.registerRgb(block.material().getColor(), block);
+        }
+        int steel = Materials.Steel.getColor();
+        for (String id : new String[] {"ender_garbage_dump", "ender_garbage_bin"}) {
+            colors.registerRgb(steel, Mc.item(Mc.gregtechId(id)));
         }
     }
 
