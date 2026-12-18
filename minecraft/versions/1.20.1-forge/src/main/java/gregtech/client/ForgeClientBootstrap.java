@@ -31,6 +31,7 @@ import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -126,6 +127,11 @@ public final class ForgeClientBootstrap {
                 MenuScreens.register(type, factory);
             }
         }));
+    }
+
+    @SubscribeEvent
+    public static void registerPackFinders(AddPackFindersEvent event) {
+        SharedInventoryModelPack.addPack(event.getPackType(), event::addRepositorySource);
     }
 
     @SubscribeEvent

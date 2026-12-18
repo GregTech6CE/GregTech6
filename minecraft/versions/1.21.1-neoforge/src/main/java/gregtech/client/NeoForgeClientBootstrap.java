@@ -42,6 +42,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -174,6 +175,11 @@ public final class NeoForgeClientBootstrap {
                 event.enqueueWork(work);
             }
         });
+    }
+
+    @SubscribeEvent
+    public static void registerPackFinders(AddPackFindersEvent event) {
+        SharedInventoryModelPack.addPack(event.getPackType(), event::addRepositorySource);
     }
 
     @SubscribeEvent

@@ -20,6 +20,7 @@ import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTBoilers;
 import gregtech.content.registry.GTBurningBoxes;
 import gregtech.content.registry.GTEngines;
+import gregtech.content.registry.GTHeatExchangers;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.GTPumps;
@@ -112,6 +113,10 @@ public final class MachineClientRegistration {
             Block block = holder.get();
             colors.registerRgb(GTMultiblocks.tintOf(block), block);
         }
+        for (var holder : GTHeatExchangers.all()) {
+            var block = holder.get();
+            colors.registerRgb(block.spec().material().getColor(), block);
+        }
     }
 
     public static void registerItemColors(ClientRegistrar.ItemColors colors) {
@@ -161,6 +166,10 @@ public final class MachineClientRegistration {
             if (holder == null || !holder.isPresent()) continue;
             Block block = holder.get();
             colors.registerRgb(GTMultiblocks.tintOf(block), block);
+        }
+        for (var holder : GTHeatExchangers.all()) {
+            var block = holder.get();
+            colors.registerRgb(block.spec().material().getColor(), block);
         }
     }
 
