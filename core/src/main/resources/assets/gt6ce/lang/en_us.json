@@ -5648,7 +5648,7 @@
   "gt.td.short.energy.magnetic": "MU",
   "gt.td.short.energy.quantum": "QU",
   "gt.td.short.energy.redstone_flux": "RF",
-  "gt.td.short.energy.steam": "Steam",
+  "gt.td.short.energy.steam": "SU",
   "gt.tooltip.advanced_crafting.access": "Top: crafting; front/back: 36-slot storage",
   "gt.tooltip.advanced_crafting.blueprint": "Shift-left-click an empty blueprint to record the grid",
   "gt.tooltip.advanced_crafting.craft": "Left: once; right: stack; Shift: inventory; Shift-right: fill inventory",
