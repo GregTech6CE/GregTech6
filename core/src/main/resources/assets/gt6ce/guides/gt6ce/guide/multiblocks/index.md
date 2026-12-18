@@ -7,7 +7,7 @@ navigation:
 
 # Multiblocks
 
-Interactive 3D previews and assembly references for all **73** built-in multiblock controllers. Hold **G** over any controller item in your inventory, JEI, or EMI to open its page directly.
+Interactive 3D previews and assembly references for all **73** built-in multiblock controllers. Hold **G** over any controller item in your inventory, JEI, or EMI to open its page directly. Each preview supports single Y-axis layer-by-layer or cumulative slicing (**All** / **Single** / **Cumulative**) plus a materials list (full structure by default, toggleable to the current view when sliced).
 
 ## Storage & Metallurgy
 

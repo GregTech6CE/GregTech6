@@ -1,12 +1,14 @@
 package gregtech.content.item;
 
 import gregtech.compat.guideme.GuideMeBridge;
+import gregtech.content.block.BookShelfBlock;
 import gregtech.content.book.GuideBookCatalog;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.stack.StackData;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -14,6 +16,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 
 /** Opens the {@code gt6ce:guide} GuideME guidebook, optionally targeting a specific manual page. */
 public final class GuideBookItem extends GTItem {
@@ -43,6 +48,12 @@ public final class GuideBookItem extends GTItem {
             if (entry.isPresent()) return Component.translatable(entry.get().langKey());
         }
         return super.getName(stack);
+    }
+
+    @Override
+    public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) {
+        Block block = level.getBlockState(pos).getBlock();
+        return block instanceof BookShelfBlock || block instanceof ChiseledBookShelfBlock;
     }
 
     @Override

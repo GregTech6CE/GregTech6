@@ -1,7 +1,6 @@
 package gregtech.compat.guideme;
 
 import gregtech.api.machine.BlockFace;
-import gregtech.api.multiblock.StructureRole;
 import gregtech.client.PreviewLayers;
 import gregtech.compat.guideme.MultiblockSceneControls.ActionButton;
 import gregtech.compat.guideme.MultiblockSceneControls.LayerSlider;
@@ -11,11 +10,9 @@ import gregtech.content.multiblock.ControllerStructureLayouts;
 import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.multiblock.MultiblockSceneFilter;
 import gregtech.content.multiblock.MultiblockSceneFilter.LayerMode;
-import gregtech.content.multiblock.MultiblockSceneFilter.State;
-import gregtech.content.multiblock.MultiblockStagePlanner;
 import gregtech.content.multiblock.OriginalMultiblockDesigns;
+import gregtech.content.multiblock.PlainStructureBlocks;
 import gregtech.content.multiblock.SharedLargeMachineLayouts;
-import gregtech.content.multiblock.SpecialStructures;
 import gregtech.content.registry.MultiblockRegistration;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.tracking.Aggregate;
@@ -40,7 +37,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import javax.annotation.Nullable;
@@ -63,7 +59,7 @@ import org.joml.Vector4f;
 
 /**
  * Zero-Mixin GuideME multiblock scene wrapping {@link LytGuidebookScene} inside a {@link LytVBox} with Y-layer
- * slicing, cumulative build stages, geometry cutaway, dynamic hover tooltips, and a collapsible material list.
+ * slicing, dynamic hover tooltips, and a collapsible material list.
  */
 final class LytMultiblockScene extends LytVBox {
     private static final int SET_BLOCK_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -82,7 +78,7 @@ final class LytMultiblockScene extends LytVBox {
             @Nullable LargeMachineLayouts.Cell spec,
             @Nullable RepeatNote repeatNote) {}
 
-    /** Locks projected bounds to the full structure so slicing and cutaway never resize the viewport. */
+    /** Locks projected bounds to the full structure so layer slicing never resizes the viewport. */
     private static final class FixedBoundsScene extends GuidebookScene {
         private @Nullable Vector4f frozenBounds;
 
@@ -106,7 +102,6 @@ final class LytMultiblockScene extends LytVBox {
     private final float explicitZoom;
     private final int requestedHeight;
     private final boolean interactive;
-    private final @Nullable String stagesSpec;
     private final ExtensionCollection baseExtensions;
 
     private long layoutVersion = -1L;
@@ -115,19 +110,21 @@ final class LytMultiblockScene extends LytVBox {
     private List<RepeatNote> repeatNotes = List.of();
     private List<Aggregate> aggregates = List.of();
     private List<Integer> layers = List.of();
-    private MultiblockSceneFilter filter = MultiblockSceneFilter.analyze(List.of());
-    private MultiblockStagePlanner.Plan stagePlan = new MultiblockStagePlanner.Plan(List.of(), new int[0]);
+    private MultiblockSceneFilter filter = MultiblockSceneFilter.of(List.of());
     private boolean[] currentVisible = new boolean[0];
     private GuidebookLevel level;
-    private LytVBox materialsHost;
-    private Map<String, Integer> lastMaterials = Map.of();
+    private @Nullable LytVBox materialsHost;
+    private @Nullable LytHBox materialsHeader;
+    private @Nullable LytVBox materialsBody;
+    private @Nullable Map<String, Integer> lastMaterials;
+    private boolean materialsBuilt;
+    private boolean lastMaterialsSliced;
 
     private LayerMode layerMode = LayerMode.ALL;
     private boolean cumulative = true;
     private int layerIndex;
-    private int stageIndex = -1;
-    private boolean cutaway;
     private boolean materialsOpen;
+    private boolean materialsCurrentOnly;
     private boolean resizePending;
 
     LytMultiblockScene(
@@ -137,7 +134,6 @@ final class LytMultiblockScene extends LytVBox {
             float explicitZoom,
             int requestedHeight,
             boolean interactive,
-            @Nullable String stagesSpec,
             ExtensionCollection baseExtensions,
             CompiledPattern initialPattern) {
         this.controller = controller;
@@ -146,7 +142,6 @@ final class LytMultiblockScene extends LytVBox {
         this.explicitZoom = explicitZoom;
         this.requestedHeight = requestedHeight;
         this.interactive = interactive;
-        this.stagesSpec = stagesSpec;
         this.baseExtensions = baseExtensions;
         setFullWidth(true);
         setGap(2);
@@ -178,15 +173,7 @@ final class LytMultiblockScene extends LytVBox {
         String controllerMat = controller.asItem() != Items.AIR ? controllerId : null;
         SceneCell controllerCell = new SceneCell(BlockPos.ZERO, controller, controllerState, true, -1, null, null);
         builtCells.add(controllerCell);
-        filterCells.add(new MultiblockSceneFilter.Cell(
-                0,
-                0,
-                0,
-                true,
-                StructureRole.CASING,
-                BuiltInRegistries.BLOCK.getKey(controller).getPath(),
-                controllerMat,
-                false));
+        filterCells.add(new MultiblockSceneFilter.Cell(0, controllerMat));
         byPos.put(BlockPos.ZERO, controllerCell);
 
         for (int i = 0; i < pattern.fixedCount(); i++) {
@@ -225,16 +212,8 @@ final class LytMultiblockScene extends LytVBox {
         this.repeatNotes = List.copyOf(notes);
         this.aggregates = pattern.aggregates();
         this.layers = PreviewLayers.levels(byPos.keySet());
-        this.filter = MultiblockSceneFilter.analyze(filterCells);
-        try {
-            this.stagePlan = MultiblockStagePlanner.parse(stagesSpec, filterCells, filter.outerShell());
-        } catch (IllegalArgumentException ignored) {
-            this.stagePlan = MultiblockStagePlanner.auto(filterCells, filter.outerShell());
-        }
-
+        this.filter = MultiblockSceneFilter.of(filterCells);
         this.layerIndex = layers.isEmpty() ? 0 : Mth.clamp(layerIndex, 0, layers.size() - 1);
-        if (stageIndex >= stagePlan.stages().size()) stageIndex = -1;
-        if (!filter.hasCutaway()) cutaway = false;
 
         this.level = new GuidebookLevel();
         for (SceneCell cell : cells) placeCell(cell);
@@ -277,12 +256,24 @@ final class LytMultiblockScene extends LytVBox {
             materialsHost = new LytVBox();
             materialsHost.setFullWidth(true);
             materialsHost.setGap(2);
+            materialsHeader = new LytHBox();
+            materialsHeader.setFullWidth(true);
+            materialsHeader.setGap(4);
+            materialsHeader.setAlignItems(AlignItems.CENTER);
+            materialsHeader.setWrap(true);
+            materialsBody = new LytVBox();
+            materialsBody.setFullWidth(true);
+            materialsBody.setGap(2);
             append(materialsHost);
         } else {
             materialsHost = null;
+            materialsHeader = null;
+            materialsBody = null;
         }
 
-        lastMaterials = Map.of();
+        lastMaterials = null;
+        materialsBuilt = false;
+        lastMaterialsSliced = false;
         applyVisibility(false);
         if (requestLayout) scheduleRelayout();
     }
@@ -313,26 +304,15 @@ final class LytMultiblockScene extends LytVBox {
                     false,
                     ignored -> 0);
         }
-        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(block);
-        String partKey = spec.plain() != null
-                ? (spec.plain().startsWith(SpecialStructures.FIXED_BLOCK)
-                        ? spec.plain().substring(SpecialStructures.FIXED_BLOCK.length())
-                        : spec.plain())
-                : blockId.getPath();
-        String materialKey = block.asItem() != Items.AIR ? blockId.toString() : null;
+        Block materialBlock = spec.plain() != null ? PlainStructureBlocks.placeable(spec.plain()) : block;
+        String materialKey = materialBlock != null && materialBlock.asItem() != Items.AIR
+                ? BuiltInRegistries.BLOCK.getKey(materialBlock).toString()
+                : null;
         BlockPos immutable = pos.immutable();
         SceneCell sceneCell =
                 new SceneCell(immutable, block, block.defaultBlockState(), false, design, spec, repeatNote);
         builtCells.add(sceneCell);
-        filterCells.add(new MultiblockSceneFilter.Cell(
-                immutable.getX(),
-                immutable.getY(),
-                immutable.getZ(),
-                false,
-                StructureRole.valueOf(spec.role().name()),
-                partKey,
-                materialKey,
-                repeatNote != null));
+        filterCells.add(new MultiblockSceneFilter.Cell(immutable.getY(), materialKey));
         byPos.put(immutable, sceneCell);
     }
 
@@ -414,27 +394,6 @@ final class LytMultiblockScene extends LytVBox {
                     MultiblockSceneControls.maxWidth(singleText, cumText) + 8));
         }
 
-        if (stagePlan.stages().size() > 1) {
-            bar.append(new ActionButton(() -> "<", () -> true, () -> false, () -> stepStage(-1), 14));
-            int stageWidth = MultiblockSceneControls.textWidth(tr("guideme.gt6ce.scene.stage_all"));
-            for (int i = 0; i < stagePlan.stages().size(); i++) {
-                stageWidth = Math.max(stageWidth, MultiblockSceneControls.textWidth(stageLabelFor(i)));
-            }
-            bar.append(new ActionButton(
-                    this::stageLabel, () -> true, () -> stageIndex >= 0, this::resetOrStartStage, stageWidth + 8));
-            bar.append(new ActionButton(() -> ">", () -> true, () -> false, () -> stepStage(1), 14));
-        }
-
-        if (filter.hasCutaway()) {
-            String cutText = tr("guideme.gt6ce.scene.cutaway");
-            bar.append(new ActionButton(
-                    () -> tr("guideme.gt6ce.scene.cutaway"),
-                    () -> true,
-                    () -> cutaway,
-                    this::toggleCutaway,
-                    MultiblockSceneControls.textWidth(cutText) + 8));
-        }
-
         String matText = tr("guideme.gt6ce.scene.materials");
         bar.append(new ActionButton(
                 () -> tr("guideme.gt6ce.scene.materials"),
@@ -482,29 +441,19 @@ final class LytMultiblockScene extends LytVBox {
         applyVisibility(true);
     }
 
-    private void stepStage(int delta) {
-        int count = stagePlan.stages().size();
-        if (count <= 1) return;
-        int next = stageIndex + delta;
-        if (next < -1) next = count - 1;
-        else if (next >= count) next = -1;
-        stageIndex = next;
-        applyVisibility(true);
-    }
-
-    private void resetOrStartStage() {
-        stageIndex = stageIndex >= 0 ? -1 : 0;
-        applyVisibility(true);
-    }
-
-    private void toggleCutaway() {
-        cutaway = !cutaway;
-        applyVisibility(true);
-    }
-
     private void toggleMaterials() {
         materialsOpen = !materialsOpen;
         rebuildMaterials(true);
+    }
+
+    private void toggleMaterialsScope() {
+        if (layerMode == LayerMode.ALL) return;
+        materialsCurrentOnly = !materialsCurrentOnly;
+        rebuildMaterials(true);
+    }
+
+    private boolean showingCurrentMaterials() {
+        return layerMode != LayerMode.ALL && materialsCurrentOnly;
     }
 
     private String layerLabel() {
@@ -512,23 +461,10 @@ final class LytMultiblockScene extends LytVBox {
         return tr("guideme.gt6ce.scene.layer", layerIndex + 1, layers.size());
     }
 
-    private String stageLabel() {
-        return stageIndex < 0 ? tr("guideme.gt6ce.scene.stage_all") : stageLabelFor(stageIndex);
-    }
-
-    private String stageLabelFor(int index) {
-        MultiblockStagePlanner.Stage stage = stagePlan.stages().get(index);
-        String name = stage.labelOverride() != null
-                ? stage.labelOverride()
-                : tr("guideme.gt6ce.scene.stage." + stage.key().toLowerCase(Locale.ROOT));
-        return tr(
-                "guideme.gt6ce.scene.stage_item", index + 1, stagePlan.stages().size(), name);
-    }
-
     private void applyVisibility(boolean relayoutIfMaterialsChanged) {
         if (level == null) return;
         int activeY = layers.isEmpty() ? 0 : layers.get(layerIndex);
-        boolean[] next = filter.visibility(new State(layerMode, activeY, stageIndex, cutaway), stagePlan.cellStage());
+        boolean[] next = filter.visibility(layerMode, activeY);
         for (int i = 0; i < cells.size(); i++) {
             if (next[i] == currentVisible[i]) continue;
             SceneCell cell = cells.get(i);
@@ -540,50 +476,87 @@ final class LytMultiblockScene extends LytVBox {
     }
 
     private void rebuildMaterials(boolean allowRelayout) {
-        if (materialsHost == null) return;
+        if (materialsHost == null || materialsHeader == null || materialsBody == null) return;
         if (!materialsOpen) {
-            if (!materialsHost.getChildren().isEmpty()) {
+            if (materialsBuilt) {
+                materialsHeader.clearContent();
+                materialsBody.clearContent();
                 materialsHost.clearContent();
-                lastMaterials = Map.of();
+                lastMaterials = null;
+                materialsBuilt = false;
                 if (allowRelayout) scheduleRelayout();
             }
             return;
         }
-        Map<String, Integer> counts = filter.visibleMaterials(currentVisible);
-        if (!materialsHost.getChildren().isEmpty() && Objects.equals(counts, lastMaterials)) return;
-        lastMaterials = counts;
-        materialsHost.clearContent();
+        boolean sliced = layerMode != LayerMode.ALL;
+        boolean showingCurrent = sliced && materialsCurrentOnly;
+        boolean layoutChanged = false;
 
-        if (!counts.isEmpty()) {
-            LytItemGrid grid = new LytItemGrid();
-            grid.setPadding(2);
-            for (Map.Entry<String, Integer> entry : counts.entrySet()) {
-                ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
-                if (id == null) continue;
-                Block block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
-                if (block == null) continue;
-                Item item = block.asItem();
-                if (item != Items.AIR) grid.addItem(new ItemStack(item, entry.getValue()));
-            }
-            materialsHost.append(grid);
+        if (!materialsBuilt) {
+            materialsHost.append(materialsHeader);
+            materialsHost.append(materialsBody);
         }
 
-        if (!repeatNotes.isEmpty() || !aggregates.isEmpty()) {
-            LytParagraph notes = new LytParagraph();
-            boolean first = true;
-            for (RepeatNote note : repeatNotes) {
-                if (!first) notes.appendBreak();
-                notes.appendComponent(MultiblockSceneTooltip.formatRepeat(note));
-                first = false;
+        if (!materialsBuilt || sliced != lastMaterialsSliced) {
+            materialsHeader.clearContent();
+            String totalHeading = tr("guideme.gt6ce.scene.materials.total");
+            String currentHeading = tr("guideme.gt6ce.scene.materials.current");
+            materialsHeader.append(new StatusLabel(
+                    () -> showingCurrentMaterials() ? currentHeading : totalHeading,
+                    MultiblockSceneControls.maxWidth(totalHeading, currentHeading) + 2));
+            if (sliced) {
+                String totalScope = tr("guideme.gt6ce.scene.materials.scope.total");
+                String currentScope = tr("guideme.gt6ce.scene.materials.scope.current");
+                materialsHeader.append(new ActionButton(
+                        () -> showingCurrentMaterials() ? totalScope : currentScope,
+                        () -> true,
+                        () -> false,
+                        this::toggleMaterialsScope,
+                        MultiblockSceneControls.maxWidth(totalScope, currentScope) + 8));
             }
-            for (Aggregate aggregate : aggregates) {
-                if (!first) notes.appendBreak();
-                notes.appendComponent(MultiblockSceneTooltip.formatAggregate(aggregate));
-                first = false;
-            }
-            materialsHost.append(notes);
+            lastMaterialsSliced = sliced;
+            layoutChanged = true;
         }
-        if (allowRelayout) scheduleRelayout();
+
+        Map<String, Integer> counts = showingCurrent ? filter.visibleMaterials(currentVisible) : filter.allMaterials();
+        if (!materialsBuilt || !Objects.equals(counts, lastMaterials)) {
+            lastMaterials = counts;
+            materialsBody.clearContent();
+
+            if (!counts.isEmpty()) {
+                LytItemGrid grid = new LytItemGrid();
+                grid.setPadding(2);
+                for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+                    ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
+                    if (id == null) continue;
+                    Block block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
+                    if (block == null) continue;
+                    Item item = block.asItem();
+                    if (item != Items.AIR) grid.addItem(new ItemStack(item, entry.getValue()));
+                }
+                materialsBody.append(grid);
+            }
+
+            if (!repeatNotes.isEmpty() || !aggregates.isEmpty()) {
+                LytParagraph notes = new LytParagraph();
+                boolean first = true;
+                for (RepeatNote note : repeatNotes) {
+                    if (!first) notes.appendBreak();
+                    notes.appendComponent(MultiblockSceneTooltip.formatRepeat(note));
+                    first = false;
+                }
+                for (Aggregate aggregate : aggregates) {
+                    if (!first) notes.appendBreak();
+                    notes.appendComponent(MultiblockSceneTooltip.formatAggregate(aggregate));
+                    first = false;
+                }
+                materialsBody.append(notes);
+            }
+            layoutChanged = true;
+        }
+
+        materialsBuilt = true;
+        if (layoutChanged && allowRelayout) scheduleRelayout();
     }
 
     private @Nullable SceneAnnotation annotationFor(GuidebookLevel ignored, BlockState state, BlockHitResult hit) {

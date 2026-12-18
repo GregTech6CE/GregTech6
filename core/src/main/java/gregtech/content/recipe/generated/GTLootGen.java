@@ -131,7 +131,6 @@ public final class GTLootGen {
         "gt.books|144|1|1|book:Manual_Hunting_End",
         "gt.books|144|1|1|book:Manual_Hunting_Blaze",
         "gt.books|144|1|1|book:Manual_Hunting_Witch",
-        "gt.books|144|1|1|book:Manual_Elements",
         "gt.books|144|1|1|book:Manual_Alloys",
         "gt.books|144|1|1|book:Manual_Smeltery",
         "gt.books|144|1|1|book:Manual_Extenders",

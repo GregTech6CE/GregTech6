@@ -111,7 +111,7 @@ final class RecipeResourceConverterTest {
 
     @Test
     void dynamicWireRecipesNeedNoResult() {
-        for (String type : java.util.List.of("gt6ce:wire_merge", "gt6ce:wire_split")) {
+        for (String type : java.util.List.of("gt6ce:wire_merge", "gt6ce:wire_split", "gt6ce:guide_book")) {
             var converted = RecipeResourceConverter.convertRecipe(
                     "test",
                     JsonParser.parseString("{\"type\":\"" + type + "\",\"category\":\"misc\"}")

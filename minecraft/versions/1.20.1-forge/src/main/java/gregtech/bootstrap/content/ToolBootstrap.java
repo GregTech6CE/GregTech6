@@ -28,6 +28,9 @@ public final class ToolBootstrap {
     public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.WireSplitCraftingRecipe>> WIRE_SPLIT =
             RECIPE_SERIALIZERS.register("wire_split", () -> gregtech.content.recipe.WireSplitCraftingRecipe.SERIALIZER);
 
+    public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.GuideBookCraftingRecipe>> GUIDE_BOOK =
+            RECIPE_SERIALIZERS.register("guide_book", () -> gregtech.content.recipe.GuideBookCraftingRecipe.SERIALIZER);
+
     /** Head + handle assembly (GT6 {@code AdvancedCraftingTool}). */
     public static final RegistryObject<RecipeSerializer<GTToolAssemblyRecipe>> TOOL_ASSEMBLY =
             RECIPE_SERIALIZERS.register("tool_assembly", () -> GTToolRecipeSerializers.ASSEMBLY);

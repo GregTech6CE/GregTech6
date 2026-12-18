@@ -16,9 +16,9 @@ Bulk **5×3×5** shredder powered by rotational energy (**RU**, 512–4,096 RU/t
 
 ## Assembly & Ports
 
-- **Basin:** **56** Tungstensteel Wall forming the 5×5 base (minus controller) and outer rings of layers `y = 1..2`.
-- **Core (`y = 1..2`):** **18** Shredder Blades filling the 3×3×2 interior.
+- **Basin:** **56** Tungstensteel Wall forming the 5×5 bottom layer (minus controller) and the outer rings of the middle and top layers.
+- **Core:** **18** Shredder Blades filling the 3×3×2 interior across the middle and top layers.
 - **Controller:** centered on the front-bottom edge, facing outwards.
-- **Input:** top 3×3 of Shredder Blades (`y = 2`) accepts item and fluid input.
-- **Output:** bottom layer (`y = 0`) of Tungstensteel Wall, plus auto-output below controller.
-- **Energy input:** left-center and right-center side walls on the middle layer (`y = 1`, `back = 2`) accept **RU**.
+- **Input:** top 3×3 of Shredder Blades accepts item and fluid input.
+- **Output:** bottom layer of Tungstensteel Wall, plus auto-output below controller.
+- **Energy input:** the center block of each of the left and right outer side walls on the middle layer accepts **RU**.

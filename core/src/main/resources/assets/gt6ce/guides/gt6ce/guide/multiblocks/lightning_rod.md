@@ -16,7 +16,7 @@ Vertical **3×5×3** base with an extendable central rod column that harvests li
 
 ## Assembly & Ports
 
-- **Base (`y = 0..4`):** alternating solid 3×3 layers of Tungsten Wall (`y = 0, 2, 4`, **26** blocks total) and Large Niobium-Titanium Coil (`y = 1, 3`, **18** blocks total).
-- **Controller:** bottom center (`y = 0`), outputs **EU** downwards.
-- **Repeatable rod column (`y = 5+`):** stack Lightning Rod blocks vertically above the top center. This section is **optional** in the structure check (`min = 0`, unbounded upward), and the 3D scene shows **1** example segment.
-- **Height & spacing:** the rod tip must reach **Y ≥ 100** (and see the sky); optimum efficiency is at a **100-block** rod length, and placing another rod within **256 blocks** lowers efficiency.
+- **Base (5 layers tall):** alternating solid 3×3 layers of Tungsten Wall (1st, 3rd, and 5th layers from the bottom, **26** blocks total) and Large Niobium-Titanium Coil (2nd and 4th layers, **18** blocks total).
+- **Controller:** centered on the bottom layer, outputs **EU** downwards.
+- **Extendable rod column:** stack Lightning Rod blocks vertically above the center of the top base layer (no fixed upper limit). The structure itself forms even with no rod blocks installed (and the 3D scene shows **1** example segment), though at least **1** rod block is needed to capture strikes.
+- **Height & spacing:** the rod tip must reach world height **Y ≥ 104** with unobstructed sky above it (equivalent to controller altitude plus rod length ≥ 100, because the top of the 5-block base is 4 blocks above the controller), with at least **1** rod block placed. Optimum efficiency is reached at a **100-block** rod length, and placing another rod within **256 blocks** lowers efficiency.

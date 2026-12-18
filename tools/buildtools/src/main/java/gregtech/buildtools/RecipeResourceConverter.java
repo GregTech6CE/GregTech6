@@ -26,9 +26,10 @@ public final class RecipeResourceConverter {
             "gt6ce:tape_repack",
             "gt6ce:tool_repair",
             "gt6ce:wire_merge",
-            "gt6ce:wire_split");
+            "gt6ce:wire_split",
+            "gt6ce:guide_book");
     private static final Set<String> RESULTLESS_TYPES =
-            Set.of("gt6ce:tool_repair", "gt6ce:wire_merge", "gt6ce:wire_split");
+            Set.of("gt6ce:tool_repair", "gt6ce:wire_merge", "gt6ce:wire_split", "gt6ce:guide_book");
 
     private RecipeResourceConverter() {}
 

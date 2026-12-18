@@ -1,4 +1,6 @@
 package gregtech.compat.jei;
+import gregtech.content.book.GTBooks;
+import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
@@ -14,6 +16,8 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.extensions.vanilla.crafting.ICraftingCategoryExtension;
 import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import java.util.List;
 /** Native crafting layout plus full-bucket lookup of the actual empty shell recipe. */
 final class ToolCraftingDisplay {
@@ -57,6 +61,14 @@ final class ToolCraftingDisplay {
                 }
                 @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder) { return 0; }
                 @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<WireSplitCraftingRecipe> holder) { return 0; }
+            });
+            registration.getCraftingCategory().addExtension(GuideBookCraftingRecipe.class, new ICraftingCategoryExtension<GuideBookCraftingRecipe>() {
+                @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<GuideBookCraftingRecipe> holder,
+                        IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                    layoutGuideBook(builder, grid);
+                }
+                @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<GuideBookCraftingRecipe> holder) { return 0; }
+                @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<GuideBookCraftingRecipe> holder) { return 0; }
             });
         }
 *///?} else {
@@ -139,8 +151,27 @@ final class ToolCraftingDisplay {
                     return recipe.getId();
                 }
             });
+            registration.getCraftingCategory().addCategoryExtension(GuideBookCraftingRecipe.class, recipe -> new ICraftingCategoryExtension() {
+                @Override
+                public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                    layoutGuideBook(builder, grid);
+                }
+
+                @Override
+                public net.minecraft.resources.ResourceLocation getRegistryName() {
+                    return recipe.getId();
+                }
+            });
         }
 //?}
+    }
+
+    private static void layoutGuideBook(IRecipeLayoutBuilder builder, ICraftingGridHelper grid) {
+        var rocks = GuideBookCraftingRecipe.displayRocks();
+        if (rocks.isEmpty()) return;
+        builder.setShapeless();
+        grid.createAndSetInputs(builder, List.of(List.of(new ItemStack(Items.BOOK)), rocks), 0, 0);
+        grid.createAndSetOutputs(builder, List.of(GTBooks.guideStack()));
     }
 
     private static int dimension(ToolShapelessRecipe recipe) { return FormConversionDisplay.hasLayout(recipe) ? 3 : 0; }

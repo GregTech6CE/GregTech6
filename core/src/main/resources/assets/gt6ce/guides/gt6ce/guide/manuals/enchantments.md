@@ -22,11 +22,11 @@ To increase the Power of these previously mentioned random Enchantments, you mer
 
 ## Iron Anvils
 
-But random Enchantments cant just be removed from Tools. The Anvil will help with that, since it lets you put Enchantments that are in Books onto your Tools and even give them a Name!
+An Iron Anvil lets you combine items, put Enchantments from Books onto your Tools, and even give them a Name!
 
 ## Grindstone
 
-There supposedly is Grindstones that can remove Enchantments, but I have never seen any of those! Must be like those Brains in Jars I keep hearing about!
+A Grindstone can remove non-curse Enchantments from Tools and Books and refund a portion of their XP, and it can also combine two damaged items of the same kind.
 
 ## Magical Power
 
@@ -40,13 +40,7 @@ What follows is a List of the Enchantments that I know of and their Effects.
 
 Levels 1 to 5+
 
-Deals 0.625 Hearts of Extra Damage per Level and works on pretty much everything!
-
-## Wrecking
-
-Levels 1 to 5+
-
-IDeals 0.75 Hearts of Extra Damage per Level and works on pretty much everything! Can normally only be applied to Railcraft Crowbars.
+Deals 0.5 Hearts of Extra Damage at Level 1 plus 0.25 Hearts for each additional Level (1.5 Hearts at Level 5) and works on pretty much everything!
 
 ## Smite
 
@@ -59,12 +53,6 @@ Deals 1.25 Hearts of Extra Damage per Level and works on Undead such as: Skeleto
 Levels 1 to 5+
 
 Deals 1.25 Hearts of Extra Damage per Level and works on things that have 6 or more Legs, like those pesky Spiders, Mites, Insects or Silverfish!
-
-## Implosion
-
-Levels 1 to 5+
-
-IDeals 1.5 Hearts of Extra Damage per Level and works on any Creepers! Can normally only be applied to Railcraft Crowbars. It often also hurts other explosive Mobs like Ghasts!
 
 ## Dissolving
 

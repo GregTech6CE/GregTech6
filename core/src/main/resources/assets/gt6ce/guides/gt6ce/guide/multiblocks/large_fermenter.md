@@ -10,13 +10,13 @@ item_ids:
 
 # Large Fermenter
 
-Bulk **5×3×5** fermentation chamber (`y = -1` to `1`) powered by heat (**HU**, 1–4,096 HU/t, nominal 512 HU/t, parallel limit **256**).
+Bulk **5×3×5** fermentation chamber powered by heat (**HU**, 1–4,096 HU/t, nominal 512 HU/t, parallel limit **256**).
 
 <gt6ce:MultiblockScene id="gt6ce:largefermenter_stainless_steel" />
 
 ## Assembly & Ports
 
-- **Base layer (`y = -1`):** 5×5 of **25** Heat Transmitter (heat input).
-- **Body (`y = 0..1`):** solid 5×2×5 of **49** Stainless Steel Wall plus the controller.
-- **Controller:** centered on the front-bottom of the wall body (`y = 0`), facing outwards.
-- **Item & fluid I/O:** all 49 walls accept item and fluid I/O. The back-center hatches auto-emit **items** from the upper layer (`y = 1`) and **fluids** from the lower layer (`y = 0`).
+- **Base layer:** 5×5 of **25** Heat Transmitter beneath the chamber (heat input).
+- **Body:** solid 5×2×5 of **49** Stainless Steel Wall plus the controller, resting directly on the base.
+- **Controller:** centered on the front-bottom edge of the wall body (directly above the Heat Transmitter base), facing outwards.
+- **Item & fluid I/O:** all 49 walls accept item and fluid I/O. The back-center hatches auto-emit **items** from the top layer and **fluids** from the lower body layer (the controller's layer).

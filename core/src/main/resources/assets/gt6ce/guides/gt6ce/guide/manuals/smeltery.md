@@ -16,7 +16,7 @@ If you need to know how heavy an Object is or what Materials it consists out of,
 
 ## Step 1: Heat Source
 
-You need a Heat Source in order to heat up your Crucible to the desired Temperature. Possible Heat Sources may include Burning Boxes, Electric Heaters, Laser Heaters and Arc Heaters.
+You need a Heat Source in order to heat up your Crucible to the desired Temperature. Possible Heat Sources include Burning Boxes, Electric Heaters, and Flux Heaters (Laser Heaters and Arc Heaters are not currently implemented).
 
 ## Optional: Air Source
 

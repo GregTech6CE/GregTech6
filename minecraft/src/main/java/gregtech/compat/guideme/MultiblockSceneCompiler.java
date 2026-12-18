@@ -1,6 +1,5 @@
 package gregtech.compat.guideme;
 
-import gregtech.content.multiblock.MultiblockStagePlanner;
 import gregtech.content.registry.MultiblockRegistration;
 import guideme.compiler.IndexingContext;
 import guideme.compiler.IndexingSink;
@@ -10,7 +9,6 @@ import guideme.compiler.tags.MdxAttrs;
 import guideme.document.block.LytBlockContainer;
 import guideme.libs.mdast.mdx.model.MdxJsxElementFields;
 import guideme.libs.mdast.model.MdAstNode;
-import java.util.List;
 import java.util.Set;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
@@ -53,16 +51,6 @@ final class MultiblockSceneCompiler extends BlockTagCompiler {
         float zoom = MdxAttrs.getFloat(compiler, parent, el, "zoom", 0f);
         int height = MdxAttrs.getInt(compiler, parent, el, "height", 0);
         boolean interactive = MdxAttrs.getBoolean(compiler, parent, el, "interactive", true);
-        String stagesSpec = MdxAttrs.getString(compiler, parent, el, "stages", null);
-
-        if (stagesSpec != null && !stagesSpec.isBlank()) {
-            try {
-                MultiblockStagePlanner.parse(stagesSpec, List.of(), new boolean[0]);
-            } catch (IllegalArgumentException e) {
-                parent.appendError(compiler, "Invalid stages attribute: " + e.getMessage(), el);
-                return;
-            }
-        }
 
         var pattern = definition.compile(facing);
         if (pattern == null) {
@@ -77,7 +65,6 @@ final class MultiblockSceneCompiler extends BlockTagCompiler {
                 zoom,
                 height,
                 interactive,
-                stagesSpec,
                 compiler.getExtensions(),
                 pattern);
         node.setSourceNode((MdAstNode) el);

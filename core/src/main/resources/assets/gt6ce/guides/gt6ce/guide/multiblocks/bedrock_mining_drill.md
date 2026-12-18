@@ -10,14 +10,14 @@ item_ids:
 
 # Bedrock Mining Drill Controller
 
-Upright **3×6×3** drill (`y = -5` to `0`, world-axis aligned) that extracts resources from bedrock ore deposits. Each mining cycle consumes **32,768 RU** and **100 L** (`100 mB`) lubricant.
+Upright **3×6×3** drill (6 layers tall) that extracts resources from bedrock ore deposits. Each mining cycle consumes **32,768 RU** and **100 L** (`100 mB`) lubricant.
 
 <gt6ce:MultiblockScene id="gt6ce:bedrock_mining_drill_controller" />
 
 ## Assembly & Ports
 
-- **Floor (`y = -5`):** 3×3 of **bedrock or bedrock ore** beneath the drill heads.
-- **Drill head (`y = -4`):** 3×3 of **9** Bedrock Mining Drill Head.
-- **Tower (`y = -3..0`):** solid 3×4×3 of **35** Dense Titanium Wall with the controller at the **top center** (`y = 0`), outputting items upwards.
-- **Energy input (`y = -1`):** the 4 cardinal side walls on `y = -1` accept **RU** (1,024–4,096 RU/packet, up to 32,768 RU/t).
-- **Lubricant input:** remaining Dense Titanium Wall blocks on `y = -3..0` accept lubricant.
+- **Bottom floor:** 3×3 of **bedrock or bedrock ore** beneath the drill heads.
+- **Drill head layer (directly above the floor):** 3×3 of **9** Bedrock Mining Drill Head.
+- **Tower (top 4 layers):** solid 3×4×3 of **35** Dense Titanium Wall with the controller at the **top center**, outputting items upwards.
+- **Energy input:** the 4 center side walls on the layer directly below the top accept **RU** (1,024–4,096 RU/packet, up to 32,768 RU/t).
+- **Lubricant input:** all remaining Dense Titanium Wall blocks in the 4-layer tower accept lubricant.

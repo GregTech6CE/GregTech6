@@ -5,6 +5,7 @@ import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiInitRegistry;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
+import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiPatternCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -20,12 +21,14 @@ import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
+import gregtech.content.book.GTBooks;
 import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.PortableFluidContainerItem;
 import gregtech.content.item.WoodenBucketItem;
+import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidCompat;
@@ -42,6 +45,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Native EMI integration: machine maps are independent of the vanilla RecipeManager and JEI. */
 @EmiEntrypoint
@@ -89,6 +93,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         FormConversionEmiRecipe.register(registry);
         VesselCraftingEmiRecipe.register(registry);
         WireSizeEmiRecipes.register(registry);
+        registerGuideBookRecipe(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
         for (var group : CraftingTableDisplay.tableGroups())
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
@@ -202,6 +207,21 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         List<EmiIngredient> variants =
                 group.stacks().stream().<EmiIngredient>map(EmiStack::of).toList();
         registry.addWorkstation(category, EmiIngredient.of(variants));
+    }
+
+    private static void registerGuideBookRecipe(EmiRegistry registry) {
+        if (!WireSizeEmiRecipes.isActiveRecipe(
+                registry.getRecipeManager(), GuideBookCraftingRecipe.RECIPE_ID, GuideBookCraftingRecipe.class)) return;
+        List<ItemStack> rocks = GuideBookCraftingRecipe.displayRocks();
+        if (rocks.isEmpty()) return;
+        registry.addRecipe(new EmiCraftingRecipe(
+                List.of(
+                        EmiStack.of(Items.BOOK),
+                        EmiIngredient.of(
+                                rocks.stream().<EmiIngredient>map(EmiStack::of).toList())),
+                EmiStack.of(GTBooks.guideStack()),
+                Mc.gregtechId("/guide_book"),
+                true));
     }
 
     /** Fluid identity, amount and stack data: the contents a vessel ingredient actually matches. */

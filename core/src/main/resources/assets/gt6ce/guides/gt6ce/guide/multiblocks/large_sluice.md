@@ -16,9 +16,9 @@ Bulk **3×3×7** ore-washing sluice powered by rotational energy (**RU**, 512–
 
 ## Assembly & Ports
 
-- **Bottom & middle layers (`y = 0..1`):** two 3×7 layers of **41** Titanium Wall plus the controller.
-- **Top layer (`y = 2`):** 3×7 layer of **21** Sluice Part.
-- **Controller:** centered on the narrow front-bottom edge (`y = 0`), facing outwards.
-- **Input:** the 3 Sluice Part at the top of the far end (`y = 2`, `back = 6`).
-- **Output:** the 2 Titanium Wall flanking the controller at the bottom front (`y = 0`, `back = 0`), plus auto-output below controller.
-- **Energy input:** the two side walls on the middle layer near the far end (`y = 1`, `back = 5`, left and right) accept **RU**.
+- **Bottom & middle layers:** two 3×7 layers of **41** Titanium Wall plus the controller.
+- **Top layer:** 3×7 layer of **21** Sluice Part.
+- **Controller:** centered on the narrow front-bottom edge, facing outwards.
+- **Input:** the 3 Sluice Part along the back edge of the top layer (at the far end opposite the controller).
+- **Output:** the 2 Titanium Wall flanking the controller along the front-bottom edge, plus auto-output below controller.
+- **Energy input:** the left and right outer side walls on the middle layer, second block from the far rear end (one block forward of the back edge), accept **RU**.

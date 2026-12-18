@@ -10,14 +10,14 @@ item_ids:
 
 # Distillation Tower
 
-Tall **3×9×3** fractionation tower (`y = -1` to `7`) powered by heat (**HU**, 1–1,024 HU/t, nominal 512 HU/t).
+Tall **3×9×3** fractionation tower powered by heat (**HU**, 1–1,024 HU/t, nominal 512 HU/t).
 
 <gt6ce:MultiblockScene id="gt6ce:distillation_tower_main" />
 
 ## Assembly & Ports
 
-- **Base layer (`y = -1`):** 3×3 of **9** Heat Transmitter (heat input).
-- **Tower (`y = 0..7`):** solid 3×8×3 of **71** Distillation Tower Part plus the controller.
-- **Controller:** centered on the front-bottom of the tower (`y = 0`), facing outwards.
-- **Input:** bottom layer of the tower (`y = 0`) accepts items and fluids.
-- **Outputs:** fluid fractions output automatically from the back-center hatches on `y = 1..7`; solid byproducts exit from the back-center hatch on `y = 0`.
+- **Base layer:** 3×3 of **9** Heat Transmitter beneath the tower (heat input).
+- **Tower:** solid 3×8×3 of **71** Distillation Tower Part plus the controller, resting directly on the Heat Transmitter base.
+- **Controller:** centered on the front edge of the bottom tower layer (directly above the Heat Transmitter base), facing outwards.
+- **Input:** bottom layer of the tower (the controller's layer) accepts items and fluids.
+- **Outputs:** fluid fractions output automatically from the back-center hatches on the upper 7 tower layers; solid byproducts exit from the back-center hatch on the bottom tower layer.

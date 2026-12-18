@@ -17,7 +17,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.recipe` | 具体配方行、合成目录与内容规则 | `AutoclaveRecipeRows`、`ClayMoldCatalog` |
 | `content.recipe.generated` | 提取/转换后的原 GT6 配方数据 | `GTAlloyTable`、`GeneratedRecipeSink` |
 | `content.machine` | 基础机器种类、材料、面与原版参数 | `BasicMachineCatalog`、`OriginalBasicMachineRules` |
-| `content.multiblock` | 原版多方块控制器参数、布局相关定义与 GuideME 场景纯 Java 过滤/阶段计算 | `OriginalAdvancedControllerData`、`MultiblockSceneFilter`、`MultiblockStagePlanner` 等；不访问世界 |
+| `content.multiblock` | 原版多方块控制器参数、布局相关定义与 GuideME 场景纯 Java 分层过滤与材料聚合 | `OriginalAdvancedControllerData`、`MultiblockSceneFilter` 等；不访问世界 |
 | `content.energy` | 锅炉、轴、引擎、电池等具体设备参数 | `BoilerCatalog`、`AxleCatalog`、`ChemicalBatterySpec` |
 | `content.fluid` | 流体目录与原版显示定义 | `FluidDefinitions`、`OriginalFluidDisplayRules` |
 | `content.transport` | 物品管、漏斗、面板等种类和传输内容规则 | `ItemPipeCatalog`、`HopperCatalog` |

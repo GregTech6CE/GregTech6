@@ -16,8 +16,8 @@ Bulk **5×3×5** hollow squeezer powered by rotational energy (**RU**, 512–4,0
 
 ## Assembly & Ports
 
-- **Size:** 5×3×5 hollow — **65** Steel Wall plus the controller, with the 3×3 interior on the middle layer (`y = 1`) kept empty (air).
+- **Size:** 5×3×5 hollow — **65** Steel Wall plus the controller, with the 3×3 interior on the middle layer kept empty (air).
 - **Controller:** centered on the front-bottom edge, facing outwards.
-- **Input:** top layer (`y = 2`) accepts item and fluid input.
-- **Output:** bottom layer (`y = 0`) emits item and fluid output (auto-outputs below controller).
-- **Energy input:** left-center and right-center side walls on the middle layer (`y = 1`, `back = 2`) accept **RU**.
+- **Input:** top layer accepts item and fluid input.
+- **Output:** bottom layer emits item and fluid output (auto-outputs below controller).
+- **Energy input:** the center block of each of the left and right outer side walls on the middle layer accepts **RU**.

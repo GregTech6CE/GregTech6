@@ -18,5 +18,5 @@ High-throughput **3×2×3** electrolyzer powered by electrical energy (**EU**, 5
 
 - **Size:** solid 3×2×3 — **17** Electrolyzer Part plus the controller.
 - **Controller:** centered on the front-bottom edge, facing outwards.
-- **Bottom layer (`y = 0`):** item, fluid, and **EU** input (also checks **EU** from below the bottom center).
-- **Top layer (`y = 1`):** item and fluid output (also auto-outputs below controller).
+- **Bottom layer:** item, fluid, and **EU** input (also checks **EU** from below the bottom center).
+- **Top layer:** item and fluid output (also auto-outputs below controller).

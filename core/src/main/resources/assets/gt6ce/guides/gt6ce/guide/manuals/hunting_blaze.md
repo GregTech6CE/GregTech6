@@ -30,11 +30,11 @@ Blazes can also be damaged by Water Buckets, sure they won't drop anything, and 
 
 Ghasts, flying, ghost alike, crying Tentacle Monsters with explosive Projectiles. Their Tears are hard to get due to them being airborne and the Nether being all like 'The Floor is Lava!'.
 
-Their Projectiles can literally be punched back at them kinda like a Baseball, what will yield the 'Return to Sender' Achievement. What is a Baseball, you ask? I don't know either.
+Their Projectiles can literally be punched back at them kinda like a Baseball, what will yield the 'Return to Sender' Advancement. What is a Baseball, you ask? I don't know either.
 
 Punching their Fireballs back at them can be hard to do, especially with Lag, but Arrows can deflect the fireballs aswell, meaning you can shoot Arrows at the Fireballs as a defense.
 
-In general any form of ranged Attack is advised, because it happens very rarely, that a Ghast is close enough to the ground to actually melee it. The Implosion Enchantment works well on them too.
+In general any form of ranged Attack is advised, because it happens very rarely, that a Ghast is close enough to the ground to actually melee it.
 
 It can happen very often that you are unprepared and a Ghast shows up trying to blow you into smithereens. In that case, run away and hide, first.
 

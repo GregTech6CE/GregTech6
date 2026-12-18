@@ -14,7 +14,7 @@ navigation:
 
 Zombies, the most common Mob in Minecraft. Zombies always attack with Melee Damage and they can wield Weapons and wear Armor.
 
-Zombies are grouped amoung the Undead Mobs, meaning they can be damaged by Sunlight, since it sets them on Fire. However, this does not apply to Baby Zombies!
+Zombies are grouped amoung the Undead Mobs, meaning they can be damaged by Sunlight, since it sets them on Fire. This applies to Baby Zombies as well (unless they are wearing a Helmet or standing in water or shade).
 
 Due to being undead, Healing Splash Potions deal damage to them, while poisoning ones heal them. The Smite Enchant is a good way to cause a lot of damage on them.
 
@@ -42,7 +42,7 @@ The official Mojang term for Zombies wearing golden Armor is 'Zom-Bling'.
 
 ## Baby Zombies
 
-Annoying little Bastards would be a better Name for them, not only that they are immune to Sunlight, they are also very fast and hard to hit!
+Annoying little Bastards would be a better Name for them, although they do burn in Sunlight like adult Zombies, they are very fast and hard to hit!
 
 If you didn't need the Anti Zombie Strategies before, then now you probably need to use them, since those little things can ruin your day.
 
@@ -56,19 +56,19 @@ Shoot the Chicken, yes get rid of it as fast as possible, you won't be able to M
 
 Other than that? Run for your life and try to either find a pond of water or use a Water Bucket on them, maybe you get it to dismount by doing so!
 
-## Zombie Pigmen
+## Zombified Piglins
 
-Zombie Pigmen, usually wielding a Golden Sword and dropping Gold Nuggets. The only pieceful Zombie, well peaceful until a Player harms it.
+Zombified Piglins, usually wielding a Golden Sword and dropping Gold Nuggets. The only pieceful Zombie, well peaceful until a Player harms it.
 
-If a Player does any damage to a Zombie Pigman, all the other Pegmen get angry and try to kill you, not only are they pretty fast, but they also do lots of Damage!
+If a Player does any damage to a Zombified Piglin, all the other Zombified Piglins get angry and try to kill you, not only are they pretty fast, but they also do lots of Damage!
 
-Zombie Pigmen are immune to Fire and the Sun, if you happen to find one in the Overworld (Pig struck by Lightning, or fresh from a Portal) it is usually safe to kill.
+Zombified Piglins are immune to Fire and the Sun, if you happen to find one in the Overworld (Pig struck by Lightning, or fresh from a Portal) it is usually safe to kill.
 
-The easiest Solution is not to harm them, but it always can happen that you accidentially do harm to them, or you mine the Ores of that Nether Ores Mod.
+The easiest Solution is not to harm them, but it always can happen that you accidentially do harm to them.
 
 In that case, pillar up or dig yourself in, as fast as possible! You don't want to die instantly and drop all your Inventory into the Nether.
 
-Once you have done that, make yourself a comfortable spot to attack the Pigmen from a space where they cant attack you.
+Once you have done that, make yourself a comfortable spot to attack the Zombified Piglins from a space where they cant attack you.
 
 Since most of the times you are in the Nether with these Mobs, placing a Nether Portal close by to lure Mobs inside it, by hiding behind it, might be a good Idea (if you don't plan to use that Portal later).
 

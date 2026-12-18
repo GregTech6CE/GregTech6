@@ -64,13 +64,11 @@ Generally, the number of neutrons is directly output as HU into the reactor each
 
 Neutron counts can be manually measured by right-clicking the reactor core with a Geiger Counter. The Geiger Counter Sensor can also be attached to the reactor core to measure the sum of all neutrons on the reactor rods.
 
-100% of the percentage modes of the sensor refers to the sum of neutron maximums of all fuel rods inside the reactor core. A reactor will also emit radiation with a ranged based on the highest number of neutrons on any reactor rod.
+100% of the percentage modes of the sensor refers to the sum of neutron maximums of all fuel rods inside the reactor core. A reactor will also emit radiation whose strength and reach scale with the **total** number of neutrons across all rods in the core (capped at 200 blocks in normal operation, or 500 blocks on failure).
 
-Building the reactor far away from any settlements and wearing a radiation hazard suit is strongly advised. Any reactor core will explode when heat gets added without coolant being present.
+Building the reactor far away from any settlements and wearing a radiation hazard suit is strongly advised. If a reactor core receives heat from neutrons while out of coolant, or has no tank space left for the produced hot coolant, it will overheat and fail.
 
-Should new heat energy from neutrons be added when the reactor is out of coolant, the reactor will violently disintegrate.
-
-Should there be no space for the produced hot coolant remaining in the reactor, the reactor will be undergo rapid unplanned disassembly.
+When a reactor fails, the core shuts down, plays an explosion sound, emits a burst of **double** radiation, and destroys all installed rods inside the core, without destroying surrounding terrain or blocks.
 
 ## Guide to Reactor Rods
 
@@ -148,7 +146,7 @@ Converts directly into steam, doesn't need a heat exchanger. 80 HU turns 1L of D
 
 20 HU turns 1L of Industrial Coolant into 1L of Industrial Heatant. Multiplies self stat of fuel rods by 4.
 
-Multiplies emission stat of fuel rods by 4. Multiplies factor stat of fuel rods by 2.
+Multiplies emission stat of fuel rods by 4. Multiplies the **divisor** of the factor stat of fuel rods by 2 (halving the factor).
 
 ### Carbon Dioxide
 
@@ -172,7 +170,7 @@ Multiplies emission stat of fuel rods by 4. Multiplies factor stat of fuel rods 
 
 ### Molten Thorium Salt
 
-2_560_000 HU turns 1L of Molten Thorium Salt into 1L of Molten Lithium Chloride. Sets self stat of fuel rods to 0. Divides emission stat of fuel rods by 2. Multiplies maximum stat of fuel rods by 4.
+2_560_000 HU turns 1L of Molten Thorium Salt into 1L of Molten Lithium Chloride. Sets self stat of fuel rods to 0. Divides emission stat of fuel rods by 2. Multiplies maximum stat of fuel rods by 4. Decreases divisor of factor stat of fuel rods by 1 (minimum 1).
 
 ## Stable Reactor Design Guidelines
 

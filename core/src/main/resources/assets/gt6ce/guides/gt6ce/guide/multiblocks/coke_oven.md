@@ -18,5 +18,5 @@ Early-game **3×3×3** hollow structure for coking coal and charring wood into c
 
 - **Size:** 3×3×3 hollow — **25** Fire Bricks plus the controller, with the single center cell kept empty (air).
 - **Controller:** centered on any side face, facing outwards.
-- **Ports:** all 25 Fire Bricks accept item, fluid, and energy I/O.
+- **Ports:** all 25 Fire Bricks accept item and fluid input/output (no external energy input or output).
 - **Processing:** runs on time energy (**TU**) with parallel limit **16** (40-tick ignition window).

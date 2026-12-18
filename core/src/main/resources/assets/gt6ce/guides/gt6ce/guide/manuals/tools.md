@@ -60,9 +60,9 @@ It mines man-made Blocks much faster, but is slow on Natural Rocks.
 
 In an exchange for a lot of Durability, you can put flawed Gems onto your Raw Steel Pickaxe Head, to give it the Quality of a Gem Tool. Amber, Sapphires and Diamonds are best for this.
 
-## JackHammers
+## JackHammers *(Not Currently Implemented)*
 
-This thing mines Blocks and crushes them like a Hammer at an insane Speed. Not much to say about it.
+Not currently registered in GT6CE. In original GT6, this electric tool mines and crushes Blocks like a Hammer at high speed.
 
 ## Mining Drills
 
@@ -126,7 +126,7 @@ Used to pick up hot things from Molds and Basins, so you don't have to wait for 
 
 ## Plungers
 
-Empties Pipes and Fluid Tanks by either voiding the Fluid or dropping the ItemStack that is stuck in them. Works on Thaumic Conduits aswell.
+Empties Pipes and Fluid Tanks by either voiding the Fluid or dropping the ItemStack that is stuck in them.
 
 ## Scoops
 
@@ -138,7 +138,7 @@ They till the ground, what do you expect? I'm not gonna explain vanilla Tools in
 
 ## Branch Cutters / Trimmers
 
-Cuts Saplings out of Leaves with high precision, like a Grafter.
+Cuts Saplings out of Leaves with high precision.
 
 ## Senses
 

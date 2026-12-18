@@ -51,7 +51,10 @@ final class GuideContentTest {
         assertTrue(index.itemIds().contains("gt6ce:guide_book"), "index.md must index gt6ce:guide_book");
 
         List<GuideBookCatalog.ManualEntry> manuals = GuideBookCatalog.all();
-        assertEquals(17, manuals.size());
+        assertEquals(16, manuals.size());
+        assertEquals(
+                1,
+                manuals.stream().filter(GuideBookCatalog.ManualEntry::dynamic).count());
         for (GuideBookCatalog.ManualEntry entry : manuals) {
             String path = entry.pagePath();
             assertTrue(rootPages.containsKey(path), "Missing manual page: " + path);
@@ -62,7 +65,8 @@ final class GuideContentTest {
             }
         }
         assertBothContain(rootPages, zhPages, "manuals/alloys.md", "<gt6ce:AlloyList");
-        assertBothContain(rootPages, zhPages, "manuals/elements.md", "<gt6ce:ElementList");
+        assertFalse(rootPages.containsKey("manuals/elements.md"), "manuals/elements.md must not exist");
+        assertFalse(zhPages.containsKey("manuals/elements.md"), "_zh_cn/manuals/elements.md must not exist");
 
         for (var entry : zhPages.entrySet()) {
             Page base = rootPages.get(entry.getKey());
@@ -119,6 +123,7 @@ final class GuideContentTest {
             }
 
             String stripped = FENCE.matcher(page.body()).replaceAll("");
+            assertFalse(stripped.contains("<gt6ce:ElementList"), "Removed ElementList tag found in " + label);
             Matcher scenes = SCENE_TAG.matcher(stripped);
             while (scenes.find()) {
                 String id = normalizeId(scenes.group(1));

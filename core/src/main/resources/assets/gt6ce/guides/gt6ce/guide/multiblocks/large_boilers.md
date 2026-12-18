@@ -14,17 +14,17 @@ item_ids:
 
 # Large Boilers
 
-High-output **3×4×3** steam generators (`y = -1` to `2`). Converts **80 HU + 1 L water** into **160 L steam** (`1 L = 1 mB`). Using ordinary water causes calcification over time; distilled water avoids efficiency loss.
+High-output **3×4×3** steam generators. Converts **80 HU + 1 L water** into **160 L steam** (`1 L = 1 mB`). Using ordinary water causes calcification over time; distilled water avoids efficiency loss.
 
 <gt6ce:MultiblockScene id="gt6ce:stainless_steel_boiler_main_barometer" />
 
 ## Assembly & Ports
 
-- **Base layer (`y = -1`):** 3×3 of **9** Heat Transmitter (heat input).
-- **Body (`y = 0..2`):** 3×3×3 hollow of **25** matching dense walls, with the single center cell at `y = 1` kept empty (air).
-- **Controller:** centered on the front-bottom of the boiler body (`y = 0`), facing outwards.
-- **Water input:** bottom layer of the boiler walls (`y = 0`).
-- **Steam output:** middle and top layers of the boiler walls (`y = 1..2`).
+- **Base layer:** 3×3 of **9** Heat Transmitter beneath the boiler body (heat input).
+- **Body:** 3×3×3 hollow of **25** matching dense walls directly above the base, with the single center cell kept empty (air).
+- **Controller:** centered on the front-bottom edge of the boiler body (directly above the Heat Transmitter base), facing outwards.
+- **Water input:** bottom layer of the boiler walls (the controller's layer).
+- **Steam output:** middle and top layers of the boiler walls.
 
 ## Variants (5)
 

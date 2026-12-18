@@ -35,12 +35,15 @@ final class GuideMeClientInit {
                         Optional.of(Component.translatable("item.gt6ce.guide_book")), List.of(), Optional.empty()))
                 .extension(TagCompiler.EXTENSION_POINT, new MultiblockSceneCompiler())
                 .extension(TagCompiler.EXTENSION_POINT, new AlloyListCompiler())
-                .extension(TagCompiler.EXTENSION_POINT, new ElementListCompiler())
                 .build();
     }
 
     static void openGuide(Player player, @Nullable String pagePath) {
-        ResourceLocation page = (pagePath == null || pagePath.isBlank()) ? START_PAGE : resolvePageId(pagePath);
+        if (pagePath == null || pagePath.isBlank()) {
+            GuidesCommon.openGuide(player, GUIDE_ID);
+            return;
+        }
+        ResourceLocation page = resolvePageId(pagePath);
         GuidesCommon.openGuide(player, GUIDE_ID, PageAnchor.page(page != null ? page : START_PAGE));
     }
 

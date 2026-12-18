@@ -7,7 +7,7 @@ navigation:
 
 # Manuals
 
-Classic GregTech 6 instruction manuals and live reference tables.
+15 classic GregTech 6 instruction manuals (updated for GT6CE and modern Minecraft 1.20.1 / 1.21.1) plus 1 live crucible alloy reference (16 manuals total). For element properties, see the **Material Atlas** in JEI/EMI.
 
 ## Guides & Reference
 
@@ -20,7 +20,6 @@ Classic GregTech 6 instruction manuals and live reference tables.
 - [The vexing World of Enchantments](enchantments.md)
 - [Tips & Tricks with GregTech Six](random.md)
 - [Book of Alloys](alloys.md) *(live crucible alloy list)*
-- [Book of Periods](elements.md) *(live element reference)*
 
 ## Hunting Guides
 

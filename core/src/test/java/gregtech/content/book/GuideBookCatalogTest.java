@@ -2,8 +2,10 @@ package gregtech.content.book;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.api.material.MaterialProperty;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.content.recipe.generated.GTLootGen;
+import gregtech.engine.machine.crucible.CrucibleReactions;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -21,9 +23,9 @@ final class GuideBookCatalogTest {
     }
 
     @Test
-    void catalogHasSeventeenUniqueManualsAndMatchesLootTable() {
+    void catalogHasSixteenUniqueManualsAndMatchesLootTable() {
         List<GuideBookCatalog.ManualEntry> all = GuideBookCatalog.all();
-        assertEquals(17, all.size());
+        assertEquals(16, all.size());
 
         Set<String> legacyKeys = new HashSet<>();
         Set<String> slugs = new HashSet<>();
@@ -45,9 +47,10 @@ final class GuideBookCatalogTest {
                 .filter(GuideBookCatalog.ManualEntry::dynamic)
                 .map(GuideBookCatalog.ManualEntry::legacyKey)
                 .collect(Collectors.toSet());
-        assertEquals(Set.of("Manual_Alloys", "Manual_Elements"), dynamicKeys);
+        assertEquals(Set.of("Manual_Alloys"), dynamicKeys);
 
-        for (String dropped : List.of("Manual_Punch_Cards", "Manual_Microwave", "Manual_Portal_TF")) {
+        for (String dropped :
+                List.of("Manual_Punch_Cards", "Manual_Microwave", "Manual_Portal_TF", "Manual_Elements")) {
             assertTrue(GuideBookCatalog.byLegacyKey(dropped).isEmpty(), "Dropped manual still present: " + dropped);
         }
         assertTrue(GuideBookCatalog.byLegacyKey(null).isEmpty());
@@ -72,17 +75,16 @@ final class GuideBookCatalogTest {
     }
 
     @Test
-    void dynamicAlloyAndElementEntriesPopulateFromLiveData() {
-        List<GuideBookCatalog.SectionEntry> alloys = GuideBookCatalog.alloyEntries();
+    void dynamicAlloyReactionsPopulateSortedFromLiveData() {
+        List<CrucibleReactions.Reaction> alloys = GuideBookCatalog.alloyReactions();
         assertFalse(alloys.isEmpty());
-        assertTrue(
-                alloys.stream().allMatch(e -> !e.title().isBlank() && !e.lines().isEmpty()));
-        assertTrue(alloys.stream().anyMatch(e -> e.title().equals("Bronze")));
-
-        List<GuideBookCatalog.SectionEntry> elements = GuideBookCatalog.elementEntries();
-        assertFalse(elements.isEmpty());
-        assertTrue(elements.stream()
-                .allMatch(e -> !e.title().isBlank() && !e.lines().isEmpty()));
-        assertTrue(elements.stream().anyMatch(e -> e.title().equals("Iron")));
+        assertTrue(alloys.stream()
+                .allMatch(r ->
+                        r.output().has(MaterialProperty.ALLOY) && !r.parts().isEmpty()));
+        assertTrue(alloys.stream().anyMatch(r -> r.output().getName().equals("Bronze")));
+        for (int i = 1; i < alloys.size(); i++) {
+            assertTrue(
+                    alloys.get(i - 1).output().getId() <= alloys.get(i).output().getId());
+        }
     }
 }

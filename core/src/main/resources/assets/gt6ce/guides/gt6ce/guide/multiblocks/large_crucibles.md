@@ -27,7 +27,7 @@ Open-top **3×3×3** hollow smelting vessels for high-volume melting and alloyin
 - Keep the **2** center cells above the controller empty (middle and top center).
 - **Bottom layer:** energy input (**HU**, **KU**, **CU**). Supplying **KU** acts as an air blast for steelmaking.
 - **Middle layer:** crucible wall access for molds and faucets.
-- **Top layer:** item and fluid input/output.
+- **Top layer:** item input only (items cannot be extracted) and fluid input/output.
 
 ## Variants (8)
 

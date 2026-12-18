@@ -20,7 +20,7 @@ But if you use regular Water instead of distilled Water, then you will end up wi
 
 Inserting Water into an empty hot Boiler, it will rapidly increase the Pressure maybe causing it to explode, depending on how much heat and water you insert at once.
 
-If a Boiler stores too much Heat without being able to convert Water into Steam, then it will simply melt and break, leaving you with a giant mess.
+If a Boiler runs dry and stores more Heat than its capacity, or fills completely with Steam (overpressurizes), it will **explode** and damage surrounding blocks.
 
 Steam Turbines and Engines emit distilled Water to their Sides, which makes it possible to simply cycle the distilled Water back into the Boiler for having less calcification going on.
 
