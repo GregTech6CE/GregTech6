@@ -2,7 +2,6 @@ package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.OriginalHandCraftingRows;
 import gregtech.content.food.BottleFillingRows;
 import gregtech.content.item.BottleItem;
 import gregtech.content.recipe.WoodCraftingRow.IngredientSpec;
@@ -66,12 +65,6 @@ final class NeoRuntimeCraftingContributors {
             }
         }
         LOGGER.info("[gregtech] Runtime finite bottle filling recipes: {} rows", recipes.size() - before);
-    }
-
-    static void addHandCrafting(List<RecipeHolder<?>> recipes) {
-        var sink = GeneratedCraftingSink.batch(recipes);
-        OriginalHandCraftingRows.add(sink);
-        LOGGER.info("[gregtech] Runtime original hand crafting recipes: {} rows", sink.writtenCount());
     }
 
     static void addToolCrafting(List<RecipeHolder<?>> recipes) {

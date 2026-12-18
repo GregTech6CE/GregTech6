@@ -8,6 +8,7 @@ import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.AdvancedCraftingRecipeReload;
 import gregtech.content.recipe.AutocraftingRecipes;
+import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
@@ -20,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -191,6 +193,30 @@ public final class WireDynamicCraftingTests {
                         && splitAuto.getOutput(0).is(item("wire_01_aluminium"))
                         && splitAuto.getOutput(0).getCount() == 4,
                 "GT autocrafter produces 4x wire_01_aluminium from wire split blueprint");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void shapelessWireAlternativesMatchInAnySlot(GameTestHelper helper) {
+        var recipe = new ToolShapelessRecipe(shapeless(
+                Mc.gregtechId("test/wire_and_redstone"),
+                new ItemStack(Items.REPEATER),
+                Ingredient.of(item("wire_01_tin"), item("wire_01_copper")),
+                Ingredient.of(Items.REDSTONE)));
+        var redstone = new ItemStack(Items.REDSTONE);
+        var copper = stack("wire_01_copper");
+        var reversed = grid(2, 2, ItemStack.EMPTY, redstone, copper);
+        var noRedstone = grid(2, 2, stack("wire_01_tin"), copper);
+        var noWire = grid(2, 2, redstone, redstone.copy());
+        Predicate<TransientCraftingContainer> matches =
+//? if >=1.21.1 {
+                /*input -> recipe.matches(input.asCraftInput(), helper.getLevel());
+*///?} else {
+                input -> recipe.matches(input, helper.getLevel());
+//?}
+        helper.assertTrue(matches.test(reversed), "second wire alternative matches after redstone and an empty slot");
+        helper.assertFalse(matches.test(noRedstone), "two wire alternatives cannot replace the required redstone");
+        helper.assertFalse(matches.test(noWire), "redstone alone cannot supply the wire");
         helper.succeed();
     }
 

@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.content.data.OriginalHandCraftingRows;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -31,8 +32,11 @@ public final class OvenRecipeLifecycle {
     public static void contributeAll(List<RecipeHolder<?>> recipes, RegistryAccess access) {
         NeoRuntimeCraftingContributors.addBottleFilling(recipes);
         ConstructionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
+        // NeoForge checks recipes in insertion order. Keep pack overrides first, but let these
+        // tool grids match before the large batch of shapeless material conversions.
+        OriginalHandCraftingRows.addRodsAndCasings(GeneratedCraftingSink.batch(recipes));
         FormConversionRecipeReplacement.apply(recipes, access);
-        NeoRuntimeCraftingContributors.addHandCrafting(recipes);
+        OriginalHandCraftingRows.addRemaining(GeneratedCraftingSink.batch(recipes));
         StoneCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         NeoRuntimeCraftingContributors.addToolCrafting(recipes);
         TrackRecipeReplacement.apply(recipes, access);
