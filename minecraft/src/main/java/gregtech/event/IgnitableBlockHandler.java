@@ -2,45 +2,41 @@ package gregtech.event;
 
 import gregtech.content.item.behavior.ItemBehaviors;
 import gregtech.engine.tool.ToolDamage;
+import gregtech.platform.BlockRightClickContext;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Items;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 
 /** Vanilla flint and steel as GT6's {@code TOOL_igniter}; unclaimed clicks keep vanilla fire placement. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class IgnitableBlockHandler {
     private IgnitableBlockHandler() {}
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void ignite(PlayerInteractEvent.RightClickBlock event) {
-        var level = event.getLevel();
-        var player = event.getEntity();
-        var held = player.getItemInHand(event.getHand());
-        if (level.isClientSide || !held.is(Items.FLINT_AND_STEEL)
-                || !player.mayBuild() || !level.mayInteract(player, event.getPos())) return;
-        var hit = event.getHitVec();
-        var pos = event.getPos();
-        long cost = ItemBehaviors.igniteToolClick(level, pos, hit.getDirection(), player, held,
-                player.isShiftKeyDown(), (float) (hit.getLocation().x - pos.getX()),
-                (float) (hit.getLocation().y - pos.getY()), (float) (hit.getLocation().z - pos.getZ()));
+    public static void ignite(BlockRightClickContext event) {
+        var level = event.level();
+        var player = event.player();
+        var held = player.getItemInHand(event.hand());
+        if (level.isClientSide
+                || !held.is(Items.FLINT_AND_STEEL)
+                || !player.mayBuild()
+                || !level.mayInteract(player, event.pos())) return;
+        var hit = event.hitVec();
+        var pos = event.pos();
+        long cost = ItemBehaviors.igniteToolClick(
+                level,
+                pos,
+                hit.getDirection(),
+                player,
+                held,
+                player.isShiftKeyDown(),
+                (float) (hit.getLocation().x - pos.getX()),
+                (float) (hit.getLocation().y - pos.getY()),
+                (float) (hit.getLocation().z - pos.getZ()));
         if (cost <= 0) return;
         if (!player.isCreative()) {
-            ToolDamage.hurtAndBreak(held, 1, player, event.getHand());
+            ToolDamage.hurtAndBreak(held, 1, player, event.hand());
         }
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-        event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.CONSUME);
+        event.cancel(InteractionResult.CONSUME);
     }
 }

@@ -16,76 +16,56 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with GregTech. If not, see <http://www.gnu.org/licenses/>.
  */
-
 package gregtech.content.cover;
-import net.minecraft.world.InteractionResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 
-@EventBusSubscriber(modid=gregtech.engine.mod.GregTechIdentity.MOD_ID)
+import gregtech.platform.BlockRightClickContext;
+import net.minecraft.world.InteractionResult;
+
 public final class ComponentCoverEvents {
     private ComponentCoverEvents() {}
     /** A consumed cover action cancels the native block/item callback below this event. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void use(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getEntity().isSpectator()) return;
-        if (!(event.getLevel().getBlockEntity(event.getPos()) instanceof PanelCoverHost host)) return;
-        var held = event.getEntity().getItemInHand(event.getHand());
-        boolean crowbar = gregtech.engine.tool.GTToolHelper.matchesTool(held,
-                gregtech.engine.tool.GTToolType.CROWBAR);
-        var hit = event.getHitVec();
-        if ((CoverPlacement.placing(event.getEntity()) && CoverItems.isCover(held)) || crowbar)
+    public static void use(BlockRightClickContext event) {
+        if (event.player().isSpectator()) return;
+        if (!(event.level().getBlockEntity(event.pos()) instanceof PanelCoverHost host)) return;
+        var held = event.player().getItemInHand(event.hand());
+        boolean crowbar = gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.CROWBAR);
+        var hit = event.hitVec();
+        if ((CoverPlacement.placing(event.player()) && CoverItems.isCover(held)) || crowbar)
             hit = hit.withDirection(gregtech.engine.tool.ToolInteractions.selectedFace(hit));
         boolean recoverStoredCover = (host.coverOwner() instanceof gregtech.content.blockentity.misc.PileBlockEntity
-                || host.coverOwner() instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity)
-                && crowbar && !host.getCover(hit.getDirection()).isEmpty();
-        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                        || host.coverOwner() instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity)
+                && crowbar
+                && !host.getCover(hit.getDirection()).isEmpty();
+        if (event.hand() == net.minecraft.world.InteractionHand.MAIN_HAND
                 && host.coverOwner() instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity tool
-                && tool.handlesHandInput(held) && !recoverStoredCover) {
+                && tool.handlesHandInput(held)
+                && !recoverStoredCover) {
             // Recipe input BlockItems must still feed the vessel while sneaking instead of placing adjacent blocks.
-//? if >=1.21.1 {
-            /*if (event.getUseBlock() == net.neoforged.neoforge.common.util.TriState.FALSE) return;
-            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
-*///?} else {
-            if (event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
-            event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
-//?}
+            if (event.isBlockUseDenied()) return;
+            event.allowBlockUse();
             return;
         }
         if (host.coverOwner() instanceof gregtech.content.blockentity.misc.PileBlockEntity pile
                 && pile.canAccept(held)) {
             // Allow the normal pile callback while sneaking, without bypassing protection events.
-//? if >=1.21.1 {
-            /*event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
-*///?} else {
-            event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
-//?}
+            event.allowBlockUse();
             return;
         }
         if (ComponentCoverFallback.fallbackClass(host.coverOwner())
-                && !ComponentCoverFallback.eligible(host.coverOwner()) && !recoverStoredCover) return;
+                && !ComponentCoverFallback.eligible(host.coverOwner())
+                && !recoverStoredCover) return;
         var result = host instanceof gregtech.content.logistics.LogisticsCoverHost logistics
-                ? gregtech.content.logistics.LogisticsCoverInteraction.use(logistics,
-                        event.getLevel(), event.getEntity(), event.getHand(), hit.getDirection())
+                ? gregtech.content.logistics.LogisticsCoverInteraction.use(
+                        logistics, event.level(), event.player(), event.hand(), hit.getDirection())
                 : InteractionResult.PASS;
         if (result == InteractionResult.PASS)
-            result = ComponentCoverInteraction.use(host, event.getEntity(), event.getHand(), hit);
+            result = ComponentCoverInteraction.use(host, event.player(), event.hand(), hit);
         if (result == InteractionResult.PASS)
-            result = UtilityCoverInteraction.use(host, event.getEntity(), event.getHand(), hit);
+            result = UtilityCoverInteraction.use(host, event.player(), event.hand(), hit);
         if (result == InteractionResult.PASS)
-            result = PanelCoverInteraction.use(host, event.getEntity(), event.getHand(), hit, true);
+            result = PanelCoverInteraction.use(host, event.player(), event.hand(), hit, true);
         if (result != InteractionResult.PASS) {
-            event.setCanceled(true);
-            event.setCancellationResult(result);
+            event.cancel(result);
         }
     }
 }

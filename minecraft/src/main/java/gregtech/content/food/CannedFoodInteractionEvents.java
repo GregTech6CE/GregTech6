@@ -2,28 +2,20 @@
 package gregtech.content.food;
 
 import gregtech.content.item.CannedFoodItem;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-*///?} else {
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-//?}
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /** Original MultiItem behavior runs before vanilla handles owner right-click as sitting. */
-//? if >=1.21.1 {
-/*@net.neoforged.fml.common.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-*///?} else {
-@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-//?}
 public final class CannedFoodInteractionEvents {
     private CannedFoodInteractionEvents() {}
-    @SubscribeEvent
-    public static void interact(PlayerInteractEvent.EntityInteract event) {
-        var stack=event.getItemStack();
-        if (!(stack.getItem() instanceof CannedFoodItem can) || !(event.getTarget() instanceof LivingEntity target)) return;
-        var outcome=can.interactLivingEntity(stack,event.getEntity(),target,event.getHand());
-        if (outcome.consumesAction()) { event.setCanceled(true); event.setCancellationResult(outcome); }
+
+    public static InteractionResult interact(ItemStack stack, Player player, Entity entity, InteractionHand hand) {
+        if (!(stack.getItem() instanceof CannedFoodItem can) || !(entity instanceof LivingEntity target)) return null;
+        var outcome = can.interactLivingEntity(stack, player, target, hand);
+        return outcome.consumesAction() ? outcome : null;
     }
 }

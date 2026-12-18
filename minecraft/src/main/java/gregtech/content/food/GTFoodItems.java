@@ -3,22 +3,12 @@ package gregtech.content.food;
 import gregtech.content.data.generated.GTFoodItemsGen;
 import gregtech.platform.Mc;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -53,7 +43,6 @@ import java.util.Map;
  * body-temperature/hydration numbers. Radiation is kept separately in
  * {@link gregtech.content.food.FoodStatisticRows}.
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class GTFoodItems {
     /**
      * GT6 {@code FoodStat}'s food numbers: {@code aFoodLevel}/{@code aSaturation} (vanilla food data),
@@ -184,15 +173,14 @@ public final class GTFoodItems {
      * {@code mEmptyContainer} goes to the player, and not in creative mode
      * ({@code UT.Entities.hasInfiniteItems}, {@code FoodStat}).
      */
-    @SubscribeEvent(priority = EventPriority.NORMAL)
-    public static void onItemUseFinish(LivingEntityUseItemEvent.Finish event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide
+    public static void onItemUseFinish(LivingEntity entity, ItemStack used) {
+        if (!(entity instanceof Player player) || player.level().isClientSide
                 || player.getAbilities().instabuild) {
             return;
         }
         // CannedFoodItem owns its complete FoodStat callback, including the container.
-        if (event.getItem().getItem() instanceof gregtech.content.item.CannedFoodItem) return;
-        Entry entry = entryFor(event.getItem().getItem());
+        if (used.getItem() instanceof gregtech.content.item.CannedFoodItem) return;
+        Entry entry = entryFor(used.getItem());
         if (entry == null || entry.container().isEmpty() || entry.containerCount() <= 0) {
             return;
         }

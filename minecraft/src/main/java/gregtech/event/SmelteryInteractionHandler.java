@@ -10,6 +10,7 @@ import gregtech.content.registry.GTSounds;
 import gregtech.engine.machine.GTMachineBlock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.platform.BlockRightClickContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -19,118 +20,93 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 
 /**
  * Handles interactions with smeltery components (mold, basin, faucet, crossing).
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class SmelteryInteractionHandler {
     private SmelteryInteractionHandler() {}
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        BlockPos pos = event.getPos();
-        BlockEntity blockEntity = event.getLevel().getBlockEntity(pos);
+    public static void onRightClickBlock(BlockRightClickContext event) {
+        BlockPos pos = event.pos();
+        BlockEntity blockEntity = event.level().getBlockEntity(pos);
         if (blockEntity == null) return;
-        BlockState state = event.getLevel().getBlockState(pos);
+        BlockState state = event.level().getBlockState(pos);
 
-        Player player = event.getEntity();
-        ItemStack held = player.getItemInHand(event.getHand());
-        BlockHitResult hit = event.getHitVec();
+        Player player = event.player();
+        ItemStack held = player.getItemInHand(event.hand());
+        BlockHitResult hit = event.hitVec();
 
         // Placing infrastructure must not pick up a casting or trigger a pour instead.
         if (held.getItem() instanceof net.minecraft.world.item.BlockItem
                 && (blockEntity instanceof MoldBlockEntity || blockEntity instanceof MoldBasinBlockEntity)) return;
 
         if (blockEntity instanceof MoldBlockEntity mold) {
-            if (event.getLevel().isClientSide()) {
-                player.swing(event.getHand());
+            if (event.level().isClientSide()) {
+                player.swing(event.hand());
                 if (hit.getDirection() == Direction.UP) {
-                    event.setCanceled(true);
-                    event.setCancellationResult(InteractionResult.CONSUME);
+                    event.cancel(InteractionResult.CONSUME);
                 }
                 return;
             }
-            InteractionResult result = handleMoldInteraction(mold, player, event.getHand(), held, event.getLevel(), hit);
+            InteractionResult result = handleMoldInteraction(mold, player, event.hand(), held, event.level(), hit);
             if (result != InteractionResult.PASS) {
-                event.setCanceled(true);
-                event.setCancellationResult(result);
+                event.cancel(result);
             }
         } else if (blockEntity instanceof MoldBasinBlockEntity basin) {
-            if (event.getLevel().isClientSide()) {
-                player.swing(event.getHand());
+            if (event.level().isClientSide()) {
+                player.swing(event.hand());
                 if (topOrInnerFace(state, hit)) {
-                    event.setCanceled(true);
-                    event.setCancellationResult(InteractionResult.CONSUME);
+                    event.cancel(InteractionResult.CONSUME);
                 }
                 return;
             }
-            InteractionResult result = handleBasinInteraction(basin, player, event.getHand(), held, event.getLevel(), hit);
+            InteractionResult result = handleBasinInteraction(basin, player, event.hand(), held, event.level(), hit);
             if (result != InteractionResult.PASS) {
-                event.setCanceled(true);
-                event.setCancellationResult(result);
+                event.cancel(result);
             }
         } else if (blockEntity instanceof CrucibleFaucetBlockEntity faucet) {
-            if (event.getLevel().isClientSide()) {
-                player.swing(event.getHand());
-                event.setCanceled(true);
-                event.setCancellationResult(InteractionResult.CONSUME);
+            if (event.level().isClientSide()) {
+                player.swing(event.hand());
+                event.cancel(InteractionResult.CONSUME);
                 return;
             }
-            InteractionResult result = handleFaucetInteraction(faucet, player, event.getHand(), held, event.getLevel());
+            InteractionResult result = handleFaucetInteraction(faucet, player, event.hand(), held, event.level());
             if (result != InteractionResult.PASS) {
-                event.setCanceled(true);
-                event.setCancellationResult(result);
+                event.cancel(result);
             }
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (event.getLevel().isClientSide()) return;
+    public static void onLeftClickBlock(
+            Level level, BlockPos pos, Player player, InteractionHand hand, Direction clickedFace) {
+        if (level.isClientSide()) return;
 
-        BlockPos pos = event.getPos();
-        BlockEntity blockEntity = event.getLevel().getBlockEntity(pos);
+        BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity == null) return;
 
-        Player player = event.getEntity();
-        ItemStack held = player.getItemInHand(event.getHand());
-        Direction clickedFace = event.getFace();
+        ItemStack held = player.getItemInHand(hand);
 
         if (blockEntity instanceof MoldBlockEntity mold) {
             double hitX = 0.5 + clickedFace.getStepX() * 0.5;
             double hitZ = 0.5 + clickedFace.getStepZ() * 0.5;
-            handleMoldToolClick(mold, player, held, clickedFace, hitX, hitZ, event.getLevel(), pos);
+            handleMoldToolClick(mold, player, held, clickedFace, hitX, hitZ, level, pos);
         }
     }
 
     /** Play the wrench sound after the dismantling check accepts the break. */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (event.getLevel().isClientSide()) return;
-        Player player = event.getPlayer();
+    public static void onBlockBreak(LevelAccessor level, BlockPos pos, BlockState state, Player player) {
+        if (level.isClientSide()) return;
         ItemStack tool = player.getMainHandItem();
         if (!GTToolHelper.isMachineWrench(tool)) return;
-        var block = event.getState().getBlock();
+        var block = state.getBlock();
         if (!(block instanceof GTMachineBlock)
                 && (player.isCreative() || !(block instanceof HopperBlock || block instanceof QueueHopperBlock))) return;
-        event.getLevel().playSound(null, event.getPos(), GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
 //? if >=1.21.1 {
