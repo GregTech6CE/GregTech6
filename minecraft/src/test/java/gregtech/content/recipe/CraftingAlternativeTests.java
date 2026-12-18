@@ -62,20 +62,42 @@ public final class CraftingAlternativeTests {
 
     @GameTest(template = "test_empty", batch = "material_tag_convergence")
     public static void clayConversionShowsExactlyTheCraftableForms(GameTestHelper helper) {
-        var conversion = (ToolShapelessRecipe) crafting(helper, "form_conversion/dust_to_dusttiny/clay_1");
-        var slot = conversion.getIngredients().get(0);
-        var layout = FormConversionDisplay.layout(conversion).orElseThrow();
-        helper.assertTrue(layout.get(0) == slot, "positioned viewers use the real conversion ingredient");
+        var conversion = crafting(helper, "form_conversion");
+        helper.assertTrue(conversion instanceof FormConversionCraftingRecipe, "dynamic form_conversion recipe is loaded");
+        var clayDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Clay"));
+        var clayEntry = FormConversionRules.entriesForInput(clayDust).stream()
+                .filter(entry -> entry.conversion().output().equals("dustTiny"))
+                .findFirst()
+                .orElseThrow();
+        var slot = FormConversionRules.inputIngredient(clayEntry);
+        var display = FormConversionRules.displayRecipe(clayEntry, slot);
+        helper.assertTrue(
+                display instanceof net.minecraft.world.item.crafting.ShapedRecipe shaped
+                        && shaped.getWidth() == 3
+                        && shaped.getHeight() == 3
+                        && shaped.getIngredients().get(0) == slot,
+                "positioned viewers use the real conversion ingredient at offset 0");
+        var clayTiny = GTItems.getStack(MaterialPrefix.dustTiny, GTMaterialRegistry.get("Clay")).getItem();
         for (String name : List.of("Clay", "ClayBrown", "ClayRed", "Bentonite", "Palygorskite", "Kaolinite")) {
-            var dust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(name));
-            boolean expected = name.equals("Clay");
-            helper.assertTrue(!dust.isEmpty() && slot.test(dust) == expected, name + " conversion candidates");
+            var mat = GTMaterialRegistry.get(name);
+            var dust = GTItems.getStack(MaterialPrefix.dust, mat);
+            var ownTiny = GTItems.getStack(MaterialPrefix.dustTiny, mat).getItem();
+            boolean isClay = name.equals("Clay");
+            helper.assertTrue(!dust.isEmpty() && slot.test(dust) == isClay, name + " conversion candidates");
             for (int position = 0; position < 9; position++) {
                 var items = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
                 items.set(position, dust);
-                helper.assertTrue(matches(helper, conversion, items.toArray(ItemStack[]::new))
-                                == (expected && position % 2 == 0),
-                        name + " conversion at slot " + position);
+                var result = assemble(helper, conversion, items.toArray(ItemStack[]::new));
+                if (position % 2 == 0) {
+                    helper.assertTrue(
+                            result.is(ownTiny) && result.getCount() == 9 && (result.is(clayTiny) == isClay),
+                            name + " even-slot conversion at slot " + position + " got " + result);
+                } else {
+                    var ownSmall = GTItems.getStack(MaterialPrefix.dustSmall, mat).getItem();
+                    helper.assertTrue(
+                            result.is(ownSmall) && result.getCount() == 4,
+                            name + " odd-slot conversion at slot " + position + " got " + result);
+                }
             }
         }
         helper.succeed();
@@ -115,5 +137,22 @@ public final class CraftingAlternativeTests {
         for (int i = 0; i < items.length; i++) grid.setItem(i, items[i]);
 //?}
         return recipe.matches(grid, helper.getLevel());
+    }
+
+    private static ItemStack assemble(GameTestHelper helper, CraftingRecipe recipe, ItemStack... items) {
+        int width = Math.min(items.length, 3);
+        int height = items.length / width;
+//? if >=1.21.1 {
+        /*var grid = CraftingInput.ofPositioned(width, height, List.of(items)).input();
+*///?} else {
+        var grid = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
+            @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+            @Override public boolean stillValid(Player player) { return true; }
+        }, width, height);
+        for (int i = 0; i < items.length; i++) grid.setItem(i, items[i]);
+//?}
+        return recipe.matches(grid, helper.getLevel())
+                ? recipe.assemble(grid, helper.getLevel().registryAccess())
+                : ItemStack.EMPTY;
     }
 }

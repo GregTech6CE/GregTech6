@@ -326,6 +326,20 @@ public final class MaterialAtlas {
                         directHead(a) || a.id().compareTo(b.id()) <= 0 ? a : b);
             }
         }
+        if (gregtech.content.recipe.FormConversionRules.isActive(level.getRecipeManager())) {
+            var aliases = gregtech.engine.material.ItemMaterialForms.aliases();
+            for (var entry : gregtech.content.recipe.FormConversionRules.allEntries()) {
+                var result = entry.output();
+                if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
+                var existing = previews.get(result.getItem());
+                if (existing != null && (directHead(existing) || existing.id().compareTo(entry.id()) <= 0)) continue;
+                var ingredient = gregtech.content.recipe.FormConversionRules.inputIngredient(entry, aliases);
+                var recipe = gregtech.content.recipe.FormConversionRules.displayRecipe(entry, ingredient);
+                if (recipe != null) {
+                    previews.put(result.getItem(), new Assembly(result, entry.id(), null, recipe, List.of()));
+                }
+            }
+        }
         electricTools.values().stream().sorted(Comparator.comparing(Assembly::id)).forEach(tool ->
                 entry(((ElectricToolItem) tool.output().getItem()).headMaterial(tool.output())).tools.add(tool));
         craftingPreviews.putAll(previews);

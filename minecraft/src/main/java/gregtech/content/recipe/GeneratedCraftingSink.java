@@ -6,6 +6,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
@@ -177,6 +178,13 @@ public final class GeneratedCraftingSink {
                 data, id, group, category, output, ingredients, selector, inputPrefix, materialName);
     }
 
+    public void custom(ResourceLocation id, CraftingRecipe recipe) {
+        if (recipes == null) {
+            throw new UnsupportedOperationException("Custom crafting recipe requires runtime batch sink");
+        }
+        recipes.add(new RecipeHolder<>(id, recipe));
+    }
+
     public int writtenCount() {
         return (recipes != null ? recipes.size() : data.size()) - initialSize;
     }
@@ -316,6 +324,10 @@ public final class GeneratedCraftingSink {
                 materialName,
                 false,
                 FormConversionPlacement.FIXED));
+    }
+
+    public void custom(ResourceLocation id, CraftingRecipe recipe) {
+        recipes.add(recipe);
     }
 
     public int writtenCount() {

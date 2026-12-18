@@ -196,8 +196,7 @@ public final class MaterialTagConvergenceTests {
             String path = id.getPath();
             if (path.equals("hand_material/craft/plate_tiny/copper")) copperPlateTiny = recipe;
             if (path.equals("hand/axle/axle_steel_1")) smallSteelAxle = recipe;
-            if (!path.startsWith("form_conversion/")
-                    && !path.startsWith("hand_material/")
+            if (!path.startsWith("hand_material/")
                     && !path.startsWith("hand/axle/")
                     && !path.startsWith("hand/storage/")
                     && !path.startsWith("hand/cell/")
@@ -219,7 +218,7 @@ public final class MaterialTagConvergenceTests {
             }
             checked++;
         }
-        helper.assertTrue(checked > 50, "checked form_conversion/hand_material/axle recipes (found " + checked + ")");
+        helper.assertTrue(checked > 50, "checked hand_material/axle recipes (found " + checked + ")");
         helper.assertTrue(copperPlateTiny != null, "found gt6ce:hand_material/craft/plate_tiny/copper");
         helper.assertTrue(smallSteelAxle != null, "found gt6ce:hand/axle/axle_steel_1");
 
