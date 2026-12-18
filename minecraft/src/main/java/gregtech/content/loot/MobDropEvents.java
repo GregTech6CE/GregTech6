@@ -36,19 +36,9 @@ import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.bus.api.*;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.eventbus.api.*;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 import java.util.*;
 
 /** Original default-enabled mob drops, on the authoritative server drop collection. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class MobDropEvents {
     private MobDropEvents() {}
     public static MobDropRules.Kind kind(LivingEntity entity) {
@@ -74,19 +64,6 @@ public final class MobDropEvents {
         if (entity instanceof Chicken) return MobDropRules.Kind.CHICKEN;
         if (entity instanceof Rabbit) return MobDropRules.Kind.RABBIT;
         return MobDropRules.Kind.OTHER;
-    }
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDrops(LivingDropsEvent event) {
-        var dead = event.getEntity();
-        if (dead.level().isClientSide || dead instanceof Player) return;
-//? if >=1.21.1 {
-        /*int looting = event.getSource().getEntity() instanceof LivingEntity attacker
-                ? gregtech.engine.stack.EnchantmentCompat.looting(attacker)
-                : 0;
-        apply(dead, event.getDrops(), looting, event.isRecentlyHit());
-*///?} else {
-        apply(dead, event.getDrops(), event.getLootingLevel(), event.isRecentlyHit());
-//?}
     }
     public static void apply(LivingEntity dead, Collection<ItemEntity> drops, int looting, boolean playerKill) {
         String type = dead.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT);

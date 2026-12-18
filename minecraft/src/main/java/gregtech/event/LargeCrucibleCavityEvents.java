@@ -1,66 +1,51 @@
 package gregtech.event;
 
 import gregtech.content.block.machine.VesselInnerFaces;
-import gregtech.engine.mod.GregTechIdentity;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.PistonEvent;
-*///?} else {
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.level.PistonEvent;
-//?}
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Piston, placement and fluid events that would otherwise put a block, a fluid or a flame into the
  * hollow of a formed large crucible. The vessel's two cavity layers must stay air for the structure
  * to hold, so every path that bypasses the block's own use handlers is closed here instead.
  */
-@EventBusSubscriber(modid = GregTechIdentity.MOD_ID)
 public final class LargeCrucibleCavityEvents {
     private LargeCrucibleCavityEvents() {}
 
-    @SubscribeEvent
-    public static void onPistonMovePre(PistonEvent.Pre event) {
-        if (!(event.getLevel() instanceof Level level)) return;
+    public static boolean blocksPistonMove(
+            LevelAccessor accessor,
+            boolean extending,
+            BlockPos faceOffsetPos,
+            Direction direction,
+            Supplier<PistonStructureResolver> structureHelper) {
+        if (!(accessor instanceof Level level)) return false;
         // The piston head itself, and a pushed block, may not enter a cavity layer.
-        if (event.getPistonMoveType() == PistonEvent.PistonMoveType.EXTEND
-                && VesselInnerFaces.isFormedLargeCrucibleCavity(level, event.getFaceOffsetPos())) {
-            event.setCanceled(true);
-            return;
+        if (extending && VesselInnerFaces.isFormedLargeCrucibleCavity(level, faceOffsetPos)) {
+            return true;
         }
-        PistonStructureResolver resolver = event.getStructureHelper();
-        if (resolver == null || !resolver.resolve()) return;
-        Direction moveDir = event.getPistonMoveType().isExtend
-                ? event.getDirection()
-                : event.getDirection().getOpposite();
-        for (BlockPos pos : resolver.getToPush())
+        PistonStructureResolver resolver = structureHelper.get();
+        if (resolver == null || !resolver.resolve()) return false;
+        Direction moveDir = extending ? direction : direction.getOpposite();
+        for (BlockPos pos : resolver.getToPush()) {
             if (VesselInnerFaces.isFormedLargeCrucibleCavity(level, pos.relative(moveDir))) {
-                event.setCanceled(true);
-                return;
+                return true;
             }
+        }
+        return false;
     }
 
-    @SubscribeEvent
-    public static void onEntityPlace(BlockEvent.EntityPlaceEvent event) {
+    public static boolean blocksEntityPlace(BlockGetter level, BlockPos pos, BlockState placedBlock) {
         // The level of these events is already a BlockGetter, so the cavity lookup needs no cast.
-        if (!event.getPlacedBlock().isAir()
-                && VesselInnerFaces.isFormedLargeCrucibleCavity(event.getLevel(), event.getPos()))
-            event.setCanceled(true);
+        return !placedBlock.isAir() && VesselInnerFaces.isFormedLargeCrucibleCavity(level, pos);
     }
 
-    @SubscribeEvent
-    public static void onFluidPlaceBlock(BlockEvent.FluidPlaceBlockEvent event) {
-        if (!event.getNewState().isAir()
-                && VesselInnerFaces.isFormedLargeCrucibleCavity(event.getLevel(), event.getPos()))
-            event.setNewState(Blocks.AIR.defaultBlockState());
+    public static boolean blocksFluidPlace(BlockGetter level, BlockPos pos, BlockState newState) {
+        return !newState.isAir() && VesselInnerFaces.isFormedLargeCrucibleCavity(level, pos);
     }
 }

@@ -6,6 +6,7 @@ import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.tool.VanillaWrenchTargets;
+import gregtech.platform.BlockRightClickContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
@@ -30,18 +31,6 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
-
 /**
  * GT6's wrench and screwdriver clicks on vanilla blocks, which no block of this port sees because
  * the original ran them through {@code ToolCompat}.
@@ -55,7 +44,6 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * <p>Comparators and repeaters rotate clockwise under the screwdriver
  * ({@code ToolCompat}); the wrench never touches them.</p>
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class VanillaWrenchHandler {
     private VanillaWrenchHandler() {}
 
@@ -68,19 +56,18 @@ public final class VanillaWrenchHandler {
         DIODE
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void click(PlayerInteractEvent.RightClickBlock event) {
-        Player player = event.getEntity();
-        BlockHitResult hit = event.getHitVec();
+    public static void click(BlockRightClickContext event) {
+        Player player = event.player();
+        BlockHitResult hit = event.hitVec();
         if (player == null || hit == null || player.isSpectator()) {
             return;
         }
-        ItemStack held = event.getItemStack();
+        ItemStack held = event.itemStack();
         if (held.isEmpty()) {
             return;
         }
-        Level level = event.getLevel();
-        BlockPos pos = event.getPos();
+        Level level = event.level();
+        BlockPos pos = event.pos();
         BlockState state = level.getBlockState(pos);
         // GT blocks run this click in Block#use, which also feeds ToolInteractions.
         if (state.getBlock() instanceof ToolInteractionTarget) {
@@ -107,8 +94,7 @@ public final class VanillaWrenchHandler {
                     state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise());
             case POP, NONE -> state;
         };
-        event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.cancel(InteractionResult.SUCCESS);
         if (level.isClientSide) {
             return;
         }
@@ -118,7 +104,7 @@ public final class VanillaWrenchHandler {
             return;
         }
         playWrench(level, pos);
-        EquipmentSlot slot = event.getHand() == InteractionHand.MAIN_HAND
+        EquipmentSlot slot = event.hand() == InteractionHand.MAIN_HAND
                 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
         GTToolHelper.damageForToolClickReturn(held, action == Action.PILLAR ? 5000L : 10000L, player, slot);
     }

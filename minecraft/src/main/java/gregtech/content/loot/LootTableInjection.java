@@ -4,6 +4,7 @@ import gregtech.platform.Mc;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 //? if >=1.21.1 {
@@ -13,15 +14,6 @@ import net.minecraft.world.level.storage.loot.functions.SetNbtFunction;
 //?}
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.LootTableLoadEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.LootTableLoadEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -43,7 +35,7 @@ import java.util.Map;
  * <p>The port has no GT chest block, so vanilla chests stay vanilla and this loader adds one GT pool
  * with a single roll to the ten 1.20.1 tables that correspond to GT6's categories (GT6's own roll
  * count for a category is vanilla's, which the 1.20.1 tables keep in their own pools). The pools are
- * added on {@link LootTableLoadEvent}, so vanilla chest contents stay untouched.</p>
+ * added on loot-table load, so vanilla chest contents stay untouched.</p>
  *
  * <p>GT's own tables ({@code gt.misc}, {@code gt.gems}, {@code gt.flawless}, {@code gt.seeds},
  * {@code gt.saplings}, {@code gt.bottles}, {@code gt.books}) are <em>not</em> injected here: GT6
@@ -52,7 +44,6 @@ import java.util.Map;
  * {@code tech:loot_pouch}, {@code tech:seed_pouch} and {@code tech:dusty_guide_book} rows below hand
  * out.</p>
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class LootTableInjection {
 
     /**
@@ -93,13 +84,12 @@ public final class LootTableInjection {
     /** The chest tables this loader feeds (tests read it). */
     public static List<ResourceLocation> chests() { return List.copyOf(VANILLA_TABLES.values()); }
 
-    @SubscribeEvent
-    public static void onLootTableLoad(LootTableLoadEvent event) {
+    public static void onLootTableLoad(ResourceLocation name, LootTable table) {
         if (!gregtech.GregTechConfig.Rule.INCREASE_DUNGEON_LOOT.enabled()) return;
-        String category = categoryOf(event.getName());
+        String category = categoryOf(name);
         if (category == null) return;
         GTLootTables.load();
-        CATEGORIES.put(event.getName(), List.of(category));
+        CATEGORIES.put(name, List.of(category));
 
         LootPool.Builder pool = LootPool.lootPool().setRolls(ConstantValue.exactly(1));
         int rows = 0;
@@ -117,11 +107,11 @@ public final class LootTableInjection {
             pool.add(entry);
             rows++;
             if (ENTRIES.size() < 400) {
-                ENTRIES.add(event.getName().getPath() + "|" + row.stack().getItem() + "|" + row.spec());
+                ENTRIES.add(name.getPath() + "|" + row.stack().getItem() + "|" + row.spec());
             }
         }
-        if (rows > 0) event.getTable().addPool(pool.build());
-        Mc.logger().info("GT loot: {} rows added to {} ({})", rows, event.getName(), category);
+        if (rows > 0) table.addPool(pool.build());
+        Mc.logger().info("GT loot: {} rows added to {} ({})", rows, name, category);
     }
 //? if >=1.21.1 {
 

@@ -6,22 +6,15 @@ import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * GT6 tool-driven block conversion.
@@ -39,16 +32,17 @@ import java.util.List;
  * the converted drops are spawned in its place.
  * </p>
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class ToolBlockConversionEvents {
     /** GT6 {@code getToolDamagePerBlockBreak} per tool. */
     private static final int HAMMER_BLOCK_BREAK = 25;
+
     private static final int CLUB_BLOCK_BREAK = 50;
     private static final int CHISEL_BLOCK_BREAK = 50;
     private static final int SPADE_BLOCK_BREAK = 100;
     private static final int CROWBAR_BLOCK_BREAK = 50;
     /** GT6 {@code getToolDamagePerDropConversion} per tool. */
     private static final int HAMMER_PER_CONVERSION = 50;
+
     private static final int CLUB_PER_CONVERSION = 100;
     private static final int CHISEL_PER_CONVERSION = 100;
     private static final int SPADE_PER_CONVERSION = 100;
@@ -102,7 +96,8 @@ public final class ToolBlockConversionEvents {
 
         List<ItemStack> converted = new ArrayList<>();
         int conversions = 0;
-        Recipe blockRecipe = state.hasBlockEntity() ? null
+        Recipe blockRecipe = state.hasBlockEntity()
+                ? null
                 : conversion.map().findRecipe(List.of(new ItemStack(state.getBlock())), List.of(), false, 1, 1);
         if (blockRecipe != null) {
             converted.addAll(roll(level, blockRecipe));
@@ -122,33 +117,30 @@ public final class ToolBlockConversionEvents {
         return new Result(List.copyOf(converted), conversions, conversions > 0);
     }
 
-    @SubscribeEvent
-    public static void convertBlockDrops(BlockEvent.BreakEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        var player = event.getPlayer();
+    public static boolean convertBlockDrops(LevelAccessor accessor, BlockPos pos, Player player) {
+        if (!(accessor instanceof ServerLevel level)) return false;
         // The break event runs before vanilla removes the block in creative mode.
-        if (player.isCreative()) return;
+        if (player.isCreative()) return false;
         ItemStack tool = player.getMainHandItem();
         Conversion conversion = conversionFor(tool);
-        if (conversion == null) return;
+        if (conversion == null) return false;
 
-        var pos = event.getPos();
         BlockState state = level.getBlockState(pos);
-        if (state.isAir()) return;
+        if (state.isAir()) return false;
 
         List<ItemStack> drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, tool);
         Result result = convert(level, state, drops, tool);
-        if (!result.converted()) return;
+        if (!result.converted()) return false;
 
         int damage = conversion.blockBreakDamage() + result.conversions() * conversion.perConversionDamage();
         // GT6 only converts while the tool can pay for it; otherwise the break happens normally.
         int remaining = GTToolHelper.getMaxDurability(tool) - tool.getDamageValue();
-        if (remaining < damage) return;
+        if (remaining < damage) return false;
 
-        event.setCanceled(true);
         level.removeBlock(pos, false);
         for (ItemStack stack : result.drops()) if (!stack.isEmpty()) Block.popResource(level, pos, stack);
         GTToolHelper.damageForUse(tool, damage, player);
+        return true;
     }
 
     /** One rolled output set of a conversion recipe, in GT6's {@code getOutputs(random)} sense. */
@@ -157,8 +149,9 @@ public final class ToolBlockConversionEvents {
         for (int i = 0; i < recipe.itemOutputs.length; i++) {
             if (recipe.itemOutputs[i] == null || recipe.itemOutputs[i].isEmpty()) continue;
             long count = recipe.rollOutputCount(i, 1, level.random::nextInt);
-            if (count > 0) result.add(gregtech.engine.material.ItemMaterialForms.canonical(
-                    recipe.itemOutputs[i].copyWithCount((int) Math.min(count, 64))));
+            if (count > 0)
+                result.add(gregtech.engine.material.ItemMaterialForms.canonical(
+                        recipe.itemOutputs[i].copyWithCount((int) Math.min(count, 64))));
         }
         return result;
     }
