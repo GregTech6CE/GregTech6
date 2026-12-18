@@ -9,11 +9,11 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.engine.fluid.FluidPhysicalProperties;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
+import gregtech.platform.Mc;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-//?}
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
@@ -26,8 +26,10 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 *///?} else {
+import java.util.function.Consumer;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.common.SoundActions;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.registries.DeferredRegister;
@@ -35,10 +37,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 //?}
 
-//? if >=1.21.1 {
-//?} else {
-import java.util.function.Consumer;
-//?}
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -68,57 +66,34 @@ public final class GTFluids {
     }
 
 //? if >=1.21.1 {
-    /*public static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, REGISTRY_NAMESPACE);
-    public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(BuiltInRegistries.FLUID, REGISTRY_NAMESPACE);
-    private static final Map<String, DeferredRegister<FluidType>> ADDON_FLUID_TYPES = new LinkedHashMap<>();
-    private static final Map<String, DeferredRegister<Fluid>> ADDON_FLUIDS = new LinkedHashMap<>();
-    private static final Map<String, DeferredHolder<Fluid, ? extends Fluid>> STILL = new LinkedHashMap<>(), FLOWING = new LinkedHashMap<>();
-    private static final Map<ResourceLocation, RegisteredFluids.FluidEntry> ENTRIES = new LinkedHashMap<>();
-    private GTFluids() {}
-
-    /^* The fluid-type register for a namespace; addon namespaces get their own register. ^/
-    public static DeferredRegister<FluidType> fluidTypes(String namespace) {
-        if (GregTechIdentity.MOD_ID.equals(namespace)) return FLUID_TYPES;
-        return ADDON_FLUID_TYPES.computeIfAbsent(namespace,
-                id -> DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, id));
-    }
-
-    public static DeferredRegister<Fluid> fluids(String namespace) {
-        if (GregTechIdentity.MOD_ID.equals(namespace)) return FLUIDS;
-        return ADDON_FLUIDS.computeIfAbsent(namespace, id -> DeferredRegister.create(BuiltInRegistries.FLUID, id));
-    }
-
-    public static void registerAddonFluids(IEventBus bus) {
-        ADDON_FLUID_TYPES.values().forEach(register -> register.register(bus));
-        ADDON_FLUIDS.values().forEach(register -> register.register(bus));
-    }
-    public static void bindFluid(String field, DeferredHolder<Fluid, ? extends Fluid> still, DeferredHolder<Fluid, ? extends Fluid> flowing, ResourceLocation id, RegisteredFluids.FluidEntry entry) {
-        STILL.put(field, still); FLOWING.put(field, flowing); ENTRIES.put(id, entry);
+    /*private static final ResourceKey<Registry<FluidType>> FLUID_TYPE_KEY = NeoForgeRegistries.Keys.FLUID_TYPES;
 *///?} else {
+    private static final ResourceKey<Registry<FluidType>> FLUID_TYPE_KEY = ForgeRegistries.Keys.FLUID_TYPES;
+//?}
+
     public static final DeferredRegister<FluidType> FLUID_TYPES =
-            DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, GregTechIdentity.REGISTRY_NAMESPACE);
+            DeferredRegister.create(FLUID_TYPE_KEY, REGISTRY_NAMESPACE);
     public static final DeferredRegister<Fluid> FLUIDS =
-            DeferredRegister.create(ForgeRegistries.FLUIDS, GregTechIdentity.REGISTRY_NAMESPACE);
+            DeferredRegister.create(Registries.FLUID, REGISTRY_NAMESPACE);
 
     private static final Map<String, DeferredRegister<FluidType>> ADDON_FLUID_TYPES = new LinkedHashMap<>();
     private static final Map<String, DeferredRegister<Fluid>> ADDON_FLUIDS = new LinkedHashMap<>();
-    private static final Map<String, RegistryObject<Fluid>> STILL_BY_FIELD = new LinkedHashMap<>();
-    private static final Map<String, RegistryObject<Fluid>> FLOWING_BY_FIELD = new LinkedHashMap<>();
-    private static final Map<ResourceLocation, RegisteredFluids.FluidEntry> ENTRY_BY_TYPE_ID = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, RegisteredFluids.FluidEntry> ENTRIES = new LinkedHashMap<>();
+
+    private GTFluids() {}
 
     /** The fluid-type register for a namespace; addon namespaces get their own register. */
     public static DeferredRegister<FluidType> fluidTypes(String namespace) {
-        if (GregTechIdentity.REGISTRY_NAMESPACE.equals(namespace)) return FLUID_TYPES;
-        return ADDON_FLUID_TYPES.computeIfAbsent(namespace,
-                id -> DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, id));
+        if (REGISTRY_NAMESPACE.equals(namespace)) return FLUID_TYPES;
+        return ADDON_FLUID_TYPES.computeIfAbsent(namespace, id -> DeferredRegister.create(FLUID_TYPE_KEY, id));
     }
 
     public static DeferredRegister<Fluid> fluids(String namespace) {
-        if (GregTechIdentity.REGISTRY_NAMESPACE.equals(namespace)) return FLUIDS;
-        return ADDON_FLUIDS.computeIfAbsent(namespace, id -> DeferredRegister.create(ForgeRegistries.FLUIDS, id));
+        if (REGISTRY_NAMESPACE.equals(namespace)) return FLUIDS;
+        return ADDON_FLUIDS.computeIfAbsent(namespace, id -> DeferredRegister.create(Registries.FLUID, id));
     }
 
-    public static void registerAddonFluids(net.minecraftforge.eventbus.api.IEventBus bus) {
+    public static void registerAddonFluids(IEventBus bus) {
         ADDON_FLUID_TYPES.values().forEach(register -> register.register(bus));
         ADDON_FLUIDS.values().forEach(register -> register.register(bus));
     }
@@ -126,8 +101,60 @@ public final class GTFluids {
     /** Registry metadata wins over density: some GT6 gases are heavier than air. */
     public static boolean isGas(FluidStack stack) {
         if (stack.isEmpty()) return false;
-        var entry=entryForFluid(stack.getFluid());
-        return entry!=null?entry.gas():stack.getFluid().getFluidType().isLighterThanAir();
+        var entry = entryForFluid(stack.getFluid());
+        return entry != null ? entry.gas() : stack.getFluid().getFluidType().isLighterThanAir();
+    }
+
+    public static String sanitizePath(String registryName) {
+        return RegisteredFluids.sanitizePath(registryName);
+    }
+
+    public static RegisteredFluids.FluidEntry entryForTypeId(ResourceLocation typeId) {
+        return ENTRIES.get(typeId);
+    }
+
+    public static Map<ResourceLocation, RegisteredFluids.FluidEntry> entries() {
+        return Map.copyOf(ENTRIES);
+    }
+
+    public static int fluidTemperature(RegisteredFluids.FluidEntry entry) {
+        return entry.temperature();
+    }
+
+    /** Raw color for grayscale templates; client rendering uses FluidAppearance for texture-aware tint. */
+    public static int resolveTint(RegisteredFluids.FluidEntry entry) {
+        return FluidVisualPolicy.rawTint(entry);
+    }
+
+    /**
+     * The GT6 {@link RegisteredFluids.FluidEntry} of a registered fluid, still or flowing.
+     *
+     * <p>Keyed by the <em>fluid's</em> registry id. The ids are the same ones {@link #bindFluid}
+     * was called with, so nothing else about the lookup changes; the flowing variant is registered
+     * as {@code <path>_flowing} and is resolved through its still fluid. The {@code FluidType}-keyed
+     * lookup is kept for callers that only have a type id (for example a synced fluid-type id from
+     * a menu packet).
+     */
+    public static RegisteredFluids.FluidEntry entryForFluid(Fluid fluid) {
+        if (fluid == null) return null;
+        ResourceLocation fluidId = Mc.fluidId(fluid);
+        if (fluidId != null) {
+            RegisteredFluids.FluidEntry direct = ENTRIES.get(fluidId);
+            if (direct != null) return direct;
+            String path = fluidId.getPath();
+            if (path.endsWith("_flowing")) {
+                RegisteredFluids.FluidEntry still = ENTRIES.get(
+                        ResourceLocation.fromNamespaceAndPath(
+                                fluidId.getNamespace(),
+                                path.substring(0, path.length() - "_flowing".length())));
+                if (still != null) return still;
+            }
+        }
+//? if >=1.21.1 {
+        /*return null;
+*///?} else {
+        // Fallback for fluids that were bound under a type id only.
+        return ENTRIES.get(ForgeRegistries.FLUID_TYPES.get().getKey(fluid.getFluidType()));
 //?}
     }
 
@@ -141,18 +168,35 @@ public final class GTFluids {
     }
 
 //? if >=1.21.1 {
-    /*public static String sanitizePath(String name) { return RegisteredFluids.sanitizePath(name); }
-    public static DeferredHolder<Fluid, ? extends Fluid> still(String field) { return STILL.get(RegisteredFluids.canonicalField(field)); }
-    public static DeferredHolder<Fluid, ? extends Fluid> flowing(String field) { return FLOWING.get(RegisteredFluids.canonicalField(field)); }
-    public static boolean isPresent(DeferredHolder<Fluid, ? extends Fluid> holder) { return holder != null && holder.isBound(); }
-    public static RegisteredFluids.FluidEntry entryForTypeId(ResourceLocation id) { return ENTRIES.get(id); }
-    public static RegisteredFluids.FluidEntry entryForFluid(Fluid fluid) {
-        var id = BuiltInRegistries.FLUID.getKey(fluid);
-        var entry = ENTRIES.get(id);
-        if (entry == null && id.getPath().endsWith("_flowing")) entry = ENTRIES.get(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath().substring(0, id.getPath().length() - 8)));
-        return entry;
+    /*private static final Map<String, DeferredHolder<Fluid, ? extends Fluid>> STILL = new LinkedHashMap<>();
+    private static final Map<String, DeferredHolder<Fluid, ? extends Fluid>> FLOWING = new LinkedHashMap<>();
+
+    public static void bindFluid(String field, DeferredHolder<Fluid, ? extends Fluid> still,
+                                 DeferredHolder<Fluid, ? extends Fluid> flowing, ResourceLocation id,
+                                 RegisteredFluids.FluidEntry entry) {
+        STILL.put(field, still);
+        FLOWING.put(field, flowing);
+        ENTRIES.put(id, entry);
     }
-    public static Map<ResourceLocation, RegisteredFluids.FluidEntry> entries() { return Map.copyOf(ENTRIES); }
+
+    public static DeferredHolder<Fluid, ? extends Fluid> still(String field) {
+        var direct = STILL.get(field);
+        if (direct != null) return direct;
+        String canonical = RegisteredFluids.canonicalField(field);
+        return canonical.equals(field) ? null : STILL.get(canonical);
+    }
+
+    public static DeferredHolder<Fluid, ? extends Fluid> flowing(String field) {
+        var direct = FLOWING.get(field);
+        if (direct != null) return direct;
+        String canonical = RegisteredFluids.canonicalField(field);
+        return canonical.equals(field) ? null : FLOWING.get(canonical);
+    }
+
+    public static boolean isPresent(DeferredHolder<Fluid, ? extends Fluid> holder) {
+        return holder != null && holder.isBound();
+    }
+
     public static FluidStack stack(String field, int mb) {
         if ("Water".equals(field) || "minecraft:water".equals(field))
             return new FluidStack(net.minecraft.world.level.material.Fluids.WATER, mb);
@@ -163,94 +207,29 @@ public final class GTFluids {
         return holder == null || !holder.isBound() ? FluidStack.EMPTY : new FluidStack(holder.get(), mb);
     }
 *///?} else {
-
-    private GTFluids() {}
-
-    // ==================== factories called by Loader_Fluids ====================
-
-    /** Creates a GT6 {@link FluidType} with GT6-specific density, viscosity, luminosity, temperature, and client extensions. */
-//?}
-    public static FluidType createFluidType(RegisteredFluids.FluidEntry entry) {
-        // GT6 water-material fluids clear fall distance on entry (golden Material.water);
-        // non-liquids override both values below.
-        FluidType.Properties properties = FluidType.Properties.create()
-                .density(FluidPhysicalProperties.density(entry))
-                .viscosity(FluidPhysicalProperties.viscosity(entry))
-                .lightLevel(entry.luminosity())
-                .temperature(entry.temperature())
-                .canConvertToSource(false)
-                .supportsBoating(false)
-                .canHydrate(false)
-                .canSwim(false)
-                .canDrown(false)
-                .fallDistanceModifier(0.0F)
-                .motionScale(0.007D);
-        boolean nonLiquid = FluidPhysicalProperties.nonLiquid(entry);
-        properties.sound(SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
-                .sound(SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY);
-        if (nonLiquid) properties.canPushEntity(false).motionScale(0.0D)
-                .fallDistanceModifier(1.0F).canExtinguish(false).canSwim(false).canDrown(false);
-        FluidType type = new FluidType(properties) {
-//? if >=1.21.1 {
-            /*@Override public net.minecraft.network.chat.Component getDescription() { return GTFluidType.describe(entry, sanitizePath(entry.registryName())); }
-            @Override public net.minecraft.network.chat.Component getDescription(FluidStack stack) { return getDescription(); }
-*///?} else {
-            @Override
-            public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
-                consumer.accept(clientExtensions(entry));
-            }
-
-            @Override
-            public Component getDescription() {
-                String path = sanitizePath(entry.registryName());
-                return GTFluidType.describe(entry, path);
-            }
-
-            @Override
-            public Component getDescription(FluidStack stack) {
-                String path = sanitizePath(entry.registryName());
-                return GTFluidType.describe(entry, path);
-            }
-
-//?}
-        };
-        if (nonLiquid) NON_LIQUID_TYPES.add(type);
-        return type;
-    }
-//? if >=1.21.1 {
-    /*public static int fluidTemperature(RegisteredFluids.FluidEntry entry) { return entry.temperature(); }
-    public static boolean isGas(FluidStack stack) { var entry = entryForFluid(stack.getFluid()); return entry != null ? entry.gas() : stack.getFluid().getFluidType().isLighterThanAir(); }
-    public static int resolveTint(RegisteredFluids.FluidEntry entry) { return FluidVisualPolicy.rawTint(entry); }
-*///?} else {
+    private static final Map<String, RegistryObject<Fluid>> STILL = new LinkedHashMap<>();
+    private static final Map<String, RegistryObject<Fluid>> FLOWING = new LinkedHashMap<>();
 
     /** Binds a still/flowing fluid pair into lookup maps. Called by Loader_Fluids during registration. */
     public static void bindFluid(String field, RegistryObject<Fluid> still, RegistryObject<Fluid> flowing,
-                                  ResourceLocation typeId, RegisteredFluids.FluidEntry entry) {
-        STILL_BY_FIELD.put(field, still);
-        FLOWING_BY_FIELD.put(field, flowing);
-        ENTRY_BY_TYPE_ID.put(typeId, entry);
+                                 ResourceLocation typeId, RegisteredFluids.FluidEntry entry) {
+        STILL.put(field, still);
+        FLOWING.put(field, flowing);
+        ENTRIES.put(typeId, entry);
     }
-
-    // ==================== path helpers ====================
-
-    public static String sanitizePath(String registryName) {
-        return RegisteredFluids.sanitizePath(registryName);
-    }
-
-    // ==================== lookup ====================
 
     public static RegistryObject<Fluid> still(String flField) {
-        RegistryObject<Fluid> direct = STILL_BY_FIELD.get(flField);
+        RegistryObject<Fluid> direct = STILL.get(flField);
         if (direct != null) return direct;
         String canonical = RegisteredFluids.canonicalField(flField);
-        return canonical.equals(flField) ? null : STILL_BY_FIELD.get(canonical);
+        return canonical.equals(flField) ? null : STILL.get(canonical);
     }
 
     public static RegistryObject<Fluid> flowing(String flField) {
-        RegistryObject<Fluid> direct = FLOWING_BY_FIELD.get(flField);
+        RegistryObject<Fluid> direct = FLOWING.get(flField);
         if (direct != null) return direct;
         String canonical = RegisteredFluids.canonicalField(flField);
-        return canonical.equals(flField) ? null : FLOWING_BY_FIELD.get(canonical);
+        return canonical.equals(flField) ? null : FLOWING.get(canonical);
     }
 
     public static boolean isPresent(RegistryObject<Fluid> holder) {
@@ -279,49 +258,6 @@ public final class GTFluids {
         return new FluidStack(fluid.get(), mb);
     }
 
-    public static RegisteredFluids.FluidEntry entryForTypeId(ResourceLocation typeId) {
-        return ENTRY_BY_TYPE_ID.get(typeId);
-    }
-
-    public static Map<ResourceLocation, RegisteredFluids.FluidEntry> entries() {
-        return Map.copyOf(ENTRY_BY_TYPE_ID);
-    }
-
-    /**
-     * The GT6 {@link RegisteredFluids.FluidEntry} of a registered fluid, still or flowing.
-     *
-     * <p>Keyed by the <em>fluid's</em> registry id. The ids are the same ones {@link #bindFluid}
-     * was called with, so nothing else about the lookup changes; the flowing variant is registered
-     * as {@code <path>_flowing} and is resolved through its still fluid. The {@code FluidType}-keyed
-     * lookup is kept for callers that only have a type id (for example a synced fluid-type id from
-     * a menu packet).
-     */
-    public static RegisteredFluids.FluidEntry entryForFluid(Fluid fluid) {
-        if (fluid == null) return null;
-        ResourceLocation fluidId = ForgeRegistries.FLUIDS.getKey(fluid);
-        if (fluidId != null) {
-            RegisteredFluids.FluidEntry direct = ENTRY_BY_TYPE_ID.get(fluidId);
-            if (direct != null) return direct;
-            String path = fluidId.getPath();
-            if (path.endsWith("_flowing")) {
-                RegisteredFluids.FluidEntry still = ENTRY_BY_TYPE_ID.get(
-                        ResourceLocation.fromNamespaceAndPath(fluidId.getNamespace(),
-                                path.substring(0, path.length() - "_flowing".length())));
-                if (still != null) return still;
-            }
-        }
-        // Fallback for fluids that were bound under a type id only.
-        return ENTRY_BY_TYPE_ID.get(ForgeRegistries.FLUID_TYPES.get().getKey(fluid.getFluidType()));
-    }
-
-    // ==================== fluid properties ====================
-
-    public static int fluidTemperature(RegisteredFluids.FluidEntry entry) {
-        return entry.temperature();
-    }
-
-    // ==================== client extensions ====================
-
     private static IClientFluidTypeExtensions clientExtensions(RegisteredFluids.FluidEntry entry) {
         return new IClientFluidTypeExtensions() {
             @Override
@@ -340,10 +276,49 @@ public final class GTFluids {
             }
         };
     }
-
-    /** Raw color for grayscale templates; client rendering uses FluidAppearance for texture-aware tint. */
-    public static int resolveTint(RegisteredFluids.FluidEntry entry) {
-        return FluidVisualPolicy.rawTint(entry);
-    }
 //?}
+
+    /** Creates a GT6 {@link FluidType} with GT6-specific density, viscosity, luminosity, temperature, and client extensions. */
+    public static FluidType createFluidType(RegisteredFluids.FluidEntry entry) {
+        // GT6 water-material fluids clear fall distance on entry (golden Material.water);
+        // non-liquids override both values below.
+        FluidType.Properties properties = FluidType.Properties.create()
+                .density(FluidPhysicalProperties.density(entry))
+                .viscosity(FluidPhysicalProperties.viscosity(entry))
+                .lightLevel(entry.luminosity())
+                .temperature(entry.temperature())
+                .canConvertToSource(false)
+                .supportsBoating(false)
+                .canHydrate(false)
+                .canSwim(false)
+                .canDrown(false)
+                .fallDistanceModifier(0.0F)
+                .motionScale(0.007D);
+        boolean nonLiquid = FluidPhysicalProperties.nonLiquid(entry);
+        properties.sound(SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
+                .sound(SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY);
+        if (nonLiquid) properties.canPushEntity(false).motionScale(0.0D)
+                .fallDistanceModifier(1.0F).canExtinguish(false).canSwim(false).canDrown(false);
+        FluidType type = new FluidType(properties) {
+//? if >=1.21.1 {
+//?} else {
+            @Override
+            public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+                consumer.accept(clientExtensions(entry));
+            }
+//?}
+
+            @Override
+            public Component getDescription() {
+                return GTFluidType.describe(entry, sanitizePath(entry.registryName()));
+            }
+
+            @Override
+            public Component getDescription(FluidStack stack) {
+                return getDescription();
+            }
+        };
+        if (nonLiquid) NON_LIQUID_TYPES.add(type);
+        return type;
+    }
 }

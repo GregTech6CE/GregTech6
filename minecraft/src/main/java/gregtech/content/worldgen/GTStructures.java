@@ -1,8 +1,9 @@
 package gregtech.content.worldgen;
+
+import gregtech.content.registry.DeferredRegistry;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
-
-
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -11,15 +12,6 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
-*///?} else {
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
-//?}
 
 /**
  * The registry entries behind GT6's dungeon: vanilla's structure placement and pieces, which build the
@@ -39,31 +31,23 @@ import net.minecraftforge.registries.RegistryObject;
 public final class GTStructures {
 
     /** {@code gt6ce:gt_dungeon} as a structure type ({@code data/gt6ce/worldgen/structure/gt_dungeon.json}). */
-    public static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES =
-            DeferredRegister.create(Registries.STRUCTURE_TYPE, GregTechIdentity.REGISTRY_NAMESPACE);
+    public static final DeferredRegistry<StructureType<?>> STRUCTURE_TYPES =
+            DeferredRegistry.create(Registries.STRUCTURE_TYPE, GregTechIdentity.REGISTRY_NAMESPACE);
 
     /** {@code gt6ce:gt_dungeon_lattice} as a placement type, registered like vanilla's {@code random_spread}. */
-    public static final DeferredRegister<StructurePlacementType<?>> PLACEMENT_TYPES =
-            DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, GregTechIdentity.REGISTRY_NAMESPACE);
+    public static final DeferredRegistry<StructurePlacementType<?>> PLACEMENT_TYPES =
+            DeferredRegistry.create(Registries.STRUCTURE_PLACEMENT, GregTechIdentity.REGISTRY_NAMESPACE);
 
     /** The anchor marker piece ({@link GTDungeonAnchorPiece}) needs a piece id to be saved with its chunk. */
-    public static final DeferredRegister<StructurePieceType> PIECE_TYPES =
-            DeferredRegister.create(Registries.STRUCTURE_PIECE, GregTechIdentity.REGISTRY_NAMESPACE);
+    public static final DeferredRegistry<StructurePieceType> PIECE_TYPES =
+            DeferredRegistry.create(Registries.STRUCTURE_PIECE, GregTechIdentity.REGISTRY_NAMESPACE);
 
     /** The dungeon structure's type; its codec is {@link GTDungeonStructure#CODEC}. */
-//? if >=1.21.1 {
-    /*public static final DeferredHolder<StructureType<?>,StructureType<GTDungeonStructure>> DUNGEON_TYPE =
-*///?} else {
-    public static final RegistryObject<StructureType<GTDungeonStructure>> DUNGEON_TYPE =
-//?}
+    public static final Supplier<StructureType<GTDungeonStructure>> DUNGEON_TYPE =
             STRUCTURE_TYPES.register("gt_dungeon", () -> () -> GTDungeonStructure.CODEC);
 
     /** GT6's lattice as a placement type; its codec is {@link GTDungeonPlacement#CODEC}. */
-//? if >=1.21.1 {
-    /*public static final DeferredHolder<StructurePlacementType<?>,StructurePlacementType<GTDungeonPlacement>> DUNGEON_LATTICE =
-*///?} else {
-    public static final RegistryObject<StructurePlacementType<GTDungeonPlacement>> DUNGEON_LATTICE =
-//?}
+    public static final Supplier<StructurePlacementType<GTDungeonPlacement>> DUNGEON_LATTICE =
             PLACEMENT_TYPES.register("gt_dungeon_lattice", () -> () -> GTDungeonPlacement.CODEC);
 
     /**
@@ -71,30 +55,20 @@ public final class GTStructures {
      * store starts made of these marker-only pieces; the type stays registered so those chunks still
      * deserialize, and {@link GTDungeonAnchorPiece} keeps placing nothing.
      */
-//? if >=1.21.1 {
-    /*public static final DeferredHolder<StructurePieceType,StructurePieceType> DUNGEON_ANCHOR =
-*///?} else {
-    public static final RegistryObject<StructurePieceType> DUNGEON_ANCHOR =
-//?}
-            PIECE_TYPES.register("gt_dungeon_anchor",
-                    () -> (StructurePieceType.ContextlessType) GTDungeonAnchorPiece::new);
+    public static final Supplier<StructurePieceType> DUNGEON_ANCHOR = PIECE_TYPES.register(
+            "gt_dungeon_anchor", () -> (StructurePieceType.ContextlessType) GTDungeonAnchorPiece::new);
 
     /** The cell piece's id, read back from {@code structures.Starts} in every dungeon chunk. */
-//? if >=1.21.1 {
-    /*public static final DeferredHolder<StructurePieceType,StructurePieceType> DUNGEON_CELL =
-*///?} else {
-    public static final RegistryObject<StructurePieceType> DUNGEON_CELL =
-//?}
-            PIECE_TYPES.register("gt_dungeon_cell",
-                    () -> (StructurePieceType.ContextlessType) GTDungeonCellPiece::new);
+    public static final Supplier<StructurePieceType> DUNGEON_CELL =
+            PIECE_TYPES.register("gt_dungeon_cell", () -> (StructurePieceType.ContextlessType) GTDungeonCellPiece::new);
 
     /** Key of the dungeon structure ({@code data/gt6ce/worldgen/structure/gt_dungeon.json}). */
-    public static final ResourceKey<Structure> DUNGEON = ResourceKey.create(Registries.STRUCTURE,
-            Mc.gregtechId("gt_dungeon"));
+    public static final ResourceKey<Structure> DUNGEON =
+            ResourceKey.create(Registries.STRUCTURE, Mc.gregtechId("gt_dungeon"));
 
     /** Key of the structure set that carries the dungeon ({@code data/gt6ce/worldgen/structure_set/gt_dungeons.json}). */
-    public static final ResourceKey<StructureSet> DUNGEON_SET = ResourceKey.create(Registries.STRUCTURE_SET,
-            Mc.gregtechId("gt_dungeons"));
+    public static final ResourceKey<StructureSet> DUNGEON_SET =
+            ResourceKey.create(Registries.STRUCTURE_SET, Mc.gregtechId("gt_dungeons"));
 
     /**
      * The dungeon in a tag of its own ({@code data/gt6ce/tags/worldgen/structure/gt_dungeon.json}), so
@@ -102,15 +76,15 @@ public final class GTStructures {
      * {@code ServerLevel.findNearestMapStructure(TagKey, ...)} - the only public locate entry point
      * ({@code ServerLevel}) - can ask for it.
      */
-    public static final TagKey<Structure> DUNGEON_TAG = TagKey.create(Registries.STRUCTURE,
-            Mc.gregtechId("gt_dungeon"));
+    public static final TagKey<Structure> DUNGEON_TAG =
+            TagKey.create(Registries.STRUCTURE, Mc.gregtechId("gt_dungeon"));
 
     private GTStructures() {}
 
     /** Registers the three code-side registries; called from {@link GTFeatures#register}. */
-    public static void register(IEventBus modEventBus) {
-        STRUCTURE_TYPES.register(modEventBus);
-        PLACEMENT_TYPES.register(modEventBus);
-        PIECE_TYPES.register(modEventBus);
+    public static void register(DeferredRegistry.Binder binder) {
+        binder.register(STRUCTURE_TYPES);
+        binder.register(PLACEMENT_TYPES);
+        binder.register(PIECE_TYPES);
     }
 }

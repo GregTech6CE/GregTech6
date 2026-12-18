@@ -92,31 +92,25 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 //? if >=1.21.1 {
-/*import net.minecraft.core.registries.Registries;
-import net.neoforged.bus.api.IEventBus;
+/*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 *///?} else {
 import gregtech.content.block.OreBlock;
 import gregtech.content.blockentity.OreBlockEntity;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 //?}
 
 /** Block entity types shared by both loaders; node-specific types stay in the per-loader branches. */
 public final class GTBlockEntities {
-//? if >=1.21.1 {
-    /*public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, REGISTRY_NAMESPACE);
-*///?} else {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, REGISTRY_NAMESPACE);
-//?}
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, REGISTRY_NAMESPACE);
 
     // Shared registrations: both loaders queue into the same deferred register.
     public static final Supplier<BlockEntityType<AddonEnergyPartBlockEntity>> ADDON_ENERGY_PART =
@@ -605,13 +599,8 @@ public final class GTBlockEntities {
 
     public static DeferredRegister<BlockEntityType<?>> entities(String namespace) {
         if (REGISTRY_NAMESPACE.equals(namespace)) return BLOCK_ENTITIES;
-//? if >=1.21.1 {
         return ADDON_ENTITIES.computeIfAbsent(
                 namespace, ns -> DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ns));
-//?} else {
-        return ADDON_ENTITIES.computeIfAbsent(
-                namespace, ns -> DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ns));
-//?}
     }
 
     public static void register(IEventBus bus) {

@@ -17,33 +17,27 @@ import gregtech.content.block.inventory.UsbSwitchBlock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 //? if >=1.21.1 {
-/*import net.minecraft.core.registries.Registries;
-import net.neoforged.bus.api.IEventBus;
+/*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredRegister;
 *///?} else {
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 //?}
 
 /** Shared menu catalog; only the platform menu-type factory differs. */
 public final class GTMenuTypes {
     private GTMenuTypes() {}
 
-//? if >=1.21.1 {
-    /*public static final DeferredRegister<MenuType<?>> MENU_TYPES =
-            DeferredRegister.create(Registries.MENU, REGISTRY_NAMESPACE);
-*///?} else {
     public static final DeferredRegister<MenuType<?>> MENU_TYPES =
-            DeferredRegister.create(ForgeRegistries.MENU_TYPES, REGISTRY_NAMESPACE);
-//?}
+            DeferredRegister.create(Registries.MENU, REGISTRY_NAMESPACE);
 
     public static final Supplier<MenuType<HopperContainerMenu>> METAL_CHEST = MENU_TYPES.register(
             "metal_chest", () -> create((id, inventory, buffer) -> new MetalChestMenu(id, inventory)));

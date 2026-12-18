@@ -1,30 +1,25 @@
 package gregtech.content.recipe;
 
-import gregtech.engine.recipe.Recipe;
-import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlocks;
-import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.platform.Mc;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 
 /**
  * GT6 {@code BlockStones}: what the machines make of every masonry variant of every rock type.
@@ -64,10 +59,14 @@ public final class StoneVariantRecipes {
     private StoneVariantRecipes() {}
 
     /** Every registered row, for tests and reports. */
-    public static List<Recipe> entries() { return Collections.unmodifiableList(ENTRIES); }
+    public static List<Recipe> entries() {
+        return Collections.unmodifiableList(ENTRIES);
+    }
 
     /** Rows per family ({@code hammer}, {@code crusher}, …), for the start-up log and tests. */
-    public static Map<String, Integer> counts() { return Collections.unmodifiableMap(COUNTS); }
+    public static Map<String, Integer> counts() {
+        return Collections.unmodifiableMap(COUNTS);
+    }
 
     public static int register() {
         if (registered) throw new IllegalStateException("Stone variant recipes registered twice");
@@ -161,7 +160,8 @@ public final class StoneVariantRecipes {
                 }
                 // — reinforced and redstone masonry carry their extra material through.
                 case BRICKS_REINFORCED -> {
-                    ItemStack iron = GTItems.getStack(MaterialPrefix.dustSmall, gregtech.content.material.Materials.Iron, 2);
+                    ItemStack iron =
+                            GTItems.getStack(MaterialPrefix.dustSmall, gregtech.content.material.Materials.Iron, 2);
                     hammer(in, rock4, 7000);
                     crusher(in, block(type, StoneVariant.COBBLE), 64L + harvest * 64L, iron);
                     shred("shredder", in, dust9, 64L + harvest * 64L, iron);
@@ -192,7 +192,8 @@ public final class StoneVariantRecipes {
         for (StoneVariant variant : StoneVariant.values()) {
             ItemStack slab = slab(type, variant);
             ItemStack full = block(type, variant);
-            if (!full.isEmpty() && !slab.isEmpty()
+            if (!full.isEmpty()
+                    && !slab.isEmpty()
                     && MachineRecipeMaps.sawing(16, 16, false, 5, full, slab.copyWithCount(2))) {
                 COUNTS.merge("sawing", 1, Integer::sum);
             }
@@ -205,7 +206,9 @@ public final class StoneVariantRecipes {
         // — the redstone brick slab keeps its redstone.
         ItemStack redstoneSlab = slab(type, StoneVariant.BRICKS_REDSTONE);
         if (!redstoneSlab.isEmpty()) {
-            saw(redstoneSlab, GTItems.getStack(MaterialPrefix.plate, type.material(), 4),
+            saw(
+                    redstoneSlab,
+                    GTItems.getStack(MaterialPrefix.plate, type.material(), 4),
                     GTItems.getStack(MaterialPrefix.dustSmall, type.material(), 2),
                     GTItems.getStack(MaterialPrefix.dustSmall, gregtech.content.material.Materials.Redstone, 2));
         }
@@ -217,10 +220,8 @@ public final class StoneVariantRecipes {
     private static void hammer(ItemStack in, ItemStack out, int chance) {
         if (in.isEmpty() || out.isEmpty() || out.getCount() <= 0) return;
         Recipe recipe = chance <= 0
-                ? MachineRecipeMaps.Hammer.register(RecipeBuilder.of(16, 16)
-                        .optimize(true)
-                        .itemInputs(in)
-                        .itemOutputs(out))
+                ? MachineRecipeMaps.Hammer.register(
+                        RecipeBuilder.of(16, 16).optimize(true).itemInputs(in).itemOutputs(out))
                 : MachineRecipeMaps.Hammer.register(RecipeBuilder.of(16, 16)
                         .optimize(true)
                         .itemInputs(in)
@@ -248,22 +249,21 @@ public final class StoneVariantRecipes {
     private static void shred(String family, ItemStack in, ItemStack dust, long ticks, ItemStack extra) {
         if (in.isEmpty()
                 || dust.isEmpty()
-                || ItemMaterialRegistry.recoveryRejection(in)
-                        != ItemMaterialRegistry.RecoveryRejection.ELIGIBLE) return;
+                || ItemMaterialRegistry.recoveryRejection(in) != ItemMaterialRegistry.RecoveryRejection.ELIGIBLE)
+            return;
         Recipe recipe = new Recipe(
-                new ItemStack[] {in},
-                extra == null || extra.isEmpty()
-                        ? new ItemStack[] {dust}
-                        : new ItemStack[] {dust, extra},
-                null,
-                null,
-                null,
-                ticks,
-                16,
-                0).withMaterialRecovery().withSource("recovery:stone-variant");
+                        new ItemStack[] {in},
+                        extra == null || extra.isEmpty() ? new ItemStack[] {dust} : new ItemStack[] {dust, extra},
+                        null,
+                        null,
+                        null,
+                        ticks,
+                        16,
+                        0)
+                .withMaterialRecovery()
+                .withSource("recovery:stone-variant");
         recipe = RecoveryRecipePublisher.publish(
-                MachineRecipeMaps.Shredder,
-                RecoveryRecipePublisher.explicit(recipe, "stone-variant"));
+                MachineRecipeMaps.Shredder, RecoveryRecipePublisher.explicit(recipe, "stone-variant"));
         count(family, recipe);
     }
 

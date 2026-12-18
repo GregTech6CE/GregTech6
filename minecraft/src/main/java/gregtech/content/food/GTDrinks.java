@@ -91,13 +91,7 @@ public final class GTDrinks {
     }
 
     private static Fluid stillFluid(String field) {
-//? if >=1.21.1 {
-        /*var ro = gregtech.content.registry.GTFluids.still(field);
-        return ro != null && ro.isBound() ? ro.get() : null;
-*///?} else {
-        net.minecraftforge.registries.RegistryObject<Fluid> ro = gregtech.content.registry.GTFluids.still(field);
-        return ro != null && ro.isPresent() ? ro.get() : null;
-//?}
+        return gregtech.content.registry.GTFluids.stillFluid(field);
     }
 
     /**
@@ -111,11 +105,7 @@ public final class GTDrinks {
         // The catalog binds Lava to the vanilla fluid rather than a GT deferred holder.
         if (entry.isVanillaLava())
             return net.minecraft.world.level.material.Fluids.LAVA;
-//? if >=1.21.1 {
-        /*for (var ro
-*///?} else {
-        for (net.minecraftforge.registries.RegistryObject<Fluid> ro
-//?}
+        for (var ro
                 : gregtech.content.registry.GTFluids.FLUIDS.getEntries()) {
             if (GTFluids.isPresent(ro) && gregtech.content.registry.GTFluids.entryForFluid(ro.get()) == entry) {
                 return ro.get();

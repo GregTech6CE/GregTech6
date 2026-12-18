@@ -1,10 +1,11 @@
 package gregtech.content.worldgen;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialStackItemHelper;
-import gregtech.content.data.MaterialPrefix;
 import gregtech.platform.Mc;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -18,12 +19,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
-
-import java.util.Set;
 
 /**
  * Port of GT6's {@code WorldgenRocks} ({@code Loader_Worldgen}, registered as
@@ -42,6 +37,7 @@ import java.util.Set;
 public class GTRocksFeature extends Feature<NoneFeatureConfiguration> {
     /** Halved Overworld surface rock rate ({@code amount = 1, probability = 3} -> 1/3 rock per chunk at 100%). */
     public static final int AMOUNT = 1;
+
     public static final int PROBABILITY = 3;
     public static final String FLINT = "minecraft:flint";
 
@@ -99,8 +95,8 @@ public class GTRocksFeature extends Feature<NoneFeatureConfiguration> {
      *
      * @return true when a rock was placed
      */
-    public static boolean castRay(WorldGenLevel level, int x, int z, int maxHeight, int minHeight,
-                                  RandomSource random) {
+    public static boolean castRay(
+            WorldGenLevel level, int x, int z, int maxHeight, int minHeight, RandomSource random) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, maxHeight, z);
         for (int y = maxHeight; y >= minHeight; y--) {
             cursor.set(x, y, z);
@@ -109,8 +105,7 @@ public class GTRocksFeature extends Feature<NoneFeatureConfiguration> {
             if (state.is(Blocks.FARMLAND)) return false;
             // Ignore everything that is not a full block, except liquids (which stop nothing).
             if (!state.liquid()) {
-                if (!state.isSolidRender(level, cursor) || state.is(BlockTags.LOGS)
-                        || state.is(BlockTags.LEAVES)) {
+                if (!state.isSolidRender(level, cursor) || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) {
                     continue;
                 }
             }
