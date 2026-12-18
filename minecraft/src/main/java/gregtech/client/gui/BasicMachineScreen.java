@@ -66,13 +66,6 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-
-
-//? if >=1.21.1 {
-/**///?} else {
-        renderBackground(graphics);
-//?}
-
         super.render(graphics, mouseX, mouseY, partialTick);
         renderFluidSlots(graphics);
         renderFluidTooltip(graphics, mouseX, mouseY);

@@ -2,14 +2,11 @@ package gregtech.client.gui;
 
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.platform.Mc;
-
-
+import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-
-import java.util.Set;
 
 /**
  * GT6 hopper / queuehopper screen ({@code ContainerClientDefault}).
@@ -43,15 +40,13 @@ public class HopperScreen extends MachineContainerScreen<HopperContainerMenu> {
         }
     }
 
-    @Override protected ResourceLocation brandingTexture() { return texture; }
+    @Override
+    protected ResourceLocation brandingTexture() {
+        return texture;
+    }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-
-//? if >=1.21.1 {
-//?} else {
-        renderBackground(graphics);
-//?}
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }
