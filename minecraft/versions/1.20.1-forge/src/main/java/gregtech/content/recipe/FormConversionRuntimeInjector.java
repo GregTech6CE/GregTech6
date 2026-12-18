@@ -1,6 +1,5 @@
 package gregtech.content.recipe;
 
-import gregtech.engine.material.ItemMaterialForms;
 import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,10 +26,12 @@ final class FormConversionRuntimeInjector {
                     && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(recipe.getId())
                     && FormConversionCraftingRecipeInjector.disallowsPlainRecipe(recipe.getId(), crafting, access));
             int removedPlain = before - recipes.size();
-            // Regenerate only the rows this injector owns; other GT rows must survive the pass above.
-            recipes.removeIf(recipe -> previousGenerated.contains(recipe.getId().toString()));
+            // Regenerate only the rows this injector owns; other GT rows and datapack overrides must survive.
+            recipes.removeIf(recipe -> previousGenerated.contains(recipe.getId().toString())
+                    || (recipe.getId().equals(FormConversionRules.RECIPE_ID)
+                            && recipe instanceof FormConversionCraftingRecipe));
             Mc.logger().info("Replaced {} plain source-equivalent crafting rows", removedPlain);
-            FormConversionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes), ItemMaterialForms.aliases());
+            FormConversionCraftingRecipeInjector.add(GeneratedCraftingSink.batch(recipes));
         }
     }
 }

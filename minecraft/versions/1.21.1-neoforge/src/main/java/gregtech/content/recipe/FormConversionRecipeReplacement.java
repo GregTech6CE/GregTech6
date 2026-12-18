@@ -1,6 +1,5 @@
 package gregtech.content.recipe;
 
-import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
 import java.util.List;
@@ -22,12 +21,14 @@ final class FormConversionRecipeReplacement {
             int removed = before - recipes.size();
             int beforeRebind = recipes.size();
             recipes.removeIf(holder -> previousGenerated.contains(holder.id().toString())
+                    || (holder.id().equals(FormConversionRules.RECIPE_ID)
+                            && holder.value() instanceof FormConversionCraftingRecipe)
                     || (holder.id().getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
                             && holder.id().getPath().startsWith("form_conversion/")
                             && holder.value() instanceof ToolShapelessRecipe));
             int rebound = beforeRebind - recipes.size();
             var sink = GeneratedCraftingSink.batch(recipes);
-            FormConversionCraftingRecipeInjector.add(sink, ItemMaterialForms.aliases());
+            FormConversionCraftingRecipeInjector.add(sink);
             Mc.logger()
                     .info(
                             "[gregtech] Replaced {} plain source-equivalent crafting rows; generated {} tag-bound conversions ({} prior rows)",

@@ -1,40 +1,31 @@
 package gregtech.content.recipe;
 
-import gregtech.api.material.GTMaterial;
-import gregtech.content.data.MaterialPrefix;
-import gregtech.content.recipe.OriginalFormConversions.Conversion;
-import gregtech.content.registry.GTBlocks;
-import gregtech.content.registry.GTItems;
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.prefix.BlockPrefixRegistry;
-import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 
 /**
- * Loader_Recipes_Handlers material-form conversions. Single-input variants follow the
- * source's AdvancedCrafting1ToY rule: the empty slots before the item select the output by modulo,
- * in source prefix registration order (dust selects tiny before small). Missing outputs still
- * reserve their source offset. XToY requires exactly the same material in every occupied cell.
+ * Runtime injector for crafting-grid material form conversions and fluid-pipe unpacking.
+ *
+ * <p>Per-material {@code form_conversion/*} rows are served dynamically by a single
+ * {@link FormConversionCraftingRecipe} backed by {@link FormConversionRules}, avoiding tens of
+ * thousands of static {@code RecipeManager} entries while keeping plain-recipe replacement and
+ * fluid-pipe unpacking intact.</p>
  */
 public final class FormConversionCraftingRecipeInjector {
     private static final List<String> REGISTERED = new ArrayList<>();
+
     /** Identifies plain crafting recipes replaced by GT's ordered material-form conversions on load. */
     public static boolean disallowsPlainRecipe(
             ResourceLocation id,
@@ -138,62 +129,23 @@ public final class FormConversionCraftingRecipeInjector {
     private static boolean isCanonicalSource(ResourceLocation id) {
         if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return false;
         String path = id.getPath();
-        return path.startsWith("form_conversion/")
-                || path.startsWith("pipe_sizes/")
-                || path.startsWith("matter/")
-                || path.startsWith("fusion/");
+        return path.startsWith("pipe_sizes/") || path.startsWith("matter/") || path.startsWith("fusion/");
     }
 
-    public static synchronized void add(GeneratedCraftingSink sink, Map<ItemMaterialForm, List<Item>> aliases) {
+    public static synchronized void add(GeneratedCraftingSink sink) {
         REGISTERED.clear();
-
-        for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
-            if (!material.isValid()) continue; // Both source crafting constructors default to MT.NULL.NOT.
-            // FIXED already lists single-input rows before many-input rows (source order).
-            for (Conversion conversion : OriginalFormConversions.FIXED) {
-                ItemStack in = item(aliases, conversion.input(), material, 1);
-                ItemStack out = item(aliases, conversion.output(), material, conversion.outputCount());
-                if (in.isEmpty() || out.isEmpty()) continue;
-                register(sink, aliases, conversion, material, in, out);
-            }
-        }
-
-        registerOreConversions(sink, aliases);
+        sink.custom(
+                FormConversionRules.RECIPE_ID,
+                new FormConversionCraftingRecipe(FormConversionRules.RECIPE_ID, CraftingBookCategory.MISC));
+        REGISTERED.add(FormConversionRules.RECIPE_ID.toString());
 
         int pipeSizes = registerPipeSizes(sink);
         if (!REGISTERED.isEmpty() || pipeSizes > 0) sink.commit();
-        if (sink.isDatapack()) {
-            Mc.logger()
-                    .info(
-                            "[gregtech] Native material grid recipes generated={} pipe-size={}",
-                            sink.writtenCount(),
-                            pipeSizes);
-        }
         Mc.logger()
                 .info(
-                        "Registered {} crafting-grid material form conversions from GT6 AdvancedCraftingXToY/1ToY",
-                        REGISTERED.size());
-    }
-
-    /** All standard/dense prefix aliases, including actual vanilla ore blocks ({@code Loader_Recipes_Handlers}). */
-    private static void registerOreConversions(GeneratedCraftingSink sink, Map<ItemMaterialForm, List<Item>> aliases) {
-        for (var entry : aliases.entrySet()) {
-            var form = entry.getKey();
-            int count = ItemMaterialForm.STANDARD_ORES.contains(form.prefix())
-                    ? 1
-                    : ItemMaterialForm.DENSE_ORES.contains(form.prefix()) ? 2 : 0;
-            if (count == 0 || entry.getValue().isEmpty()) continue;
-            var material = GTMaterialRegistry.get(form.material()).resolve();
-            var output = GTItems.getStack(MaterialPrefix.oreRaw, material, count);
-            if (output.isEmpty()) continue;
-            register(
-                    sink,
-                    aliases,
-                    new Conversion(form.prefix(), 1, "oreRaw", count, true),
-                    material,
-                    new ItemStack(entry.getValue().get(0)),
-                    output);
-        }
+                        "Registered dynamic crafting-grid material form conversion ({}) and {} pipe-size recipes",
+                        FormConversionRules.RECIPE_ID,
+                        pipeSizes);
     }
 
     /**
@@ -258,56 +210,6 @@ public final class FormConversionCraftingRecipeInjector {
                 id, "gt.pipe_sizes", CraftingBookCategory.MISC, result, ingredients, FormConversionSelector.NONE);
         REGISTERED.add(id.toString());
         return 1;
-    }
-
-    private static void register(
-            GeneratedCraftingSink sink,
-            Map<ItemMaterialForm, List<Item>> aliases,
-            Conversion conversion,
-            GTMaterial material,
-            ItemStack input,
-            ItemStack output) {
-        var form = new ItemMaterialForm(conversion.input(), material.resolve().getName());
-        var ingredient = CraftingMaterialForms.conversionIngredient(input, aliases, form);
-        if (ingredient == Ingredient.EMPTY) return;
-        var ingredients = NonNullList.withSize(conversion.inputCount(), ingredient);
-        ItemStack result = ItemMaterialForms.canonical(output.copy());
-        ResourceLocation id = conversionId(conversion, material);
-        sink.orderedFormConversion(
-                id,
-                "gt.form_conversion",
-                CraftingBookCategory.MISC,
-                result,
-                ingredients,
-                OriginalFormConversions.selector(conversion),
-                form.prefix(),
-                form.material());
-        REGISTERED.add(id.toString());
-    }
-
-    static ResourceLocation conversionId(Conversion conversion, GTMaterial material) {
-        return ResourceLocation.fromNamespaceAndPath(
-                GregTechIdentity.REGISTRY_NAMESPACE,
-                "form_conversion/" + sanitize(conversion.input()) + "_to_" + sanitize(conversion.output()) + "/"
-                        + sanitize(material.getName()) + "_" + conversion.inputCount());
-    }
-
-    static ItemStack item(
-            Map<ItemMaterialForm, List<Item>> aliases, String prefixName, GTMaterial material, int count) {
-        MaterialPrefix prefix = PrefixRegistry.byName(prefixName);
-        if (prefix != null) {
-            var stack = GTItems.getStack(prefix, material, count);
-            if (!stack.isEmpty()) return stack;
-        }
-        BlockMaterialPrefix block = BlockPrefixRegistry.byName(prefixName);
-        if (block != null) {
-            var stack = GTBlocks.getStack(block, material);
-            if (!stack.isEmpty()) {
-                stack.setCount(count);
-                return stack;
-            }
-        }
-        return ItemMaterialForms.stack(aliases, prefixName, material, count);
     }
 
     private static String sanitize(String name) {

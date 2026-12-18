@@ -52,6 +52,7 @@ public final class NeoRecipeSerializers {
         SERIALIZERS.register("tool_repair", () -> GTToolRepairRecipe.SERIALIZER);
         SERIALIZERS.register("wire_merge", () -> WireMergeCraftingRecipe.SERIALIZER);
         SERIALIZERS.register("wire_split", () -> WireSplitCraftingRecipe.SERIALIZER);
+        SERIALIZERS.register("form_conversion", () -> FormConversionCraftingRecipe.SERIALIZER);
         SERIALIZERS.register("spike_conversion", () -> SpikeConversionRecipe.SERIALIZER);
         SERIALIZERS.register("tape_repack", () -> TapeRepackRecipe.SERIALIZER);
         SERIALIZERS.register("book_binding", () -> BookBindingRecipe.SERIALIZER);

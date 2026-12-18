@@ -266,6 +266,23 @@ public final class ItemMaterialForms {
         return form == null ? tagged(stack) : form;
     }
 
+    /** Primary material form followed by any declared secondary forms (e.g. glass pane plate/plateGem). */
+    public static List<ItemMaterialForm> forms(ItemStack stack) {
+        if (stack.isEmpty()) return List.of();
+        var primary = form(stack);
+        var extras = nativeIndex().extraForms().get(stack.getItem());
+        if (extras == null || extras.isEmpty()) {
+            return primary == null ? List.of() : List.of(primary);
+        }
+        if (primary == null) return extras;
+        var all = new ArrayList<ItemMaterialForm>(1 + extras.size());
+        all.add(primary);
+        for (var extra : extras) {
+            if (!extra.equals(primary)) all.add(extra);
+        }
+        return List.copyOf(all);
+    }
+
     public static ItemMaterialForm plainForm(ItemStack stack) {
         if (stack.isEmpty() || stack.isDamaged()) return form(stack);
         if (StackData.hasAnyData(stack)) return form(stack);

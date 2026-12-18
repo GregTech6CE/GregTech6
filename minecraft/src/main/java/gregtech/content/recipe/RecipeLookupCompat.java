@@ -15,18 +15,23 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.crafting.SmokingRecipe;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.CraftingInput;
+/*import java.util.Optional;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.neoforged.neoforge.common.crafting.DifferenceIngredient;
 *///?} else {
@@ -81,6 +86,30 @@ public final class RecipeLookupCompat {
         var list = new ArrayList<CraftingRecipe>(holders.size());
         for (var holder : holders) list.add(holder.value());
         return list;
+    }
+
+    public static @Nullable Recipe<?> byKey(RecipeManager manager, ResourceLocation id) {
+        return manager.byKey(id).map(RecipeHolder::value).orElse(null);
+    }
+
+    public static ShapedRecipe shaped(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            int width,
+            int height,
+            NonNullList<Ingredient> ingredients,
+            ItemStack result) {
+        return new ShapedRecipe(group, category, new ShapedRecipePattern(width, height, ingredients, Optional.empty()), result);
+    }
+
+    public static ShapelessRecipe shapeless(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack result,
+            NonNullList<Ingredient> ingredients) {
+        return new ShapelessRecipe(group, category, result, ingredients);
     }
 
     public static ItemStack resultItem(Recipe<?> recipe, @Nullable HolderLookup.Provider lookup) {
@@ -278,6 +307,30 @@ public final class RecipeLookupCompat {
 
     public static List<CraftingRecipe> craftingRecipes(RecipeManager manager) {
         return manager.getAllRecipesFor(RecipeType.CRAFTING);
+    }
+
+    public static @Nullable Recipe<?> byKey(RecipeManager manager, ResourceLocation id) {
+        return manager.byKey(id).orElse(null);
+    }
+
+    public static ShapedRecipe shaped(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            int width,
+            int height,
+            NonNullList<Ingredient> ingredients,
+            ItemStack result) {
+        return new ShapedRecipe(id, group, category, width, height, ingredients, result);
+    }
+
+    public static ShapelessRecipe shapeless(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack result,
+            NonNullList<Ingredient> ingredients) {
+        return new ShapelessRecipe(id, group, category, result, ingredients);
     }
 
     public static ItemStack resultItem(Recipe<?> recipe, @Nullable HolderLookup.Provider lookup) {
