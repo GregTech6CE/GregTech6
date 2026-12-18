@@ -10,12 +10,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
+/*import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 *///?} else {
-import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.ChunkRenderTypeSet;
@@ -32,8 +30,7 @@ public final class ConfiguredAlphaModels {
         return Rule.GT_ALPHA.enabled() ? RenderType.translucent() : RenderType.cutout();
     }
 
-    public static void models(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
+    public static void models(BakedModelMap models) {
         // Keep the canonical missing sentinel unwrapped so BakedModelMap.find can reject it.
         BakedModel missing = models.missing();
         models.replaceAll((id, model) -> model == missing || enabled(id.getNamespace()) ? model : new Cutout(model));

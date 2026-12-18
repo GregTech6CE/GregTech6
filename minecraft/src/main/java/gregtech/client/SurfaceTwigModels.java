@@ -25,14 +25,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
+/*import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 *///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.ModelProperty;
@@ -44,8 +40,8 @@ public final class SurfaceTwigModels {
 
     private SurfaceTwigModels() {}
 
-    public static void colors(RegisterColorHandlersEvent.Block event) {
-        event.register(SurfaceTwigModels::color, GTBlocks.TWIGS.get());
+    public static void colors(ClientRegistrar.BlockColors colors) {
+        colors.register(SurfaceTwigModels::color, GTBlocks.TWIGS.get());
     }
 
     private static int color(BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int index) {
@@ -59,8 +55,7 @@ public final class SurfaceTwigModels {
         return 0xFFFFFFFF;
     }
 
-    public static void bake(ModelEvent.ModifyBakingResult event) {
-        var models = BakedModelMap.of(event.getModels());
+    public static void bake(BakedModelMap models) {
         var block = GTBlocks.TWIGS.get();
         var id = Mc.gregtechId("twigs");
         var palette = new Palette();

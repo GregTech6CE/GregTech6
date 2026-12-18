@@ -1,32 +1,25 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
 
-
-import gregtech.engine.machine.CrucibleSpec;
-
+import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.content.block.machine.CrucibleCrossingBlock;
 import gregtech.content.block.machine.CrucibleFaucetBlock;
 import gregtech.content.block.machine.MoldBasinBlock;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.registry.GTSmeltery;
+import gregtech.engine.machine.CrucibleSpec;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
-import com.mojang.logging.LogUtils;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.Block;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-*///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-//?}
-import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
-
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 /** Mold basin / mold / crossing / faucet hull models (same texture-set sharing as smelting crucibles). */
 public final class SmelteryClientModels {
@@ -34,25 +27,30 @@ public final class SmelteryClientModels {
 
     private SmelteryClientModels() {}
 
-    public static void registerSharedModels(ModelEvent.RegisterAdditional event) {
+    public static void registerSharedModels(Consumer<ResourceLocation> registrar) {
         for (MaterialTextureSet set : MaterialTextureSet.modeled()) {
-            ClientModelEvents.registerAdditional(event, MoldBasinIcons.sharedModelLocation(set));
-            ClientModelEvents.registerAdditional(event, CrucibleMoldIcons.sharedModelLocation(set));
-            ClientModelEvents.registerAdditional(event, CrucibleCrossingIcons.sharedModelLocation(set));
+            registrar.accept(MoldBasinIcons.sharedModelLocation(set));
+            registrar.accept(CrucibleMoldIcons.sharedModelLocation(set));
+            registrar.accept(CrucibleCrossingIcons.sharedModelLocation(set));
             for (Direction facing : Direction.Plane.HORIZONTAL) {
-                ClientModelEvents.registerAdditional(event, CrucibleFaucetIcons.sharedModelLocation(set, facing));
+                registrar.accept(CrucibleFaucetIcons.sharedModelLocation(set, facing));
             }
         }
     }
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
+    public static void onModifyBakingResult(BakedModelMap models) {
         int basins = aliasHullBlocks(models, GTSmeltery.basins(), MoldBasinIcons::sharedModelLocation, false);
         int molds = aliasHullBlocks(models, GTSmeltery.molds(), CrucibleMoldIcons::sharedModelLocation, false);
-        int crossings = aliasHullBlocks(models, GTSmeltery.crossings(), CrucibleCrossingIcons::sharedModelLocation, false);
+        int crossings =
+                aliasHullBlocks(models, GTSmeltery.crossings(), CrucibleCrossingIcons::sharedModelLocation, false);
         int faucets = aliasHullBlocks(models, GTSmeltery.faucets(), CrucibleFaucetIcons::sharedModelLocation, true);
-        LOGGER.info("[{}] Smeltery hull aliasing: {} basins, {} molds, {} crossings, {} faucets",
-                GregTechIdentity.REGISTRY_NAMESPACE, basins, molds, crossings, faucets);
+        LOGGER.info(
+                "[{}] Smeltery hull aliasing: {} basins, {} molds, {} crossings, {} faucets",
+                GregTechIdentity.REGISTRY_NAMESPACE,
+                basins,
+                molds,
+                crossings,
+                faucets);
     }
 
     private static <T extends Block> int aliasHullBlocks(
@@ -135,7 +133,8 @@ public final class SmelteryClientModels {
         if (byFacing.isEmpty()) {
             return null;
         }
-        BakedModel itemInner = byFacing.getOrDefault(Direction.SOUTH, byFacing.values().iterator().next());
+        BakedModel itemInner = byFacing.getOrDefault(
+                Direction.SOUTH, byFacing.values().iterator().next());
         BakedModel itemModel = BlockItemClientModels.asBlockItem(itemInner);
         BakedModel worldModel = new CrucibleFaucetBakedModel(byFacing, itemInner);
 
@@ -155,10 +154,7 @@ public final class SmelteryClientModels {
     }
 
     @Nullable
-    private static BakedModel lookupFacingModel(
-            BakedModelMap models,
-            MaterialTextureSet textureSet,
-            Direction facing) {
+    private static BakedModel lookupFacingModel(BakedModelMap models, MaterialTextureSet textureSet, Direction facing) {
         return ClientModelEvents.findInherited(
                 models, textureSet, set -> CrucibleFaucetIcons.sharedModelLocation(set, facing));
     }

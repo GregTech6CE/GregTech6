@@ -13,10 +13,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
+/*import net.neoforged.neoforge.client.model.BakedModelWrapper;
 *///?} else {
-import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 //?}
 public final class BottleCrateItemRenderer extends BlockEntityWithoutLevelRenderer {
@@ -31,8 +29,7 @@ public final class BottleCrateItemRenderer extends BlockEntityWithoutLevelRender
         return instance;
     }
 
-    static void models(ModelEvent.ModifyBakingResult event) {
-        var models = BakedModelMap.of(event.getModels());
+    static void models(BakedModelMap models) {
         for (var crate : GTStorageContainers.BOTTLE_CRATES) {
             var id = BuiltInRegistries.ITEM.getKey(crate.get().asItem());
             var model = models.get(id, "inventory");

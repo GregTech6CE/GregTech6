@@ -12,6 +12,7 @@ public final class OriginalMultiblockTintPolicy {
             case "implosion_compressor_wall", "implosion_compressor_main", "centrifuge_part" -> "Tungstensteel";
             case "heat_exchanger_main" -> "Tungsten";
             case "large_niobium_titanium_coil" -> "NiobiumTitanium";
+            case "logistics_core" -> "SteelGalvanized";
             default -> "StainlessSteel";
         };
     }
