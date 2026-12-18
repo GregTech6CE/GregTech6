@@ -4,12 +4,15 @@ import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class NeoRecipeSerializers {
     private NeoRecipeSerializers() {}
 
+    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
+            DeferredRegister.create(Registries.RECIPE_TYPE, REGISTRY_NAMESPACE);
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, REGISTRY_NAMESPACE);
     public static final DeferredRegister<net.neoforged.neoforge.common.crafting.IngredientType<?>> INGREDIENTS =
@@ -60,12 +63,14 @@ public final class NeoRecipeSerializers {
         SERIALIZERS.register("tool_assembly", () -> GTToolRecipeSerializers.ASSEMBLY);
         SERIALIZERS.register("tool_crafting", () -> GTToolRecipeSerializers.CRAFTING);
         SERIALIZERS.register("tool_head", () -> GTToolRecipeSerializers.HEAD);
+        RECIPE_TYPES.register("machine", () -> MachineDatapackRecipe.ADDITION_TYPE);
+        RECIPE_TYPES.register("machine_removal", () -> MachineDatapackRecipe.REMOVAL_TYPE);
         SERIALIZERS.register("machine", () -> MachineDatapackRecipe.ADDITION);
         SERIALIZERS.register("machine_removal", () -> MachineDatapackRecipe.REMOVAL);
     }
 
     public static void submit(IEventBus bus) {
-        MachineDatapackRecipe.TYPES.register(bus);
+        RECIPE_TYPES.register(bus);
         INGREDIENTS.register(bus);
         SERIALIZERS.register(bus);
     }

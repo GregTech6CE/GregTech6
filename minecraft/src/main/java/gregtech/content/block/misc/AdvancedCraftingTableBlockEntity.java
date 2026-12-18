@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.stack.StackCompat;
@@ -192,13 +193,12 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     private static int source(ItemStack[] state, ItemStack wanted, int gridSlot) {
         return gregtech.content.storage.AdvancedCraftingRules.source(i -> same(state[i], wanted), i -> state[i].getCount(), gridSlot);
     }
-//? if >=1.21.1 {
-    /*private record Plan(ItemStack[] after, ItemStack output, RecipeHolder<CraftingRecipe> recipe, CraftingContainer grid, ConnectedCraftingInputs connected) {
-    }
-*///?} else {
-    private record Plan(ItemStack[] after, ItemStack output, CraftingRecipe recipe, CraftingContainer grid, ConnectedCraftingInputs connected) {
-    }
-//?}
+    private record Plan(
+            ItemStack[] after,
+            ItemStack output,
+            RecipeLookupCompat.CraftingMatch recipe,
+            CraftingContainer grid,
+            ConnectedCraftingInputs connected) {}
     private Plan plan() {
         if (level == null || level.isClientSide) return null;
         RecipeManager manager = level.getRecipeManager();
@@ -224,32 +224,18 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         var connected = connectedInputs();
         int[] sources = new int[9];
         Arrays.fill(sources, -1);
-//? if >=1.21.1 {
-        /*CraftingContainer template = grid(pattern);
-        var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template.asCraftInput(), level, lastRecipeId).orElse(null);
+        CraftingContainer template = grid(pattern);
+        var templateQuery = RecipeLookupCompat.craftingQuery(template);
+        var displayed = templateQuery.find(manager, level, lastRecipeId);
         if (displayed == null) {
             clearLastRecipe();
             return null;
         }
         lastRecipeId = displayed.id();
-        lastRecipeSpecial = displayed.value().isSpecial();
+        lastRecipeSpecial = displayed.recipe().isSpecial();
         lastSpecialPattern = lastRecipeSpecial ? pattern : null;
-        cachedRecipeIdentity = displayed;
-        cachedPreview = displayed.value().assemble(template.asCraftInput(), level.registryAccess()).copy();
-*///?} else {
-        CraftingContainer template = grid(pattern);
-        var displayed = manager.getRecipeFor(RecipeType.CRAFTING, template, level,
-                lastRecipeId).map(com.mojang.datafixers.util.Pair::getSecond).orElse(null);
-        if (displayed == null) {
-            clearLastRecipe();
-            return null;
-        }
-        lastRecipeId = displayed.getId();
-        lastRecipeSpecial = displayed.isSpecial();
-        lastSpecialPattern = lastRecipeSpecial ? pattern : null;
-        cachedRecipeIdentity = displayed;
-        cachedPreview = displayed.assemble(template, level.registryAccess()).copy();
-//?}
+        cachedRecipeIdentity = displayed.identity();
+        cachedPreview = templateQuery.assemble(displayed, level.registryAccess()).copy();
         for (int i = 0; i < SIZE; i++) after[i] = inventory.getStackInSlot(i).copy();
         for (int i = 0; i < 9; i++) {
             used[i] = ItemStack.EMPTY;
@@ -262,32 +248,13 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
             used[i] = after[slot].copyWithCount(1);
             after[slot].shrink(1);
         }
-//? if >=1.21.1 {
-        /*CraftingContainer grid = grid(used);
-        var positioned = grid.asPositionedCraftInput();
-        var input = positioned.input();
-        var recipe = displayed.value().matches(input, level) ? displayed
-                : manager.getRecipeFor(RecipeType.CRAFTING, input, level).orElse(null);
-*///?} else {
         CraftingContainer grid = grid(used);
-        var recipe = displayed.matches(grid, level) ? displayed
-                : manager.getRecipeFor(RecipeType.CRAFTING, grid, level).orElse(null);
-//?}
+        var craftQuery = RecipeLookupCompat.craftingQuery(grid);
+        var recipe = craftQuery.matches(displayed, level) ? displayed : craftQuery.find(manager, level);
         if (recipe == null) return null;
-//? if >=1.21.1 {
-        /*ItemStack result = recipe.value().assemble(input, level.registryAccess());
+        ItemStack result = craftQuery.assemble(recipe, level.registryAccess());
         if (result.isEmpty()) return null;
-        // NeoForge recipes return one remainder per cropped input cell, not per table cell.
-        // Vanilla ResultSlot uses the same positioned offset when returning buckets/tools.
-        var croppedRemains = recipe.value().getRemainingItems(input);
-        var remains = NonNullList.withSize(9, ItemStack.EMPTY);
-        for (int y = 0; y < input.height(); y++) for (int x = 0; x < input.width(); x++)
-            remains.set(x + positioned.left() + (y + positioned.top()) * 3, croppedRemains.get(x + y * input.width()));
-*///?} else {
-        ItemStack result = recipe.assemble(grid, level.registryAccess());
-        if (result.isEmpty()) return null;
-        var remains = recipe.getRemainingItems(grid);
-//?}
+        var remains = craftQuery.positionedRemainingItems(recipe);
         for (int i = 0; i < 9; i++) if (gregtech.content.recipe.CraftingTools.infinite(used[i]))
             remains.set(i, used[i].copyWithCount(1));
         for (int i = 0; i < 9; i++) if (!remains.get(i).isEmpty()) {
@@ -364,7 +331,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         ItemStack result = plan.output.copy();
         result.onCraftedBy(level, player, result.getCount());
         LoaderHooks.firePlayerCraftingEvent(player, result.copy(), plan.grid);
-        if (player instanceof net.minecraft.server.level.ServerPlayer sp) sp.awardRecipes(java.util.List.of(plan.recipe));
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) plan.recipe.awardTo(sp);
         return result;
     }
 

@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
 import gregtech.GregTechConfig;
 import gregtech.compat.common.CompatCraftingPack;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.resource.BuiltInPackResources;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -22,11 +23,9 @@ import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.AbstractPackResources;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
-import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.event.AddPackFindersEvent;
@@ -106,34 +105,12 @@ public final class RecipePublishing {
             AddPackFindersEvent event, String id, Layer layer, Set<String> namespaces, boolean top) {
         String description = layer.description;
         event.addRepositorySource(output -> {
-//? if >=1.21.1 {
-            /*var location = new net.minecraft.server.packs.PackLocationInfo(
-                    id, Component.literal(description), PackSource.BUILT_IN, java.util.Optional.empty());
-            Pack pack = Pack.readMetaAndCreate(
-                    location,
-                    new Pack.ResourcesSupplier() {
-                        public PackResources openPrimary(net.minecraft.server.packs.PackLocationInfo info) {
-                            return new NativeRecipePack(info, layer, namespaces);
-                        }
-
-                        public PackResources openFull(
-                                net.minecraft.server.packs.PackLocationInfo info, Pack.Metadata metadata) {
-                            return new NativeRecipePack(info, layer, namespaces);
-                        }
-                    },
-                    PackType.SERVER_DATA,
-                    new net.minecraft.server.packs.PackSelectionConfig(
-                            true, top ? Pack.Position.TOP : Pack.Position.BOTTOM, true));
-*///?} else {
-            Pack pack = Pack.readMetaAndCreate(
+            Pack pack = BuiltInPackResources.createPack(
                     id,
                     Component.literal(description),
-                    true,
-                    location -> new NativeRecipePack(id, layer, namespaces),
                     PackType.SERVER_DATA,
                     top ? Pack.Position.TOP : Pack.Position.BOTTOM,
-                    PackSource.BUILT_IN);
-//?}
+                    descriptor -> new NativeRecipePack(descriptor, layer, namespaces));
             if (pack != null) output.accept(pack);
         });
     }
@@ -238,20 +215,15 @@ public final class RecipePublishing {
         }
     }
 
-    private static final class NativeRecipePack extends AbstractPackResources {
+    private static final class NativeRecipePack extends BuiltInPackResources {
         private final Layer layer;
         private final List<Entry> entries;
         private final Set<String> namespaces;
         private PackContents contents;
         private boolean generating;
 
-        //? if >=1.21.1 {
-        /*NativeRecipePack(net.minecraft.server.packs.PackLocationInfo info, Layer layer, Set<String> namespaces) {
-            super(info);
-        *///?} else {
-        NativeRecipePack(String id, Layer layer, Set<String> namespaces) {
-            super(id, true);
-        //?}
+        NativeRecipePack(Descriptor descriptor, Layer layer, Set<String> namespaces) {
+            super(descriptor);
             this.layer = layer;
             this.entries = layer.entries();
             this.namespaces = namespaces;

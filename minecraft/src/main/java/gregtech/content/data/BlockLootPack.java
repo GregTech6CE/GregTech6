@@ -1,5 +1,6 @@
 package gregtech.content.data;
 
+import gregtech.engine.resource.BuiltInPackResources;
 import gregtech.platform.Mc;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
@@ -24,7 +25,7 @@ import java.util.*;
 
 /** Registry-driven built-in datapack: avoids thousands of tiny processResources files. */
 @EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
-public final class BlockLootPack extends AbstractPackResources {
+public final class BlockLootPack extends BuiltInPackResources {
 //? if >=1.21.1 {
     /*private static final String LOOT_ROOT = "loot_table";
 *///?} else {
@@ -32,36 +33,21 @@ public final class BlockLootPack extends AbstractPackResources {
 //?}
     private Map<ResourceLocation, byte[]> resources;
     private ResourcePrefixIndex index;
-//? if >=1.21.1 {
-    /*public BlockLootPack(PackLocationInfo info) {
-        super(info);
+
+    public BlockLootPack(Descriptor descriptor) {
+        super(descriptor);
     }
-*///?} else {
-    public BlockLootPack(String id) {
-        super(id, true);
-    }
-//?}
+
     @SubscribeEvent
     public static void packs(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.SERVER_DATA) return;
         event.addRepositorySource(output -> {
-//? if >=1.21.1 {
-            /*var location = new PackLocationInfo("gt6ce:block_loot", Component.literal("GregTech block loot and harvest tags"), PackSource.BUILT_IN,
-                    Optional.empty());
-            var pack = Pack.readMetaAndCreate(location, new Pack.ResourcesSupplier() {
-
-                public PackResources openPrimary(PackLocationInfo info) {
-                    return new BlockLootPack(info);
-                }
-
-                public PackResources openFull(PackLocationInfo info, Pack.Metadata metadata) {
-                    return new BlockLootPack(info);
-                }
-            }, PackType.SERVER_DATA, new PackSelectionConfig(true, Pack.Position.BOTTOM, true));
-*///?} else {
-            var pack = Pack.readMetaAndCreate("gt6ce:block_loot", Component.literal("GregTech block loot and harvest tags"), true,
-                    BlockLootPack::new, PackType.SERVER_DATA, Pack.Position.BOTTOM, PackSource.BUILT_IN);
-//?}
+            var pack = BuiltInPackResources.createPack(
+                    "gt6ce:block_loot",
+                    Component.literal("GregTech block loot and harvest tags"),
+                    PackType.SERVER_DATA,
+                    Pack.Position.BOTTOM,
+                    BlockLootPack::new);
             if (pack != null) output.accept(pack);
         });
     }
