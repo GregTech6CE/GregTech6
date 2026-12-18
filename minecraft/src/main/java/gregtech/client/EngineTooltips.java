@@ -114,14 +114,15 @@ public final class EngineTooltips {
     }
 
     private static void appendDiesel(EngineBlock block, List<Component> lines) {
-        DieselEngineSpec spec = block.engineSpec(DieselEngineSpec.class);
+        appendDiesel(block.engineSpec(DieselEngineSpec.class), lines);
+    }
+
+    static void appendDiesel(DieselEngineSpec spec, List<Component> lines) {
         lines.add(label("gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(FuelRecipeMaps.Engine.internalName)
                         .withStyle(ChatFormatting.WHITE)));
         appendEfficiency(10000, lines);
         lines.add(energyRate(true, spec.outputRate(), spec.outputRate(), spec.outputRate(), "RU", FRONT));
-        lines.add(TooltipHelper.ioLine("fluids_in", 63, -1, ChatFormatting.GREEN));
-        lines.add(TooltipHelper.ioLine("fluids_out", 63, FaceConfig.BACK, ChatFormatting.RED));
         lines.add(Component.translatable("tooltip.gt6ce.engine.diesel.faces").withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("gt.lang.nogui.funnel.tap.tank").withStyle(ChatFormatting.DARK_GRAY));
     }

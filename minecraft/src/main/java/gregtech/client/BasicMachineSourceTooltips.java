@@ -45,40 +45,45 @@ public final class BasicMachineSourceTooltips {
                             .withStyle(energyColor(energy)))
                     .append(Component.literal("/t").withStyle(ChatFormatting.WHITE));
             if (spec.energyIn() != spec.energyInMin() || spec.energyIn() != spec.energyInMax()) {
-                line.append(Component.literal(" (")
-                        .append(TooltipHelper.range(spec.energyInMin(), spec.energyInMax()))
-                        .withStyle(ChatFormatting.WHITE));
+                var detail =
+                        Component.literal(" (").append(TooltipHelper.range(spec.energyInMin(), spec.energyInMax()));
                 if ((fc.energyInputs() & 63) != 63)
                     for (int side : OriginalBasicMachineRules.FACE_ORDER)
                         if ((fc.energyInputs() & (1 << side)) != 0)
-                            line.append(", ")
-                                    .append(Component.translatable(OriginalBasicMachineRules.faceKey(side))
-                                            .withStyle(ChatFormatting.WHITE));
-                line.append(")");
+                            detail.append(", ").append(Component.translatable(OriginalBasicMachineRules.faceKey(side)));
+                line.append(detail.append(")").withStyle(ChatFormatting.WHITE));
             }
         }
-        io(lines, "gt.lang.item.input", map.itemInputSlots, fc.itemInputs(), fc.itemAutoInput(), ChatFormatting.GREEN);
-        io(
-                lines,
-                "gt.lang.item.output",
-                map.itemOutputSlots,
-                fc.itemOutputs(),
-                fc.itemAutoOutput(),
-                ChatFormatting.RED);
-        io(
-                lines,
-                "gt.lang.fluid.input",
-                map.fluidInputTanks,
-                fc.fluidInputs(),
-                fc.fluidAutoInput(),
-                ChatFormatting.GREEN);
-        io(
-                lines,
-                "gt.lang.fluid.output",
-                map.fluidOutputTanks,
-                fc.fluidOutputs(),
-                fc.fluidAutoOutput(),
-                ChatFormatting.RED);
+        if (!multiblock) {
+            io(
+                    lines,
+                    "gt.lang.item.input",
+                    map.itemInputSlots,
+                    fc.itemInputs(),
+                    fc.itemAutoInput(),
+                    ChatFormatting.GREEN);
+            io(
+                    lines,
+                    "gt.lang.item.output",
+                    map.itemOutputSlots,
+                    fc.itemOutputs(),
+                    fc.itemAutoOutput(),
+                    ChatFormatting.RED);
+            io(
+                    lines,
+                    "gt.lang.fluid.input",
+                    map.fluidInputTanks,
+                    fc.fluidInputs(),
+                    fc.fluidAutoInput(),
+                    ChatFormatting.GREEN);
+            io(
+                    lines,
+                    "gt.lang.fluid.output",
+                    map.fluidOutputTanks,
+                    fc.fluidOutputs(),
+                    fc.fluidAutoOutput(),
+                    ChatFormatting.RED);
+        }
         if (OriginalBasicMachineRules.requiresIgnition(spec.machineName(), spec.tier()))
             add(lines, "gt.lang.requirement.ignite.fire", ChatFormatting.GOLD);
         add(lines, "gt.lang.use.screwdriver.to.toggle", ChatFormatting.DARK_GRAY);
@@ -106,15 +111,15 @@ public final class BasicMachineSourceTooltips {
         if (row == null) return;
         var line = add(lines, key, color).append(": ");
         if (row.any()) {
-            line.append(Component.translatable(
-                                    row.faces().isEmpty()
-                                            ? "gt.lang.face.any"
-                                            : OriginalBasicMachineRules.faceKey(
-                                                    row.faces().get(0).side()))
-                            .withStyle(ChatFormatting.WHITE))
-                    .append(Component.translatable(
-                                    row.faces().isEmpty() ? "tooltip.gt6ce.ui.no_auto" : "tooltip.gt6ce.ui.auto_any")
-                            .withStyle(ChatFormatting.WHITE));
+            if (row.faces().isEmpty()) {
+                line.append(Component.translatable("gt.lang.face.any").withStyle(ChatFormatting.WHITE));
+            } else {
+                line.append(Component.translatable(OriginalBasicMachineRules.faceKey(
+                                        row.faces().get(0).side()))
+                                .withStyle(ChatFormatting.WHITE))
+                        .append(Component.translatable("tooltip.gt6ce.ui.auto_any")
+                                .withStyle(ChatFormatting.WHITE));
+            }
         } else
             for (int i = 0; i < row.faces().size(); i++) {
                 if (i > 0) line.append(Component.literal(", ").withStyle(ChatFormatting.WHITE));

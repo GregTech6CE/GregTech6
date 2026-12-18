@@ -56,11 +56,10 @@ public final class OriginalControllerTooltips {
                     .append(": ")
                     .append(Component.literal(spec.energyIn() + " ").withStyle(ChatFormatting.WHITE))
                     .append(Component.translatable(cryo ? "gt.td.short.energy.cryo" : "gt.td.short.energy.heat")
-                            .withStyle(cryo ? ChatFormatting.AQUA : ChatFormatting.RED))
-                    .append(Component.literal("/t (")
-                            .append(TooltipHelper.range(0, spec.energyInMax()))
-                            .append(", ")
-                            .withStyle(ChatFormatting.WHITE));
+                            .withStyle(cryo ? ChatFormatting.AQUA : ChatFormatting.RED));
+            var detail = Component.literal("/t (")
+                    .append(TooltipHelper.range(0, spec.energyInMax()))
+                    .append(", ");
             int index = 0;
             for (var key : List.of(
                     "gt.lang.face.bottom",
@@ -69,10 +68,10 @@ public final class OriginalControllerTooltips {
                     "gt.lang.face.front",
                     "gt.lang.face.right",
                     "gt.lang.face.back")) {
-                if (index++ > 0) line.append(", ");
-                line.append(gregtech.engine.fluid.FluidUnits.text(key).withStyle(ChatFormatting.WHITE));
+                if (index++ > 0) detail.append(", ");
+                detail.append(gregtech.engine.fluid.FluidUnits.text(key));
             }
-            line.append(")");
+            line.append(detail.append(")").withStyle(ChatFormatting.WHITE));
             // The tower overrides addToolTipsSided: its six structure rows describe all IO.
         }
         add(lines, "gt.lang.use.screwdriver.to.toggle", ChatFormatting.DARK_GRAY);

@@ -51,17 +51,18 @@ public final class TooltipHelper {
     // ── Direction names ────────────────────────────────────────────────────
 
     public static String dirName(int dir) {
+        return dirComponent(dir).getString();
+    }
+
+    private static MutableComponent dirComponent(int dir) {
         return switch (dir) {
-            case FaceConfig.BOTTOM ->
-                Component.translatable("gt.lang.face.bottom").getString();
-            case FaceConfig.TOP -> Component.translatable("gt.lang.face.top").getString();
-            case FaceConfig.LEFT -> Component.translatable("gt.lang.face.left").getString();
-            case FaceConfig.RIGHT ->
-                Component.translatable("gt.lang.face.right").getString();
-            case FaceConfig.FRONT ->
-                Component.translatable("gt.lang.face.front").getString();
-            case FaceConfig.BACK -> Component.translatable("gt.lang.face.back").getString();
-            default -> "Unknown";
+            case FaceConfig.BOTTOM -> Component.translatable("gt.lang.face.bottom");
+            case FaceConfig.TOP -> Component.translatable("gt.lang.face.top");
+            case FaceConfig.LEFT -> Component.translatable("gt.lang.face.left");
+            case FaceConfig.RIGHT -> Component.translatable("gt.lang.face.right");
+            case FaceConfig.FRONT -> Component.translatable("gt.lang.face.front");
+            case FaceConfig.BACK -> Component.translatable("gt.lang.face.back");
+            default -> Component.literal("Unknown");
         };
     }
 
@@ -78,14 +79,11 @@ public final class TooltipHelper {
         return names.isEmpty() ? Component.translatable("gt.lang.face.none").getString() : String.join(", ", names);
     }
 
-    /** Returns "(auto)" if the auto-direction matches, "(no auto)" otherwise. */
+    /** Returns "(auto)" if the auto-direction matches, empty string otherwise. */
     public static String autoLabel(int autoDir, int dir) {
-        return Component.translatable(
-                        FaceConfig.autoValid(autoDir) && autoDir == dir
-                                ? "tooltip.gt6ce.ui.auto"
-                                : "tooltip.gt6ce.ui.no_auto")
-                .getString()
-                .strip();
+        return FaceConfig.autoValid(autoDir) && autoDir == dir
+                ? Component.translatable("tooltip.gt6ce.ui.auto").getString().strip()
+                : "";
     }
 
     // ── Energy formatting ──────────────────────────────────────────────────
@@ -124,9 +122,10 @@ public final class TooltipHelper {
 
     // ── I/O direction lines ────────────────────────────────────────────────
 
-    /** "Items IN: Left (auto), Right (no auto)" */
+    /** "Items IN: Left (auto), Right" or "Items IN: Any Side" when all six faces are enabled. */
     public static Component ioLine(String typeKey, int mask, int autoMask, ChatFormatting color) {
-        if (mask == 0) return null;
+        int selected = mask & 0b111111;
+        if (selected == 0) return null;
         MutableComponent title = switch (typeKey) {
             case "items_in" -> Component.translatable("gt.lang.item.input").append(": ");
             case "items_out" -> Component.translatable("gt.lang.item.output").append(": ");
@@ -134,12 +133,22 @@ public final class TooltipHelper {
             case "fluids_out" -> Component.translatable("gt.lang.fluid.output").append(": ");
             default -> Component.translatable("tooltip." + MOD + ".machine.io." + typeKey);
         };
+        if (selected == 0b111111) {
+            MutableComponent value = FaceConfig.autoValid(autoMask)
+                    ? dirComponent(autoMask).append(Component.translatable("tooltip.gt6ce.ui.auto_any"))
+                    : Component.translatable("gt.lang.face.any");
+            return Component.empty().append(title.withStyle(color)).append(value.withStyle(ChatFormatting.WHITE));
+        }
         List<MutableComponent> parts = new ArrayList<>();
         for (int d : new int[] {
             FaceConfig.BOTTOM, FaceConfig.TOP, FaceConfig.LEFT, FaceConfig.RIGHT, FaceConfig.FRONT, FaceConfig.BACK
         }) {
-            if (FaceConfig.has(mask, d)) {
-                parts.add(Component.literal(dirName(d) + " " + autoLabel(autoMask, d)));
+            if (FaceConfig.has(selected, d)) {
+                MutableComponent part = dirComponent(d);
+                if (FaceConfig.autoValid(autoMask) && autoMask == d) {
+                    part.append(Component.translatable("tooltip.gt6ce.ui.auto"));
+                }
+                parts.add(part);
             }
         }
         MutableComponent list = null;

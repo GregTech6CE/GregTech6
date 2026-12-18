@@ -12928,7 +12928,6 @@
   "tooltip.gt6ce.ui.unknown": "Unknown",
   "tooltip.gt6ce.ui.parallel": " (up to %s x processed per run)",
   "tooltip.gt6ce.ui.auto": " (auto)",
-  "tooltip.gt6ce.ui.no_auto": " (no auto)",
   "tooltip.gt6ce.ui.auto_any": " (auto, otherwise any)",
   "tooltip.gt6ce.ui.up_to": "up to %s",
   "tooltip.gt6ce.ui.range": "%s to %s",
