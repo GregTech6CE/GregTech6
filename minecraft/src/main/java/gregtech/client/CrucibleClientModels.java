@@ -1,21 +1,15 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
 
-
-import gregtech.engine.machine.CrucibleSpec;
-
+import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.registry.GTSmeltery;
+import gregtech.engine.machine.CrucibleSpec;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
-import com.mojang.logging.LogUtils;
+import java.util.function.Consumer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-*///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-//?}
 import org.slf4j.Logger;
 
 /** Crucibles: GT6 bowl hull via {@link CrucibleBlockBakedModel} + content BER top pass. */
@@ -24,14 +18,13 @@ public final class CrucibleClientModels {
 
     private CrucibleClientModels() {}
 
-    public static void registerSharedModels(ModelEvent.RegisterAdditional event) {
+    public static void registerSharedModels(Consumer<ResourceLocation> registrar) {
         for (MaterialTextureSet set : MaterialTextureSet.modeled()) {
-            ClientModelEvents.registerAdditional(event, CrucibleBowlIcons.sharedModelLocation(set));
+            registrar.accept(CrucibleBowlIcons.sharedModelLocation(set));
         }
     }
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
+    public static void onModifyBakingResult(BakedModelMap models) {
         int aliased = 0;
         int missing = 0;
 
@@ -61,6 +54,10 @@ public final class CrucibleClientModels {
             aliased++;
         }
 
-        LOGGER.info("[{}] Crucible model aliasing: {} mapped, {} missing", GregTechIdentity.REGISTRY_NAMESPACE, aliased, missing);
+        LOGGER.info(
+                "[{}] Crucible model aliasing: {} mapped, {} missing",
+                GregTechIdentity.REGISTRY_NAMESPACE,
+                aliased,
+                missing);
     }
 }

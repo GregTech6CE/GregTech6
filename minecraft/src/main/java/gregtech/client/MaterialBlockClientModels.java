@@ -1,51 +1,45 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
 
+import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
-import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.registry.GTBlocks;
-import com.mojang.logging.LogUtils;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-*///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-//?}
-import org.slf4j.Logger;
-
+import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.prefix.BlockPrefixRegistry;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
 
 public final class MaterialBlockClientModels {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private MaterialBlockClientModels() {}
 
-    public static void registerSharedModels(ModelEvent.RegisterAdditional event) {
+    public static void registerSharedModels(Consumer<ResourceLocation> registrar) {
         Set<ResourceLocation> registered = new HashSet<>();
         for (BlockMaterialPrefix prefix : BlockPrefixRegistry.all()) {
             if (!prefix.isAddon()) continue;
-            register(event, registered, BlockMaterialIcons.addonModel(prefix));
+            register(registrar, registered, BlockMaterialIcons.addonModel(prefix));
         }
         for (MaterialSharedModelIndex.BlockModel model : MaterialSharedModelIndex.blocks()) {
-            register(event, registered, BlockMaterialIcons.sharedModelLocation(model.set(), model.prefix()));
+            register(registrar, registered, BlockMaterialIcons.sharedModelLocation(model.set(), model.prefix()));
         }
     }
 
-    private static void register(ModelEvent.RegisterAdditional event, Set<ResourceLocation> registered,
-                                 ResourceLocation location) {
+    private static void register(
+            Consumer<ResourceLocation> registrar, Set<ResourceLocation> registered, ResourceLocation location) {
         if (registered.add(location)) {
-            ClientModelEvents.registerAdditional(event, location);
+            registrar.accept(location);
         }
     }
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
+    public static void onModifyBakingResult(BakedModelMap models) {
         int aliased = 0;
         int missing = 0;
         Map<BakedModel, BakedModel> tintedModels = new IdentityHashMap<>();
@@ -69,8 +63,11 @@ public final class MaterialBlockClientModels {
             aliased++;
         }
 
-        LOGGER.info("[{}] Material block model aliasing: {} mapped, {} missing",
-                GregTechIdentity.REGISTRY_NAMESPACE, aliased, missing);
+        LOGGER.info(
+                "[{}] Material block model aliasing: {} mapped, {} missing",
+                GregTechIdentity.REGISTRY_NAMESPACE,
+                aliased,
+                missing);
     }
 
     private static BakedModel resolveSharedModel(BakedModelMap models, MaterialBlockLike materialBlock) {

@@ -1,64 +1,59 @@
 package gregtech.client;
 
 import com.mojang.logging.LogUtils;
-import gregtech.GregTech;
 import gregtech.content.registry.GTHoppers;
 import gregtech.content.registry.RegisteredBlock;
+import gregtech.engine.mod.GregTechIdentity;
+import gregtech.platform.Mc;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.registries.ForgeRegistries;
-import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-/**
- * Hopper / queuehopper shared model registration and bake-time aliasing.
- * Follows the same pattern as {@link MachineBlockClientModels} for burning boxes.
- */
+/** Hopper and queuehopper per-facing shared model registration and bake-time aliasing. */
 public final class HopperClientModels {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String[] HOPPER_TYPES = {"hopper", "queuehopper"};
 
     private HopperClientModels() {}
 
-    public static void registerSharedModels(ModelEvent.RegisterAdditional event) {
+    public static void registerSharedModels(Consumer<ResourceLocation> registrar) {
         for (String type : HOPPER_TYPES) {
             for (Direction facing : Direction.values()) {
-                ClientModelEvents.registerAdditional(event, HopperIcons.sharedModelLocation(type, facing));
+                registrar.accept(sharedModelLocation(type, facing));
             }
         }
     }
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
-
+    public static void onModifyBakingResult(BakedModelMap models) {
         int hoppers = aliasHoppers(models, GTHoppers.hoppers(), "hopper");
         int queueHoppers = aliasHoppers(models, GTHoppers.queues(), "queuehopper");
         LOGGER.info(
-                "[{}] Hopper model aliasing: {} hoppers, {} queuehoppers", GregTech.NAMESPACE, hoppers, queueHoppers);
+                "[{}] Hopper model aliasing: {} hoppers, {} queuehoppers",
+                GregTechIdentity.REGISTRY_NAMESPACE,
+                hoppers,
+                queueHoppers);
     }
 
     private static <T extends Block> int aliasHoppers(
             BakedModelMap models, Iterable<RegisteredBlock<T>> blocks, String texPath) {
-        // Collect per-facing shared models
         Map<Direction, BakedModel> byFacing = new EnumMap<>(Direction.class);
         for (Direction facing : Direction.values()) {
-            BakedModel facingModel = lookupFacingModel(models, texPath, facing);
+            BakedModel facingModel = models.find(sharedModelLocation(texPath, facing));
             if (facingModel != null) {
                 byFacing.put(facing, facingModel);
             }
         }
-        if (byFacing.isEmpty()) {
-            LOGGER.warn("[{}] No per-facing models found for hopper type '{}'", GregTech.NAMESPACE, texPath);
-            return 0;
-        }
-        if (byFacing.size() < 6) {
+        if (byFacing.size() != 6) {
             LOGGER.warn(
-                    "[{}] Only {}/6 per-facing models found for '{}'", GregTech.NAMESPACE, byFacing.size(), texPath);
+                    "[{}] Missing hopper facing models: {} {}/6",
+                    GregTechIdentity.REGISTRY_NAMESPACE,
+                    texPath,
+                    byFacing.size());
             return 0;
         }
 
@@ -70,24 +65,16 @@ public final class HopperClientModels {
         for (var entry : blocks) {
             if (!entry.isPresent()) continue;
             Block block = entry.get();
-            ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(block);
+            ResourceLocation blockId = Mc.blockId(block);
             if (blockId == null) continue;
-
-            // Alias base model
             models.put(blockId, "", worldModel);
-            // Cover every state, including waterlogged hoppers.
-            for (var state : block.getStateDefinition().getPossibleStates()) {
-                models.putState(blockId, state, worldModel);
-            }
-            // Alias item inventory
-            BlockItemClientModels.aliasBlockItem(models, block, itemModel);
+            BlockItemClientModels.alias(models, block, worldModel, itemModel);
             aliased++;
         }
         return aliased;
     }
 
-    @Nullable
-    private static BakedModel lookupFacingModel(BakedModelMap models, String type, Direction facing) {
-        return models.find(HopperIcons.sharedModelLocation(type, facing));
+    private static ResourceLocation sharedModelLocation(String type, Direction facing) {
+        return Mc.gregtechId("block/machine/" + type + "_" + facing.getSerializedName());
     }
 }

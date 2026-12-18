@@ -1,23 +1,18 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
 
+import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.content.block.OreBlock;
 import gregtech.content.registry.GTBlocks;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
-import com.mojang.logging.LogUtils;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-*///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-//?}
 import org.slf4j.Logger;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Replaces the baked models of all {@link OreBlock}s (block states + item) with {@link OreBakedModel},
@@ -37,15 +32,15 @@ public final class OreClientModels {
 
     private static final ResourceLocation TEMPLATE = ResourceLocation.withDefaultNamespace("block/stone");
 
-    public static void registerTemplate(ModelEvent.RegisterAdditional event) {
-        ClientModelEvents.registerAdditional(event, TEMPLATE);
+    public static void registerTemplate(Consumer<ResourceLocation> registrar) {
+        registrar.accept(TEMPLATE);
     }
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
+    public static void onModifyBakingResult(BakedModelMap models) {
         BakedModel template = models.find(TEMPLATE);
         if (template == null) {
-            LOGGER.error("[{}] vanilla stone model missing — ore models not replaced", GregTechIdentity.REGISTRY_NAMESPACE);
+            LOGGER.error(
+                    "[{}] vanilla stone model missing — ore models not replaced", GregTechIdentity.REGISTRY_NAMESPACE);
             return;
         }
 
@@ -60,8 +55,7 @@ public final class OreClientModels {
             if (blockId == null) continue;
 
             var overlays = new OverlayPair(
-                    resolveOverlayTexture(ore, false, overlayCache),
-                    resolveOverlayTexture(ore, true, overlayCache));
+                    resolveOverlayTexture(ore, false, overlayCache), resolveOverlayTexture(ore, true, overlayCache));
             OreBakedModel model = sharedModels.computeIfAbsent(
                     overlays, pair -> new OreBakedModel(template, pair.normal(), pair.sediment()));
             for (BlockState state : ore.getStateDefinition().getPossibleStates()) {
@@ -71,8 +65,12 @@ public final class OreClientModels {
             models.put(blockId, "inventory", model);
             mapped++;
         }
-        LOGGER.info("[{}] Ore model replacement: {} ore blocks, {} state models from {} shared models",
-                GregTechIdentity.REGISTRY_NAMESPACE, mapped, states, sharedModels.size());
+        LOGGER.info(
+                "[{}] Ore model replacement: {} ore blocks, {} state models from {} shared models",
+                GregTechIdentity.REGISTRY_NAMESPACE,
+                mapped,
+                states,
+                sharedModels.size());
     }
 
     /** Normal and {@code oreDust} overlays for one ore block; equal when the icon set ships no dust art. */
@@ -103,8 +101,7 @@ public final class OreClientModels {
         String cacheKey = primary.folder() + "/" + file;
         return cache.computeIfAbsent(cacheKey, key -> {
             MaterialTextureSet owner = BlockMaterialIcons.resolveTextureOwner(primary, file);
-            return BlockMaterialIcons.resolveTexture(
-                    owner == null ? MaterialTextureSet.METALLIC : owner, file);
+            return BlockMaterialIcons.resolveTexture(owner == null ? MaterialTextureSet.METALLIC : owner, file);
         });
     }
 }

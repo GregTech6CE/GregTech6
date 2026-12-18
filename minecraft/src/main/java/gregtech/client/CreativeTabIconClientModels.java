@@ -1,19 +1,13 @@
 package gregtech.client;
 
-
 import gregtech.api.material.MaterialTextureSet;
-import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.CreativeTabIconItem;
 import gregtech.content.registry.GTCreativeTabIcons;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.platform.Mc;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-*///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-//?}
 import org.jetbrains.annotations.Nullable;
 
 public final class CreativeTabIconClientModels {
@@ -21,9 +15,7 @@ public final class CreativeTabIconClientModels {
 
     private CreativeTabIconClientModels() {}
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
-
+    public static void onModifyBakingResult(BakedModelMap models) {
         for (var entry : GTCreativeTabIcons.allEntries()) {
             if (!(entry.get() instanceof CreativeTabIconItem iconItem)) {
                 continue;

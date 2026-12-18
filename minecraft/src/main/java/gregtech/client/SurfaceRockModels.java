@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -37,14 +38,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 *///?} else {
 import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.data.ModelData;
 //?}
@@ -54,12 +51,12 @@ public final class SurfaceRockModels {
 
     private SurfaceRockModels() {}
 
-    public static void register(ModelEvent.RegisterAdditional event) {
-        ClientModelEvents.registerAdditional(event, RAW);
+    public static void register(Consumer<ResourceLocation> registrar) {
+        registrar.accept(RAW);
     }
 
-    public static void colors(RegisterColorHandlersEvent.Block event) {
-        event.register(SurfaceRockModels::color, GTBlocks.ROCK.get());
+    public static void colors(ClientRegistrar.BlockColors colors) {
+        colors.register(SurfaceRockModels::color, GTBlocks.ROCK.get());
     }
 
     private static int color(BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int index) {
@@ -70,8 +67,7 @@ public final class SurfaceRockModels {
         return 0xFFFFFFFF;
     }
 
-    public static void bake(ModelEvent.ModifyBakingResult event) {
-        var models = BakedModelMap.of(event.getModels());
+    public static void bake(BakedModelMap models) {
         var raw = models.find(RAW);
         var block = GTBlocks.ROCK.get();
         var id = Mc.gregtechId("rock");

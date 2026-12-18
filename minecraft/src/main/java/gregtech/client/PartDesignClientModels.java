@@ -3,14 +3,15 @@ package gregtech.client;
 import com.mojang.logging.LogUtils;
 import gregtech.content.multiblock.PartDesigns;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.platform.Mc;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.event.ModelEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -20,7 +21,7 @@ public final class PartDesignClientModels {
 
     private PartDesignClientModels() {}
 
-    public static void register(ModelEvent.RegisterAdditional event) {
+    public static void register(Consumer<ResourceLocation> registrar) {
         ResourceManager resources = resourceManager();
         for (var folder : PartDesigns.folders().entrySet()) {
             for (int design = 1; design <= folder.getValue(); design++) {
@@ -28,20 +29,19 @@ public final class PartDesignClientModels {
                 // Only the cubes the packs actually serve may be registered: an addon pack adds a
                 // design model, a missing one would fail this bake instead of falling back.
                 if (!PartDesignBakedModel.isDesignAvailable(resources, modelPath)) continue;
-                ClientModelEvents.registerAdditional(event, PartDesignBakedModel.modelId(folder.getKey(), design));
+                registrar.accept(PartDesignBakedModel.modelId(folder.getKey(), design));
             }
         }
     }
 
-    public static void bake(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
+    public static void bake(BakedModelMap models) {
         ResourceManager resources = resourceManager();
         int wrapped = 0;
         int missing = 0;
         for (String path : PartDesigns.paths()) {
-            ResourceLocation blockId = id(path);
-            if (!BuiltInRegistries.BLOCK.containsKey(blockId)) continue;
-            var block = BuiltInRegistries.BLOCK.get(blockId);
+            ResourceLocation id = Mc.gregtechId(path);
+            if (!Mc.hasBlock(id)) continue;
+            Block block = Mc.block(id);
             int max = PartDesigns.max(path);
             String folder = PartDesigns.folder(path);
             var designs = new BakedModel[max + 1];
@@ -53,21 +53,18 @@ public final class PartDesignClientModels {
                 if (designs[design] == null) missing++;
             }
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-                BakedModel original = models.get(blockId, BlockModelShaper.statePropertiesToString(state.getValues()));
+                String variant = BlockModelShaper.statePropertiesToString(state.getValues());
+                BakedModel original = models.get(id, variant);
                 if (original == null || original instanceof PartDesignBakedModel) continue;
-                models.putState(blockId, state, new PartDesignBakedModel(original, designs));
+                models.put(id, variant, new PartDesignBakedModel(original, designs));
                 wrapped++;
             }
         }
         LOGGER.info(
                 "[{}] Part design models: {} blockstates, {} missing design models",
-                GregTechIdentity.MOD_ID,
+                GregTechIdentity.REGISTRY_NAMESPACE,
                 wrapped,
                 missing);
-    }
-
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(GregTechIdentity.MOD_ID, path);
     }
 
     /** The running client's resource manager, or null while the client is still starting. */
