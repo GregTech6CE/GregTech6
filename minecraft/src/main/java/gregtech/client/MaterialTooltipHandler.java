@@ -1,42 +1,29 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
 
-
-import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.content.block.MaterialBlockItem;
+import gregtech.content.recipe.MaterialWashingRules;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.MaterialFormItem;
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-//?}
+import net.minecraft.world.item.TooltipFlag;
 
-//? if >=1.21.1 {
-/*@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, value = Dist.CLIENT)
-*///?} else {
-@Mod.EventBusSubscriber(modid = GregTechIdentity.MOD_ID, value = Dist.CLIENT)
-//?}
+/** Appends material washing hints and foreign-item material composition tooltips. */
 public final class MaterialTooltipHandler {
     private MaterialTooltipHandler() {}
 
-    @SubscribeEvent
-    public static void onItemTooltip(ItemTooltipEvent event) {
-        ItemStack stack = event.getItemStack();
+    public static void onItemTooltip(ItemStack stack, TooltipFlag flags, List<Component> tooltip) {
         if (stack.isEmpty()) return;
-        var form = gregtech.engine.material.MaterialEquivalence.form(stack);
-        if (form != null && gregtech.content.recipe.MaterialWashingRules.row(form.prefix()) != null)
-            event.getToolTip().add(net.minecraft.network.chat.Component.translatable("gt.behaviour.washing"));
-        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem
+        var form = MaterialEquivalence.form(stack);
+        if (form != null && MaterialWashingRules.row(form.prefix()) != null) {
+            tooltip.add(Component.translatable("gt.behaviour.washing"));
+        }
+        if (stack.getItem() instanceof MaterialFormItem
                 || stack.getItem() instanceof MaterialBlockItem blockItem && blockItem.material() != null) {
             return;
         }
-        ItemMaterialRegistry.get(stack).ifPresent(data ->
-                MaterialTooltips.appendForeign(stack, data, event.getToolTip(), event.getFlags()));
+        ItemMaterialRegistry.get(stack).ifPresent(data -> MaterialTooltips.appendForeign(stack, data, tooltip, flags));
     }
 }

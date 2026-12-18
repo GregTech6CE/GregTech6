@@ -1,43 +1,29 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
-
 
 import gregtech.content.plant.BedrockFlowers;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-//? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-//?}
+import net.minecraft.world.item.ItemStack;
 
 /** GT6 BlockFlowersA/B tells the player which bedrock deposit each plant indicates. */
-//? if >=1.21.1 {
-/*@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, value = Dist.CLIENT)
-*///?} else {
-@Mod.EventBusSubscriber(modid = GregTechIdentity.MOD_ID, value = Dist.CLIENT)
-//?}
 public final class BedrockFlowerTooltips {
     private BedrockFlowerTooltips() {}
 
-    @SubscribeEvent
-    public static void onItemTooltip(ItemTooltipEvent event) {
-        var id = Mc.itemId(event.getItemStack().getItem());
+    public static void onItemTooltip(ItemStack stack, List<Component> tooltip) {
+        var id = Mc.itemId(stack.getItem());
         if (id == null || !GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace())) return;
         BedrockFlowers.Flower flower = BedrockFlowers.byId(id.getPath());
         if (flower == null) return;
-        event.getToolTip().add(Component.translatable("tooltip.gt6ce.bedrock_flower.indicates",
-                Component.translatable("tooltip.gt6ce.bedrock_flower.deposit." + flower.indicator()))
+        tooltip.add(Component.translatable(
+                        "tooltip.gt6ce.bedrock_flower.indicates",
+                        Component.translatable("tooltip.gt6ce.bedrock_flower.deposit." + flower.indicator()))
                 .withStyle(ChatFormatting.GRAY));
-        if (flower.occursInRealLife())
-            event.getToolTip().add(Component.translatable("tooltip.gt6ce.bedrock_flower.real_life")
+        if (flower.occursInRealLife()) {
+            tooltip.add(Component.translatable("tooltip.gt6ce.bedrock_flower.real_life")
                     .withStyle(ChatFormatting.DARK_GRAY));
+        }
     }
 }

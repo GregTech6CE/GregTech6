@@ -20,11 +20,9 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
+/*import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 *///?} else {
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.data.ModelData;
 //?}
@@ -50,12 +48,11 @@ public final class PortableFluidItemModel extends BakedModelWrapper<BakedModel> 
                                                 @Nullable LivingEntity entity, int seed) {
                 var fluid = StackCompat.fluidContained(stack);
                 if (fluid.isEmpty()) return original;
-                var visual = IClientFluidTypeExtensions.of(fluid.getFluid());
-                var texture = visual.getStillTexture(fluid);
+                var texture = ClientFluidVisuals.stillTexture(fluid);
                 if (texture == null) return original;
                 int capacity = StackCompat.fluidCapacity(stack);
                 capacity = Math.max(1, capacity);
-                var key = new Visual(texture, visual.getTintColor(fluid), Math.min(capacity, fluid.getAmount()), capacity);
+                var key = new Visual(texture, ClientFluidVisuals.tintColor(fluid), Math.min(capacity, fluid.getAmount()), capacity);
                 return variants.computeIfAbsent(key, value -> {
                     var sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(value.texture());
                     return new PortableFluidItemModel(shell, surface(shape, sprite, value));

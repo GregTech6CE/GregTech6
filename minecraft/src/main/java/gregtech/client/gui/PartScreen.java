@@ -1,5 +1,6 @@
 package gregtech.client.gui;
 
+import gregtech.client.ClientFluidVisuals;
 import gregtech.engine.inventory.menu.PartMenu;
 import gregtech.api.addon.platform.BehaviorMachineGui;
 
@@ -13,14 +14,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
-/*import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
-import net.minecraft.client.Minecraft;
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.fluids.FluidStack;
 //?}
 
@@ -79,13 +77,12 @@ public class PartScreen extends MachineContainerScreen<PartMenu> {
         FluidStack fluid = context.fluids().snapshot(tank);
         int capacity = context.fluids().capacity(tank);
         if (!fluid.isEmpty() && capacity > 0) {
-            var extensions = IClientFluidTypeExtensions.of(fluid.getFluid());
-            int tint = extensions.getTintColor(fluid);
+            int tint = ClientFluidVisuals.tintColor(fluid);
             float red = (tint >> 16 & 255) / 255.0F;
             float green = (tint >> 8 & 255) / 255.0F;
             float blue = (tint & 255) / 255.0F;
             TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                    .apply(extensions.getStillTexture(fluid));
+                    .apply(ClientFluidVisuals.stillTexture(fluid));
             int filled = (int) Math.max(1, Math.min(BehaviorMachineGui.TANK_HEIGHT - 2L,
                     fluid.getAmount() * (BehaviorMachineGui.TANK_HEIGHT - 2L) / capacity));
             int bottom = top + BehaviorMachineGui.TANK_HEIGHT - 1;

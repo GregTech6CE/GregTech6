@@ -16,11 +16,9 @@ import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 *///?} else {
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 //?}
 import org.jetbrains.annotations.Nullable;
 import java.util.*;
@@ -52,7 +50,7 @@ public final class FluidSpringBakedModel implements BakedModel {
     }
 
     private static List<BakedQuad> remap(List<BakedQuad> source, Fluid fluid) {
-        var texture = IClientFluidTypeExtensions.of(fluid).getStillTexture();
+        var texture = ClientFluidVisuals.stillTexture(fluid);
         if (texture == null) return source;
         var sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(texture);
         var result = new ArrayList<BakedQuad>(source.size());
