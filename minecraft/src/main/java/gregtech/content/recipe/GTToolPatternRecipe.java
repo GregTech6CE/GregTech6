@@ -342,7 +342,9 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
     }
 
     static MaterialPrefix materialPrefix(GTToolType type, GTToolRecipes.Pattern pattern, char letter) {
-        return letter == 'A' && type.headPrefix() != null ? type.headPrefix() : pattern.forms().get(letter);
+        return letter == 'A' && type.headPrefix() != null
+                ? type.headPrefix()
+                : pattern.forms().get(letter);
     }
 
     private static GTMaterial handleMaterial(@Nullable GTMaterial material, GTToolRecipes.Pattern pattern) {

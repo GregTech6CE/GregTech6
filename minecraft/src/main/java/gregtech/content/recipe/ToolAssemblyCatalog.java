@@ -43,8 +43,12 @@ public final class ToolAssemblyCatalog {
             boolean headAssembly,
             @javax.annotation.Nullable GTToolRecipes.Pattern pattern,
             int patternIndex) {
-        public ToolAssemblyInfo(GTToolType type, List<List<ItemStack>> inputs, ItemStack output,
-                boolean headAssembly, GTToolRecipes.Pattern pattern) {
+        public ToolAssemblyInfo(
+                GTToolType type,
+                List<List<ItemStack>> inputs,
+                ItemStack output,
+                boolean headAssembly,
+                GTToolRecipes.Pattern pattern) {
             this(type, inputs, output, headAssembly, pattern, 0);
         }
 
@@ -56,7 +60,8 @@ public final class ToolAssemblyCatalog {
             } else {
                 for (int y = 0; y < pattern.height(); y++)
                     for (int x = 0; x < pattern.width(); x++)
-                        if (pattern.at(x, y) != ' ') grid.set(y * 3 + x, inputs.get(slot++).get(0));
+                        if (pattern.at(x, y) != ' ')
+                            grid.set(y * 3 + x, inputs.get(slot++).get(0));
             }
             return grid;
         }
@@ -131,8 +136,12 @@ public final class ToolAssemblyCatalog {
         }
     }
 
-    private static void shaped(List<ToolAssemblyInfo> out, GTToolType type, List<GTToolRecipes.Pattern> patterns,
-            boolean head, HandleCandidates candidates) {
+    private static void shaped(
+            List<ToolAssemblyInfo> out,
+            GTToolType type,
+            List<GTToolRecipes.Pattern> patterns,
+            boolean head,
+            HandleCandidates candidates) {
         for (int index = 0; index < patterns.size(); index++) {
             var pattern = patterns.get(index);
             var letters = pattern.letters();
@@ -142,13 +151,18 @@ public final class ToolAssemblyCatalog {
                 var special = GTToolPatternRecipe.specialIngredient(type, pattern, letter);
                 if (special != null) fixed.put(letter, List.of(special.getItems()));
                 else if (pattern.tools().containsKey(letter))
-                    fixed.put(letter, List.of(GTToolHelper.displayTool(pattern.tools().get(letter))));
+                    fixed.put(
+                            letter,
+                            List.of(GTToolHelper.displayTool(pattern.tools().get(letter))));
                 else if (pattern.gate().items().containsKey(letter))
-                    fixed.put(letter, List.of(new ItemStack(pattern.gate().items().get(letter))));
+                    fixed.put(
+                            letter, List.of(new ItemStack(pattern.gate().items().get(letter))));
             }
-            if (fixed.values().stream().anyMatch(items -> items.isEmpty() || items.get(0).isEmpty())) continue;
+            if (fixed.values().stream()
+                    .anyMatch(items -> items.isEmpty() || items.get(0).isEmpty())) continue;
             var forced = pattern.gate().toolMaterial();
-            var materials = forced == null ? GTMaterialRegistry.allMaterials() : List.of(GTMaterialRegistry.get(forced));
+            var materials =
+                    forced == null ? GTMaterialRegistry.allMaterials() : List.of(GTMaterialRegistry.get(forced));
             for (var material : materials) {
                 if (!GTToolPatternRecipe.acceptsMaterial(type, pattern, material, head)) continue;
                 var slots = new HashMap<>(fixed);
@@ -161,7 +175,8 @@ public final class ToolAssemblyCatalog {
                 }
                 for (char letter : letters) {
                     if (slots.containsKey(letter)) continue;
-                    var prefix = letter == 'H' ? MaterialPrefix.stick
+                    var prefix = letter == 'H'
+                            ? MaterialPrefix.stick
                             : GTToolPatternRecipe.materialPrefix(type, pattern, letter);
                     var stack = matchingForm(prefix, material);
                     if (stack.isEmpty()) break;
