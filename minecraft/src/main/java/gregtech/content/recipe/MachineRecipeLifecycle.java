@@ -1,37 +1,18 @@
 package gregtech.content.recipe;
 
+import gregtech.platform.LoaderHooks;
 import net.minecraft.server.MinecraftServer;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-*///?} else {
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.TagsUpdatedEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.server.ServerLifecycleHooks;
-//?}
+import net.minecraft.server.players.PlayerList;
 
 /** Publishes server recipes after tags bind and before the recipe packet is sent. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class MachineRecipeLifecycle {
     private MachineRecipeLifecycle() {}
 
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void tags(TagsUpdatedEvent event) {
+    public static void tags(boolean shouldUpdateStaticData) {
         // A client-side tags packet must not mutate the static maps shared with the integrated server.
-        if (!event.shouldUpdateStaticData()) return;
+        if (!shouldUpdateStaticData) return;
         for (var map : gregtech.engine.recipe.RecipeMap.RECIPE_MAP_LIST) map.invalidateLookup();
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = LoaderHooks.currentServer();
         if (server == null) return;
         RecipePublication.publish(server, true);
     }
@@ -57,19 +38,16 @@ public final class MachineRecipeLifecycle {
      * skips that pass. A saved world's markers still have to be on the maps before the first player
      * syncs. {@code /reload} does not fire this event; the tag handler covers it.
      */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void started(ServerStartedEvent event) {
-        RecipePublication.publish(event.getServer());
+    public static void started(MinecraftServer server) {
+        RecipePublication.publish(server);
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void syncing(OnDatapackSyncEvent event) {
-        RecipePublication.publish(event.getPlayerList().getServer());
+    public static void syncing(PlayerList players) {
+        RecipePublication.publish(players.getServer());
     }
 
-    @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) {
-        RecipePublication.clear(event.getServer());
+    public static void stopped(MinecraftServer server) {
+        RecipePublication.clear(server);
         MachineRecipeOverlay.clear();
     }
 }

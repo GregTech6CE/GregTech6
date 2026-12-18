@@ -16,41 +16,51 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with GregTech. If not, see <http://www.gnu.org/licenses/>.
  */
-
 package gregtech.content.cover;
-import net.minecraft.server.level.ServerLevel;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.event.level.ChunkWatchEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.ChunkWatchEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 
-@EventBusSubscriber(modid=gregtech.engine.mod.GregTechIdentity.MOD_ID)
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+
 public final class ComponentCoverFallbackEvents {
     private ComponentCoverFallbackEvents() {}
-//? if >=1.21.1 {
-    /*@SubscribeEvent public static void tick(LevelTickEvent.Post event){if (event.getLevel() instanceof ServerLevel level)ComponentCoverFallback.tick(level);}
-    @SubscribeEvent public static void sent(ChunkWatchEvent.Sent event){ComponentCoverFallback.syncChunk(event.getPlayer(),event.getPos());}
-*///?} else {
-    private record Initial(net.minecraft.server.level.ServerPlayer player,ServerLevel level,net.minecraft.world.level.ChunkPos chunk,long tick) {}
-    private static final java.util.List<Initial> INITIAL=new java.util.ArrayList<>();
-    @SubscribeEvent public static void watched(ChunkWatchEvent.Watch event){INITIAL.add(new Initial(event.getPlayer(),event.getLevel(),event.getPos(),event.getLevel().getGameTime()+1));}
-    @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event){
-        if (event.phase!=TickEvent.Phase.END||!(event.level instanceof ServerLevel level))return;
-        ComponentCoverFallback.tick(level);
-        var iterator=INITIAL.iterator();while (iterator.hasNext()){
-            var pending=iterator.next();if (pending.level()!=level)continue;
-            if (pending.player().isRemoved()||pending.player().serverLevel()!=level){iterator.remove();continue;}
-            if (pending.tick()>level.getGameTime())continue;
-            iterator.remove();if (!pending.player().isRemoved())ComponentCoverFallback.syncChunk(pending.player(),pending.chunk());
+
+    private record Initial(ServerPlayer player, ServerLevel level, ChunkPos chunk, long tick) {}
+
+    private static final List<Initial> INITIAL = new ArrayList<>();
+
+    public static void onChunkSent(ServerPlayer player, ChunkPos pos) {
+        ComponentCoverFallback.syncChunk(player, pos);
+    }
+
+    public static void onChunkWatched(ServerPlayer player, ServerLevel level, ChunkPos pos) {
+        INITIAL.add(new Initial(player, level, pos, level.getGameTime() + 1));
+    }
+
+    public static void onLevelTickPost(Level level) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        ComponentCoverFallback.tick(serverLevel);
+        if (INITIAL.isEmpty()) return;
+        var iterator = INITIAL.iterator();
+        while (iterator.hasNext()) {
+            var pending = iterator.next();
+            if (pending.level() != serverLevel) continue;
+            if (pending.player().isRemoved() || pending.player().serverLevel() != serverLevel) {
+                iterator.remove();
+                continue;
+            }
+            if (pending.tick() > serverLevel.getGameTime()) continue;
+            iterator.remove();
+            if (!pending.player().isRemoved()) {
+                ComponentCoverFallback.syncChunk(pending.player(), pending.chunk());
+            }
         }
     }
-    @SubscribeEvent public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event){INITIAL.clear();}
-//?}
+
+    public static void onServerStopped() {
+        INITIAL.clear();
+    }
 }

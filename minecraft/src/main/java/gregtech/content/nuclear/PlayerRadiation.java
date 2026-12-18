@@ -1,30 +1,17 @@
 package gregtech.content.nuclear;
 
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
+import net.minecraft.world.entity.player.Player;
 
 /** GT6 EntityFoodTracker radiation branch: persistent 7-bit dose, no natural decay. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class PlayerRadiation {
     private static final String KEY = "gt6ce.radiation";
 
     /** Dose from which the symptoms turn lethal in GT6 (wither instead of poison). */
     public static final int SEVERE_DOSE = 100;
 
-    private PlayerRadiation() {
-    }
+    private PlayerRadiation() {}
 
     public static int dose(Player player) {
         return Math.max(0, Math.min(127, player.getPersistentData().getInt(KEY)));
@@ -52,28 +39,22 @@ public final class PlayerRadiation {
         }
         if (value < 50) return;
         int amplifier = value >= SEVERE_DOSE ? 2 : value >= 75 ? 1 : 0;
-        for (var effect : java.util.List.of(MobEffects.CONFUSION,
-                MobEffects.HUNGER, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.DIG_SLOWDOWN, MobEffects.WEAKNESS)) {
+        for (var effect : java.util.List.of(
+                MobEffects.CONFUSION,
+                MobEffects.HUNGER,
+                MobEffects.MOVEMENT_SLOWDOWN,
+                MobEffects.DIG_SLOWDOWN,
+                MobEffects.WEAKNESS)) {
             player.addEffect(new MobEffectInstance(effect, 100, amplifier));
         }
     }
 
-//? if >=1.21.1 {
-    /*@SubscribeEvent
-    public static void tick(PlayerTickEvent.Post event) {
-        if (!event.getEntity().level().isClientSide
-                && event.getEntity().level().getGameTime() % 50 == 0) applySymptoms(event.getEntity());
-*///?} else {
-    @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && !event.player.level().isClientSide
-                && event.player.level().getGameTime() % 50 == 0) applySymptoms(event.player);
-//?}
+    public static void tick(Player player) {
+        if (!player.level().isClientSide && player.level().getGameTime() % 50 == 0) applySymptoms(player);
     }
 
-    @SubscribeEvent
-    public static void clonePlayer(PlayerEvent.Clone event) {
-        event.getEntity().getPersistentData().remove(KEY);
-        if (!event.isWasDeath()) change(event.getEntity(), dose(event.getOriginal()));
+    public static void clonePlayer(Player original, Player clone, boolean wasDeath) {
+        clone.getPersistentData().remove(KEY);
+        if (!wasDeath) change(clone, dose(original));
     }
 }

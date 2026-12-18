@@ -2,6 +2,10 @@ package gregtech.content.data;
 
 import gregtech.engine.resource.BuiltInPackResources;
 import gregtech.platform.Mc;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.function.Consumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -9,21 +13,8 @@ import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.repository.*;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.item.*;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.AddPackFindersEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.AddPackFindersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
 
 /** Registry-driven built-in datapack: avoids thousands of tiny processResources files. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class BlockLootPack extends BuiltInPackResources {
     private static final String LOOT_ROOT = Mc.lootTableRoot();
     private Map<ResourceLocation, byte[]> resources;
@@ -33,10 +24,9 @@ public final class BlockLootPack extends BuiltInPackResources {
         super(descriptor);
     }
 
-    @SubscribeEvent
-    public static void packs(AddPackFindersEvent event) {
-        if (event.getPackType() != PackType.SERVER_DATA) return;
-        event.addRepositorySource(output -> {
+    public static void registerPacks(PackType packType, Consumer<RepositorySource> addRepositorySource) {
+        if (packType != PackType.SERVER_DATA) return;
+        addRepositorySource.accept(output -> {
             var pack = BuiltInPackResources.createPack(
                     "gt6ce:block_loot",
                     Component.literal("GregTech block loot and harvest tags"),
@@ -54,30 +44,60 @@ public final class BlockLootPack extends BuiltInPackResources {
         var tags = new TreeMap<String, Set<String>>();
         for (var block : Mc.blocks()) {
             var id = Mc.blockId(block);
-            if (id == null || !id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) || block instanceof net.minecraft.world.level.block.LiquidBlock) continue;
+            if (id == null
+                    || !id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
+                    || block instanceof net.minecraft.world.level.block.LiquidBlock) continue;
             String tag = BlockHarvestPolicy.tag(BlockHarvestPolicy.tool(block));
             tags.computeIfAbsent(tag, k -> new TreeSet<>()).add(id.toString());
             // GT-only tools read the material requirement directly from BlockHarvestPolicy.
             if (tag.startsWith("minecraft:mineable/")) {
                 int level = BlockHarvestPolicy.level(block);
-                if (level > 0) tags.computeIfAbsent("minecraft:needs_" + (level >= 3 ? "diamond" : level == 2 ? "iron" : "stone") + "_tool",
-                        k -> new TreeSet<>()).add(id.toString());
+                if (level > 0)
+                    tags.computeIfAbsent(
+                                    "minecraft:needs_" + (level >= 3 ? "diamond" : level == 2 ? "iron" : "stone")
+                                            + "_tool",
+                                    k -> new TreeSet<>())
+                            .add(id.toString());
             }
             if (block.asItem() == Items.AIR) continue;
             // Supply vanilla loot only. Blocks overriding getDrops retain their specialized NBT/drop behavior.
             // Only blocks with stack-carried variants copy state; flattened variants drop their own item ID.
             Map<String, Object> entry = block instanceof gregtech.engine.block.StatefulBlockLoot stateful
-                    ? Map.of("type", "minecraft:item", "name", Mc.itemId(block.asItem()).toString(),
-                    "functions", List.of(Map.of("function", "minecraft:copy_state", "block", id.toString(),
-                    "properties", stateful.lootStateProperties())))
-                    : Map.of("type", "minecraft:item", "name", Mc.itemId(block.asItem()).toString());
-            var pool = Map.of("rolls", 1, "entries", List.of(entry), "conditions", List.of(Map.of("condition", "minecraft:survives_explosion")));
-            result.put(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), LOOT_ROOT + "/blocks/" + id.getPath() + ".json"),
-                    gson.toJson(Map.of("type", "minecraft:block", "pools", List.of(pool))).getBytes(StandardCharsets.UTF_8));
+                    ? Map.of(
+                            "type",
+                            "minecraft:item",
+                            "name",
+                            Mc.itemId(block.asItem()).toString(),
+                            "functions",
+                            List.of(Map.of(
+                                    "function",
+                                    "minecraft:copy_state",
+                                    "block",
+                                    id.toString(),
+                                    "properties",
+                                    stateful.lootStateProperties())))
+                    : Map.of(
+                            "type",
+                            "minecraft:item",
+                            "name",
+                            Mc.itemId(block.asItem()).toString());
+            var pool = Map.of(
+                    "rolls",
+                    1,
+                    "entries",
+                    List.of(entry),
+                    "conditions",
+                    List.of(Map.of("condition", "minecraft:survives_explosion")));
+            result.put(
+                    ResourceLocation.fromNamespaceAndPath(
+                            id.getNamespace(), LOOT_ROOT + "/blocks/" + id.getPath() + ".json"),
+                    gson.toJson(Map.of("type", "minecraft:block", "pools", List.of(pool)))
+                            .getBytes(StandardCharsets.UTF_8));
         }
         tags.forEach((tag, values) -> {
             var id = ResourceLocation.parse(tag);
-            result.put(ResourceLocation.fromNamespaceAndPath(
+            result.put(
+                    ResourceLocation.fromNamespaceAndPath(
                             id.getNamespace(), "tags/" + Mc.tagDirectory("blocks") + "/" + id.getPath() + ".json"),
                     gson.toJson(Map.of("replace", false, "values", values)).getBytes(StandardCharsets.UTF_8));
         });
@@ -91,8 +111,8 @@ public final class BlockLootPack extends BuiltInPackResources {
     public IoSupplier<InputStream> getRootResource(String... path) {
         if (path.length != 1 || !path[0].equals("pack.mcmeta")) return null;
         return () -> new ByteArrayInputStream(("{\"pack\":{\"pack_format\":"
-                + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
-                + ",\"description\":\"GregTech block loot and harvest tags\"}}")
+                        + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
+                        + ",\"description\":\"GregTech block loot and harvest tags\"}}")
                 .getBytes(StandardCharsets.UTF_8));
     }
 
@@ -112,8 +132,10 @@ public final class BlockLootPack extends BuiltInPackResources {
     }
 
     private static boolean providesPath(String path) {
-        return path.equals(LOOT_ROOT) || path.startsWith(LOOT_ROOT + "/")
-                || path.equals("tags") || path.startsWith("tags/");
+        return path.equals(LOOT_ROOT)
+                || path.startsWith(LOOT_ROOT + "/")
+                || path.equals("tags")
+                || path.startsWith("tags/");
     }
 
     public Set<String> getNamespaces(PackType type) {

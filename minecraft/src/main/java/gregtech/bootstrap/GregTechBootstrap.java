@@ -23,6 +23,7 @@ import gregtech.engine.addon.ExclusiveOutputMaps;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialFormContent;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.platform.EventRegistrar;
 import gregtech.platform.LoaderHooks;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -84,6 +85,7 @@ public final class GregTechBootstrap {
         GTProjectiles.register(binder);
         GTFeatures.register(binder);
         platform.submit(bus);
+        EventRegistrar.register(bus);
         bus.addListener((FMLCommonSetupEvent event) -> commonSetup(event, platform));
         bus.addListener(BuiltinEventCentrifugeRecipes::loadComplete);
     }

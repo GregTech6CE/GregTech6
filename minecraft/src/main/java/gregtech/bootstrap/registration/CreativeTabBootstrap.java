@@ -15,69 +15,60 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
-
 //? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+/*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fml.common.Mod;
-
-@Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 //?}
+
 public final class CreativeTabBootstrap {
     private CreativeTabBootstrap() {}
 
-    @SubscribeEvent
-    public static void populateTabs(BuildCreativeModeTabContentsEvent event) {
-        if (!event.getTabKey().location().getNamespace().equals(REGISTRY_NAMESPACE)) return;
+    public static void populateTabs(
+            ResourceKey<CreativeModeTab> tabKey,
+            @Nullable HolderLookup.Provider lookup,
+            Consumer<ItemStack> accept) {
+        if (!tabKey.location().getNamespace().equals(REGISTRY_NAMESPACE)) return;
         for (var prefix : PrefixRegistry.all()) {
             var key = GTCreativeTabs.keyFor(prefix);
-            if (key != null && key.equals(event.getTabKey())) {
-                populatePrefix(event, prefix);
+            if (key != null && key.equals(tabKey)) {
+                populatePrefix(accept, prefix);
                 return;
             }
         }
         for (var prefix : BlockPrefixRegistry.all()) {
             var key = GTCreativeTabs.keyFor(prefix);
-            if (key != null && key.equals(event.getTabKey())) {
-                populateBlockPrefix(event, prefix);
+            if (key != null && key.equals(tabKey)) {
+                populateBlockPrefix(accept, prefix);
                 return;
             }
         }
-        var page = OriginCreativeContents.contents(event.getTabKey().location().getPath());
+        var page = OriginCreativeContents.contents(tabKey.location().getPath());
         // The cached page can predate a usable registry lookup, so the fluids tab resolves its water
         // entry against the event's own lookup instead of losing it.
-        if ("fluids".equals(event.getTabKey().location().getPath())
+        if ("fluids".equals(tabKey.location().getPath())
                 && (page.isEmpty()
                         || !gregtech.engine.fluid.FluidDisplayBinding.hasPayload(page.iterator().next()))) {
-            var water = waterDisplay(event);
-            if (!water.isEmpty()) event.accept(water.copyWithCount(1));
+            var water = waterDisplay(lookup);
+            if (!water.isEmpty()) accept.accept(water.copyWithCount(1));
         }
-        for (var stack : page) event.accept(stack.copyWithCount(1));
+        for (var stack : page) accept.accept(stack.copyWithCount(1));
     }
 
     /** Water carrier resolved against the tab event's own registry lookup. */
-    private static ItemStack waterDisplay(BuildCreativeModeTabContentsEvent event) {
-//? if >=1.21.1 {
-        /*HolderLookup.Provider lookup = event.getParameters().holders();
-*///?} else {
-        HolderLookup.Provider lookup = null;
-//?}
+    private static ItemStack waterDisplay(@Nullable HolderLookup.Provider lookup) {
         return gregtech.engine.fluid.FluidDisplayBinding.display(new FluidStack(Fluids.WATER, 1000), lookup);
     }
 
-    private static void populatePrefix(BuildCreativeModeTabContentsEvent event, MaterialPrefix prefix) {
+    private static void populatePrefix(Consumer<ItemStack> accept, MaterialPrefix prefix) {
         if (prefix.isHiddenFromCreative() && !gregtech.GregTechConfig.Rule.HIDDEN_PREFIXES.enabled()) return;
         for (var binding : GTItems.creativeEntries(prefix)) {
             GTMaterial material = binding.material();
@@ -88,12 +79,12 @@ public final class CreativeTabBootstrap {
                             && !gregtech.engine.addon.AddonMaterials.explicitPlateOrFoil(prefix, material))) continue;
             if (binding.item().isBound()) {
                 var stack = new ItemStack(binding.item().get(), 1);
-                if (CatalogVisibility.visible(stack)) event.accept(stack);
+                if (CatalogVisibility.visible(stack)) accept.accept(stack);
             }
         }
     }
 
-    private static void populateBlockPrefix(BuildCreativeModeTabContentsEvent event, BlockMaterialPrefix prefix) {
+    private static void populateBlockPrefix(Consumer<ItemStack> accept, BlockMaterialPrefix prefix) {
         for (GTMaterial material : GTMaterialRegistry.sortedMaterials()) {
             if ((material.has(MaterialProperty.HIDDEN)
                     && !gregtech.GregTechConfig.Rule.HIDDEN_MATERIALS.enabled())) continue;
@@ -101,18 +92,18 @@ public final class CreativeTabBootstrap {
             if (!prefix.isValidFor(material)) continue;
             ItemStack stack = GTBlocks.getCreativeStack(prefix, material);
             if (stack.isEmpty() || !CatalogVisibility.visible(stack)) continue;
-            event.accept(stack);
-            if (prefix == BlockMaterialPrefix.ore) acceptSedimentVariants(event, stack);
+            accept.accept(stack);
+            if (prefix == BlockMaterialPrefix.ore) acceptSedimentVariants(accept, stack);
         }
     }
 
     /** The four DUST_ORE hosts share the one ore block, so their obtainable stacks are listed explicitly. */
-    private static void acceptSedimentVariants(BuildCreativeModeTabContentsEvent event, ItemStack stack) {
+    private static void acceptSedimentVariants(Consumer<ItemStack> accept, ItemStack stack) {
         if (!(stack.getItem() instanceof BlockItem block) || !(block.getBlock() instanceof OreBlock ore)) return;
         for (OreHostStone host : OreHostStone.values()) {
             if (!host.isSediment()) continue;
             ItemStack variant = OreBlock.withStone(stack.copy(), ore.stateFor(host));
-            if (CatalogVisibility.visible(variant)) event.accept(variant);
+            if (CatalogVisibility.visible(variant)) accept.accept(variant);
         }
     }
 }

@@ -1,18 +1,10 @@
 package gregtech.content.block.misc;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.level.ChunkEvent;
-*///?} else {
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.event.level.ChunkEvent;
-//?}
+import net.minecraft.world.level.LevelAccessor;
 
 /** Routing changes only; active-state animation must not invalidate a cached connection. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class LongDistanceTopology {
     private static final java.util.Map<Level, Long> VERSIONS = new java.util.WeakHashMap<>();
 
@@ -27,9 +19,7 @@ public final class LongDistanceTopology {
     }
 
     /** Notification only: no route scan, chunk access or endpoint iteration in the event. */
-    @SubscribeEvent
-    public static void chunkLoaded(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) changed(level);
+    public static void chunkLoaded(LevelAccessor levelAccessor) {
+        if (levelAccessor instanceof ServerLevel level) changed(level);
     }
-
 }

@@ -1,21 +1,12 @@
 package gregtech.content.nuclear;
 
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
+import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.world.level.Level;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
-import java.util.*;
+import net.minecraft.world.level.LevelAccessor;
 
 /** Two-phase world-end exchange: every emission reads last cycle, independent of BE tick order. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class ReactorNetwork {
 
     /**
@@ -28,50 +19,38 @@ public final class ReactorNetwork {
      */
     private static final Map<Level, Set<ReactorCoreBlockEntity>> PENDING = new WeakHashMap<>();
 
-    private ReactorNetwork() {
-    }
+    private ReactorNetwork() {}
 
     public static void enqueue(ReactorCoreBlockEntity core) {
-        if (core.getLevel() != null && !core.getLevel().isClientSide) PENDING.computeIfAbsent(core.getLevel(), levelKey -> new HashSet<>()).add(core);
+        if (core.getLevel() != null && !core.getLevel().isClientSide)
+            PENDING.computeIfAbsent(core.getLevel(), levelKey -> new HashSet<>())
+                    .add(core);
     }
-//? if >=1.21.1 {
-    /*@SubscribeEvent
-    public static void end(LevelTickEvent.Post event) {
-        if (event.getLevel().isClientSide) return;
-        finishTick(event.getLevel());
+
+    public static void end(Level level) {
+        if (level.isClientSide) return;
+        finishTick(level);
     }
-*///?} else {
-    @SubscribeEvent
-    public static void end(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.level.isClientSide) return;
-        finishTick(event.level);
+
+    public static void unload(LevelAccessor level) {
+        if (!level.isClientSide()) PENDING.remove(level);
     }
-//?}
-//? if >=1.21.1 {
-    /*@SubscribeEvent
-    public static void unload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
-        if (!event.getLevel().isClientSide()) PENDING.remove(event.getLevel());
+
+    public static void stopped() {
+        PENDING.clear();
     }
-    @SubscribeEvent
-    public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) { PENDING.clear(); }
-*///?} else {
-    @SubscribeEvent
-    public static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) {
-        if (!event.getLevel().isClientSide()) PENDING.remove(event.getLevel());
-    }
-    @SubscribeEvent
-    public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) { PENDING.clear(); }
-//?}
+
     private static void finishTick(Level level) {
         var pending = PENDING.remove(level);
         if (pending == null) return;
-        var cores = pending.stream().filter(coreEntry -> !coreEntry.isRemoved()
-                && level.hasChunkAt(coreEntry.getBlockPos())).sorted(Comparator.comparingLong(
-                coreEntry -> coreEntry.getBlockPos().asLong())).toList();
+        var cores = pending.stream()
+                .filter(coreEntry -> !coreEntry.isRemoved() && level.hasChunkAt(coreEntry.getBlockPos()))
+                .sorted(Comparator.comparingLong(
+                        coreEntry -> coreEntry.getBlockPos().asLong()))
+                .toList();
         if (level.getGameTime() % 20 == 19) exchange(cores);
 
         for (var core : cores) core.react();
-
     }
 
     /** Only the supplied, ticking cores participate; never loads a neighboring chunk. */
@@ -84,41 +63,69 @@ public final class ReactorNetwork {
             positions.put(coreEntry.getBlockPos(), coreEntry);
             int[] neutronCounts = new int[coreEntry.rods.length], neutronEmissions = new int[coreEntry.rods.length];
             boolean[] rodModeration = new boolean[coreEntry.rods.length];
-            for (int rodSlot = 0; rodSlot < neutronCounts.length; rodSlot++) if (coreEntry.slotActive(rodSlot)) {
-                neutronCounts[rodSlot] = RodPhysics.self(coreEntry.rods[rodSlot], coreEntry.coolant());
-                neutronEmissions[rodSlot] = RodPhysics.emission(coreEntry.rods[rodSlot], coreEntry.neutrons[rodSlot], coreEntry.coolant());
-                rodModeration[rodSlot] = RodPhysics.moderated(coreEntry.rods[rodSlot]);
-            }
+            for (int rodSlot = 0; rodSlot < neutronCounts.length; rodSlot++)
+                if (coreEntry.slotActive(rodSlot)) {
+                    neutronCounts[rodSlot] = RodPhysics.self(coreEntry.rods[rodSlot], coreEntry.coolant());
+                    neutronEmissions[rodSlot] = RodPhysics.emission(
+                            coreEntry.rods[rodSlot], coreEntry.neutrons[rodSlot], coreEntry.coolant());
+                    rodModeration[rodSlot] = RodPhysics.moderated(coreEntry.rods[rodSlot]);
+                }
             incoming.put(coreEntry, neutronCounts);
             emissions.put(coreEntry, neutronEmissions);
             moderated.put(coreEntry, rodModeration);
         }
-        for (var coreEntry : cores) for (int rodSlot = 0; rodSlot < coreEntry.rods.length; rodSlot++) if (coreEntry.slotActive(rodSlot)) {
-            int count = emissions.get(coreEntry)[rodSlot];
-            boolean isModerated = moderated.get(coreEntry)[rodSlot];
-            if (count == 0 && !isModerated) continue;
-            if (coreEntry.rods.length == 1) {
-                int half = (int) RodPhysics.ceil(count, 2);
-                for (var side : Direction.Plane.HORIZONTAL) {
-                    var next = positions.get(coreEntry.getBlockPos().relative(side));
-                    if (next == null) continue;
-                    for (int edge = 0; edge < 2; edge++) send(coreEntry, rodSlot, next, edgeSlot(side.getOpposite(), edge, next.rods.length), half,
-                            isModerated, incoming);
-                }
-            } else {
-                int localX = rodSlot / 2, localZ = rodSlot % 2;
-                for (var side : Direction.Plane.HORIZONTAL) {
-                    int neighborX = localX + side.getStepX(), neighborZ = localZ + side.getStepZ();
-                    if (neighborX >= 0 && neighborX < 2 && neighborZ >= 0 && neighborZ < 2) send(coreEntry, rodSlot, coreEntry, neighborX * 2 + neighborZ,
-                            count, isModerated, incoming);
-                    else {
-                        var next = positions.get(coreEntry.getBlockPos().relative(side));
-                        if (next != null) send(coreEntry, rodSlot, next, edgeSlot(side.getOpposite(),
-                                side.getAxis() == Direction.Axis.X ? localZ : localX, next.rods.length), count, isModerated, incoming);
+        for (var coreEntry : cores)
+            for (int rodSlot = 0; rodSlot < coreEntry.rods.length; rodSlot++)
+                if (coreEntry.slotActive(rodSlot)) {
+                    int count = emissions.get(coreEntry)[rodSlot];
+                    boolean isModerated = moderated.get(coreEntry)[rodSlot];
+                    if (count == 0 && !isModerated) continue;
+                    if (coreEntry.rods.length == 1) {
+                        int half = (int) RodPhysics.ceil(count, 2);
+                        for (var side : Direction.Plane.HORIZONTAL) {
+                            var next = positions.get(coreEntry.getBlockPos().relative(side));
+                            if (next == null) continue;
+                            for (int edge = 0; edge < 2; edge++)
+                                send(
+                                        coreEntry,
+                                        rodSlot,
+                                        next,
+                                        edgeSlot(side.getOpposite(), edge, next.rods.length),
+                                        half,
+                                        isModerated,
+                                        incoming);
+                        }
+                    } else {
+                        int localX = rodSlot / 2, localZ = rodSlot % 2;
+                        for (var side : Direction.Plane.HORIZONTAL) {
+                            int neighborX = localX + side.getStepX(), neighborZ = localZ + side.getStepZ();
+                            if (neighborX >= 0 && neighborX < 2 && neighborZ >= 0 && neighborZ < 2)
+                                send(
+                                        coreEntry,
+                                        rodSlot,
+                                        coreEntry,
+                                        neighborX * 2 + neighborZ,
+                                        count,
+                                        isModerated,
+                                        incoming);
+                            else {
+                                var next = positions.get(coreEntry.getBlockPos().relative(side));
+                                if (next != null)
+                                    send(
+                                            coreEntry,
+                                            rodSlot,
+                                            next,
+                                            edgeSlot(
+                                                    side.getOpposite(),
+                                                    side.getAxis() == Direction.Axis.X ? localZ : localX,
+                                                    next.rods.length),
+                                            count,
+                                            isModerated,
+                                            incoming);
+                            }
+                        }
                     }
                 }
-            }
-        }
         for (var coreEntry : cores) {
             System.arraycopy(incoming.get(coreEntry), 0, coreEntry.neutrons, 0, coreEntry.neutrons.length);
             for (var rod : coreEntry.rods) RodPhysics.finishCycle(rod);
@@ -137,11 +144,18 @@ public final class ReactorNetwork {
         };
     }
 
-    private static void send(ReactorCoreBlockEntity source, int slot, ReactorCoreBlockEntity target, int targetSlot, int amount, boolean moderated,
+    private static void send(
+            ReactorCoreBlockEntity source,
+            int slot,
+            ReactorCoreBlockEntity target,
+            int targetSlot,
+            int amount,
+            boolean moderated,
             Map<ReactorCoreBlockEntity, int[]> incoming) {
         if (!target.slotActive(targetSlot)) return;
         var result = RodPhysics.receive(target.rods[targetSlot], amount, moderated);
-        incoming.get(target)[targetSlot] = RodPhysics.bound((long) incoming.get(target)[targetSlot] + result.absorbed());
+        incoming.get(target)[targetSlot] =
+                RodPhysics.bound((long) incoming.get(target)[targetSlot] + result.absorbed());
         incoming.get(source)[slot] = RodPhysics.bound((long) incoming.get(source)[slot] + result.reflected());
         if (result.moderates()) RodPhysics.moderate(source.rods[slot]);
     }

@@ -45,13 +45,9 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -182,12 +178,10 @@ public final class MaterialReloadTests {
         helper.assertTrue(current.compositionRevision() == ItemMaterialRegistry.compositionRevision(),
                 "stamp names the composition used by the overlay");
         var server = helper.getLevel().getServer();
-        var sync = new OnDatapackSyncEvent(server.getPlayerList(), null);
-        MachineRecipeLifecycle.syncing(sync);
-        MachineRecipeLifecycle.tags(new TagsUpdatedEvent(server.registryAccess(), true, true));
+        MachineRecipeLifecycle.syncing(server.getPlayerList());
+        MachineRecipeLifecycle.tags(false);
         helper.assertTrue(MachineRecipeOverlay.generation() == current.recipeRevision(),
                 "sync and integrated client tags reuse the committed server generation");
-        var serverTags = new TagsUpdatedEvent(server.registryAccess(), false, false);
         var manager = server.getRecipeManager();
         var original = List.copyOf(manager.getRecipes());
         var tagAliases = ItemMaterialForms.aliases();
@@ -202,10 +196,10 @@ public final class MaterialReloadTests {
 *///?} else {
             manager.replaceRecipes(List.of(MachineDatapackRecipe.addition(id, null)));
 //?}
-            MachineRecipeLifecycle.tags(serverTags);
+            MachineRecipeLifecycle.tags(true);
             helper.assertTrue(MachineRecipeOverlay.lastResult().failed(), "invalid overlay fails through the real recovery path");
             long failed = MachineRecipeOverlay.generation();
-            MachineRecipeLifecycle.syncing(sync);
+            MachineRecipeLifecycle.syncing(server.getPlayerList());
             helper.assertTrue(MachineRecipeOverlay.generation() == failed, "sync does not retry a failed generation");
             helper.assertTrue(ItemMaterialForms.aliases() == tagAliases, "failed overlay restores tagged form aliases");
             helper.assertTrue(ItemMaterialRegistry.base(mold).orElseThrow().equals(moldBeforeFailure),
@@ -215,7 +209,7 @@ public final class MaterialReloadTests {
                     "failure restores the Bath baseline instead of a partial overlay");
         } finally {
             manager.replaceRecipes(original);
-            MachineRecipeLifecycle.tags(serverTags);
+            MachineRecipeLifecycle.tags(true);
         }
         helper.assertTrue(MaterialPublication.current().recipeRevision() == current.recipeRevision() + 2,
                 "the next server tag generation commits after the failed generation");

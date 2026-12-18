@@ -25,30 +25,21 @@ import net.minecraft.server.packs.repository.*;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.AddPackFindersEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.AddPackFindersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Consumer;
 
 /** Registry-driven built-in datapack: avoids thousands of tiny processResources files. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID,bus=EventBusSubscriber.Bus.MOD)
 public final class MaterialTagPack extends BuiltInPackResources {
     private Map<ResourceLocation,byte[]> resources;
     private ResourcePrefixIndex index;
 
     public MaterialTagPack(Descriptor descriptor) { super(descriptor); }
 
-    @SubscribeEvent public static void packs(AddPackFindersEvent event) {
-        if (event.getPackType()!=PackType.SERVER_DATA) return;
-        event.addRepositorySource(output->{
+    public static void registerPacks(PackType packType, Consumer<RepositorySource> addRepositorySource) {
+        if (packType != PackType.SERVER_DATA) return;
+        addRepositorySource.accept(output -> {
             var pack = BuiltInPackResources.createPack(
                     "gt6ce:material_tags",
                     Component.literal("GregTech material tags"),

@@ -18,7 +18,6 @@ import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.negotiation.NegotiableNetworkComponent;
@@ -69,7 +68,7 @@ public final class StructureLayoutSyncTests {
             players.placeNewPlayer(connection, player, CommonListenerCookie.createInitial(profile, false));
             helper.assertTrue(layoutPackets(channel) == 1, "Login must send exactly one layout packet");
 
-            StructureLayoutLifecycle.tags(new TagsUpdatedEvent(server.registryAccess(), false, false));
+            StructureLayoutLifecycle.tags(true);
             helper.assertTrue(layoutPackets(channel) == 1, "Binding tags must not send layouts ahead of sync");
             players.reloadResources();
             helper.assertTrue(layoutPackets(channel) == 2, "Reload must send exactly one more layout packet");

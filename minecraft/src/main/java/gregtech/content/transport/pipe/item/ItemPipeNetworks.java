@@ -1,16 +1,10 @@
 package gregtech.content.transport.pipe.item;
 
+import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import java.util.*;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
-*///?} else {
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.TickEvent;
-//?}
+import net.minecraft.world.level.LevelAccessor;
 
 /**
  * Per-level scheduler for item pipes, which do not tick themselves. At the end of each level tick it
@@ -22,11 +16,6 @@ import net.minecraftforge.event.TickEvent;
  * new items arrive, its network's layout changes, or an inventory beside the network reports room.
  * A source whose own bandwidth is spent waits for the next window.</p>
  */
-//? if >=1.21.1 {
-/*@net.neoforged.fml.common.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-*///?} else {
-@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-//?}
 public final class ItemPipeNetworks {
     private static final int MIN_RETRY = 10;
     private static final int MAX_RETRY = 40;
@@ -160,15 +149,13 @@ public final class ItemPipeNetworks {
 
     // ── Tick ─────────────────────────────────────────────────────────────────
 
-//? if >=1.21.1 {
-    /*@SubscribeEvent public static void end(LevelTickEvent.Post event) { tick(event.getLevel()); }
-    @SubscribeEvent public static void unload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) { if (!event.getLevel().isClientSide()) STATES.remove(event.getLevel()); }
-*///?} else {
-    @SubscribeEvent public static void end(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) tick(event.level);
+    public static void end(Level level) {
+        tick(level);
     }
-    @SubscribeEvent public static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) { if (!event.getLevel().isClientSide()) STATES.remove(event.getLevel()); }
-//?}
+
+    public static void unload(LevelAccessor level) {
+        if (!level.isClientSide()) STATES.remove(level);
+    }
 
     static void tick(Level level) {
         if (level.isClientSide) return;
@@ -201,7 +188,8 @@ public final class ItemPipeNetworks {
     }
 
     private static boolean loaded(State state, ItemPipeBlockEntity pipe) {
-        return !pipe.isRemoved() && state.level.hasChunkAt(pipe.getBlockPos())
+        return !pipe.isRemoved()
+                && state.level.hasChunkAt(pipe.getBlockPos())
                 && state.level.getBlockEntity(pipe.getBlockPos()) == pipe;
     }
 
@@ -242,7 +230,8 @@ public final class ItemPipeNetworks {
             waiting.backoff = 0;
             state.schedule(waiting, pipe.nextBandwidthWindow());
         } else {
-            waiting.backoff = moved > 0 ? 0 : waiting.backoff == 0 ? MIN_RETRY : Math.min(MAX_RETRY, waiting.backoff * 2);
+            waiting.backoff =
+                    moved > 0 ? 0 : waiting.backoff == 0 ? MIN_RETRY : Math.min(MAX_RETRY, waiting.backoff * 2);
             state.schedule(waiting, now + Math.max(MIN_RETRY, waiting.backoff));
         }
     }
