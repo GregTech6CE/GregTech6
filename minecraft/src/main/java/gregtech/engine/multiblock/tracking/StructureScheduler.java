@@ -1,29 +1,14 @@
 package gregtech.engine.multiblock.tracking;
 
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
-
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.level.ChunkEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-*///?} else {
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.server.ServerLifecycleHooks;
-//?}
-
+import gregtech.platform.LoaderHooks;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 
 /** End-of-tick structure scans. Formed controllers that just changed are not subject to the cell budget. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class StructureScheduler {
     public static final int CELLS_PER_TICK = 20_000;
     public static final int SAFETY_PERIOD = 600;
@@ -49,7 +34,7 @@ public final class StructureScheduler {
     }
 
     public static void enqueueAll() {
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = LoaderHooks.currentServer();
         if (server != null) StructureWatchIndex.enqueueAll(server);
     }
 
@@ -58,7 +43,7 @@ public final class StructureScheduler {
      * loses its formed bit now; every other tracker is only queued for a budgeted rescan.
      */
     public static void epochChanged(java.util.Set<String> machines) {
-        var server = ServerLifecycleHooks.getCurrentServer();
+        var server = LoaderHooks.currentServer();
         if (server == null) return;
         for (ServerLevel level : server.getAllLevels()) {
             for (StructureTracker tracker : StructureWatchIndex.all(level)) {
@@ -85,57 +70,23 @@ public final class StructureScheduler {
         return name != null && machines.contains(name);
     }
 
-    //? if >=1.21.1 {
-    /*@SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void end(LevelTickEvent.Post event) {
-        end(event.getLevel());
-    }
-    @SubscribeEvent
-    public static void load(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            StructureTrackingEvents.record("ChunkEvent.Load " + event.getChunk().getPos().toLong());
-            StructureWatchIndex.chunkLoaded(level, event.getChunk().getPos());
-        }
-    }
-    @SubscribeEvent
-    public static void unloadChunk(ChunkEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            StructureTrackingEvents.record("ChunkEvent.Unload " + event.getChunk().getPos().toLong());
-            StructureWatchIndex.chunkUnloaded(level, event.getChunk().getPos());
-        }
-    }
-    @SubscribeEvent
-    public static void unloadLevel(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) StructureWatchIndex.unloadWorld(level);
-    }
-    *///?} else {
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void end(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        end(event.level);
-    }
-
-    @SubscribeEvent
-    public static void load(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            StructureTrackingEvents.record("ChunkEvent.Load " + event.getChunk().getPos().toLong());
-            StructureWatchIndex.chunkLoaded(level, event.getChunk().getPos());
+    public static void chunkLoaded(LevelAccessor levelAccessor, ChunkPos pos) {
+        if (levelAccessor instanceof ServerLevel level) {
+            StructureTrackingEvents.record("ChunkEvent.Load " + pos.toLong());
+            StructureWatchIndex.chunkLoaded(level, pos);
         }
     }
 
-    @SubscribeEvent
-    public static void unloadChunk(ChunkEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            StructureTrackingEvents.record("ChunkEvent.Unload " + event.getChunk().getPos().toLong());
-            StructureWatchIndex.chunkUnloaded(level, event.getChunk().getPos());
+    public static void chunkUnloaded(LevelAccessor levelAccessor, ChunkPos pos) {
+        if (levelAccessor instanceof ServerLevel level) {
+            StructureTrackingEvents.record("ChunkEvent.Unload " + pos.toLong());
+            StructureWatchIndex.chunkUnloaded(level, pos);
         }
     }
 
-    @SubscribeEvent
-    public static void unloadLevel(net.minecraftforge.event.level.LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) StructureWatchIndex.unloadWorld(level);
+    public static void unloadLevel(LevelAccessor levelAccessor) {
+        if (levelAccessor instanceof ServerLevel level) StructureWatchIndex.unloadWorld(level);
     }
-    //?}
 
     private static void end(Level level) {
         if (!(level instanceof ServerLevel server) || level.isClientSide) return;
@@ -157,8 +108,7 @@ public final class StructureScheduler {
             StructureTracker tracker = normal.get(index);
             int cost = tracker.cellCount();
             if (evaluated && cost > budget) {
-                for (int rest = normal.size() - 1; rest >= index; rest--)
-                    StructureWatchIndex.requeue(normal.get(rest));
+                for (int rest = normal.size() - 1; rest >= index; rest--) StructureWatchIndex.requeue(normal.get(rest));
                 return;
             }
             budget -= cost;

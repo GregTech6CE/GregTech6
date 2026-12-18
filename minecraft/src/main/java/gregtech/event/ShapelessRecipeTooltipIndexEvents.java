@@ -1,34 +1,22 @@
 package gregtech.event;
 
 import gregtech.content.recipe.ShapelessRecipeTooltipIndex;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
+import javax.annotation.Nullable;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 
 /** Rebuilds the shapeless tooltip index when server recipes become available. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class ShapelessRecipeTooltipIndexEvents {
     private ShapelessRecipeTooltipIndexEvents() {}
 
-    @SubscribeEvent
-    public static void onServerStarted(ServerStartedEvent event) {
-        ShapelessRecipeTooltipIndex.rebuild(event.getServer().getRecipeManager(), event.getServer().registryAccess());
+    public static void onServerStarted(MinecraftServer server) {
+        ShapelessRecipeTooltipIndex.rebuild(server.getRecipeManager(), server.registryAccess());
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDatapackSync(OnDatapackSyncEvent event) {
-        if (event.getPlayer() != null) return;
-        var server = event.getPlayerList().getServer();
+    public static void onDatapackSync(@Nullable ServerPlayer player, PlayerList players) {
+        if (player != null) return;
+        var server = players.getServer();
         ShapelessRecipeTooltipIndex.rebuild(server.getRecipeManager(), server.registryAccess());
     }
 }

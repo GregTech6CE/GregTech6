@@ -1,24 +1,12 @@
 package gregtech.content.hazard;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
-
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 /**
  * GT6's <em>bathing</em> hazard: a body that overlaps a fluid block with bathing rows gets those
@@ -51,20 +39,12 @@ import java.util.Set;
  * <p>The web flag ({@code BlockBaseFluid} {@code setInWeb()}) is not here: it is a property of the
  * fluid <em>block</em>, so {@code GTWorldFluidBlock#entityInside} applies it.
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class BathingEffectEvents {
 
     private BathingEffectEvents() {}
 
     /** GT6 {@code GT_API_Proxy}, same {@code LOWEST} priority. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-//? if >=1.21.1 {
-    /*public static void onLivingTick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof LivingEntity entity))return;
-*///?} else {
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        LivingEntity entity = event.getEntity();
-//?}
+    public static void onLivingTick(LivingEntity entity) {
         Level level = entity.level();
         if (level.isClientSide || entity.isDeadOrDying()) return;
         for (Fluid fluid : fluidsTouching(level, entity)) {

@@ -1,26 +1,13 @@
 package gregtech;
 
 import java.nio.file.Files;
-//? if >=1.21.1 {
-/*import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.config.ModConfigEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
-*///?} else {
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-@Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
-//?}
+import java.nio.file.Path;
+
 public final class ConfigFileFormatting {
     private ConfigFileFormatting() {}
 
-    @SubscribeEvent public static void loaded(ModConfigEvent.Loading event) { format(event); }
-    @SubscribeEvent public static void reloaded(ModConfigEvent.Reloading event) { format(event); }
-
-    private static void format(ModConfigEvent event) {
-        if (!event.getConfig().getModId().equals(gregtech.engine.mod.GregTechIdentity.MOD_ID)) return;
-        var path = event.getConfig().getFullPath();
+    public static void format(String modId, Path path) {
+        if (!gregtech.engine.mod.GregTechIdentity.MOD_ID.equals(modId)) return;
         try {
             if (!Files.isRegularFile(path)) return;
             String before = Files.readString(path);

@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
@@ -26,16 +27,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.server.packs.resources.IoSupplier;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.AddPackFindersEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.AddPackFindersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 
 /**
  * The single owner of dynamically published recipe resources.
@@ -45,7 +38,6 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * id inside a layer fails with both owners named instead of being resolved by registration order.
  * The override layer sits above vanilla data, the generated layer below it.</p>
  */
-@EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class RecipePublishing {
     @FunctionalInterface
     public interface Contributor {
@@ -91,20 +83,28 @@ public final class RecipePublishing {
         GENERATED.contribute(new Entry(owner, contributor));
     }
 
-    @SubscribeEvent
-    public static void packs(AddPackFindersEvent event) {
-        if (event.getPackType() != PackType.SERVER_DATA) return;
+    public static void registerPacks(PackType packType, Consumer<RepositorySource> addRepositorySource) {
+        if (packType != PackType.SERVER_DATA) return;
         var overrideNamespaces = new TreeSet<>(GENERATED_NAMESPACES);
         overrideNamespaces.add("minecraft");
         CompatCraftingPack.addOverrideNamespaces(overrideNamespaces);
-        add(event, "gt6ce:recipe_overrides", OVERRIDES, Collections.unmodifiableSet(overrideNamespaces), true);
-        add(event, "gt6ce:generated_recipes", GENERATED, GENERATED_NAMESPACES, false);
+        add(
+                addRepositorySource,
+                "gt6ce:recipe_overrides",
+                OVERRIDES,
+                Collections.unmodifiableSet(overrideNamespaces),
+                true);
+        add(addRepositorySource, "gt6ce:generated_recipes", GENERATED, GENERATED_NAMESPACES, false);
     }
 
     private static void add(
-            AddPackFindersEvent event, String id, Layer layer, Set<String> namespaces, boolean top) {
+            Consumer<RepositorySource> addRepositorySource,
+            String id,
+            Layer layer,
+            Set<String> namespaces,
+            boolean top) {
         String description = layer.description;
-        event.addRepositorySource(output -> {
+        addRepositorySource.accept(output -> {
             Pack pack = BuiltInPackResources.createPack(
                     id,
                     Component.literal(description),
@@ -194,19 +194,21 @@ public final class RecipePublishing {
                 try {
                     entry.contributor().contribute(local);
                 } catch (RuntimeException failure) {
-                    LogUtils.getLogger().error("Failed to generate {} recipes from {}", description, entry.owner(), failure);
+                    LogUtils.getLogger()
+                            .error("Failed to generate {} recipes from {}", description, entry.owner(), failure);
                     throw failure;
                 }
                 for (var recipe : local.entrySet()) {
                     var id = recipe.getKey();
                     if (!namespaces.contains(id.getNamespace())) {
-                        throw new IllegalStateException("Undeclared recipe namespace for " + id + " from " + entry.owner());
+                        throw new IllegalStateException(
+                                "Undeclared recipe namespace for " + id + " from " + entry.owner());
                     }
                     var previous = fixedRows.rows().get(id);
                     if (previous == null) previous = rows.putIfAbsent(id, new Row(entry.owner(), recipe.getValue()));
                     if (previous != null) {
-                        throw new IllegalStateException("Duplicate dynamic recipe " + id + " from "
-                                + previous.owner() + " and " + entry.owner());
+                        throw new IllegalStateException("Duplicate dynamic recipe " + id + " from " + previous.owner()
+                                + " and " + entry.owner());
                     }
                     index.add(id);
                 }
@@ -245,9 +247,9 @@ public final class RecipePublishing {
         public IoSupplier<InputStream> getRootResource(String... path) {
             if (path.length != 1 || !path[0].equals("pack.mcmeta")) return null;
             return () -> new ByteArrayInputStream(("{\"pack\":{\"pack_format\":"
-                    + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
-                    + ",\"description\":\""
-                    + layer.description + "\"}}")
+                            + SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA)
+                            + ",\"description\":\""
+                            + layer.description + "\"}}")
                     .getBytes(StandardCharsets.UTF_8));
         }
 
@@ -262,13 +264,14 @@ public final class RecipePublishing {
         }
 
         @Override
-        public void listResources(
-                PackType type, String namespace, String path, PackResources.ResourceOutput output) {
+        public void listResources(PackType type, String namespace, String path, PackResources.ResourceOutput output) {
             if (type != PackType.SERVER_DATA || !namespaces.contains(namespace) || !recipePath(path)) return;
             var data = data();
-            var ids = Iterables.mergeSorted(List.of(
-                    data.fixed().index().under(namespace, path),
-                    data.dynamic().index().under(namespace, path)), Comparator.naturalOrder());
+            var ids = Iterables.mergeSorted(
+                    List.of(
+                            data.fixed().index().under(namespace, path),
+                            data.dynamic().index().under(namespace, path)),
+                    Comparator.naturalOrder());
             for (var id : ids) {
                 byte[] bytes = data.row(id).bytes();
                 output.accept(id, () -> new ByteArrayInputStream(bytes));

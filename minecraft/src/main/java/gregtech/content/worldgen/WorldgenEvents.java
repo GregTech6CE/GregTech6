@@ -2,28 +2,17 @@ package gregtech.content.worldgen;
 
 import static net.minecraft.commands.Commands.literal;
 
-import gregtech.engine.mod.GregTechIdentity;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-*///?} else {
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
 
-@EventBusSubscriber(modid = GregTechIdentity.MOD_ID)
 public final class WorldgenEvents {
     private WorldgenEvents() {}
 
-    @SubscribeEvent
-    public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(literal("gt6ce")
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(literal("gt6ce")
                 .requires(source -> source.hasPermission(2))
                 .then(literal("worldgen").then(WorldgenLocate.command("locate"))));
-        event.getDispatcher().register(literal("locate")
-                .requires(source -> source.hasPermission(2))
-                .then(WorldgenLocate.command("gt6ce")));
+        dispatcher.register(
+                literal("locate").requires(source -> source.hasPermission(2)).then(WorldgenLocate.command("gt6ce")));
     }
 }
