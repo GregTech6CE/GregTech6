@@ -22,11 +22,6 @@ import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionUtils;
 //?}
 import net.minecraft.world.phys.AABB;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-*///?} else {
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
-//?}
 
 /** GT6's fluid inset and bottle shell/cap textures, with full-block UVs for the 3×3 sprite layout. */
 public final class BottleCrateRenderer implements BlockEntityRenderer<BottleCrateBlockEntity> {
@@ -44,8 +39,7 @@ public final class BottleCrateRenderer implements BlockEntityRenderer<BottleCrat
         for (int slot=0;slot<BottleCrateBlockEntity.SLOTS;slot++) {
             var stack=bottles.apply(slot); if (stack.isEmpty()) continue;
             var fluid=gregtech.content.food.BottleContents.resolve(stack); if (fluid.isEmpty()) continue;
-            var properties=IClientFluidTypeExtensions.of(fluid.getFluid());
-            var texture=properties.getStillTexture(fluid); if (texture==null) continue;
+            var texture=ClientFluidVisuals.stillTexture(fluid); if (texture==null) continue;
             var sprite=CrucibleRenderSprites.resolve(texture);
 //? if >=1.21.1 {
             /*int color=stack.is(Items.EXPERIENCE_BOTTLE) ? EXPERIENCE_BOTTLE_TINT
@@ -54,7 +48,7 @@ public final class BottleCrateRenderer implements BlockEntityRenderer<BottleCrat
             int color=stack.is(Items.EXPERIENCE_BOTTLE) ? EXPERIENCE_BOTTLE_TINT
                     : stack.getItem() instanceof PotionItem ? PotionUtils.getColor(stack)
 //?}
-                    : properties.getTintColor(fluid);
+                    : ClientFluidVisuals.tintColor(fluid);
             surface(pose.last(),out,BottleCrateGeometry.bounds(slot,0),sprite.getU0(),sprite.getU1(),sprite.getV0(),sprite.getV1(),color,light,false,true);
         }
         // Complete each texture pass before changing buffers; a previous consumer may become invalid.

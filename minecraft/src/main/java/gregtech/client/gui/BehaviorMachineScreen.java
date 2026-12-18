@@ -1,5 +1,6 @@
 package gregtech.client.gui;
 
+import gregtech.client.ClientFluidVisuals;
 import gregtech.engine.inventory.menu.BehaviorMachineMenu;
 import gregtech.api.addon.platform.BehaviorMachineGui;
 
@@ -15,10 +16,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.fluids.FluidStack;
 //?}
 
@@ -122,10 +121,9 @@ public class BehaviorMachineScreen extends BehaviorMachineHostScreen implements 
         int amount = menu.tankAmount(tank);
         int filled = scaled(amount, slot.capacity(), BehaviorMachineGui.TANK_HEIGHT - 2);
         if (filled > 0 && !fluid.isEmpty()) {
-            IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid.getFluid());
             TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                    .apply(extensions.getStillTexture(fluid));
-            int tint = extensions.getTintColor(fluid);
+                    .apply(ClientFluidVisuals.stillTexture(fluid));
+            int tint = ClientFluidVisuals.tintColor(fluid);
             float red = ((tint >> 16) & 0xFF) / 255.0F;
             float green = ((tint >> 8) & 0xFF) / 255.0F;
             float blue = (tint & 0xFF) / 255.0F;

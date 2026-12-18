@@ -1,5 +1,6 @@
 package gregtech.client.gui;
 
+import gregtech.client.ClientFluidVisuals;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.inventory.menu.SlotFluid;
 
@@ -14,10 +15,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.fluids.FluidStack;
 //?}
 
@@ -101,14 +100,13 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
 
-            IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluid.getFluid());
-            ResourceLocation stillTex = props.getStillTexture(fluid);
+            ResourceLocation stillTex = ClientFluidVisuals.stillTexture(fluid);
             if (stillTex == null) continue;
 
             TextureAtlasSprite sprite = Minecraft.getInstance()
                     .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(stillTex);
 
-            int color = props.getTintColor(fluid);
+            int color = ClientFluidVisuals.tintColor(fluid);
             float r = ((color >> 16) & 0xFF) / 255f;
             float g = ((color >> 8) & 0xFF) / 255f;
             float b = (color & 0xFF) / 255f;
