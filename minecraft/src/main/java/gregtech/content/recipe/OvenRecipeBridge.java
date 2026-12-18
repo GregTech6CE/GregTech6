@@ -1,15 +1,14 @@
 package gregtech.content.recipe;
 
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.crafting.RecipeHolder;
-*///?} else {
-import gregtech.GregTech;
-//?}
+import com.mojang.logging.LogUtils;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
@@ -19,10 +18,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SmeltingRecipe;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Converts vanilla furnace/blast furnace smelting recipes into GT6 oven recipes on server start, and
@@ -54,32 +49,23 @@ public final class OvenRecipeBridge {
     }
 
     static void mirror(RecipeManager manager, RegistryAccess access) {
-//? if >=1.21.1 {
-        /*List<RecipeHolder<?>> rewritten = new ArrayList<>();
-*///?} else {
-        List<Recipe<?>> rewritten = new ArrayList<>();
-//?}
+        List<RecipeLookupCompat.RecipeEntry> rewritten = new ArrayList<>();
         int mirrored = 0;
         int unsmelted = 0;
         int dropped = 0;
 
-//? if >=1.21.1 {
-        /*for (RecipeHolder<?> holder : new ArrayList<>(manager.getRecipes())) {
-            Recipe<?> recipe = holder.value();
-*///?} else {
-        for (Recipe<?> recipe : new ArrayList<>(manager.getRecipes())) {
-//?}
+        for (var entry : RecipeLookupCompat.entries(manager)) {
+            Recipe<?> recipe = entry.recipe();
             // GT6 imprint listeners only create a row when its optional form actually exists.
             // NeoForge represents unresolved tags as a barrier stack; length alone is insufficient.
-//? if >=1.21.1 {
-            /*var recipeId = holder.id();
-*///?} else {
-            var recipeId = recipe.getId();
-//?}
-            if (recipeId.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) && recipeId.getPath().startsWith("clay_molds/imprint_")
-                    && recipe.getIngredients().stream().anyMatch(input -> input != Ingredient.EMPTY
-                    && java.util.Arrays.stream(input.getItems()).noneMatch(stack -> !stack.isEmpty()
-                    && !stack.is(net.minecraft.world.item.Items.BARRIER)))) continue;
+            var recipeId = entry.id();
+            if (recipeId.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
+                    && recipeId.getPath().startsWith("clay_molds/imprint_")
+                    && recipe.getIngredients().stream()
+                            .anyMatch(input -> input != Ingredient.EMPTY
+                                    && java.util.Arrays.stream(input.getItems())
+                                            .noneMatch(stack -> !stack.isEmpty()
+                                                    && !stack.is(net.minecraft.world.item.Items.BARRIER)))) continue;
             ItemStack result = resultOf(recipe, access);
             boolean cooking = recipe.getType() == RecipeType.SMELTING || recipe.getType() == RecipeType.BLASTING;
             // GT6 Loader_Recipes_Furnace removes every cooking row whose input and output both
@@ -87,25 +73,25 @@ public final class OvenRecipeBridge {
             // vanilla furnace turns ore blocks straight into ingots, the step GT6 deliberately removed.
             // Recipes this mod authors itself already encode the proper conversions (stone firing,
             // ceramic and mold firing), so only foreign rows are subject to the removal.
-            if (cooking && !recipeId.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
-                    && oreDicted(firstInput(recipe)) && oreDicted(result)
+            if (cooking
+                    && !recipeId.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
+                    && oreDicted(firstInput(recipe))
+                    && oreDicted(result)
                     && hasPublishedCookingReplacement(firstInput(recipe))
                     && !isRetainedVanillaSmelting(recipeId, recipe, result)) {
                 dropped++;
                 continue;
             }
-            boolean vanillaRawIron = cooking && isRetainedVanillaSmelting(recipeId, recipe, result)
+            boolean vanillaRawIron = cooking
+                    && isRetainedVanillaSmelting(recipeId, recipe, result)
                     && firstInput(recipe).is(net.minecraft.world.item.Items.RAW_IRON);
             boolean neverFurnace = cooking && (MachineRecipeMaps.isNeverFurnace(result) || vanillaRawIron);
 
             if (neverFurnace) {
-                ItemStack scrap = vanillaRawIron ? vanillaRawIronOutput() : MachineRecipeMaps.neverFurnaceOutput(result);
+                ItemStack scrap =
+                        vanillaRawIron ? vanillaRawIronOutput() : MachineRecipeMaps.neverFurnaceOutput(result);
                 if (recipe instanceof AbstractCookingRecipe cookingRecipe) {
-//? if >=1.21.1 {
-                    /*rewritten.add(new RecipeHolder<>(holder.id(), unSmelt(cookingRecipe, scrap)));
-*///?} else {
-                    rewritten.add(unSmelt(cookingRecipe, scrap));
-//?}
+                    rewritten.add(RecipeLookupCompat.entry(recipeId, unSmelt(recipeId, cookingRecipe, scrap)));
                     unsmelted++;
                 }
                 if (recipe.getType() == RecipeType.SMELTING) {
@@ -114,19 +100,17 @@ public final class OvenRecipeBridge {
                     var seen = new java.util.HashSet<Item>();
                     for (var candidate : smeltingInputs(recipe, recipeId)) {
                         ItemStack input = candidate.copyWithCount(1);
-                        if (!input.isEmpty() && seen.add(input.getItem())
-                                && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem()).isEmpty()
+                        if (!input.isEmpty()
+                                && seen.add(input.getItem())
+                                && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem())
+                                        .isEmpty()
                                 && MachineRecipeMaps.replaceSmelting(input, scrap)) mirrored++;
                     }
                 }
                 continue;
             }
 
-//? if >=1.21.1 {
-            /*rewritten.add(holder);
-*///?} else {
-            rewritten.add(recipe);
-//?}
+            rewritten.add(entry);
             if (recipe.getType() == RecipeType.SMELTING) {
                 // Vanilla glass has one ingredient containing both sand variants. Mirroring only
                 // its first stack restores the furnace recipe but still strands red sand in the GT oven.
@@ -134,26 +118,27 @@ public final class OvenRecipeBridge {
                 var seen = new java.util.HashSet<Item>();
                 for (var candidate : inputs) {
                     ItemStack input = candidate.copyWithCount(1);
-                    if (!input.isEmpty() && seen.add(input.getItem()) && !result.isEmpty()
-                            && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem()).isEmpty()
+                    if (!input.isEmpty()
+                            && seen.add(input.getItem())
+                            && !result.isEmpty()
+                            && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem())
+                                    .isEmpty()
                             && MachineRecipeMaps.replaceSmelting(input, result)) mirrored++;
                 }
             }
         }
 
-//? if >=1.21.1 {
-        /*int fuelled = mirrorIntoFurnace(rewritten, access);
-        var unique = new java.util.LinkedHashMap<net.minecraft.resources.ResourceLocation, RecipeHolder<?>>();
-        for (var holder : rewritten) unique.putIfAbsent(holder.id(), holder);
-        manager.replaceRecipes(unique.values());
-        com.mojang.logging.LogUtils.getLogger().info("Converted {} vanilla smelting recipes to GT6 oven recipes; {} un-smelted"
-*///?} else {
         int fuelled = mirrorIntoFurnace(rewritten, access);
-        gregtech.content.recipe.RuntimeRecipeLifecycle.replaceGenerated(manager, rewritten);
-        GregTech.LOGGER.info("Converted {} vanilla smelting recipes to GT6 oven recipes; {} un-smelted"
-//?}
-                + " (NEVER_FURNACE materials yield scrap instead); {} material rows dropped; {} GT"
-                + " furnace rows added to the vanilla furnace.", mirrored, unsmelted, dropped, fuelled);
+        RecipeLookupCompat.replaceUnique(manager, rewritten);
+        LogUtils.getLogger()
+                .info(
+                        "Converted {} vanilla smelting recipes to GT6 oven recipes; {} un-smelted"
+                                + " (NEVER_FURNACE materials yield scrap instead); {} material rows dropped; {} GT"
+                                + " furnace rows added to the vanilla furnace.",
+                        mirrored,
+                        unsmelted,
+                        dropped,
+                        fuelled);
     }
 
     /**
@@ -164,55 +149,41 @@ public final class OvenRecipeBridge {
      *
      * @return how many recipes were added
      */
-//? if >=1.21.1 {
-    /*private static int mirrorIntoFurnace(List<RecipeHolder<?>> recipes, RegistryAccess access) {
-*///?} else {
-    private static int mirrorIntoFurnace(List<Recipe<?>> recipes, RegistryAccess access) {
-//?}
+    private static int mirrorIntoFurnace(List<RecipeLookupCompat.RecipeEntry> recipes, RegistryAccess access) {
         preferMaterialRows(recipes);
         java.util.Set<Item> covered = new java.util.HashSet<>();
-//? if >=1.21.1 {
-        /*for (RecipeHolder<?> holder : recipes) {
-            Recipe<?> recipe = holder.value();
-*///?} else {
-        for (Recipe<?> recipe : recipes) {
-//?}
+        for (var entry : recipes) {
+            Recipe<?> recipe = entry.recipe();
             if (recipe.getType() != RecipeType.SMELTING) continue;
             for (var ingredient : recipe.getIngredients()) {
                 for (ItemStack stack : ingredient.getItems()) covered.add(stack.getItem());
             }
         }
         int added = 0;
-        var ordered=new ArrayList<>(MachineRecipeMaps.Furnace.recipeRows);
-        ordered.sort(java.util.Comparator.comparing((gregtech.engine.recipe.Recipe row)->sortKey(firstStack(row.itemInputs), access))
-                .thenComparing(row->sortKey(firstStack(row.itemOutputs), access)));
+        var ordered = new ArrayList<>(MachineRecipeMaps.Furnace.recipeRows);
+        ordered.sort(java.util.Comparator.comparing(
+                        (gregtech.engine.recipe.Recipe row) -> sortKey(firstStack(row.itemInputs), access))
+                .thenComparing(row -> sortKey(firstStack(row.itemOutputs), access)));
         for (gregtech.engine.recipe.Recipe gt : ordered) {
             if (!gt.enabled || gt.hidden) continue;
-            if (hasFluidInput(gt)) continue;   // the vanilla furnace has no fluid tank
+            if (hasFluidInput(gt)) continue; // the vanilla furnace has no fluid tank
             ItemStack input = firstStack(gt.itemInputs);
             ItemStack output = firstStack(gt.itemOutputs);
             if (input.isEmpty() || output.isEmpty() || input.getCount() != 1) continue;
-            if (!covered.add(input.getItem())) continue;   // the vanilla list already covers this input
+            if (!covered.add(input.getItem())) continue; // the vanilla list already covers this input
             var cooking = gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem());
             float experience = cooking.map(data -> data.experience()).orElse(0.0F);
-            var category = cooking.map(data -> data.food()).orElse(false) ? CookingBookCategory.FOOD : CookingBookCategory.MISC;
-//? if >=1.21.1 {
-            /*var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce",
-                    "furnace/" + BuiltInRegistries.ITEM.getKey(input.getItem()).getNamespace()
-                            + "/" + BuiltInRegistries.ITEM.getKey(input.getItem()).getPath());
-            recipes.add(new RecipeHolder<>(id, new SmeltingRecipe(
-*///?} else {
-            recipes.add(new SmeltingRecipe(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GregTech.NAMESPACE,
-                            "furnace/" + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(input.getItem()).getNamespace()
-                                    + "/" + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(input.getItem()).getPath()),
-//?}
-                    "", category, Ingredient.of(input), output.copy(), experience,
-//? if >=1.21.1 {
-                    /*200)));   // vanilla furnace cooking time, as in GT6's FurnaceRecipes registration
-*///?} else {
-                    200));   // vanilla furnace cooking time, as in GT6's FurnaceRecipes registration
-//?}
+            var category = cooking.map(data -> data.food()).orElse(false)
+                    ? CookingBookCategory.FOOD
+                    : CookingBookCategory.MISC;
+            var itemId = Mc.itemId(input.getItem());
+            var id = ResourceLocation.fromNamespaceAndPath(
+                    GregTechIdentity.REGISTRY_NAMESPACE, "furnace/" + itemId.getNamespace() + "/" + itemId.getPath());
+            // vanilla furnace cooking time, as in GT6's FurnaceRecipes registration
+            recipes.add(RecipeLookupCompat.entry(
+                    id,
+                    RecipeLookupCompat.smelting(
+                            id, "", category, Ingredient.of(input), output.copy(), experience, 200)));
             ADDED_TO_VANILLA.add(input);
             added++;
         }
@@ -222,155 +193,152 @@ public final class OvenRecipeBridge {
     }
 
     /** Original MTE firing enables blast furnace as well as ordinary furnace (F,F,T). */
-//? if >=1.21.1 {
-    /*private static void mirrorClayMoldBlasting(List<RecipeHolder<?>> recipes) {
-*///?} else {
-    private static void mirrorClayMoldBlasting(List<Recipe<?>> recipes) {
-//?}
-        var covered=new java.util.HashSet<Item>();
-        for (var holder:recipes) {
-//? if >=1.21.1 {
-            /*var recipe=holder.value();
-*///?} else {
-            var recipe=holder;
-//?}
-            if (recipe.getType()!=RecipeType.BLASTING)continue;
-            for (var ingredient:recipe.getIngredients())for (var stack:ingredient.getItems())covered.add(stack.getItem());
+    private static void mirrorClayMoldBlasting(List<RecipeLookupCompat.RecipeEntry> recipes) {
+        var covered = new java.util.HashSet<Item>();
+        for (var entry : recipes) {
+            var recipe = entry.recipe();
+            if (recipe.getType() != RecipeType.BLASTING) continue;
+            for (var ingredient : recipe.getIngredients())
+                for (var stack : ingredient.getItems()) covered.add(stack.getItem());
         }
-        int added=0;
-        for (var raw:gregtech.content.recipe.ClayMoldCatalog.RAW) {
-            var input=gregtech.content.recipe.ClayMoldRecipes.input(raw);
-            if (!covered.add(input.getItem()))continue;
-            var output=gregtech.content.recipe.ClayMoldRecipes.output(raw);
-            var id=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce","clay_molds/blast_"+raw.id());
-//? if >=1.21.1 {
-            /*recipes.add(new RecipeHolder<>(id,new net.minecraft.world.item.crafting.BlastingRecipe(
-                    "",CookingBookCategory.MISC,Ingredient.of(input),output,0.0F,100)));
-*///?} else {
-            recipes.add(new net.minecraft.world.item.crafting.BlastingRecipe(id,
-                    "",CookingBookCategory.MISC,Ingredient.of(input),output,0.0F,100));
-//?}
+        int added = 0;
+        for (var raw : gregtech.content.recipe.ClayMoldCatalog.RAW) {
+            var input = gregtech.content.recipe.ClayMoldRecipes.input(raw);
+            if (!covered.add(input.getItem())) continue;
+            var output = gregtech.content.recipe.ClayMoldRecipes.output(raw);
+            var id = ResourceLocation.fromNamespaceAndPath(
+                    GregTechIdentity.REGISTRY_NAMESPACE, "clay_molds/blast_" + raw.id());
+            recipes.add(RecipeLookupCompat.entry(
+                    id,
+                    RecipeLookupCompat.blasting(
+                            id, "", CookingBookCategory.MISC, Ingredient.of(input), output, 0.0F, 100)));
             added++;
         }
-        com.mojang.logging.LogUtils.getLogger().info("[gregtech] Original clay mold blast firing: {} rows",added);
+        LogUtils.getLogger().info("[gregtech] Original clay mold blast firing: {} rows", added);
     }
 
     /** RM.add_smelting overwrites the same source input; split mixed ingredients so unrelated choices survive. */
-//? if >=1.21.1 {
-    /*private static void preferMaterialRows(List<RecipeHolder<?>> recipes) {
-*///?} else {
-    private static void preferMaterialRows(List<Recipe<?>> recipes) {
-//?}
+    private static void preferMaterialRows(List<RecipeLookupCompat.RecipeEntry> recipes) {
         var source = new java.util.HashSet<Item>();
         for (var row : MachineRecipeMaps.Furnace.recipeRows) {
             if (!row.enabled || row.hidden) continue;
             var input = firstStack(row.itemInputs);
-            if (input.is(net.minecraft.world.item.Items.COBBLESTONE) || input.is(net.minecraft.world.item.Items.STONE)) continue;
-            if (!input.isEmpty() && input.getCount() == 1
-                    && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem()).isPresent()) source.add(input.getItem());
+            if (input.is(net.minecraft.world.item.Items.COBBLESTONE) || input.is(net.minecraft.world.item.Items.STONE))
+                continue;
+            if (!input.isEmpty()
+                    && input.getCount() == 1
+                    && gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem())
+                            .isPresent()) source.add(input.getItem());
         }
-//? if >=1.21.1 {
-        /*List<RecipeHolder<?>> filtered = new ArrayList<>();
-*///?} else {
-        List<Recipe<?>> filtered = new ArrayList<>();
-//?}
-        for (var holder : recipes) {
-//? if >=1.21.1 {
-            /*var recipe = holder.value();
-*///?} else {
-            var recipe = holder;
-//?}
-            if (!(recipe instanceof AbstractCookingRecipe row) ||
-                    (recipe.getType() != RecipeType.SMELTING && recipe.getType() != RecipeType.SMOKING && recipe.getType() != RecipeType.BLASTING)) {
-                filtered.add(holder); continue;
+        List<RecipeLookupCompat.RecipeEntry> filtered = new ArrayList<>();
+        for (var entry : recipes) {
+            var recipe = entry.recipe();
+            if (!(recipe instanceof AbstractCookingRecipe row)
+                    || (recipe.getType() != RecipeType.SMELTING
+                            && recipe.getType() != RecipeType.SMOKING
+                            && recipe.getType() != RecipeType.BLASTING)) {
+                filtered.add(entry);
+                continue;
             }
-            var choices = row.getIngredients().isEmpty() ? new ItemStack[0] : row.getIngredients().get(0).getItems();
-            var remaining = java.util.Arrays.stream(choices).filter(stack -> !source.contains(stack.getItem())).toArray(ItemStack[]::new);
-            if (remaining.length == choices.length) { filtered.add(holder); continue; }
+            var choices = row.getIngredients().isEmpty()
+                    ? new ItemStack[0]
+                    : row.getIngredients().get(0).getItems();
+            var remaining = java.util.Arrays.stream(choices)
+                    .filter(stack -> !source.contains(stack.getItem()))
+                    .toArray(ItemStack[]::new);
+            if (remaining.length == choices.length) {
+                filtered.add(entry);
+                continue;
+            }
             if (remaining.length == 0) continue;
-//? if >=1.21.1 {
-            /*var id = holder.id();
-*///?} else {
-            var id = row.getId();
-//?}
-            var excluded = java.util.Arrays.stream(choices).filter(stack -> source.contains(stack.getItem())).toArray(ItemStack[]::new);
-//? if >=1.21.1 {
-            /*var ingredient = net.neoforged.neoforge.common.crafting.DifferenceIngredient.of(
-*///?} else {
-            var ingredient = net.minecraftforge.common.crafting.DifferenceIngredient.of(
-//?}
-                    row.getIngredients().get(0), Ingredient.of(excluded));
+            var id = entry.id();
+            var excluded = java.util.Arrays.stream(choices)
+                    .filter(stack -> source.contains(stack.getItem()))
+                    .toArray(ItemStack[]::new);
+            var ingredient =
+                    RecipeLookupCompat.differenceIngredient(row.getIngredients().get(0), Ingredient.of(excluded));
             var result = row.getResultItem(RegistryAccess.EMPTY).copy();
             Recipe<?> replacement = recipe.getType() == RecipeType.SMOKING
-//? if >=1.21.1 {
-/*// Version-specific branch.
-                    ? new net.minecraft.world.item.crafting.SmokingRecipe(row.getGroup(), row.category(), ingredient, result, row.getExperience(), row.getCookingTime())
-*///?} else {
-// Version-specific branch.
-                    ? new net.minecraft.world.item.crafting.SmokingRecipe(id, row.getGroup(), row.category(), ingredient, result, row.getExperience(), row.getCookingTime())
-//?}
+                    ? RecipeLookupCompat.smoking(
+                            id,
+                            row.getGroup(),
+                            row.category(),
+                            ingredient,
+                            result,
+                            row.getExperience(),
+                            row.getCookingTime())
                     : recipe.getType() == RecipeType.BLASTING
-//? if >=1.21.1 {
-/*// Version-specific branch.
-                    ? new BlastingRecipe(row.getGroup(), row.category(), ingredient, result, row.getExperience(), row.getCookingTime())
-                    : new SmeltingRecipe(row.getGroup(), row.category(), ingredient, result, row.getExperience(), row.getCookingTime());
-            filtered.add(new RecipeHolder<>(id, replacement));
-*///?} else {
-// Version-specific branch.
-                    ? new BlastingRecipe(id, row.getGroup(), row.category(), ingredient, result, row.getExperience(), row.getCookingTime())
-                    : new SmeltingRecipe(id, row.getGroup(), row.category(), ingredient, result, row.getExperience(), row.getCookingTime());
-            filtered.add(replacement);
-//?}
+                            ? RecipeLookupCompat.blasting(
+                                    id,
+                                    row.getGroup(),
+                                    row.category(),
+                                    ingredient,
+                                    result,
+                                    row.getExperience(),
+                                    row.getCookingTime())
+                            : RecipeLookupCompat.smelting(
+                                    id,
+                                    row.getGroup(),
+                                    row.category(),
+                                    ingredient,
+                                    result,
+                                    row.getExperience(),
+                                    row.getCookingTime());
+            filtered.add(RecipeLookupCompat.entry(id, replacement));
         }
-        recipes.clear(); recipes.addAll(filtered);
+        recipes.clear();
+        recipes.addAll(filtered);
     }
 
     /** Source Listener_Furnace_Smelting sends food to smokers and other source materials to blast furnaces. */
-//? if >=1.21.1 {
-    /*private static void mirrorMaterialCooking(List<RecipeHolder<?>> recipes) {
-*///?} else {
-    private static void mirrorMaterialCooking(List<Recipe<?>> recipes) {
-//?}
+    private static void mirrorMaterialCooking(List<RecipeLookupCompat.RecipeEntry> recipes) {
         var smoked = new java.util.HashSet<Item>();
         var blasted = new java.util.HashSet<Item>();
-        for (var holder : recipes) {
-//? if >=1.21.1 {
-            /*var recipe = holder.value();
-*///?} else {
-            var recipe = holder;
-//?}
+        for (var entry : recipes) {
+            var recipe = entry.recipe();
             if (recipe.getType() != RecipeType.SMOKING && recipe.getType() != RecipeType.BLASTING) continue;
             var covered = recipe.getType() == RecipeType.SMOKING ? smoked : blasted;
-            for (var ingredient : recipe.getIngredients()) for (var stack : ingredient.getItems()) covered.add(stack.getItem());
+            for (var ingredient : recipe.getIngredients())
+                for (var stack : ingredient.getItems()) covered.add(stack.getItem());
         }
         int added = 0;
         for (var row : MachineRecipeMaps.Furnace.recipeRows) {
             if (!row.enabled || row.hidden) continue;
-            if (hasFluidInput(row)) continue;   // the vanilla smoker/blast furnace has no fluid tank
-            var input = firstStack(row.itemInputs); var output = firstStack(row.itemOutputs);
+            if (hasFluidInput(row)) continue; // the vanilla smoker/blast furnace has no fluid tank
+            var input = firstStack(row.itemInputs);
+            var output = firstStack(row.itemOutputs);
             if (input.isEmpty() || output.isEmpty() || input.getCount() != 1) continue;
             var metadata = gregtech.content.recipe.FurnaceSmeltingRecipes.cooking(input.getItem());
             if (metadata.isEmpty()) continue;
-            var data = metadata.get(); var covered = data.food() ? smoked : blasted;
+            var data = metadata.get();
+            var covered = data.food() ? smoked : blasted;
             if (!covered.add(input.getItem())) continue;
             var itemId = Mc.itemId(input.getItem());
-            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce",
-                    "material_cooking/" + (data.food() ? "smoking/" : "blasting/") + itemId.getNamespace() + "/" + itemId.getPath());
+            var id = ResourceLocation.fromNamespaceAndPath(
+                    GregTechIdentity.REGISTRY_NAMESPACE,
+                    "material_cooking/" + (data.food() ? "smoking/" : "blasting/") + itemId.getNamespace() + "/"
+                            + itemId.getPath());
             Recipe<?> recipe = data.food()
-//? if >=1.21.1 {
-/*// Version-specific branch.
-                    ? new net.minecraft.world.item.crafting.SmokingRecipe("", CookingBookCategory.FOOD, Ingredient.of(input), output.copy(), data.experience(), 100)
-                    : new BlastingRecipe("", CookingBookCategory.MISC, Ingredient.of(input), output.copy(), data.experience(), 100);
-            recipes.add(new RecipeHolder<>(id, recipe));
-*///?} else {
-// Version-specific branch.
-                    ? new net.minecraft.world.item.crafting.SmokingRecipe(id, "", CookingBookCategory.FOOD, Ingredient.of(input), output.copy(), data.experience(), 100)
-                    : new BlastingRecipe(id, "", CookingBookCategory.MISC, Ingredient.of(input), output.copy(), data.experience(), 100);
-            recipes.add(recipe);
-//?}
+                    ? RecipeLookupCompat.smoking(
+                            id,
+                            "",
+                            CookingBookCategory.FOOD,
+                            Ingredient.of(input),
+                            output.copy(),
+                            data.experience(),
+                            100)
+                    : RecipeLookupCompat.blasting(
+                            id,
+                            "",
+                            CookingBookCategory.MISC,
+                            Ingredient.of(input),
+                            output.copy(),
+                            data.experience(),
+                            100);
+            recipes.add(RecipeLookupCompat.entry(id, recipe));
             added++;
         }
-        com.mojang.logging.LogUtils.getLogger().info("[gregtech] Original material smoker/blast rows: {}", added);
+        LogUtils.getLogger().info("[gregtech] Original material smoker/blast rows: {}", added);
     }
 
     private static final List<ItemStack> ADDED_TO_VANILLA = new ArrayList<>();
@@ -381,7 +349,9 @@ public final class OvenRecipeBridge {
     }
 
     private static String sortKey(ItemStack stack, RegistryAccess access) {
-        return stack.isEmpty() ? "" : gregtech.engine.stack.NbtCompat.saveItem(stack, access).toString();
+        return stack.isEmpty()
+                ? ""
+                : gregtech.engine.stack.NbtCompat.saveItem(stack, access).toString();
     }
 
     private static ItemStack firstStack(ItemStack[] stacks) {
@@ -400,23 +370,28 @@ public final class OvenRecipeBridge {
     }
 
     /** Replaces a cooking recipe's result, keeping id, ingredient, experience and time. */
-    private static Recipe<?> unSmelt(AbstractCookingRecipe recipe, ItemStack result) {
+    private static Recipe<?> unSmelt(ResourceLocation id, AbstractCookingRecipe recipe, ItemStack result) {
         Ingredient ingredient = recipe.getIngredients().isEmpty()
-                ? Ingredient.EMPTY : recipe.getIngredients().get(0);
+                ? Ingredient.EMPTY
+                : recipe.getIngredients().get(0);
         if (recipe instanceof BlastingRecipe) {
-//? if >=1.21.1 {
-            /*return new BlastingRecipe(recipe.getGroup(), recipe.category(), ingredient,
-*///?} else {
-            return new BlastingRecipe(recipe.getId(), recipe.getGroup(), recipe.category(), ingredient,
-//?}
-                    result, recipe.getExperience(), recipe.getCookingTime());
+            return RecipeLookupCompat.blasting(
+                    id,
+                    recipe.getGroup(),
+                    recipe.category(),
+                    ingredient,
+                    result,
+                    recipe.getExperience(),
+                    recipe.getCookingTime());
         }
-//? if >=1.21.1 {
-        /*return new SmeltingRecipe(recipe.getGroup(), recipe.category(), ingredient,
-*///?} else {
-        return new SmeltingRecipe(recipe.getId(), recipe.getGroup(), recipe.category(), ingredient,
-//?}
-                result, recipe.getExperience(), recipe.getCookingTime());
+        return RecipeLookupCompat.smelting(
+                id,
+                recipe.getGroup(),
+                recipe.category(),
+                ingredient,
+                result,
+                recipe.getExperience(),
+                recipe.getCookingTime());
     }
 
     private static ItemStack resultOf(Recipe<?> recipe, RegistryAccess access) {
@@ -432,13 +407,13 @@ public final class OvenRecipeBridge {
         var iron = gregtech.content.material.Materials.Iron;
         if (!iron.has(gregtech.api.material.MaterialProperty.NEVER_FURNACE))
             return new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
-        return gregtech.content.registry.GTItems.getStack(gregtech.content.data.MaterialPrefix.scrapGt, iron,
-                (int) (gregtech.api.material.GTValues.U / gregtech.content.data.MaterialPrefix.scrapGt.getMaterialWeight()));
+        return gregtech.content.registry.GTItems.getStack(gregtech.content.data.MaterialPrefix.scrapGt, iron, (int)
+                (gregtech.api.material.GTValues.U / gregtech.content.data.MaterialPrefix.scrapGt.getMaterialWeight()));
     }
 
     /** Modern composition data also covers sand and clay, but no material listener replaces these rows. */
-    private static boolean isRetainedVanillaSmelting(net.minecraft.resources.ResourceLocation id,
-                                                     Recipe<?> recipe, ItemStack output) {
+    private static boolean isRetainedVanillaSmelting(
+            net.minecraft.resources.ResourceLocation id, Recipe<?> recipe, ItemStack output) {
         if (!id.getNamespace().equals("minecraft")
                 || (recipe.getType() != RecipeType.SMELTING && recipe.getType() != RecipeType.BLASTING)
                 || recipe.getIngredients().size() != 1) return false;
@@ -446,17 +421,23 @@ public final class OvenRecipeBridge {
         if (inputs.length == 0) return false;
         // Re-applying the bridge must also retain its own exact iron-scrap rewrite.
         var ironScrap = vanillaRawIronOutput();
-        if (!ironScrap.isEmpty() && output.getCount() == ironScrap.getCount()
+        if (!ironScrap.isEmpty()
+                && output.getCount() == ironScrap.getCount()
                 && StackCompat.sameItem(output, ironScrap)
-                && java.util.Arrays.stream(inputs).allMatch(stack -> stack.is(net.minecraft.world.item.Items.RAW_IRON))) return true;
+                && java.util.Arrays.stream(inputs).allMatch(stack -> stack.is(net.minecraft.world.item.Items.RAW_IRON)))
+            return true;
         if (recipe instanceof AbstractCookingRecipe cookingRecipe
                 && cookingRecipe.category() == CookingBookCategory.FOOD) return true;
         if (output.getCount() != 1) return false;
         // Modern raw-metal items are not GT oreRaw aliases. Keep their ordinary cooking entry;
         // the existing NEVER_FURNACE output policy below still turns iron into scrap.
-        var raw = output.is(net.minecraft.world.item.Items.COPPER_INGOT) ? net.minecraft.world.item.Items.RAW_COPPER
-                : output.is(net.minecraft.world.item.Items.GOLD_INGOT) ? net.minecraft.world.item.Items.RAW_GOLD
-                : output.is(net.minecraft.world.item.Items.IRON_INGOT) ? net.minecraft.world.item.Items.RAW_IRON : null;
+        var raw = output.is(net.minecraft.world.item.Items.COPPER_INGOT)
+                ? net.minecraft.world.item.Items.RAW_COPPER
+                : output.is(net.minecraft.world.item.Items.GOLD_INGOT)
+                        ? net.minecraft.world.item.Items.RAW_GOLD
+                        : output.is(net.minecraft.world.item.Items.IRON_INGOT)
+                                ? net.minecraft.world.item.Items.RAW_IRON
+                                : null;
         if (raw != null) return java.util.Arrays.stream(inputs).allMatch(stack -> stack.is(raw));
         // Ancient debris has no GT material furnace row (MELTING without FURNACE). Dropping the
         // vanilla debris -> scrap rows would strand both the scrap and the netherite ingot recipe.
@@ -465,16 +446,19 @@ public final class OvenRecipeBridge {
                     .allMatch(stack -> stack.is(net.minecraft.world.item.Items.ANCIENT_DEBRIS));
         if (recipe.getType() != RecipeType.SMELTING) return false;
         if (output.is(net.minecraft.world.item.Items.STONE))
-            return java.util.Arrays.stream(inputs).allMatch(stack -> stack.is(net.minecraft.world.item.Items.COBBLESTONE));
+            return java.util.Arrays.stream(inputs)
+                    .allMatch(stack -> stack.is(net.minecraft.world.item.Items.COBBLESTONE));
         if (output.is(net.minecraft.world.item.Items.SMOOTH_STONE))
             return java.util.Arrays.stream(inputs).allMatch(stack -> stack.is(net.minecraft.world.item.Items.STONE));
         if (output.is(net.minecraft.world.item.Items.TERRACOTTA))
             return java.util.Arrays.stream(inputs).allMatch(stack -> stack.is(net.minecraft.world.item.Items.CLAY));
         if (output.is(net.minecraft.world.item.Items.BRICK))
-            return java.util.Arrays.stream(inputs).allMatch(stack -> stack.is(net.minecraft.world.item.Items.CLAY_BALL));
+            return java.util.Arrays.stream(inputs)
+                    .allMatch(stack -> stack.is(net.minecraft.world.item.Items.CLAY_BALL));
         if (output.is(net.minecraft.world.item.Items.GLASS))
-            return java.util.Arrays.stream(inputs).allMatch(stack -> stack.is(net.minecraft.world.item.Items.SAND)
-                    || stack.is(net.minecraft.world.item.Items.RED_SAND));
+            return java.util.Arrays.stream(inputs)
+                    .allMatch(stack -> stack.is(net.minecraft.world.item.Items.SAND)
+                            || stack.is(net.minecraft.world.item.Items.RED_SAND));
         return false;
     }
 
@@ -491,8 +475,8 @@ public final class OvenRecipeBridge {
             if (!row.enabled || row.hidden || hasFluidInput(row)) continue;
             ItemStack candidate = firstStack(row.itemInputs);
             ItemStack output = firstStack(row.itemOutputs);
-            if (!candidate.isEmpty() && candidate.getCount() == 1 && candidate.is(input.getItem())
-                    && !output.isEmpty()) return true;
+            if (!candidate.isEmpty() && candidate.getCount() == 1 && candidate.is(input.getItem()) && !output.isEmpty())
+                return true;
         }
         return false;
     }
@@ -510,8 +494,10 @@ public final class OvenRecipeBridge {
                 .toArray(ItemStack[]::new);
         if (resolved.length != items.length)
             com.mojang.logging.LogUtils.getLogger()
-                    .info("[gregtech] Smelting input of {} has {} unresolved option(s); not mirrored",
-                            id, items.length - resolved.length);
+                    .info(
+                            "[gregtech] Smelting input of {} has {} unresolved option(s); not mirrored",
+                            id,
+                            items.length - resolved.length);
         return resolved;
     }
 

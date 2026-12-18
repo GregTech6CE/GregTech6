@@ -17,7 +17,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import java.util.List;
@@ -128,12 +127,8 @@ public final class BlueprintRecipes {
         };
         var grid = new TransientCraftingContainer(owner, 3, 3);
         for (int i = 0; i < pattern.length; i++) grid.setItem(i, pattern[i].copy());
-//? if >=1.21.1 {
-        /*return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), level)
-                .map(holder -> holder.value().assemble(grid.asCraftInput(), level.registryAccess())).orElse(ItemStack.EMPTY);
-*///?} else {
-        return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level)
-                .map(recipe -> recipe.assemble(grid, level.registryAccess())).orElse(ItemStack.EMPTY);
-//?}
+        var query = RecipeLookupCompat.craftingQuery(grid);
+        var match = query.find(level.getRecipeManager(), level);
+        return match == null ? ItemStack.EMPTY : query.assemble(match, level.registryAccess());
     }
 }

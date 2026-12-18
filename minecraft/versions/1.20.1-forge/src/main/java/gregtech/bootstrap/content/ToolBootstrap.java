@@ -8,6 +8,7 @@ import gregtech.content.recipe.GTToolRecipeSerializers;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -15,6 +16,9 @@ import net.minecraftforge.registries.RegistryObject;
 
 /** Queues GT6 tools and the tool crafting recipe serializers; the platform entry submits them. */
 public final class ToolBootstrap {
+
+    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
+            DeferredRegister.create(ForgeRegistries.RECIPE_TYPES, GregTech.NAMESPACE);
 
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, GregTech.NAMESPACE);
@@ -68,12 +72,14 @@ public final class ToolBootstrap {
         gregtech.content.recipe.BlockTagCraftingIngredient.registerIngredient();
         gregtech.content.recipe.QuarterFluidCraftingIngredient.registerIngredient();
         RECIPE_SERIALIZERS.register("book_binding", () -> gregtech.content.recipe.BookBindingRecipe.SERIALIZER);
+        RECIPE_TYPES.register("machine", () -> gregtech.content.recipe.MachineDatapackRecipe.ADDITION_TYPE);
+        RECIPE_TYPES.register("machine_removal", () -> gregtech.content.recipe.MachineDatapackRecipe.REMOVAL_TYPE);
         RECIPE_SERIALIZERS.register("machine", () -> gregtech.content.recipe.MachineDatapackRecipe.ADDITION);
         RECIPE_SERIALIZERS.register("machine_removal", () -> gregtech.content.recipe.MachineDatapackRecipe.REMOVAL);
     }
 
     public static void submit(IEventBus bus) {
-        gregtech.content.recipe.MachineDatapackRecipe.TYPES.register(bus);
+        RECIPE_TYPES.register(bus);
         RECIPE_SERIALIZERS.register(bus);
     }
 

@@ -11,6 +11,7 @@ import gregtech.content.item.ElectricToolItem;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.DiggableRecipes;
 import gregtech.content.recipe.ElectronicsRecipes;
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.SpikeConversionRecipe;
 import gregtech.content.recipe.TapeRepackRecipe;
 import gregtech.content.recipe.ToolShapedRecipe;
@@ -58,8 +59,7 @@ public final class CraftingItemCompositions {
             boolean craftingTools,
             boolean firesClay) {}
 
-    private static final ItemComposition EMPTY_COMPOSITION =
-            ReversibleCraftingData.perItem(List.of(), 1, "");
+    private static final ItemComposition EMPTY_COMPOSITION = ReversibleCraftingData.perItem(List.of(), 1, "");
     private static final int MAX_FIXED_POINT_ROUNDS = 64;
 
     private final Map<GTMaterial, GTMaterial> specificCommonMaterials = specificCommonMaterials();
@@ -86,30 +86,30 @@ public final class CraftingItemCompositions {
             var source = RecipeCompositionItems.compositionSource(item);
             if (source != item) calculation.aliases.put(item, source);
         }
-        for (var entry : manager.getRecipes()) {
-//? if >=1.21.1 {
-            /*var recipe = entry.value();
+        for (var entry : RecipeLookupCompat.entries(manager)) {
+            var recipe = entry.recipe();
             var id = entry.id();
-*///?} else {
-            var recipe = entry;
-            var id = recipe.getId();
-//?}
-            if (!(recipe instanceof CraftingRecipe || recipe instanceof SmeltingRecipe || recipe instanceof BlastingRecipe))
-                continue;
+            if (!(recipe instanceof CraftingRecipe
+                    || recipe instanceof SmeltingRecipe
+                    || recipe instanceof BlastingRecipe)) continue;
             var output = recipe.getResultItem(access);
             if (!calculation.accepts(output)) continue;
             var path = id.getPath();
             // Spike conversions only change placement mode. Tape repacking supplies its own remaining-use calculation.
-            if (recipe instanceof SpikeConversionRecipe || recipe instanceof TapeRepackRecipe
-                    || id.getNamespace().equals("gt6ce") && (path.startsWith("logistics/logistics_cycle_")
-                            || (path.startsWith("logistics/") && path.endsWith("_reset"))
-                            || path.equals("hand_components/integrated_circuit_0_from_any"))) continue;
+            if (recipe instanceof SpikeConversionRecipe
+                    || recipe instanceof TapeRepackRecipe
+                    || id.getNamespace().equals("gt6ce")
+                            && (path.startsWith("logistics/logistics_cycle_")
+                                    || (path.startsWith("logistics/") && path.endsWith("_reset"))
+                                    || path.equals("hand_components/integrated_circuit_0_from_any"))) continue;
             if (recipe instanceof CraftingRecipe crafting) {
                 boolean tools = crafting.getClass() == ToolShapedRecipe.class
                         || crafting instanceof CreosoteAxleRecipe
                         || crafting instanceof ToolShapelessRecipe;
-                boolean fixed = tools || crafting.getClass() == ShapedRecipe.class
-                        || crafting.getClass() == ShapelessRecipe.class || fixedKubeRecipe(crafting);
+                boolean fixed = tools
+                        || crafting.getClass() == ShapedRecipe.class
+                        || crafting.getClass() == ShapelessRecipe.class
+                        || fixedKubeRecipe(crafting);
                 if (!fixed) {
                     calculation.add(new Row(id.toString(), output, null, List.of(), false, false));
                     continue;
@@ -123,7 +123,8 @@ public final class CraftingItemCompositions {
                         break;
                     }
                     // The imprint's template supplies geometry. Only the blank supplies the clay.
-                    if (id.getNamespace().equals("gt6ce") && path.startsWith("clay_molds/imprint_")
+                    if (id.getNamespace().equals("gt6ce")
+                            && path.startsWith("clay_molds/imprint_")
                             && choices.stream().noneMatch(stack -> stack.is(RecipeCompositionItems.clayBlank())))
                         continue;
                     inputs.add(choices);
@@ -131,9 +132,15 @@ public final class CraftingItemCompositions {
                 if (inputs.stream().noneMatch(List::isEmpty))
                     calculation.add(new Row(id.toString(), output, inputs, List.of(), tools, false));
             } else if (recipe instanceof SmeltingRecipe || recipe instanceof BlastingRecipe) {
-                var input = choices(((AbstractCookingRecipe) recipe).getIngredients().get(0));
+                var input = choices(
+                        ((AbstractCookingRecipe) recipe).getIngredients().get(0));
                 if (!input.isEmpty())
-                    calculation.add(new Row(id.toString(), output, List.of(input), List.of(), false,
+                    calculation.add(new Row(
+                            id.toString(),
+                            output,
+                            List.of(input),
+                            List.of(),
+                            false,
                             input.stream().allMatch(stack -> RecipeCompositionItems.isRawClay(stack.getItem()))));
             }
         }
@@ -216,14 +223,19 @@ public final class CraftingItemCompositions {
     }
 
     private void add(Row row) {
-        rows.computeIfAbsent(row.output().getItem(), ignored -> new ArrayList<>()).add(row);
+        rows.computeIfAbsent(row.output().getItem(), ignored -> new ArrayList<>())
+                .add(row);
     }
 
     private void addMachineRow(RecipeMap map, Recipe recipe, boolean firesClay) {
         boolean materialDisplay = map == MachineRecipeMaps.Welder && hasMaterialInputDisplay(recipe);
-        if (!recipe.enabled || (recipe.fakeRecipe && !materialDisplay) || recipe.materialRecovery
-                || recipe.hasRuntimeResolver() || recipe.itemOutputs.length != 1
-                || recipe.getOutputChance(0) != 10000 || recipe.fluidOutputs.length != 0
+        if (!recipe.enabled
+                || (recipe.fakeRecipe && !materialDisplay)
+                || recipe.materialRecovery
+                || recipe.hasRuntimeResolver()
+                || recipe.itemOutputs.length != 1
+                || recipe.getOutputChance(0) != 10000
+                || recipe.fluidOutputs.length != 0
                 || !accepts(recipe.itemOutputs[0])) return;
         var output = recipe.itemOutputs[0];
         // Canning also drains fuel cells. Their housing originates in the crafting recipe.
@@ -247,11 +259,13 @@ public final class CraftingItemCompositions {
         if (inputs.isEmpty() && incorporated.isEmpty()) return;
         if (map == MachineRecipeMaps.Bath || map == MachineRecipeMaps.Assembler) {
             for (int i = 0; i < recipe.fluidInputs.length; i++) {
-                if (recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i) || recipe.fluidChoices(i) != null) continue;
+                if (recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i) || recipe.fluidChoices(i) != null)
+                    continue;
                 var fluid = recipe.fluidInputs[i];
                 var material = MoltenFluidHandler.material(fluid);
                 if (material != null && !material.has(MaterialProperty.LIQUID))
-                    incorporated.add(MaterialComponent.of(material, MoltenFluidHandler.ratio(material, fluid).toUnits(fluid.getAmount())));
+                    incorporated.add(MaterialComponent.of(
+                            material, MoltenFluidHandler.ratio(material, fluid).toUnits(fluid.getAmount())));
             }
         }
         String source = recipe.source.isBlank()
@@ -305,8 +319,10 @@ public final class CraftingItemCompositions {
                         var material = entry.getKey();
                         var target = material.getTargetSmeltingMaterial();
                         if (target != null && target.isValid())
-                            inputs.add(MaterialComponent.of(target, UnitConversion.units(
-                                    entry.getValue(), GTValues.U, material.getTargetSmeltingAmount(), false)));
+                            inputs.add(MaterialComponent.of(
+                                    target,
+                                    UnitConversion.units(
+                                            entry.getValue(), GTValues.U, material.getTargetSmeltingAmount(), false)));
                     }
                 } else {
                     inputs.addAll(components(shared));
@@ -330,18 +346,15 @@ public final class CraftingItemCompositions {
     }
 
     private Map<GTMaterial, Long> inputAmounts(ItemStack stack) {
-        if (stack.isEmpty() || stack.hasCraftingRemainingItem()
-                || ItemMaterialRegistry.hasStoredContents(stack)) return Map.of();
-        var item = stack.getItem();
-        if (!stack.isDamageableItem() && ItemMaterialRuntimeFacts.compositionDurability(stack) != null)
+        if (stack.isEmpty() || stack.hasCraftingRemainingItem() || ItemMaterialRegistry.hasStoredContents(stack))
             return Map.of();
+        var item = stack.getItem();
+        if (!stack.isDamageableItem() && ItemMaterialRuntimeFacts.compositionDurability(stack) != null) return Map.of();
         var data = baseOrResolved(item);
         if (data == null) return null;
         if (data.components().isEmpty()) return Map.of();
         // A recipe can accept worn armor. Its last usable point is the guaranteed contribution.
-        var composition = stack.isDamageableItem()
-                ? ItemCompositionScaling.scale(data, 1, stack.getMaxDamage())
-                : data;
+        var composition = stack.isDamageableItem() ? ItemCompositionScaling.scale(data, 1, stack.getMaxDamage()) : data;
         var amount = amounts(composition);
         try {
             amount.replaceAll((material, value) -> Math.multiplyExact(value, stack.getCount()));
@@ -372,8 +385,7 @@ public final class CraftingItemCompositions {
     }
 
     private static boolean hasMaterialInputDisplay(Recipe recipe) {
-        for (int i = 0; i < recipe.itemInputs.length; i++)
-            if (recipe.materialInputDisplay(i) != null) return true;
+        for (int i = 0; i < recipe.itemInputs.length; i++) if (recipe.materialInputDisplay(i) != null) return true;
         return false;
     }
 
@@ -381,7 +393,8 @@ public final class CraftingItemCompositions {
         if (unit.alternatives().isEmpty()) return null;
         GTMaterial target = null;
         for (var stack : unit.alternatives()) {
-            var data = ItemMaterialRegistry.baseBeforeRecipeGeneration(stack.getItem()).orElse(null);
+            var data = ItemMaterialRegistry.baseBeforeRecipeGeneration(stack.getItem())
+                    .orElse(null);
             if (data == null || data.components().size() != 1) return null;
             var material = data.components().get(0).material().resolve();
             if (target == null) target = material;
@@ -410,9 +423,7 @@ public final class CraftingItemCompositions {
     }
 
     private static void mergeGrouped(
-            Map<GTMaterial, Long> exact,
-            List<Map<GTMaterial, Long>> remainders,
-            Map<GTMaterial, GTMaterial> groupMap) {
+            Map<GTMaterial, Long> exact, List<Map<GTMaterial, Long>> remainders, Map<GTMaterial, GTMaterial> groupMap) {
         Map<GTMaterial, Long> equivalent = null;
         for (var remainder : remainders) {
             var grouped = new HashMap<GTMaterial, Long>();
