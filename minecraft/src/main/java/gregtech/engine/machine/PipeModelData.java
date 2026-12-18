@@ -1,5 +1,6 @@
 package gregtech.engine.machine;
 
+import gregtech.platform.ModelValues;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -11,11 +12,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.LevelChunk;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.data.ModelProperty;
-*///?} else {
-import net.minecraftforge.client.model.data.ModelProperty;
-//?}
 
 /**
  * Model data keys shared between pipe/wire block entities (common code) and the
@@ -28,7 +24,7 @@ public final class PipeModelData {
      * {@link PipeGeometry#NONE} where the neighbor is not part of the same
      * pipe/wire family.
      */
-    public static final ModelProperty<float[]> NEIGHBOR_HALVES = new ModelProperty<>();
+    public static final ModelValues.Key<float[]> NEIGHBOR_HALVES = ModelValues.key();
 
     private PipeModelData() {}
 
@@ -56,15 +52,10 @@ public final class PipeModelData {
      */
     public static void refreshOnLoad(Level level, BlockPos pos, int activeMask) {
         if (level == null || !level.isClientSide) return;
-        refreshOnLoad(
-                true,
-                pos,
-                activeMask,
-                npos -> existingBlockEntity(level, npos),
-                npos -> {
-                    BlockState ns = level.getBlockState(npos);
-                    level.sendBlockUpdated(npos, ns, ns, 8);
-                });
+        refreshOnLoad(true, pos, activeMask, npos -> existingBlockEntity(level, npos), npos -> {
+            BlockState ns = level.getBlockState(npos);
+            level.sendBlockUpdated(npos, ns, ns, 8);
+        });
     }
 
     static void refreshOnLoad(
@@ -90,15 +81,10 @@ public final class PipeModelData {
      */
     public static void refreshNeighbors(Level level, BlockPos pos, int changedMask) {
         if (level == null || !level.isClientSide || changedMask == 0) return;
-        refreshNeighbors(
-                true,
-                pos,
-                changedMask,
-                npos -> existingBlockEntity(level, npos),
-                npos -> {
-                    BlockState ns = level.getBlockState(npos);
-                    level.sendBlockUpdated(npos, ns, ns, 8);
-                });
+        refreshNeighbors(true, pos, changedMask, npos -> existingBlockEntity(level, npos), npos -> {
+            BlockState ns = level.getBlockState(npos);
+            level.sendBlockUpdated(npos, ns, ns, 8);
+        });
     }
 
     static void refreshNeighbors(
@@ -134,7 +120,7 @@ public final class PipeModelData {
             BlockPos npos, Function<BlockPos, BlockEntity> existingBe, Consumer<BlockPos> markDirty) {
         BlockEntity nbe = existingBe.apply(npos);
         if (nbe == null || nbe.isRemoved()) return;
-        if (nbe.getModelData().has(NEIGHBOR_HALVES)) {
+        if (ModelValues.has(nbe, NEIGHBOR_HALVES)) {
             nbe.requestModelDataUpdate();
             markDirty.accept(npos);
         }

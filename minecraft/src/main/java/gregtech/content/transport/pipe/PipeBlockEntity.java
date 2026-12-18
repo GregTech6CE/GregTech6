@@ -7,6 +7,7 @@ import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.cover.PipeCoverHost;
 import gregtech.engine.machine.PipeGeometry;
 import gregtech.engine.machine.PipeModelData;
+import gregtech.platform.ModelValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -18,10 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.model.data.ModelData;
+//? if <1.21.1 {
 import net.minecraftforge.common.util.LazyOptional;
 //?}
 
@@ -179,14 +177,14 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
     }
 
     @Override
-    public ModelData getModelData() {
+    protected ModelValues buildModelData() {
         float[] halves = new float[DIRECTIONS.length];
         for (Direction side : DIRECTIONS) {
             halves[side.ordinal()] = level == null
                     ? (float) PipeGeometry.NONE
                     : (float) neighborHalf(level.getBlockState(worldPosition.relative(side)), side);
         }
-        return ModelData.builder().with(PipeModelData.NEIGHBOR_HALVES, halves).build();
+        return ModelValues.builder().with(PipeModelData.NEIGHBOR_HALVES, halves).build();
     }
 
     @Override

@@ -1,8 +1,9 @@
 package gregtech.client;
 
-import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
-
 import com.google.common.base.Suppliers;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.collect.ImmutableList;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.block.RockBlock;
@@ -12,9 +13,7 @@ import gregtech.content.blockentity.RockBlockEntity;
 import gregtech.content.registry.GTBlocks;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.platform.Mc;
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import com.google.common.collect.ImmutableList;
+import gregtech.platform.ModelValues;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +23,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -36,15 +36,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.BakedModelWrapper;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
+
 public final class SurfaceRockModels {
     private static final ResourceLocation RAW = Mc.gregtechId("block/rock_raw");
     private static final ResourceLocation VEIN = Mc.gregtechId("block/rock_vein");
@@ -105,15 +97,22 @@ public final class SurfaceRockModels {
         private final Map<String, Block> rocks = new HashMap<>();
         private final Map<String, Skin> pebbles = new ConcurrentHashMap<>();
         private final Map<String, Skin> chunks = new ConcurrentHashMap<>();
-        private final Cache<Faces, List<BakedQuad>> quads = CacheBuilder.newBuilder().maximumSize(512).build();
+        private final Cache<Faces, List<BakedQuad>> quads =
+                CacheBuilder.newBuilder().maximumSize(512).build();
 
         private record Faces(List<BakedQuad> source, TextureAtlasSprite sprite, int tint) {}
 
         private Palette(BakedModel stone, BakedModel raw, BakedModel flint) {
             this.stone = new Skin(stone);
             // Use the same weighted shape for both rocks. Look up the new atlas after the bake completes.
-            this.stripe = Suppliers.memoize(() -> new Skin(stone, null, -1,
-                    Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(VEIN), 0));
+            this.stripe = Suppliers.memoize(() -> new Skin(
+                    stone,
+                    null,
+                    -1,
+                    Minecraft.getInstance()
+                            .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                            .apply(VEIN),
+                    0));
             this.flint = new Skin(flint);
             this.raw = raw;
             rocks.put("Stone", Blocks.STONE);
@@ -138,7 +137,8 @@ public final class SurfaceRockModels {
         }
 
         private static TextureAtlasSprite sprite(Block block) {
-            return Minecraft.getInstance().getBlockRenderer().getBlockModel(block.defaultBlockState()).getParticleIcon(ModelData.EMPTY);
+            return GTBakedModel.particleIcon(
+                    Minecraft.getInstance().getBlockRenderer().getBlockModel(block.defaultBlockState()));
         }
 
         private Skin natural(String name) {
@@ -147,7 +147,9 @@ public final class SurfaceRockModels {
             if (rock != null) return new Skin(stone.shape(), sprite(rock), -1);
             var material = GTMaterialRegistry.get(name).resolve();
             if (!material.isValid()) return stone;
-            return material.has(MaterialProperty.STONE) ? new Skin(stone.shape(), sprite(Blocks.STONE), 0) : stripe.get();
+            return material.has(MaterialProperty.STONE)
+                    ? new Skin(stone.shape(), sprite(Blocks.STONE), 0)
+                    : stripe.get();
         }
 
         private Skin rawOre(String name) {
@@ -163,8 +165,7 @@ public final class SurfaceRockModels {
             var texture = BlockMaterialIcons.resolveTexture(material.getTextureSet(), "blockraw");
             var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
             var image = atlas.apply(texture);
-            if (image.contents().name().equals(MissingTextureAtlasSprite.getLocation()))
-                return new Skin(raw);
+            if (image.contents().name().equals(MissingTextureAtlasSprite.getLocation())) return new Skin(raw);
             var detail = BlockMaterialIcons.resolveOverlayTexture(material.getTextureSet(), "blockraw");
             var overlay = detail == null ? null : atlas.apply(detail);
             if (overlay != null && overlay.contents().name().equals(MissingTextureAtlasSprite.getLocation()))
@@ -172,7 +173,7 @@ public final class SurfaceRockModels {
             return new Skin(raw, image, 0, overlay, -1);
         }
 
-        private Skin select(RockBlock.Appearance appearance, ModelData data) {
+        private Skin select(RockBlock.Appearance appearance, ModelValues data) {
             if (Boolean.TRUE.equals(data.get(RockBlockEntity.FLINT_PROPERTY))) return flint;
             if (appearance == RockBlock.Appearance.INDICATOR) return stripe.get();
             String name = data.get(RockBlockEntity.MATERIAL_PROPERTY);
@@ -187,12 +188,16 @@ public final class SurfaceRockModels {
 
         private List<BakedQuad> reskin(List<BakedQuad> source, @Nullable TextureAtlasSprite sprite, int tint) {
             if (source.isEmpty() || sprite == null) return source;
-            return quads.asMap().computeIfAbsent(new Faces(source, sprite, tint), faces ->
-                    faces.source().stream().map(q -> BakedQuadCompat.retexture(q, faces.sprite(), faces.tint())).toList());
+            return quads.asMap()
+                    .computeIfAbsent(
+                            new Faces(source, sprite, tint),
+                            faces -> faces.source().stream()
+                                    .map(q -> BakedQuadCompat.retexture(q, faces.sprite(), faces.tint()))
+                                    .toList());
         }
     }
 
-    private static final class MarkerModel extends BakedModelWrapper<BakedModel> {
+    private static final class MarkerModel extends GTBakedModelWrapper<BakedModel> {
         private final Palette palette;
         private final RockBlock.Appearance appearance;
 
@@ -203,33 +208,44 @@ public final class SurfaceRockModels {
         }
 
         @Override
-        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random) {
-            return getQuads(state, side, random, ModelData.EMPTY, null);
+        protected BakedModel delegate(ModelValues data) {
+            return palette.select(appearance, data).shape();
         }
 
         @Override
-        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random,
-                ModelData data, @Nullable RenderType layer) {
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random) {
+            return quads(state, side, random, ModelValues.EMPTY, null);
+        }
+
+        @Override
+        protected List<BakedQuad> quads(
+                @Nullable BlockState state,
+                @Nullable Direction side,
+                RandomSource random,
+                ModelValues data,
+                @Nullable RenderType layer) {
             var skin = palette.select(appearance, data);
             if (skin.overlay() != null && layer != null && layer != RenderType.cutoutMipped()) return List.of();
-            var faces = skin.shape().getQuads(state, side, random, data, skin.overlay() == null ? layer : null);
+            var faces = GTBakedModel.quadsOf(
+                    skin.shape(), state, side, random, data, skin.overlay() == null ? layer : null);
             var base = palette.reskin(faces, skin.sprite(), skin.tint());
             if (faces.isEmpty() || skin.overlay() == null) return base;
-            return ImmutableList.<BakedQuad>builder().addAll(base)
-                    .addAll(palette.reskin(faces, skin.overlay(), skin.overlayTint())).build();
+            return ImmutableList.<BakedQuad>builder()
+                    .addAll(base)
+                    .addAll(palette.reskin(faces, skin.overlay(), skin.overlayTint()))
+                    .build();
         }
 
         @Override
-        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
+        protected @Nullable List<RenderType> renderTypes(BlockState state, RandomSource random, ModelValues data) {
             var skin = palette.select(appearance, data);
-            return skin.overlay() == null ? skin.shape().getRenderTypes(state, random, data)
-                    : ChunkRenderTypeSet.of(RenderType.cutoutMipped());
+            return skin.overlay() == null ? null : List.of(RenderType.cutoutMipped());
         }
 
         @Override
-        public TextureAtlasSprite getParticleIcon(ModelData data) {
+        protected TextureAtlasSprite particleIcon(ModelValues data) {
             var skin = palette.select(appearance, data);
-            return skin.sprite() == null ? skin.shape().getParticleIcon(data) : skin.sprite();
+            return skin.sprite() == null ? GTBakedModel.particleIcon(skin.shape(), data) : skin.sprite();
         }
     }
 }

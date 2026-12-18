@@ -1,13 +1,20 @@
 package gregtech.client;
 
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockElementFace;
+import net.minecraft.client.renderer.block.model.BlockElementRotation;
+import net.minecraft.client.renderer.block.model.FaceBakery;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 *///?} else {
 import net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer;
 //?}
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 /** 1.21.1 carries ambient occlusion on the quad; 1.20.1 has no such constructor argument. */
 public final class BakedQuadCompat {
@@ -73,6 +80,25 @@ public final class BakedQuadCompat {
                     .endVertex();
         }
         return baked[0];
+//?}
+    }
+
+    /** Bakes a face via {@link FaceBakery}, absorbing 1.20.1's trailing {@code modelLocation} diagnostic arg. */
+    public static BakedQuad bakeFace(
+            FaceBakery bakery,
+            Vector3f from,
+            Vector3f to,
+            BlockElementFace face,
+            TextureAtlasSprite sprite,
+            Direction side,
+            ModelState modelState,
+            @Nullable BlockElementRotation rotation,
+            boolean shade,
+            @Nullable ResourceLocation modelLocation) {
+//? if >=1.21.1 {
+        /*return bakery.bakeQuad(from, to, face, sprite, side, modelState, rotation, shade);
+*///?} else {
+        return bakery.bakeQuad(from, to, face, sprite, side, modelState, rotation, shade, modelLocation);
 //?}
     }
 }

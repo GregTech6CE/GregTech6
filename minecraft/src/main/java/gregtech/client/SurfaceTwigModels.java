@@ -6,6 +6,7 @@ import gregtech.content.block.TwigMaterials;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.worldgen.SurfaceTwigSkins;
 import gregtech.platform.Mc;
+import gregtech.platform.ModelValues;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,19 +25,10 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
-*///?} else {
-import net.minecraftforge.client.model.BakedModelWrapper;
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.data.ModelProperty;
-//?}
 
 /** Dynamic wood-specific textures and tints for natural {@link GTBlocks#TWIGS} without a BlockEntity. */
 public final class SurfaceTwigModels {
-    private static final ModelProperty<String> MATERIAL = new ModelProperty<>();
+    private static final ModelValues.Key<String> MATERIAL = ModelValues.key();
 
     private SurfaceTwigModels() {}
 
@@ -86,7 +78,7 @@ public final class SurfaceTwigModels {
 
         private record Faces(List<BakedQuad> source, TextureAtlasSprite sprite, int tint) {}
 
-        private Skin select(@Nullable ModelData data) {
+        private Skin select(@Nullable ModelValues data) {
             if (data == null) return Skin.DEFAULT;
             String name = data.get(MATERIAL);
             if (name == null) return Skin.DEFAULT;
@@ -115,7 +107,7 @@ public final class SurfaceTwigModels {
         }
     }
 
-    private static final class TwigModel extends BakedModelWrapper<BakedModel> {
+    private static final class TwigModel extends GTBakedModelWrapper<BakedModel> {
         private final Palette palette;
 
         private TwigModel(BakedModel original, Palette palette) {
@@ -124,33 +116,33 @@ public final class SurfaceTwigModels {
         }
 
         @Override
-        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+        protected ModelValues modelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelValues data) {
             String material = TwigMaterials.tryMaterialName(resolveLevel(level), pos);
             if (material == null || SurfaceTwigSkins.forMaterial(material).isDefaultOak()) return data;
-            return ModelData.builder().with(MATERIAL, material).build();
+            return ModelValues.builder().with(MATERIAL, material).build();
         }
 
         @Override
         public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random) {
-            return getQuads(state, side, random, ModelData.EMPTY, null);
+            return quads(state, side, random, ModelValues.EMPTY, null);
         }
 
         @Override
-        public List<BakedQuad> getQuads(
+        protected List<BakedQuad> quads(
                 @Nullable BlockState state,
                 @Nullable Direction side,
                 RandomSource random,
-                ModelData data,
+                ModelValues data,
                 @Nullable RenderType layer) {
-            var faces = originalModel.getQuads(state, side, random, data, layer);
+            var faces = GTBakedModel.quadsOf(originalModel, state, side, random, data, layer);
             var skin = palette.select(data);
             return palette.reskin(faces, skin.sprite(), skin.tint());
         }
 
         @Override
-        public TextureAtlasSprite getParticleIcon(ModelData data) {
+        protected TextureAtlasSprite particleIcon(ModelValues data) {
             var skin = palette.select(data);
-            return skin.sprite() == null ? originalModel.getParticleIcon(data) : skin.sprite();
+            return skin.sprite() == null ? GTBakedModel.particleIcon(originalModel, data) : skin.sprite();
         }
     }
 }

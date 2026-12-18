@@ -1,6 +1,8 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import gregtech.platform.ModelValues;
+import java.util.List;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -12,16 +14,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * Item model that shows one bake in the inventory GUI and another everywhere else.
@@ -31,7 +24,7 @@ import java.util.List;
  * transform is the only place the display context reaches a baked model, so this wrapper picks the
  * bake there and leaves the geometry — and every other query — to the GUI bake.
  */
-public final class DisplayContextItemBakedModel implements BakedModel {
+public final class DisplayContextItemBakedModel extends GTBakedModel {
     private final BakedModel guiModel;
     private final BakedModel worldItemModel;
 
@@ -52,14 +45,18 @@ public final class DisplayContextItemBakedModel implements BakedModel {
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction, RandomSource random,
-                                    ModelData data, @Nullable RenderType renderType) {
-        return guiModel.getQuads(state, direction, random, data, renderType);
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction direction,
+            RandomSource random,
+            ModelValues data,
+            @Nullable RenderType renderType) {
+        return GTBakedModel.quadsOf(guiModel, state, direction, random, data, renderType);
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return guiModel.getRenderTypes(state, rand, data);
+    protected BakedModel renderTypeDelegate(BlockState state, ModelValues data) {
+        return guiModel;
     }
 
     @Override

@@ -5,6 +5,7 @@ import gregtech.engine.multiblock.tracking.WorldStructureClaims;
 import net.minecraft.server.level.ServerLevel;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
+import gregtech.platform.ModelValues;
 import net.minecraft.core.*;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
@@ -38,13 +39,7 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
     private boolean chunkUnloading;
     /** Original {@code gt.design}. Zero is the default texture and is omitted from NBT. */
     private int design;
-//? if >=1.21.1 {
-/*    public static final net.neoforged.neoforge.client.model.data.ModelProperty<Integer> DESIGN =
-            new net.neoforged.neoforge.client.model.data.ModelProperty<>();
-*///?} else {
-    public static final net.minecraftforge.client.model.data.ModelProperty<Integer> DESIGN =
-            new net.minecraftforge.client.model.data.ModelProperty<>();
-//?}
+    public static final ModelValues.Key<Integer> DESIGN = ModelValues.key();
     private int designSaved;
     private boolean designHeld;
 //? if >=1.21.1 {
@@ -368,17 +363,10 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
     @Override public long getEnergyCapacity(GregTechTags.Tag t,Direction side) {var o=owner();return o==null?0:o.portEnergyCapacity(role,t);}
     @Override public long doInject(GregTechTags.Tag t,Direction side,long size,long amount,boolean execute) {var o=owner();return o!=null&&o.isStructureOk()&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT,side)?o.injectPortEnergy(role,t,portFace(o,side),size,amount,execute):0;}
 
-//? if >=1.21.1 {
-    /*@Override public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
-        return net.neoforged.neoforge.client.model.data.ModelData.builder()
-                .with(DESIGN, design).build();
+    @Override
+    protected ModelValues buildModelData() {
+        return ModelValues.builder().with(DESIGN, design).build();
     }
-*///?} else {
-    @Override public net.minecraftforge.client.model.data.ModelData getModelData() {
-        return net.minecraftforge.client.model.data.ModelData.builder()
-                .with(DESIGN, design).build();
-    }
-//?}
     @Override protected void writeUpdateTag(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeUpdateTag(tag, lookup);
         writeClientBinding(tag);

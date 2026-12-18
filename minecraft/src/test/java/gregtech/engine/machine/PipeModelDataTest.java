@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import gregtech.platform.ModelValues;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,9 +25,10 @@ import net.minecraftforge.client.model.data.ModelData;
 /** Unit tests for client neighbor {@link PipeModelData} filtering and chunk-boundary refresh. */
 class PipeModelDataTest {
     private static ModelData connectorModelData() {
-        return ModelData.builder()
+        return (ModelData) ModelValues.builder()
                 .with(PipeModelData.NEIGHBOR_HALVES, new float[] {-1, -1, -1, -1, -1, -1})
-                .build();
+                .build()
+                .raw();
     }
 
     @Test

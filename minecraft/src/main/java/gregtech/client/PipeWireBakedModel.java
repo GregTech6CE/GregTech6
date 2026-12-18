@@ -1,37 +1,28 @@
 package gregtech.client;
 
-import gregtech.engine.machine.PipeGeometry;
 import gregtech.engine.machine.PipeConnectionGeometry;
+import gregtech.engine.machine.PipeGeometry;
 import gregtech.engine.machine.PipeModelData;
+import gregtech.platform.ModelValues;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Property;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.IDynamicBakedModel;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Dynamic pipe/wire model implementing the GT6 connection look: arms are sized
@@ -41,24 +32,29 @@ import java.util.concurrent.ConcurrentHashMap;
  * connected faces. Neighbor thicknesses arrive via
  * {@link PipeModelData#NEIGHBOR_HALVES}.
  */
-public final class PipeWireBakedModel implements IDynamicBakedModel {
+public final class PipeWireBakedModel extends GTBakedModel {
 
-    private static final ChunkRenderTypeSet SOLID = ChunkRenderTypeSet.of(RenderType.solid());
-    private static final ChunkRenderTypeSet SOLID_CUTOUT =
-            ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutoutMipped());
+    private static final List<RenderType> SOLID = List.of(RenderType.solid());
+    private static final List<RenderType> SOLID_CUTOUT = List.of(RenderType.solid(), RenderType.cutoutMipped());
     /** Overlay quads float this many px above the body to avoid z-fighting. */
     private static final double OVERLAY_OFFSET = 0.02;
     /** End caps sit this many px inside the boundary so two opposing caps
      *  (stale/missing neighbor data on both sides) can never be coplanar. */
     private static final double CAP_INSET = 0.015;
 
-//? if >=1.21.1 {
-    /*private net.minecraft.client.renderer.block.model.ItemTransforms transforms=net.minecraft.client.renderer.block.model.ItemTransforms.NO_TRANSFORMS;
-    public PipeWireBakedModel itemTransforms(net.minecraft.client.renderer.block.model.ItemTransforms value){transforms=value;return this;}
-    @Override public net.minecraft.client.renderer.block.model.ItemTransforms getTransforms(){return transforms;}
-*///?} else {
-//?}
-    private final Map<Direction,ResourceLocation> faceTextures;
+    private ItemTransforms transforms = ItemTransforms.NO_TRANSFORMS;
+
+    public PipeWireBakedModel itemTransforms(ItemTransforms value) {
+        transforms = value;
+        return this;
+    }
+
+    @Override
+    public ItemTransforms getTransforms() {
+        return transforms;
+    }
+
+    private final Map<Direction, ResourceLocation> faceTextures;
     private final double half;
     private final ResourceLocation sideTex;
     private final int sideTint;
@@ -66,24 +62,34 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
     private final int endTint;
     /** Sheath ring width in px drawn around cap/connection faces (insulated cables). */
     private final double capRing;
+
     @Nullable
     private final ResourceLocation overlayTex;
 
     private final Map<ResourceLocation, TextureAtlasSprite> sprites = new ConcurrentHashMap<>();
     private final Map<Integer, List<BakedQuad>> itemQuads = new ConcurrentHashMap<>();
 
-    public PipeWireBakedModel(double half,
-                              ResourceLocation sideTex, int sideTint,
-                              ResourceLocation endTex, int endTint,
-                              double capRing,
-                              @Nullable ResourceLocation overlayTex) {
-        this(half,sideTex,sideTint,endTex,endTint,capRing,overlayTex,Map.of());
+    public PipeWireBakedModel(
+            double half,
+            ResourceLocation sideTex,
+            int sideTint,
+            ResourceLocation endTex,
+            int endTint,
+            double capRing,
+            @Nullable ResourceLocation overlayTex) {
+        this(half, sideTex, sideTint, endTex, endTint, capRing, overlayTex, Map.of());
     }
 
-    public PipeWireBakedModel(double half, ResourceLocation sideTex, int sideTint,
-                              ResourceLocation endTex,int endTint,double capRing,
-                              @Nullable ResourceLocation overlayTex,Map<Direction,ResourceLocation> faceTextures) {
-        this.faceTextures=Map.copyOf(faceTextures);
+    public PipeWireBakedModel(
+            double half,
+            ResourceLocation sideTex,
+            int sideTint,
+            ResourceLocation endTex,
+            int endTint,
+            double capRing,
+            @Nullable ResourceLocation overlayTex,
+            Map<Direction, ResourceLocation> faceTextures) {
+        this.faceTextures = Map.copyOf(faceTextures);
         this.half = half;
         this.sideTex = sideTex;
         this.sideTint = sideTint;
@@ -94,22 +100,27 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
-                                    RandomSource rand, ModelData data, @Nullable RenderType renderType) {
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction side,
+            RandomSource rand,
+            ModelValues data,
+            @Nullable RenderType renderType) {
         if (state != null) return SignalWireGlowModel.apply(state, buildQuads(state, side, data, renderType));
-        int pass = renderType == null ? 0 : renderType == RenderType.solid() ? 1
-                : renderType == RenderType.cutoutMipped() ? 2 : 3;
+        int pass = renderType == null
+                ? 0
+                : renderType == RenderType.solid() ? 1 : renderType == RenderType.cutoutMipped() ? 2 : 3;
         int key = (side == null ? 6 : side.ordinal()) * 4 + pass;
         return itemQuads.computeIfAbsent(key, ignored -> {
-            List<BakedQuad> quads = new ArrayList<>(buildQuads(null, side, ModelData.EMPTY, renderType));
+            List<BakedQuad> quads = new ArrayList<>(buildQuads(null, side, ModelValues.EMPTY, renderType));
             if (renderType == null && overlayTex != null)
-                quads.addAll(buildQuads(null, side, ModelData.EMPTY, RenderType.cutoutMipped()));
+                quads.addAll(buildQuads(null, side, ModelValues.EMPTY, RenderType.cutoutMipped()));
             return List.copyOf(quads);
         });
     }
 
-    private List<BakedQuad> buildQuads(@Nullable BlockState state, @Nullable Direction side,
-                                      ModelData data, @Nullable RenderType renderType) {
+    private List<BakedQuad> buildQuads(
+            @Nullable BlockState state, @Nullable Direction side, ModelValues data, @Nullable RenderType renderType) {
         boolean overlayPass = renderType != null && renderType == RenderType.cutoutMipped();
         if (renderType != null && renderType != RenderType.solid() && !overlayPass) {
             return Collections.emptyList();
@@ -123,9 +134,7 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
 
         for (Direction dir : Direction.values()) {
             boolean conn = connected(state, dir);
-            double n = conn
-                    ? (halves != null ? halves[dir.ordinal()] : PipeGeometry.NONE)
-                    : PipeGeometry.NONE;
+            double n = conn ? (halves != null ? halves[dir.ordinal()] : PipeGeometry.NONE) : PipeGeometry.NONE;
 
             // Connected arms hide the core face; a thinner neighbor leaves only a shoulder visible.
             // Full-cube faces sit on the boundary and go into the culled bucket.
@@ -133,17 +142,20 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
             if (side == cull) {
                 if (!overlayPass) {
                     if (conn) {
-                        double opening = n == PipeGeometry.NONE ? (fullCube ? 0 : half)
-                                : Math.min(half, PipeConnectionGeometry.isVirtual(n)
-                                        ? PipeConnectionGeometry.virtualSize(n) : n);
-                        capFace(quads, dir, new double[]{lo, lo, lo, hi, hi, hi}, opening);
+                        double opening = n == PipeGeometry.NONE
+                                ? (fullCube ? 0 : half)
+                                : Math.min(
+                                        half,
+                                        PipeConnectionGeometry.isVirtual(n)
+                                                ? PipeConnectionGeometry.virtualSize(n)
+                                                : n);
+                        capFace(quads, dir, new double[] {lo, lo, lo, hi, hi, hi}, opening);
                     } else {
                         face(quads, dir, lo, lo, lo, hi, hi, hi, sideTex, sideTint);
                     }
                 } else if (!conn) {
                     double g = OVERLAY_OFFSET;
-                    face(quads, dir, lo - g, lo - g, lo - g, hi + g, hi + g, hi + g,
-                            overlayTex, -1);
+                    face(quads, dir, lo - g, lo - g, lo - g, hi + g, hi + g, hi + g, overlayTex, -1);
                 }
             }
 
@@ -162,10 +174,16 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
     }
 
     /** Tube segment: four side faces plus an optional inset end cap toward {@code dir}. */
-    private void tube(List<BakedQuad> quads, Direction dir, double[] box, boolean cap,
-                      @Nullable Direction side, boolean overlayPass) {
+    private void tube(
+            List<BakedQuad> quads,
+            Direction dir,
+            double[] box,
+            boolean cap,
+            @Nullable Direction side,
+            boolean overlayPass) {
         if (side == null) {
-            for (double[] segment : PipeConnectionGeometry.textureSegments(box, dir.getAxis().ordinal())) {
+            for (double[] segment :
+                    PipeConnectionGeometry.textureSegments(box, dir.getAxis().ordinal())) {
                 for (Direction f : Direction.values()) {
                     if (f.getAxis() == dir.getAxis()) continue;
                     if (!overlayPass) {
@@ -174,7 +192,8 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
                         // Offset only the face normal: adjacent texture tiles must not overlap.
                         double[] overlay = segment.clone();
                         int axis = f.getAxis().ordinal();
-                        if (f.getAxisDirection() == Direction.AxisDirection.POSITIVE) overlay[axis + 3] += OVERLAY_OFFSET;
+                        if (f.getAxisDirection() == Direction.AxisDirection.POSITIVE)
+                            overlay[axis + 3] += OVERLAY_OFFSET;
                         else overlay[axis] -= OVERLAY_OFFSET;
                         face(quads, f, overlay, overlayTex, -1);
                     }
@@ -211,9 +230,18 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
         }
         int a1, a2; // cross-section axis indices into the box array (0=x,1=y,2=z)
         switch (dir.getAxis()) {
-            case X -> { a1 = 1; a2 = 2; }
-            case Y -> { a1 = 0; a2 = 2; }
-            default -> { a1 = 0; a2 = 1; }
+            case X -> {
+                a1 = 1;
+                a2 = 2;
+            }
+            case Y -> {
+                a1 = 0;
+                a2 = 2;
+            }
+            default -> {
+                a1 = 0;
+                a2 = 1;
+            }
         }
         double lo1 = box[a1], hi1 = box[a1 + 3], lo2 = box[a2], hi2 = box[a2 + 3];
         double r = Math.min(capRing, Math.min(hi1 - lo1, hi2 - lo2) / 2.0);
@@ -228,14 +256,14 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
         capSurface(out, dir, sub(box, a1, lo1 + r, hi1 - r, a2, hi2 - r, hi2), sideTex, sideTint, opening);
     }
 
-    private void capSurface(List<BakedQuad> out, Direction dir, double[] box,
-                            ResourceLocation texture, int tint, double opening) {
-        for (double[] part : PipeConnectionGeometry.exposedFaceParts(box, dir.getAxis().ordinal(), opening))
+    private void capSurface(
+            List<BakedQuad> out, Direction dir, double[] box, ResourceLocation texture, int tint, double opening) {
+        for (double[] part :
+                PipeConnectionGeometry.exposedFaceParts(box, dir.getAxis().ordinal(), opening))
             face(out, dir, part, texture, tint);
     }
 
-    private static double[] sub(double[] box, int a1, double lo1, double hi1,
-                                int a2, double lo2, double hi2) {
+    private static double[] sub(double[] box, int a1, double lo1, double hi1, int a2, double lo2, double hi2) {
         double[] b = box.clone();
         b[a1] = lo1;
         b[a1 + 3] = hi1;
@@ -244,8 +272,7 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
         return b;
     }
 
-    private void face(List<BakedQuad> out, Direction face, double[] box,
-                      ResourceLocation tex, int tint) {
+    private void face(List<BakedQuad> out, Direction face, double[] box, ResourceLocation tex, int tint) {
         face(out, face, box[0], box[1], box[2], box[3], box[4], box[5], tex, tint);
     }
 
@@ -259,36 +286,56 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
 
     /** Emit one texture-tile segment with position-mapped UVs at a constant pixel density.
      *  Vertex order/UV mapping mirrors {@link ArmRenderHelper#drawCuboid}. */
-    private void face(List<BakedQuad> out, Direction face,
-                      double x0, double y0, double z0, double x1, double y1, double z1,
-                      ResourceLocation tex, int tint) {
-        TextureAtlasSprite sprite = sprite(faceTextures.getOrDefault(face,tex));
+    private void face(
+            List<BakedQuad> out,
+            Direction face,
+            double x0,
+            double y0,
+            double z0,
+            double x1,
+            double y1,
+            double z1,
+            ResourceLocation tex,
+            int tint) {
+        TextureAtlasSprite sprite = sprite(faceTextures.getOrDefault(face, tex));
         // vertex positions (block units) + uv source coords, CCW from outside
         float ax = (float) (x0 / 16.0), ay = (float) (y0 / 16.0), az = (float) (z0 / 16.0);
         float bx = (float) (x1 / 16.0), by = (float) (y1 / 16.0), bz = (float) (z1 / 16.0);
         double ox = PipeConnectionGeometry.textureOrigin(x0, x1);
         double oy = PipeConnectionGeometry.textureOrigin(y0, y1);
         double oz = PipeConnectionGeometry.textureOrigin(z0, z1);
-        float[][] v;   // {x, y, z, uSrc(0..16), vSrc(0..16)}
+        float[][] v; // {x, y, z, uSrc(0..16), vSrc(0..16)}
         switch (face) {
-            case DOWN -> v = new float[][]{
+            case DOWN ->
+                v = new float[][] {
                     {ax, ay, az, p(x0, ox), q(z0, oz)}, {bx, ay, az, p(x1, ox), q(z0, oz)},
-                    {bx, ay, bz, p(x1, ox), q(z1, oz)}, {ax, ay, bz, p(x0, ox), q(z1, oz)}};
-            case UP -> v = new float[][]{
+                    {bx, ay, bz, p(x1, ox), q(z1, oz)}, {ax, ay, bz, p(x0, ox), q(z1, oz)}
+                };
+            case UP ->
+                v = new float[][] {
                     {ax, by, az, p(x0, ox), p(z0, oz)}, {ax, by, bz, p(x0, ox), p(z1, oz)},
-                    {bx, by, bz, p(x1, ox), p(z1, oz)}, {bx, by, az, p(x1, ox), p(z0, oz)}};
-            case NORTH -> v = new float[][]{
+                    {bx, by, bz, p(x1, ox), p(z1, oz)}, {bx, by, az, p(x1, ox), p(z0, oz)}
+                };
+            case NORTH ->
+                v = new float[][] {
                     {ax, ay, az, p(x0, ox), q(y0, oy)}, {ax, by, az, p(x0, ox), q(y1, oy)},
-                    {bx, by, az, p(x1, ox), q(y1, oy)}, {bx, ay, az, p(x1, ox), q(y0, oy)}};
-            case SOUTH -> v = new float[][]{
+                    {bx, by, az, p(x1, ox), q(y1, oy)}, {bx, ay, az, p(x1, ox), q(y0, oy)}
+                };
+            case SOUTH ->
+                v = new float[][] {
                     {ax, ay, bz, q(x0, ox), q(y0, oy)}, {bx, ay, bz, q(x1, ox), q(y0, oy)},
-                    {bx, by, bz, q(x1, ox), q(y1, oy)}, {ax, by, bz, q(x0, ox), q(y1, oy)}};
-            case WEST -> v = new float[][]{
+                    {bx, by, bz, q(x1, ox), q(y1, oy)}, {ax, by, bz, q(x0, ox), q(y1, oy)}
+                };
+            case WEST ->
+                v = new float[][] {
                     {ax, ay, az, p(z0, oz), q(y0, oy)}, {ax, ay, bz, p(z1, oz), q(y0, oy)},
-                    {ax, by, bz, p(z1, oz), q(y1, oy)}, {ax, by, az, p(z0, oz), q(y1, oy)}};
-            default -> v = new float[][]{ // EAST
+                    {ax, by, bz, p(z1, oz), q(y1, oy)}, {ax, by, az, p(z0, oz), q(y1, oy)}
+                };
+            default ->
+                v = new float[][] { // EAST
                     {bx, ay, az, q(z0, oz), q(y0, oy)}, {bx, by, az, q(z0, oz), q(y1, oy)},
-                    {bx, by, bz, q(z1, oz), q(y1, oy)}, {bx, ay, bz, q(z1, oz), q(y0, oy)}};
+                    {bx, by, bz, q(z1, oz), q(y1, oy)}, {bx, ay, bz, q(z1, oz), q(y0, oy)}
+                };
         }
         BakedQuad quad = BakedQuadCompat.bakeQuad(sprite, face, tint, true, v);
         if (quad != null) out.add(quad);
@@ -304,46 +351,53 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
     }
 
     private TextureAtlasSprite sprite(ResourceLocation id) {
-        return sprites.computeIfAbsent(id, key -> Minecraft.getInstance().getModelManager()
-                .getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(key));
+        return sprites.computeIfAbsent(
+                id,
+                key -> Minecraft.getInstance()
+                        .getModelManager()
+                        .getAtlas(TextureAtlas.LOCATION_BLOCKS)
+                        .getSprite(key));
     }
 
     // ── BakedModel boilerplate ───────────────────────────────────────────────
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
+    protected List<RenderType> renderTypes(BlockState state, RandomSource rand, ModelValues data) {
         return overlayTex != null ? SOLID_CUTOUT : SOLID;
     }
 
     @Override
-    public boolean useAmbientOcclusion() { return true; }
-
-//? if >=1.21.1 {
-    /*@Override
-    public net.neoforged.neoforge.common.util.TriState useAmbientOcclusion(
-            BlockState state, ModelData data, RenderType renderType) {
-        return SignalWireGlowModel.lit(state) ? net.neoforged.neoforge.common.util.TriState.FALSE
-                : net.neoforged.neoforge.common.util.TriState.DEFAULT;
+    public boolean useAmbientOcclusion() {
+        return true;
     }
-*///?} else {
+
     @Override
-    public boolean useAmbientOcclusion(BlockState state, RenderType renderType) {
-        return !SignalWireGlowModel.lit(state);
+    protected Boolean ambientOcclusionOverride(BlockState state, ModelValues data, RenderType renderType) {
+        return SignalWireGlowModel.lit(state) ? Boolean.FALSE : null;
     }
-//?}
 
     @Override
-    public boolean isGui3d() { return true; }
+    public boolean isGui3d() {
+        return true;
+    }
 
     @Override
-    public boolean usesBlockLight() { return true; }
+    public boolean usesBlockLight() {
+        return true;
+    }
 
     @Override
-    public boolean isCustomRenderer() { return false; }
+    public boolean isCustomRenderer() {
+        return false;
+    }
 
     @Override
-    public TextureAtlasSprite getParticleIcon() { return sprite(sideTex); }
+    public TextureAtlasSprite getParticleIcon() {
+        return sprite(sideTex);
+    }
 
     @Override
-    public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+    public ItemOverrides getOverrides() {
+        return ItemOverrides.EMPTY;
+    }
 }

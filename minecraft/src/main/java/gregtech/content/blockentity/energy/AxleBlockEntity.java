@@ -1,51 +1,59 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.machine.BlockFace;
-
+import gregtech.content.block.energy.AxleBlock;
+import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.data.GregTechTags;
+import gregtech.content.registry.GTAxles;
 import gregtech.engine.energy.AxleSpec;
 import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.energy.IEnergyConductor;
 import gregtech.engine.transport.PipeConnections;
-import gregtech.content.block.energy.AxleBlock;
-import gregtech.content.blockentity.GTBlockEntity;
-import gregtech.content.data.GregTechTags;
-import net.minecraft.core.HolderLookup;
-import gregtech.content.registry.GTAxles;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.model.data.ModelData;
-//?}
-
-import javax.annotation.Nullable;
+import gregtech.platform.ModelValues;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 rotational axle block entity — RU conductor, pipe-style connection grid. */
-public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, IEnergyBlock, gregtech.api.sensor.ProgressSensorSource {
+public class AxleBlockEntity extends GTBlockEntity
+        implements IEnergyConductor, IEnergyBlock, gregtech.api.sensor.ProgressSensorSource {
     // Sample the existing transfer accumulator between entity ticks; never substitute energy.
-    @Override public long progressValue(BlockFace side) { return transferredPower(); }
-    @Override public long progressMaximum(BlockFace side) { return maxPower(); }
-//? if >=1.21.1 {
-    /*public static final net.neoforged.neoforge.client.model.data.ModelProperty<Integer> ROTATION = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
-*///?} else {
-    public static final net.minecraftforge.client.model.data.ModelProperty<Integer> ROTATION = new net.minecraftforge.client.model.data.ModelProperty<>();
-//?}
+    @Override
+    public long progressValue(BlockFace side) {
+        return transferredPower();
+    }
+
+    @Override
+    public long progressMaximum(BlockFace side) {
+        return maxPower();
+    }
+
+    public static final ModelValues.Key<Integer> ROTATION = ModelValues.key();
     private long timer, transferredSpeed, transferredPower, transferredEnergy, transferredLast;
     private int rotationDir, previousRotationDir;
     private boolean placedByItem;
     private boolean chunkUnloading;
-    public int rotationDirection() { return rotationDir; }
-    public long transferredLast() { return transferredLast; }
-    public long transferredPower() { return transferredPower; }
+
+    public int rotationDirection() {
+        return rotationDir;
+    }
+
+    public long transferredLast() {
+        return transferredLast;
+    }
+
+    public long transferredPower() {
+        return transferredPower;
+    }
 
     public AxleBlockEntity(BlockPos pos, BlockState state) {
         super(GTAxles.AXLE.get(), pos, state);
@@ -57,9 +65,17 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
         return new AxleSpec("wood", null, 1, 16, 1, 1);
     }
 
-    public long maxSpeed()     { return axleSpec().maxSpeed(); }
-    public long maxPower()     { return axleSpec().maxPower(); }
-    public long lossPerBlock() { return 0; }
+    public long maxSpeed() {
+        return axleSpec().maxSpeed();
+    }
+
+    public long maxPower() {
+        return axleSpec().maxPower();
+    }
+
+    public long lossPerBlock() {
+        return 0;
+    }
 
     @Override
     public void onLoad() {
@@ -115,10 +131,11 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
         return was;
     }
 
-    private static boolean canConnectTo(BlockEntity entity,Direction side) {
+    private static boolean canConnectTo(BlockEntity entity, Direction side) {
         IEnergyBlock energy = EnergyBlockViews.view(entity);
-        return energy != null && (energy.isEnergyAcceptingFrom(GregTechTags.Energy.RU,side,true)
-                || energy.isEnergyEmittingTo(GregTechTags.Energy.RU,side,true));
+        return energy != null
+                && (energy.isEnergyAcceptingFrom(GregTechTags.Energy.RU, side, true)
+                        || energy.isEnergyEmittingTo(GregTechTags.Energy.RU, side, true));
     }
 
     public void autoConnectOnPlace(@Nullable Direction clickedFace) {
@@ -203,7 +220,7 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.putByte("Rotation", (byte)rotationDir);
+        tag.putByte("Rotation", (byte) rotationDir);
     }
 
     // --- IEnergyBlock ---
@@ -220,47 +237,79 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
 
     @Override
     public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
-        return energyType == GregTechTags.Energy.RU && !isRemoved() && side != null
-                && AxleBlock.isValidConnectionState(getBlockState()) && getBlockState().getValue(AxleBlock.propFor(side));
+        return energyType == GregTechTags.Energy.RU
+                && !isRemoved()
+                && side != null
+                && AxleBlock.isValidConnectionState(getBlockState())
+                && getBlockState().getValue(AxleBlock.propFor(side));
     }
 
     @Override
     public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
-        return isEnergyAcceptingFrom(energyType,side,theoretical);
+        return isEnergyAcceptingFrom(energyType, side, theoretical);
     }
 
     @Override
-    public long doEnergyInjection(GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
-        if (level == null || level.isClientSide || size == 0 || size == Long.MIN_VALUE || amount <= 0
-                || !isEnergyAcceptingFrom(energyType,side,false)) return 0;
-        return doInject ? transferRotation(side,size,amount,new HashSet<>()) : amount;
+    public long doEnergyInjection(
+            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+        if (level == null
+                || level.isClientSide
+                || size == 0
+                || size == Long.MIN_VALUE
+                || amount <= 0
+                || !isEnergyAcceptingFrom(energyType, side, false)) return 0;
+        return doInject ? transferRotation(side, size, amount, new HashSet<>()) : amount;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) { return 0; }
-
-    @Override
-    public long doEnergyExtraction(GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) { return 0; }
+    public long doEnergyExtraction(
+            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+        return 0;
+    }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) { return 0; }
-    @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) { return 0; }
-    @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) { return maxSpeed(); }
-    @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) { return maxSpeed(); }
-    @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) { return maxSpeed(); }
-    @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) { return maxSpeed(); }
+    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+        return 0;
+    }
 
-    public boolean isConducting() { return !isRemoved() && rotationDir != 0; }
+    @Override
+    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return 0;
+    }
+
+    @Override
+    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return 0;
+    }
+
+    @Override
+    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return maxSpeed();
+    }
+
+    @Override
+    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return maxSpeed();
+    }
+
+    @Override
+    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return maxSpeed();
+    }
+
+    @Override
+    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return maxSpeed();
+    }
+
+    public boolean isConducting() {
+        return !isRemoved() && rotationDir != 0;
+    }
 
     public void serverTick() {
         if (level == null || level.isClientSide || isRemoved()) return;
@@ -270,16 +319,22 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
         transferredSpeed = transferredPower = transferredEnergy = 0;
         if (rotationDir != previousRotationDir) {
             setChanged();
-            level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
         previousRotationDir = rotationDir;
     }
 
     /** A stopped axle consumes the first input interval to spin up; only the opposite end emits. */
     public long transferRotation(Direction fromSide, long speed, long power, Set<BlockPos> visited) {
-        if (level == null || level.isClientSide || isRemoved() || timer < 1 || speed == 0
-                || speed == Long.MIN_VALUE || power <= 0
-                || !isEnergyAcceptingFrom(GregTechTags.Energy.RU, fromSide, false) || !visited.add(worldPosition)) return 0;
+        if (level == null
+                || level.isClientSide
+                || isRemoved()
+                || timer < 1
+                || speed == 0
+                || speed == Long.MIN_VALUE
+                || power <= 0
+                || !isEnergyAcceptingFrom(GregTechTags.Energy.RU, fromSide, false)
+                || !visited.add(worldPosition)) return 0;
         int next = speed < 0 ? 1 + (fromSide.ordinal() & 1) : 2 - (fromSide.ordinal() & 1);
         if (rotationDir != next) {
             rotationDir = next;
@@ -311,13 +366,20 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
         long energy = used > 0 && magnitude > Long.MAX_VALUE / used ? Long.MAX_VALUE : magnitude * used;
         transferredEnergy = saturatedAdd(transferredEnergy, energy);
         if (magnitude > maxSpeed() || transferredPower > maxPower()) {
-            level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.ITEM_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+            level.playSound(
+                    null,
+                    worldPosition,
+                    net.minecraft.sounds.SoundEvents.ITEM_BREAK,
+                    net.minecraft.sounds.SoundSource.BLOCKS,
+                    1,
+                    1);
             // Original popOff drops the axle once, then removes it.
             level.destroyBlock(worldPosition, true);
             return offered;
         }
         return used;
     }
+
     private static long saturatedAdd(long left, long right) {
         try {
             return Math.addExact(left, right);
@@ -326,34 +388,57 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
         }
     }
 
-    @Override protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        tag.putByte("Rotation",(byte)rotationDir);
+    @Override
+    protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        tag.putByte("Rotation", (byte) rotationDir);
     }
-    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+
+    @Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
-    @Override protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+
+    @Override
+    protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         loadFromTag(tag, lookup);
         requestModelDataUpdate();
-        if (level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
-    @Override protected void handleDataPacket(net.minecraft.network.Connection connection,
+
+    @Override
+    protected void handleDataPacket(
+            net.minecraft.network.Connection connection,
             net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
             @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag()!=null)readUpdateTag(packet.getTag(),lookup);
+        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
     }
 
     // --- IEnergyConductor ---
 
-    @Override public boolean isEnergyConducting(GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.RU; }
-    @Override public long getEnergyMaxSize(GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.RU ? maxSpeed() : 0; }
-    @Override public long getEnergyMaxPackets(GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.RU ? maxPower() : 0; }
-    @Override public long getEnergyLossPerMeter(GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.RU ? lossPerBlock() : 0; }
+    @Override
+    public boolean isEnergyConducting(GregTechTags.Tag energyType) {
+        return energyType == GregTechTags.Energy.RU;
+    }
+
+    @Override
+    public long getEnergyMaxSize(GregTechTags.Tag energyType) {
+        return energyType == GregTechTags.Energy.RU ? maxSpeed() : 0;
+    }
+
+    @Override
+    public long getEnergyMaxPackets(GregTechTags.Tag energyType) {
+        return energyType == GregTechTags.Energy.RU ? maxPower() : 0;
+    }
+
+    @Override
+    public long getEnergyLossPerMeter(GregTechTags.Tag energyType) {
+        return energyType == GregTechTags.Energy.RU ? lossPerBlock() : 0;
+    }
 
     // --- Client model data ---
 
     @Override
-    public ModelData getModelData() {
+    protected ModelValues buildModelData() {
         float[] halves = new float[6];
         for (Direction d : Direction.values()) {
             halves[d.ordinal()] = level == null
@@ -361,9 +446,9 @@ public class AxleBlockEntity extends GTBlockEntity implements IEnergyConductor, 
                     : (float) gregtech.engine.machine.PipeGeometry.connectedAxleHalfOf(
                             level.getBlockState(worldPosition.relative(d)), d);
         }
-        return ModelData.builder()
+        return ModelValues.builder()
                 .with(gregtech.engine.machine.PipeModelData.NEIGHBOR_HALVES, halves)
-                .with(ROTATION,rotationDir)
+                .with(ROTATION, rotationDir)
                 .build();
     }
 }
