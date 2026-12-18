@@ -1,5 +1,9 @@
 package gregtech.client;
 
+import gregtech.platform.ModelValues;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -10,21 +14,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
 
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-
 /** Picks GT6 hopper geometry by {@code DirectionalBlock.FACING} so only the nozzle rotates. */
-public final class HopperBakedModel implements BakedModel {
+public final class HopperBakedModel extends GTBakedModel {
     private final Map<Direction, BakedModel> byFacing;
     private final BakedModel itemModel;
 
@@ -39,14 +32,18 @@ public final class HopperBakedModel implements BakedModel {
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction, RandomSource random,
-                                    ModelData data, @Nullable RenderType renderType) {
-        return delegate(state).getQuads(state, direction, random, data, renderType);
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction direction,
+            RandomSource random,
+            ModelValues data,
+            @Nullable RenderType renderType) {
+        return GTBakedModel.quadsOf(delegate(state), state, direction, random, data, renderType);
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return delegate(state).getRenderTypes(state, rand, data);
+    protected BakedModel renderTypeDelegate(BlockState state, ModelValues data) {
+        return delegate(state);
     }
 
     private BakedModel delegate(@Nullable BlockState state) {
@@ -58,16 +55,24 @@ public final class HopperBakedModel implements BakedModel {
     }
 
     @Override
-    public boolean useAmbientOcclusion() { return true; }
+    public boolean useAmbientOcclusion() {
+        return true;
+    }
 
     @Override
-    public boolean isGui3d() { return true; }
+    public boolean isGui3d() {
+        return true;
+    }
 
     @Override
-    public boolean usesBlockLight() { return true; }
+    public boolean usesBlockLight() {
+        return true;
+    }
 
     @Override
-    public boolean isCustomRenderer() { return false; }
+    public boolean isCustomRenderer() {
+        return false;
+    }
 
     @Override
     public TextureAtlasSprite getParticleIcon() {
@@ -82,12 +87,7 @@ public final class HopperBakedModel implements BakedModel {
 
     @Override
     public ItemTransforms getTransforms() {
-//? if >=1.21.1 {
-        /*return itemModel.getTransforms();
-*///?} else {
-        ItemTransforms block = BlockItemModelHelper.blockItemTransforms();
-        return block != ItemTransforms.NO_TRANSFORMS ? block : itemModel.getTransforms();
-//?}
+        return BlockItemModelHelper.resolveWithFallback(itemModel.getTransforms());
     }
 
     @Override

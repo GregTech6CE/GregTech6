@@ -1,6 +1,14 @@
 package gregtech.client;
 
 import gregtech.engine.machine.OrthogonalMachineModels;
+import gregtech.platform.ModelValues;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -18,25 +26,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.IDynamicBakedModel;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
 
 /**
  * Bakes one {@link OrthogonalMachineModels.Entry} into a cube: a material-tinted shell plus an
@@ -48,14 +39,14 @@ import java.util.function.Function;
  * instead of a blockstate file. Sprites come from the bake that produced the model, never from the
  * atlas afterwards, so the whole model map stays reload-safe.
  */
-public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
+public final class OrthogonalMachineBakedModel extends GTBakedModel {
     /**
      * The six table columns in vanilla direction order. Indexing the row by
      * {@link Direction#get3DDataValue()} is only valid while this holds, so the order is checked
      * instead of assumed. (The row index is not {@link Direction#ordinal()} — that order differs.)
      */
     private static final Direction[] DIRECTION_ORDER = {
-            Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
+        Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
     };
 
     static {
@@ -86,6 +77,7 @@ public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
     private final List<BakedModel> passes;
     /** Display declared by the model JSON that named this row, which the generated ones leave empty. */
     private final ItemTransforms transforms;
+
     private final ItemOverrides overrides;
     private final boolean ambientOcclusion;
     private final boolean blockLight;
@@ -131,27 +123,34 @@ public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
      * {@link FaceBakery} reports in its errors, so the 1.21.1 bake, which has no such parameter,
      * passes {@code null}.
      */
-    public static BakedModel bake(OrthogonalMachineModels.Entry spec,
-                                  Function<ResourceLocation, TextureAtlasSprite> blockAtlasLookup,
-                                  ModelState modelState,
-                                  @Nullable ResourceLocation modelLocation,
-                                  @Nullable ItemTransforms transforms,
-                                  @Nullable ItemOverrides overrides,
-                                  boolean ambientOcclusion,
-                                  boolean blockLight) {
+    public static BakedModel bake(
+            OrthogonalMachineModels.Entry spec,
+            Function<ResourceLocation, TextureAtlasSprite> blockAtlasLookup,
+            ModelState modelState,
+            @Nullable ResourceLocation modelLocation,
+            @Nullable ItemTransforms transforms,
+            @Nullable ItemOverrides overrides,
+            boolean ambientOcclusion,
+            boolean blockLight) {
         return new OrthogonalMachineBakedModel(
-                spec, resolveSprites(spec, blockAtlasLookup), particle(spec, blockAtlasLookup), modelState,
-                modelLocation, transforms, overrides, ambientOcclusion, blockLight);
+                spec,
+                resolveSprites(spec, blockAtlasLookup),
+                particle(spec, blockAtlasLookup),
+                modelState,
+                modelLocation,
+                transforms,
+                overrides,
+                ambientOcclusion,
+                blockLight);
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random) {
-        return getQuads(state, side, random, ModelData.EMPTY, null);
-    }
-
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
-                                    RandomSource random, ModelData data, @Nullable RenderType renderType) {
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction side,
+            RandomSource random,
+            ModelValues data,
+            @Nullable RenderType renderType) {
         // Every quad this model bakes carries a cullface direction, so no unculled quads exist and
         // the side-less query stays empty; item rendering walks all six sides and would otherwise
         // draw each face twice.
@@ -168,11 +167,9 @@ public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        if (!hasOverlay) return ChunkRenderTypeSet.of(baseRenderType);
-        return spec.solidBase()
-                ? ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutout())
-                : ChunkRenderTypeSet.of(RenderType.cutout());
+    protected List<RenderType> renderTypes(BlockState state, RandomSource rand, ModelValues data) {
+        if (!hasOverlay) return List.of(baseRenderType);
+        return spec.solidBase() ? List.of(RenderType.solid(), RenderType.cutout()) : List.of(RenderType.cutout());
     }
 
     @Override
@@ -237,8 +234,13 @@ public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
             // The cullface is the same local direction: FaceBakery rotates it, and the resulting
             // quad keeps the rotated direction, exactly like the JSON cullface it replaces.
             BlockElementFace face = new BlockElementFace(direction, tintIndex, "", fullUv());
-            var quad = bakeQuad(bakery, face, sprites.getOrDefault(textureId(texture), particle), direction,
-                    modelState, modelLocation);
+            var quad = bakeQuad(
+                    bakery,
+                    face,
+                    sprites.getOrDefault(textureId(texture), particle),
+                    direction,
+                    modelState,
+                    modelLocation);
             faces.computeIfAbsent(quad.getDirection(), key -> new ArrayList<>()).add(quad);
         }
         Map<Direction, List<BakedQuad>> copy = new EnumMap<>(Direction.class);
@@ -252,17 +254,18 @@ public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
      * it bakes, so a shared one would carry one face's adjustment into the next bake.
      */
     private static BlockFaceUV fullUv() {
-        return new BlockFaceUV(new float[]{0f, 0f, 16f, 16f}, 0);
+        return new BlockFaceUV(new float[] {0f, 0f, 16f, 16f}, 0);
     }
 
-    private static BakedQuad bakeQuad(FaceBakery bakery, BlockElementFace face,
-                                      TextureAtlasSprite sprite, Direction direction, ModelState modelState,
-                                      @Nullable ResourceLocation modelLocation) {
-//? if >=1.21.1 {
-        /*return bakery.bakeQuad(FROM, TO, face, sprite, direction, modelState, null, true);
-*///?} else {
-        return bakery.bakeQuad(FROM, TO, face, sprite, direction, modelState, null, true, modelLocation);
-//?}
+    private static BakedQuad bakeQuad(
+            FaceBakery bakery,
+            BlockElementFace face,
+            TextureAtlasSprite sprite,
+            Direction direction,
+            ModelState modelState,
+            @Nullable ResourceLocation modelLocation) {
+        return BakedQuadCompat.bakeFace(
+                bakery, FROM, TO, face, sprite, direction, modelState, null, true, modelLocation);
     }
 
     /** Every texture the row names, captured from this bake's atlas sprites. */
@@ -277,16 +280,17 @@ public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
         return resolved;
     }
 
-    private static void resolve(Map<ResourceLocation, TextureAtlasSprite> resolved,
-                                Function<ResourceLocation, TextureAtlasSprite> lookup, @Nullable String texture) {
+    private static void resolve(
+            Map<ResourceLocation, TextureAtlasSprite> resolved,
+            Function<ResourceLocation, TextureAtlasSprite> lookup,
+            @Nullable String texture) {
         if (texture != null) resolved.put(textureId(texture), lookup.apply(textureId(texture)));
     }
 
     private static TextureAtlasSprite particle(
             OrthogonalMachineModels.Entry spec, Function<ResourceLocation, TextureAtlasSprite> lookup) {
         String texture = spec.particle();
-        for (int index = 0; texture == null && index < DIRECTION_ORDER.length; index++)
-            texture = spec.baseFace(index);
+        for (int index = 0; texture == null && index < DIRECTION_ORDER.length; index++) texture = spec.baseFace(index);
         return lookup.apply(texture == null ? MissingTextureAtlasSprite.getLocation() : textureId(texture));
     }
 
@@ -302,15 +306,14 @@ public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
     }
 
     /** One render layer as its own item pass; the item renderer asks each pass for its own quads. */
-    private static final class LayerPass implements BakedModel {
+    private static final class LayerPass extends GTBakedModel {
         private final OrthogonalMachineBakedModel owner;
-        private final RenderType layer;
+        private final List<RenderType> layers;
         private final Map<Direction, List<BakedQuad>> faces;
 
-        private LayerPass(
-                OrthogonalMachineBakedModel owner, RenderType layer, Map<Direction, List<BakedQuad>> faces) {
+        private LayerPass(OrthogonalMachineBakedModel owner, RenderType layer, Map<Direction, List<BakedQuad>> faces) {
             this.owner = owner;
-            this.layer = layer;
+            this.layers = List.of(layer);
             this.faces = faces;
         }
 
@@ -323,14 +326,18 @@ public final class OrthogonalMachineBakedModel implements IDynamicBakedModel {
         }
 
         @Override
-        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
-                                        RandomSource random, ModelData data, @Nullable RenderType renderType) {
+        protected List<BakedQuad> quads(
+                @Nullable BlockState state,
+                @Nullable Direction side,
+                RandomSource random,
+                ModelValues data,
+                @Nullable RenderType renderType) {
             return getQuads(state, side, random);
         }
 
         @Override
-        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-            return ChunkRenderTypeSet.of(layer);
+        protected List<RenderType> renderTypes(BlockState state, RandomSource rand, ModelValues data) {
+            return layers;
         }
 
         @Override

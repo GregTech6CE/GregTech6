@@ -28,6 +28,7 @@ import gregtech.engine.tool.ToolInteractionSpec.ConnectionKind;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
 import gregtech.engine.transport.PlacementClickContext;
+import gregtech.platform.ModelValues;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -680,8 +681,8 @@ public final class PipePlacementTests {
 
         var electricBe = (ElectricWireBlockEntity) level.getBlockEntity(electricPos);
         var signalBe = (SignalWireBlockEntity) level.getBlockEntity(signalPos);
-        float[] electricHalves = electricBe.getModelData().get(PipeModelData.NEIGHBOR_HALVES);
-        float[] signalHalves = signalBe.getModelData().get(PipeModelData.NEIGHBOR_HALVES);
+        float[] electricHalves = ModelValues.get(electricBe, PipeModelData.NEIGHBOR_HALVES);
+        float[] signalHalves = ModelValues.get(signalBe, PipeModelData.NEIGHBOR_HALVES);
         helper.assertTrue(
                 electricHalves != null && Math.abs(electricHalves[Direction.EAST.ordinal()] - 1.0f) < 1e-4f,
                 "thick electric wire sees connected thin signal wire half-width");
@@ -697,7 +698,7 @@ public final class PipePlacementTests {
 
         // Closing the electric wire's east face must return NONE so the signal wire restores its end cap.
         level.setBlockAndUpdate(electricPos, block("wire_02_copper").defaultBlockState());
-        float[] closedSignalHalves = signalBe.getModelData().get(PipeModelData.NEIGHBOR_HALVES);
+        float[] closedSignalHalves = ModelValues.get(signalBe, PipeModelData.NEIGHBOR_HALVES);
         helper.assertTrue(
                 closedSignalHalves != null && PipeGeometry.hasEndCap(closedSignalHalves[Direction.WEST.ordinal()]),
                 "signal wire restores its end cap once the adjacent electric wire closes");
@@ -835,7 +836,7 @@ public final class PipePlacementTests {
         helper.assertTrue(place(helper, thickFloor, Direction.UP, "axle_steel_2"), "thick axle places on east stone");
         helper.assertFalse(
                 connected(helper, thickPos, AxleBlock.WEST), "ground-placed thick axle keeps its west side closed");
-        float[] beforeHalves = thinBe.getModelData().get(PipeModelData.NEIGHBOR_HALVES);
+        float[] beforeHalves = ModelValues.get(thinBe, PipeModelData.NEIGHBOR_HALVES);
         helper.assertTrue(
                 beforeHalves != null && PipeGeometry.hasEndCap(beforeHalves[Direction.EAST.ordinal()]),
                 "thin axle keeps NONE before thick neighbor opens west");

@@ -1,6 +1,9 @@
 package gregtech.client;
 
+import gregtech.platform.ModelValues;
 import gregtech.util.BoundedCache;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
@@ -9,20 +12,10 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /** Wraps the shared fluid_item model, replacing all quads with the fluid's still-texture sprite. */
-public final class FluidItemBakedModel implements BakedModel {
+public final class FluidItemBakedModel extends GTBakedModel {
     private final BakedModel inner;
     private final TextureAtlasSprite fluidSprite;
     private final BoundedCache<BakedQuad, BakedQuad> remappedQuads = new BoundedCache<>(128);
@@ -38,9 +31,13 @@ public final class FluidItemBakedModel implements BakedModel {
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction, RandomSource random,
-                                    ModelData data, @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        return remap(inner.getQuads(state, direction, random, data, renderType));
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction direction,
+            RandomSource random,
+            ModelValues data,
+            @Nullable net.minecraft.client.renderer.RenderType renderType) {
+        return remap(GTBakedModel.quadsOf(inner, state, direction, random, data, renderType));
     }
 
     private List<BakedQuad> remap(List<BakedQuad> source) {
@@ -51,7 +48,11 @@ public final class FluidItemBakedModel implements BakedModel {
                 int[] verts = original.getVertices().clone();
                 remapUv(verts, original.getSprite(), fluidSprite);
                 return BakedQuadCompat.withAmbientOcclusion(
-                        verts, original.getTintIndex(), original.getDirection(), fluidSprite, original.isShade(),
+                        verts,
+                        original.getTintIndex(),
+                        original.getDirection(),
+                        fluidSprite,
+                        original.isShade(),
                         original.hasAmbientOcclusion());
             }));
         }
@@ -83,19 +84,37 @@ public final class FluidItemBakedModel implements BakedModel {
     }
 
     @Override
-    public boolean useAmbientOcclusion() { return inner.useAmbientOcclusion(); }
+    public boolean useAmbientOcclusion() {
+        return inner.useAmbientOcclusion();
+    }
+
     @Override
-    public boolean isGui3d() { return inner.isGui3d(); }
+    public boolean isGui3d() {
+        return inner.isGui3d();
+    }
+
     @Override
-    public boolean usesBlockLight() { return inner.usesBlockLight(); }
+    public boolean usesBlockLight() {
+        return inner.usesBlockLight();
+    }
+
     @Override
-    public boolean isCustomRenderer() { return inner.isCustomRenderer(); }
+    public boolean isCustomRenderer() {
+        return inner.isCustomRenderer();
+    }
+
     @Override
-    public ItemOverrides getOverrides() { return inner.getOverrides(); }
+    public ItemOverrides getOverrides() {
+        return inner.getOverrides();
+    }
+
     @Override
-    public ItemTransforms getTransforms() { return inner.getTransforms(); }
+    public ItemTransforms getTransforms() {
+        return inner.getTransforms();
+    }
+
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return inner.getRenderTypes(state, rand, data);
+    protected BakedModel renderTypeDelegate(BlockState state, ModelValues data) {
+        return inner;
     }
 }

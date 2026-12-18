@@ -3,6 +3,7 @@ package gregtech.client;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.platform.Mc;
+import gregtech.platform.ModelValues;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -14,13 +15,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -70,7 +64,7 @@ public final class FluidItemClientModels {
     }
 
     /** Every method delegates to {@code inner}; subclasses override just what they need. */
-    private static class DelegatingModel implements BakedModel {
+    private static class DelegatingModel extends GTBakedModel {
         final BakedModel inner;
 
         DelegatingModel(BakedModel inner) {
@@ -78,43 +72,59 @@ public final class FluidItemClientModels {
         }
 
         @Override
-        public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction,
-                                                  @NotNull RandomSource random) {
+        public @NotNull List<BakedQuad> getQuads(
+                @Nullable BlockState state, @Nullable Direction direction, @NotNull RandomSource random) {
             return inner.getQuads(state, direction, random);
         }
 
         @Override
-        public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction,
-                                                  @NotNull RandomSource random, @NotNull ModelData data,
-                                                  @Nullable net.minecraft.client.renderer.RenderType renderType) {
-            return inner.getQuads(state, direction, random, data, renderType);
+        protected List<BakedQuad> quads(
+                @Nullable BlockState state,
+                @Nullable Direction direction,
+                RandomSource random,
+                ModelValues data,
+                @Nullable net.minecraft.client.renderer.RenderType renderType) {
+            return GTBakedModel.quadsOf(inner, state, direction, random, data, renderType);
         }
 
         @Override
-        public boolean useAmbientOcclusion() { return inner.useAmbientOcclusion(); }
+        public boolean useAmbientOcclusion() {
+            return inner.useAmbientOcclusion();
+        }
 
         @Override
-        public boolean isGui3d() { return inner.isGui3d(); }
+        public boolean isGui3d() {
+            return inner.isGui3d();
+        }
 
         @Override
-        public boolean usesBlockLight() { return inner.usesBlockLight(); }
+        public boolean usesBlockLight() {
+            return inner.usesBlockLight();
+        }
 
         @Override
-        public boolean isCustomRenderer() { return inner.isCustomRenderer(); }
+        public boolean isCustomRenderer() {
+            return inner.isCustomRenderer();
+        }
 
         @Override
-        public @NotNull TextureAtlasSprite getParticleIcon() { return inner.getParticleIcon(); }
+        public @NotNull TextureAtlasSprite getParticleIcon() {
+            return inner.getParticleIcon();
+        }
 
         @Override
-        public @NotNull ItemOverrides getOverrides() { return inner.getOverrides(); }
+        public @NotNull ItemOverrides getOverrides() {
+            return inner.getOverrides();
+        }
 
         @Override
-        public @NotNull ItemTransforms getTransforms() { return inner.getTransforms(); }
+        public @NotNull ItemTransforms getTransforms() {
+            return inner.getTransforms();
+        }
 
         @Override
-        public @NotNull ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand,
-                                                          @NotNull ModelData data) {
-            return inner.getRenderTypes(state, rand, data);
+        protected BakedModel renderTypeDelegate(BlockState state, ModelValues data) {
+            return inner;
         }
     }
 }

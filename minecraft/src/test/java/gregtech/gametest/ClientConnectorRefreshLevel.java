@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.platform.ModelValues;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,11 +21,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 //? if >=1.21.1 {
 /*import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelDataManager;
 *///?} else {
 import net.minecraft.world.level.chunk.ChunkStatus;
-import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.ModelDataManager;
 //?}
 
@@ -169,9 +168,8 @@ final class ClientConnectorRefreshLevel extends ClientTestLevel {
         return chunk == null ? 0 : chunk.getBlockEntities().size();
     }
 
-    @Nullable
-    ModelData cachedModelData(BlockPos pos) {
-        return modelDataManager.getAt(pos);
+    ModelValues cachedModelData(BlockPos pos) {
+        return ModelValues.fromRaw(modelDataManager.getAt(pos));
     }
 
     List<Integer> recordedUpdateFlags(BlockPos pos) {

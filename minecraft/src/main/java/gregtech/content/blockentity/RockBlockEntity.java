@@ -4,6 +4,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.platform.Mc;
+import gregtech.platform.ModelValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -12,14 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
-*///?} else {
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.data.ModelProperty;
-//?}
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,9 +26,9 @@ public class RockBlockEntity extends GTBlockEntity {
     public static final String TAG_ITEM = "item";
     public static final String TAG_COUNT = "count";
     public static final String DEFAULT_MATERIAL = "Stone";
-    public static final ModelProperty<String> MATERIAL_PROPERTY = new ModelProperty<>();
-    public static final ModelProperty<Boolean> RAW_ORE_PROPERTY = new ModelProperty<>();
-    public static final ModelProperty<Boolean> FLINT_PROPERTY = new ModelProperty<>();
+    public static final ModelValues.Key<String> MATERIAL_PROPERTY = ModelValues.key();
+    public static final ModelValues.Key<Boolean> RAW_ORE_PROPERTY = ModelValues.key();
+    public static final ModelValues.Key<Boolean> FLINT_PROPERTY = ModelValues.key();
 
     private String material = DEFAULT_MATERIAL;
     /** Rocks above bedrock deposits hide a raw ore chunk of their material. */
@@ -48,14 +41,18 @@ public class RockBlockEntity extends GTBlockEntity {
     /** Placed GT6 rocks can contain a full stack (for example the Sky Stone in dungeon barracks). */
     private int count = 1;
 
-    public int count() { return count; }
+    public int count() {
+        return count;
+    }
 
     public void setCount(int count) {
         this.count = Math.max(1, Math.min(64, count));
         setChanged();
     }
 
-    public String itemId() { return itemId; }
+    public String itemId() {
+        return itemId;
+    }
 
     public void setItemId(String id) {
         itemId = id == null ? "" : id;
@@ -130,13 +127,15 @@ public class RockBlockEntity extends GTBlockEntity {
         itemId = tag.getString(TAG_ITEM);
         if (retired) itemId = "";
         else if (itemId.startsWith("gt6ce:")
-                && !gregtech.content.block.stone.RetiredStoneIds.materialPath(itemId).equals(itemId)) {
+                && !gregtech.content.block.stone.RetiredStoneIds.materialPath(itemId)
+                        .equals(itemId)) {
             material = DEFAULT_MATERIAL;
             rawOre = false;
             itemId = "";
         }
         count = tag.contains(TAG_COUNT) ? Math.max(1, Math.min(64, tag.getInt(TAG_COUNT))) : 1;
-        if (level != null && level.isClientSide
+        if (level != null
+                && level.isClientSide
                 && (!material.equals(previousMaterial) || rawOre != previousRaw || !itemId.equals(previousItem))) {
             requestModelDataUpdate();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 8);
@@ -164,8 +163,8 @@ public class RockBlockEntity extends GTBlockEntity {
     }
 
     @Override
-    public @NotNull ModelData getModelData() {
-        return ModelData.builder()
+    protected ModelValues buildModelData() {
+        return ModelValues.builder()
                 .with(MATERIAL_PROPERTY, material)
                 .with(RAW_ORE_PROPERTY, showsRawOre())
                 .with(FLINT_PROPERTY, hasFlint())

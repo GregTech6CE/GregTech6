@@ -2,6 +2,7 @@ package gregtech.content.blockentity;
 
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.platform.Mc;
+import gregtech.platform.ModelValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -33,11 +34,7 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
     /** Default legacy roll bound; fixed variants use the interval in their catalog definition. */
     public static final int DEFAULT_AMOUNT = 1000;
 
-//? if >=1.21.1 {
-    /*public static final net.neoforged.neoforge.client.model.data.ModelProperty<Fluid> MODEL_FLUID = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
-*///?} else {
-    public static final net.minecraftforge.client.model.data.ModelProperty<Fluid> MODEL_FLUID = new net.minecraftforge.client.model.data.ModelProperty<>();
-//?}
+    public static final ModelValues.Key<Fluid> MODEL_FLUID = ModelValues.key();
 
     private String fluidId = "";
     private int amount = DEFAULT_AMOUNT;
@@ -187,21 +184,12 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
         if (active) tag.putBoolean("active", true);
     }
 
-//? if >=1.21.1 {
-    /*@Override
-    public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
-*///?} else {
     @Override
-    public net.minecraftforge.client.model.data.ModelData getModelData() {
-//?}
+    protected ModelValues buildModelData() {
         Fluid current = fluid();
-//? if >=1.21.1 {
-        /*return net.neoforged.neoforge.client.model.data.ModelData.builder().with(MODEL_FLUID,
-                current == null ? net.minecraft.world.level.material.Fluids.WATER : current).build();
-*///?} else {
-        return net.minecraftforge.client.model.data.ModelData.builder().with(MODEL_FLUID,
-                current == null ? net.minecraft.world.level.material.Fluids.WATER : current).build();
-//?}
+        return ModelValues.builder()
+                .with(MODEL_FLUID, current == null ? net.minecraft.world.level.material.Fluids.WATER : current)
+                .build();
     }
 
     @Override

@@ -2,21 +2,15 @@ package gregtech.client;
 
 import gregtech.content.registry.GTToolItems;
 import gregtech.platform.Mc;
+import gregtech.platform.ModelValues;
 import java.util.function.Consumer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
-*///?} else {
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.data.ModelProperty;
-//?}
 
 public final class GTToolModel {
-    public static final ModelProperty<ItemStack> STACK = new ModelProperty<>();
+    public static final ModelValues.Key<ItemStack> STACK = ModelValues.key();
 
     private GTToolModel() {}
 
@@ -45,8 +39,8 @@ public final class GTToolModel {
         }
     }
 
-    public static ModelData data(ItemStack stack) {
-        return ModelData.builder().with(STACK, stack).build();
+    public static ModelValues data(ItemStack stack) {
+        return ModelValues.builder().with(STACK, stack).build();
     }
 
     public static ResourceLocation iconsetModelId(ResourceLocation icon) {

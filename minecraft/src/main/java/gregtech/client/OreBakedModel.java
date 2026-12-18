@@ -3,7 +3,12 @@ package gregtech.client;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.stone.StoneType;
+import gregtech.platform.ModelValues;
 import gregtech.util.BoundedCache;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -18,22 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.IDynamicBakedModel;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Dynamic ore model: a stone background chosen by the ore block's {@link OreBlock#STONE} block-state
@@ -47,7 +37,8 @@ import java.util.Map;
  * <p>Quads are produced by UV-remapping the quads of a template cube model (vanilla stone)
  * onto the target sprites, cached per host rock.
  */
-public final class OreBakedModel implements IDynamicBakedModel {
+public final class OreBakedModel extends GTBakedModel {
+    private static final List<RenderType> CUTOUT_MIPPED = List.of(RenderType.cutoutMipped());
     /** Host-stone id → base texture, keyed by {@link OreHostStone#id()} (see {@code GTOreBlockResolver}). */
     private static final Map<String, ResourceLocation> STONE_TEXTURES = new HashMap<>();
     /** Vanilla end sprites for hosts whose top and bottom differ from their sides, keyed by host id. */
@@ -66,6 +57,7 @@ public final class OreBakedModel implements IDynamicBakedModel {
                     new EndTextures(
                             ResourceLocation.fromNamespaceAndPath("minecraft", "block/sandstone_top"),
                             ResourceLocation.fromNamespaceAndPath("minecraft", "block/sandstone_bottom")));
+
     static {
         STONE_TEXTURES.put("stone", ResourceLocation.fromNamespaceAndPath("minecraft", "block/stone"));
         STONE_TEXTURES.put("granite", ResourceLocation.fromNamespaceAndPath("minecraft", "block/granite"));
@@ -85,7 +77,8 @@ public final class OreBakedModel implements IDynamicBakedModel {
         // Bedrock deposits (unbreakable ores).
         STONE_TEXTURES.put("bedrock", ResourceLocation.fromNamespaceAndPath("minecraft", "block/bedrock"));
         for (StoneType type : StoneType.values()) {
-            STONE_TEXTURES.put(type.registryId(),
+            STONE_TEXTURES.put(
+                    type.registryId(),
                     ResourceLocation.fromNamespaceAndPath("gt6ce", "block/stones/" + type.textureFolder() + "/stone"));
         }
     }
@@ -94,14 +87,21 @@ public final class OreBakedModel implements IDynamicBakedModel {
     private final ResourceLocation overlayTexture;
     /** GT6 {@code oreDust} sprite for the loose sediment hosts; equals the normal overlay on fallback. */
     private final ResourceLocation sedimentOverlayTexture;
+
     private record StoneFace(OreHostStone stone, @Nullable Direction side) {}
+
     private final BoundedCache<StoneFace, List<BakedQuad>> quads = new BoundedCache<>(512);
     /** One host-pinned model for each host-rock view. */
     private final Map<OreHostStone, BakedModel> stoneModels = new HashMap<>();
+
     private final ItemOverrides overrides = new ItemOverrides() {
         @Override
-        public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable net.minecraft.client.multiplayer.ClientLevel level,
-                                  @Nullable LivingEntity entity, int seed) {
+        public BakedModel resolve(
+                BakedModel model,
+                ItemStack stack,
+                @Nullable net.minecraft.client.multiplayer.ClientLevel level,
+                @Nullable LivingEntity entity,
+                int seed) {
             return stoneModel(OreBlock.stoneOfStack(stack));
         }
     };
@@ -125,8 +125,12 @@ public final class OreBakedModel implements IDynamicBakedModel {
     }
 
     @Override
-    public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand,
-                                             @NotNull ModelData extraData, @Nullable RenderType renderType) {
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction side,
+            RandomSource rand,
+            ModelValues extraData,
+            @Nullable RenderType renderType) {
         return quadsFor(OreBlock.stoneOf(state), side);
     }
 
@@ -137,13 +141,12 @@ public final class OreBakedModel implements IDynamicBakedModel {
 
     private List<BakedQuad> quadsFor(OreHostStone stone, @Nullable Direction side) {
         OreHostStone key = stone == null ? OreHostStone.STONE : stone;
-        return quads.computeIfAbsent(new StoneFace(key, side),
-                k -> List.copyOf(buildQuads(k.stone(), k.side())));
+        return quads.computeIfAbsent(new StoneFace(key, side), k -> List.copyOf(buildQuads(k.stone(), k.side())));
     }
 
     private List<BakedQuad> buildQuads(OreHostStone stone, @Nullable Direction side) {
-        TextureAtlasSprite base = sprite(STONE_TEXTURES.getOrDefault(stone.id(),
-                STONE_TEXTURES.get(OreHostStone.STONE.id())));
+        TextureAtlasSprite base =
+                sprite(STONE_TEXTURES.getOrDefault(stone.id(), STONE_TEXTURES.get(OreHostStone.STONE.id())));
         // GT6 renders DUST_ORE hosts (sand, red sand, gravel, mud) with the oreDust icon set.
         TextureAtlasSprite overlay = sprite(stone.isSediment() ? sedimentOverlayTexture : overlayTexture);
         List<BakedQuad> source = template.getQuads(null, side, RandomSource.create(42L));
@@ -166,7 +169,10 @@ public final class OreBakedModel implements IDynamicBakedModel {
     }
 
     private static TextureAtlasSprite sprite(ResourceLocation texture) {
-        return Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS).getSprite(texture);
+        return Minecraft.getInstance()
+                .getModelManager()
+                .getAtlas(InventoryMenu.BLOCK_ATLAS)
+                .getSprite(texture);
     }
 
     private static TextureAtlasSprite stoneSprite(OreHostStone stone) {
@@ -175,7 +181,7 @@ public final class OreBakedModel implements IDynamicBakedModel {
     }
 
     /** A model locked to one host rock (block-state view or item NBT variant). */
-    private final class StoneModel implements IDynamicBakedModel {
+    private final class StoneModel extends GTBakedModel {
         private final OreHostStone stone;
 
         StoneModel(OreHostStone stone) {
@@ -188,50 +194,85 @@ public final class OreBakedModel implements IDynamicBakedModel {
         }
 
         @Override
-        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand,
-                                        ModelData data, @Nullable RenderType renderType) {
+        protected List<BakedQuad> quads(
+                @Nullable BlockState state,
+                @Nullable Direction side,
+                RandomSource rand,
+                ModelValues data,
+                @Nullable RenderType renderType) {
             return quadsFor(stone, side);
         }
 
         @Override
-        public ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand, @NotNull ModelData data) {
-            return OreBakedModel.this.getRenderTypes(state, rand, data);
+        protected List<RenderType> renderTypes(BlockState state, RandomSource rand, ModelValues data) {
+            return CUTOUT_MIPPED;
         }
 
         @Override
-        public boolean useAmbientOcclusion() { return true; }
+        public boolean useAmbientOcclusion() {
+            return true;
+        }
+
         @Override
-        public boolean isGui3d() { return true; }
+        public boolean isGui3d() {
+            return true;
+        }
+
         @Override
-        public boolean usesBlockLight() { return true; }
+        public boolean usesBlockLight() {
+            return true;
+        }
+
         @Override
-        public boolean isCustomRenderer() { return false; }
+        public boolean isCustomRenderer() {
+            return false;
+        }
+
         @Override
-        public TextureAtlasSprite getParticleIcon() { return stoneSprite(stone); }
+        public TextureAtlasSprite getParticleIcon() {
+            return stoneSprite(stone);
+        }
+
         @Override
-        public TextureAtlasSprite getParticleIcon(@NotNull ModelData data) { return stoneSprite(stone); }
+        protected TextureAtlasSprite particleIcon(ModelValues data) {
+            return stoneSprite(stone);
+        }
+
         @Override
-        public ItemTransforms getTransforms() { return OreBakedModel.this.getTransforms(); }
+        public ItemTransforms getTransforms() {
+            return OreBakedModel.this.getTransforms();
+        }
+
         @Override
-        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+        public ItemOverrides getOverrides() {
+            return ItemOverrides.EMPTY;
+        }
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand, @NotNull ModelData data) {
-        return ChunkRenderTypeSet.of(RenderType.cutoutMipped());
+    protected List<RenderType> renderTypes(BlockState state, RandomSource rand, ModelValues data) {
+        return CUTOUT_MIPPED;
     }
 
     @Override
-    public boolean useAmbientOcclusion() { return true; }
+    public boolean useAmbientOcclusion() {
+        return true;
+    }
 
     @Override
-    public boolean isGui3d() { return true; }
+    public boolean isGui3d() {
+        return true;
+    }
 
     @Override
-    public boolean usesBlockLight() { return true; }
+    public boolean usesBlockLight() {
+        return true;
+    }
 
     @Override
-    public boolean isCustomRenderer() { return false; }
+    public boolean isCustomRenderer() {
+        return false;
+    }
 
     @Override
     public TextureAtlasSprite getParticleIcon() {
@@ -239,7 +280,7 @@ public final class OreBakedModel implements IDynamicBakedModel {
     }
 
     @Override
-    public TextureAtlasSprite getParticleIcon(@NotNull ModelData data) {
+    protected TextureAtlasSprite particleIcon(ModelValues data) {
         // BlockModelShaper#getParticleIcon(BlockState) passes ModelData.EMPTY: the stone is not in the
         // model data any more, and the per-state models (stoneModel) carry it instead.
         return stoneSprite(OreHostStone.STONE);
