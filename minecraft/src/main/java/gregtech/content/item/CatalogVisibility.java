@@ -67,7 +67,6 @@ public final class CatalogVisibility {
                     && (Rule.HIDDEN_ITEMS.enabled() || !fluid.fluidEntry().isHidden());
         if (!Rule.HIDDEN_ITEMS.enabled()) {
             if (item instanceof CannedFoodItem can && can.spec().hidden()) return false;
-            if (item instanceof ColoredBookItem book && book.variant().hidden()) return false;
         }
         return true;
     }

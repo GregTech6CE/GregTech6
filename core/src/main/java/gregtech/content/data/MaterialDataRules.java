@@ -2,15 +2,12 @@ package gregtech.content.data;
 
 import java.util.List;
 
-/** Source1 scanner/printer/replicator work and material-form preference. Units remain at the platform boundary. */
+/** Molecular scanner/replicator work and material-form preference. Units remain at the platform boundary. */
 public final class MaterialDataRules {
 
     private MaterialDataRules() {}
 
-    public static final long SCANNER_POWER = 512,
-            PRINTER_POWER = VisualDocumentRules.POWER,
-            PRINTER_TICKS = VisualDocumentRules.bookPrint(0).ticks(),
-            PRINTER_MANY_TICKS = VisualDocumentRules.bookPrint(51).ticks();
+    public static final long SCANNER_POWER = 512;
 
     /** RecipeMapReplicator: duration per nucleon, at one QU per tick. */
     public static final long REPLICATOR_TICKS_PER_NUCLEON = 256, REPLICATOR_POWER = 1;
@@ -31,10 +28,6 @@ public final class MaterialDataRules {
         return material.getBoilingPoint() <= ENVIRONMENT_KELVIN ? AmbientPhase.GAS : AmbientPhase.LIQUID;
     }
 
-    /** Both book sizes use 16 GU/t; the old name remains available to integrations. */
-    public static final long PRINTER_MANY_POWER = PRINTER_POWER;
-
-    public static final int DYE_MB = 72, DYE_MANY_MB = 144, MANY_PAGES = 50;
     public static final List<MaterialPrefix> FORMS = List.of(
             MaterialPrefix.gem,
             MaterialPrefix.plateGem,

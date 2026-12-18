@@ -44,7 +44,7 @@ import net.minecraftforge.fluids.FluidStack;
 /** Viewer-local index, populated during the same enumeration that registers machine recipes. */
 public final class MaterialAtlas {
     public enum Kind {
-        MATERIAL("material_atlas", "book_bronze"), ORE("ore_processing", "crushed_chalcopyrite");
+        MATERIAL("material_atlas", "guide_book"), ORE("ore_processing", "crushed_chalcopyrite");
         public final String id;
         private final String icon;
         Kind(String id, String icon) { this.id = id; this.icon = icon; }

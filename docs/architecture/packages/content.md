@@ -17,7 +17,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.recipe` | 具体配方行、合成目录与内容规则 | `AutoclaveRecipeRows`、`ClayMoldCatalog` |
 | `content.recipe.generated` | 提取/转换后的原 GT6 配方数据 | `GTAlloyTable`、`GeneratedRecipeSink` |
 | `content.machine` | 基础机器种类、材料、面与原版参数 | `BasicMachineCatalog`、`OriginalBasicMachineRules` |
-| `content.multiblock` | 原版多方块控制器参数与布局相关定义 | `OriginalAdvancedControllerData` 等；不访问世界 |
+| `content.multiblock` | 原版多方块控制器参数、布局相关定义与 GuideME 场景纯 Java 过滤/阶段计算 | `OriginalAdvancedControllerData`、`MultiblockSceneFilter`、`MultiblockStagePlanner` 等；不访问世界 |
 | `content.energy` | 锅炉、轴、引擎、电池等具体设备参数 | `BoilerCatalog`、`AxleCatalog`、`ChemicalBatterySpec` |
 | `content.fluid` | 流体目录与原版显示定义 | `FluidDefinitions`、`OriginalFluidDisplayRules` |
 | `content.transport` | 物品管、漏斗、面板等种类和传输内容规则 | `ItemPipeCatalog`、`HopperCatalog` |
@@ -37,7 +37,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.plant` | 植物种类、生长、浆果与花卉目录 | `BerryBushCatalog`、`BushGrowthRules` |
 | `content.bumble` | 蜜蜂种类、遗传、合成与槽位定义 | `GTBumbleSpecies`、`BumbleGenomeRules` |
 | `content.food` | 食物/饮料数值、瓶装、罐头与医疗辐射清除行 | `FoodNutritionRows`、`FoodStatisticRows`、`BottleFillingRows` |
-| `content.book` | 书籍、书架、材料字典与附魔书目录 | `GTBookContent`、`BookCraftingCatalog` |
+| `content.book` | 引导手册目录、书架规则与材料附魔映射 | `GuideBookCatalog`、`BookShelfRules`、`GTMaterialEnchants` |
 | `content.loot` | 战利品、掉落与抽取规则 | `LootChestCatalog`、`MobDropRules` |
 | `content.creative` | 创造栏页签与来源内容目录 | `CreativeTabCatalog`、`SourceCreativeCatalog` |
 | `content.registry` | 既有内容目录/兼容门面 | `GTMultiItemsGen`、`GTStorageMetals`；原生注册在游戏层 |
@@ -56,7 +56,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.recipe`、`content.recipe.generated` | 将定义行转成游戏配方、注入/重载与生成规格解析；如 `MachineRecipeBootstrap`、`GeneratedRecipeResolver` |
 | `content.data`、`content.data.generated` | 内容数据的原生适配和既有兼容数据；新代码优先放明确领域 |
 | `content.machine` | 基础机器定义在游戏侧的物化和调参，如 `BasicMachineDefinitions` |
-| `content.multiblock` | `ControllerDeclarations` 绑定具体主控，`ControllerStructureLayouts` 从相同声明产生预览；布局与设备规格 |
+| `content.multiblock` | `ControllerDeclarations` 绑定具体主控，`ControllerStructureLayouts` 从相同声明提供布局缓存与版本计数；布局与设备规格 |
 | `content.material` | 原版物品成分、统一化与模组物品绑定的加载；共享 `MaterialItemCompositions` 汇集两平台纯物品/方块提交 |
 | `content.energy` | 能源设备的具体游戏接入；节点的 `content.fluid` 承担原生流体对象 |
 | `content.transport`、`content.transport.fluid` | 管道定义物化、物品转移适配及流体 tick 阶段 |

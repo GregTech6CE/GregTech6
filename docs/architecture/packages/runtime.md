@@ -19,10 +19,11 @@
 | `event` | 原生事件订阅、筛选和转发 | 与事件无关的大段领域算法 |
 | `mixin` | 必要的原版/外部行为注入与访问器 | 有原生 API 时仍优先采用的替代方案 |
 | `compat.common` | 可选集成共用的展示/接入辅助 | 令所有第三方类在基础启动时加载的集中入口 |
-| `compat.jei`、`compat.emi` | 两类配方查看器的分类、展示、可用配方与结构预览 | 决定服务端真实配方是否存在的来源 |
+| `compat.jei`、`compat.emi` | 两类配方查看器的分类、展示、材料图鉴、矿脉图鉴与可用配方 | 决定服务端真实配方是否存在的来源 |
+| `compat.guideme` | 可选 GuideME 引导手册注册（`GuideMeBridge` 零第三方 import 隔离）、`<gt6ce:MultiblockScene>` 3D 交互场景及 `<gt6ce:AlloyList>` / `<gt6ce:ElementList>` 标签 | 强制依赖 GuideME 或引入 Mixin / 内部反射 |
 | `compat.jade` | 机器与方块状态的服务端数据采集、客户端展示 | 无权限访问内部状态的通道 |
 | 节点 `compat.kubejs` | 原生 KubeJS 插件、事件和脚本类型适配 | core 对 KubeJS 的直接依赖 |
-| `util` | core 的格式化、缓存、预览计算；游戏层的掉落、放置和物料等既有工具 | 新领域业务的默认堆放处 |
+| `util` | core 的格式化与缓存；游戏层的掉落、放置和物料等既有工具 | 新领域业务的默认堆放处 |
 
 ## 装配顺序
 
@@ -86,7 +87,7 @@ GUI 模板、碎片图标与 JEI/EMI 的布局接入见 [GUI 模板指南](../..
 
 独立客户端的机器配方 overlay 失败后，`MachineRecipeClient` 在 `HIGHEST` 优先级同步恢复到基线（早于 EMI 原生 `NORMAL` 监听器的重载触发），EMI 仅依靠原生重载流程重新枚举配方，不反射调用内部重载器；JEI 在客户端队列通过公开 `IRecipeManager` 更新已注册的机器配方集合。需要在 JEI-only、EMI-only 与双装的远程客户端分别验证失败路径。
 
-进入世界或重载数据包时，服务端在 `OnDatapackSyncEvent` 阶段通过 `PacketSyncOreGeneration` 与 `PacketSyncStructureLayouts` 同批下发矿脉摘要与多方块结构布局。`OreGenerationSummary` 保存快照，`StructureEmiRecipe` 在构建控件与渲染时动态读取对应主控方块的最新编译布局；单装 JEI 时由 `RecipeViewerRefresh` 经公开 `IRecipeManager` 刷新矿物图鉴与多方块页面。
+进入世界或重载数据包时，服务端在 `OnDatapackSyncEvent` 阶段通过 `PacketSyncOreGeneration` 与 `PacketSyncStructureLayouts` 同批下发矿脉摘要与多方块结构布局。`OreGenerationSummary` 保存快照；客户端 `StructureLayoutClient` 更新后会令 `ControllerStructureLayouts` 失效，供 GuideME 的 `LytMultiblockScene` 轮询重建；单装 JEI 时由 `RecipeViewerRefresh` 经公开 `IRecipeManager` 刷新矿物图鉴页面。
 
 ## 验收
 

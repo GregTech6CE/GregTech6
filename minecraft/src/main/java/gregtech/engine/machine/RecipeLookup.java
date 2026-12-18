@@ -66,19 +66,17 @@ public final class RecipeLookup {
         return usbPort(owner, map, inventory);
     }
 
-    /** GT6's printer and replicator accept a USB cable in place of a retained stick. */
+    /** GT6's replicator accepts a USB cable in place of a retained stick. */
     @Nullable
     private static Match usbPort(BlockEntity owner, RecipeMap map, MachineInventory inventory) {
-        if (map != MachineRecipeMaps.Printer && map != MachineRecipeMaps.Replicator) return null;
-        int requiredTier = map == MachineRecipeMaps.Printer ? 1 : gregtech.content.data.UsbDataRules.SCANNER_TIER;
+        if (map != MachineRecipeMaps.Replicator) return null;
+        int requiredTier = gregtech.content.data.UsbDataRules.SCANNER_TIER;
         for (int slot = 0; slot < map.itemInputSlots; slot++) {
             ItemStack cable = inventory.items().getStackInSlot(slot);
             if (UsbDataMedia.cableTier(cable) < requiredTier) continue;
             CompoundTag data = UsbDataCable.readAdjacent(owner, cable, requiredTier);
             if (data == null) continue;
-            Recipe fromPort = map == MachineRecipeMaps.Printer
-                    ? GTMaterialDataRecipes.printerFromPort(inventory.inputItems(), cable, data)
-                    : GTMaterialDataRecipes.replicatorFromPort(cable, data);
+            Recipe fromPort = GTMaterialDataRecipes.replicatorFromPort(cable, data);
             if (fromPort != null) return new Match(fromPort, false);
         }
         return null;

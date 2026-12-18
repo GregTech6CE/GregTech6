@@ -2,11 +2,13 @@ package gregtech;
 
 import com.mojang.logging.LogUtils;
 import gregtech.bootstrap.GregTechBootstrap;
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.forge.ForgeContent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLLoader;
 import org.slf4j.Logger;
 
 @Mod(GregTech.MODID)
@@ -17,6 +19,7 @@ public class GregTech {
 
     public GregTech(FMLJavaModLoadingContext context) {
         GregTechBootstrap.start(context.getModEventBus(), new ForgeContent(context));
+        if (FMLLoader.getDist().isClient()) GuideMeBridge.registerClient();
     }
 
     public static ResourceLocation id(String path) {

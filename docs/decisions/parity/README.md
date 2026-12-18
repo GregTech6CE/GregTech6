@@ -18,7 +18,8 @@
 - [药水系统移除](potion-removal.md)：移除整套药水系统的决策，含流体、配方表、饮用条目与下游联动；已执行，清理项并入[流体移除](fluid-removal.md)与[物品移除](item-removal.md)。
 - [营养系统移除](nutrition-removal.md)：移除五项食物统计、其伤害类型与配置，保留辐射；停注 13 条闭环饮料流体与 `Tea_Ice`，保留瓶装物品。
 - [硬币系统移除](coin-removal.md)：移除硬币前缀、物品、硬币堆与铸币模具、渲染、配置与地牢产出；地牢硬币堆位置改由锭堆承接，奖励有意加强。
-- [喷漆系统移除](spray-paint-removal.md)：移除 34 个喷漆与去色喷漆物品、16 条装罐机染色喷漆配方、4 个喷漆 Mixin、方块/实体涂色行为与地牢气瓶涂装；保留空喷罐及其他功能喷罐、染料体系、着色建筑方块、6 种 GT 草方块、画布、染色书籍与管线工具断开规则，清理项并入[物品移除](item-removal.md)。
+- [喷漆系统移除](spray-paint-removal.md)：移除 34 个喷漆与去色喷漆物品、16 条装罐机染色喷漆配方、4 个喷漆 Mixin、方块/实体涂色行为与地牢气瓶涂装；该次改动保留了空喷罐及其他功能喷罐、染料体系、着色建筑方块、6 种 GT 草方块、画布、染色书籍（后于 [#446](https://github.com/GregTech6CE/GregTech6/issues/446) 移除，见下方条目）与管线工具断开规则，清理项并入[物品移除](item-removal.md)。
+- [旧版书籍系统移除与 GuideME 引导手册迁移](book-and-guide-migration.md)：移除 28 个彩色成书与大书物品、4 个 `ColoredBook*` Mixin、`BookRecipePack` 与 `gt6ce:book_binding`、`dusty_material_dictionary`、`loot_chest_matdicts`、`printed_pages` / `many_printed_pages` 书籍打印链及 3 本不可达旧手册，同时移除 EMI/JEI 多方块 3D 预览；改由单一 `gt6ce:guide_book` 与可选 GuideME 集成承接，清理项并入[物品移除](item-removal.md)。
 - [板条箱重构](crate-rework.md)：装饰板条箱、战利品板条箱与材料板条箱的三种身份划分，含走廊生成与 4,018 个材料板条箱的删除。
 - [其他差异](#其他差异)：交互、配置、新增内容与注册身份调整等无法归类的条目。
 

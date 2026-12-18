@@ -54,6 +54,14 @@ versionRange="[15.1.6,)"
 ordering="NONE"
 side="BOTH"
 
+# Optional; when installed, both client and server must have GuideME because it registers items, components and required payloads.
+[[dependencies.${mod_id}]]
+modId="guideme"
+type="optional"
+versionRange="[21.1.19,)"
+ordering="NONE"
+side="BOTH"
+
 [[mixins]]
 config="gregtech-neoforge.mixins.json"
 

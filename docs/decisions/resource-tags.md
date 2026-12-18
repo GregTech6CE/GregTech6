@@ -46,7 +46,7 @@
 | `crafting_inputs/<类别>/<材料>` | GT 机制 | 单向汇集 GT 形态、通用标签和无冲突的别名。通用标签不得反向引用该汇集结果 | 未排除 |
 | `special_process/<工艺>/target`、`special_process/<工艺>/reagent` 及附属自定义路径 | GT 机制 | 由工艺规则导出目标和试剂，供附属及数据包查询。添加标签成员不会自动生成特殊工艺配方 | 未排除 |
 | `bath_reagents/*` | GT 机制 | 按浸洗试剂族与粒度匹配，有多个可用成员时才发布。粉和小撮粉分开计量 | 未排除 |
-| `technology/*`、`ammunition/*`、`convertible_wooden_rods`、`book_binding/*`、`crates/*` 等 | GT 机制 | 保留具体合成入口和等级要求。可转换的木杆排除原版木棍，避免自合成 | 未排除 |
+| `technology/*`、`ammunition/*`、`convertible_wooden_rods`、`book_binding/leather`、`crates/*` 等 | GT 机制 | 保留具体合成入口和等级要求。可转换的木杆排除原版木棍，避免自合成；`book_binding/leather` 保留供 `sap_bag` 配方使用 | 未排除 |
 | `mineable/*`、`hazmat_*`、`radiation_protection`、`enchantable/*` | GT 机制 | 工具种类、防护和附魔各用自己的条件。扳手、剪线钳等的采集等级由 GT 规则判定 | 未排除 |
 | 方块行为、实体族、`worldgen/biome` 和 `worldgen/structure` 标签 | GT 机制 | 分别用于设备交互、实体识别、群系和结构选择，只在对应注册表扩展 | 未排除 |
 | `stone_dusts`、`lubricants`、`oredict/*` | 遗留兼容 | 石粉总标签供旧包检索，泡沫颜色由配方决定。润滑油只有一个默认成员，保留非食品切割配方的扩展入口。旧矿辞路径按平台保留 | 正常 |

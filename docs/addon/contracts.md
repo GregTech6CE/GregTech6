@@ -46,7 +46,7 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
   - 行为上下文的内部库存/流体写入绕过自动化侧准入；对外自动化过滤必须通过行为准入回调声明。
   - `onStructureFormed` / `onStructureBroken` 是服务端状态边沿回调，区块卸载也会触发失效，**严禁当作拆机掉落或退款事件**。
   - `StructureAccess.cells()` 返回最近一次成功匹配的只读快照，不触发世界重扫；行为机与部件客户端视图只暴露预先声明的 `clientState` / `field` 键，客户端回调不可做服务端权威判断。
-- **预览、开窗与界面资源**：JEI/EMI 预览与建筑之杖共享同一份编译布局；已成型且归属唯一的有效部件支持在 8 格服务端距离内打开主控界面。自定义机器背景模板遵循 [GUI 模板指南](../development/gui-templates.md)（客户端资源机制，不属于公共 API）。
+- **预览、开窗与界面资源**：GuideME 多方块指南与建筑之杖共享同一份编译布局；已成型且归属唯一的有效部件支持在 8 格服务端距离内打开主控界面。自定义机器背景模板遵循 [GUI 模板指南](../development/gui-templates.md)（客户端资源机制，不属于公共 API）。
 
 ## 互操作与查询
 

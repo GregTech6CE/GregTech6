@@ -27,12 +27,7 @@ public final class VisualDocumentRecipes {
             else if (object == null) object = stack;
         }
         if (usb == null || object == null) return null;
-        CompoundTag data = VisualDocumentData.bookData(level, object);
-        int ticks = VisualDocumentRules.BOOK_SCAN_TICKS;
-        if (data == null) {
-            data = VisualDocumentData.mapData(VisualDocumentData.mapId(object));
-            ticks = VisualDocumentRules.MAP_TICKS;
-        }
+        CompoundTag data = VisualDocumentData.mapData(VisualDocumentData.mapId(object));
         if (data == null) return null;
         var written = usb.copyWithCount(1);
         UsbDataMedia.writeStick(written, 1, data);
@@ -40,49 +35,32 @@ public final class VisualDocumentRecipes {
                 new ItemStack[]{object.copyWithCount(1), usb.copyWithCount(1)},
                 new ItemStack[]{written, object.copyWithCount(1)},
                 null, null, null,
-                ticks, VisualDocumentRules.POWER, 0));
+                VisualDocumentRules.MAP_TICKS, VisualDocumentRules.POWER, 0));
     }
 
     public static Recipe print(Level level, BlockEntity machine, ItemStack special, List<ItemStack> items, List<FluidStack> fluids) {
         if (level.isClientSide) return null;
-        ItemStack medium = null, paper = null;
+        ItemStack medium = null, map = null;
         for (var stack : items) if (!stack.isEmpty()) {
             if (medium == null && (UsbDataMedia.stickTier(stack) >= 1 || UsbDataMedia.cableTier(stack) >= 1)) medium = stack;
-            else if (paper == null && (stack.is(Items.MAP) || stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", "book_binding/paper"))))) paper = stack;
+            else if (map == null && stack.is(Items.MAP)) map = stack;
         }
-        if (medium == null || paper == null) return null;
+        if (medium == null || map == null) return null;
         var data = UsbDataMedia.cableTier(medium) >= 1 ? UsbDataCable.readAdjacent(machine, medium, 1) : UsbDataMedia.readStick(medium, 1);
         if (data == null) return null;
-        if (paper.is(Items.MAP)) {
-            var output = VisualDocumentData.filledMap(VisualDocumentData.mapId(data));
-            if (output.isEmpty()) return null;
-            var dyes = new ArrayList<FluidStack>();
-            for (String color : List.of("Black", "Cyan", "Magenta", "Yellow")) {
-                var dye = GTFluids.stack("Dye_Chemical_"+color, VisualDocumentRules.MAP_DYE_MB);
-                if (dye == null || dye.isEmpty()) return null;
-                dyes.add(dye);
-            }
-            return exact(new Recipe(
-                    new ItemStack[]{paper.copyWithCount(1), medium.copyWithCount(1)},
-                    new ItemStack[]{output},
-                    null, dyes.toArray(FluidStack[]::new), null,
-                    VisualDocumentRules.MAP_TICKS, VisualDocumentRules.POWER, 0).withCatalystInputs(1));
+        var output = VisualDocumentData.filledMap(VisualDocumentData.mapId(data));
+        if (output.isEmpty()) return null;
+        var dyes = new ArrayList<FluidStack>();
+        for (String color : List.of("Black", "Cyan", "Magenta", "Yellow")) {
+            var dye = GTFluids.stack("Dye_Chemical_" + color, VisualDocumentRules.MAP_DYE_MB);
+            if (dye == null || dye.isEmpty()) return null;
+            dyes.add(dye);
         }
-        if (VisualDocumentData.title(data).isBlank() || data.getString("author").isBlank()) return null;
-        data = VisualDocumentData.resolve(level, data);
-        var plan = VisualDocumentRules.bookPrint(VisualDocumentData.pages(data));
-        if (paper.getCount() < plan.sheets()) return null;
-        var output = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", plan.path())));
-        if (!VisualDocumentData.applyBook(level, output, data)) return null;
-        var dye = GTFluids.stack("Dye_Chemical_Black", plan.blackDye());
-        if (dye == null || dye.isEmpty()) return null;
         return exact(new Recipe(
-                new ItemStack[]{paper.copyWithCount(plan.sheets()), medium.copyWithCount(1)},
+                new ItemStack[]{map.copyWithCount(1), medium.copyWithCount(1)},
                 new ItemStack[]{output},
-                null, new FluidStack[]{dye}, null,
-                plan.ticks(), VisualDocumentRules.POWER, 0).withCatalystInputs(1));
+                null, dyes.toArray(FluidStack[]::new), null,
+                VisualDocumentRules.MAP_TICKS, VisualDocumentRules.POWER, 0).withCatalystInputs(1));
     }
 
     private static Recipe exact(Recipe recipe) {

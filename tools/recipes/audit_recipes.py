@@ -75,7 +75,6 @@ KNOWN_TYPES = {
     "minecraft:smelting",
     "gt6ce:tool_shaped",
     "gt6ce:tool_shapeless",
-    "gt6ce:book_binding",
     "gt6ce:spike_conversion",
     "gt6ce:tape_repack",
     "gt6ce:tool_repair",

@@ -72,7 +72,6 @@ public final class RecipePublishing {
             // These rows use fixed catalogs with item and tag IDs. Tags resolve when the pack reloads.
             List.of(
                     new Entry("clay molds", ClayMoldRecipePack::contribute),
-                    new Entry("books", BookRecipePack::contribute),
                     new Entry("extruder shapes", ExtruderShapeRecipePack::contribute),
                     new Entry("decorative panels", DecorativePanelRecipePack::contribute),
                     new Entry("bookshelves", BookshelfRecipePack::contribute),

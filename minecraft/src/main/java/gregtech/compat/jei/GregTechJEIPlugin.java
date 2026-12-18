@@ -13,7 +13,6 @@ import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
-import gregtech.content.multiblock.MultiblockInfoData;
 import gregtech.content.recipe.MachineRecipeOverlay;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.GTFluidItems;
@@ -21,7 +20,6 @@ import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.fluid.FluidDisplayBinding;
-import gregtech.engine.multiblock.tracking.StructurePlan;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
@@ -59,7 +57,6 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 
 /**
  * JEI integration for GT6: one generic {@link RecipeMapCategory} per {@link RecipeMap}
@@ -91,7 +88,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
         if (active == this) active = null;
         runtime = null;
         atlasPages.forEach(Pages::clear);
-        structures.clear();
         RecipeViewerNavigation.clearJei();
     }
 
@@ -129,8 +125,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
             new Pages<>(
                     WorldgenInfoCategories.BEDROCK_TYPE,
                     key -> WorldgenInfoCategories.buildBedrockOres(key.summary())));
-    private final Pages<Map<Block, List<StructurePlan.Cell>>, MultiblockInfoData.Info> structures =
-            new Pages<>(MultiblockInfoCategory.TYPE, MultiblockInfoData::recipes);
 
     /** JEI retains hidden recipes. Reuse registered instances when a server returns to an earlier configuration. */
     static final class Pages<K, T> {
@@ -191,7 +185,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
         var manager = plugin.runtime.getRecipeManager();
         var atlasKey = new AtlasKey(build.summary(), build.catalog());
         for (var pages : plugin.atlasPages) pages.show(manager, atlasKey);
-        plugin.structures.show(manager, build.layouts());
         RecipeViewerRefresh.finishBuild(build, GregTechJEIPlugin::refreshPages);
         return true;
     }
@@ -286,7 +279,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
         }
         registration.addRecipeCategories(
                 new LootInfoCategories.Category(guiHelper, false), new LootInfoCategories.Category(guiHelper, true));
-        registration.addRecipeCategories(new MultiblockInfoCategory(guiHelper));
         registration.addRecipeCategories(new ToolAssemblyCategory.Category(guiHelper));
         registration.addRecipeCategories(new MoldChiselCategory(guiHelper));
         registration.addRecipeCategories(
@@ -301,8 +293,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         for (var group : MoldChiselDisplay.moldGroups()) addCatalyst(registration, MoldChiselCategory.TYPE, group);
         for (var group : CraftingTableDisplay.tableGroups()) addCatalyst(registration, RecipeTypes.CRAFTING, group);
-        // Assembly controllers are recipe outputs, not catalysts for every structure in the category.
-        // JEI indexes each controller and its construction parts in MultiblockInfoCategory.setRecipe.
         machines.forEach((map, groups) -> {
             if (!categories.containsKey(map)) return;
             var type = RecipeMapCategory.recipeType(map);
@@ -358,7 +348,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
             registration.addRecipes(LootInfoCategories.LOOT, LootViewerData.lootGroups());
             registration.addRecipes(LootInfoCategories.MOBS, LootViewerData.mobGroups());
             var build = RecipeViewerRefresh.beginBuild();
-            structures.register(registration, build.layouts());
             var atlasKey = new AtlasKey(build.summary(), build.catalog());
             for (var pages : atlasPages) pages.register(registration, atlasKey);
             RecipeViewerRefresh.finishBuild(build, GregTechJEIPlugin::refreshPages);

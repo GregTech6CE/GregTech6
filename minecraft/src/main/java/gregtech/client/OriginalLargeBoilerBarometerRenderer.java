@@ -34,7 +34,8 @@ public final class OriginalLargeBoilerBarometerRenderer
                                  PoseStack pose, MultiBufferSource buffers, int packedLight, int packedOverlay) {
         Direction facing = boiler.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
         var level = boiler.getLevel();
-        if (level != null) packedLight = LevelRenderer.getLightColor(level, boiler.getBlockPos().relative(facing));
+        var lightPos = boiler.getBlockPos().relative(facing);
+        if (level != null && level.hasChunkAt(lightPos)) packedLight = LevelRenderer.getLightColor(level, lightPos);
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         TextureAtlasSprite base = atlas.apply(BASE);
         TextureAtlasSprite needle = atlas.apply(SCALE[boiler.barometerValue()]);

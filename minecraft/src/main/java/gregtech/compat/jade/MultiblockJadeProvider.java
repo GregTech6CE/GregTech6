@@ -168,7 +168,7 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
                     row.contains("amount") ? row.getLong("amount") : fluid.getAmount(), row.getLong("capacity")));
         }
         if (!data.getBoolean("formed"))
-            JadeText.add(tooltip, Component.translatable("jade.gt6ce.multiblock.jei"));
+            JadeText.add(tooltip, Component.translatable("jade.gt6ce.multiblock.guide"));
     }
 
     @Override

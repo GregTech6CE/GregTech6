@@ -38,5 +38,6 @@
 - **药水流体与机器酿造**：94 条药水流体、490 条药水机器配方及毒瓶/毒性木桶（已于 `v1.0` 移除，全面回归原版药水体系）。
 - **食物五项隐藏营养统计**：缺乏界面反馈的酒精、咖啡因、脱水、糖、脂肪五项隐藏统计与关联伤害类型（已于 `v1.0` 移除）。
 - **硬币系统**：`coin` 前缀硬币物品、硬币堆与铸币模具（已于 `v1.0` 移除，地下遗迹改由金属锭堆承接）。
-- **喷漆与去色喷漆系统**：34 个喷漆及去色喷漆物品、16 条装罐机喷漆配方与 4 个方块/物品/实体涂装 Mixin（按 [#535](https://github.com/GregTech6CE/GregTech6/issues/535) 方案 A 移除，保留空喷罐及其他功能喷罐、染料体系、着色建筑方块、草方块、画布、染色书籍与管线工具断开规则；详见[喷漆系统移除](../decisions/parity/spray-paint-removal.md)）。
+- **喷漆与去色喷漆系统**：34 个喷漆及去色喷漆物品、16 条装罐机喷漆配方与 4 个方块/物品/实体涂装 Mixin（按 [#535](https://github.com/GregTech6CE/GregTech6/issues/535) 方案 A 移除，保留空喷罐及其他功能喷罐、染料体系、着色建筑方块、草方块、画布与管线工具断开规则；详见[喷漆系统移除](../decisions/parity/spray-paint-removal.md)）。
+- **旧版彩色成书、材料词典与书籍打印链**：28 个彩色成书/大书物品、4 个 `ColoredBook*` Mixin、`BookRecipePack`（290 条运行期配方）、`gt6ce:book_binding`、`dusty_material_dictionary`、`loot_chest_matdicts`、`printed_pages` / `many_printed_pages` 及 3 本不可达旧手册（按 [#446](https://github.com/GregTech6CE/GregTech6/issues/446) 移除，改由 `gt6ce:guide_book` 搭配可选 GuideME 承接；详见[旧版书籍系统移除与 GuideME 引导手册迁移](../decisions/parity/book-and-guide-migration.md)）。
 - **养蜂系统**：蜜蜂、蜂巢方块、蜂窝物品、蜂箱与膜翅目昆虫分析仪（于 `v1.1` 补齐工业蜡替代来源后整体移除）。

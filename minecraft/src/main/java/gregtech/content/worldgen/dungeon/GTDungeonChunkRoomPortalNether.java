@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
  *   <li><b>Supply chest.</b> GT6 fills the chest multi-tile 502 with obsidian, netherrack and glowstone
  *       (16 each), the guide {@code Manual_Hunting_Blaze}, four ghast tears, four blaze rods and a full
  *       matchbox. The port keeps GT6's seven inventory slots, including the registered
- *       full matchbox; the guide is the port's own written book ({@code GTBooks.bookStack}).</li>
+ *       full matchbox; the guide is a {@code gt6ce:guide_book} manual stack ({@code GTBooks.bookStack}).</li>
  *   <li><b>Ceiling.</b> GT6's shroomlight and wart blocks come from the Netherlicious mod
  *       ({@code IL.NeLi_ShroomLight}, {@code IL.NeLi_Wart_Block_Crimson}) and are skipped entirely
  *       without it. 1.20.1 has both blocks in vanilla, so the port builds the ceiling unconditionally

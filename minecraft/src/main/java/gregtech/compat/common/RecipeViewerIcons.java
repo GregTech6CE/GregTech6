@@ -47,7 +47,7 @@ public final class RecipeViewerIcons {
     }
 
     public static ItemStack map(RecipeMap map) {
-        if (map == MachineRecipeMaps.DidYouKnow) return item("book_bronze");
+        if (map == MachineRecipeMaps.DidYouKnow) return item("guide_book");
         if (map == MachineRecipeMaps.BedrockOreList) return bedrockOre();
         if (gregtech.content.recipe.CrucibleDisplayItems.isCrucible(map)) return item("smelting_crucible_ceramic");
         return ItemStack.EMPTY;

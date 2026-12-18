@@ -20,6 +20,5 @@ public final class LootChestCatalog {
             "seeds|gt.seeds",
             "saplings|gt.saplings",
             "books|gt.books",
-            "bottles|gt.bottles",
-            "matdicts|gt.matdicts");
+            "bottles|gt.bottles");
 }

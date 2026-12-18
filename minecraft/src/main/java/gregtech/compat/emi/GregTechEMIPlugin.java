@@ -26,7 +26,6 @@ import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.PortableFluidContainerItem;
 import gregtech.content.item.WoodenBucketItem;
-import gregtech.content.multiblock.MultiblockInfoData;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidCompat;
@@ -131,7 +130,6 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         ToolAssemblyEmiRecipe.register(registry, candidates, assemblies);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
-        StructureEmiRecipe.register(registry, MultiblockInfoData.recipes());
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
         var unitPages = MaterialUnitEmiRecipe.register(registry, candidates);
         var ingredients = new MachineEmiIngredients(candidates, unitPages);

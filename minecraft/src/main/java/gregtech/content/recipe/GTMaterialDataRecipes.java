@@ -7,7 +7,6 @@ import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.api.material.MaterialProperty;
 import gregtech.engine.recipe.Recipe;
-import gregtech.content.book.GTMaterialDictionary;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
@@ -16,7 +15,6 @@ import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -74,16 +72,6 @@ public final class GTMaterialDataRecipes {
 
     /** GT6's scanner power ({@code RecipeMapScannerMolecular}); the T3 machine accepts 256..1024. */
     private static final long SCANNER_EU = gregtech.content.data.MaterialDataRules.SCANNER_POWER;
-    /** GT6's printer power for a normal / a many-pages book ({@code RecipeMapPrinter}). */
-    private static final long PRINTER_EU = gregtech.content.data.MaterialDataRules.PRINTER_POWER;
-    private static final long PRINTER_MANY_TICKS = gregtech.content.data.MaterialDataRules.PRINTER_MANY_TICKS;
-    /** GT6's printer duration. */
-    private static final long PRINTER_TICKS = gregtech.content.data.MaterialDataRules.PRINTER_TICKS;
-    /** GT6's black dye per print, in the port's 144 mB dye unit. */
-    private static final int DYE_MB = gregtech.content.data.MaterialDataRules.DYE_MB;
-    private static final int DYE_MB_MANY = gregtech.content.data.MaterialDataRules.DYE_MANY_MB;
-    /** GT6's threshold for the "large" printed book. */
-    private static final int MANY_PAGES = gregtech.content.data.MaterialDataRules.MANY_PAGES;
     /** GT6's replicator duration per nucleon ({@code RecipeMapReplicator}). */
     private static final long REPLICATOR_TICKS_PER_NUCLEON = gregtech.content.data.MaterialDataRules.REPLICATOR_TICKS_PER_NUCLEON;
 
@@ -96,11 +84,9 @@ public final class GTMaterialDataRecipes {
         if (registered) return 0;
         registered = true;
         MachineRecipeMaps.ScannerMolecular.dynamicRecipes(GTMaterialDataRecipes::scanner);
-        MachineRecipeMaps.Printer.dynamicRecipes(GTMaterialDataRecipes::printer);
         MachineRecipeMaps.Replicator.dynamicRecipes(GTMaterialDataRecipes::replicator);
         BlueprintRecipes.register();
         CanvasRecipes.register();
-        gregtech.content.registry.GTColoredBooks.registerRecipes();
         MaterialDataViewerRecipes.register();
         return 1;
     }
@@ -116,7 +102,7 @@ public final class GTMaterialDataRecipes {
      * Iterates every material, so it is computed on demand rather than at start-up.
      */
     public static long[] coverage() {
-        long scannable = 0, printable = 0, replicable = 0;
+        long scannable = 0, replicable = 0;
         var seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<GTMaterial, Boolean>());
         for (GTMaterial raw : GTMaterialRegistry.allMaterials()) {
             GTMaterial material = raw.resolve();
@@ -124,10 +110,9 @@ public final class GTMaterialDataRecipes {
             if (gregtech.engine.prefix.PrefixRegistry.all().stream().anyMatch(prefix ->
                     prefix.isScannable()
                             && !GTItems.getStack(prefix, material, 1).isEmpty())) scannable++;
-            if (!GTMaterialDictionary.bookStack(material).isEmpty()) printable++;
             if (replicationRecipe(material) != null) replicable++;
         }
-        return new long[]{scannable, printable, replicable};
+        return new long[]{scannable, 0, replicable};
     }
 
     // ── the USB stick ────────────────────────────────────────────────────
@@ -385,59 +370,6 @@ public final class GTMaterialDataRecipes {
         if (prefix == null || !prefix.isScannable()) return null;
         material = material.resolve();
         return material.isValid() && material.getId() > 0 ? material : null;
-    }
-
-    // ── the printer ──────────────────────────────────────────────────────
-
-    /**
-     * GT6 {@code RecipeMapPrinter}: a scanned USB stick plus paper prints the material's
-     * dictionary pages — 3 paper, or 6 when the dictionary runs past 50 pages, followed by binding.
-     */
-    @Nullable
-    public static Recipe printer(List<ItemStack> items, List<FluidStack> fluids) {
-        ItemStack usb = null;
-        ItemStack paper = null;
-        for (ItemStack stack : items) {
-            if (stack == null || stack.isEmpty()) continue;
-            if (usb == null && gregtech.content.data.UsbDataMedia.stickTier(stack) >= 1) {
-                usb = stack;
-                continue;
-            }
-            if (paper == null && stack.is(Items.PAPER)) paper = stack;
-        }
-        if (usb == null || paper == null) return null;
-        GTMaterial material = scannedMaterial(usb);
-        return printerForMedium(paper, usb, material);
-    }
-
-    /** Printer row for a USB cable connected to a selected file on a neighboring port. */
-    @Nullable
-    public static Recipe printerFromPort(List<ItemStack> items, ItemStack cable, CompoundTag data) {
-        ItemStack paper = null;
-        for (ItemStack stack : items) if (stack != null && !stack.isEmpty() && stack.is(Items.PAPER)) {
-            paper = stack;
-            break;
-        }
-        return paper == null ? null : printerForMedium(paper, cable, materialOf(data));
-    }
-
-    @Nullable
-    private static Recipe printerForMedium(ItemStack paper, ItemStack usb, GTMaterial material) {
-        if (material == null) return null;
-        ItemStack book = GTMaterialDictionary.bookStack(material);
-        if (book.isEmpty()) return null;
-        boolean many = GTMaterialDictionary.pages(material).size() > MANY_PAGES;
-        int sheets = many ? 6 : 3;
-        if (paper.getCount() < sheets) return null;
-        FluidStack dye = GTFluids.stack("Dye_Chemical_Black", many ? DYE_MB_MANY : DYE_MB);
-        if (dye == null || dye.isEmpty()) return null;
-        // RecipeInputs matches a tagged catalyst by exact NBT; a material-only cache would pin
-        // the first stick's tag and reject a second stick carrying the same material.
-        return new Recipe(
-                new ItemStack[]{paper.copyWithCount(sheets), usb.copyWithCount(1)},
-                new ItemStack[]{gregtech.content.data.VisualDocumentData.printedPages(book, many)},
-                null, new FluidStack[]{dye}, null,
-                many ? PRINTER_MANY_TICKS : PRINTER_TICKS, PRINTER_EU, 0).withCatalystInputs(1);
     }
 
     // ── the matter replicator ────────────────────────────────────────────

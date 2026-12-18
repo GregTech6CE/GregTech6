@@ -51,7 +51,7 @@ public final class ContentRegistration {
     private static void registerItems(ContentRegistrar registrar) {
         // Fuel rods also queue the radiation suit items they share a material family with.
         gregtech.content.registry.GTFuelRods.register(registrar);
-        gregtech.content.registry.GTColoredBooks.register(registrar);
+        gregtech.content.book.GTBooks.register(registrar);
         int materialItems = gregtech.content.registry.GTItems.registerAll(registrar);
         gregtech.content.registry.GTTechnological.register(registrar);
         gregtech.content.registry.GTMultiItems.register(registrar);

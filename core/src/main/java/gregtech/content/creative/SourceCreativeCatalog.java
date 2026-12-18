@@ -1358,7 +1358,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("magneticseparator_titanium", new Entry("basic_machines", 798));
         ITEMS.put("mango_juice", new Entry("bottles", 296));
         ITEMS.put("mango_smoothie", new Entry("bottles", 297));
-        ITEMS.put("many_printed_pages", new Entry("equipment", 77));
         ITEMS.put("maple_ice_cream", new Entry("nature_foods", 513));
         ITEMS.put("maple_sap", new Entry("bottles", 260));
         ITEMS.put("maple_syrup", new Entry("bottles", 261));
@@ -1624,7 +1623,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("press_titanium", new Entry("basic_machines", 772));
         ITEMS.put("press_tungsten_steel", new Entry("basic_machines", 772));
         ITEMS.put("pressure_value", new Entry("basic_machines", 772));
-        ITEMS.put("printed_pages", new Entry("equipment", 76));
         ITEMS.put("private_bumble_dead", new Entry("equipment", 881));
         ITEMS.put("private_bumble_drone", new Entry("equipment", 878));
         ITEMS.put("private_bumble_princess", new Entry("equipment", 879));
