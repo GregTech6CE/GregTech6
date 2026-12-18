@@ -1,7 +1,6 @@
 package gregtech.client.gui;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -9,7 +8,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 /** Shared title tab for GT machine, controller and storage screens. */
-public abstract class MachineContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
+public abstract class MachineContainerScreen<T extends AbstractContainerMenu> extends GTContainerScreen<T> {
     private final ItemStack titleIcon;
 
     protected MachineContainerScreen(T menu, Inventory inventory, Component title) {

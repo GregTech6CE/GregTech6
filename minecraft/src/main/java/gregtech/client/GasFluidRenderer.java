@@ -39,8 +39,8 @@ public final class GasFluidRenderer {
         float r = ((tint >> 16) & 0xFF) / 255.0F;
         float g = ((tint >> 8) & 0xFF) / 255.0F;
         float b = (tint & 0xFF) / 255.0F;
-        int light = (level.getBrightness(LightLayer.SKY, pos) << 20)
-                | (level.getBrightness(LightLayer.BLOCK, pos) << 4);
+        int light =
+                (level.getBrightness(LightLayer.SKY, pos) << 20) | (level.getBrightness(LightLayer.BLOCK, pos) << 4);
 
         Fluid fluid = state.getType();
         float own = state.getAmount() / QUANTA;
@@ -63,25 +63,20 @@ public final class GasFluidRenderer {
         BlockState below = level.getBlockState(pos.below());
         if (!below.getFluidState().getType().isSame(fluid) && !below.isSolidRender(level, pos.below())) {
             // Visible underside: NW, SW, SE, NE.
-            quad(vc, sprite, x0, yNW, z0, x0, ySW, z1, x1, ySE, z1, x1, yNE, z0,
-                    r, g, b, light, 0.0F, -1.0F, 0.0F);
+            quad(vc, sprite, x0, yNW, z0, x0, ySW, z1, x1, ySE, z1, x1, yNE, z0, r, g, b, light, 0.0F, -1.0F, 0.0F);
         }
 
-        side(level, pos, vc, sprite, fluid, Direction.NORTH,
-                x0, yNW, z0, x1, yNE, z0, top, r, g, b, light);
-        side(level, pos, vc, sprite, fluid, Direction.SOUTH,
-                x1, ySE, z1, x0, ySW, z1, top, r, g, b, light);
-        side(level, pos, vc, sprite, fluid, Direction.WEST,
-                x0, ySW, z1, x0, yNW, z0, top, r, g, b, light);
-        side(level, pos, vc, sprite, fluid, Direction.EAST,
-                x1, yNE, z0, x1, ySE, z1, top, r, g, b, light);
+        side(level, pos, vc, sprite, fluid, Direction.NORTH, x0, yNW, z0, x1, yNE, z0, top, r, g, b, light);
+        side(level, pos, vc, sprite, fluid, Direction.SOUTH, x1, ySE, z1, x0, ySW, z1, top, r, g, b, light);
+        side(level, pos, vc, sprite, fluid, Direction.WEST, x0, ySW, z1, x0, yNW, z0, top, r, g, b, light);
+        side(level, pos, vc, sprite, fluid, Direction.EAST, x1, yNE, z0, x1, ySE, z1, top, r, g, b, light);
     }
 
     private static float corner(BlockAndTintGetter level, BlockPos pos, Fluid fluid, int dx, int dz, float own) {
         float sum = 0.0F;
         int count = 0;
-        for (int ox : new int[]{0, dx}) {
-            for (int oz : new int[]{0, dz}) {
+        for (int ox : new int[] {0, dx}) {
+            for (int oz : new int[] {0, dz}) {
                 FluidState neighbour = level.getFluidState(pos.offset(ox, 0, oz));
                 if (neighbour.getType().isSame(fluid)) {
                     sum += neighbour.getAmount() / QUANTA;
@@ -92,29 +87,59 @@ public final class GasFluidRenderer {
         return count == 0 ? own : sum / count;
     }
 
-    private static void side(BlockAndTintGetter level, BlockPos pos, VertexConsumer vc, TextureAtlasSprite sprite,
-                             Fluid fluid, Direction direction,
-                             float xA, float yA, float zA, float xB, float yB, float zB,
-                             float top, float r, float g, float b, int light) {
+    private static void side(
+            BlockAndTintGetter level,
+            BlockPos pos,
+            VertexConsumer vc,
+            TextureAtlasSprite sprite,
+            Fluid fluid,
+            Direction direction,
+            float xA,
+            float yA,
+            float zA,
+            float xB,
+            float yB,
+            float zB,
+            float top,
+            float r,
+            float g,
+            float b,
+            int light) {
         BlockPos target = pos.relative(direction);
         BlockState targetState = level.getBlockState(target);
         if (level.getFluidState(target).getType().isSame(fluid) || targetState.isSolidRender(level, target)) return;
         float nx = direction.getStepX();
         float nz = direction.getStepZ();
         // Bottom edge follows the two corner heights; top edge sits at the ceiling plane.
-        quad(vc, sprite, xA, yA, zA, xB, yB, zB, xB, top, zB, xA, top, zA,
-                r, g, b, light, nx, 0.0F, nz);
+        quad(vc, sprite, xA, yA, zA, xB, yB, zB, xB, top, zB, xA, top, zA, r, g, b, light, nx, 0.0F, nz);
     }
 
     /**
      * Emits one quad in both winding orders. The texture is mapped along the quad's local axes,
      * which is enough for gas: its texture has no directional flow.
      */
-    private static void quad(VertexConsumer vc, TextureAtlasSprite sprite,
-                             float x0, float y0, float z0, float x1, float y1, float z1,
-                             float x2, float y2, float z2, float x3, float y3, float z3,
-                             float r, float g, float b, int light,
-                             float nx, float ny, float nz) {
+    private static void quad(
+            VertexConsumer vc,
+            TextureAtlasSprite sprite,
+            float x0,
+            float y0,
+            float z0,
+            float x1,
+            float y1,
+            float z1,
+            float x2,
+            float y2,
+            float z2,
+            float x3,
+            float y3,
+            float z3,
+            float r,
+            float g,
+            float b,
+            int light,
+            float nx,
+            float ny,
+            float nz) {
         float u0 = sprite.getU0(), u1 = sprite.getU1();
         float v0 = sprite.getV0(), v1 = sprite.getV1();
         vertex(vc, x0, y0, z0, u0, v0, r, g, b, light, nx, ny, nz);
@@ -127,15 +152,20 @@ public final class GasFluidRenderer {
         vertex(vc, x0, y0, z0, u0, v0, r, g, b, light, -nx, -ny, -nz);
     }
 
-    private static void vertex(VertexConsumer vc, float x, float y, float z, float u, float v,
-                               float r, float g, float b, int light,
-                               float nx, float ny, float nz) {
-//? if >=1.21.1 {
-        /*vc.addVertex(x, y, z).setColor(r, g, b, 1.0F).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-*///?} else {
-        vc.vertex(x, y, z).color(r, g, b, 1.0F).uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nx, ny, nz).endVertex();
-//?}
+    private static void vertex(
+            VertexConsumer vc,
+            float x,
+            float y,
+            float z,
+            float u,
+            float v,
+            float r,
+            float g,
+            float b,
+            int light,
+            float nx,
+            float ny,
+            float nz) {
+        VertexCompat.vertex(vc, x, y, z, r, g, b, 1.0F, u, v, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
     }
 }

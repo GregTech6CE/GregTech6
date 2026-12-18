@@ -20,12 +20,10 @@ import net.minecraft.world.level.block.state.properties.Property;
 /*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.IDynamicBakedModel;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 *///?} else {
 import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.model.IDynamicBakedModel;
 import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer;
 //?}
 
 import javax.annotation.Nullable;
@@ -292,43 +290,8 @@ public final class PipeWireBakedModel implements IDynamicBakedModel {
                     {bx, ay, az, q(z0, oz), q(y0, oy)}, {bx, by, az, q(z0, oz), q(y1, oy)},
                     {bx, by, bz, q(z1, oz), q(y1, oy)}, {bx, ay, bz, q(z1, oz), q(y0, oy)}};
         }
-//? if >=1.21.1 {
-        /*QuadBakingVertexConsumer qb = new QuadBakingVertexConsumer();
-*///?} else {
-        BakedQuad[] baked = new BakedQuad[1];
-        QuadBakingVertexConsumer qb = new QuadBakingVertexConsumer(q -> baked[0] = q);
-//?}
-        qb.setSprite(sprite);
-        qb.setDirection(face);
-        qb.setTintIndex(tint);
-        qb.setShade(true);
-        float nx = face.getStepX(), ny = face.getStepY(), nz = face.getStepZ();
-        float u0 = sprite.getU0(), u1 = sprite.getU1();
-        float v0 = sprite.getV0(), v1 = sprite.getV1();
-        for (float[] vert : v) {
-            float u = u0 + (u1 - u0) * vert[3] / 16.0f;
-            float w = v0 + (v1 - v0) * vert[4] / 16.0f;
-//? if >=1.21.1 {
-            /*qb.addVertex(vert[0], vert[1], vert[2])
-                    .setColor(1.0f, 1.0f, 1.0f, 1.0f)
-                    .setUv(u, w)
-                    .setLight(0)
-                    .setNormal(nx, ny, nz)
-                    ;
-*///?} else {
-            qb.vertex(vert[0], vert[1], vert[2])
-                    .color(1.0f, 1.0f, 1.0f, 1.0f)
-                    .uv(u, w)
-                    .uv2(0)
-                    .normal(nx, ny, nz)
-                    .endVertex();
-//?}
-        }
-//? if >=1.21.1 {
-        /*out.add(qb.bakeQuad());
-*///?} else {
-        if (baked[0] != null) out.add(baked[0]);
-//?}
+        BakedQuad quad = BakedQuadCompat.bakeQuad(sprite, face, tint, true, v);
+        if (quad != null) out.add(quad);
     }
 
     private static float p(double c, double origin) {

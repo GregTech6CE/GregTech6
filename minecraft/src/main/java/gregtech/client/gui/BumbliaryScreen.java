@@ -2,8 +2,6 @@ package gregtech.client.gui;
 
 import gregtech.engine.inventory.menu.BumbliaryContainerMenu;
 import gregtech.platform.Mc;
-
-
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -20,10 +18,8 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class BumbliaryScreen extends MachineContainerScreen<BumbliaryContainerMenu> {
 
-    private static final ResourceLocation STANDARD =
-            Mc.gregtechId("textures/gui/machines/bumbliary.png");
-    private static final ResourceLocation ADVANCED =
-            Mc.gregtechId("textures/gui/machines/bumbliary_advanced.png");
+    private static final ResourceLocation STANDARD = Mc.gregtechId("textures/gui/machines/bumbliary.png");
+    private static final ResourceLocation ADVANCED = Mc.gregtechId("textures/gui/machines/bumbliary_advanced.png");
 
     private final ResourceLocation texture;
 
@@ -41,15 +37,12 @@ public class BumbliaryScreen extends MachineContainerScreen<BumbliaryContainerMe
     }
 
     @Override
-    protected ResourceLocation brandingTexture() { return texture; }
+    protected ResourceLocation brandingTexture() {
+        return texture;
+    }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-
-//? if >=1.21.1 {
-//?} else {
-        renderBackground(graphics);
-//?}
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }

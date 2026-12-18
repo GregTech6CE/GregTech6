@@ -48,15 +48,9 @@ public final class CapsuleCellRenderer implements BlockEntityRenderer<PortableCo
                 float u = switch (face) { case 0 -> 1-point[0]; case 1 -> point[0]; case 2 -> point[2]; default -> 1-point[2]; };
                 float atlasU = sprite.getU0() + (sprite.getU1()-sprite.getU0())*u;
                 float atlasV = sprite.getV0() + (sprite.getV1()-sprite.getV0())*(1-point[1]);
-//? if >=1.21.1 {
-                /*consumer.addVertex(pose.last().pose(),point[0],point[1],point[2]).setColor((tint>>16)&255,(tint>>8)&255,tint&255,(tint>>>24)==0?255:tint>>>24)
-                        .setUv(atlasU,atlasV)
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose.last(),normal[0],normal[1],normal[2]);
-*///?} else {
-                consumer.vertex(pose.last().pose(),point[0],point[1],point[2]).color((tint>>16)&255,(tint>>8)&255,tint&255,(tint>>>24)==0?255:tint>>>24)
-                        .uv(atlasU,atlasV)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.last().normal(),normal[0],normal[1],normal[2]).endVertex();
-//?}
+                VertexCompat.vertex(consumer, pose.last(), point[0], point[1], point[2],
+                        (tint >> 16) & 255, (tint >> 8) & 255, tint & 255, (tint >>> 24) == 0 ? 255 : tint >>> 24,
+                        atlasU, atlasV, OverlayTexture.NO_OVERLAY, light, normal[0], normal[1], normal[2]);
             }
         }
     }

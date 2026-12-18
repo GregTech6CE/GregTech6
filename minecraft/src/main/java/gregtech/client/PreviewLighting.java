@@ -22,28 +22,28 @@ public final class PreviewLighting extends VertexConsumerWrapper {
 //? if >=1.21.1 {
     /*@Override public void addVertex(float x, float y, float z, int color,
                                     float u, float v, int overlay, int light, float nx, float ny, float nz) {
-*///?} else {
-    @Override public void vertex(float x, float y, float z, float r, float g, float b, float a,
-                                 float u, float v, int overlay, int light, float nx, float ny, float nz) {
-//?}
         float shade = brightness(nx, ny, nz);
-//? if >=1.21.1 {
-        /*int shaded=(color & 0xFF000000) | ((int)(((color >>> 16) & 255)*shade) << 16)
-                | ((int)(((color >>> 8) & 255)*shade) << 8) | (int)((color & 255)*shade);
+        int shaded = (color & 0xFF000000) | ((int) (((color >>> 16) & 255) * shade) << 16)
+                | ((int) (((color >>> 8) & 255) * shade) << 8) | (int) ((color & 255) * shade);
         parent.addVertex(x, y, z, shaded, u, v, overlay, light, 0, 1, 0);
-*///?} else {
-        parent.vertex(x, y, z, r*shade, g*shade, b*shade, a, u, v, overlay, light, 0, 1, 0);
-//?}
     }
 
     // Custom item renderers using the chained API receive neutral illumination as well.
-//? if >=1.21.1 {
-    /*@Override public VertexConsumer setNormal(float x, float y, float z) {
+    @Override public VertexConsumer setNormal(float x, float y, float z) {
         parent.setNormal(0, 1, 0);
-*///?} else {
-    @Override public VertexConsumer normal(float x, float y, float z) {
-        parent.normal(0, 1, 0);
-//?}
         return this;
     }
+*///?} else {
+    @Override public void vertex(float x, float y, float z, float r, float g, float b, float a,
+                                 float u, float v, int overlay, int light, float nx, float ny, float nz) {
+        float shade = brightness(nx, ny, nz);
+        parent.vertex(x, y, z, r * shade, g * shade, b * shade, a, u, v, overlay, light, 0, 1, 0);
+    }
+
+    // Custom item renderers using the chained API receive neutral illumination as well.
+    @Override public VertexConsumer normal(float x, float y, float z) {
+        parent.normal(0, 1, 0);
+        return this;
+    }
+//?}
 }

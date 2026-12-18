@@ -17,12 +17,10 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.IDynamicBakedModel;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 *///?} else {
 import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.model.IDynamicBakedModel;
 import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer;
 //?}
 
 import javax.annotation.Nullable;
@@ -130,39 +128,7 @@ public final class GearboxBakedModel implements IDynamicBakedModel {
                     {hi, 0, 0, 16, 16}, {hi, 1, 0, 16, 0},
                     {hi, 1, 1, 0, 0}, {hi, 0, 1, 0, 16}};
         };
-//? if >=1.21.1 {
-        /*QuadBakingVertexConsumer consumer = new QuadBakingVertexConsumer();
-*///?} else {
-        BakedQuad[] baked = new BakedQuad[1];
-        QuadBakingVertexConsumer consumer = new QuadBakingVertexConsumer(q -> baked[0] = q);
-//?}
-        consumer.setSprite(sprite);
-        consumer.setDirection(side);
-        consumer.setTintIndex(0);
-        consumer.setShade(true);
-        for (float[] vertex : vertices) {
-            float u = sprite.getU0() + (sprite.getU1() - sprite.getU0()) * vertex[3] / 16f;
-            float v = sprite.getV0() + (sprite.getV1() - sprite.getV0()) * vertex[4] / 16f;
-//? if >=1.21.1 {
-            /*consumer.addVertex(vertex[0], vertex[1], vertex[2])
-                    .setColor(1f, 1f, 1f, 1f)
-                    .setUv(u, v)
-                    .setLight(0)
-                    .setNormal(side.getStepX(), side.getStepY(), side.getStepZ());
-*///?} else {
-            consumer.vertex(vertex[0], vertex[1], vertex[2])
-                    .color(1f, 1f, 1f, 1f)
-                    .uv(u, v)
-                    .uv2(0)
-                    .normal(side.getStepX(), side.getStepY(), side.getStepZ())
-                    .endVertex();
-//?}
-        }
-//? if >=1.21.1 {
-        /*return consumer.bakeQuad();
-*///?} else {
-        return baked[0];
-//?}
+        return BakedQuadCompat.bakeQuad(sprite, side, 0, true, vertices);
     }
 
     @Override

@@ -51,11 +51,20 @@ final class ArmRenderHelper {
     }
 
     /** Render a cuboid with position-based UV mapping and directional face shading. */
-    static void drawCuboid(Matrix4f mat, VertexConsumer vc,
-                           float x0, float y0, float z0, float x1, float y1, float z1,
-                           float r, float g, float b,
-                           TextureAtlasSprite sprite,
-                           int packedLight) {
+    static void drawCuboid(
+            Matrix4f mat,
+            VertexConsumer vc,
+            float x0,
+            float y0,
+            float z0,
+            float x1,
+            float y1,
+            float z1,
+            float r,
+            float g,
+            float b,
+            TextureAtlasSprite sprite,
+            int packedLight) {
         drawCuboid(mat, vc, x0, y0, z0, x1, y1, z1, r, g, b, sprite, packedLight, null);
     }
 
@@ -64,22 +73,43 @@ final class ArmRenderHelper {
      * extensions sit flush between our static arm cap and the neighbor's core
      * face — drawing their own end caps would z-fight with both.
      */
-    static void drawCuboid(Matrix4f mat, VertexConsumer vc,
-                           float x0, float y0, float z0, float x1, float y1, float z1,
-                           float r, float g, float b,
-                           TextureAtlasSprite sprite,
-                           int packedLight,
-                           @javax.annotation.Nullable Direction.Axis skipAxis) {
+    static void drawCuboid(
+            Matrix4f mat,
+            VertexConsumer vc,
+            float x0,
+            float y0,
+            float z0,
+            float x1,
+            float y1,
+            float z1,
+            float r,
+            float g,
+            float b,
+            TextureAtlasSprite sprite,
+            int packedLight,
+            @javax.annotation.Nullable Direction.Axis skipAxis) {
         int faces = 63;
-        if (skipAxis != null) for (var side : Direction.values())
-            if (side.getAxis() == skipAxis) faces &= ~(1 << side.ordinal());
+        if (skipAxis != null)
+            for (var side : Direction.values()) if (side.getAxis() == skipAxis) faces &= ~(1 << side.ordinal());
         drawCuboid(mat, vc, x0, y0, z0, x1, y1, z1, r, g, b, sprite, packedLight, faces);
     }
 
     /** Render a subset of faces without changing their existing vertex order, UVs or shading. */
-    static void drawCuboid(Matrix4f mat, VertexConsumer vc,
-                           float x0, float y0, float z0, float x1, float y1, float z1,
-                           float r, float g, float b, TextureAtlasSprite sprite, int packedLight, int faces) {
+    static void drawCuboid(
+            Matrix4f mat,
+            VertexConsumer vc,
+            float x0,
+            float y0,
+            float z0,
+            float x1,
+            float y1,
+            float z1,
+            float r,
+            float g,
+            float b,
+            TextureAtlasSprite sprite,
+            int packedLight,
+            int faces) {
         float u0 = sprite.getU0(), u1 = sprite.getU1();
         float v0 = sprite.getV0(), v1 = sprite.getV1();
         int overlay = OverlayTexture.NO_OVERLAY;
@@ -87,81 +117,88 @@ final class ArmRenderHelper {
         // -Y (down): X→u, Z→vi, CCW from below
         if ((faces & 1 << Direction.DOWN.ordinal()) != 0) {
             float s = shade(0, -1, 0), sr = r * s, sg = g * s, sb = b * s;
-            vertex(vc, mat, x0, y0, z0, u(x0,u0,u1), vi(z0,v0,v1), sr,sg,sb, overlay, packedLight,  0,-1, 0);
-            vertex(vc, mat, x1, y0, z0, u(x1,u0,u1), vi(z0,v0,v1), sr,sg,sb, overlay, packedLight,  0,-1, 0);
-            vertex(vc, mat, x1, y0, z1, u(x1,u0,u1), vi(z1,v0,v1), sr,sg,sb, overlay, packedLight,  0,-1, 0);
-            vertex(vc, mat, x0, y0, z1, u(x0,u0,u1), vi(z1,v0,v1), sr,sg,sb, overlay, packedLight,  0,-1, 0);
+            vertex(vc, mat, x0, y0, z0, u(x0, u0, u1), vi(z0, v0, v1), sr, sg, sb, overlay, packedLight, 0, -1, 0);
+            vertex(vc, mat, x1, y0, z0, u(x1, u0, u1), vi(z0, v0, v1), sr, sg, sb, overlay, packedLight, 0, -1, 0);
+            vertex(vc, mat, x1, y0, z1, u(x1, u0, u1), vi(z1, v0, v1), sr, sg, sb, overlay, packedLight, 0, -1, 0);
+            vertex(vc, mat, x0, y0, z1, u(x0, u0, u1), vi(z1, v0, v1), sr, sg, sb, overlay, packedLight, 0, -1, 0);
         }
 
         // +Y (up): X→u, Z→v, CCW from above
         if ((faces & 1 << Direction.UP.ordinal()) != 0) {
             float s = shade(0, 1, 0), sr = r * s, sg = g * s, sb = b * s;
-            vertex(vc, mat, x0, y1, z0, u(x0,u0,u1), v(z0,v0,v1), sr,sg,sb, overlay, packedLight,  0, 1, 0);
-            vertex(vc, mat, x0, y1, z1, u(x0,u0,u1), v(z1,v0,v1), sr,sg,sb, overlay, packedLight,  0, 1, 0);
-            vertex(vc, mat, x1, y1, z1, u(x1,u0,u1), v(z1,v0,v1), sr,sg,sb, overlay, packedLight,  0, 1, 0);
-            vertex(vc, mat, x1, y1, z0, u(x1,u0,u1), v(z0,v0,v1), sr,sg,sb, overlay, packedLight,  0, 1, 0);
+            vertex(vc, mat, x0, y1, z0, u(x0, u0, u1), v(z0, v0, v1), sr, sg, sb, overlay, packedLight, 0, 1, 0);
+            vertex(vc, mat, x0, y1, z1, u(x0, u0, u1), v(z1, v0, v1), sr, sg, sb, overlay, packedLight, 0, 1, 0);
+            vertex(vc, mat, x1, y1, z1, u(x1, u0, u1), v(z1, v0, v1), sr, sg, sb, overlay, packedLight, 0, 1, 0);
+            vertex(vc, mat, x1, y1, z0, u(x1, u0, u1), v(z0, v0, v1), sr, sg, sb, overlay, packedLight, 0, 1, 0);
         }
 
         // -Z (north): X→u, Y→vi, CCW from -Z
         if ((faces & 1 << Direction.NORTH.ordinal()) != 0) {
             float s = shade(0, 0, -1), sr = r * s, sg = g * s, sb = b * s;
-            vertex(vc, mat, x0, y0, z0, u(x0,u0,u1), vi(y0,v0,v1), sr,sg,sb, overlay, packedLight,  0, 0,-1);
-            vertex(vc, mat, x0, y1, z0, u(x0,u0,u1), vi(y1,v0,v1), sr,sg,sb, overlay, packedLight,  0, 0,-1);
-            vertex(vc, mat, x1, y1, z0, u(x1,u0,u1), vi(y1,v0,v1), sr,sg,sb, overlay, packedLight,  0, 0,-1);
-            vertex(vc, mat, x1, y0, z0, u(x1,u0,u1), vi(y0,v0,v1), sr,sg,sb, overlay, packedLight,  0, 0,-1);
+            vertex(vc, mat, x0, y0, z0, u(x0, u0, u1), vi(y0, v0, v1), sr, sg, sb, overlay, packedLight, 0, 0, -1);
+            vertex(vc, mat, x0, y1, z0, u(x0, u0, u1), vi(y1, v0, v1), sr, sg, sb, overlay, packedLight, 0, 0, -1);
+            vertex(vc, mat, x1, y1, z0, u(x1, u0, u1), vi(y1, v0, v1), sr, sg, sb, overlay, packedLight, 0, 0, -1);
+            vertex(vc, mat, x1, y0, z0, u(x1, u0, u1), vi(y0, v0, v1), sr, sg, sb, overlay, packedLight, 0, 0, -1);
         }
 
         // +Z (south): X→ui, Y→vi, CCW from +Z
         if ((faces & 1 << Direction.SOUTH.ordinal()) != 0) {
             float s = shade(0, 0, 1), sr = r * s, sg = g * s, sb = b * s;
-            vertex(vc, mat, x0, y0, z1, ui(x0,u0,u1), vi(y0,v0,v1), sr,sg,sb, overlay, packedLight,  0, 0, 1);
-            vertex(vc, mat, x1, y0, z1, ui(x1,u0,u1), vi(y0,v0,v1), sr,sg,sb, overlay, packedLight,  0, 0, 1);
-            vertex(vc, mat, x1, y1, z1, ui(x1,u0,u1), vi(y1,v0,v1), sr,sg,sb, overlay, packedLight,  0, 0, 1);
-            vertex(vc, mat, x0, y1, z1, ui(x0,u0,u1), vi(y1,v0,v1), sr,sg,sb, overlay, packedLight,  0, 0, 1);
+            vertex(vc, mat, x0, y0, z1, ui(x0, u0, u1), vi(y0, v0, v1), sr, sg, sb, overlay, packedLight, 0, 0, 1);
+            vertex(vc, mat, x1, y0, z1, ui(x1, u0, u1), vi(y0, v0, v1), sr, sg, sb, overlay, packedLight, 0, 0, 1);
+            vertex(vc, mat, x1, y1, z1, ui(x1, u0, u1), vi(y1, v0, v1), sr, sg, sb, overlay, packedLight, 0, 0, 1);
+            vertex(vc, mat, x0, y1, z1, ui(x0, u0, u1), vi(y1, v0, v1), sr, sg, sb, overlay, packedLight, 0, 0, 1);
         }
 
         // -X (west): Z→u, Y→vi, CCW from -X
         if ((faces & 1 << Direction.WEST.ordinal()) != 0) {
             float s = shade(-1, 0, 0), sr = r * s, sg = g * s, sb = b * s;
-            vertex(vc, mat, x0, y0, z0, u(z0,u0,u1), vi(y0,v0,v1), sr,sg,sb, overlay, packedLight, -1, 0, 0);
-            vertex(vc, mat, x0, y0, z1, u(z1,u0,u1), vi(y0,v0,v1), sr,sg,sb, overlay, packedLight, -1, 0, 0);
-            vertex(vc, mat, x0, y1, z1, u(z1,u0,u1), vi(y1,v0,v1), sr,sg,sb, overlay, packedLight, -1, 0, 0);
-            vertex(vc, mat, x0, y1, z0, u(z0,u0,u1), vi(y1,v0,v1), sr,sg,sb, overlay, packedLight, -1, 0, 0);
+            vertex(vc, mat, x0, y0, z0, u(z0, u0, u1), vi(y0, v0, v1), sr, sg, sb, overlay, packedLight, -1, 0, 0);
+            vertex(vc, mat, x0, y0, z1, u(z1, u0, u1), vi(y0, v0, v1), sr, sg, sb, overlay, packedLight, -1, 0, 0);
+            vertex(vc, mat, x0, y1, z1, u(z1, u0, u1), vi(y1, v0, v1), sr, sg, sb, overlay, packedLight, -1, 0, 0);
+            vertex(vc, mat, x0, y1, z0, u(z0, u0, u1), vi(y1, v0, v1), sr, sg, sb, overlay, packedLight, -1, 0, 0);
         }
 
         // +X (east): Z→ui, Y→vi, CCW from +X
         if ((faces & 1 << Direction.EAST.ordinal()) != 0) {
             float s = shade(1, 0, 0), sr = r * s, sg = g * s, sb = b * s;
-            vertex(vc, mat, x1, y0, z0, ui(z0,u0,u1), vi(y0,v0,v1), sr,sg,sb, overlay, packedLight,  1, 0, 0);
-            vertex(vc, mat, x1, y1, z0, ui(z0,u0,u1), vi(y1,v0,v1), sr,sg,sb, overlay, packedLight,  1, 0, 0);
-            vertex(vc, mat, x1, y1, z1, ui(z1,u0,u1), vi(y1,v0,v1), sr,sg,sb, overlay, packedLight,  1, 0, 0);
-            vertex(vc, mat, x1, y0, z1, ui(z1,u0,u1), vi(y0,v0,v1), sr,sg,sb, overlay, packedLight,  1, 0, 0);
+            vertex(vc, mat, x1, y0, z0, ui(z0, u0, u1), vi(y0, v0, v1), sr, sg, sb, overlay, packedLight, 1, 0, 0);
+            vertex(vc, mat, x1, y1, z0, ui(z0, u0, u1), vi(y1, v0, v1), sr, sg, sb, overlay, packedLight, 1, 0, 0);
+            vertex(vc, mat, x1, y1, z1, ui(z1, u0, u1), vi(y1, v0, v1), sr, sg, sb, overlay, packedLight, 1, 0, 0);
+            vertex(vc, mat, x1, y0, z1, ui(z1, u0, u1), vi(y0, v0, v1), sr, sg, sb, overlay, packedLight, 1, 0, 0);
         }
     }
 
-    private static void vertex(VertexConsumer vc, Matrix4f mat,
-                               float x, float y, float z, float u, float v,
-                               float r, float g, float b,
-                               int overlay, int packedLight,
-                               float nx, float ny, float nz) {
-//? if >=1.21.1 {
-        /*vc.addVertex(mat, x, y, z).setColor(r, g, b, 1).setUv(u, v)
-                .setOverlay(overlay).setLight(packedLight).setNormal(nx, ny, nz);
-*///?} else {
-        vc.vertex(mat, x, y, z).color(r, g, b, 1).uv(u, v)
-                .overlayCoords(overlay).uv2(packedLight).normal(nx, ny, nz).endVertex();
-//?}
+    private static void vertex(
+            VertexConsumer vc,
+            Matrix4f mat,
+            float x,
+            float y,
+            float z,
+            float u,
+            float v,
+            float r,
+            float g,
+            float b,
+            int overlay,
+            int packedLight,
+            float nx,
+            float ny,
+            float nz) {
+        VertexCompat.vertex(vc, mat, x, y, z, r, g, b, 1, u, v, overlay, packedLight, nx, ny, nz);
     }
 
     static TextureAtlasSprite getSprite(ResourceLocation id) {
         return net.minecraft.client.Minecraft.getInstance()
-                .getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(id);
+                .getModelManager()
+                .getAtlas(TextureAtlas.LOCATION_BLOCKS)
+                .getSprite(id);
     }
 
     /** The block-atlas sprite for {@code id}, or {@code null} when no such texture was stitched. */
     static TextureAtlasSprite findSprite(ResourceLocation id) {
-        TextureAtlas atlas = net.minecraft.client.Minecraft.getInstance()
-                .getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+        TextureAtlas atlas =
+                net.minecraft.client.Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
         TextureAtlasSprite sprite = atlas.getSprite(id);
         return sprite == atlas.getSprite(MissingTextureAtlasSprite.getLocation()) ? null : sprite;
     }
