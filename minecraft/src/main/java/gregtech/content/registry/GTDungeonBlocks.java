@@ -1,18 +1,16 @@
 package gregtech.content.registry;
-import net.minecraft.resources.ResourceLocation;
-import gregtech.engine.mod.GregTechIdentity;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.content.block.misc.DungeonPortalBlock;
 import gregtech.content.plant.BedrockFlowers;
 import gregtech.platform.Mc;
-
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-import net.minecraftforge.registries.ForgeRegistries;
-//?}
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -21,13 +19,6 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Supplier;
 
 /** Craftable GT6 miniature portals (source multi-tiles 32766/32000).
  * These relay to another dimension; dungeon rooms separately use vanilla Nether/End portals.
@@ -80,33 +71,30 @@ public final class GTDungeonBlocks {
     private static RegisteredBlock<DungeonPortalBlock> reg(
             ContentRegistrar registrar, String id, Supplier<DungeonPortalBlock> block) {
         RegisteredBlock<DungeonPortalBlock> registered = registrar.block(
-                REGISTRY_NAMESPACE,
-                id,
-                block,
-                bare -> new BlockItem(bare, new Item.Properties().stacksTo(16)));
+                REGISTRY_NAMESPACE, id, block, bare -> new BlockItem(bare, new Item.Properties().stacksTo(16)));
         ALL.add(registered);
         return registered;
     }
 
     public static void registerAll(ContentRegistrar registrar) {
         if (!ALL.isEmpty()) return;
-        PORTAL_NETHER = reg(registrar, "dungeon_portal_nether",
+        PORTAL_NETHER = reg(
+                registrar,
+                "dungeon_portal_nether",
                 () -> new DungeonPortalBlock(DungeonPortalBlock.Target.NETHER, properties(50.0F, 1200.0F)));
-        PORTAL_END = reg(registrar, "dungeon_portal_end",
+        PORTAL_END = reg(
+                registrar,
+                "dungeon_portal_end",
                 () -> new DungeonPortalBlock(DungeonPortalBlock.Target.END, properties(3.0F, 9.0F)));
         for (BedrockFlowers.Flower flower : BedrockFlowers.ALL) {
             String id = flower.id();
             RegisteredBlock<FlowerPotBlock> potted = registrar.blockWithoutItem(
                     REGISTRY_NAMESPACE,
                     "potted_" + id,
-                    () -> new FlowerPotBlock(() -> (FlowerPotBlock) Blocks.FLOWER_POT,
-//? if >=1.21.1 {
-                            /*() -> BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(REGISTRY_NAMESPACE,id)),
-                            BlockBehaviour.Properties.ofFullCopy(Blocks.POTTED_POPPY)));
-*///?} else {
-                            () -> ForgeRegistries.BLOCKS.getValue(ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, (id).toLowerCase())),
-                            BlockBehaviour.Properties.copy(Blocks.POTTED_POPPY)));
-//?}
+                    () -> new FlowerPotBlock(
+                            () -> (FlowerPotBlock) Blocks.FLOWER_POT,
+                            () -> Mc.block(Mc.gregtechId(id)),
+                            Mc.copyBlockProperties(Blocks.POTTED_POPPY)));
             POTTED_FLOWERS.put(id, potted);
             ALL.add(potted);
         }

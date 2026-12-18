@@ -1,13 +1,9 @@
 package gregtech.content.plant;
-import gregtech.platform.Mc;
 
+import gregtech.platform.Mc;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.resources.ResourceLocation;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
 
 /** Platform item lookup over the original berry colors and cotton fallback. */
 public final class GTBerryBushes extends BerryBushCatalog {
@@ -24,7 +20,9 @@ public final class GTBerryBushes extends BerryBushCatalog {
         if (stack.is(Items.STRING)) return DEFAULT;
         ResourceLocation id = Mc.itemId(stack.getItem());
         if (id == null) return null;
-        return id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) ? BerryBushCatalog.byId(id.getPath()) : null;
+        return id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
+                ? BerryBushCatalog.byId(id.getPath())
+                : null;
     }
 
     public static BerryType byId(String id) {

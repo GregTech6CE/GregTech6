@@ -1,25 +1,23 @@
 package gregtech.content.worldgen.dungeon;
 
-import gregtech.content.registry.*;
-import gregtech.engine.tool.GTToolHelper;
-import gregtech.engine.tool.GTToolType;
-import gregtech.content.book.GTBooks;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.block.tool.ManualToolBlock;
-import gregtech.content.blockentity.machine.MoldBlockEntity;
-import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import gregtech.content.blockentity.inventory.BookShelfBlockEntity;
+import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
+import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.tool.ManualToolBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
+import gregtech.content.book.GTBooks;
 import gregtech.content.data.generated.GT6Materials;
+import gregtech.content.registry.*;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
-
 import gregtech.content.registry.GTTanks;
-import gregtech.content.registry.GTToolBlocks;
 import gregtech.content.registry.GTToolItems;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,10 +29,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
 
 /**
  * Workshop layout from GT6 DungeonChunkRoomWorkshop. Bottle inventories and the stainless water
@@ -50,6 +44,7 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
 
     /** GT6's {@code ChestGenHooks} categories as loot tables. */
     private static final String LOOT_MINESHAFT = "chests/abandoned_mineshaft";
+
     private static final String LOOT_STRONGHOLD = "chests/stronghold_crossing";
     private static final String LOOT_DUNGEON = "chests/simple_dungeon";
     private static final String LOOT_JUNGLE = "chests/jungle_temple";
@@ -74,15 +69,13 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
      * Mead fills the three former purple-drink slots, Rum_White replaces vodka, and Wine_Lemon replaces
      * the purple grape wine.
      */
-    private static final String[] DRINKS = {"Mead", "Mead", "Mead",
-            "Rum_White", "Mead", "Rum_Dark", "Wine_Lemon"};
+    private static final String[] DRINKS = {"Mead", "Mead", "Mead", "Rum_White", "Mead", "Rum_Dark", "Wine_Lemon"};
 
     /**
      * GT6's {@code ALL_SIDES_HORIZONTAL} ({@code CS}, {@code {2, 3, 4, 5}} = north, south, west,
      * east - the order the bottle crate's facing roll of and indexes).
      */
-    private static final Direction[] HORIZONTAL =
-            {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
+    private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
     @Override
     public boolean generate(GTDungeonData data) {
@@ -93,8 +86,20 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
         gasCylinder(data, 5, 1, 1, false, PROPANE);
 
         // GT6: a chest with mineshaft loot and one with stronghold loot, both painted.
-        data.chest(3, 1, 1, LOOT_MINESHAFT, GTMetalChests.chest(gregtech.content.material.Materials.StainlessSteel, false), Direction.SOUTH);
-        data.chest(2, 1, 1, LOOT_STRONGHOLD, GTMetalChests.chest(gregtech.content.material.Materials.StainlessSteel, false), Direction.SOUTH);
+        data.chest(
+                3,
+                1,
+                1,
+                LOOT_MINESHAFT,
+                GTMetalChests.chest(gregtech.content.material.Materials.StainlessSteel, false),
+                Direction.SOUTH);
+        data.chest(
+                2,
+                1,
+                1,
+                LOOT_STRONGHOLD,
+                GTMetalChests.chest(gregtech.content.material.Materials.StainlessSteel, false),
+                Direction.SOUTH);
 
         // GT6: the vanilla crafting table of the workbench row and its ceramic mortar on top
         // ({@code DungeonChunkRoomWorkshop}, multi-tile 32735, the port's mortar_block).
@@ -103,19 +108,26 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
         if (mortar != null) data.set(1, 2, 1, mortar);
 
         // GT6: a chest with dungeon loot.
-        data.chest(1, 1, 2, LOOT_DUNGEON, GTMetalChests.chest(gregtech.content.material.Materials.StainlessSteel, false), Direction.EAST);
+        data.chest(
+                1,
+                1,
+                2,
+                LOOT_DUNGEON,
+                GTMetalChests.chest(gregtech.content.material.Materials.StainlessSteel, false),
+                Direction.EAST);
 
         // GT6 4011: stainless steel drawer with four pages of material-specific workshop parts.
-        WorkshopDrawerSupplies.place(data,1,1,3);
+        WorkshopDrawerSupplies.place(data, 1, 1, 3);
 
         // GT6: the mechanical safe with jungle loot; its coin pile on top becomes an ingot pile.
         data.safe(1, 2, 3, LOOT_JUNGLE, 0, false);
         data.pile(1, 3, 3, GTDungeonData.PileKind.INGOT);
 
         // GT6 5011 with its original steel parts and Invar lighter inventory.
-        WorkshopCraftingSupplies.place(data,1,1,4);
+        WorkshopCraftingSupplies.place(data, 1, 1, 4);
 
-        // GT6: the ceramic measuring pot ({@code DungeonChunkRoomWorkshop}, multi-tile 32738), written without tank NBT, so it
+        // GT6: the ceramic measuring pot ({@code DungeonChunkRoomWorkshop}, multi-tile 32738), written without tank
+        // NBT, so it
         // stands empty like the original.
         measuringPot(data, 1, 2, 4);
 
@@ -146,7 +158,13 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
         int tCrucibleType = data.next(3);
 
         // GT6's smithy row. SIDE_X_NEG of GT6's multi-tiles is the port's WEST.
-        data.chest(14, 1, 1, LOOT_BLACKSMITH, GTMetalChests.chest(gregtech.content.material.Materials.StainlessSteel, false), Direction.WEST);
+        data.chest(
+                14,
+                1,
+                1,
+                LOOT_BLACKSMITH,
+                GTMetalChests.chest(gregtech.content.material.Materials.StainlessSteel, false),
+                Direction.WEST);
         data.smooth(14, 1, 2);
         data.set(14, 1, 3, burningBox(tCrucibleType));
         data.smooth(14, 1, 4);
@@ -156,23 +174,30 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
         // EnumFacing.byHorizontalIndex) combined with next(3) as the damage state. 1.20.1 has no
         // damage property on the anvil, it has three separate blocks instead.
         int anvilDamage = data.next(3);
-        data.set(11, 1, 1, (anvilDamage == 0 ? Blocks.ANVIL : anvilDamage == 1 ? Blocks.CHIPPED_ANVIL
-                : Blocks.DAMAGED_ANVIL).defaultBlockState()
-                .setValue(AnvilBlock.FACING, Direction.EAST));
+        data.set(
+                11,
+                1,
+                1,
+                (anvilDamage == 0 ? Blocks.ANVIL : anvilDamage == 1 ? Blocks.CHIPPED_ANVIL : Blocks.DAMAGED_ANVIL)
+                        .defaultBlockState()
+                        .setValue(AnvilBlock.FACING, Direction.EAST));
         // a steel grindstone facing south with 1..4 abrasive uses already installed.
         BlockState grindstone = grindstone();
         int grindstoneUses = 1 + data.next(4);
-        if (grindstone != null && data.set(12, 1, 1, grindstone)
+        if (grindstone != null
+                && data.set(12, 1, 1, grindstone)
                 && data.level.getBlockEntity(new BlockPos(data.x + 12, data.y + 1, data.z + 1))
-                instanceof ManualToolBlockEntity tool) {
+                        instanceof ManualToolBlockEntity tool) {
             tool.setDungeonGrindstoneUses(grindstoneUses);
         }
         // the material anvil starts with a Vanadium Steel / Spruce hard hammer on its top.
         if (data.set(11, 1, 4, anvil(data.next(4)))
                 && data.level.getBlockEntity(new BlockPos(data.x + 11, data.y + 1, data.z + 4))
-                instanceof MaterialAnvilBlockEntity materialAnvil) {
-            var hammer = GTToolHelper.write(GTToolItems.empty(GTToolType.HARD_HAMMER),
-                    GT6Materials.Compounds.VanadiumSteel, GT6Materials.Woods.Spruce);
+                        instanceof MaterialAnvilBlockEntity materialAnvil) {
+            var hammer = GTToolHelper.write(
+                    GTToolItems.empty(GTToolType.HARD_HAMMER),
+                    GT6Materials.Compounds.VanadiumSteel,
+                    GT6Materials.Woods.Spruce);
             gregtech.engine.tool.GTToolEnchantments.apply(hammer, data.level.registryAccess());
             materialAnvil.setDungeonHammer(hammer);
         }
@@ -196,18 +221,26 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
 
         // GT6: the vanilla cauldron, whose meta is the water level 0..3.
         int cauldronLevel = data.next(4);
-        data.set(14, 1, 13, cauldronLevel == 0 ? Blocks.CAULDRON.defaultBlockState()
-                : Blocks.WATER_CAULDRON.defaultBlockState()
-                        .setValue(LayeredCauldronBlock.LEVEL, cauldronLevel));
+        data.set(
+                14,
+                1,
+                13,
+                cauldronLevel == 0
+                        ? Blocks.CAULDRON.defaultBlockState()
+                        : Blocks.WATER_CAULDRON
+                                .defaultBlockState()
+                                .setValue(LayeredCauldronBlock.LEVEL, cauldronLevel));
 
-        // GT6: the stainless bathing pot table ({@code DungeonChunkRoomWorkshop}, multi-tile 32707) and, above it, the stainless
+        // GT6: the stainless bathing pot table ({@code DungeonChunkRoomWorkshop}, multi-tile 32707) and, above it, the
+        // stainless
         // steel drum with 64000 mB of water, two stainless taps and its ceiling funnel.
         BlockState bathingPot = tool("bathing_pot");
         if (bathingPot != null) data.set(14, 1, 11, bathingPot);
         WorkshopFluidStation.place(data, 14, 2, 14);
 
         // GT6's drink corner: a 2x2 area holds up to three stacked drinks each. GT6 rolls
-        // the barrel size first ({@code DungeonChunkRoomWorkshop}, 32000 mB ironwood barrel 32734 or 16000 mB wooden barrel 32714)
+        // the barrel size first ({@code DungeonChunkRoomWorkshop}, 32000 mB ironwood barrel 32734 or 16000 mB wooden
+        // barrel 32714)
         // and then rolls one of seven drinks per barrel, or a bottle crate of filled bottles; the port
         // owns both barrels with GT6's capacities, so the size roll and the drink roll are kept.
         int tAmount = data.next1in3() ? 32000 : 16000;
@@ -253,8 +286,7 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
             case 2 -> gregtech.content.registry.GTBurningBoxes.findSolid("burning_box_solid_steel");
             default -> gregtech.content.registry.GTBurningBoxes.findSolid("burning_box_solid_bronze");
         };
-        return block.get().defaultBlockState()
-                .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST);
+        return block.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.WEST);
     }
 
     /**
@@ -314,14 +346,17 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
         String material = ANVIL_MATERIALS[index];
         for (var holder : GTManualStations.ANVILS) {
             if (!holder.isBound()) continue;
-            if (holder.get().material().getName().equals(material)) return holder.get().defaultBlockState();
+            if (holder.get().material().getName().equals(material))
+                return holder.get().defaultBlockState();
         }
         return Blocks.ANVIL.defaultBlockState();
     }
 
     /** GT6's mass storage ({@code 6011}) as the port's own container block. */
     private static BlockState storage(Direction facing) {
-        return GTMassStorages.MASS_STORAGE.get().defaultBlockState()
+        return GTMassStorages.MASS_STORAGE
+                .get()
+                .defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, facing);
     }
 
@@ -330,7 +365,7 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
         if (cobble == null) throw new IllegalStateException("Missing GT6 dungeon cobblestone: " + rock);
         if (data.set(x, y, z, storage(Direction.SOUTH))
                 && data.level.getBlockEntity(new BlockPos(data.x + x, data.y + y, data.z + z))
-                instanceof MassStorageBlockEntity storage) {
+                        instanceof MassStorageBlockEntity storage) {
             storage.insert(new ItemStack(cobble, count));
         }
     }
@@ -339,7 +374,7 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
         int shape = MoldBlockEntity.randomDungeonShape(data.random);
         if (data.set(x, y, z, state)
                 && data.level.getBlockEntity(new BlockPos(data.x + x, data.y + y, data.z + z))
-                instanceof MoldBlockEntity mold) {
+                        instanceof MoldBlockEntity mold) {
             mold.setDungeonShape(shape);
         }
     }
@@ -348,8 +383,16 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
     private static void workshopShelfSupplies(GTDungeonData data) {
         if (!(data.level.getBlockEntity(new BlockPos(data.x + 4, data.y + 3, data.z + 1))
                 instanceof BookShelfBlockEntity shelf)) return;
-        String[] manuals = {"Manual_Elements", "Manual_Alloys", "Manual_Smeltery",
-                "Manual_Random", "Manual_Extenders", "Manual_Steam", "Manual_Tools", "Manual_Printer"};
+        String[] manuals = {
+            "Manual_Elements",
+            "Manual_Alloys",
+            "Manual_Smeltery",
+            "Manual_Random",
+            "Manual_Extenders",
+            "Manual_Steam",
+            "Manual_Tools",
+            "Manual_Printer"
+        };
         for (int i = 0; i < manuals.length; i++) {
             ItemStack book = GTBooks.bookStack(manuals[i]);
             if (book.isEmpty()) throw new IllegalStateException("Missing GT6 workshop manual: " + manuals[i]);
@@ -363,7 +406,9 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
 
     /** GT6's compartment drawer ({@code 4011}) as the port's own container block. */
     private static BlockState drawer(Direction facing) {
-        return GTStorageContainers.DRAWER_QUAD.get().defaultBlockState()
+        return GTStorageContainers.DRAWER_QUAD
+                .get()
+                .defaultBlockState()
                 .setValue(gregtech.content.block.inventory.DrawerQuadBlock.FACING, facing);
     }
 
@@ -381,9 +426,12 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
      * {@code Loader_MultiTileEntities}).</p>
      */
     private static void gasCylinder(GTDungeonData data, int x, int y, int z, boolean stainless, String fluid) {
-        data.tank(x, y, z, container(stainless
-                ? "fluid_barometer_gas_cylinder_stainless_steel"
-                : "fluid_barometer_gas_cylinder"), GTFluids.stack(fluid, 8000));
+        data.tank(
+                x,
+                y,
+                z,
+                container(stainless ? "fluid_barometer_gas_cylinder_stainless_steel" : "fluid_barometer_gas_cylinder"),
+                GTFluids.stack(fluid, 8000));
     }
 
     /**
@@ -414,9 +462,13 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
      * drink with {@code UT.Code.select(NF, tDrinks)}, which is the roll the caller
      * keeps.
      */
-    private static void drinkBarrel(GTDungeonData data, int x, int y, int z,
-                                    boolean ironwood, String drink, int amount) {
-        data.tank(x, y, z, container(ironwood ? "wood_barrel_ironwood" : "wood_barrel_treated"),
+    private static void drinkBarrel(
+            GTDungeonData data, int x, int y, int z, boolean ironwood, String drink, int amount) {
+        data.tank(
+                x,
+                y,
+                z,
+                container(ironwood ? "wood_barrel_ironwood" : "wood_barrel_treated"),
                 DungeonDrinks.fluid(drink, amount));
     }
 
@@ -426,15 +478,13 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
      * ({@code TankDefinitions.register}, {@code GTToolBlocks.registerAll}).
      */
     private static Block container(String id) {
-        Block block = Mc.block(
-                ResourceLocation.fromNamespaceAndPath("gt6ce", id));
+        Block block = Mc.block(ResourceLocation.fromNamespaceAndPath("gt6ce", id));
         return block == null ? GTTanks.WOOD_BARREL.get() : block;
     }
 
     /** One of the port's simple tool blocks by registry name, or {@code null} when it is missing. */
     private static BlockState tool(String id) {
-        Block block = Mc.block(
-                ResourceLocation.fromNamespaceAndPath("gt6ce", id));
+        Block block = Mc.block(ResourceLocation.fromNamespaceAndPath("gt6ce", id));
         return block == null ? null : block.defaultBlockState();
     }
 
@@ -448,6 +498,18 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
     }
 
     private static final String[] WORKSHOP_METALS = {
-            "DamascusSteel", "DamascusSteel", "DamascusSteel", "BlackSteel", "RedSteel", "BlueSteel",
-            "VanadiumSteel", "Steel", "Iron", "Brass", "Bronze", "BismuthBronze", "BlackBronze"};
+        "DamascusSteel",
+        "DamascusSteel",
+        "DamascusSteel",
+        "BlackSteel",
+        "RedSteel",
+        "BlueSteel",
+        "VanadiumSteel",
+        "Steel",
+        "Iron",
+        "Brass",
+        "Bronze",
+        "BismuthBronze",
+        "BlackBronze"
+    };
 }

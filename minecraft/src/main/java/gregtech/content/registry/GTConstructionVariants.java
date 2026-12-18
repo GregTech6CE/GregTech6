@@ -4,21 +4,23 @@ import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.content.block.misc.FixedConstructionBlocks;
 import gregtech.content.block.misc.FixedConstructionColor;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
+import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** New color identities and the retained legacy palette blocks share this explicit lookup. */
 public final class GTConstructionVariants {
     private static final Map<String, RegisteredBlock<? extends Block>> LEGACY = new LinkedHashMap<>();
     private static final Map<String, Map<DyeColor, RegisteredBlock<? extends Block>>> VARIANTS = new LinkedHashMap<>();
     private static final List<RegisteredBlock<? extends Block>> ALL = new ArrayList<>();
+
     private GTConstructionVariants() {}
 
     public static void initialize(ContentRegistrar registrar, List<RegisteredBlock<? extends Block>> legacy) {
@@ -40,22 +42,21 @@ public final class GTConstructionVariants {
     }
 
     private static BlockBehaviour.Properties properties(Block source) {
-//? if >=1.21.1 {
-        /*return BlockBehaviour.Properties.ofFullCopy(source);
-*///?} else {
-        return BlockBehaviour.Properties.copy(source);
-//?}
+        return Mc.copyBlockProperties(source);
     }
 
     private static Block create(String family, DyeColor color, BlockBehaviour.Properties properties) {
         return switch (family) {
             case "asphalt" -> new FixedConstructionBlocks.Asphalt(color, properties);
-            case "concrete", "concrete_reinforced" -> new FixedConstructionBlocks.Concrete(color, family.endsWith("reinforced"), properties);
+            case "concrete", "concrete_reinforced" ->
+                new FixedConstructionBlocks.Concrete(color, family.endsWith("reinforced"), properties);
             case "cfoam" -> new FixedConstructionBlocks.Foam(color, properties);
             case "cfoam_fresh" -> new FixedConstructionBlocks.WetFoam(color, properties);
             case "cfoam_slab" -> new FixedConstructionBlocks.FoamSlab(color, properties);
-            case "glass_clear", "glass_glow" -> new FixedConstructionBlocks.Glass(color, family.equals("glass_glow"), properties);
-            case "glass_clear_slab", "glass_glow_slab" -> new FixedConstructionBlocks.GlassSlab(color, family.equals("glass_glow_slab"), properties);
+            case "glass_clear", "glass_glow" ->
+                new FixedConstructionBlocks.Glass(color, family.equals("glass_glow"), properties);
+            case "glass_clear_slab", "glass_glow_slab" ->
+                new FixedConstructionBlocks.GlassSlab(color, family.equals("glass_glow_slab"), properties);
             default -> throw new IllegalArgumentException("Unknown construction family " + family);
         };
     }
@@ -63,10 +64,14 @@ public final class GTConstructionVariants {
     public static String family(Block block) {
         if (block instanceof FixedConstructionColor fixed) return fixed.family();
         var key = BuiltInRegistries.BLOCK.getKey(block);
-        return key.getNamespace().equals(REGISTRY_NAMESPACE) && LEGACY.containsKey(key.getPath()) ? key.getPath() : null;
+        return key.getNamespace().equals(REGISTRY_NAMESPACE) && LEGACY.containsKey(key.getPath())
+                ? key.getPath()
+                : null;
     }
 
-    public static boolean legacy(Block block) { return !(block instanceof FixedConstructionColor) && family(block) != null; }
+    public static boolean legacy(Block block) {
+        return !(block instanceof FixedConstructionColor) && family(block) != null;
+    }
 
     public static Block coloredBlock(Block block, DyeColor color) {
         String family = family(block);
@@ -79,7 +84,9 @@ public final class GTConstructionVariants {
         return colors == null ? null : colors.get(color).get();
     }
 
-    public static List<RegisteredBlock<? extends Block>> all() { return List.copyOf(ALL); }
+    public static List<RegisteredBlock<? extends Block>> all() {
+        return List.copyOf(ALL);
+    }
 
     public static Block[] wetFoams() {
         var result = new ArrayList<Block>();
@@ -96,7 +103,9 @@ public final class GTConstructionVariants {
         };
     }
 
-    public static String defaultId(String family) { return family + "_" + defaultColor(family).getName(); }
+    public static String defaultId(String family) {
+        return family + "_" + defaultColor(family).getName();
+    }
 
     public static <T extends Block> RegisteredBlock<T> defaultBlock(String family) {
         return RegisteredBlock.reference(defaultId(family));

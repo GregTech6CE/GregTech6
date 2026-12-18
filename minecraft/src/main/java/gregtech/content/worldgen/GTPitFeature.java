@@ -1,6 +1,8 @@
 package gregtech.content.worldgen;
-import gregtech.platform.Mc;
 
+import gregtech.platform.Mc;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -16,13 +18,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
-
-import java.util.List;
-import java.util.Set;
 
 /**
  * Port of GT6's {@code WorldgenPit} ({@code Loader_Worldgen}): the large sand and clay pits
@@ -42,9 +37,11 @@ import java.util.Set;
 public class GTPitFeature extends Feature<NoneFeatureConfiguration> {
     /** GT6 {@code int tChance = 320} with {@code chance = 1}: {@code nextInt(divider) > chance - 1}. */
     public static final int CHANCE = TerrainWorldgenRules.PIT_CHANCE;
+
     public static final int DIVIDER = TerrainWorldgenRules.PIT_DIVIDER;
     /** GT6's vertical window: {@code waterLevel + 16} down to {@code waterLevel - 8}. */
     public static final int ABOVE_SEA = TerrainWorldgenRules.PIT_ABOVE_SEA;
+
     public static final int BELOW_SEA = TerrainWorldgenRules.PIT_BELOW_SEA;
     /** GT6 stops a column after seven pit blocks ({@code tGenerated < 7}). */
     public static final int MAX_DEPTH = TerrainWorldgenRules.PIT_MAX_DEPTH;
@@ -53,13 +50,16 @@ public class GTPitFeature extends Feature<NoneFeatureConfiguration> {
     public record Pit(String name, String blockId) {}
 
     /** {@code Loader_Worldgen} minus the default-disabled red clay and the PFAA entries. */
-    public static final List<Pit> PITS = TerrainWorldgenRules.PITS.stream().map(row->new Pit(row.name(),row.blockId())).toList();
+    public static final List<Pit> PITS = TerrainWorldgenRules.PITS.stream()
+            .map(row -> new Pit(row.name(), row.blockId()))
+            .toList();
 
     /** GT6 {@code BIOMES_PLAINS} / {@code BIOMES_SAVANNA}. */
-    private static final Set<ResourceLocation> PLAINS = Set.of(
-            id("plains"), id("sunflower_plains"), id("meadow"), id("cherry_grove"));
-    private static final Set<ResourceLocation> SAVANNA = Set.of(
-            id("savanna"), id("savanna_plateau"), id("windswept_savanna"));
+    private static final Set<ResourceLocation> PLAINS =
+            Set.of(id("plains"), id("sunflower_plains"), id("meadow"), id("cherry_grove"));
+
+    private static final Set<ResourceLocation> SAVANNA =
+            Set.of(id("savanna"), id("savanna_plateau"), id("windswept_savanna"));
 
     public GTPitFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -154,7 +154,9 @@ public class GTPitFeature extends Feature<NoneFeatureConfiguration> {
     /** GT6's {@code BlocksGT.oreSand} family — the port keeps its sands as icon set blocks. */
     public static boolean isSandLike(BlockState state) {
         ResourceLocation id = Mc.blockId(state.getBlock());
-        return id != null && id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) && id.getPath().startsWith("sand_");
+        return id != null
+                && id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
+                && id.getPath().startsWith("sand_");
     }
 
     /**
@@ -162,8 +164,10 @@ public class GTPitFeature extends Feature<NoneFeatureConfiguration> {
      * ({@link GTBlackSandFeature}, {@link GTTurfFeature}) reuse this test.
      */
     public static boolean isRock(BlockState state) {
-        return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.STONE_BRICKS)
-                || state.is(Blocks.OBSIDIAN) || state.is(Blocks.DEEPSLATE);
+        return state.is(BlockTags.BASE_STONE_OVERWORLD)
+                || state.is(BlockTags.STONE_BRICKS)
+                || state.is(Blocks.OBSIDIAN)
+                || state.is(Blocks.DEEPSLATE);
     }
 
     private static BlockState blockState(String id) {

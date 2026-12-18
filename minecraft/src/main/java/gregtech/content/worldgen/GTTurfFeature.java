@@ -1,6 +1,7 @@
 package gregtech.content.worldgen;
-import gregtech.platform.Mc;
 
+import gregtech.platform.Mc;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -13,12 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
-
-import java.util.Set;
 
 /**
  * Port of GT6's {@code WorldgenTurf} ({@code Loader_Worldgen}, registered as
@@ -36,6 +31,7 @@ public class GTTurfFeature extends Feature<NoneFeatureConfiguration> {
     public static final int DIVIDER = TerrainWorldgenRules.TURF_DIVIDER;
     /** GT6's vertical window: {@code waterLevel + 1} down to {@code waterLevel - 12}. */
     public static final int ABOVE_SEA = TerrainWorldgenRules.TURF_ABOVE_SEA;
+
     public static final int BELOW_SEA = TerrainWorldgenRules.TURF_BELOW_SEA;
     /** GT6 stops a column after two turf blocks ({@code tGenerated < 2}). */
     public static final int MAX_DEPTH = TerrainWorldgenRules.TURF_MAX_DEPTH;
@@ -123,7 +119,9 @@ public class GTTurfFeature extends Feature<NoneFeatureConfiguration> {
 
     /** 1.7.10 {@code Material.wood} / {@code Material.gourd}. */
     private static boolean isWoodOrGourd(BlockState state) {
-        return state.is(BlockTags.LOGS) || state.is(BlockTags.PLANKS)
-                || state.is(Blocks.MELON) || state.is(Blocks.PUMPKIN);
+        return state.is(BlockTags.LOGS)
+                || state.is(BlockTags.PLANKS)
+                || state.is(Blocks.MELON)
+                || state.is(Blocks.PUMPKIN);
     }
 }

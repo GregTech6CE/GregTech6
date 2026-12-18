@@ -7,16 +7,17 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.content.block.stone.GTStoneSlabBlockItem;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.registries.DeferredRegister;
-import net.minecraft.core.registries.Registries;
+/*import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
 *///?} else {
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 //?}
 
 import java.util.Collection;
@@ -25,13 +26,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class GTBlocks {
-//? if >=1.21.1 {
-    /*public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, REGISTRY_NAMESPACE);
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, REGISTRY_NAMESPACE);
     public static final DeferredRegister<Item> BLOCK_ITEMS = DeferredRegister.create(Registries.ITEM, REGISTRY_NAMESPACE);
     private static final Map<String, DeferredRegister<Block>> ADDON_BLOCKS = new HashMap<>();
     private static final Map<String, DeferredRegister<Item>> ADDON_BLOCK_ITEMS = new HashMap<>();
 
-    // Built-in blocks stay on BLOCKS; an addon namespace gets its own register.
+    /** Built-in blocks stay on {@link #BLOCKS}; an addon namespace gets its own register. */
     public static DeferredRegister<Block> blocks(String namespace) {
         if (REGISTRY_NAMESPACE.equals(namespace)) return BLOCKS;
         return ADDON_BLOCKS.computeIfAbsent(namespace, id -> DeferredRegister.create(Registries.BLOCK, id));
@@ -42,32 +42,10 @@ public final class GTBlocks {
         return ADDON_BLOCK_ITEMS.computeIfAbsent(namespace, id -> DeferredRegister.create(Registries.ITEM, id));
     }
 
-    public static void registerAddonBlocks(net.neoforged.bus.api.IEventBus bus) {
+    public static void registerAddonBlocks(IEventBus bus) {
         for (DeferredRegister<Block> register : ADDON_BLOCKS.values()) register.register(bus);
         for (DeferredRegister<Item> register : ADDON_BLOCK_ITEMS.values()) register.register(bus);
     }
-*///?} else {
-    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, REGISTRY_NAMESPACE);
-    public static final DeferredRegister<Item> BLOCK_ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, REGISTRY_NAMESPACE);
-    private static final Map<String, DeferredRegister<Block>> ADDON_BLOCKS = new HashMap<>();
-    private static final Map<String, DeferredRegister<Item>> ADDON_BLOCK_ITEMS = new HashMap<>();
-
-    /** Built-in blocks stay on {@link #BLOCKS}; an addon namespace gets its own register. */
-    public static DeferredRegister<Block> blocks(String namespace) {
-        if (REGISTRY_NAMESPACE.equals(namespace)) return BLOCKS;
-        return ADDON_BLOCKS.computeIfAbsent(namespace, id -> DeferredRegister.create(ForgeRegistries.BLOCKS, id));
-    }
-
-    public static DeferredRegister<Item> blockItems(String namespace) {
-        if (REGISTRY_NAMESPACE.equals(namespace)) return BLOCK_ITEMS;
-        return ADDON_BLOCK_ITEMS.computeIfAbsent(namespace, id -> DeferredRegister.create(ForgeRegistries.ITEMS, id));
-    }
-
-    public static void registerAddonBlocks(net.minecraftforge.eventbus.api.IEventBus bus) {
-        for (DeferredRegister<Block> register : ADDON_BLOCKS.values()) register.register(bus);
-        for (DeferredRegister<Item> register : ADDON_BLOCK_ITEMS.values()) register.register(bus);
-    }
-//?}
 
     private static final Map<String, RegisteredBlock<? extends Block>> BY_KEY = new HashMap<>();
     private static final Map<String, RegisteredBlock<? extends Block>> STONES_BY_ID = new HashMap<>();

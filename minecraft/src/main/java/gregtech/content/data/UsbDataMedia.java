@@ -4,17 +4,13 @@ import gregtech.content.recipe.GTMaterialDataRecipes;
 import gregtech.platform.Mc;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
 import org.jetbrains.annotations.Nullable;
 
 /** GT6's stick and HDD file layout, independent of the kind of data stored in a file. */
 public final class UsbDataMedia {
 
-    private UsbDataMedia() {
-    }
+    private UsbDataMedia() {}
+
     public static CompoundTag tag(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
         return gregtech.engine.stack.StackData.read(stack);
@@ -43,7 +39,8 @@ public final class UsbDataMedia {
     private static int tier(ItemStack stack, String suffix) {
         if (stack == null || stack.isEmpty()) return -1;
         var key = Mc.itemId(stack.getItem());
-        if (key == null || !key.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return -1;
+        if (key == null || !key.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE))
+            return -1;
         return UsbDataRules.tier(key.getNamespace(), key.getPath(), suffix);
     }
 
@@ -62,7 +59,6 @@ public final class UsbDataMedia {
     }
 
     @Nullable
-
     public static CompoundTag readStick(ItemStack stack, int requestedTier) {
         if (!UsbDataRules.readable(stickTier(stack), requestedTier, stickFileTier(stack))) return null;
         CompoundTag tag = tag(stack);
@@ -90,7 +86,6 @@ public final class UsbDataMedia {
     }
 
     @Nullable
-
     public static CompoundTag readDrive(ItemStack drive, int slot, int requestedTier) {
         if (!UsbDataRules.slot(slot) || !UsbDataRules.writable(driveTier(drive), requestedTier)) return null;
         CompoundTag tag = tag(drive);

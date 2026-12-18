@@ -643,21 +643,11 @@ public final class MaterialTagPack extends BuiltInPackResources {
     }
 
     private static String tagKind(String kind) {
-//? if >=1.21.1 {
-        /*return switch (kind) { case "items" -> "item"; case "blocks" -> "block"; case "fluids" -> "fluid"; default -> kind; };
-*///?} else {
-        return kind;
-//?}
+        return gregtech.platform.Mc.tagDirectory(kind);
     }
     /** 1.21.1 stores tags under singular directories; callers keep the 1.20.1 plural spelling. */
     private static String tagPath(String path) {
-//? if >=1.21.1 {
-        /*return path.replace(":tags/items/", ":tags/item/")
-                .replace(":tags/blocks/", ":tags/block/")
-                .replace(":tags/fluids/", ":tags/fluid/");
-*///?} else {
-        return path;
-//?}
+        return gregtech.platform.Mc.normalizeTagPath(path);
     }
     public IoSupplier<InputStream> getRootResource(String... path) {
         if (path.length!=1||!path[0].equals("pack.mcmeta"))return null;

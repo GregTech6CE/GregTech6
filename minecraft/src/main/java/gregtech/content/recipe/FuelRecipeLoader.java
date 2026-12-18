@@ -7,7 +7,6 @@ import gregtech.content.registry.GTFluids;
 import com.mojang.logging.LogUtils;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.registries.DeferredHolder;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 //?}

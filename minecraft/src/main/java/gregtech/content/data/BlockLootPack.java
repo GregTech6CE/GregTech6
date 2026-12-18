@@ -13,7 +13,6 @@ import net.minecraft.world.item.*;
 /*import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.minecraft.core.registries.BuiltInRegistries;
 *///?} else {
 import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,11 +25,7 @@ import java.util.*;
 /** Registry-driven built-in datapack: avoids thousands of tiny processResources files. */
 @EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class BlockLootPack extends BuiltInPackResources {
-//? if >=1.21.1 {
-    /*private static final String LOOT_ROOT = "loot_table";
-*///?} else {
-    private static final String LOOT_ROOT = "loot_tables";
-//?}
+    private static final String LOOT_ROOT = Mc.lootTableRoot();
     private Map<ResourceLocation, byte[]> resources;
     private ResourcePrefixIndex index;
 
@@ -82,11 +77,8 @@ public final class BlockLootPack extends BuiltInPackResources {
         }
         tags.forEach((tag, values) -> {
             var id = ResourceLocation.parse(tag);
-//? if >=1.21.1 {
-            /*result.put(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "tags/block/" + id.getPath() + ".json"),
-*///?} else {
-            result.put(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "tags/blocks/" + id.getPath() + ".json"),
-//?}
+            result.put(ResourceLocation.fromNamespaceAndPath(
+                            id.getNamespace(), "tags/" + Mc.tagDirectory("blocks") + "/" + id.getPath() + ".json"),
                     gson.toJson(Map.of("replace", false, "values", values)).getBytes(StandardCharsets.UTF_8));
         });
         var index = new ResourcePrefixIndex();

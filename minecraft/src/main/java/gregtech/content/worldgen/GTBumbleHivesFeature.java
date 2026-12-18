@@ -8,7 +8,7 @@ import gregtech.content.bumble.BumbleBeeType;
 import gregtech.content.bumble.GTBumbleSpecies;
 import gregtech.content.registry.GTBumbleBlocks;
 import gregtech.platform.Mc;
-
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -34,13 +34,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Set;
 
 /**
  * Port of GT6's {@code WorldgenHives} ({@code WorldgenHives}): the wild
@@ -90,8 +84,9 @@ import java.util.Set;
 public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
 
     /** GT6's five "sides" of a hive position: the four horizontals plus down ({@code ALL_SIDES_HORIZONTAL_DOWN}). */
-    private static final Direction[] SIDES_HORIZONTAL_DOWN =
-            {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.DOWN};
+    private static final Direction[] SIDES_HORIZONTAL_DOWN = {
+        Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.DOWN
+    };
 
     /** GT6's {@code ALL_SIDES_VALID}: every side, used by the embedded passes. */
     private static final Direction[] SIDES_ALL = Direction.values();
@@ -126,12 +121,20 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
     public static final Set<ResourceLocation> VOLCANIC_BIOMES = Set.of();
     /** GT6's {@code BIOMES_FROZEN}, mapped onto 1.20.1's snowy biomes. */
     public static final Set<ResourceLocation> FROZEN_BIOMES = Set.of(
-            id("snowy_plains"), id("snowy_taiga"), id("snowy_beach"), id("ice_spikes"),
-            id("snowy_slopes"), id("frozen_peaks"), id("jagged_peaks"), id("grove"),
-            id("frozen_river"), id("frozen_ocean"), id("deep_frozen_ocean"));
+            id("snowy_plains"),
+            id("snowy_taiga"),
+            id("snowy_beach"),
+            id("ice_spikes"),
+            id("snowy_slopes"),
+            id("frozen_peaks"),
+            id("jagged_peaks"),
+            id("grove"),
+            id("frozen_river"),
+            id("frozen_ocean"),
+            id("deep_frozen_ocean"));
     /** GT6's {@code BIOMES_DESERT} / {@code BIOMES_MESA}: those hives are night colonies. */
-    public static final Set<ResourceLocation> DESERT_BIOMES = Set.of(
-            id("desert"), id("badlands"), id("eroded_badlands"), id("wooded_badlands"));
+    public static final Set<ResourceLocation> DESERT_BIOMES =
+            Set.of(id("desert"), id("badlands"), id("eroded_badlands"), id("wooded_badlands"));
 
     public GTBumbleHivesFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -169,7 +172,11 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
      */
     public static boolean placeUnderground(WorldGenLevel level, int x, int z, RandomSource random) {
         for (int y = UNDERGROUND_MIN_Y; y < UNDERGROUND_MAX_Y; y++) {
-            BlockPos pos = new BlockPos(x, WorldgenHeights.legacyHeight(level.getLevel().dimension().location().toString(), y), z);
+            BlockPos pos = new BlockPos(
+                    x,
+                    WorldgenHeights.legacyHeight(
+                            level.getLevel().dimension().location().toString(), y),
+                    z);
             BlockState state = level.getBlockState(pos);
             if (!GTPitFeature.isRock(state)) continue;
             if (!state.isSolidRender(level, pos)) continue;
@@ -190,7 +197,9 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
             BlockState contact = level.getBlockState(pos);
             // GT6 bails out on the first liquid: no hive under water or inside lava.
             if (!contact.getFluidState().isEmpty()) return false;
-            if (contact.is(BlockTags.LEAVES) || contact.is(BlockTags.LOGS) || contact.is(BlockTags.PLANKS)
+            if (contact.is(BlockTags.LEAVES)
+                    || contact.is(BlockTags.LOGS)
+                    || contact.is(BlockTags.PLANKS)
                     || contact.is(BlockTags.ICE)) continue;
             if (!contact.isSolidRender(level, pos)) continue;
             BlockPos hivePos = pos.below();
@@ -206,7 +215,8 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
 
     /** GT6's nether pass: netherrack y = 16..111, five solid sides. */
     public static boolean placeNether(WorldGenLevel level, int x, int z, RandomSource random) {
-        int y = WorldgenHeights.legacyHeight(level.getLevel().dimension().location().toString(), 16 + random.nextInt(96));
+        int y = WorldgenHeights.legacyHeight(
+                level.getLevel().dimension().location().toString(), 16 + random.nextInt(96));
         BlockPos pos = new BlockPos(x, y, z);
         if (!level.getBlockState(pos).is(Blocks.NETHERRACK)) return false;
         if (!embedded(level, pos)) return false;
@@ -217,7 +227,11 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
     public static boolean placeEnd(WorldGenLevel level, int x, int z, RandomSource random) {
         if (random.nextInt(3) > 0) return false;
         for (int y = 16; y < 128; y++) {
-            BlockPos pos = new BlockPos(x, WorldgenHeights.legacyHeight(level.getLevel().dimension().location().toString(), y), z);
+            BlockPos pos = new BlockPos(
+                    x,
+                    WorldgenHeights.legacyHeight(
+                            level.getLevel().dimension().location().toString(), y),
+                    z);
             if (!level.getBlockState(pos).is(Blocks.END_STONE)) continue;
             if (embedded(level, pos)) return placeHive(level, pos, END, random, null);
         }
@@ -231,8 +245,8 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
      * neighbour the chain is running for, {@code contact} the ground block above it.
      */
     public static Colony colonyFor(WorldGenLevel level, BlockPos side, BlockState contact) {
-        return colonyFor(level.getBiome(side),
-                level.getBlockState(side).getFluidState().is(FluidTags.WATER), contact);
+        return colonyFor(
+                level.getBiome(side), level.getBlockState(side).getFluidState().is(FluidTags.WATER), contact);
     }
 
     /**
@@ -242,19 +256,24 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
     public static Colony colonyFor(Holder<Biome> biomeHolder, boolean waterNeighbour, BlockState contact) {
         // GT6: water/flowing water/a GT waterlike neighbour first, then the biome list, then the block.
         if (waterNeighbour) return WATER;
-        ResourceLocation biome = biomeHolder.unwrapKey().map(ResourceKey::location).orElse(null);
+        ResourceLocation biome =
+                biomeHolder.unwrapKey().map(ResourceKey::location).orElse(null);
         if (MAGICAL_BIOMES.contains(biome)) return MAGICAL;
         if (VOLCANIC_BIOMES.contains(biome)) return VOLCANIC;
         if (biomeHolder.is(BiomeTags.IS_END)) return END;
         if (biomeHolder.is(BiomeTags.IS_NETHER)) return NETHER;
         if (biomeHolder.is(Biomes.MUSHROOM_FIELDS)) return SHROOM;
-        if (biomeHolder.is(BiomeTags.IS_OCEAN) || biomeHolder.is(BiomeTags.IS_BEACH)
-                || biomeHolder.is(BiomeTags.IS_RIVER) || id("stony_shore").equals(biome)) return WATER;
+        if (biomeHolder.is(BiomeTags.IS_OCEAN)
+                || biomeHolder.is(BiomeTags.IS_BEACH)
+                || biomeHolder.is(BiomeTags.IS_RIVER)
+                || id("stony_shore").equals(biome)) return WATER;
         if (biomeHolder.is(BiomeTags.IS_JUNGLE)) return JUNGLE;
         if (FROZEN_BIOMES.contains(biome)) return FROZEN;
         if (contact.is(Blocks.MYCELIUM)) return SHROOM;
         if (contact.is(Blocks.RED_SAND)) return RED_SAND;
-        if (contact.is(BlockTags.SAND) || contact.is(Blocks.SANDSTONE) || contact.is(Blocks.RED_SANDSTONE)
+        if (contact.is(BlockTags.SAND)
+                || contact.is(Blocks.SANDSTONE)
+                || contact.is(Blocks.RED_SANDSTONE)
                 || contact.is(Blocks.SMOOTH_SANDSTONE)) return SAND;
         if (contact.is(Blocks.GRAVEL) || GTPitFeature.isRock(contact)) return ROCK;
         if (contact.is(Blocks.GRASS_BLOCK) || contact.is(Blocks.MOSS_BLOCK)) return GRASS;
@@ -266,8 +285,12 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
     // ── placing one hive ──────────────────────────────────────────────────────────────────────
 
     /** GT6's {@code placeHive}. */
-    public static boolean placeHive(WorldGenLevel level, BlockPos pos, Colony colony, RandomSource random,
-                                    @Nullable CompoundTag overrideGenes) {
+    public static boolean placeHive(
+            WorldGenLevel level,
+            BlockPos pos,
+            Colony colony,
+            RandomSource random,
+            @Nullable CompoundTag overrideGenes) {
         GTBumbleSpecies.Species species = GTBumbleSpecies.byId(colony.speciesId());
         if (species == null) return false;
         Block hive = GTBumbleBlocks.hive(colony.dye());
@@ -285,8 +308,9 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
         hiveEntity.inventory().setStackInSlot(1, BumbleBeeType.stack(species, BumbleBeeType.PRINCESS, genes, 1));
         int offspring = (int) BumbleBeeGenes.offspring(genes);
         if (offspring > 0) {
-            hiveEntity.inventory().setStackInSlot(2,
-                    BumbleBeeType.stack(species, BumbleBeeType.DRONE, genes, offspring));
+            hiveEntity
+                    .inventory()
+                    .setStackInSlot(2, BumbleBeeType.stack(species, BumbleBeeType.DRONE, genes, offspring));
         }
         return true;
     }
@@ -303,7 +327,8 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
     public static CompoundTag genesFor(WorldGenLevel level, BlockPos pos, RandomSource random) {
         Level serverLevel = level.getLevel();
         long temperature = SmelteryBlockEntityHelper.environmentTemperature(level, pos);
-        float rainfall = level.getBiome(pos).value().getModifiedClimateSettings().downfall();
+        float rainfall =
+                level.getBiome(pos).value().getModifiedClimateSettings().downfall();
         boolean hasSky = serverLevel.dimensionType().hasSkyLight()
                 && level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY() + 5;
         boolean day;
@@ -341,22 +366,22 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
     /** GT6's {@code NBT_COLOR} int as one of the port's sixteen baked hive colours. */
     public static DyeColor dye(int color) {
         return switch (color) {
-            case 0x202020 -> DyeColor.BLACK;        // DYE_INT_Black
-            case 0xff0000 -> DyeColor.RED;         // DYE_INT_Red
-            case 0x00ff00 -> DyeColor.GREEN;       // DYE_INT_Green
-            case 0x604000 -> DyeColor.BROWN;       // DYE_INT_Brown
-            case 0x0000ff -> DyeColor.BLUE;        // DYE_INT_Blue
-            case 0x800080 -> DyeColor.PURPLE;      // DYE_INT_Purple
-            case 0x00ffff -> DyeColor.CYAN;        // DYE_INT_Cyan
-            case 0xc0c0c0 -> DyeColor.LIGHT_GRAY;  // DYE_INT_LightGray
-            case 0x808080 -> DyeColor.GRAY;        // DYE_INT_Gray
-            case 0xffc0c0 -> DyeColor.PINK;        // DYE_INT_Pink
-            case 0x80ff80 -> DyeColor.LIME;        // DYE_INT_Lime
-            case 0xffff00 -> DyeColor.YELLOW;      // DYE_INT_Yellow
-            case 0x8080ff -> DyeColor.LIGHT_BLUE;  // DYE_INT_LightBlue
-            case 0xff00ff -> DyeColor.MAGENTA;     // DYE_INT_Magenta
-            case 0xff8000 -> DyeColor.ORANGE;      // DYE_INT_Orange
-            case 0xffffff -> DyeColor.WHITE;       // DYE_INT_White
+            case 0x202020 -> DyeColor.BLACK; // DYE_INT_Black
+            case 0xff0000 -> DyeColor.RED; // DYE_INT_Red
+            case 0x00ff00 -> DyeColor.GREEN; // DYE_INT_Green
+            case 0x604000 -> DyeColor.BROWN; // DYE_INT_Brown
+            case 0x0000ff -> DyeColor.BLUE; // DYE_INT_Blue
+            case 0x800080 -> DyeColor.PURPLE; // DYE_INT_Purple
+            case 0x00ffff -> DyeColor.CYAN; // DYE_INT_Cyan
+            case 0xc0c0c0 -> DyeColor.LIGHT_GRAY; // DYE_INT_LightGray
+            case 0x808080 -> DyeColor.GRAY; // DYE_INT_Gray
+            case 0xffc0c0 -> DyeColor.PINK; // DYE_INT_Pink
+            case 0x80ff80 -> DyeColor.LIME; // DYE_INT_Lime
+            case 0xffff00 -> DyeColor.YELLOW; // DYE_INT_Yellow
+            case 0x8080ff -> DyeColor.LIGHT_BLUE; // DYE_INT_LightBlue
+            case 0xff00ff -> DyeColor.MAGENTA; // DYE_INT_Magenta
+            case 0xff8000 -> DyeColor.ORANGE; // DYE_INT_Orange
+            case 0xffffff -> DyeColor.WHITE; // DYE_INT_White
             // GT6's literals: the end's 0x00aaaa and the nether's 0xaa0000 land on cyan and red;
             // the grass colony's 0xffdd99 is a pale tan whose nearest dye by RGB would be pink
             // (already the mushroom colony), so it is pinned to yellow on purpose.
@@ -384,5 +409,6 @@ public class GTBumbleHivesFeature extends Feature<NoneFeatureConfiguration> {
 
     /** GT6's y range for the overworld rock pocket. */
     public static final int UNDERGROUND_MIN_Y = 8;
+
     public static final int UNDERGROUND_MAX_Y = 28;
 }

@@ -1,48 +1,68 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.*;
-import gregtech.engine.material.*;
-import gregtech.engine.recipe.*;
 import gregtech.content.block.stone.*;
 import gregtech.content.data.*;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.material.*;
+import gregtech.engine.recipe.*;
 import gregtech.platform.Mc;
-import net.minecraft.world.item.*;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
 import java.util.*;
+import net.minecraft.world.item.*;
 
 /** Survival entries from GT6 BlockStones and Loader_Recipes_Handlers. */
 public final class StoneAndToolSurvivalRecipes {
-    private static final List<Recipe> ADDED=new ArrayList<>();
-    private static final List<Recipe> STONE_EXTRUSIONS=new ArrayList<>();
-    public static List<Recipe> recipes(){return List.copyOf(ADDED);}
+    private static final List<Recipe> ADDED = new ArrayList<>();
+    private static final List<Recipe> STONE_EXTRUSIONS = new ArrayList<>();
+
+    public static List<Recipe> recipes() {
+        return List.copyOf(ADDED);
+    }
     /** The BlockStones rows of {@link #registerStoneExtrusions()}, for reporting and tests. */
-    public static List<Recipe> stoneExtrusions(){return List.copyOf(STONE_EXTRUSIONS);}
-    public static int stoneExtrusionCount(){return STONE_EXTRUSIONS.size();}
+    public static List<Recipe> stoneExtrusions() {
+        return List.copyOf(STONE_EXTRUSIONS);
+    }
+
+    public static int stoneExtrusionCount() {
+        return STONE_EXTRUSIONS.size();
+    }
+
     public static int register() {
         // Dense BlockRockOres / BlockCrystalOres are handled by Loader_Recipes_OreProcessing,
         // which applies GT6's doubled ore yield. Keep this class for the stone tool chain;
         // Loader_Recipes_Handlers' sharpening rows belong to SharpeningRecipes, which also applies
         // the pulverized remainder and the quality-scaled duration.
-        for (var material:GTMaterialRegistry.sortedMaterials()) {
-            if (material.resolve()!=material||!material.isValid()||material.has(MaterialProperty.ANTIMATTER))continue;
-            var rock=GTItems.getStack(MaterialPrefix.rockGt,material);
+        for (var material : GTMaterialRegistry.sortedMaterials()) {
+            if (material.resolve() != material || !material.isValid() || material.has(MaterialProperty.ANTIMATTER))
+                continue;
+            var rock = GTItems.getStack(MaterialPrefix.rockGt, material);
             // Original Handlers157 / W162: shredding targets pulver material, not input identity.
-            var dust=GTItems.getStack(MaterialPrefix.dustSmall,material.getTargetPulverMaterial().resolve(),9);
-            var composition=rock.isEmpty()?null:ItemMaterialRegistry.base(rock.getItem()).orElse(null);
-            if (!rock.isEmpty()&&!dust.isEmpty()
-                    &&ItemMaterialRegistry.recoveryRejection(rock)==ItemMaterialRegistry.RecoveryRejection.ELIGIBLE
-                    &&composition!=null&&composition.components().size()==1
-                    &&composition.material().resolve()==material.resolve()) {
-                var recipe=new Recipe(new ItemStack[]{rock,ItemStack.EMPTY},new ItemStack[]{dust},null,null,null,
-                        Math.max(1,36L*(material.getToolQuality()+1L)),16,0).withMaterialRecovery();
+            var dust = GTItems.getStack(
+                    MaterialPrefix.dustSmall, material.getTargetPulverMaterial().resolve(), 9);
+            var composition = rock.isEmpty()
+                    ? null
+                    : ItemMaterialRegistry.base(rock.getItem()).orElse(null);
+            if (!rock.isEmpty()
+                    && !dust.isEmpty()
+                    && ItemMaterialRegistry.recoveryRejection(rock) == ItemMaterialRegistry.RecoveryRejection.ELIGIBLE
+                    && composition != null
+                    && composition.components().size() == 1
+                    && composition.material().resolve() == material.resolve()) {
+                var recipe = new Recipe(
+                                new ItemStack[] {rock, ItemStack.EMPTY},
+                                new ItemStack[] {dust},
+                                null,
+                                null,
+                                null,
+                                Math.max(1, 36L * (material.getToolQuality() + 1L)),
+                                16,
+                                0)
+                        .withMaterialRecovery();
                 if (RecoveryRecipePublisher.publish(
-                        MachineRecipeMaps.Anvil,
-                        RecoveryRecipePublisher.explicit(recipe.withSource("recovery:stone-tool"),"stone-tool"))!=null)
-                    ADDED.add(recipe);
+                                MachineRecipeMaps.Anvil,
+                                RecoveryRecipePublisher.explicit(
+                                        recipe.withSource("recovery:stone-tool"), "stone-tool"))
+                        != null) ADDED.add(recipe);
             }
         }
         registerStoneExtrusions();
@@ -68,29 +88,33 @@ public final class StoneAndToolSurvivalRecipes {
      * stone group the block mold therefore re-emits its own input, exactly as in GT6.</p>
      */
     private static final String[][] STONE_EXTRUDER_SHAPES = {
-            {"plate", "i:plate:%s:9"},
-            {"curvedplate", "i:plateCurved:%s:9"},
-            {"rod", "i:stick:%s:18"},
-            {"longrod", "i:stickLong:%s:9"},
-            {"bolt", "i:bolt:%s:64"},
-            {"shovelhead", "i:toolHeadRawShovel:%s:9"},
-            {"swordblade", "i:toolHeadRawSword:%s:4"},
-            {"hoehead", "i:toolHeadRawHoe:%s:4"},
-            {"pickaxehead", "i:toolHeadRawPickaxe:%s:3"},
-            {"axehead", "i:toolHeadRawAxe:%s:3"},
-            {"gear", "i:gearGt:%s:2"},
-            {"smallgear", "i:gearGtSmall:%s:9"},
-            {"hammerhead", "i:toolHeadHammer:%s:1"},
+        {"plate", "i:plate:%s:9"},
+        {"curvedplate", "i:plateCurved:%s:9"},
+        {"rod", "i:stick:%s:18"},
+        {"longrod", "i:stickLong:%s:9"},
+        {"bolt", "i:bolt:%s:64"},
+        {"shovelhead", "i:toolHeadRawShovel:%s:9"},
+        {"swordblade", "i:toolHeadRawSword:%s:4"},
+        {"hoehead", "i:toolHeadRawHoe:%s:4"},
+        {"pickaxehead", "i:toolHeadRawPickaxe:%s:3"},
+        {"axehead", "i:toolHeadRawAxe:%s:3"},
+        {"gear", "i:gearGt:%s:2"},
+        {"smallgear", "i:gearGtSmall:%s:9"},
+        {"hammerhead", "i:toolHeadHammer:%s:1"},
     };
 
     /** {@code IL.Shape_Extruder_*} then {@code IL.Shape_SimpleEx_*}, in GT6's own row order. */
     private static final String[] STONE_EXTRUDER_MOLDS = {"extruder_shape_", "low_heat_extruder_shape_"};
 
     /** The {shape, output spec} pairs of {@link #registerStoneExtrusions()}, for reporting and tests. */
-    public static String[][] stoneExtrusionShapes(){return STONE_EXTRUDER_SHAPES.clone();}
+    public static String[][] stoneExtrusionShapes() {
+        return STONE_EXTRUDER_SHAPES.clone();
+    }
 
     /** The mould id prefixes of {@link #registerStoneExtrusions()}, for reporting and tests. */
-    public static String[] stoneExtrusionMolds(){return STONE_EXTRUDER_MOLDS.clone();}
+    public static String[] stoneExtrusionMolds() {
+        return STONE_EXTRUDER_MOLDS.clone();
+    }
 
     private static Map<GTMaterial, ItemStack> SMOOTH_BLOCKS;
 
@@ -121,16 +145,15 @@ public final class StoneAndToolSurvivalRecipes {
             // BlockStones extrudes aStone, aCobble, aSmooth and aDustBlock. The smooth block is
             // the material's blockSolid stack, so its rows come from the generic prefix matrix;
             // only the stone and cobblestone groups are literal here.
-            if (variant != StoneVariant.STONE
-                    && variant != StoneVariant.COBBLE) continue;
+            if (variant != StoneVariant.STONE && variant != StoneVariant.COBBLE) continue;
             var material = stone.stoneMaterial();
             var input = new ItemStack(stone);
             var bricks = blockItem(stone.stoneType().registryId() + "_" + StoneVariant.BRICKS.registrySuffix());
             var plain = blockItem(stone.stoneType().registryId() + "_" + StoneVariant.STONE.registrySuffix());
             for (String family : STONE_EXTRUDER_MOLDS) {
                 for (String[] shape : STONE_EXTRUDER_SHAPES) {
-                    var out = gregtech.content.recipe.generated.GeneratedRecipeResolver
-                            .resolveSpec(String.format(shape[1], material.getName()));
+                    var out = gregtech.content.recipe.generated.GeneratedRecipeResolver.resolveSpec(
+                            String.format(shape[1], material.getName()));
                     extrude(input, mold(family + shape[0]), out);
                 }
                 extrude(input, mold(family + "ingot"), bricks);
@@ -147,9 +170,8 @@ public final class StoneAndToolSurvivalRecipes {
      */
     private static void extrude(ItemStack input, ItemStack mold, ItemStack output) {
         if (input.isEmpty() || mold.isEmpty() || output == null || output.isEmpty()) return;
-        var recipe = MachineRecipeMaps.Extruder.register(RecipeBuilder.of(16, 32)
-                .itemInputs(input, mold)
-                .itemOutputs(output),
+        var recipe = MachineRecipeMaps.Extruder.register(
+                RecipeBuilder.of(16, 32).itemInputs(input, mold).itemOutputs(output),
                 RecipeMap.Registration.DEFAULT.withCollisionCheck(false));
         if (recipe != null) {
             ADDED.add(recipe);
@@ -163,8 +185,7 @@ public final class StoneAndToolSurvivalRecipes {
     }
 
     private static ItemStack blockItem(String id) {
-        var item = Mc.item(
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", id));
+        var item = Mc.item(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", id));
         return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 }
