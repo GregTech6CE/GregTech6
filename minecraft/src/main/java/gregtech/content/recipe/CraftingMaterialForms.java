@@ -1,7 +1,5 @@
 package gregtech.content.recipe;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
@@ -16,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,11 +43,15 @@ public final class CraftingMaterialForms {
     /** A conversion also checks the declared form in ToolShapelessRecipe, even for a broad tag. */
     static Ingredient conversionIngredient(
             ItemStack input, Map<ItemMaterialForm, List<Item>> aliases, ItemMaterialForm expected) {
-        return ingredient(input, aliases, expected, id -> ItemMaterialForms.matches(
-                expected.prefix(), expected.material(), new ItemStack(BuiltInRegistries.ITEM.get(id))));
+        return ingredient(
+                input,
+                aliases,
+                expected,
+                id -> ItemMaterialForms.matches(
+                        expected.prefix(), expected.material(), new ItemStack(BuiltInRegistries.ITEM.get(id))));
     }
 
-    private static Ingredient ingredient(
+    static Ingredient ingredient(
             ItemStack input,
             Map<ItemMaterialForm, List<Item>> aliases,
             ItemMaterialForm expected,
@@ -64,30 +67,24 @@ public final class CraftingMaterialForms {
         ResourceLocation canonicalTag =
                 ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(expected.prefix(), material));
         boolean tagsBound = BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
-        var choice = resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers, accepts);
+        var choice =
+                resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers, accepts);
         if (choice.tag() != null && choice.items().isEmpty()) {
             return Ingredient.of(ItemTags.create(choice.tag()));
         }
         if (choice.tag() != null) {
-            var json = new JsonArray();
-            var tagEntry = new JsonObject();
-            tagEntry.addProperty("tag", choice.tag().toString());
-            json.add(tagEntry);
+            var values = new ArrayList<Ingredient.Value>(1 + choice.items().size());
+            values.add(new Ingredient.TagValue(ItemTags.create(choice.tag())));
             for (var id : choice.items()) {
-                var itemEntry = new JsonObject();
-                itemEntry.addProperty("item", id.toString());
-                json.add(itemEntry);
+                var item = BuiltInRegistries.ITEM.get(id);
+                if (item != Items.AIR) values.add(new Ingredient.ItemValue(new ItemStack(item)));
             }
-//? if >=1.21.1 {
-            /*return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
-*///?} else {
-            return Ingredient.fromJson(json);
-//?}
+            return Ingredient.fromValues(values.stream());
         }
         var uniqueItems = new LinkedHashSet<Item>();
         for (var id : choice.items()) {
             var item = BuiltInRegistries.ITEM.get(id);
-            if (item != net.minecraft.world.item.Items.AIR) uniqueItems.add(item);
+            if (item != Items.AIR) uniqueItems.add(item);
         }
         if (uniqueItems.isEmpty()) return Ingredient.EMPTY;
         return Ingredient.of(uniqueItems.stream().map(ItemStack::new).toArray(ItemStack[]::new));
@@ -190,10 +187,12 @@ public final class CraftingMaterialForms {
             if (form == null) return false;
             cells.add(form);
         }
-        int width = shapeless ? cells.size() : recipe instanceof ToolShapedRecipe tool
-                ? tool.getWidth() : ((ShapedRecipe) recipe).getWidth();
-        int height = shapeless ? 1 : recipe instanceof ToolShapedRecipe tool
-                ? tool.getHeight() : ((ShapedRecipe) recipe).getHeight();
+        int width = shapeless
+                ? cells.size()
+                : recipe instanceof ToolShapedRecipe tool ? tool.getWidth() : ((ShapedRecipe) recipe).getWidth();
+        int height = shapeless
+                ? 1
+                : recipe instanceof ToolShapedRecipe tool ? tool.getHeight() : ((ShapedRecipe) recipe).getHeight();
         return OriginalFormConversions.replaces(cells, width, height, shapeless, gtOwned, output);
     }
 }
