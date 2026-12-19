@@ -46,7 +46,13 @@ repositories {
 }
 
 legacyForge {
-    version = "${minecraft_version}-${forge_version}"
+    // LegacyForge disables recompilation when CI=true, falling back to binary-patched Mojang
+    // bytecode whose obfuscated LocalVariableTable reuses parameter name `o`. Modern JDK 17 javac
+    // then rejects anonymous subclasses of MC constructors (`variable o is already defined`).
+    enable {
+        forgeVersion = "${minecraft_version}-${forge_version}"
+        disableRecompilation = false
+    }
     addModdingDependenciesTo sourceSets.test
 
     runs {

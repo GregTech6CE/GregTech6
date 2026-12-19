@@ -63,6 +63,8 @@ if (forge) {
         enable {
             forgeVersion = '1.20.1-47.4.20'
             obfuscateJar = false
+            // Match minecraft/1.20.1-forge so CI compiles against recompiled SRG-named parameters.
+            disableRecompilation = false
         }
         addModdingDependenciesTo sourceSets.test
     }
