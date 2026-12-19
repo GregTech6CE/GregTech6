@@ -241,19 +241,13 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 
     /** GT6 Loader_Tools constructs an uncharged tool, with capacity inherited from its battery. */
     public ItemStack assembled(gregtech.api.material.GTMaterial material, long batteryCapacity) {
-        if (!gregtech.content.tool.ElectricToolAssembly.validMaterial(material) || batteryCapacity<=0)
+        if (!gregtech.content.tool.ElectricToolAssembly.validMaterial(material) || batteryCapacity <= 0)
             throw new IllegalArgumentException("Invalid electric tool material/capacity");
-
-//? if >=1.21.1 {
-/*        var result=new ItemStack(this);
-        StackData.update(result,tag->{var stats=new CompoundTag();stats.putString("head",material.getName());stats.putString("handle",definition().handleMaterial());tag.put("GT.ToolStats",stats);tag.putLong("gt.capacity",batteryCapacity);});
-        result.remove(net.minecraft.core.component.DataComponents.MAX_DAMAGE);result.remove(net.minecraft.core.component.DataComponents.DAMAGE);
-*///?} else {
-        var result=gregtech.engine.tool.GTToolHelper.write(new ItemStack(this),material,
+        var result = GTToolHelper.write(
+                new ItemStack(this),
+                material,
                 gregtech.engine.material.GTMaterialRegistry.get(definition().handleMaterial()));
-        StackData.update(result,tag->tag.putLong("gt.capacity",batteryCapacity));
-//?}
-
+        StackData.update(result, tag -> tag.putLong("gt.capacity", batteryCapacity));
         return result;
     }
 
@@ -341,9 +335,9 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     @Override public boolean hurtEnemy(ItemStack stack,net.minecraft.world.entity.LivingEntity target,net.minecraft.world.entity.LivingEntity attacker){if (isPoweredUsable(stack))consumeInteractionEnergy(stack,definition().attackCost(),attacker);return true;}
 
 //? if >=1.21.1 {
-/*    @Override public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack){if (!isPoweredUsable(stack))return net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;return net.minecraft.world.item.component.ItemAttributeModifiers.builder().add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce","powered_tool_damage"),definition().damage()+headMaterial(stack).getToolQuality(),net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build();}
+/*    @Override public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack){if (!isPoweredUsable(stack))return net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;return net.minecraft.world.item.component.ItemAttributeModifiers.builder().add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,new net.minecraft.world.entity.ai.attributes.AttributeModifier(Mc.gregtechId("powered_tool_damage"),definition().damage()+headMaterial(stack).getToolQuality(),net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build().withTooltip(false);}
 *///?} else {
-    @Override public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot slot,ItemStack stack){if (slot!=net.minecraft.world.entity.EquipmentSlot.MAINHAND||!isPoweredUsable(stack))return com.google.common.collect.ImmutableMultimap.of();return com.google.common.collect.ImmutableMultimap.of(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,new net.minecraft.world.entity.ai.attributes.AttributeModifier(java.util.UUID.fromString("CB3F55D3-645C-4FBC-A695-84CC934974"),"GT powered tool damage",definition().damage()+headMaterial(stack).getToolQuality(),net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));}
+    @Override public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot slot,ItemStack stack){if (slot!=net.minecraft.world.entity.EquipmentSlot.MAINHAND||!isPoweredUsable(stack))return com.google.common.collect.ImmutableMultimap.of();return com.google.common.collect.ImmutableMultimap.of(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_UUID,"GT powered tool damage",definition().damage()+headMaterial(stack).getToolQuality(),net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));}
 //?}
 
 

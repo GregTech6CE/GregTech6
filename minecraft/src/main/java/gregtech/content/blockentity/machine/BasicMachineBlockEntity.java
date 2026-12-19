@@ -153,6 +153,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         this.faceConfig = spec.faceConfig();
         this.inventory = new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged);
         ioPorts.rebuildItemView();
+        invalidateSideCaps();
         this.inventory.items().setEmptyInputsOnly(tools::emptyInputsOnly);
         if (needsSpecValidation) sanitizeForSpec();
     }
@@ -1039,6 +1040,12 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     public void invalidateCaps() {
         super.invalidateCaps();
         ioPorts.invalidateCaps();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        ioPorts.reviveCaps();
     }
 //?}
 

@@ -26,8 +26,8 @@ final class BasicMachineIOPorts {
     private IItemHandler itemView;
 
 //? if <1.21.1 {
-    private final LazyOptional<IItemHandler> internalItemCap;
-    private final LazyOptional<IFluidHandler> internalFluidCap;
+    @Nullable private LazyOptional<IItemHandler> internalItemCap;
+    @Nullable private LazyOptional<IFluidHandler> internalFluidCap;
     @SuppressWarnings("unchecked")
     private final LazyOptional<IItemHandler>[] itemCapsBySide = new LazyOptional[6];
     @SuppressWarnings("unchecked")
@@ -36,17 +36,16 @@ final class BasicMachineIOPorts {
 
     BasicMachineIOPorts(BasicMachineBlockEntity machine) {
         this.machine = machine;
-//? if <1.21.1 {
-        internalItemCap = LazyOptional.of(() -> {
-            MachineInventory inventory = machine.inventoryStorage();
-            return inventory == null ? null : itemView;
-        });
-        internalFluidCap = LazyOptional.of(() -> machine);
-//?}
     }
 
     void rebuildItemView() {
         itemView = new MachineItemView();
+//? if <1.21.1 {
+        if (internalItemCap != null) {
+            internalItemCap.invalidate();
+            internalItemCap = null;
+        }
+//?}
     }
 
     IItemHandler itemView() {
@@ -73,25 +72,39 @@ final class BasicMachineIOPorts {
     }
 *///?} else {
     LazyOptional<IItemHandler> itemCapability(@Nullable Direction side, FaceConfig faces) {
-        if (side == null) return internalItemCap;
+        if (machine.inventoryStorage() == null || itemView == null) return LazyOptional.empty();
+        if (side == null) {
+            if (internalItemCap == null || !internalItemCap.isPresent()) {
+                IItemHandler view = itemView;
+                internalItemCap = LazyOptional.of(() -> view);
+            }
+            return internalItemCap;
+        }
         int relativeSide = machine.relativeDir(side);
         boolean canIn = FaceConfig.has(faces.itemInputs(), relativeSide);
         boolean canOut = FaceConfig.has(faces.itemOutputs(), relativeSide);
         if (!canIn && !canOut) return LazyOptional.empty();
-        if (itemCapsBySide[relativeSide] == null) {
+        if (itemCapsBySide[relativeSide] == null || !itemCapsBySide[relativeSide].isPresent()) {
+            IItemHandler view = itemView;
             itemCapsBySide[relativeSide] =
-                    LazyOptional.of(() -> new SidedItemHandler(machine, relativeSide, itemView, canIn, canOut));
+                    LazyOptional.of(() -> new SidedItemHandler(machine, relativeSide, view, canIn, canOut));
         }
         return itemCapsBySide[relativeSide];
     }
 
     LazyOptional<IFluidHandler> fluidCapability(@Nullable Direction side, FaceConfig faces) {
-        if (side == null) return internalFluidCap;
+        if (machine.inventoryStorage() == null) return LazyOptional.empty();
+        if (side == null) {
+            if (internalFluidCap == null || !internalFluidCap.isPresent()) {
+                internalFluidCap = LazyOptional.of(() -> machine);
+            }
+            return internalFluidCap;
+        }
         int relativeSide = machine.relativeDir(side);
         boolean canIn = FaceConfig.has(faces.fluidInputs(), relativeSide);
         boolean canOut = FaceConfig.has(faces.fluidOutputs(), relativeSide);
         if (!canIn && !canOut) return LazyOptional.empty();
-        if (fluidCapsBySide[relativeSide] == null) {
+        if (fluidCapsBySide[relativeSide] == null || !fluidCapsBySide[relativeSide].isPresent()) {
             fluidCapsBySide[relativeSide] = LazyOptional.of(() -> new SidedFluidHandler(relativeSide, canIn, canOut));
         }
         return fluidCapsBySide[relativeSide];
@@ -111,11 +124,23 @@ final class BasicMachineIOPorts {
     }
 
     void invalidateCaps() {
-        internalItemCap.invalidate();
-        internalFluidCap.invalidate();
+        if (internalItemCap != null) {
+            internalItemCap.invalidate();
+            internalItemCap = null;
+        }
+        if (internalFluidCap != null) {
+            internalFluidCap.invalidate();
+            internalFluidCap = null;
+        }
+        invalidateSideCaps();
+    }
+
+    void reviveCaps() {
+        if (internalItemCap != null && !internalItemCap.isPresent()) internalItemCap = null;
+        if (internalFluidCap != null && !internalFluidCap.isPresent()) internalFluidCap = null;
         for (int i = 0; i < 6; i++) {
-            if (itemCapsBySide[i] != null) itemCapsBySide[i].invalidate();
-            if (fluidCapsBySide[i] != null) fluidCapsBySide[i].invalidate();
+            if (itemCapsBySide[i] != null && !itemCapsBySide[i].isPresent()) itemCapsBySide[i] = null;
+            if (fluidCapsBySide[i] != null && !fluidCapsBySide[i].isPresent()) fluidCapsBySide[i] = null;
         }
     }
 //?}

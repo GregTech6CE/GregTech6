@@ -39,8 +39,8 @@ final class BehaviorMachineIOPorts {
     private final IItemHandler[] itemSides = new IItemHandler[6];
     private final IFluidHandler[] fluidSides = new IFluidHandler[6];
 //? if <1.21.1 {
-    private final LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> pipeItems);
-    private final LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(() -> pipeFluids);
+    private LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> pipeItems);
+    private LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(() -> pipeFluids);
     @SuppressWarnings("unchecked")
     private final LazyOptional<IItemHandler>[] sidedItemCaps = new LazyOptional[6];
     @SuppressWarnings("unchecked")
@@ -95,10 +95,13 @@ final class BehaviorMachineIOPorts {
 
 //? if <1.21.1 {
     LazyOptional<IItemHandler> itemCapability(@Nullable Direction side) {
-        if (side == null || declaration.io() == null) return itemCap;
+        if (side == null || declaration.io() == null) {
+            if (itemCap == null || !itemCap.isPresent()) itemCap = LazyOptional.of(() -> pipeItems);
+            return itemCap;
+        }
         int rel = machine.relative(side);
         if (machine.itemHandler(side) == null) return LazyOptional.empty();
-        if (sidedItemCaps[rel] == null) {
+        if (sidedItemCaps[rel] == null || !sidedItemCaps[rel].isPresent()) {
             IItemHandler handler = itemSides[rel];
             sidedItemCaps[rel] = LazyOptional.of(() -> handler);
         }
@@ -108,9 +111,12 @@ final class BehaviorMachineIOPorts {
     @Nullable
     LazyOptional<IFluidHandler> fluidCapability(@Nullable Direction side) {
         if (machine.fluidHandler(side) == null) return null;
-        if (side == null || declaration.io() == null) return fluidCap;
+        if (side == null || declaration.io() == null) {
+            if (fluidCap == null || !fluidCap.isPresent()) fluidCap = LazyOptional.of(() -> pipeFluids);
+            return fluidCap;
+        }
         int rel = machine.relative(side);
-        if (sidedFluidCaps[rel] == null) {
+        if (sidedFluidCaps[rel] == null || !sidedFluidCaps[rel].isPresent()) {
             IFluidHandler handler = fluidSides[rel];
             sidedFluidCaps[rel] = LazyOptional.of(() -> handler);
         }
@@ -118,14 +124,30 @@ final class BehaviorMachineIOPorts {
     }
 
     void invalidateCaps() {
-        itemCap.invalidate();
-        fluidCap.invalidate();
+        if (itemCap != null) {
+            itemCap.invalidate();
+            itemCap = null;
+        }
+        if (fluidCap != null) {
+            fluidCap.invalidate();
+            fluidCap = null;
+        }
         for (int i = 0; i < sidedItemCaps.length; i++) {
-            if (sidedItemCaps[i] != null) sidedItemCaps[i].invalidate();
-            if (sidedFluidCaps[i] != null) sidedFluidCaps[i].invalidate();
+            if (sidedItemCaps[i] != null) {
+                sidedItemCaps[i].invalidate();
+                sidedItemCaps[i] = null;
+            }
+            if (sidedFluidCaps[i] != null) {
+                sidedFluidCaps[i].invalidate();
+                sidedFluidCaps[i] = null;
+            }
         }
     }
 
+    void reviveCaps() {
+        itemCap = LazyOptional.of(() -> pipeItems);
+        fluidCap = LazyOptional.of(() -> pipeFluids);
+    }
 //?}
 
     private boolean insertable(int slot) {
