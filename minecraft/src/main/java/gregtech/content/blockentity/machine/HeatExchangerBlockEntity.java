@@ -111,12 +111,8 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
             level.setBlock(worldPosition, state.setValue(HeatExchangerBlock.ACTIVE, history != 0), 3);
         BlockPos front = worldPosition.relative(state.getValue(HeatExchangerBlock.FACING));
         if (!cold.isEmpty() && level.hasChunkAt(front)) {
-//? if >=1.21.1 {
-            /*var target = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, front, state.getValue(HeatExchangerBlock.FACING).getOpposite());
-*///?} else {
-            var owner = level.getBlockEntity(front);
-            var target = owner == null ? null : owner.getCapability(ForgeCapabilities.FLUID_HANDLER, state.getValue(HeatExchangerBlock.FACING).getOpposite()).orElse(null);
-//?}
+            var target = gregtech.engine.capability.BlockCapabilities.fluidHandler(
+                    level, front, state.getValue(HeatExchangerBlock.FACING).getOpposite());
             if (target != null) cold.drain(target.fill(cold.getFluid().copy(), FluidAction.EXECUTE), FluidAction.EXECUTE);
         }
         setChanged();

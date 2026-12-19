@@ -110,8 +110,7 @@ public class MaterialBlock extends Block implements MaterialBlockLike {
             return com.mojang.serialization.MapCodec.unit(this);
         }
 
-*///?} else {
-//?}
+*///?}
         private final BlockMaterialPrefix prefix;
         private final GTMaterial material;
 

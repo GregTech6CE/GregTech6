@@ -48,8 +48,7 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
     FluidTankGT exhaustTank = new FluidTankGT().setOnChanged(this::setChanged);
 
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Nullable private LazyOptional<IFluidHandler> fluidCap;
 //?}
 
@@ -172,12 +171,7 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
         Direction rear = facing().getOpposite();
         BlockPos targetPos = worldPosition.relative(rear);
         if (!level.hasChunkAt(targetPos)) return;
-//? if >=1.21.1 {
-        /*IFluidHandler target = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, targetPos, rear.getOpposite());
-*///?} else {
-        var owner = level.getBlockEntity(targetPos);
-        IFluidHandler target = owner == null ? null : owner.getCapability(ForgeCapabilities.FLUID_HANDLER, rear.getOpposite()).orElse(null);
-//?}
+        IFluidHandler target = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, targetPos, rear.getOpposite());
         if (target != null) {
             FluidStack offered = exhaustTank.getFluid().copy();
             // Only remove the amount actually accepted, not a prior simulation result.

@@ -25,8 +25,7 @@ import javax.annotation.Nullable;
 /** Stores one vessel item rather than maintaining a second, divergent fluid tank. */
 public final class PortableContainerBlockEntity extends GTBlockEntity {
     private ItemStack vessel = ItemStack.EMPTY;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private boolean capabilitiesActive = true;
     private LazyOptional<IFluidHandler> capability = LazyOptional.of(() -> this.handler);
 //?}

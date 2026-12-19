@@ -46,8 +46,7 @@ public final class ColoredBookItem extends WrittenBookItem {
                         ""))));
     }
     public ColoredBookRules.Variant variant(){return variant;}
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     /** GT6 UT.Books.display leaves an untitled, empty cover closed. */
     @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){
         var stack=player.getItemInHand(hand);
@@ -62,16 +61,24 @@ public final class ColoredBookItem extends WrittenBookItem {
         var content=stack.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);String title=content==null?"":content.title().raw();String author=content==null?"":content.author();
         var data=StackData.read(stack);
         if (data!=null&&data.contains("gt.book.title"))title=data.getString("gt.book.title");
+        appendBookTooltip(tooltip, title, author);
+    }
 *///?} else {
     /** Ordinary GT6 covers have no vanilla written-book glint. */
     @Override public boolean isFoil(ItemStack stack){return stack.isEnchanted();}
     @Override public void appendHoverText(ItemStack stack,net.minecraft.world.level.Level level,List<Component> tooltip,TooltipFlag flag){
         var tag=StackData.read(stack);String title=tag==null?"":tag.getString(tag.contains("gt.book.title")?"gt.book.title":"title");String author=tag==null?"":tag.getString("author");
+        appendBookTooltip(tooltip, title, author);
+    }
 //?}
-        if (title.isBlank())tooltip.add(Component.translatable("gt6ce.book.empty").withStyle(ChatFormatting.AQUA));
-        else {tooltip.add(Component.literal(title).withStyle(ChatFormatting.AQUA));if (!author.isBlank())tooltip.add(Component.translatable("book.byAuthor",author).withStyle(ChatFormatting.AQUA));}
-        if (variant.emblem().equals("bronze"))tooltip.add(Component.translatable("gt6ce.book.bronze"));
-        if (variant.emblem().equals("radiation"))tooltip.add(Component.translatable("gt6ce.book.radiation"));
+    private void appendBookTooltip(List<Component> tooltip, String title, String author) {
+        if (title.isBlank()) tooltip.add(Component.translatable("gt6ce.book.empty").withStyle(ChatFormatting.AQUA));
+        else {
+            tooltip.add(Component.literal(title).withStyle(ChatFormatting.AQUA));
+            if (!author.isBlank()) tooltip.add(Component.translatable("book.byAuthor", author).withStyle(ChatFormatting.AQUA));
+        }
+        if (variant.emblem().equals("bronze")) tooltip.add(Component.translatable("gt6ce.book.bronze"));
+        if (variant.emblem().equals("radiation")) tooltip.add(Component.translatable("gt6ce.book.radiation"));
     }
     @Override public int getBurnTime(ItemStack stack,net.minecraft.world.item.crafting.RecipeType<?> type){return variant.large()||variant.emblem().equals("radiation")?400:200;}
 }

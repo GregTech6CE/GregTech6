@@ -22,8 +22,7 @@ import java.util.Collection;
 public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTableBlockEntity implements IEnergyBlock {
     private boolean energyCapsValid = true;
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IEnergyStorage> flux = LazyOptional.empty();
 //?}
     public ChargingCraftingTableBlockEntity(BlockPos pos, BlockState state) {

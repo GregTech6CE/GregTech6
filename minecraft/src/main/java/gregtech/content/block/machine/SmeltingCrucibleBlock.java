@@ -192,6 +192,5 @@ public class SmeltingCrucibleBlock extends GTBlock implements EntityBlock, GTMac
     /*// Kept pending a parity decision: bypasses the loot table's survives_explosion condition,
     // so explosion drops differ from 1.20.1. Do not fold into the shared loot path silently.
     @Override public java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder context){return java.util.List.of(new ItemStack(this));}
-*///?} else {
-//?}
+*///?}
 }

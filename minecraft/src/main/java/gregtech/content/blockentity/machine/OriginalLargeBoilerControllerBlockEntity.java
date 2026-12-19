@@ -74,8 +74,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     private int cooldown = 128;
     private int barometer;
     private boolean structureOkay;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> fluidCap = LazyOptional.empty();
 //?}
 

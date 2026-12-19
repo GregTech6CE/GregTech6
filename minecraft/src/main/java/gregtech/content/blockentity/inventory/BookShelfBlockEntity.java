@@ -143,8 +143,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
             }
         }
     };
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     /** Eagerly available (a freshly placed block entity may never see {@code onLoad()}). */
     private LazyOptional<IItemHandler> handler = LazyOptional.of(() -> inventory);
 
@@ -198,8 +197,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
         writeWithoutMetadata(tag, lookup);
     }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Override
     public void invalidateCaps() {
         super.invalidateCaps();
@@ -218,8 +216,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) return handler.cast();

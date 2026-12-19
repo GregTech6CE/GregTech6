@@ -95,46 +95,25 @@ public class EnderGarbageDumpBlockEntity extends BlockEntity
         BlockEntity below = level.getBlockEntity(pos.below());
         // never feed garbage back into a bin (it would loop forever)
         if (below == null || below instanceof EnderGarbageBlockEntity) return;
-//? if >=1.21.1 {
-        /*var itemTarget = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos.below(), Direction.UP);
+        var itemTarget = gregtech.engine.capability.BlockCapabilities.itemHandler(below, Direction.UP);
         if (itemTarget != null) {
-*///?} else {
-        below.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).ifPresent(itemTarget -> {
-//?}
             GarbageData garbage = GarbageData.get(level);
             ItemStack taken = garbage.extractItem(0, 64, true);
-//? if >=1.21.1 {
-            /*if (!taken.isEmpty()) {
-*///?} else {
-            if (taken.isEmpty()) return;
-//?}
-            ItemStack leftover = ItemHandlerHelper.insertItemStacked(itemTarget, taken.copy(), false);
-            int moved = taken.getCount() - leftover.getCount();
-            if (moved > 0) garbage.extractItem(0, moved, false);
-//? if >=1.21.1 {
-            /*}
+            if (!taken.isEmpty()) {
+                ItemStack leftover = ItemHandlerHelper.insertItemStacked(itemTarget, taken.copy(), false);
+                int moved = taken.getCount() - leftover.getCount();
+                if (moved > 0) garbage.extractItem(0, moved, false);
+            }
         }
-        var fluidTarget = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos.below(), Direction.UP);
+        var fluidTarget = gregtech.engine.capability.BlockCapabilities.fluidHandler(below, Direction.UP);
         if (fluidTarget != null) {
-*///?} else {
-        });
-        below.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.UP).ifPresent(fluidTarget -> {
-//?}
             GarbageData garbage = GarbageData.get(level);
             FluidStack available = garbage.drain(16000, true);
-//? if >=1.21.1 {
-            /*if (!available.isEmpty()) {
-*///?} else {
-            if (available.isEmpty()) return;
-//?}
-            int filled = fluidTarget.fill(available, IFluidHandler.FluidAction.EXECUTE);
-            if (filled > 0) garbage.drain(filled, false);
-//? if >=1.21.1 {
-            /*}
+            if (!available.isEmpty()) {
+                int filled = fluidTarget.fill(available, IFluidHandler.FluidAction.EXECUTE);
+                if (filled > 0) garbage.drain(filled, false);
+            }
         }
-*///?} else {
-        });
-//?}
     }
 
     // ── Fluid retrieval ──────────────────────────────────────────────────

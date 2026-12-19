@@ -5,6 +5,7 @@ import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.energy.SteamTurbineConversion;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.inventory.BlockContents;
@@ -19,12 +20,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
 import java.util.EnumMap;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -131,13 +130,7 @@ final class SteamTurbineNode implements MachineControl {
             if (!level.hasChunkAt(adjacentPos)) continue;
             var neighbor = level.getBlockEntity(adjacentPos);
             if (neighbor == null) continue;
-//? if >=1.21.1 {
-            /*var receiver = level.getCapability(Capabilities.FluidHandler.BLOCK, adjacentPos, side.getOpposite());
-*///?} else {
-            var receiver = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite())
-                    .resolve()
-                    .orElse(null);
-//?}
+            var receiver = BlockCapabilities.fluidHandler(neighbor, side.getOpposite());
             if (receiver != null) {
                 int offered = condensate.getAmount();
                 int accepted = receiver.fill(condensate.copy(), IFluidHandler.FluidAction.EXECUTE);

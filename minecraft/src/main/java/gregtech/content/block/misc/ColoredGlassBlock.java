@@ -65,12 +65,17 @@ public class ColoredGlassBlock extends GlassBlock {
     }
 
 //? if >=1.21.1 {
-    /*@Override public ItemStack getCloneItemStack(BlockState state,net.minecraft.world.phys.HitResult hit,net.minecraft.world.level.LevelReader level,BlockPos pos,net.minecraft.world.entity.player.Player player) {
-*///?} else {
-    @Override public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
-//?}
+    /*@Override
+    public ItemStack getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult hit,
+            net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
         return coloredItem(this, FixedConstructionColor.colorOf(state));
     }
+*///?} else {
+    @Override
+    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+        return coloredItem(this, FixedConstructionColor.colorOf(state));
+    }
+//?}
 
     /** GT6: breaking either full glass block returns 80 glass scraps, not the pane itself. */
     @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {

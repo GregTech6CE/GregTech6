@@ -1,13 +1,12 @@
 package gregtech.content.blockentity;
 
+import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.core.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.*;
-
-import net.neoforged.neoforge.items.IItemHandler;
+/*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.fluids.*;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
@@ -18,6 +17,7 @@ import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -83,11 +83,8 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
     protected boolean exposes(Direction side) {
         return side != null;
     }
-//? if >=1.21.1 {
-    /*protected final <T, R> R forward(Direction side, BlockCapability<T, Direction> capability, R unavailable, Function<T, R> operation) {
-*///?} else {
-    protected final <T, R> R forward(Direction side, Capability<T> capability, R unavailable, Function<T, R> operation) {
-//?}
+    protected final <T, R> R forward(
+            Direction side, BiFunction<BlockEntity, Direction, T> lookup, R unavailable, Function<T, R> operation) {
         var visited = ACTIVE.get();
         if (level == null || isRemoved() || !visited.add(this)) return unavailable;
         try {
@@ -97,12 +94,8 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
             if (!destinationLevel.hasChunkAt(target.position())) return unavailable;
             var entity = destinationLevel.getBlockEntity(target.position());
             if (entity == null || entity == this || entity.isRemoved()) return unavailable;
-//? if >=1.21.1 {
-            /*var handler = destinationLevel.getCapability(capability, target.position(), target.side());
+            var handler = lookup.apply(entity, target.side());
             return handler == null ? unavailable : operation.apply(handler);
-*///?} else {
-            return entity.getCapability(capability, target.side()).map(operation::apply).orElse(unavailable);
-//?}
         } finally {
             visited.remove(this);
             if (visited.isEmpty()) ACTIVE.remove();
@@ -137,21 +130,13 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
         fluidCaps.clear();
     }
 //?}
-    /** Platform capabilities stay here; the relay operations below are shared. */
+    /** Relay operations share the same capability lookup facade across both loaders. */
     private <R> R forwardItems(Direction side, R unavailable, Function<IItemHandler, R> operation) {
-//? if >=1.21.1 {
-        /*return forward(side, Capabilities.ItemHandler.BLOCK, unavailable, operation);
-*///?} else {
-        return forward(side, ForgeCapabilities.ITEM_HANDLER, unavailable, operation);
-//?}
+        return forward(side, BlockCapabilities::itemHandler, unavailable, operation);
     }
 
     private <R> R forwardFluids(Direction side, R unavailable, Function<IFluidHandler, R> operation) {
-//? if >=1.21.1 {
-        /*return forward(side, Capabilities.FluidHandler.BLOCK, unavailable, operation);
-*///?} else {
-        return forward(side, ForgeCapabilities.FLUID_HANDLER, unavailable, operation);
-//?}
+        return forward(side, BlockCapabilities::fluidHandler, unavailable, operation);
     }
 
     private final class ItemRelay implements IItemHandler {

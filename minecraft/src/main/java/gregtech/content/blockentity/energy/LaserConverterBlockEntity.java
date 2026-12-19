@@ -37,32 +37,39 @@ public final class LaserConverterBlockEntity extends GTEnergyBlockEntity impleme
             ()->!this.stopped,value->{this.stopped=!value;setChanged();},()->getBlockState().getValue(LaserConverterBlock.ACTIVE),()->emitted);
     @Override public gregtech.api.platform.machine.MachineControl machineControl(Direction side){return control;}
 //? if >=1.21.1 {
-    /*private final IEnergyStorage forgeEnergy = createForgeEnergy();
-    private IEnergyStorage createForgeEnergy() { return new IEnergyStorage() {
+    /*private final IEnergyStorage forgeEnergy = new ForgeEnergyInput();
 *///?} else {
-    private LazyOptional<IEnergyStorage> forgeEnergy = createForgeEnergy();
-    private LazyOptional<IEnergyStorage> createForgeEnergy() { return LazyOptional.of(() -> new IEnergyStorage() {
+    private LazyOptional<IEnergyStorage> forgeEnergy = LazyOptional.of(ForgeEnergyInput::new);
 //?}
-        public int receiveEnergy(int amount,boolean simulate) {
-            if (stopped || amount<=0)return 0;
-            int accepted=(int)Math.min(amount, spec().input()*2-energy);
-            if (!simulate && accepted>0){
-                energy+=accepted;
-                if (level!=null)conversionMeter.input(level.getGameTime(),accepted);
+
+    private final class ForgeEnergyInput implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int amount, boolean simulate) {
+            if (stopped || amount <= 0) return 0;
+            int accepted = (int) Math.min(amount, spec().input() * 2 - energy);
+            if (!simulate && accepted > 0) {
+                energy += accepted;
+                if (level != null) conversionMeter.input(level.getGameTime(), accepted);
                 setChanged();
             }
             return accepted;
         }
-        public int extractEnergy(int amount,boolean simulate){return 0;}
-        public int getEnergyStored(){return (int)energy;}
-        public int getMaxEnergyStored(){return (int)(spec().input()*2);}
-        public boolean canExtract(){return false;}
-        public boolean canReceive(){return !stopped;}
-//? if >=1.21.1 {
-    /*}; }
-*///?} else {
-    }); }
-//?}
+
+        @Override
+        public int extractEnergy(int amount, boolean simulate) { return 0; }
+
+        @Override
+        public int getEnergyStored() { return (int) energy; }
+
+        @Override
+        public int getMaxEnergyStored() { return (int) (spec().input() * 2); }
+
+        @Override
+        public boolean canExtract() { return false; }
+
+        @Override
+        public boolean canReceive() { return !stopped; }
+    }
     public LaserConverterBlockEntity(BlockPos pos,BlockState state){super(GTBlockEntities.LASER_CONVERTER.get(),pos,state);}
     public LaserSpec spec(){return ((LaserConverterBlock)getBlockState().getBlock()).spec();}
     public Direction front(){return getBlockState().getValue(LaserConverterBlock.FACING);}
@@ -106,7 +113,7 @@ public final class LaserConverterBlockEntity extends GTEnergyBlockEntity impleme
         return cap==ForgeCapabilities.ENERGY && spec().kind()==LaserSpec.Kind.FLUX && (side==null||side!=front())?forgeEnergy.cast():super.getCapability(cap,side);
     }
     @Override public void invalidateCaps(){super.invalidateCaps();forgeEnergy.invalidate();}
-    @Override public void reviveCaps(){super.reviveCaps();forgeEnergy=createForgeEnergy();}
+    @Override public void reviveCaps(){super.reviveCaps();forgeEnergy=LazyOptional.of(ForgeEnergyInput::new);}
 //?}
     @Override protected void saveData(CompoundTag tag,@Nullable HolderLookup.Provider lookup){super.saveData(tag,lookup);tag.putLong("gt.laser.energy",energy);tag.putBoolean("gt.stopped",stopped);}
     @Override protected void loadData(CompoundTag tag,@Nullable HolderLookup.Provider lookup){super.loadData(tag,lookup);energy=LaserWorkRules.stored(spec(),tag.getLong("gt.laser.energy"));stopped=tag.getBoolean("gt.stopped");}

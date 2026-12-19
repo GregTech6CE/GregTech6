@@ -46,8 +46,7 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity imp
     private final TankValveParameters valveSpec;
     FluidTankGT tank = new FluidTankGT().setOnChanged(this::setChanged);
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Nullable private LazyOptional<IFluidHandler> fluidCap;
 //?}
 

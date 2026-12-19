@@ -85,8 +85,7 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity im
     }
 
     private final IFluidHandler input = new FluidPort(this, true, false), output = new FluidPort(this, false, true);
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> this);
 //?}
     public LargeGasTurbineControllerBlockEntity(BlockPos pos, BlockState state) {

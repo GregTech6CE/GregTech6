@@ -18,8 +18,7 @@ import javax.annotation.Nullable;
 public class AddonFunctionalPartBlockEntity extends MultiblockPortBlockEntity
         implements FunctionalPartRuntime.Host, PartClientView {
     private final FunctionalPartRuntime function;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private final java.util.EnumMap<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> itemCaps =
             new java.util.EnumMap<>(Direction.class);
     private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> unsided =

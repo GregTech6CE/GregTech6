@@ -12,13 +12,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -58,13 +57,7 @@ public final class FluidDisplayInteraction {
             return InteractionResult.CONSUME;
         }
         for (var side : Direction.values()) {
-//? if >=1.21.1 {
-            /*IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
-*///?} else {
-            var entity = level.getBlockEntity(pos);
-            IFluidHandler handler = entity == null ? null
-                    : entity.getCapability(ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
-//?}
+            IFluidHandler handler = BlockCapabilities.fluidHandler(level, pos, side);
             // Native capability lookup retains sided cover/shutter/filter policy.
             if (handler != null && fillHandler(level.getBlockEntity(pos), handler, offered))
                 return InteractionResult.CONSUME;

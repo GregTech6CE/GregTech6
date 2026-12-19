@@ -45,8 +45,7 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
     private final UsbSwitchBlock.Kind kind;
     private int mode;
     private final ItemStackHandler items;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private final java.util.Map<Direction, LazyOptional<IItemHandler>> componentCaps = new java.util.EnumMap<>(Direction.class);
     private LazyOptional<IItemHandler> itemCapability;
 //?}
@@ -138,8 +137,7 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
                 return kind == UsbSwitchBlock.Kind.USB ? UsbDataMedia.isStick(stack) : UsbDataMedia.isDrive(stack);
             }
         };
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
         this.itemCapability = LazyOptional.of(() -> items);
 //?}
     }

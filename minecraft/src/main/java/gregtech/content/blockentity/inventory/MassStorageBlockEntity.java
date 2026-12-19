@@ -47,8 +47,7 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
     private boolean inventoryChanged = true;
     /** Material below one stored template item; persisted so nugget insertion never loses matter. */
     private long partialUnits;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Nullable
     private LazyOptional<IItemHandler> itemCap;
     @Nullable
@@ -330,12 +329,7 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
         if (!autoOutput() && (!emitsOverflow() || stored() <= baseCapacity())) return;
         BlockPos below = worldPosition.below();
         if (!level.hasChunkAt(below)) return;
-//? if >=1.21.1 {
-        /*IItemHandler target = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, below, Direction.UP);
-*///?} else {
-        BlockEntity neighbor = level.getBlockEntity(below);
-        IItemHandler target = neighbor == null ? null : neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElse(null);
-//?}
+        IItemHandler target = gregtech.engine.capability.BlockCapabilities.itemHandler(level, below, Direction.UP);
         if (target == null) {
             ejectIntoSpaceBelow(below);
             return;

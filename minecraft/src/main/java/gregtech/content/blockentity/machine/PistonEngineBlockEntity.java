@@ -82,6 +82,7 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity impl
             public boolean canExtract(){return false;}
             public boolean canReceive(){return isEnergyAcceptingFrom(GregTechTags.Energy.RF,face,false);}
         });
+    }
 *///?} else {
     @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
             net.minecraftforge.common.capabilities.Capability<T> capability, Direction side) {
@@ -102,8 +103,8 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity impl
         super.invalidateCaps();
         fluxPorts.values().forEach(net.minecraftforge.common.util.LazyOptional::invalidate);
         fluxPorts.clear();
-//?}
     }
+//?}
     public void cyclePower() { pistonState.cycleMode(); syncToClient(); }
     public void toggleStopped() { pistonState.toggleStopped(); syncToClient(); }
     public long operatingInput() { return pistonState.input(inputRate()); }

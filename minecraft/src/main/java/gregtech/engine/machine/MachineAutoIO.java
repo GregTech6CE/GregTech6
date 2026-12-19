@@ -12,7 +12,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -36,13 +35,8 @@ public final class MachineAutoIO {
 
     public MachineAutoIO(Host host) {
         this.host = host;
-//? if >=1.21.1 {
-/*        this.adjacentItems = new AdjacentCapabilityCache<>(host.autoIOOwner(), net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK);
-        this.adjacentFluids = new AdjacentCapabilityCache<>(host.autoIOOwner(), net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK);
-*///?} else {
-        this.adjacentItems = new AdjacentCapabilityCache<>(host.autoIOOwner(), ForgeCapabilities.ITEM_HANDLER);
-        this.adjacentFluids = new AdjacentCapabilityCache<>(host.autoIOOwner(), ForgeCapabilities.FLUID_HANDLER);
-//?}
+        this.adjacentItems = AdjacentCapabilityCache.items(host.autoIOOwner());
+        this.adjacentFluids = AdjacentCapabilityCache.fluids(host.autoIOOwner());
     }
 
     public void inputItems(Level level, BlockPos pos, int relDir) {

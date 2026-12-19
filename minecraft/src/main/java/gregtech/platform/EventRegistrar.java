@@ -447,8 +447,7 @@ public final class EventRegistrar {
             int extraLife = PileItemExpireHandler.onItemExpire(event.getEntity());
             if (extraLife < 0) return;
             if (extraLife > 0) event.setExtraLife(extraLife);
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
             event.setCanceled(true);
 //?}
         });

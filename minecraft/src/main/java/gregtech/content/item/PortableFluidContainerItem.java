@@ -42,31 +42,42 @@ public final class PortableFluidContainerItem extends GTBlockItem implements gre
     }
 //? if >=1.21.1 {
     /*public IFluidHandlerItem handler(ItemStack stack) {
-        return new FluidHandlerItemStack(gregtech.content.registry.GTFluidComponents.VESSEL_CONTENTS, stack, spec.capacity()) {
+        return new VesselFluidHandler(stack);
+    }
 *///?} else {
     @Override
     public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return new FluidHandlerItemStack(stack, spec.capacity()) {
+        return new VesselFluidHandler(stack);
+    }
 //?}
-            @Override
-            public boolean canFillFluidType(FluidStack fluid) {
-                return accepts(fluid);
-            }
 
-            @Override
-            public int getTankCapacity(int tank) {
-                return gregtech.content.tool.PortableContainerLimits.capacity(stack, spec);
-            }
+    private final class VesselFluidHandler extends FluidHandlerItemStack {
+        VesselFluidHandler(ItemStack container) {
+//? if >=1.21.1 {
+            /*super(gregtech.content.registry.GTFluidComponents.VESSEL_CONTENTS, container, spec.capacity());
+*///?} else {
+            super(container, spec.capacity());
+//?}
+        }
 
-            @Override
-            public int fill(FluidStack fluid, FluidAction action) {
-                int availableCapacity = Math.max(0, getTankCapacity(0) - getFluid().getAmount());
-                if (availableCapacity == 0 || fluid.isEmpty()) return 0;
-                return super.fill(
-                        gregtech.engine.fluid.FluidCompat.copyWithAmount(fluid, Math.min(availableCapacity, fluid.getAmount())),
-                        action);
-            }
-        };
+        @Override
+        public boolean canFillFluidType(FluidStack fluid) {
+            return accepts(fluid);
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return gregtech.content.tool.PortableContainerLimits.capacity(container, spec);
+        }
+
+        @Override
+        public int fill(FluidStack fluid, FluidAction action) {
+            int availableCapacity = Math.max(0, getTankCapacity(0) - getFluid().getAmount());
+            if (availableCapacity == 0 || fluid.isEmpty()) return 0;
+            return super.fill(
+                    gregtech.engine.fluid.FluidCompat.copyWithAmount(fluid, Math.min(availableCapacity, fluid.getAmount())),
+                    action);
+        }
     }
 
     public boolean accepts(FluidStack fluid) {

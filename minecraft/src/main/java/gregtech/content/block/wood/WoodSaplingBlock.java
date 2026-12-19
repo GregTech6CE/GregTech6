@@ -4,8 +4,7 @@ package gregtech.content.block.wood;
 /*import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-*///?} else {
-//?}
+*///?}
 import net.minecraft.world.level.block.SaplingBlock;
 //? if >=1.21.1 {
 /*import net.minecraft.world.level.block.state.*;

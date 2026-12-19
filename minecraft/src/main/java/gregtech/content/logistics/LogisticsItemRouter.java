@@ -1,5 +1,6 @@
 package gregtech.content.logistics;
 
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.inventory.MassStorageMaterialForms;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import gregtech.engine.stack.StackCompat;
@@ -9,10 +10,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+/*import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.IItemHandler;
 //?}
 
@@ -52,13 +51,7 @@ public final class LogisticsItemRouter {
             if (hostBlockEntity instanceof LogisticsStorageHost direct) {
                 int priority = direct.itemStoragePriority();
                 if (priority >= 1 && priority <= 3) {
-//? if >=1.21.1 {
-                    /*IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK,
-                            hostPosition, (Direction)null);
-*///?} else {
-                    IItemHandler handler = hostBlockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, null)
-                            .resolve().orElse(null);
-//?}
+                    IItemHandler handler = BlockCapabilities.itemHandler(hostBlockEntity, null);
                     if (handler != null) {
                         ItemStack selected = direct.itemStorageFilter();
                         ItemStack filter = selected == null ? ItemStack.EMPTY : selected.copy();
@@ -118,13 +111,7 @@ public final class LogisticsItemRouter {
                     reserved.add(new Reservation(candidate ->
                             MassStorageMaterialForms.reserves(selected, candidate)));
                 }
-//? if >=1.21.1 {
-                /*IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK,
-                        targetPosition, face.getOpposite());
-*///?} else {
-                IItemHandler handler = targetBlockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER,
-                        face.getOpposite()).resolve().orElse(null);
-//?}
+                IItemHandler handler = BlockCapabilities.itemHandler(targetBlockEntity, face.getOpposite());
                 if (handler == null)
                     continue;
                 Endpoint endpoint = new Endpoint(targetPosition, handler, filter,

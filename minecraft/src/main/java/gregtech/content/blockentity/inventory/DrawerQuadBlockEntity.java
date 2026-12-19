@@ -32,8 +32,7 @@ public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContent
     private boolean sidedAccess, loading, refilling, capsValid = true;
     // Only used to retain over-capacity contents from the earlier, incorrect bulk implementation.
     private final List<ItemStack> overflow = new ArrayList<>();
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private final Map<Integer, LazyOptional<IItemHandler>> capabilities = new HashMap<>();
 //?}
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
@@ -88,8 +87,7 @@ public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContent
             }
         };
     }
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) return capsValid && !isRemoved()
                 ? capabilities.computeIfAbsent(side == null ? 6 : side.ordinal(), ignored -> LazyOptional.of(() -> view(accessibleSlots(side)))).cast()

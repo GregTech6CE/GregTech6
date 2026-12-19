@@ -40,8 +40,7 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         }
     };
     private final IFluidHandler input = new FluidPort(this, true, false), output = new FluidPort(this, false, true);
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> this);
 //?}
     public LargeTurbineControllerBlockEntity(BlockPos pos, BlockState state) {

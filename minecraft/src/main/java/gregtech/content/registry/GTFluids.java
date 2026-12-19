@@ -309,8 +309,7 @@ public final class GTFluids {
         if (nonLiquid) properties.canPushEntity(false).motionScale(0.0D)
                 .fallDistanceModifier(1.0F).canExtinguish(false).canSwim(false).canDrown(false);
         FluidType type = new FluidType(properties) {
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
             @Override
             public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
                 consumer.accept(clientExtensions(entry));
