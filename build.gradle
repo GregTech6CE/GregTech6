@@ -15,6 +15,20 @@ allprojects {
     tasks.withType(org.gradle.jvm.tasks.Jar).configureEach { includeEmptyDirs = false }
 }
 
+// Serialize ModDevGradle's NFRT artifact creation across all four loader nodes so parallel builds
+// never spawn concurrent Minecraft decompile/remap JVMs on memory-constrained machines.
+abstract class MinecraftArtifactsMutex
+        implements org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None> {}
+def minecraftArtifactsMutex = gradle.sharedServices.registerIfAbsent(
+        'createMinecraftArtifactsMutex', MinecraftArtifactsMutex) {
+    maxParallelUsages = 1
+}
+subprojects {
+    tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
+        usesService(minecraftArtifactsMutex)
+    }
+}
+
 // Formatting lives in the build, not in individual edits. The inlined API sources keep
 // their own formatting pass; committed generated sources stay untouched in this pass.
 // Local checks only look at files changed since the default branch; CI keeps the full check.

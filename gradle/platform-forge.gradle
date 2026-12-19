@@ -2,8 +2,7 @@
 apply plugin: 'eclipse'
 apply plugin: 'idea'
 apply plugin: 'maven-publish'
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'org.spongepowered.mixin'
+apply plugin: 'net.neoforged.moddev.legacyforge'
 apply from: rootProject.file('gradle/distribution-license.gradle')
 
 // Forge development runs access the shared source set while this project is configuring.
@@ -11,12 +10,6 @@ evaluationDependsOn(':core')
 evaluationDependsOn(':api')
 evaluationDependsOn(":api-platform:${project.name}")
 def platformApi = project(":api-platform:${project.name}")
-
-// GameTest runs use the normal test source set; it never enters either release jar.
-sourceSets.test {
-    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-    runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
-}
 
 version = mod_version
 // Stonecutter gives the host and API nodes the same project name. Keep their
@@ -31,120 +24,83 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
-minecraft {
-    // The mappings can be changed at any time and must be in the following format.
-    // Channel:   Version:
-    // official   MCVersion             Official field/method names from Mojang mapping files
-    // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
-    //
-    // You must be aware of the Mojang license when using the 'official' or 'parchment' mappings.
-    // See more information here: https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
-    //
-    // Parchment is an unofficial project maintained by ParchmentMC, separate from MinecraftForge
-    // Additional setup is needed to use their mappings: https://parchmentmc.org/docs/getting-started
-    //
-    // Use non-default mappings at your own risk. They may not always work.
-    // Simply re-run your setup task after changing the mappings to update your workspace.
-    mappings channel: mapping_channel, version: mapping_version
 
-    // When true, this property will have all Eclipse/IntelliJ IDEA run configurations run the "prepareX" task for the given run configuration before launching the game.
-    // In most cases, it is not necessary to enable.
-    // enableEclipsePrepareRuns = true
-    // enableIdeaPrepareRuns = true
+// maven.neoforged.net is unavailable in some regions; replace plugin defaults with mirrors first.
+repositories.clear()
+repositories {
+    maven { url = 'https://libraries.minecraft.net/' }
+    maven { url = 'https://neoforged.forgecdn.net/releases' }
+    maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
+    maven {
+        name = 'MinecraftForge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+    // Official fallback; reached only when the mirrors lack an artifact.
+    maven { url = 'https://maven.neoforged.net/releases/' }
+    mavenCentral()
+    maven { name = 'BlameJared'; url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' } }
+    maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { name = 'EMI'; url = 'https://repo.sleeping.town/'; content { includeGroup 'dev.emi' } }
+    maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases'; content { includeGroupAndSubgroups 'dev.latvian' } }
+    maven { name = 'Architectury'; url = 'https://maven.architectury.dev/'; content { includeGroup 'dev.architectury' } }
+}
 
-    // This property allows configuring Gradle's ProcessResources task(s) to run on IDE output locations before launching the game.
-    // It is REQUIRED to be set to true for this template to function.
-    // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
-    copyIdeResources = true
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    addModdingDependenciesTo sourceSets.test
 
-    // When true, this property will add the folder name of all declared run configurations to generated IDE run configurations.
-    // The folder name can be set on a run configuration using the "folderName" property.
-    // By default, the folder name of a run configuration is the name of the Gradle project containing it.
-    // generateRunFolders = true
-
-    // This property enables access transformers for use in development.
-    // They will be applied to the Minecraft artifact.
-    // The access transformer file can be anywhere in the project.
-    // However, it must be at "META-INF/accesstransformer.cfg" in the final mod jar to be loaded by Forge.
-    // This default location is a best practice to automatically put the file in the right place in the final jar.
-    // See https://docs.minecraftforge.net/en/latest/advanced/accesstransformers/ for more information.
-    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
-
-    // Default run configurations.
-    // These can be tweaked, removed, or duplicated as needed.
     runs {
-        // applies to all the run configs below
         configureEach {
-            workingDirectory project.file('run')
-
-            // Recommended logging data for a userdev environment
-            // The markers can be added/remove as needed separated by commas.
-            // "SCAN": For mods scan.
-            // "REGISTRIES": For firing of registry events.
-            // "REGISTRYDUMP": For getting the contents of all registries.
-            property 'forge.logging.markers', 'REGISTRIES'
-
-            // Recommended logging level for the console
-            // You can set various levels here.
-            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
-            property 'forge.logging.console.level', 'debug'
-
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                    source platformApi.sourceSets.main
-                    source project(':core').sourceSets.main
-                    source project(':api').sourceSets.main
-                }
-            }
+            gameDirectory = project.file('run')
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
         }
 
         client {
-            // Jade dev: remap mixin refmaps (https://jademc.readthedocs.io/en/latest/plugins22/getting-started/)
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            client()
+            // LegacyForgeModDevPlugin automatically configures mixin.env.remapRefMap=true and
+            // mixin.env.refMapRemappingFile=<build/moddev/artifacts/intermediateToNamed.srg>
+            // on every run, so Jade's refmap remaps without manual properties.
         }
 
         server {
+            server()
             if (project.findProperty('serverDirectory')) {
-                workingDirectory project.file(project.property('serverDirectory'))
+                gameDirectory = project.file(project.property('serverDirectory'))
             }
-            jvmArgs '-Xmx4g', '-XX:+UseSerialGC'
-            args '--nogui'
+            jvmArguments.addAll '-Xmx4g', '-XX:+UseSerialGC'
+            programArgument '--nogui'
         }
 
         data {
-            // example of overriding the workingDirectory set in configureEach above
-            workingDirectory project.file('run-data')
-
-            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            args '--mod', mod_id, '--all', '--output', rootProject.file('minecraft/versions/1.20.1-forge/src/main/resources/'), '--existing', file('build/resources/main/')
+            data()
+            gameDirectory = project.file('run-data')
+            programArguments.addAll '--mod', mod_id, '--all',
+                    '--output', rootProject.file('minecraft/versions/1.20.1-forge/src/main/resources/').absolutePath,
+                    '--existing', file('build/resources/main/').absolutePath
         }
 
         // ./gradlew :minecraft:1.20.1-forge:runGameTestServer
         gameTestServer {
-            workingDirectory project.file(project.findProperty('gameTestDirectory') ?: 'build/gametest-run')
-            jvmArgs "-Xmx${project.findProperty('gameTestHeap') ?: '3g'}"
-            property 'forge.enabledGameTestNamespaces', 'gt6ce'
+            type = 'gameTestServer'
+            sourceSet = sourceSets.test
+            gameDirectory = project.file(project.findProperty('gameTestDirectory') ?: 'build/gametest-run')
+            jvmArgument "-Xmx${project.findProperty('gameTestHeap') ?: '3g'}"
+            systemProperty 'forge.enabledGameTestNamespaces', 'gt6ce'
             // The shared debug level floods the test log; the run only needs the test summary.
-            property 'forge.logging.console.level', 'info'
-            mods { "${mod_id}" { source sourceSets.test } }
+            logLevel = org.slf4j.event.Level.INFO
         }
     }
-}
 
-// Include resources generated by data generators.
-// Native resources are supplied by the Stonecutter resource artifacts above.
-
-repositories {
-    // ForgeGradle resolves fg.deobf dependencies through its local mapped-artifact repository.
-    // Exclusive group filters prevent those synthetic mapped coordinates from reaching it.
-    maven { name = 'BlameJared'; url = 'https://maven.blamejared.com'; content {includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }}
-    maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven'; content {includeGroup 'maven.modrinth' }}
-    maven { name = 'EMI'; url = 'https://repo.sleeping.town/'; content {includeGroup 'dev.emi' }}
-    maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases'; content {includeGroupAndSubgroups 'dev.latvian' }}
-    maven { name = 'Architectury'; url = 'https://maven.architectury.dev/'; content {includeGroup 'dev.architectury' }}
-    mavenCentral { content { includeGroup 'org.appliedenergistics' } }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet platformApi.sourceSets.main
+            sourceSet project(':core').sourceSets.main
+            sourceSet project(':api').sourceSets.main
+            sourceSet sourceSets.test
+        }
+    }
 }
 
 dependencies {
@@ -156,100 +112,102 @@ dependencies {
     } else {
         implementation project(':core')
     }
-    // Specify the version of Minecraft to use.
-    // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
-    // The "userdev" classifier will be requested and setup by ForgeGradle.
-    // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
-    // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
-    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}"
     if (project.findProperty('emiOnlySmoke') != 'true') {
-        runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+        modRuntimeOnly "mezz.jei:jei-${minecraft_version}-forge:${jei_version}"
     }
-    compileOnly fg.deobf('dev.emi:emi-forge:1.1.24+1.20.1:api')
+    modCompileOnly 'dev.emi:emi-forge:1.1.24+1.20.1:api'
     if (project.findProperty('emiSmoke') == 'true') {
-        runtimeOnly fg.deobf('dev.emi:emi-forge:1.1.24+1.20.1')
+        modRuntimeOnly 'dev.emi:emi-forge:1.1.24+1.20.1'
     }
 
-    compileOnly fg.deobf("maven.modrinth:jade:${jade_version}")
-    runtimeOnly fg.deobf("maven.modrinth:jade:${jade_version}")
+    modCompileOnly "maven.modrinth:jade:${jade_version}"
+    modRuntimeOnly "maven.modrinth:jade:${jade_version}"
     if (project.findProperty('compatRuntime') == 'ie') {
-        runtimeOnly fg.deobf("maven.modrinth:immersiveengineering:${ie_version}")
+        modRuntimeOnly "maven.modrinth:immersiveengineering:${ie_version}"
     }
     if (project.findProperty('compatRuntime') == 'mek') {
-        runtimeOnly fg.deobf("maven.modrinth:mekanism:${mek_version}")
+        modRuntimeOnly "maven.modrinth:mekanism:${mek_version}"
     }
     // GuideME 1.20.1 :api is already Mojang-mapped; only the runtime mod jar is SRG-reobfuscated.
     compileOnly "org.appliedenergistics:guideme:${guideme_version}:api"
-    runtimeOnly fg.deobf("maven.modrinth:guideme:${guideme_version}")
+    modRuntimeOnly "maven.modrinth:guideme:${guideme_version}"
     if (project.findProperty('compatRuntime') == 'ae') {
-        runtimeOnly fg.deobf("maven.modrinth:ae2:${ae_version}")
+        modRuntimeOnly "maven.modrinth:ae2:${ae_version}"
     }
     if (project.findProperty('compatRuntime') == 'pr') {
         // 4.20.0 is the Forge 1.20.1 jar. 4.21.0 is also published for NeoForge 1.20.4 under the
-        // same Maven version, so this coordinate has to stay on 4.20.0. The jar is SRG and needs deobf.
-        runtimeOnly fg.deobf("maven.modrinth:project-red-core:${pr_version}")
-        runtimeOnly fg.deobf("maven.modrinth:codechicken-lib:${ccl_version}")
-        runtimeOnly fg.deobf("maven.modrinth:cb-multipart:${cbm_version}")
+        // same Maven version, so this coordinate has to stay on 4.20.0. The jar is SRG and needs remapping.
+        modRuntimeOnly "maven.modrinth:project-red-core:${pr_version}"
+        modRuntimeOnly "maven.modrinth:codechicken-lib:${ccl_version}"
+        modRuntimeOnly "maven.modrinth:cb-multipart:${cbm_version}"
     }
     if (project.findProperty('compatRuntime') == 'hc') {
-        runtimeOnly fg.deobf("maven.modrinth:pams-harvestcraft-2-food-core:${hc_version}")
+        modRuntimeOnly "maven.modrinth:pams-harvestcraft-2-food-core:${hc_version}"
     }
     // KubeJS stays off the production jar. The classes are loaded only when KubeJS reads kubejs.plugins.txt.
-    compileOnly fg.deobf("dev.latvian.mods:kubejs-forge:${kubejs_forge_version}")
-    compileOnly fg.deobf("dev.latvian.mods:rhino-forge:${rhino_forge_version}")
-    compileOnly fg.deobf("dev.architectury:architectury-forge:${architectury_forge_version}")
+    modCompileOnly "dev.latvian.mods:kubejs-forge:${kubejs_forge_version}"
+    modCompileOnly "dev.latvian.mods:rhino-forge:${rhino_forge_version}"
+    modCompileOnly "dev.architectury:architectury-forge:${architectury_forge_version}"
     if (project.findProperty('kubejsRuntime')?.toString() == 'true') {
-        runtimeOnly fg.deobf("dev.latvian.mods:kubejs-forge:${kubejs_forge_version}")
-        runtimeOnly fg.deobf("dev.latvian.mods:rhino-forge:${rhino_forge_version}")
-        runtimeOnly fg.deobf("dev.architectury:architectury-forge:${architectury_forge_version}")
+        modRuntimeOnly "dev.latvian.mods:kubejs-forge:${kubejs_forge_version}"
+        modRuntimeOnly "dev.latvian.mods:rhino-forge:${rhino_forge_version}"
+        modRuntimeOnly "dev.architectury:architectury-forge:${architectury_forge_version}"
     }
 
     // §105: the mixin annotation processor generates gregtech.refmap.json (named -> SRG), which is what
     // makes the mixin work in the obfuscated production environment too.
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
-    // Example mod dependency using a mod jar from ./libs with a flat dir repository
-    // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
-    // The group id is ignored when searching -- in this case, it is "blank"
-    // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
+    // LegacyForge 2.0.142 omits Forge 1.20.1's timestamped mcp_config zip and its joined-jar
+    // libraries from the NFRT artifact manifest, causing NFRT to download directly from
+    // maven.neoforged.net. Resolving them through Gradle's mirror repositories populates the manifest.
+    neoFormRuntimeExternalTools 'de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412@zip'
+    neoFormRuntimeExternalTools('net.minecraftforge:mergetool:1.1.7:api') { transitive = false }
+    neoFormRuntimeExternalTools('org.jetbrains:annotations:24.0.1') { transitive = false }
+}
 
-    // For more info:
-    // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
-    // http://www.gradle.org/docs/current/userguide/dependency_management.html
+// Mirror NeoForge's test compileClasspath so unit tests can compile against modCompileOnly APIs
+// (Jade, JEI, EMI, KubeJS) without pulling optional mods into the production jar; testRuntimeOnly
+// already extends runtimeOnly (including modRuntimeOnly remapping constraints).
+configurations.named('testCompileOnly').configure {
+    extendsFrom configurations.named('compileOnly').get()
 }
 
 // ---------------------------------------------------------------------------
 // Mixins (§105)
 // ---------------------------------------------------------------------------
-// The refmap the annotation processor writes is contributed to the jar by MixinGradle; declaring the
-// sourceSet here is what tells the plugin which refmap belongs to the main sources.
+// ModDevGradle's MixinExtension passes the refmap and TSRG outputs to the annotation
+// processor under build/mixin/, bundles the refmap into jar, and feeds the TSRG file
+// into reobfJar. It only applies mixin.config to dev run arguments, so MANIFEST.MF
+// must still declare MixinConfigs explicitly for production Forge.
 mixin {
     add sourceSets.main, 'gregtech.refmap.json'
     config 'gregtech.mixins.json'
 }
 
-def mixinMappingsFile = layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
+def mixinMappingsFile = layout.buildDirectory.file('mixin/gregtech.refmap.json.mappings.tsrg')
 
-// The refmap and shadow mappings aggregate every mixin. A partial Java compile can drop them,
-// and Gradle build-cache hits omit compileJava-mappings.tsrg unless all MixinGradle outputs
-// are declared explicitly on compileJava.
+// The refmap and shadow mappings aggregate every mixin. Keep full compilation enabled
+// so a partial Java compile can never truncate build/mixin/gregtech.refmap.json or
+// build/mixin/gregtech.refmap.json.mappings.tsrg. Both files are already declared as
+// @OutputFile on MixinCompilerArgs, so Gradle build-cache hits restore them.
 tasks.named('compileJava', JavaCompile).configure {
     options.incremental = false
-    outputs.file(layout.buildDirectory.file('tmp/compileJava/gregtech.refmap.json'))
-    outputs.file(layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json'))
-    outputs.file(mixinMappingsFile)
 }
 
-// ForgeGradle reads shadow mappings from extraMappings when it rewrites the jar.
-tasks.matching { it.name == 'reobfJar' }.configureEach {
-    extraMappings.from(files(mixinMappingsFile).builtBy(tasks.named('compileJava')))
+// ModDevGradle automatically wires reobfJar as a non-in-place RemapJar task whose
+// default destinationDirectory is build/libs. Redirect it to build/forge-intermediates
+// so build/libs only ever holds distributionJar.
+def reobfJarTask = tasks.named('reobfJar', Jar)
+reobfJarTask.configure {
+    destinationDirectory = layout.buildDirectory.dir('forge-intermediates')
     doFirst {
         def tsrg = mixinMappingsFile.get().asFile
         if (!tsrg.isFile() || tsrg.length() == 0L) {
-            throw new GradleException("Missing MixinGradle shadow mappings: ${tsrg}")
+            throw new GradleException("Missing Mixin shadow mappings: ${tsrg}")
         }
     }
 }
@@ -279,45 +237,44 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
-// Example for how to get properties into the manifest for reading at runtime.
+def forgeManifestAttributes = [
+        'Specification-Title'   : mod_id,
+        'Specification-Vendor'  : mod_authors,
+        'Specification-Version' : '1', // We are version 1 of ourselves
+        'Implementation-Title'  : rootProject.name,
+        'Implementation-Version': project.version.toString(),
+        'Implementation-Vendor' : mod_authors,
+        // Production Forge reads MixinConfigs from MANIFEST.MF; ModDevGradle's mixin.config
+        // only injects --mixin.config into development runs.
+        'MixinConfigs'          : 'gregtech.mixins.json'
+]
+
+// Stage 1a: named (Mojmap) platform intermediate. Keep :core and :api out of the
+// remapping pass so their Java 17 bytecode remains untouched and identical on both loaders.
+// ModDevGradle already attaches finalizedBy(reobfJar).
 tasks.named('jar', Jar).configure {
-    // ForgeGradle rewrites every class in this jar, including pure Java constant pools.
-    // Keep core out of that pass and add its untouched output in distributionJar below.
     from platformApi.sourceSets.main.output
-    destinationDirectory = layout.buildDirectory.dir('forge-intermediates')
+    destinationDirectory = layout.buildDirectory.dir('forge-intermediates/dev')
     duplicatesStrategy = DuplicatesStrategy.FAIL
     preserveFileTimestamps = false
     reproducibleFileOrder = true
     // Merged resource outputs can contain directories whose files were deleted.
     includeEmptyDirs = false
     manifest {
-        attributes([
-                'Specification-Title'     : mod_id,
-                'Specification-Vendor'    : mod_authors,
-                'Specification-Version'   : '1', // We are version 1 of ourselves
-                'Implementation-Title'    : rootProject.name,
-                'Implementation-Version'  : project.jar.archiveVersion,
-                'Implementation-Vendor'   : mod_authors
-        ])
+        attributes(forgeManifestAttributes)
     }
 
-    // §107 (2026-09-18): the mod jar passed the plain-ZIP ceiling of 65,535 entries - `:jar` failed with
-    // "Archive contains more than 65535 entries" once the ore asset batch added 1,662 files (554 ore
-    // blocks x blockstate + block model + item model). Every entry is a real asset the game loads, so
-    // the fix is the zip64 extension rather than dropping files; java.util.zip, the mod-file finder and
-    // Mixin's zip handling all read zip64, and Forge's reobfuscator keeps the extension.
+    // §107 (2026-09-18): retain zip64 support so large asset catalogs never hit the
+    // 65,535-entry plain-ZIP ceiling.
     zip64 = true
-
-    // This is the preferred method to reobfuscate your jar file
-    finalizedBy 'reobfJar'
 }
 
-// RenameJarInPlace replaces jar.archiveFile. Its output must be consumed only after
-// reobfJar finishes, while the shared Java 17 classes remain byte-identical on both loaders.
+// Stage 2: consume the SRG-remapped output of reobfJar (NOT jar.archiveFile, which stays
+// Mojmap under ModDevGradle) and merge the untouched :core and :api outputs plus licenses.
 def distributionJar = tasks.register('distributionJar', Jar) {
-    dependsOn 'reobfJar', ':core:classes', ':api:classes'
+    dependsOn reobfJarTask, ':core:classes', ':api:classes'
     destinationDirectory = layout.buildDirectory.dir('libs')
-    from({ zipTree(tasks.named('jar', Jar).get().archiveFile.get().asFile) }) {
+    from({ zipTree(reobfJarTask.get().archiveFile.get().asFile) }) {
         exclude 'META-INF/MANIFEST.MF'
     }
     from(project(':core').sourceSets.main.output)
@@ -328,11 +285,8 @@ def distributionJar = tasks.register('distributionJar', Jar) {
     includeEmptyDirs = false
     zip64 = true
     addDistributionLicense(it)
-    // Merge the complete platform manifest, including MixinGradle's late additions.
-    doFirst {
-        def platformManifest = zipTree(tasks.named('jar', Jar).get().archiveFile.get().asFile)
-                .matching { include 'META-INF/MANIFEST.MF' }.singleFile
-        manifest.from(platformManifest)
+    manifest {
+        attributes(forgeManifestAttributes)
     }
 }
 
@@ -602,44 +556,4 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
-}
-
-// ---------------------------------------------------------------------------
-// Legacy classpath files for IDE launches
-// ---------------------------------------------------------------------------
-// ForgeGradle only writes build/classpath/<run>_minecraftClasspath.txt while a Gradle run task
-// actually executes. The IDEA run configurations (genIntellijRuns) launch the game directly and
-// only reference that file, so after a `clean` or a jar build the file is gone and the launch
-// dies in modlauncher with:
-//
-//   java.lang.module.ResolutionException: Modules main and gregtech export package ...
-//
-// because Forge then falls back to treating build/classes/java/main as the module "main" while
-// MOD_CLASSES still declares the mod module "gregtech". All four variants hold the same
-// Minecraft/Forge classpath, so restoring a missing one from any sibling is faithful.
-tasks.register('ensureRunClasspaths') {
-    description = 'Restores a missing build/classpath/<run>_minecraftClasspath.txt for IDE launches.'
-    group = 'forgegradle runs'
-    doLast {
-        def dir = file('build/classpath')
-        if (!dir.isDirectory()) return
-        def sources = dir.listFiles()?.findAll { it.name.endsWith('_minecraftClasspath.txt') && it.length() > 0 }
-        ['runClient', 'runServer', 'runData'].each { runName ->
-            def target = new File(dir, "${runName}_minecraftClasspath.txt")
-            if (target.exists()) return
-            if (sources == null || sources.isEmpty()) {
-                logger.warn("[gregtech] ${target.name} is missing and no sibling classpath file exists yet;" +
-                        " run './gradlew runClient' once before launching from the IDE.")
-                return
-            }
-            target.text = sources[0].text
-            logger.lifecycle("[gregtech] restored ${target.name} from ${sources[0].name}")
-        }
-    }
-}
-
-// genIntellijRuns wires these prep tasks as the IDE before-run steps, so the file is restored
-// right before every IDE launch instead of failing with the module conflict above.
-['prepareRunClientCompile', 'prepareRunServerCompile', 'prepareRunDataCompile'].each { prepTask ->
-    tasks.matching { it.name == prepTask }.configureEach { finalizedBy 'ensureRunClasspaths' }
 }
