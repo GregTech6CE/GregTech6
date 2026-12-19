@@ -21,8 +21,8 @@ public final class BookShelfRules {
             "minecraft:book",
             "minecraft:writable_book",
             "minecraft:written_book",
-            "gt6ce:dusty_guide_book",
-            "gt6ce:dusty_material_dictionary");
+            "gt6ce:guide_book",
+            "gt6ce:dusty_guide_book");
 
     private static final java.util.Set<String> DISPLAY = java.util.Set.of(
             "minecraft:paper",
@@ -45,7 +45,7 @@ public final class BookShelfRules {
             "minecraft:cobblestone");
 
     public static int enchantPower(String id) {
-        return id.equals("minecraft:enchanted_book") ? 2 : (NORMAL.contains(id) || ColoredBookRules.isBook(id)) ? 1 : 0;
+        return id.equals("minecraft:enchanted_book") ? 2 : NORMAL.contains(id) ? 1 : 0;
     }
 
     public static boolean canPlace(String id) {

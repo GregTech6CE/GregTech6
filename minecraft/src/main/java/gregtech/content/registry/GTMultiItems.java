@@ -63,16 +63,6 @@ public final class GTMultiItems {
                         REGISTRY_NAMESPACE,
                         "dusty_guide_book",
                         () -> new gregtech.content.loot.LootBagItem(new Item.Properties().stacksTo(64), "gt.books")));
-        // GT6's Dusty Material Dictionary (MultiItemBooks, addItem 32766) rolls gt.matdicts, the
-        // table GTLootTables builds from the registered materials. Assets come from
-        // tools/generate_material_dictionary_assets.py.
-        BY_ID.put(
-                "dusty_material_dictionary",
-                registrar.item(
-                        REGISTRY_NAMESPACE,
-                        "dusty_material_dictionary",
-                        () -> new gregtech.content.loot.LootBagItem(
-                                new Item.Properties().stacksTo(64), "gt.matdicts")));
         // GT6's Loot Bottle (MultiItemBottles "Clouded Bottle", addItem 32761) opens gt.bottles —
         // the last GT table the port had deferred; assets from tools/generate_loot_bottle_assets.py.
         BY_ID.put(
@@ -95,8 +85,6 @@ public final class GTMultiItems {
             return new gregtech.content.item.BottleItem(
                     bottleFluid, gregtech.content.food.GTBottles.amountOf(id), props);
         return switch (id) {
-            case "printed_pages", "many_printed_pages" ->
-                new gregtech.content.item.PrintedPagesItem(id.equals("many_printed_pages"), props);
             case "portable_scanner", "portable_cropnalyzer", "debug_scanner" ->
                 new gregtech.content.item.ScannerItem(name, gregtech.engine.tool.ScannerEnergyRules.forItem(id), props);
             case "radaway" -> new gregtech.content.item.RadawayItem();

@@ -2,6 +2,7 @@
  * MultiTileEntityTank.addToolTips and its structure/facing superclass chain. */
 package gregtech.client;
 
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.multiblock.OriginalTankTooltipData;
 import gregtech.content.multiblock.TankValveParameters;
 import gregtech.engine.fluid.FluidHazard;
@@ -23,8 +24,10 @@ public final class MultiblockTankTooltips {
             ItemStack stack,
             List<Component> lines,
             @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
-        for (var key : OriginalTankTooltipData.structureKeys(size)) add(lines, key, ChatFormatting.WHITE);
+        if (!GuideMeBridge.isLoaded()) {
+            add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
+            for (var key : OriginalTankTooltipData.structureKeys(size)) add(lines, key, ChatFormatting.WHITE);
+        }
         long capacity = spec.capacity();
         var tank = new FluidTankGT(capacity);
         var data = CommonBlockTooltips.blockData(stack);

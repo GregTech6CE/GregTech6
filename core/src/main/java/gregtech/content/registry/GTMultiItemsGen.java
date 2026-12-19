@@ -85,8 +85,6 @@ final class GTMultiItemsGen {
         "stone_generator_module", "Stone Generator Module", "randomtools", "T",
         "basalt_generator_module", "Basalt Generator Module", "randomtools", "T",
         "blackstone_generator_module", "Blackstone Generator Module", "randomtools", "T",
-        "printed_pages", "Printed Pages", "randomtools", "",
-        "many_printed_pages", "Many Printed Pages", "randomtools", "",
         "empty_blueprint", "Empty Blueprint", "randomtools", "T",
         "blueprint", "Blueprint", "randomtools", "T",
         "magic_research_paper_introduction", "Magic Research Paper (Introduction)", "randomtools", "",

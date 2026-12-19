@@ -22,14 +22,14 @@ public final class RecipeResourceConverter {
             "minecraft:smelting",
             "gt6ce:tool_shaped",
             "gt6ce:tool_shapeless",
-            "gt6ce:book_binding",
             "gt6ce:spike_conversion",
             "gt6ce:tape_repack",
             "gt6ce:tool_repair",
             "gt6ce:wire_merge",
-            "gt6ce:wire_split");
+            "gt6ce:wire_split",
+            "gt6ce:guide_book");
     private static final Set<String> RESULTLESS_TYPES =
-            Set.of("gt6ce:tool_repair", "gt6ce:wire_merge", "gt6ce:wire_split");
+            Set.of("gt6ce:tool_repair", "gt6ce:wire_merge", "gt6ce:wire_split", "gt6ce:guide_book");
 
     private RecipeResourceConverter() {}
 

@@ -9,6 +9,7 @@ import gregtech.engine.multiblock.tracking.*;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -194,5 +195,21 @@ public final class MultiblockRegistration {
     public static Map<Block, TrackedMultiblock> controllers() {
         validate();
         return Collections.unmodifiableMap(CONTROLLERS);
+    }
+
+    /** Returns the declarative structure definition for a registered controller block, or null if none. */
+    public static @Nullable StructureDefinition.Declarative declarative(Block block) {
+        var tracked = controllers().get(block);
+        if (tracked == null) return null;
+        return tracked.structureDefinition() instanceof StructureDefinition.Declarative def ? def : null;
+    }
+
+    /** Returns the declared structure name for a registered controller block, or null if none. */
+    public static @Nullable String structureName(Block block) {
+        validate();
+        var declared = BY_BLOCK.get(block);
+        return declared == null || declared.binding() == null
+                ? null
+                : declared.binding().structureName();
     }
 }

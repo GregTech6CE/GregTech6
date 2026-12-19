@@ -379,12 +379,11 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
         }
     }
 
-    /** All eight GT6 workshop manuals and both utility tapes in their original fixed slots. */
+    /** Remaining seven GT6 workshop manuals (slots 0..6) and both utility tapes in their original slots (8..9). */
     private static void workshopShelfSupplies(GTDungeonData data) {
         if (!(data.level.getBlockEntity(new BlockPos(data.x + 4, data.y + 3, data.z + 1))
                 instanceof BookShelfBlockEntity shelf)) return;
         String[] manuals = {
-            "Manual_Elements",
             "Manual_Alloys",
             "Manual_Smeltery",
             "Manual_Random",

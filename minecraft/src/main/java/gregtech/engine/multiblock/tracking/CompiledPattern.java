@@ -244,6 +244,11 @@ public final class CompiledPattern {
         return groups[group].min;
     }
 
+    /** Declared maximum copy count, or {@code -1} when unbounded. */
+    public int groupMaximum(int group) {
+        return groups[group].max;
+    }
+
     public int groupLimit(int group, int worldHeight) {
         return Math.min(Math.max(1, worldHeight), groups[group].limit);
     }

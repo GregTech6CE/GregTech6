@@ -109,7 +109,7 @@ final class WireSizeEmiRecipes {
         }
     }
 
-    private static boolean isActiveRecipe(
+    static boolean isActiveRecipe(
             RecipeManager manager, ResourceLocation id, Class<? extends CraftingRecipe> type) {
         if (manager == null) return false;
 //? if >=1.21.1 {

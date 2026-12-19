@@ -1,8 +1,6 @@
 package gregtech.content.loot;
 
 import gregtech.content.book.GTBooks;
-import gregtech.content.book.GTMaterialDictionary;
-import gregtech.api.material.GTMaterial;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.recipe.generated.GTLootGen;
 import gregtech.platform.Mc;
@@ -80,26 +78,6 @@ public final class GTLootTables {
                     Integer.parseInt(parts[3]), parts[4], stack);
             TABLES.computeIfAbsent(entry.table(), key -> new ArrayList<>()).add(entry);
         }
-        materialDictionaries();
-    }
-
-    /**
-     * GT6's {@code gt.matdicts} table ({@code Loader_Loot}): one row per material that has a
-     * dictionary book, weight 144, exactly like the original loops over
-     * {@code OreDictMaterial.MATERIAL_ARRAY}. The table is built here rather than transpiled because
-     * its rows depend on the registered materials, just as in GT6.
-     */
-    private static void materialDictionaries() {
-        List<Row> rows = new ArrayList<>();
-        for (GTMaterial material : GTMaterialDictionary.materials()) {
-            ItemStack book = GTMaterialDictionary.bookStack(material);
-            if (book.isEmpty() || !gregtech.GregTechConfig.lootEnabled("gt.matdicts", GTMaterialDictionary.MAPPING_PREFIX + material.getName())) continue;
-            rows.add(new Row("gt.matdicts", 144, 1, 1,
-                    GTMaterialDictionary.MAPPING_PREFIX + material.getName(), book));
-        }
-        if (rows.isEmpty()) return;
-        TABLES.put("gt.matdicts", List.copyOf(rows));
-        COUNTS.putIfAbsent("gt.matdicts", new int[]{8, 24});
     }
 
     /** The rows of one GT6 table, in generation order; empty when the table is unknown. */
@@ -120,12 +98,9 @@ public final class GTLootTables {
         return List.copyOf(UNRESOLVED);
     }
 
-    /** The port stack for one spec: books are written books, the rest is a chem spec. */
+    /** The port stack for one spec: books resolve to guide-book manual stacks, the rest is a chem spec. */
     public static ItemStack stackOf(String spec) {
         if (spec.startsWith("book:")) return GTBooks.bookStack(spec.substring("book:".length()));
-        if (spec.startsWith(GTMaterialDictionary.MAPPING_PREFIX)) {
-            return GTMaterialDictionary.bookStack(spec);
-        }
         ItemStack stack = GeneratedRecipeResolver.resolveSpec(spec);
         return stack == null ? ItemStack.EMPTY : stack;
     }

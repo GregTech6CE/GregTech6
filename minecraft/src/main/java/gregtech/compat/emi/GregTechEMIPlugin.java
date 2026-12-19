@@ -5,14 +5,18 @@ import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiInitRegistry;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
+import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiPatternCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
+import dev.emi.emi.api.render.EmiTexture;
 import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
+import dev.emi.emi.api.widget.SlotWidget;
+import dev.emi.emi.api.widget.WidgetHolder;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
@@ -20,13 +24,14 @@ import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
+import gregtech.content.book.GTBooks;
 import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.PortableFluidContainerItem;
 import gregtech.content.item.WoodenBucketItem;
-import gregtech.content.multiblock.MultiblockInfoData;
+import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidCompat;
@@ -38,11 +43,13 @@ import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Native EMI integration: machine maps are independent of the vanilla RecipeManager and JEI. */
 @EmiEntrypoint
@@ -90,6 +97,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         FormConversionEmiRecipe.register(registry);
         VesselCraftingEmiRecipe.register(registry);
         WireSizeEmiRecipes.register(registry);
+        registerGuideBookRecipe(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
         for (var group : CraftingTableDisplay.tableGroups())
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
@@ -131,7 +139,6 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         ToolAssemblyEmiRecipe.register(registry, candidates, assemblies);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
-        StructureEmiRecipe.register(registry, MultiblockInfoData.recipes());
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
         var unitPages = MaterialUnitEmiRecipe.register(registry, candidates);
         var ingredients = new MachineEmiIngredients(candidates, unitPages);
@@ -204,6 +211,44 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         List<EmiIngredient> variants =
                 group.stacks().stream().<EmiIngredient>map(EmiStack::of).toList();
         registry.addWorkstation(category, EmiIngredient.of(variants));
+    }
+
+    private static void registerGuideBookRecipe(EmiRegistry registry) {
+        if (!WireSizeEmiRecipes.isActiveRecipe(
+                registry.getRecipeManager(), GuideBookCraftingRecipe.RECIPE_ID, GuideBookCraftingRecipe.class)) return;
+        List<ItemStack> rocks = GuideBookCraftingRecipe.displayRocks();
+        if (rocks.isEmpty()) return;
+        List<EmiStack> rockStacks = rocks.stream().map(EmiStack::of).toList();
+        EmiIngredient rockIngredient = EmiIngredient.of(rockStacks);
+        registry.addRecipe(
+                new EmiCraftingRecipe(
+                        List.of(EmiStack.of(Items.BOOK), rockIngredient),
+                        EmiStack.of(GTBooks.guideStack()),
+                        Mc.gregtechId("/guide_book"),
+                        true) {
+                    @Override
+                    public void addWidgets(WidgetHolder widgets) {
+                        widgets.addTexture(EmiTexture.EMPTY_ARROW, 60, 18);
+                        widgets.addTexture(EmiTexture.SHAPELESS, 97, 0);
+                        widgets.addSlot(input.get(0), 0, 0);
+                        // ListEmiIngredient is @ApiStatus.Internal (omitted from EMI's :api jar), and
+                        // EmiIngredient.of folds rockGt into #gt6ce:rock_gt's static TagEmiIngredient.
+                        // Keep rockIngredient for indexing, recipe tree, and auto-fill; cycle only the icon.
+                        widgets.add(new SlotWidget(rockIngredient, 18, 0) {
+                            @Override
+                            public void drawStack(GuiGraphics draw, int mouseX, int mouseY, float delta) {
+                                int index = (int)
+                                        Math.floorMod(System.currentTimeMillis() / 1000L, (long) rockStacks.size());
+                                rockStacks.get(index).render(draw, x + 1, y + 1, delta, EmiIngredient.RENDER_ICON);
+                                stack.render(draw, x + 1, y + 1, delta, ~EmiIngredient.RENDER_ICON);
+                            }
+                        });
+                        for (int i = 2; i < 9; i++) {
+                            widgets.addSlot(EmiStack.EMPTY, i % 3 * 18, i / 3 * 18);
+                        }
+                        widgets.addSlot(output, 92, 14).large(true).recipeContext(this);
+                    }
+                });
     }
 
     /** Fluid identity, amount and stack data: the contents a vessel ingredient actually matches. */

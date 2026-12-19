@@ -20,8 +20,6 @@ public final class BookShelfRenderer implements BlockEntityRenderer<BookShelfBlo
     public BookShelfRenderer(BlockEntityRendererProvider.Context context) {}
 
     private static String texture(ItemStack stack) {
-        if (stack.getItem() instanceof gregtech.content.item.ColoredBookItem book)
-            return book.variant().shelfTexture();
         if (stack.is(Items.ENCHANTED_BOOK)) return "book_enchanted";
         // GT6 LoaderBookList display IDs 2 and 255, respectively.
         if (stack.is(Items.STONE_BUTTON) || stack.is(Items.REDSTONE_TORCH)) return "book_enchanted";
@@ -29,8 +27,8 @@ public final class BookShelfRenderer implements BlockEntityRenderer<BookShelfBlo
         if (stack.is(Items.PAPER) || stack.is(Items.MAP) || stack.is(Items.NAME_TAG)) return "folder";
         if (stack.is(Items.ITEM_FRAME) || stack.is(Items.PAINTING)) return "frame";
         var key = Mc.itemId(stack.getItem());
+        if (key != null && key.getPath().equals("guide_book")) return "book_gt";
         if (key != null && key.getPath().equals("dusty_guide_book")) return "book_dusty";
-        if (key != null && key.getPath().equals("dusty_material_dictionary")) return "book_matdict";
         return "book_vanilla";
     }
 
@@ -58,10 +56,7 @@ public final class BookShelfRenderer implements BlockEntityRenderer<BookShelfBlo
             if (stack.isEmpty()) continue;
             var b = BookShelfGeometry.bookBounds(slot);
             String texture = texture(stack);
-            int tint = stack.getItem() instanceof gregtech.content.item.ColoredBookItem book
-                            && !book.variant().color().equals("brown")
-                    ? book.variant().tint()
-                    : 0xFFFFFF;
+            int tint = 0xFFFFFF;
             var spine = buffers.getBuffer(RenderType.entityCutout(bookTexture(stack, texture, "back")));
             float x0 = (float) b.minX,
                     x1 = (float) b.maxX,

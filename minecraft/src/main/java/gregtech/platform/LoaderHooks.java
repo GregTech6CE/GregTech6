@@ -30,7 +30,8 @@ public final class LoaderHooks {
     private LoaderHooks() {}
 
     public static boolean isModLoaded(String modId) {
-        return ModList.get().isLoaded(modId);
+        var mods = ModList.get();
+        return mods != null && mods.isLoaded(modId);
     }
 
     public static @Nullable MinecraftServer currentServer() {

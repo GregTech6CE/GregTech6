@@ -1,35 +1,41 @@
 package gregtech.content.book;
 
-import gregtech.engine.stack.WrittenBookCompat;
-import java.util.List;
+import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
+
+import gregtech.content.item.GuideBookItem;
+import gregtech.content.registry.ContentRegistrar;
+import gregtech.content.registry.RegisteredItem;
+import gregtech.engine.stack.StackData;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** Native book serialization around the one shared source text catalog. */
+/** Registers {@code gt6ce:guide_book} and builds guide/manual stacks from {@link GuideBookCatalog}. */
 public final class GTBooks {
+    private static RegisteredItem<Item> guideBook;
+
     private GTBooks() {}
 
-    public static List<String> names() {
-        return GTBookContent.names();
+    public static void register(ContentRegistrar registrar) {
+        if (guideBook != null) return;
+        guideBook = registrar.item(
+                REGISTRY_NAMESPACE, "guide_book", () -> new GuideBookItem(new Item.Properties().stacksTo(64)));
     }
 
-    public static String titleOf(String name) {
-        return GTBookContent.titleOf(name);
+    public static Item item() {
+        return guideBook.get();
     }
 
-    public static String authorOf(String name) {
-        return GTBookContent.authorOf(name);
+    public static ItemStack guideStack() {
+        return new ItemStack(guideBook.get());
     }
 
-    public static List<String> pagesOf(String name) {
-        return GTBookContent.pagesOf(name);
-    }
-
-    public static ItemStack bookStack(String name) {
-        String title = GTBookContent.vanillaTitleOf(name);
-        if (title == null) return ItemStack.EMPTY;
-        var pages = pagesOf(name);
-        var stack = gregtech.content.registry.GTColoredBooks.stack(ColoredBookRules.manualCover(name, pages.size()));
-        WrittenBookCompat.writeBook(stack, title, authorOf(name), pages, true);
+    public static ItemStack manualStack(GuideBookCatalog.ManualEntry entry) {
+        ItemStack stack = guideStack();
+        StackData.putString(stack, GuideBookItem.PAGE_KEY, entry.pagePath());
         return stack;
+    }
+
+    public static ItemStack bookStack(String legacyKey) {
+        return GuideBookCatalog.byLegacyKey(legacyKey).map(GTBooks::manualStack).orElse(ItemStack.EMPTY);
     }
 }

@@ -1,7 +1,6 @@
 package gregtech.content.book;
 import gregtech.platform.Mc;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -20,21 +19,12 @@ import net.minecraftforge.items.ItemStackHandler;
  * on a shelf — books, paper, maps, frames, buttons, levers, torches and stone decoys),
  * {@code BOOKS_NORMAL} (plain books, worth one enchantment point) and {@code BOOKS_ENCHANTED}
  * (enchanted books, worth two). The current rules contain a fixed subset of that registry, including
- * vanilla books, adopted colored book IDs and the two dusty loot books. They do not yet include all
+ * vanilla books, {@code gt6ce:guide_book} and {@code gt6ce:dusty_guide_book}. They do not yet include all
  * original technological display items or optional external book registrations. The points returned
  * here describe contents only; they do not include the original MAGICAL material base bonus.
  */
 public final class GTBookList {
     private GTBookList() {}
-
-    /** GT6 MultiItemBooks registers both dusty loot books as normal shelf books. */
-    private static final String DUSTY_GUIDE = "gt6ce:dusty_guide_book";
-    private static final String DUSTY_DICTIONARY = "gt6ce:dusty_material_dictionary";
-
-    private static boolean isDustyBook(ItemStack stack) {
-        ResourceLocation id = Mc.itemId(stack.getItem());
-        return id != null && (id.toString().equals(DUSTY_GUIDE) || id.toString().equals(DUSTY_DICTIONARY));
-    }
 
     /** Current adopted subset of GT6 {@code BooksGT.BOOK_REGISTER}. */
     public static boolean canPlace(ItemStack stack) {

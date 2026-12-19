@@ -17,16 +17,10 @@ public final class MaterialDataViewerRecipes {
     private MaterialDataViewerRecipes() {}
 
     private static boolean registered;
-    private static final List<Recipe> SCANS = new ArrayList<>(),
-            PRINTS = new ArrayList<>(),
-            REPLICATIONS = new ArrayList<>();
+    private static final List<Recipe> SCANS = new ArrayList<>(), REPLICATIONS = new ArrayList<>();
 
     public static List<Recipe> scans() {
         return Collections.unmodifiableList(SCANS);
-    }
-
-    public static List<Recipe> prints() {
-        return Collections.unmodifiableList(PRINTS);
     }
 
     public static List<Recipe> replications() {
@@ -67,11 +61,6 @@ public final class MaterialDataViewerRecipes {
         }
         for (var material : materials) {
             var medium = GTMaterialDataRecipes.withMaterialData(usb, material);
-            var print = GTMaterialDataRecipes.printer(List.of(new ItemStack(Items.PAPER, 64), medium), List.of());
-            if (print != null) {
-                MachineRecipeMaps.Printer.addRecipe(print, RecipeMap.Registration.DISPLAY);
-                PRINTS.add(print);
-            }
             var replication = GTMaterialDataRecipes.replicator(List.of(medium), List.of());
             if (replication != null) {
                 MachineRecipeMaps.Replicator.addRecipe(replication, RecipeMap.Registration.DISPLAY);
@@ -79,6 +68,6 @@ public final class MaterialDataViewerRecipes {
             }
         }
         registered = true;
-        return SCANS.size() + PRINTS.size() + REPLICATIONS.size();
+        return SCANS.size() + REPLICATIONS.size();
     }
 }

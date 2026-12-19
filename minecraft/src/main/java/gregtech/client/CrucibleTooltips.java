@@ -2,6 +2,7 @@
  * MultiTileEntitySmeltery.addToolTips. Common harvest/blast/material rows are appended once by shared handlers. */
 package gregtech.client;
 
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.multiblock.OriginalLargeCrucibleParameters;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.crucible.CrucibleHazards;
@@ -14,13 +15,15 @@ public final class CrucibleTooltips {
     private CrucibleTooltips() {}
 
     public static void appendLargeCrucible(CrucibleSpec spec, List<Component> tooltip) {
-        tooltip.add(Component.translatable("gt.lang.structure").append(":").withStyle(ChatFormatting.AQUA));
-        for (String key : List.of(
-                "gt.tooltip.multiblock.crucible.1",
-                "gt.tooltip.multiblock.crucible.2",
-                "gt.tooltip.multiblock.crucible.3",
-                "gt.tooltip.multiblock.crucible.4"))
-            tooltip.add(Component.translatable(key).withStyle(ChatFormatting.WHITE));
+        if (!GuideMeBridge.isLoaded()) {
+            tooltip.add(Component.translatable("gt.lang.structure").append(":").withStyle(ChatFormatting.AQUA));
+            for (String key : List.of(
+                    "gt.tooltip.multiblock.crucible.1",
+                    "gt.tooltip.multiblock.crucible.2",
+                    "gt.tooltip.multiblock.crucible.3",
+                    "gt.tooltip.multiblock.crucible.4"))
+                tooltip.add(Component.translatable(key).withStyle(ChatFormatting.WHITE));
+        }
         appendThermal(spec, OriginalLargeCrucibleParameters.meltDownTemperatureK(spec.meltingPointK()), tooltip);
         tooltip.add(Component.translatable("gt.tooltip.multiblock.crucible.5").withStyle(ChatFormatting.WHITE));
         appendHazards(spec, CrucibleHazards.LARGE, tooltip);

@@ -72,14 +72,7 @@ public final class OriginalStorageTooltipData {
             case "minecraft:chests/jungle_temple_dispenser", "van.PYRAMID_JUNGLE_DISPENSER" -> "pyramidJungleDispenser";
             case "minecraft:chests/village/village_weaponsmith", "van.VILLAGE_BLACKSMITH" -> "villageBlacksmith";
             case "minecraft:chests/spawn_bonus_chest", "van.BONUS_CHEST" -> "bonusChest";
-            case "gt.flawless",
-                    "gt.gems",
-                    "gt.misc",
-                    "gt.seeds",
-                    "gt.saplings",
-                    "gt.books",
-                    "gt.bottles",
-                    "gt.matdicts" -> table;
+            case "gt.flawless", "gt.gems", "gt.misc", "gt.seeds", "gt.saplings", "gt.books", "gt.bottles" -> table;
             default -> null;
         };
         return name == null ? null : "loot." + name;

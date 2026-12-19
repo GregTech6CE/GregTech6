@@ -19,9 +19,6 @@ import net.minecraft.world.level.material.MapColor;
  * ({@code loot_chest_<suffix>}) instead of one block with NBT, which keeps the table on the block and
  * keeps a consumed-loot marker on dropped chest items to prevent rerolls after replacement.
  * The labels are GT6's own ({@code LH.java} {@code loot.*} entries).</p>
- *
- * <p>{@code gt.matdicts} is included; GTLootTables builds its material dictionary entries from
- * registered material data at runtime.</p>
  */
 public final class GTLootChests {
 

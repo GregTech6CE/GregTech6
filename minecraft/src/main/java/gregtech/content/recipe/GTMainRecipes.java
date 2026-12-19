@@ -24,26 +24,16 @@ import java.util.List;
  * not see because they are neither a {@code Loader_Recipes_*} file nor a registration pattern:
  *
  * <ul>
- *   <li><b>Printer</b> — GT6's only real printer recipe: a plain book plus black dye
- *       fluid prints the "Scanner &amp; Printer Manual" ({@code ST.book("Manual_Printer", …)}), which is
- *       how the original hands that manual out. The port's printer had an <em>empty</em> recipe map, so
- *       the machine was unusable and the manual unobtainable outside loot.</li>
  *   <li><b>Boxinator</b> — 8 paper + a compass fold into a map.</li>
  *   <li><b>Scanner (Visuals)</b> — display-only rows ({@code addFakeRecipe}) showing
- *       what a scanner writes onto a USB stick; the port's map was empty.</li>
- *   <li><b>Material dictionary</b> — the printer's dictionary row needs the material a
- *       scanner wrote onto a USB stick, so {@link GTMaterialDataRecipes} builds it from the stick's
- *       NBT; the molecular scanner that writes that data is GT6's
- *       {@code RecipeMapScannerMolecular}.</li>
+ *       what a scanner writes onto a USB stick.</li>
  *   <li><b>Unboxinator</b> — display-only rows showing what each GT loot bag, the
  *       guide book and the loot bottle hand out; the port has those items, so the chains are
  *       now visible in JEI.</li>
  * </ul>
  *
  * <p>Rows whose content belongs to external mods (Twilight Forest and Galacticraft maps,
- * Thaumcraft loot bags) are omitted. The material dictionary book ({@code GT6_Main}) needs the NBT
- * of a scanned USB stick, so it is printed by {@link GTMaterialDataRecipes} rather than from a static
- * row.</p>
+ * Thaumcraft loot bags) are omitted.</p>
  */
 public final class GTMainRecipes {
 
@@ -117,11 +107,6 @@ public final class GTMainRecipes {
                     .itemOutputs(tech("blueprint", 1))
                     .fluidInputs(fluid("Dye_Chemical_Blue", 144))
                     .build(),
-            recipe(PRINTER, "GT6_Main:352", 16, 256)
-                    .itemInputs(vanilla("book", 1))
-                    .itemOutputs(book("Manual_Printer"))
-                    .fluidInputs(fluid("Dye_Chemical_Black", 144))
-                    .build(),
             recipe(BOXINATOR, "GT6_Main:351", 16, 16)
                     .itemInputs(
                             vanilla("paper", 8),
@@ -164,11 +149,6 @@ public final class GTMainRecipes {
                     .fluidInputs(fluid("GenMolten_Zinc", 144))
                     .fluidOutputs(fluid("GenMolten_Zinc", 144))
                     .build(),
-            display(DID_YOU_KNOW, "Loader_Recipes_Hints:56", 0, 0)
-                    .itemInputs(vanilla("book", 1).labelled("Insert a basic empty Book into the Printer to get a Manual"))
-                    .itemOutputs(book("Manual_Printer"))
-                    .fluidInputs(fluid("Dye_Chemical_Black", 144))
-                    .build(),
             display(SCANNER_VISUALS, "GT6_Main:332", 16, 64)
                     .itemInputs(
                             vanilla("filled_map", 1),
@@ -184,45 +164,6 @@ public final class GTMainRecipes {
                     .itemOutputs(
                             vanilla("crafting_table", 1),
                             tech("usb1_stick", 1))
-                    .build(),
-
-            display(SCANNER_VISUALS, "GT6_Main:326", 16, 512)
-                    .itemInputs(
-                            vanilla("written_book", 1),
-                            tech("usb1_stick", 1))
-                    .itemOutputs(
-                            tech("usb1_stick", 1).labelled("Containing scanned Book"),
-                            vanilla("written_book", 1))
-                    .build(),
-            display(SCANNER_VISUALS, "GT6_Main:327", 16, 512)
-                    .itemInputs(
-                            tech("printed_pages", 1),
-                            tech("usb1_stick", 1))
-                    .itemOutputs(
-                            tech("usb1_stick", 1).labelled("Containing scanned Book"),
-                            tech("printed_pages", 1))
-                    .build(),
-            display(SCANNER_VISUALS, "GT6_Main:328", 16, 512)
-                    .itemInputs(
-                            tech("many_printed_pages", 1),
-                            tech("usb1_stick", 1))
-                    .itemOutputs(
-                            tech("usb1_stick", 1).labelled("Containing large scanned Book"),
-                            tech("many_printed_pages", 1))
-                    .build(),
-            display(PRINTER, "GT6_Main:359", 16, 512)
-                    .itemInputs(
-                            vanilla("paper", 3),
-                            tech("usb1_stick", 1).labelled("Containing scanned Book").kept())
-                    .itemOutputs(tech("printed_pages", 1))
-                    .fluidInputs(fluid("Dye_Chemical_Black", 72))
-                    .build(),
-            display(PRINTER, "GT6_Main:360", 16, 1024)
-                    .itemInputs(
-                            vanilla("paper", 6),
-                            tech("usb1_stick", 1).labelled("Containing large scanned Book").kept())
-                    .itemOutputs(tech("many_printed_pages", 1))
-                    .fluidInputs(fluid("Dye_Chemical_Black", 144))
                     .build(),
 
             // ---- display rows: the printer reproduces what a scanned USB stick carries ----

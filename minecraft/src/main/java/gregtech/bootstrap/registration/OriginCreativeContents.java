@@ -24,7 +24,7 @@ public final class OriginCreativeContents {
         String id=BuiltInRegistries.ITEM.getKey(item).getPath();
         if (item instanceof RadiationSuitItem)return "equipment";
         if (item instanceof CanvasItem)return "equipment";
-        if (item instanceof ColoredBookItem || id.equals("dusty_guide_book") || id.equals("dusty_material_dictionary"))return "books";
+        if (item instanceof GuideBookItem || id.equals("dusty_guide_book") || id.equals("loot_chest_books"))return "books";
         if (item instanceof GTToolItem) return "tools";
         if (item instanceof ElectricToolItem) return "tools";
         if (item instanceof gregtech.content.item.PanelItemView) return "panels";
@@ -153,10 +153,13 @@ public final class OriginCreativeContents {
         items.sort(Comparator.comparingInt((Item item)->{
             // Original canvas loop immediately precedes Magic Research Paper (MultiItemRandomTools).
             if (item instanceof CanvasItem)return SourceCreativeCatalog.entry("magic_research_paper_introduction").order();
-            if (item instanceof ColoredBookItem book)return book.variant().originalId();
+            if (item instanceof GuideBookItem)return 0;
+            String path=BuiltInRegistries.ITEM.getKey(item).getPath();
+            if (path.equals("dusty_guide_book"))return 1;
+            if (path.equals("loot_chest_books"))return 2;
             if (item instanceof gregtech.content.item.PanelItemView panel)return panel.panelSpec().order();
             if (item instanceof GTToolItem tool)return tool.toolType().gt6Id();
-            var source=SourceCreativeCatalog.entry(BuiltInRegistries.ITEM.getKey(item).getPath());
+            var source=SourceCreativeCatalog.entry(path);
             return source==null?Integer.MAX_VALUE:source.order();
         }).thenComparingInt(item->item instanceof CanvasItem canvas?canvas.variant().originalId():Integer.MAX_VALUE).thenComparing(item->BuiltInRegistries.ITEM.getKey(item).getPath()));
         for (var item:items) {
@@ -185,6 +188,12 @@ public final class OriginCreativeContents {
             } else if (item instanceof BlockItem b && b.getBlock() instanceof gregtech.content.block.misc.ColoredGlassBlock) {
                 for (int meta=0;meta<16;meta++)page.add(gregtech.content.block.misc.ColoredGlassBlock.coloredItem(b.getBlock(),DyeColor.byId(15-meta)));
             } else if (BuiltInRegistries.ITEM.getKey(item).getPath().equals("zpm_module"))page.add(gregtech.content.energy.ZpmEnergy.charged());
+            else if (item instanceof GuideBookItem) {
+                page.add(gregtech.content.book.GTBooks.guideStack());
+                for (var entry : gregtech.content.book.GuideBookCatalog.all()) {
+                    page.add(gregtech.content.book.GTBooks.manualStack(entry));
+                }
+            }
             else page.add(new ItemStack(item));
         }
         // Creative convenience: the fluids page leads with a payload-carrying water carrier. The bare

@@ -1079,20 +1079,6 @@ item/blueprint	minecraft:item/generated		layer0=gt6ce:item/randomtools/blueprint
 item/boar_tusk	minecraft:item/generated		layer0=gt6ce:item/food/boar_tusk
 item/boiled_egg	minecraft:item/generated		layer0=gt6ce:item/food/boiled_egg
 item/boiled_egg_2	minecraft:item/generated		layer0=gt6ce:item/food/boiled_egg_2
-item/book_black	minecraft:item/generated		layer0=gt6ce:item/books/book_black
-item/book_blue	minecraft:item/generated		layer0=gt6ce:item/books/book_blue
-item/book_bronze	minecraft:item/generated		layer0=gt6ce:item/books/book_bronze
-item/book_brown	minecraft:item/generated		layer0=gt6ce:item/books/book_brown
-item/book_cyan	minecraft:item/generated		layer0=gt6ce:item/books/book_cyan
-item/book_dictionary	minecraft:item/generated		layer0=gt6ce:item/books/book_dictionary
-item/book_green	minecraft:item/generated		layer0=gt6ce:item/books/book_green
-item/book_magenta	minecraft:item/generated		layer0=gt6ce:item/books/book_magenta
-item/book_orange	minecraft:item/generated		layer0=gt6ce:item/books/book_orange
-item/book_purple	minecraft:item/generated		layer0=gt6ce:item/books/book_purple
-item/book_radiation	minecraft:item/generated		layer0=gt6ce:item/books/book_radiation
-item/book_red	minecraft:item/generated		layer0=gt6ce:item/books/book_red
-item/book_white	minecraft:item/generated		layer0=gt6ce:item/books/book_white
-item/book_yellow	minecraft:item/generated		layer0=gt6ce:item/books/book_yellow
 item/bookshelf	gt6ce:block/bookshelf		
 item/bookshelf_acacia	gt6ce:block/bookshelf_acacia		
 item/bookshelf_birch	gt6ce:block/bookshelf_birch		
@@ -1984,7 +1970,6 @@ item/dungeon_portal_end	gt6ce:block/dungeon/dungeon_portal_end
 item/dungeon_portal_nether	gt6ce:block/dungeon/dungeon_portal_nether		
 item/dust_funnel	gt6ce:block/machine/tool/dust_funnel		
 item/dusty_guide_book	minecraft:item/generated		layer0=gt6ce:item/books/dusty_guide_book
-item/dusty_material_dictionary	minecraft:item/generated		layer0=gt6ce:item/books/dusty_material_dictionary
 item/dynamite	gt6ce:block/machine/tool/dynamite		
 item/earth_bound_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/earth_bound_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee
@@ -2451,6 +2436,7 @@ item/grilled_mule_meat	minecraft:item/generated		layer0=gt6ce:item/food/grilled_
 item/grilled_rib_eye_steak	minecraft:item/generated		layer0=gt6ce:item/food/grilled_rib_eye_steak
 item/grilled_ribs	minecraft:item/generated		layer0=gt6ce:item/food/grilled_ribs
 item/grindstone_block	gt6ce:block/machine/tool/grindstone_empty		
+item/guide_book	minecraft:item/generated		layer0=gt6ce:item/books/guide_book
 item/hamburger	minecraft:item/generated		layer0=gt6ce:item/food/hamburger
 item/hard_rock_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/hard_rock_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee
@@ -2662,20 +2648,6 @@ item/kiwi_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/kiwi_smoo
 item/large_adamantium_crucible	gt6ce:block/machine/multiblock/large_adamantium_crucible		
 item/large_adamantium_tank_main_valve	gt6ce:block/machine/multiblock/large_adamantium_tank_main_valve		
 item/large_bacon_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/large_bacon_sandwich
-item/large_book_black	minecraft:item/generated		layer0=gt6ce:item/books/large_book_black
-item/large_book_blue	minecraft:item/generated		layer0=gt6ce:item/books/large_book_blue
-item/large_book_bronze	minecraft:item/generated		layer0=gt6ce:item/books/large_book_bronze
-item/large_book_brown	minecraft:item/generated		layer0=gt6ce:item/books/large_book_brown
-item/large_book_cyan	minecraft:item/generated		layer0=gt6ce:item/books/large_book_cyan
-item/large_book_dictionary	minecraft:item/generated		layer0=gt6ce:item/books/large_book_dictionary
-item/large_book_green	minecraft:item/generated		layer0=gt6ce:item/books/large_book_green
-item/large_book_magenta	minecraft:item/generated		layer0=gt6ce:item/books/large_book_magenta
-item/large_book_orange	minecraft:item/generated		layer0=gt6ce:item/books/large_book_orange
-item/large_book_purple	minecraft:item/generated		layer0=gt6ce:item/books/large_book_purple
-item/large_book_radiation	minecraft:item/generated		layer0=gt6ce:item/books/large_book_radiation
-item/large_book_red	minecraft:item/generated		layer0=gt6ce:item/books/large_book_red
-item/large_book_white	minecraft:item/generated		layer0=gt6ce:item/books/large_book_white
-item/large_book_yellow	minecraft:item/generated		layer0=gt6ce:item/books/large_book_yellow
 item/large_carborundum_coil	gt6ce:block/machine/multiblock/large_carborundum_coil		
 item/large_cheese_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/large_cheese_sandwich
 item/large_copper_coil	gt6ce:block/machine/multiblock/large_copper_coil		
@@ -2935,7 +2907,6 @@ item/loot_chest_gems	gt6ce:item/metal_chest
 item/loot_chest_jungle_dispenser	gt6ce:item/metal_chest		
 item/loot_chest_jungle_temple	gt6ce:item/metal_chest		
 item/loot_chest_library	gt6ce:item/metal_chest		
-item/loot_chest_matdicts	gt6ce:item/metal_chest		
 item/loot_chest_mineshaft	gt6ce:item/metal_chest		
 item/loot_chest_misc	gt6ce:item/metal_chest		
 item/loot_chest_saplings	gt6ce:item/metal_chest		
@@ -3011,7 +2982,6 @@ item/magnalium_steam_turbine_main_housing	gt6ce:block/machine/multiblock/magnali
 item/mango_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/mango_juice
 item/mango_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/mango_smoothie
 item/manual_selector	minecraft:item/generated		layer0=gt6ce:item/technological/manual_selector
-item/many_printed_pages	minecraft:item/generated		layer0=gt6ce:item/randomtools/many_printed_pages
 item/maple_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/maple_ice_cream
 item/maple_sap	minecraft:item/generated		layer0=gt6ce:item/bottles/maple_sap
 item/maple_syrup	minecraft:item/generated		layer0=gt6ce:item/bottles/maple_syrup
@@ -3319,7 +3289,6 @@ item/press_bullet_casing_shape_large	minecraft:item/generated		layer0=gt6ce:item
 item/press_bullet_casing_shape_medium	minecraft:item/generated		layer0=gt6ce:item/technological/press_bullet_casing_shape_medium
 item/press_bullet_casing_shape_small	minecraft:item/generated		layer0=gt6ce:item/technological/press_bullet_casing_shape_small
 item/pressure_value	minecraft:item/generated		layer0=gt6ce:item/technological/pressure_value
-item/printed_pages	minecraft:item/generated		layer0=gt6ce:item/randomtools/printed_pages
 item/private_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
 item/private_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble
 item/private_bumble_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_princess

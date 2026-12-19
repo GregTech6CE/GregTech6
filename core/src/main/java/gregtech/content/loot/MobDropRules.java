@@ -155,7 +155,6 @@ public final class MobDropRules {
                     }
                     if (kind == Kind.ZOMBIE_VILLAGER) {
                         add(drops, "tech:dusty_guide_book:1", 1 + random.applyAsInt(3));
-                        add(drops, "tech:dusty_material_dictionary:1", 1 + random.applyAsInt(3));
                     }
                 }
             }

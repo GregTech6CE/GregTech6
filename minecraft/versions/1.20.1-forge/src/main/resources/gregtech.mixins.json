@@ -9,8 +9,6 @@
     "AbstractMinecartSpeedCapMixin",
     "AutoCollectDropMixin",
     "BaseSpawnerAccessor",
-    "ColoredBookLecternMixin",
-    "ColoredBookUseMixin",
     "ComponentCoverCapabilitiesMixin",
     "ComponentCoverHostMixin",
     "ComponentCoverRemovalMixin",
@@ -60,8 +58,6 @@
     "defaultRequire": 1
   },
   "client": [
-    "ColoredBookLecternScreenMixin",
-    "ColoredBookOpenPacketMixin",
     "CreativeModeInventoryScreenMixin",
     "FluidAlphaConfigMixin",
     "FormConversionGhostPlaceMixin",

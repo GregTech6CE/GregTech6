@@ -40,6 +40,7 @@
   `NOTICE`）
 - **Jade**（可选，方块信息）：https://modrinth.com/mod/jade
 - **EMI**（可选，配方查看）：https://modrinth.com/mod/emi
+- **GuideME**（可选，引导手册与多方块 3D 指南，LGPL-3.0）：https://modrinth.com/mod/guideme
 - **KubeJS**（可选，启动期材质注册）：https://modrinth.com/mod/kubejs
 
 以上可选兼容模组均未捆绑；运行时按能力门控启用集成。

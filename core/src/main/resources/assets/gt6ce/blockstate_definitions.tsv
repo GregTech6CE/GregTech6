@@ -875,7 +875,6 @@ loot_chest_gems	FACING_4_ROT	gt6ce:block/machine/storage/loot_chest
 loot_chest_jungle_dispenser	FACING_4_ROT	gt6ce:block/machine/storage/loot_chest
 loot_chest_jungle_temple	FACING_4_ROT	gt6ce:block/machine/storage/loot_chest
 loot_chest_library	FACING_4_ROT	gt6ce:block/machine/storage/loot_chest
-loot_chest_matdicts	FACING_4_ROT	gt6ce:block/machine/storage/loot_chest
 loot_chest_mineshaft	FACING_4_ROT	gt6ce:block/machine/storage/loot_chest
 loot_chest_misc	FACING_4_ROT	gt6ce:block/machine/storage/loot_chest
 loot_chest_saplings	FACING_4_ROT	gt6ce:block/machine/storage/loot_chest

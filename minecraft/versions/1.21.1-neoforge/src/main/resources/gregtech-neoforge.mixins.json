@@ -8,8 +8,6 @@
     "AbstractMinecartSpeedCapMixin",
     "AutoCollectDropMixin",
     "BaseSpawnerAccessor",
-    "ColoredBookLecternMixin",
-    "ColoredBookUseMixin",
     "ComponentCoverCapabilitiesMixin",
     "ComponentCoverHostMixin",
     "ComponentCoverRemovalMixin",

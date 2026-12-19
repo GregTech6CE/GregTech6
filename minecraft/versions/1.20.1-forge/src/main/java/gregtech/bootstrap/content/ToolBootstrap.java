@@ -32,6 +32,9 @@ public final class ToolBootstrap {
     public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.WireSplitCraftingRecipe>> WIRE_SPLIT =
             RECIPE_SERIALIZERS.register("wire_split", () -> gregtech.content.recipe.WireSplitCraftingRecipe.SERIALIZER);
 
+    public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.GuideBookCraftingRecipe>> GUIDE_BOOK =
+            RECIPE_SERIALIZERS.register("guide_book", () -> gregtech.content.recipe.GuideBookCraftingRecipe.SERIALIZER);
+
     public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.FormConversionCraftingRecipe>>
             FORM_CONVERSION = RECIPE_SERIALIZERS.register(
                     "form_conversion", () -> gregtech.content.recipe.FormConversionCraftingRecipe.SERIALIZER);
@@ -75,7 +78,6 @@ public final class ToolBootstrap {
         gregtech.content.recipe.FiniteBottleFillingRecipe.registerIngredient();
         gregtech.content.recipe.BlockTagCraftingIngredient.registerIngredient();
         gregtech.content.recipe.QuarterFluidCraftingIngredient.registerIngredient();
-        RECIPE_SERIALIZERS.register("book_binding", () -> gregtech.content.recipe.BookBindingRecipe.SERIALIZER);
         RECIPE_TYPES.register("machine", () -> gregtech.content.recipe.MachineDatapackRecipe.ADDITION_TYPE);
         RECIPE_TYPES.register("machine_removal", () -> gregtech.content.recipe.MachineDatapackRecipe.REMOVAL_TYPE);
         RECIPE_SERIALIZERS.register("machine", () -> gregtech.content.recipe.MachineDatapackRecipe.ADDITION);

@@ -2,7 +2,7 @@
 
 本端按方案 A 整体移除 GT6 的喷漆与去色喷漆系统——包括 34 个喷漆及去色喷漆物品、16 条装罐机染色喷漆配方、4 个喷漆 Mixin、喷漆接口与行为工具、5 类方块的放置首帧涂装预览，以及地牢工坊压缩气瓶的自动涂装调用。物品侧清单已并入[物品移除](item-removal.md)。提案与讨论见 [#535](https://github.com/GregTech6CE/GregTech6/issues/535)。
 
-喷漆是原版 GT6 自有内容（`MultiItemRandomTools` 中的喷漆与去色喷漆、`TileEntityBase07Paintable` 与 `IPaintableTE`），非跨模组联动内容。本端自始未用喷漆颜色隔离管道或线缆连接，喷漆仅承担方块/实体纯外观着色功能，同时依赖全局 `BlockEntity`、`BlockColors`、`ItemColors` 注入及方块放置首帧涂装预览维护成本。本次移除仅清理喷漆体系，所有非喷漆喷罐、染料材料与流体加工链、着色建筑方块、6 种 GT 草方块、画布、染色书籍及管线断开规则均完整保留。
+喷漆是原版 GT6 自有内容（`MultiItemRandomTools` 中的喷漆与去色喷漆、`TileEntityBase07Paintable` 与 `IPaintableTE`），非跨模组联动内容。本端自始未用喷漆颜色隔离管道或线缆连接，喷漆仅承担方块/实体纯外观着色功能，同时依赖全局 `BlockEntity`、`BlockColors`、`ItemColors` 注入及方块放置首帧涂装预览维护成本。本次移除仅清理喷漆体系，所有非喷漆喷罐、染料材料与流体加工链、着色建筑方块、6 种 GT 草方块、画布及管线断开规则均保留（当时同步保留的染色书籍随后已在 [#446](https://github.com/GregTech6CE/GregTech6/issues/446) 中移除，见[旧版书籍系统移除与 GuideME 引导手册迁移](book-and-guide-migration.md)）。
 
 | 内容 | 差异 | 原因 |
 | --- | --- | --- |
@@ -27,7 +27,7 @@
 | 染料材料、流体与标签 | `DyeBlack`–`DyeWhite`（16 种，数值 ID 8250–8265）与 9 种额外可作染料的材料（`Carbon`、`Graphite`、`Ashes`、`DarkAshes`、`Cocoa`、`Coffee`、`Chocolate`、`BrownLimonite`、`YellowLimonite`）；48 种染料流体（`Dye_Water_*`、`Dye_Flower_*`、`Dye_Chemical_*` 各 16 种）；`#forge:dyes/<color>` 染料粉尘标签 | 花朵榨汁、水溶与化学染料搅拌、建筑泡沫染色（`CFoam_Dyed_*`、`CFoam_DyedOwned_*`）、着色玻璃/发光玻璃、浸洗槽染色及纺织品染色加工链全部不变；`MaterialTagPack` 继续基于共享染料映射导出染料粉尘标签。 |
 | 16 色 GT 建筑方块与面板 | `GTConstructionVariants` 中的 16 色建筑方块族（`asphalt`、`concrete`、`concrete_reinforced`、`cfoam`、`cfoam_fresh`、`cfoam_slab`、`glass_clear`、`glass_glow`、`glass_clear_slab`、`glass_glow_slab`）及 `PanelCatalog` 中的 48 种着色建筑面板（`panel_<concrete\|cfoam\|asphalt>_<color>`） | 方块、物品、模型、着色与浸洗槽/搅拌机染色配方完整保留，仅不再提供放置后用喷漆或去色喷漆就地改色。 |
 | 6 种 GT 草方块 | `grassblock_brown`、`grassblock_dark`、`grassblock_light`、`grassblock_medium`、`grassblock_normal`、`grassblock_yellow`（`GrassSoilCatalog`） | 注册、模型、挖掘标签及 `GTFluidSpringsFeature` 对 `grassblock_yellow` / `grassblock_brown` / `grassblock_normal` 的流体泉地表指示生成完整保留；不再提供喷漆在原版草方块与 GT 草方块之间互转。 |
-| 画布覆盖板与染色书籍 | `CanvasRules` 定义的 16 色画布（`canvas_<color>`）及扫描仪/打印机配方；`ColoredBookRules` 定义的 11 色常规书与大书（22 个可见变体 + 6 个隐藏手册/词典变体）及 `BookRecipePack` 装订、染色、复制配方 | 扫描仪与打印机继续消耗 CMYK 化学染料（`Black`、`Cyan`、`Magenta`、`Yellow`）；画布与染色书籍不受喷漆移除影响。 |
+| 画布覆盖板（染色书籍已另行移除） | `CanvasRules` 定义的 16 色画布（`canvas_<color>`）及扫描仪/打印机配方继续保留；喷漆移除时曾保留的 28 个染色书籍与 `BookRecipePack` 配方随后已在 [#446](https://github.com/GregTech6CE/GregTech6/issues/446) 中移除并迁往 `gt6ce:guide_book`（见[旧版书籍系统移除与 GuideME 引导手册迁移](book-and-guide-migration.md)） | 扫描仪与打印机继续消耗 CMYK 化学染料（`Black`、`Cyan`、`Magenta`、`Yellow`）用于画布与地图打印。 |
 | 管道、线缆、传动轴与光纤断开规则 | `FluidPipeBlock`、`ItemPipeBlock`、`AxleBlock`、`ElectricWireBlock`、`SignalWireBlock`、`LogisticsWireBlock`、`LaserFiberBlock` 及 `CoverConnections` | 本端从未使用喷漆颜色隔离相邻管线。流体管道、物品管道与旋转传动轴继续用**机器扳手**（`GTToolHelper.isMachineWrench`）右键切换单面通断（管道以 `gt.manual_disconnects` 持久保存手动断开）；导线、红石信号线、物流线与激光光纤继续用**剪线钳**（`GTToolHelper.isWireCutter`）右键切换单面通断；封闭型覆盖板与挡板同样继续生效。 |
 
 ## 附录A 移除物品逐项台账

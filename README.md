@@ -49,7 +49,7 @@ In GT6CE, production happens out in the workshop rather than behind abstract pro
 - **Covers & Face-Level Control**: Every machine face doubles as a programmable port. Attach conveyors, pumps, item or fluid filters, selector panels, and redstone sensors, then configure routing, filtering, and redstone interlocks directly on the block face with wrenches, monkey wrenches, screwdrivers, and wire cutters.
 - **Native Pipes, Hoppers, and Bulk Storage**: Wire up your factory with dedicated item pipes, fluid pipes, and power cables alongside regular hoppers, queue hoppers, and dust funnels. Pair them with drums, tanks, Mass Storage units, and multiblock Logistics Cores for a self-contained physical automation network.
 - **Multiblock Industrial Facilities**: Grow from early Coke Ovens into Distillation Towers, Cryo Distillation Towers, Large Crucibles, Large Heat Exchangers, Nuclear Reactors, and Fusion Reactors to tie metallurgy, chemistry, and power generation together.
-- **Geology, Underground Shelters, and Built-In Atlases**: Follow surface rocks, wood twigs, bedrock indicator flowers, and fluid spring grass to uncover stratified ore veins, pure rock bands, and bedrock deposits across dimensions, and explore procedural underground shelters stocked with loot crates and ingot piles. With JEI or EMI installed, you can also browse material tool stats, horizontal ore processing routes, worldgen layers, and multiblock previews right in game.
+- **Geology, Underground Shelters, and Built-In Atlases**: Follow surface rocks, wood twigs, bedrock indicator flowers, and fluid spring grass to uncover stratified ore veins, pure rock bands, and bedrock deposits across dimensions, and explore procedural underground shelters stocked with loot crates and ingot piles. With JEI or EMI installed, you can browse material tool stats, horizontal ore processing routes, and worldgen layers right in game; with the optional **GuideME** mod installed, you can read the GregTech 6 Guidebook and interactive 3D multiblock guides (hold `G` on any controller; in multiplayer, both client and server must install it if used).
 
 ---
 
@@ -79,6 +79,7 @@ Source builds, modpack customization, and Java Addon API documentation are maint
 | **JEI** | `15.59.0+` | `19.54.0+` |
 | **EMI** | `1.1.0+` | `1.1.13+` |
 | **Jade** | `11.0.3+` | `15.1.6+` |
+| **GuideME** | `20.1.15+` | `21.1.22+` |
 | **KubeJS** | `2001.6.5+` | `2101.7.2+` |
 | **REMI** | `4.6.7+` | `4.0.0+` |
 

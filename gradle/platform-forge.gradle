@@ -144,6 +144,7 @@ repositories {
     maven { name = 'EMI'; url = 'https://repo.sleeping.town/'; content {includeGroup 'dev.emi' }}
     maven { name = 'Latvian'; url = 'https://maven.latvian.dev/releases'; content {includeGroupAndSubgroups 'dev.latvian' }}
     maven { name = 'Architectury'; url = 'https://maven.architectury.dev/'; content {includeGroup 'dev.architectury' }}
+    mavenCentral { content { includeGroup 'org.appliedenergistics' } }
 }
 
 dependencies {
@@ -180,9 +181,11 @@ dependencies {
     if (project.findProperty('compatRuntime') == 'mek') {
         runtimeOnly fg.deobf("maven.modrinth:mekanism:${mek_version}")
     }
+    // GuideME 1.20.1 :api is already Mojang-mapped; only the runtime mod jar is SRG-reobfuscated.
+    compileOnly "org.appliedenergistics:guideme:${guideme_version}:api"
+    runtimeOnly fg.deobf("maven.modrinth:guideme:${guideme_version}")
     if (project.findProperty('compatRuntime') == 'ae') {
         runtimeOnly fg.deobf("maven.modrinth:ae2:${ae_version}")
-        runtimeOnly fg.deobf("maven.modrinth:guideme:${guideme_version}")
     }
     if (project.findProperty('compatRuntime') == 'pr') {
         // 4.20.0 is the Forge 1.20.1 jar. 4.21.0 is also published for NeoForge 1.20.4 under the

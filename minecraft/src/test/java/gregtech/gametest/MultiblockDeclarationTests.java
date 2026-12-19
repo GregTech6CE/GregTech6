@@ -113,15 +113,17 @@ public final class MultiblockDeclarationTests {
             helper.assertTrue(expected.equals(preview), "Preview cells or roles differ: " + id);
         }
         helper.assertTrue(discovered > 0, "No built-in multiblocks were checked");
-        var recipes = gregtech.content.multiblock.MultiblockInfoData.recipes();
-        var items = new java.util.HashSet<net.minecraft.world.item.Item>();
-        for (var info : recipes) helper.assertTrue(items.add(info.controller().getItem()), "Duplicate controller item page");
-        var lightning = recipes.stream().filter(info -> info.blocks().values().stream()
-                .anyMatch(stack -> stack.is(gregtech.content.multiblock.LargeMachineParts.block(18104).asItem())))
-                .findFirst().orElseThrow(() -> new AssertionError("Lightning preview lost its optional rod"));
-        helper.assertTrue(gregtech.content.multiblock.MultiblockInfoData.parts(lightning).stream()
-                .anyMatch(stack -> stack.is(gregtech.content.multiblock.LargeMachineParts.block(18104).asItem()) && stack.getCount() == 1),
-                "Lightning materials lost the example rod");
+        var lightningBlock = BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "lightning_rod_electric_output"));
+        var lightningPlan = ControllerStructureLayouts.plans().get(lightningBlock);
+        helper.assertTrue(
+                lightningPlan != null
+                        && lightningPlan.stream()
+                                        .filter(cell -> cell.specification().block()
+                                                == LargeMachineParts.block(18104))
+                                        .count()
+                                == 1,
+                "Lightning preview lost its single example rod");
         System.out.println("MULTIBLOCK_DECLARATIONS controllers=" + discovered);
         helper.succeed();
     }

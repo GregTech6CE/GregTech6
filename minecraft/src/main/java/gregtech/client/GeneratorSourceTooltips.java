@@ -2,6 +2,7 @@
  * LargeTurbineSteam/Gas/LargeDynamo.addToolTips and original converter parent. */
 package gregtech.client;
 
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.multiblock.OriginalGeneratorTooltipData.Converter;
 import gregtech.content.multiblock.OriginalGeneratorTooltipData.Kind;
 import java.util.List;
@@ -12,17 +13,19 @@ public final class GeneratorSourceTooltips {
     private GeneratorSourceTooltips() {}
 
     public static void append(Converter data, List<Component> lines) {
-        if (CommonBlockTooltips.containsKey(lines, "gt.lang.structure")) return;
-        lines.add(Component.translatable("gt.lang.structure")
-                .withStyle(ChatFormatting.AQUA)
-                .append(":"));
-        var keys = data.structureKeys();
-        for (int i = 0; i < keys.size(); i++) {
-            var line = Component.translatable(keys.get(i))
-                    .withStyle(data.kind() == Kind.GAS && i == 3 ? ChatFormatting.GOLD : ChatFormatting.WHITE);
-            if (i == 0 && data.kind() != Kind.DYNAMO)
-                line.append(Component.translatable("gt.multitileentity." + data.wallId()));
-            lines.add(line);
+        if (CommonBlockTooltips.containsKey(lines, "gt.lang.energy.output")) return;
+        if (!GuideMeBridge.isLoaded()) {
+            lines.add(Component.translatable("gt.lang.structure")
+                    .withStyle(ChatFormatting.AQUA)
+                    .append(":"));
+            var keys = data.structureKeys();
+            for (int i = 0; i < keys.size(); i++) {
+                var line = Component.translatable(keys.get(i))
+                        .withStyle(data.kind() == Kind.GAS && i == 3 ? ChatFormatting.GOLD : ChatFormatting.WHITE);
+                if (i == 0 && data.kind() != Kind.DYNAMO)
+                    line.append(Component.translatable("gt.multitileentity." + data.wallId()));
+                lines.add(line);
+            }
         }
         var ratings = data.ratings();
         if (data.showsInput())

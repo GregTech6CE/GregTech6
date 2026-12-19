@@ -207,8 +207,7 @@ public final class LootViewerData {
         }
         mob(rows, MobDropRules.Kind.PIG_ZOMBIE, "i:rockGt:Netherrack:1", 1, 1, .25, "player_kill");
         mob(rows, MobDropRules.Kind.PIG_ZOMBIE, "v:flint:1", 1, 1, .25, "player_kill");
-        for (String book : List.of("dusty_guide_book", "dusty_material_dictionary"))
-            mob(rows, MobDropRules.Kind.ZOMBIE_VILLAGER, "tech:" + book + ":1", 1, 3, 1, "player_kill");
+        mob(rows, MobDropRules.Kind.ZOMBIE_VILLAGER, "tech:dusty_guide_book:1", 1, 3, 1, "player_kill");
         mob(rows, MobDropRules.Kind.SPIDER, "v:spider_eye:1", 1, 1, .25, "non_player_kill");
         for (String cookie : MobDropRules.COOKIES)
             mob(
