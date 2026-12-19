@@ -8,7 +8,7 @@
 
 ## 代码位置
 
-共享门面与共享薄基类位于共享输入，不单独成层目录：
+共享门面与共享薄基类属于 `:minecraft` 共享输入，专用源根 `minecraft/src/bridge/java` 已接入构建与 Stonecutter 生成（并入 `sourceSets.main`，无独立 `bridgeTest`）；过渡期内既有门面与薄基类仍位于 `minecraft/src/main/java`，后续分阶段迁入 `minecraft/src/bridge/java`：
 
 | 门面 | 所在包 | 职责 | 吸收的差异 |
 | --- | --- | --- | --- |
