@@ -10,7 +10,7 @@ import java.nio.file.Path
 // processed output directory always agree. See gradle/png-chunk.gradle for the filter itself.
 apply from: rootProject.file('gradle/png-chunk.gradle')
 
-/** Preserve the ForgeGradle ProcessResources/CopySpec contract, but copy only changed inputs.
+/** Preserve the Gradle ProcessResources/CopySpec contract, but copy only changed inputs.
  * Gradle handles full rebuilds and snapshots; removed inputs are explicitly removed from output.
  * The annotation is not inherited from ProcessResources, so the subclass opts in explicitly.
  *
@@ -69,7 +69,7 @@ abstract class IncrementalProcessResources extends ProcessResources {
     }
 
     // The inherited action deletes every previous output before copying. The incremental action
-    // below replaces it; keeping the type lets Forge's IDEA resource task still read rootSpec.
+    // below replaces it; keeping the ProcessResources type lets IDE resource tasks still read rootSpec.
     @Override protected void copy() {}
 
     @TaskAction
