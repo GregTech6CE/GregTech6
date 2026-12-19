@@ -593,6 +593,7 @@ public final class GTBlockEntities {
 //?}
 
     private static final Map<String, DeferredRegister<BlockEntityType<?>>> ADDON_ENTITIES = new LinkedHashMap<>();
+    private static final List<DeferredRegister<BlockEntityType<?>>> REGISTERED_ADDON_ENTITIES = new ArrayList<>();
 
     private GTBlockEntities() {}
 
@@ -604,8 +605,30 @@ public final class GTBlockEntities {
 
     public static void register(IEventBus bus) {
         BLOCK_ENTITIES.register(bus);
-        for (var register : ADDON_ENTITIES.values()) register.register(bus);
+        for (var register : ADDON_ENTITIES.values()) {
+            register.register(bus);
+            REGISTERED_ADDON_ENTITIES.add(register);
+        }
         ADDON_ENTITIES.clear();
+    }
+
+    /** Returns every registered GT and addon {@link BlockEntityType} once registries are populated. */
+    public static List<BlockEntityType<?>> allTypes() {
+        List<BlockEntityType<?>> types = new ArrayList<>();
+        collectTypes(BLOCK_ENTITIES, types);
+        for (var register : REGISTERED_ADDON_ENTITIES) {
+            collectTypes(register, types);
+        }
+        for (var register : ADDON_ENTITIES.values()) {
+            collectTypes(register, types);
+        }
+        return List.copyOf(types);
+    }
+
+    private static void collectTypes(DeferredRegister<BlockEntityType<?>> register, List<BlockEntityType<?>> out) {
+        for (var entry : register.getEntries()) {
+            out.add(entry.get());
+        }
     }
 
     public static final Supplier<BlockEntityType<PowerCellBlockEntity>> POWER_CELL =

@@ -49,6 +49,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 *///?} else {
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.MobType;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.network.NetworkHooks;
@@ -391,6 +392,13 @@ public final class Mc {
     }
 
     public static void invalidateCapabilities(@Nullable Level level, BlockPos pos) {
+        invalidateBlockEntityCapabilities(level, pos);
+    }
+
+    static void invalidateBlockEntityCapabilities(@Nullable BlockGetter level, BlockPos pos) {
+        if (level != null && level.getBlockEntity(pos) instanceof gregtech.content.blockentity.GTBlockEntity gt) {
+            gt.invalidateBlockCapabilities();
+        }
     }
 //?}
 }

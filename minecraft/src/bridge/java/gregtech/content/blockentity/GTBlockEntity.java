@@ -2,7 +2,9 @@ package gregtech.content.blockentity;
 
 import gregtech.engine.stack.NbtCompat;
 import gregtech.platform.ModelValues;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
@@ -12,15 +14,22 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 //?}
 
-import javax.annotation.Nullable;
-
 /**
- * Thin {@link BlockEntity} adapter that absorbs 1.20.1 / 1.21.1 serialization and update-sync
- * signature differences without holding gameplay fields or state.
+ * Thin {@link BlockEntity} adapter that absorbs 1.20.1 / 1.21.1 serialization, update-sync,
+ * model-data, and capability hosting differences without holding gameplay fields or state.
  */
 public abstract class GTBlockEntity extends BlockEntity {
 
@@ -73,6 +82,198 @@ public abstract class GTBlockEntity extends BlockEntity {
         ModelValues values = buildModelData();
         return values != null ? (ModelData) values.raw() : super.getModelData();
     }
+
+    /** Exposes an item handler for {@code side} (or unsided when {@code null}); returns {@code null} if unsupported. */
+    @Nullable
+    protected IItemHandler getItemCapability(@Nullable Direction side) {
+        return null;
+    }
+
+    /** Exposes a fluid handler for {@code side} (or unsided when {@code null}); returns {@code null} if unsupported. */
+    @Nullable
+    protected IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return null;
+    }
+
+    /** Exposes an energy storage for {@code side} (or unsided when {@code null}); returns {@code null} if unsupported. */
+    @Nullable
+    protected IEnergyStorage getEnergyCapability(@Nullable Direction side) {
+        return null;
+    }
+
+    /** Resolves item capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
+    @Nullable
+    public final IItemHandler resolveItemCapability(@Nullable Direction side) {
+        return isRemoved() ? null : getItemCapability(side);
+    }
+
+    /** Resolves fluid capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
+    @Nullable
+    public final IFluidHandler resolveFluidCapability(@Nullable Direction side) {
+        return isRemoved() ? null : getFluidCapability(side);
+    }
+
+    /** Resolves energy capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
+    @Nullable
+    public final IEnergyStorage resolveEnergyCapability(@Nullable Direction side) {
+        return isRemoved() ? null : getEnergyCapability(side);
+    }
+
+    /**
+     * Invalidates all externally cached capabilities for this block entity without marking it removed.
+     * On 1.20.1 Forge, clears and invalidates all cached {@code LazyOptional}s (lazily recreated on next query).
+     * On 1.21.1 NeoForge, notifies {@link net.minecraft.world.level.Level#invalidateCapabilities(BlockPos)}.
+     */
+    public final void invalidateBlockCapabilities() {
+//? if >=1.21.1 {
+        /*invalidateCapabilities();
+*///?} else {
+        clearCachedCapabilities();
+//?}
+    }
+
+    /**
+     * Invalidates externally cached capabilities for a single face ({@code null} for unsided).
+     * On 1.20.1 Forge, invalidates only the matching slot across item, fluid, and energy caches.
+     * On 1.21.1 NeoForge, invalidates the block position.
+     */
+    public final void invalidateBlockCapability(@Nullable Direction side) {
+//? if >=1.21.1 {
+        /*invalidateCapabilities();
+*///?} else {
+        clearCachedCapability(sideSlot(side));
+//?}
+    }
+
+//? if <1.21.1 {
+    private static final int CAPABILITY_SLOTS = 7; // 0..5 = Direction.ordinal(), 6 = null (unsided)
+
+    private boolean capabilitiesValid = true;
+    @Nullable private LazyOptional<IItemHandler>[] itemCaps;
+    @Nullable private LazyOptional<IFluidHandler>[] fluidCaps;
+    @Nullable private LazyOptional<IEnergyStorage>[] energyCaps;
+
+    private static int sideSlot(@Nullable Direction side) {
+        return side == null ? 6 : side.ordinal();
+    }
+
+    @SuppressWarnings("unchecked")
+    LazyOptional<IItemHandler> cachedItemCapability(@Nullable Direction side) {
+        if (!capabilitiesValid || isRemoved()) return LazyOptional.empty();
+        int slot = sideSlot(side);
+        if (itemCaps != null) {
+            LazyOptional<IItemHandler> existing = itemCaps[slot];
+            if (existing != null && existing.isPresent()) return existing;
+        }
+        IItemHandler handler = getItemCapability(side);
+        if (handler == null) return LazyOptional.empty();
+        if (itemCaps == null) itemCaps = new LazyOptional[CAPABILITY_SLOTS];
+        LazyOptional<IItemHandler> created = LazyOptional.of(() -> handler);
+        itemCaps[slot] = created;
+        return created;
+    }
+
+    @SuppressWarnings("unchecked")
+    LazyOptional<IFluidHandler> cachedFluidCapability(@Nullable Direction side) {
+        if (!capabilitiesValid || isRemoved()) return LazyOptional.empty();
+        int slot = sideSlot(side);
+        if (fluidCaps != null) {
+            LazyOptional<IFluidHandler> existing = fluidCaps[slot];
+            if (existing != null && existing.isPresent()) return existing;
+        }
+        IFluidHandler handler = getFluidCapability(side);
+        if (handler == null) return LazyOptional.empty();
+        if (fluidCaps == null) fluidCaps = new LazyOptional[CAPABILITY_SLOTS];
+        LazyOptional<IFluidHandler> created = LazyOptional.of(() -> handler);
+        fluidCaps[slot] = created;
+        return created;
+    }
+
+    @SuppressWarnings("unchecked")
+    LazyOptional<IEnergyStorage> cachedEnergyCapability(@Nullable Direction side) {
+        if (!capabilitiesValid || isRemoved()) return LazyOptional.empty();
+        int slot = sideSlot(side);
+        if (energyCaps != null) {
+            LazyOptional<IEnergyStorage> existing = energyCaps[slot];
+            if (existing != null && existing.isPresent()) return existing;
+        }
+        IEnergyStorage handler = getEnergyCapability(side);
+        if (handler == null) return LazyOptional.empty();
+        if (energyCaps == null) energyCaps = new LazyOptional[CAPABILITY_SLOTS];
+        LazyOptional<IEnergyStorage> created = LazyOptional.of(() -> handler);
+        energyCaps[slot] = created;
+        return created;
+    }
+
+    private void clearCachedCapabilities() {
+        // Detach arrays before calling invalidate() so re-entrant listeners querying getCapability()
+        // see a clean state (either empty when !capabilitiesValid, or fresh handlers when live).
+        LazyOptional<?>[] oldItems = itemCaps;
+        LazyOptional<?>[] oldFluids = fluidCaps;
+        LazyOptional<?>[] oldEnergies = energyCaps;
+        itemCaps = null;
+        fluidCaps = null;
+        energyCaps = null;
+        invalidateSlotArray(oldItems);
+        invalidateSlotArray(oldFluids);
+        invalidateSlotArray(oldEnergies);
+    }
+
+    private void clearCachedCapability(int slot) {
+        LazyOptional<?> oldItem = detachSlot(itemCaps, slot);
+        LazyOptional<?> oldFluid = detachSlot(fluidCaps, slot);
+        LazyOptional<?> oldEnergy = detachSlot(energyCaps, slot);
+        if (oldItem != null) oldItem.invalidate();
+        if (oldFluid != null) oldFluid.invalidate();
+        if (oldEnergy != null) oldEnergy.invalidate();
+    }
+
+    @Nullable
+    private static LazyOptional<?> detachSlot(@Nullable LazyOptional<?>[] slots, int slot) {
+        if (slots == null) return null;
+        LazyOptional<?> previous = slots[slot];
+        slots[slot] = null;
+        return previous;
+    }
+
+    private static void invalidateSlotArray(@Nullable LazyOptional<?>[] slots) {
+        if (slots == null) return;
+        for (int i = 0; i < slots.length; i++) {
+            LazyOptional<?> cap = slots[i];
+            if (cap != null) cap.invalidate();
+        }
+    }
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
+        if (capabilitiesValid && !isRemoved()) {
+            if (cap == ForgeCapabilities.ITEM_HANDLER) {
+                LazyOptional<IItemHandler> opt = cachedItemCapability(side);
+                if (opt.isPresent()) return opt.cast();
+            } else if (cap == ForgeCapabilities.FLUID_HANDLER) {
+                LazyOptional<IFluidHandler> opt = cachedFluidCapability(side);
+                if (opt.isPresent()) return opt.cast();
+            } else if (cap == ForgeCapabilities.ENERGY) {
+                LazyOptional<IEnergyStorage> opt = cachedEnergyCapability(side);
+                if (opt.isPresent()) return opt.cast();
+            }
+        }
+        return super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        capabilitiesValid = false;
+        clearCachedCapabilities();
+        super.invalidateCaps();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        capabilitiesValid = true;
+    }
+//?}
 
     /** Copies {@code saveWithoutMetadata} output (including {@link #saveData}) into {@code tag}. */
     protected final void writeWithoutMetadata(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
