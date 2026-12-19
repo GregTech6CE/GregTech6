@@ -22,12 +22,14 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 *///?} else {
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.wrapper.RangedWrapper;
 //?}
 
 import javax.annotation.Nullable;
@@ -212,17 +214,17 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
         }
     }
 
-//? if >=1.21.1 {
-    /*private final IItemHandler bottom = new net.neoforged.neoforge.items.wrapper.RangedWrapper(buffer, 1, 2);
-    public IItemHandler itemHandler(){return itemHandler(null);}
-    public IItemHandler itemHandler(@Nullable Direction side){return isRemoved() ? null : side == Direction.DOWN ? bottom : buffer;}
-*///?} else {
-    private LazyOptional<IItemHandler> cap = LazyOptional.of(() -> buffer);
-    private LazyOptional<IItemHandler> bottomCap = LazyOptional.of(() -> new net.minecraftforge.items.wrapper.RangedWrapper(buffer, 1, 2));
-//?}
+    private final IItemHandler bottom = new RangedWrapper(buffer, 1, 2);
 
 //? if >=1.21.1 {
-//?} else {
+    /*public IItemHandler itemHandler() { return itemHandler(null); }
+    public IItemHandler itemHandler(@Nullable Direction side) {
+        return isRemoved() ? null : side == Direction.DOWN ? bottom : buffer;
+    }
+*///?} else {
+    private LazyOptional<IItemHandler> cap = LazyOptional.of(() -> buffer);
+    private LazyOptional<IItemHandler> bottomCap = LazyOptional.of(() -> bottom);
+
     @Override
     public <T> @org.jetbrains.annotations.NotNull LazyOptional<T> getCapability(
             @org.jetbrains.annotations.NotNull Capability<T> capability, @Nullable Direction side) {
@@ -241,7 +243,7 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
     public void reviveCaps() {
         super.reviveCaps();
         cap = LazyOptional.of(() -> buffer);
-        bottomCap = LazyOptional.of(() -> new net.minecraftforge.items.wrapper.RangedWrapper(buffer, 1, 2));
+        bottomCap = LazyOptional.of(() -> bottom);
     }
 //?}
 

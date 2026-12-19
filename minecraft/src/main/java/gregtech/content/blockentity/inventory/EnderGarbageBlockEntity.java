@@ -178,8 +178,8 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
         return isRemoved() ? null : fluidVoid;
     }
 *///?} else {
-    private final LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> insertOnly);
-    private final LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(() -> fluidVoid);
+    private LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> insertOnly);
+    private LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(() -> fluidVoid);
 
     @Override
     public <T> @org.jetbrains.annotations.NotNull LazyOptional<T> getCapability(
@@ -194,6 +194,13 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
         super.invalidateCaps();
         itemCap.invalidate();
         fluidCap.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        itemCap = LazyOptional.of(() -> insertOnly);
+        fluidCap = LazyOptional.of(() -> fluidVoid);
     }
 //?}
 

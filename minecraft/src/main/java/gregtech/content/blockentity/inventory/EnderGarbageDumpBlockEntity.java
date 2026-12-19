@@ -194,8 +194,7 @@ public class EnderGarbageDumpBlockEntity extends BlockEntity
         return isRemoved() ? null : this;
     }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private net.minecraftforge.common.util.LazyOptional<IFluidHandler> fluids =
             net.minecraftforge.common.util.LazyOptional.of(() -> this);
 
@@ -210,6 +209,12 @@ public class EnderGarbageDumpBlockEntity extends BlockEntity
     public void invalidateCaps() {
         super.invalidateCaps();
         fluids.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        fluids = net.minecraftforge.common.util.LazyOptional.of(() -> this);
     }
 //?}
 

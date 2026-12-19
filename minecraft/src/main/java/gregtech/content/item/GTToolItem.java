@@ -177,17 +177,14 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
     public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
         if (!level.isClientSide) gregtech.engine.tool.GTToolEnchantments.apply(stack, level.registryAccess());
         super.inventoryTick(stack, level, entity, slot, selected);
-
-//? if >=1.21.1 {
-/**///?} else {
     }
 
+//? if <1.21.1 {
     @Override
     public boolean canBeDepleted() {
         return true;
-//?}
-
     }
+//?}
 
     @Override
     public int getMaxDamage(ItemStack stack) {
@@ -244,17 +241,15 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
 
 //? if >=1.21.1 {
 /*    public static final net.minecraft.resources.ResourceLocation ATTACK_DAMAGE_MODIFIER_ID =
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", "tool_attack_damage");
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "tool_attack_damage");
 
     @Override public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack){
         if (!GTToolHelper.isUsable(stack))return net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;
         return net.minecraft.world.item.component.ItemAttributeModifiers.builder()
           .add(Attributes.ATTACK_DAMAGE,new AttributeModifier(ATTACK_DAMAGE_MODIFIER_ID,GTToolHelper.getCombatDamage(stack),AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
-          .add(Attributes.ATTACK_SPEED,new AttributeModifier(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce","tool_attack_speed"),toolType.attackSpeed()-4.0F,AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build().withTooltip(false);
+          .add(Attributes.ATTACK_SPEED,new AttributeModifier(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE,"tool_attack_speed"),toolType.attackSpeed()-4.0F,AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build().withTooltip(false);
+    }
 *///?} else {
-    private static final java.util.UUID ATTACK_DAMAGE_MODIFIER = java.util.UUID.fromString("CB3F55D3-645C-4FBC-A695-84CC934974");
-    private static final java.util.UUID ATTACK_SPEED_MODIFIER = java.util.UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
-
     @Override
     public com.google.common.collect.Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
         if (slot != EquipmentSlot.MAINHAND || !GTToolHelper.isUsable(stack)) {
@@ -265,13 +260,12 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
         com.google.common.collect.ImmutableMultimap.Builder<Attribute, AttributeModifier> builder =
                 com.google.common.collect.ImmutableMultimap.builder();
         builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
-                ATTACK_DAMAGE_MODIFIER, "GT tool modifier", damage, AttributeModifier.Operation.ADDITION));
+                BASE_ATTACK_DAMAGE_UUID, "GT tool modifier", damage, AttributeModifier.Operation.ADDITION));
         builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
-                ATTACK_SPEED_MODIFIER, "GT tool modifier", speedModifier, AttributeModifier.Operation.ADDITION));
+                BASE_ATTACK_SPEED_UUID, "GT tool modifier", speedModifier, AttributeModifier.Operation.ADDITION));
         return builder.build();
-//?}
-
     }
+//?}
 
     @Override
     public String getDescriptionId() {

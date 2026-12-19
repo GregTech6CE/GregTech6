@@ -72,8 +72,7 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
 
-//? if >=1.21.1 {
-/**///?} else {
+//? if <1.21.1 {
 import javax.annotation.Nonnull;
 //?}
 import javax.annotation.Nullable;
@@ -216,8 +215,7 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
 
     @Nullable
     public IFluidHandler fluidCapability(@Nullable Direction side) { return fluidHandler(side); }
-*///?} else {
-//?}
+*///?}
 
     @Nullable
     public IItemHandler itemHandler(@Nullable Direction side) {
@@ -593,8 +591,7 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         return BuiltInRegistries.FLUID.getId(tanks[fluid].fluid);
     }
 
-//? if >=1.21.1 {
-/**///?} else {
+//? if <1.21.1 {
     @Nonnull
     @Override
     public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
@@ -611,6 +608,10 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         ioPorts.invalidateCaps();
     }
 
+    @Override public void reviveCaps() {
+        super.reviveCaps();
+        ioPorts.reviveCaps();
+    }
 //?}
     @Override
     public boolean isEnergyType(EnergyType energy, Direction side, boolean emitting) {

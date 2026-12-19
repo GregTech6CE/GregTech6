@@ -62,10 +62,15 @@ public final class GTToolHelper {
 
 //? if >=1.21.1 {
     /*private static void applyFreshStats(ItemStack stack, GTMaterial head) {
-        stack.set(
-                net.minecraft.core.component.DataComponents.MAX_DAMAGE,
-                computeMaxDurability(stack.getItem() instanceof GTToolItem tool ? tool.toolType() : getType(stack), head));
-        stack.set(net.minecraft.core.component.DataComponents.DAMAGE, 0);
+        if (stack.getItem() instanceof GTToolItem tool) {
+            stack.set(
+                    net.minecraft.core.component.DataComponents.MAX_DAMAGE,
+                    computeMaxDurability(tool.toolType(), head));
+            stack.set(net.minecraft.core.component.DataComponents.DAMAGE, 0);
+        } else {
+            stack.remove(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+            stack.remove(net.minecraft.core.component.DataComponents.DAMAGE);
+        }
         syncToolAttributes(stack);
     }
 
@@ -74,11 +79,15 @@ public final class GTToolHelper {
             stack.set(
                     net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
                     tool.getDefaultAttributeModifiers(stack).withTooltip(false));
+        } else {
+            stack.set(
+                    net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                    net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY.withTooltip(false));
         }
     }
 *///?} else {
     private static void applyFreshStats(ItemStack stack, GTMaterial head) {
-        stack.setDamageValue(0);
+        if (stack.getItem() instanceof GTToolItem) stack.setDamageValue(0);
         syncToolAttributes(stack);
     }
 

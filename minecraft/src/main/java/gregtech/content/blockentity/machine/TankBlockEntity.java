@@ -85,8 +85,7 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
     private static final String NBT_SOFT_HAMMER = "gt.soft_hammer";
 
     
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> handler = LazyOptional.of(() -> this);
 //?}
 
@@ -372,6 +371,12 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
         handler.invalidate();
         componentFaceCaps.values().forEach(LazyOptional::invalidate);
         componentFaceCaps.clear();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        handler = LazyOptional.of(() -> this);
     }
 //?}
 

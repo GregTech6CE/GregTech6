@@ -77,8 +77,7 @@ public class QueueHopperBlockEntity extends GTBlockEntity
     private boolean blockUpdated;
     private byte mSuctionTimer = 20;
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IItemHandler> handler = LazyOptional.of(() -> this);
 //?}
 
@@ -579,7 +578,9 @@ public class QueueHopperBlockEntity extends GTBlockEntity
 
 //? if >=1.21.1 {
     /*public void invalidateItemCapabilities() {
-        sideCaps.clear();if (level!=null)level.invalidateCapabilities(worldPosition);
+        sideCaps.clear();
+        if (level != null) level.invalidateCapabilities(worldPosition);
+    }
 *///?} else {
     @Override
     public void invalidateCaps() {
@@ -587,8 +588,14 @@ public class QueueHopperBlockEntity extends GTBlockEntity
         handler.invalidate();
         sideCaps.values().forEach(LazyOptional::invalidate);
         sideCaps.clear();
-//?}
     }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        handler = LazyOptional.of(() -> this);
+    }
+//?}
 
     // ── Wrench / tool interaction ───────────────────────────────────────
 
