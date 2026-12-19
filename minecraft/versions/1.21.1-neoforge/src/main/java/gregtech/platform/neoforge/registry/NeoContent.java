@@ -59,7 +59,7 @@ public final class NeoContent implements PlatformBootstrap {
     @Override
     public void submit(IEventBus bus) {
         GTEnchantmentEffectTypes.submit(bus);
-        GTToolBlocks.submit(bus);
+        GTFluidComponents.TYPES.register(bus);
         GTRadiationProtection.MATERIALS.register(bus);
         NeoRecipeSerializers.submit(bus);
         bus.addListener(MachinePayloads::register);

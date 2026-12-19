@@ -49,17 +49,9 @@ public final class RecipePublication {
         try {
             ExternalOreProcessing.bindTagForms();
             if (!sameTable) {
-                //? if >=1.21.1 {
-                /*OvenRecipeLifecycle.contribute(working, access);
-                *///?} else {
                 RuntimeRecipeLifecycle.contribute(working, access);
-                //?}
             } else {
-                //? if >=1.21.1 {
-                /*OvenRecipeLifecycle.rebindFormConversions(working, access);
-                *///?} else {
                 RuntimeRecipeLifecycle.rebindFormConversions(working, access);
-                //?}
             }
         } catch (RuntimeException failure) {
             ExternalOreProcessing.resetTagBinding();

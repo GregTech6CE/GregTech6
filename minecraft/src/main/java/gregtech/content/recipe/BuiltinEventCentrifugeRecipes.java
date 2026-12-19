@@ -10,13 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-//? if >=1.21.1 {
-/*import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
-//?}
 
 /**
  * Built-in Centrifuge events from GT6 ({@code Loader_Recipes_Handlers} / {@code C}) for
@@ -28,12 +21,7 @@ public final class BuiltinEventCentrifugeRecipes {
 
     private BuiltinEventCentrifugeRecipes() {}
 
-    public static void loadComplete(FMLLoadCompleteEvent event) {
-        java.util.Objects.requireNonNull(event, "load-complete event").enqueueWork(
-                BuiltinEventCentrifugeRecipes::registerAfterNativeLoad);
-    }
-
-    private static void registerAfterNativeLoad() {
+    public static void registerAfterNativeLoad() {
         SETUP.run(() -> {
             ItemStack eggWhite = gtItem("egg_white");
             ItemStack eggYolk = gtItem("egg_yolk");
@@ -43,8 +31,8 @@ public final class BuiltinEventCentrifugeRecipes {
                 registerEgg(gtItem("egg"), eggWhite, eggYolk, boneMeal);
             }
 
-            FluidStack latex = DyeProcessingRecipes.fluid("Latex", 72);
-            FluidStack glue = DyeProcessingRecipes.fluid("Glue", 250);
+            var latex = DyeProcessingRecipes.fluid("Latex", 72);
+            var glue = DyeProcessingRecipes.fluid("Glue", 250);
             if (latex != null && !latex.isEmpty() && glue != null && !glue.isEmpty()) {
                 add(RecipeBuilder.of(16, 64)
                         .optimize(true)

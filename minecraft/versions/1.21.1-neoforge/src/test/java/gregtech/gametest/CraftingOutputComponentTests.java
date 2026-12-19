@@ -7,8 +7,8 @@ import gregtech.content.data.OriginalCraftingJson;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.FiniteBottleFillingRecipe;
-import gregtech.content.recipe.OvenRecipeLifecycle;
 import gregtech.content.recipe.PoweredToolAssemblyRecipe;
+import gregtech.content.recipe.RuntimeRecipeLifecycle;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTChemicalBatteries;
@@ -95,8 +95,8 @@ public final class CraftingOutputComponentTests {
         var access = helper.getLevel().registryAccess();
         var first = new ArrayList<RecipeHolder<?>>();
         var second = new ArrayList<RecipeHolder<?>>();
-        OvenRecipeLifecycle.contributeAll(first, access);
-        OvenRecipeLifecycle.contributeAll(second, access);
+        RuntimeRecipeLifecycle.contributeAll(first, access);
+        RuntimeRecipeLifecycle.contributeAll(second, access);
         var firstById = indexById(first);
         var secondById = indexById(second);
         helper.assertTrue(

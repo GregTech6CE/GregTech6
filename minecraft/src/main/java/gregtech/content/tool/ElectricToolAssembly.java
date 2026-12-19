@@ -11,7 +11,6 @@ import gregtech.content.item.ElectricToolItem;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.registry.*;
 import net.minecraft.core.NonNullList;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
@@ -145,12 +144,7 @@ public enum ElectricToolAssembly {
         if (stack.isEmpty()) return Ingredient.EMPTY;
         // Include the concrete item and common Forge material forms (rods/screws/rings/plates).
         String common=MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix,material));
-//? if >=1.21.1 {
-        /*return common==null ? Ingredient.of(stack) : Ingredient.fromValues(java.util.stream.Stream.concat(java.util.Arrays.stream(Ingredient.of(stack).getValues()),java.util.Arrays.stream(Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c",common))).getValues())));
-*///?} else {
-        return common==null ? Ingredient.of(stack) : Ingredient.merge(List.of(Ingredient.of(stack),
-                Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge",common)))));
-//?}
+        return common == null ? Ingredient.of(stack) : gregtech.content.recipe.CraftingRecipeCompat.unionWithCommonTag(stack, common);
     }
     public static List<ToolShapedRecipe> build() {
 //? if >=1.21.1 {
@@ -163,6 +157,7 @@ public enum ElectricToolAssembly {
         }
         return result;
 *///?} else {
+        record AssemblyBattery(ItemStack stack, String suffix, long capacity) {}
         Map<Integer, List<AssemblyBattery>> batteriesByTier = new HashMap<>();
         for (var entry : GTChemicalBatteries.all()) {
             var block = entry.get();
@@ -198,8 +193,4 @@ public enum ElectricToolAssembly {
         return result;
 //?}
     }
-
-//? if <1.21.1 {
-    private record AssemblyBattery(ItemStack stack, String suffix, long capacity) {}
-//?}
 }

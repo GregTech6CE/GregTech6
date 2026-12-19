@@ -15,9 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.IEventBus;
-*///?}
 
 /** Mining charges, portable containers and fluid attachments; manual stations live in {@link GTManualStations}. */
 public final class GTToolBlocks {
@@ -53,7 +50,10 @@ public final class GTToolBlocks {
         if (java.util.Set.of("tap", "nozzle", "cap_nozzle").contains(id))
             return p.mapColor(MapColor.METAL).strength(1.5f, 6).sound(SoundType.METAL);
         if (id.equals("fluid_funnel"))
-            return p.mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.METAL).requiresCorrectToolForDrops();
+            return p.mapColor(MapColor.METAL)
+                    .strength(2, 6)
+                    .sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops();
         return p.strength(.5f, 6);
     }
 
@@ -91,10 +91,4 @@ public final class GTToolBlocks {
                     block -> new BlockItem(block, new Item.Properties().stacksTo(64)));
         }
     }
-
-//? if >=1.21.1 {
-    /*public static void submit(IEventBus bus) {
-        GTFluidComponents.TYPES.register(bus);
-    }
-*///?}
 }
