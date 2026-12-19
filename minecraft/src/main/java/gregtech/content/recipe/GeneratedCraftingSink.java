@@ -92,6 +92,17 @@ public final class GeneratedCraftingSink {
         recipes.add(new RecipeHolder<>(id, new CreosoteAxleRecipe(base)));
     }
 
+    public void plainShaped(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key) {
+        if (recipes == null) throw new UnsupportedOperationException("Plain shaped recipe requires runtime batch sink");
+        recipes.add(new RecipeHolder<>(id, new ShapedRecipe(group, category, shapedPattern(pattern, key), output)));
+    }
+
     private static ShapedRecipePattern shapedPattern(String[] pattern, Map<Character, Ingredient> key) {
         var usedKey = new LinkedHashMap<Character, Ingredient>();
         for (String row : pattern) {
@@ -250,6 +261,16 @@ public final class GeneratedCraftingSink {
             Map<Character, Ingredient> key) {
         ShapedRecipe base = shapedBase(id, group, category, output, pattern, key);
         recipes.add(new CreosoteAxleRecipe(base));
+    }
+
+    public void plainShaped(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key) {
+        recipes.add(shapedBase(id, group, category, output, pattern, key));
     }
 
     private static ShapedRecipe shapedBase(

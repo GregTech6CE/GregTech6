@@ -61,6 +61,28 @@ public final class FormConversionCraftingRecipeInjector {
         REGISTERED.add(id);
     }
 
+    static synchronized void apply(RuntimeRecipeBatch batch, net.minecraft.core.RegistryAccess access) {
+        var previousGenerated = snapshotRegistered();
+        int removedPlain = batch.removeIf(
+                (id, recipe) -> recipe instanceof net.minecraft.world.item.crafting.CraftingRecipe crafting
+                        && !ConfiguredRecipeRules.keepVanillaStorageBlockRecipe(id)
+                        && disallowsPlainRecipe(id, crafting, access));
+        // Regenerate only the rows this injector owns; other GT rows and datapack overrides must survive.
+        int rebound = batch.removeIf((id, recipe) -> previousGenerated.contains(id.toString())
+                || (id.equals(FormConversionRules.RECIPE_ID) && recipe instanceof FormConversionCraftingRecipe)
+                || (id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
+                        && id.getPath().startsWith("form_conversion/")
+                        && recipe instanceof ToolShapelessRecipe));
+        var sink = batch.sink();
+        add(sink);
+        Mc.logger()
+                .info(
+                        "[gregtech] Replaced {} plain source-equivalent crafting rows; generated {} tag-bound conversions ({} prior rows)",
+                        removedPlain,
+                        sink.writtenCount(),
+                        rebound);
+    }
+
     /**
      * Removes source rows that duplicate a generated row with the same result and first ingredient
      * of every slot. Only the known source families are considered; unrelated recipes stay untouched.

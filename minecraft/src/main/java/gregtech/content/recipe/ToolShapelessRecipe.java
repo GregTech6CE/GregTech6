@@ -111,12 +111,7 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
     // Reject impossible grids before the shapeless matcher allocates its search state.
     // The first ingredient may occupy any slot. Leave custom ingredient semantics to the loader.
     private static boolean mayMatchFirstIngredient(Ingredient first, CraftingGridView grid) {
-//? if >=1.21.1 {
-        /*// NeoForge already tests a single-cell input directly.
-        if (grid.size() == 1 || first.isCustom()) return true;
-*///?} else {
-        if (!first.isVanilla()) return true;
-//?}
+        if (grid.size() == 1 || CraftingRecipeCompat.isCustomIngredient(first)) return true;
         if (first.isEmpty()) return true;
         for (int slot = 0; slot < grid.size(); slot++) {
             var stack = grid.getItem(slot);
@@ -162,7 +157,7 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
 
 //? if >=1.21.1 {
     /*public static final MapCodec<ToolShapelessRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            new ShapelessRecipe.Serializer().codec().forGetter((ToolShapelessRecipe recipe) -> recipe),
+            RecipeSerializer.SHAPELESS_RECIPE.codec().forGetter((ToolShapelessRecipe recipe) -> recipe),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("gregtech_form_variants",
                     0).forGetter((ToolShapelessRecipe recipe) -> recipe.formSelector.variants()),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("gregtech_form_offset",

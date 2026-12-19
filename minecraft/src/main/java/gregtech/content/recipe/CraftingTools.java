@@ -15,6 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import org.jetbrains.annotations.Nullable;
 
 /** GT6 crafting-only identities. World/tool-click dispatch remains with real hand tools. */
 public final class CraftingTools {
@@ -71,7 +72,41 @@ public final class CraftingTools {
         return CraftingToolDefinitions.infinite(id(stack));
     }
 
-//? if <1.21.1 {
+//? if >=1.21.1 {
+    /*private static Ingredient.@Nullable Value[] vanillaValues(Ingredient ingredient) {
+        return ingredient.isCustom() ? null : ingredient.getValues();
+    }
+
+    private static @Nullable ResourceLocation tagLocation(Ingredient.TagValue value) {
+        return value.tag().location();
+    }
+
+    private static Ingredient expandFallback(Ingredient ingredient) {
+        return ingredient;
+    }
+*///?} else {
+    private static Ingredient.@Nullable Value[] vanillaValues(Ingredient ingredient) {
+        if (ingredient.getClass() != Ingredient.class || ingredient.isEmpty()) return null;
+        return ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor
+                ? accessor.gt6ce$values()
+                : null;
+    }
+
+    private static @Nullable ResourceLocation tagLocation(Ingredient.TagValue value) {
+        return value instanceof gregtech.mixin.IngredientTagValueAccessor accessor
+                ? accessor.gt6ce$tag().location()
+                : null;
+    }
+
+    private static Ingredient expandFallback(Ingredient ingredient) {
+        if (ingredient.getClass() != Ingredient.class || ingredient.isEmpty()) return ingredient;
+        var json = ingredient.toJson();
+        String toolTag = forgeToolKind(json);
+        if (toolTag != null) return expandForgeToolTag(ingredient, toolTag);
+        if (!hasToolItem(json)) return ingredient;
+        return expandToolItemIngredient(ingredient, !json.isJsonArray());
+    }
+
     private static boolean hasToolItem(com.google.gson.JsonElement json) {
         if (json.isJsonArray()) {
             for (var child : json.getAsJsonArray()) if (hasToolItem(child)) return true;
@@ -112,56 +147,28 @@ public final class CraftingTools {
 
     public static Ingredient expand(Ingredient ingredient) {
         if (ingredient == null || ingredient == Ingredient.EMPTY) return ingredient;
-//? if >=1.21.1 {
-        /*if (ingredient.isCustom()) return ingredient;
-        var values = ingredient.getValues();
+        var values = vanillaValues(ingredient);
+        if (values == null) return expandFallback(ingredient);
         if (values.length == 0) return ingredient;
         if (values.length == 1 && values[0] instanceof Ingredient.TagValue tagValue) {
-            String toolTag = forgeToolKind(tagValue.tag().location());
+            var tagId = tagLocation(tagValue);
+            String toolTag = tagId != null ? forgeToolKind(tagId) : null;
             return toolTag != null ? expandForgeToolTag(ingredient, toolTag) : ingredient;
         }
         boolean hasToolItem = false;
         for (var value : values) {
-            if (value instanceof Ingredient.ItemValue itemValue && isGtToolItem(itemValue.item().getItem())) {
-                hasToolItem = true;
-                break;
+            if (value instanceof Ingredient.ItemValue itemValue) {
+                for (var stack : itemValue.getItems()) {
+                    if (isGtToolItem(stack.getItem())) {
+                        hasToolItem = true;
+                        break;
+                    }
+                }
+                if (hasToolItem) break;
             }
         }
         if (!hasToolItem) return ingredient;
         return expandToolItemIngredient(ingredient, values.length == 1);
-*///?} else {
-        if (ingredient.getClass() != Ingredient.class) return ingredient;
-        if (ingredient.isEmpty()) return ingredient;
-        if (ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor) {
-            var values = accessor.gt6ce$values();
-            if (values.length == 0) return ingredient;
-            if (values.length == 1
-                    && values[0] instanceof Ingredient.TagValue tagValue
-                    && tagValue instanceof gregtech.mixin.IngredientTagValueAccessor tagAccessor) {
-                String toolTag = forgeToolKind(tagAccessor.gt6ce$tag().location());
-                return toolTag != null ? expandForgeToolTag(ingredient, toolTag) : ingredient;
-            }
-            boolean hasToolItem = false;
-            for (var value : values) {
-                if (value instanceof Ingredient.ItemValue itemValue) {
-                    for (var stack : itemValue.getItems()) {
-                        if (isGtToolItem(stack.getItem())) {
-                            hasToolItem = true;
-                            break;
-                        }
-                    }
-                    if (hasToolItem) break;
-                }
-            }
-            if (!hasToolItem) return ingredient;
-            return expandToolItemIngredient(ingredient, values.length == 1);
-        }
-        var json = ingredient.toJson();
-        String toolTag = forgeToolKind(json);
-        if (toolTag != null) return expandForgeToolTag(ingredient, toolTag);
-        if (!hasToolItem(json)) return ingredient;
-        return expandToolItemIngredient(ingredient, !json.isJsonArray());
-//?}
     }
 
     /**
