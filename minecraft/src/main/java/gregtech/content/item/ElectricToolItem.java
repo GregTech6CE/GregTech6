@@ -178,11 +178,8 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
 
-//? if >=1.21.1 {
-/*    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, net.minecraft.world.entity.player.Player player) {
-*///?} else {
-    @Override public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, net.minecraft.world.entity.player.Player player) {
-//?}
+    // Overrides IForgeItem#onBlockStartBreak on 1.20.1; invoked via PoweredToolHarvestEvents on 1.21.1.
+    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, net.minecraft.world.entity.player.Player player) {
 
         return toolName.equals("Chainsaw")
                 && gregtech.content.tool.ElectricChainsawHarvest.convertDrops(this,stack,pos,player)
@@ -310,12 +307,6 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 //?}
 
             java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
-
-//? if >=1.21.1 {
-/*        super.appendHoverText(stack, context, tooltip, flag);
-*///?} else {
-        super.appendHoverText(stack, level, tooltip, flag);
-//?}
 
         tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.energy",
                 getEnergyStored(stack,GregTechTags.Energy.EU),getEnergyCapacity(stack,GregTechTags.Energy.EU)));

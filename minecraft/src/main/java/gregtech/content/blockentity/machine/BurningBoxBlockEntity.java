@@ -537,11 +537,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
 
     public MachineSpec spec() { return spec; }
 
-//? if >=1.21.1 {
-    /*public boolean usePoweredIgniter(net.minecraft.core.Direction side,long budget,int quality) {
-*///?} else {
     @Override public boolean usePoweredIgniter(net.minecraft.core.Direction side,long budget,int quality) {
-//?}
         if (level==null || level.isClientSide || budget<=0 || !(!burning && isFrontAir())) return false;
         burning=true;
         cooldown=100;

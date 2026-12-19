@@ -1,6 +1,7 @@
 package gregtech.content.block.wood;
 
 import gregtech.content.blockentity.TreeHoleBlockEntity;
+import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,13 +25,8 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
 //?}
 import net.minecraft.resources.ResourceLocation;
 
@@ -55,7 +51,7 @@ public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements Entit
         if (hand != InteractionHand.MAIN_HAND || hit.getDirection() != state.getValue(FACING)
                 // Modern portable vessels are BlockItems too; retain their container interaction.
                 || player.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.BlockItem
-                && !FluidUtil.getFluidHandler(player.getItemInHand(hand)).isPresent()
+                && StackCompat.fluidHandler(player.getItemInHand(hand)) == null
                 || !state.getValue(RESIN)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (yieldsItem()) {

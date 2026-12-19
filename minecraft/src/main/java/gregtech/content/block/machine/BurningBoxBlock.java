@@ -1,10 +1,11 @@
 package gregtech.content.block.machine;
 
-import gregtech.engine.machine.BurningBoxFuelType;
-import gregtech.engine.machine.MachineSpec;
 import gregtech.content.blockentity.machine.BurningBoxBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.machine.BurningBoxFuelType;
+import gregtech.engine.machine.MachineSpec;
 import gregtech.util.GTEntityHelper;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -22,8 +23,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
-
 /** Generic GT6 burning box block for liquid, gas, and fluidized-bed fuel types. */
 public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock {
     private static final VoxelShape COLLISION_SHAPE = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, 0.875D, 1.0D);
@@ -32,8 +31,8 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     private final boolean dense;
 
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
-            InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof BurningBoxBlockEntity burningBox) {
             InteractionResult tool = burningBox.handleToolUse(player, hand, hit);
@@ -45,16 +44,12 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
                 return result;
             }
         }
-//? if >=1.21.1 {
-        /*return InteractionResult.PASS;
-*///?} else {
-        return super.useBlock(state, level, pos, player, hand, hit);
-//?}
+        return InteractionResult.PASS;
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,
-            net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
     }
 
@@ -68,9 +63,13 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
         this.dense = dense;
     }
 
-    public BurningBoxFuelType fuelType() { return fuelType; }
+    public BurningBoxFuelType fuelType() {
+        return fuelType;
+    }
 
-    public boolean dense() { return dense; }
+    public boolean dense() {
+        return dense;
+    }
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -86,7 +85,8 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     @Nullable
     @Override
     @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide || type != GTBlockEntities.BURNING_BOX.get()) {
             return null;
         }

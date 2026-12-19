@@ -77,10 +77,5 @@ public final class MaterialArrowItem extends ArrowItem implements MaterialFormIt
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
 //?}
         MaterialTooltips.append(stack, material, prefix, tooltip, flag);
-//? if >=1.21.1 {
-        /*super.appendHoverText(stack, context, tooltip, flag);
-*///?} else {
-        super.appendHoverText(stack, level, tooltip, flag);
-//?}
     }
 }

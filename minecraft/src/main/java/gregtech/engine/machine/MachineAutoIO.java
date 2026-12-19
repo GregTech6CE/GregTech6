@@ -54,11 +54,7 @@ public final class MachineAutoIO {
         if (!level.hasChunkAt(adj)) return;
         BlockEntity be = level.getBlockEntity(adj);
 
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
-*///?} else {
-        if (be instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
-//?}
+        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
 
         if (be == null) return;
         IItemHandler source = adjacentItems.get(be, absolute.getOpposite());
@@ -104,13 +100,8 @@ public final class MachineAutoIO {
         if (!level.hasChunkAt(adj)) return;
         BlockEntity be = level.getBlockEntity(adj);
 
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
+        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
         IItemHandler target = be != null ? adjacentItems.get(be, absolute.getOpposite()) : null;
-*///?} else {
-        if (be instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
-        IItemHandler target = be != null ? adjacentItems.get(be, absolute.getOpposite()) : null;
-//?}
 
 
         int firstOutputSlot = inventory.items().inputCount();
@@ -147,11 +138,7 @@ public final class MachineAutoIO {
         if (!level.hasChunkAt(adj)) return;
         BlockEntity be = level.getBlockEntity(adj);
 
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
-*///?} else {
-        if (be instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
-//?}
+        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
 
         if (be == null) return;
         IFluidHandler source = adjacentFluids.get(be, absolute.getOpposite());
@@ -237,11 +224,7 @@ public final class MachineAutoIO {
         if (!level.hasChunkAt(adj)) return null;
         BlockEntity be = level.getBlockEntity(adj);
 
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return null;
-*///?} else {
-        if (be instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return null;
-//?}
+        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return null;
 
         if (be == null) return null;
         return adjacentFluids.get(be, absolute.getOpposite());

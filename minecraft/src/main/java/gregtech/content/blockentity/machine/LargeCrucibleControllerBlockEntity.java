@@ -160,13 +160,15 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     @Override public boolean isStructureOk() {
         return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
     }
-//? if >=1.21.1 {
-    /*public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition.getX()-1,worldPosition.getY(),worldPosition.getZ()-1,worldPosition.getX()+2,worldPosition.getY()+3,worldPosition.getZ()+2);
-*///?} else {
-    @Override public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition.offset(-1, 0, -1), worldPosition.offset(2, 3, 2));
-//?}
+    // Overrides IForgeBlockEntity#getRenderBoundingBox on 1.20.1; called by LargeCrucibleRenderer on 1.21.1.
+    public AABB getRenderBoundingBox() {
+        return new AABB(
+                worldPosition.getX() - 1,
+                worldPosition.getY(),
+                worldPosition.getZ() - 1,
+                worldPosition.getX() + 2,
+                worldPosition.getY() + 3,
+                worldPosition.getZ() + 2);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, LargeCrucibleControllerBlockEntity be) {
