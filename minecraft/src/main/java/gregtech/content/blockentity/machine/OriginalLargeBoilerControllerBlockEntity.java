@@ -42,9 +42,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -74,9 +71,6 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     private int cooldown = 128;
     private int barometer;
     private boolean structureOkay;
-//? if <1.21.1 {
-    private LazyOptional<IFluidHandler> fluidCap = LazyOptional.empty();
-//?}
 
     public OriginalLargeBoilerControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.ORIGINAL_LARGE_BOILER.get(), pos, state);
@@ -545,22 +539,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
         return role == MultiblockLayout.Role.FLUID_INPUT ? waterPort
                 : role == MultiblockLayout.Role.FLUID_OUTPUT ? steamPort : null;
     }
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidCapability(Direction side){return isRemoved()?null:controllerFluids;}
-*///?} else {
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.FLUID_HANDLER && !isRemoved()) {
-            if (!fluidCap.isPresent()) fluidCap = LazyOptional.of(() -> controllerFluids);
-            return fluidCap.cast();
-        }
-        return super.getCapability(capability, side);
-    }
-    @Override public void invalidateCaps() { super.invalidateCaps(); fluidCap.invalidate(); }
-    @Override public void reviveCaps() {
-        super.reviveCaps();
-        fluidCap = LazyOptional.of(() -> controllerFluids);
-    }
-//?}
+    @Override protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) { return controllerFluids; }
 
     @Override protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);

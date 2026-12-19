@@ -12,8 +12,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
@@ -40,11 +38,15 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         }
     };
     private final IFluidHandler input = new FluidPort(this, true, false), output = new FluidPort(this, false, true);
-//? if <1.21.1 {
-    private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> this);
-//?}
     public LargeTurbineControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.LARGE_TURBINE.get(), pos, state);
+    }
+
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction before = front();
+        super.setBlockState(state);
+        if (front() != before) invalidateBlockCapabilities();
     }
 
     private static boolean isSteam(FluidStack stack) {
@@ -146,28 +148,10 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
     public FluidStack drain(int amount, FluidAction action) {
         return water.drain(amount, action);
     }
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidCapability(Direction side) {
-        return !isRemoved() && (side == null || side == front()) ? this : null;
-    }
-*///?} else {
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        return cap == ForgeCapabilities.FLUID_HANDLER && (side == null || side == front()) ? fluids.cast() : super.getCapability(cap, side);
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return side == null || side == front() ? this : null;
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        fluids.invalidate();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        fluids = LazyOptional.of(() -> this);
-    }
-//?}
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

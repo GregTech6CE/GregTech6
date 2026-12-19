@@ -9,8 +9,6 @@ import gregtech.network.MachinePayloads;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidCapabilities;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
-import gregtech.platform.neoforge.machine.BasicMachineRegistries;
-import gregtech.platform.neoforge.smeltery.SmelteryItemCapabilities;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -66,55 +64,10 @@ public final class NeoContent implements PlatformBootstrap {
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
-        BasicMachineRegistries.capabilities(event);
+        for (BlockEntityType<?> type : GTBlockEntities.allTypes()) {
+            registerGTBlockEntity(event, type);
+        }
         FluidCapabilities.register(event);
-        SmelteryItemCapabilities.register(event);
-        registerGTBlockEntity(event, GTBlockEntities.BOOKSHELF.get());
-        registerGTBlockEntity(event, GTBlockEntities.ADVANCED_CRAFTING_TABLE.get());
-        registerGTBlockEntity(event, GTBlockEntities.CHARGING_CRAFTING_TABLE.get());
-        registerGTBlockEntity(event, GTBlockEntities.METAL_CHEST.get());
-        registerGTBlockEntity(event, GTBlockEntities.MASS_STORAGE.get());
-        registerGTBlockEntity(event, GTBlockEntities.LOGISTICS_MASS_STORAGE.get());
-        registerGTBlockEntity(event, GTBlockEntities.LONG_DIST_ENDPOINT.get());
-        registerGTBlockEntity(event, GTBlockEntities.DUNGEON_PORTAL.get());
-        registerGTBlockEntity(event, GTBlockEntities.ZPM_DISCHARGER.get());
-        registerGTBlockEntity(event, GTBlockEntities.DUST_FUNNEL.get());
-        registerGTBlockEntity(event, GTBlockEntities.SAP_BAG.get());
-        registerGTBlockEntity(event, GTBlockEntities.ENDER_GARBAGE_DUMP.get());
-        registerGTBlockEntity(event, GTBlockEntities.PROCESSING_TOOL.get());
-        registerGTBlockEntity(event, GTBlockEntities.MANUAL_TOOL.get());
-        registerGTBlockEntity(event, GTBlockEntities.MATERIAL_ANVIL.get());
-        registerGTBlockEntity(event, GTBlockEntities.EXTENDER.get());
-        registerGTBlockEntity(event, GTBlockEntities.FILTER.get());
-        registerGTBlockEntity(event, GTBlockEntities.USB_SWITCH.get());
-        registerGTBlockEntity(event, GTBlockEntities.ENDER_GARBAGE.get());
-        registerGTBlockEntity(event, GTBlockEntities.DRAWER_QUAD.get());
-        registerGTBlockEntity(event, GTBlockEntities.BOTTLE_CRATE.get());
-        registerGTBlockEntity(event, GTBlockEntities.PORTABLE_CONTAINER.get());
-        registerGTBlockEntity(event, GTBlockEntities.BUMBLIARY.get());
-        registerGTBlockEntity(event, GTBlockEntities.HOPPER.get());
-        registerGTBlockEntity(event, GTBlockEntities.QUEUE_HOPPER.get());
-        registerGTBlockEntity(event, GTBlockEntities.FLUID_PIPE.get());
-        registerGTBlockEntity(event, GTBlockEntities.ITEM_PIPE.get());
-        registerGTBlockEntity(event, GTEnergyNodes.ENERGY_NODE.get());
-        registerGTBlockEntity(event, GTBlockEntities.LASER_CONVERTER.get());
-        registerGTBlockEntity(event, GTBlockEntities.PUMP.get());
-        registerGTBlockEntity(event, GTBlockEntities.LOGISTICS_TANK.get());
-        registerGTBlockEntity(event, GTBlockEntities.STEAM_BOILER.get());
-        registerGTBlockEntity(event, GTBlockEntities.TANK.get());
-        registerGTBlockEntity(event, GTBlockEntities.SOLID_BURNING_BOX.get());
-        registerGTBlockEntity(event, GTBlockEntities.BURNING_BOX.get());
-        registerGTBlockEntity(event, GTBlockEntities.HEAT_EXCHANGER.get());
-        registerGTBlockEntity(event, GTBlockEntities.REACTOR_CORE.get());
-        registerGTBlockEntity(event, GTBlockEntities.REACTOR_CORE_2X2.get());
-        registerGTBlockEntity(event, GTBlockEntities.COKE_OVEN.get());
-        registerGTBlockEntity(event, GTBlockEntities.CRYO_DISTILLATION.get());
-        for (var engine : GTEngines.all())
-            registerGTBlockEntity(event, engine.get().getBeType());
-        for (var type : GTBasicMachines.types()) registerGTBlockEntity(event, type.get());
-        for (var type : BehaviorMachineRegistration.types()) registerGTBlockEntity(event, type.get());
-        for (var type : FuelGeneratorRegistration.types()) registerGTBlockEntity(event, type.get());
-        for (var type : CompressedGasTankRegistration.types()) registerGTBlockEntity(event, type.get());
     }
 
     static <BE extends BlockEntity> void registerGTBlockEntity(

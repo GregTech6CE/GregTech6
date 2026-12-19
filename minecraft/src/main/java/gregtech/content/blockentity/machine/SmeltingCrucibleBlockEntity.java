@@ -89,6 +89,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         }
     };
     private final IItemHandler itemInput = new CrucibleAutomationInput(cache);
+    private final IFluidHandler moltenFluidHandler = new gregtech.engine.fluid.MoltenFluidHandler(this);
 
     private final gregtech.engine.machine.CrucibleSpec spec;
     private ThermalState thermal = new ThermalState(293, 293, 0, 100);
@@ -959,44 +960,17 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         return amount;
     }
 
-//? if >=1.21.1 {
-    /*public IItemHandler itemInputHandler(@Nullable Direction side) {
-        return side == Direction.UP && !isRemoved() ? itemInput : null;
-    }
-*///?} else {
-    private net.minecraftforge.common.util.LazyOptional<IItemHandler> itemInputCapability =
-            net.minecraftforge.common.util.LazyOptional.of(() -> itemInput);
-    private net.minecraftforge.common.util.LazyOptional<IFluidHandler>
-            moltenFluidCapability =
-                    net.minecraftforge.common.util.LazyOptional.of(() -> new gregtech.engine.fluid.MoltenFluidHandler(this));
-
     @Override
-    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable Direction side) {
-        if (capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER
-                && side == Direction.UP) return itemInputCapability.cast();
-        if (capability == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER
-                && side != Direction.DOWN) return moltenFluidCapability.cast();
-        return super.getCapability(capability, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return side == Direction.UP ? itemInput : null;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        moltenFluidCapability.invalidate();
-        itemInputCapability.invalidate();
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return side == Direction.DOWN ? null : moltenFluidHandler;
     }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        itemInputCapability = net.minecraftforge.common.util.LazyOptional.of(() -> itemInput);
-        moltenFluidCapability =
-                net.minecraftforge.common.util.LazyOptional.of(() -> new gregtech.engine.fluid.MoltenFluidHandler(this));
-    }
-//?}
 
     public IFluidHandler moltenFluidHandler() {
-        return new gregtech.engine.fluid.MoltenFluidHandler(this);
+        return moltenFluidHandler;
     }
 }

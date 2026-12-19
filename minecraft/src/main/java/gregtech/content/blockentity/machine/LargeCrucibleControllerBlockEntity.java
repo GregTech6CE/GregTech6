@@ -25,14 +25,10 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 //?}
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -56,10 +52,6 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         @Override public int getSlotLimit(int slot) { return slot == 0 ? 64 : 0; }
         @Override public boolean isItemValid(int slot, ItemStack stack) { return slot == 0 && cacheHandler().isItemValid(0, stack); }
     };
-//? if <1.21.1 {
-    private LazyOptional<IFluidHandler> fluidCap = LazyOptional.empty();
-    private LazyOptional<IItemHandler> itemCap = LazyOptional.empty();
-//?}
 
     public LargeCrucibleControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.LARGE_CRUCIBLE.get(), pos, state, variantOf(state).crucible());
@@ -267,28 +259,8 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         return amount;
     }
 
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidCapability(Direction side){return isRemoved()?null:fluids;}
-    public IItemHandler itemCapability(Direction side){return isRemoved()?null:itemInput;}
-*///?} else {
-    @Override public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (!isRemoved() && cap == ForgeCapabilities.FLUID_HANDLER) {
-            if (!fluidCap.isPresent()) fluidCap = LazyOptional.of(() -> fluids);
-            return fluidCap.cast();
-        }
-        if (!isRemoved() && cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (!itemCap.isPresent()) itemCap = LazyOptional.of(() -> itemInput);
-            return itemCap.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-    @Override public void invalidateCaps() {
-        super.invalidateCaps(); fluidCap.invalidate(); itemCap.invalidate();
-    }
-    @Override public void reviveCaps() {
-        super.reviveCaps(); fluidCap = LazyOptional.empty(); itemCap = LazyOptional.empty();
-    }
-//?}
+    @Override protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) { return fluids; }
+    @Override protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) { return itemInput; }
 
     /** GT6 top ring's phase-aware fluid bridge, sharing absolute crucible material units. */
     private final class MoltenPort implements IFluidHandler {

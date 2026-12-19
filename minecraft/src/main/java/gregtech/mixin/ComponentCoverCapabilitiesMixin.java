@@ -41,19 +41,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /*/^* Decorates returned native capabilities without replacing providers or caching cover state. ^/
 @Mixin(value=BlockCapability.class,remap=false)
 *///?} else {
-@Mixin(value={
-    gregtech.content.blockentity.GTBlockEntity.class,
-    gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.LargeHeatExchangerControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.MultiblockPortBlockEntity.class,
-    gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity.class,
-    gregtech.content.blockentity.sensor.SensorBlockEntity.class
-},remap=false)
+@Mixin(value=gregtech.content.blockentity.GTBlockEntity.class,remap=false)
 //?}
 public abstract class ComponentCoverCapabilitiesMixin {
 //? if <1.21.1 {
@@ -70,7 +58,7 @@ public abstract class ComponentCoverCapabilitiesMixin {
         if ((Object)this==Capabilities.ItemHandler.BLOCK)cir.setReturnValue(ComponentCoverAccess.items(host,side,(net.neoforged.neoforge.items.IItemHandler)result));
         else if ((Object)this==Capabilities.FluidHandler.BLOCK)cir.setReturnValue(ComponentCoverAccess.fluids(host,side,(net.neoforged.neoforge.fluids.capability.IFluidHandler)result));
 *///?} else {
-    @Inject(method="getCapability",at=@At("RETURN"),cancellable=true,remap=false,require=0)
+    @Inject(method="getCapability",at=@At("RETURN"),cancellable=true,remap=false,require=1)
     private void gregtech$gate(Capability<?> capability,Direction side,CallbackInfoReturnable<LazyOptional<?>> cir){
         var owner=(BlockEntity)(Object)this;var result=cir.getReturnValue();
         if (side==null||result==null||!ComponentCoverFallback.uses(owner))return;

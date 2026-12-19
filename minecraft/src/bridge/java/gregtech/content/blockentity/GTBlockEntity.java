@@ -245,7 +245,7 @@ public abstract class GTBlockEntity extends BlockEntity {
     }
 
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
+    public final <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
         if (capabilitiesValid && !isRemoved()) {
             if (cap == ForgeCapabilities.ITEM_HANDLER) {
                 LazyOptional<IItemHandler> opt = cachedItemCapability(side);
@@ -262,14 +262,14 @@ public abstract class GTBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void invalidateCaps() {
+    public final void invalidateCaps() {
         capabilitiesValid = false;
         clearCachedCapabilities();
         super.invalidateCaps();
     }
 
     @Override
-    public void reviveCaps() {
+    public final void reviveCaps() {
         super.reviveCaps();
         capabilitiesValid = true;
     }

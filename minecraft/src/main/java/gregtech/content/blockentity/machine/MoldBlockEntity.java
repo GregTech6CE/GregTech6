@@ -1,23 +1,21 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.machine.BlockFace;
-
-import gregtech.engine.machine.CrucibleSpec;
-import gregtech.engine.machine.crucible.CastingMaterials;
-import gregtech.engine.machine.crucible.MoldCastingRules;
-import gregtech.engine.machine.crucible.MoldShapes;
-import gregtech.engine.machine.ITileEntityCrucible;
-import gregtech.engine.machine.ITileEntityMold;
 import gregtech.api.material.GTMaterial;
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialUnification;
-import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.stack.NbtCompat;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.machine.MoldItemData;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.machine.CrucibleSpec;
+import gregtech.engine.machine.ITileEntityCrucible;
+import gregtech.engine.machine.crucible.CastingMaterials;
+import gregtech.engine.machine.crucible.MoldCastingRules;
+import gregtech.engine.machine.crucible.MoldShapes;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialUnification;
+import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.stack.NbtCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -41,14 +39,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-
 /**
  * Mold block entity (GT6 {@code MultiTileEntityMold}).
  * <p>
  * Supports: chisel shape selection (5x5 grid), auto-input from crucibles, redstone control,
  * soft hammer reset, and pincers item pickup.
  */
-public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockEntity implements MoldAutomation.Access, gregtech.api.sensor.TemperatureSource {
+public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockEntity
+        implements MoldAutomation.Access, gregtech.api.sensor.TemperatureSource {
 
     private final CrucibleSpec spec;
 
@@ -62,33 +60,22 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     private boolean useRedstone = false;
 
     private final MoldAutomation[] automation = new MoldAutomation[7];
+
     public MoldAutomation automation(@Nullable Direction side) {
         int index = side == null ? 6 : side.ordinal();
         if (automation[index] == null) automation[index] = new MoldAutomation(this, side);
         return automation[index];
     }
-//? if <1.21.1 {
-    private java.util.List<net.minecraftforge.common.util.LazyOptional<MoldAutomation>> automationCaps = createAutomationCaps();
-    private java.util.List<net.minecraftforge.common.util.LazyOptional<MoldAutomation>> createAutomationCaps() {
-        return java.util.stream.IntStream.range(0, 7).mapToObj(index ->
-                net.minecraftforge.common.util.LazyOptional.of(() -> automation(index == 6 ? null : Direction.from3DDataValue(index)))).toList();
+
+    @Override
+    protected MoldAutomation getItemCapability(@Nullable Direction side) {
+        return automation(side);
     }
-    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable Direction side) {
-        if (capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER
-                || capability == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER)
-            return automationCaps.get(side == null ? 6 : side.ordinal()).cast();
-        return super.getCapability(capability, side);
+
+    @Override
+    protected MoldAutomation getFluidCapability(@Nullable Direction side) {
+        return automation(side);
     }
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        automationCaps.forEach(net.minecraftforge.common.util.LazyOptional::invalidate);
-    }
-    @Override public void reviveCaps() {
-        super.reviveCaps();
-        automationCaps = createAutomationCaps();
-    }
-//?}
 
     /** Current temperature (environment temperature when empty). */
     private long temperature = GregTechConstants.DEF_ENV_TEMP;
@@ -203,7 +190,8 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
             }
         } else if (contentMaterial == null && !hasSolidOutput() && basin != null) {
             GTMaterial basinMat = basin.getMoldContentMaterial();
-            if (basinMat != null && basin.getMoldContentAmount() > 0
+            if (basinMat != null
+                    && basin.getMoldContentAmount() > 0
                     && basin.getTemperature() < basinMat.getMeltingPoint()) {
                 solidifyFromBasin(basin);
             }
@@ -274,17 +262,28 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         return List.copyOf(outputs);
     }
 
-    @Override public int automaticOutputSlots() { return MAX_OUTPUT_SLOTS; }
+    @Override
+    public int automaticOutputSlots() {
+        return MAX_OUTPUT_SLOTS;
+    }
 
-    @Override public ItemStack automaticOutput() { return automaticOutput(0); }
+    @Override
+    public ItemStack automaticOutput() {
+        return automaticOutput(0);
+    }
 
-    @Override public ItemStack automaticOutput(int slot) {
-        if (slot < 0 || slot >= MAX_OUTPUT_SLOTS || level == null
+    @Override
+    public ItemStack automaticOutput(int slot) {
+        if (slot < 0
+                || slot >= MAX_OUTPUT_SLOTS
+                || level == null
                 || temperature >= SmelteryBlockEntityHelper.environmentTemperature(level, worldPosition) + 50)
             return ItemStack.EMPTY;
         if (hasSolidOutput()) return solidOutputs.get(slot).copy();
         long required = getMoldRequiredMaterialUnits();
-        if (contentMaterial == null || required <= 0 || temperature >= contentMaterial.getMeltingPoint()
+        if (contentMaterial == null
+                || required <= 0
+                || temperature >= contentMaterial.getMeltingPoint()
                 || contentAmount < required) return ItemStack.EMPTY;
         List<ItemStack> outputs = castingOutputs(contentMaterial);
         return slot < outputs.size() ? outputs.get(slot).copy() : ItemStack.EMPTY;
@@ -317,11 +316,13 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         return outputs;
     }
 
-    @Override public ItemStack extractAutomaticOutput(int count, boolean simulate) {
+    @Override
+    public ItemStack extractAutomaticOutput(int count, boolean simulate) {
         return extractAutomaticOutput(0, count, simulate);
     }
 
-    @Override public ItemStack extractAutomaticOutput(int slot, int count, boolean simulate) {
+    @Override
+    public ItemStack extractAutomaticOutput(int slot, int count, boolean simulate) {
         if (slot < 0 || slot >= MAX_OUTPUT_SLOTS || count <= 0) return ItemStack.EMPTY;
         ItemStack output = automaticOutput(slot);
         if (output.isEmpty()) return ItemStack.EMPTY;
@@ -819,28 +820,54 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         }
     }
 
-    @Override protected void syncToClient() {
+    @Override
+    protected void syncToClient() {
         SmelteryBlockEntityHelper.syncToClient(this);
     }
 
-    @Override public boolean isEnergyType(gregtech.content.data.GregTechTags.Tag type, Direction side, boolean emitting) {
+    @Override
+    public boolean isEnergyType(gregtech.content.data.GregTechTags.Tag type, Direction side, boolean emitting) {
         return !emitting && type == gregtech.content.data.GregTechTags.Energy.CU;
     }
 
-    @Override public java.util.Collection<gregtech.content.data.GregTechTags.Tag> getEnergyTypes(Direction side) {
+    @Override
+    public java.util.Collection<gregtech.content.data.GregTechTags.Tag> getEnergyTypes(Direction side) {
         return java.util.List.of(gregtech.content.data.GregTechTags.Energy.CU);
     }
 
-    @Override public long getEnergySizeInputMin(gregtech.content.data.GregTechTags.Tag type, Direction side) { return 16; }
-    @Override public long getEnergySizeInputRecommended(gregtech.content.data.GregTechTags.Tag type, Direction side) { return 2048; }
-    @Override public long getEnergySizeInputMax(gregtech.content.data.GregTechTags.Tag type, Direction side) { return Long.MAX_VALUE; }
-    @Override public long getEnergySizeOutputRecommended(gregtech.content.data.GregTechTags.Tag type, Direction side) { return 0; }
-    @Override public long getEnergyOffered(gregtech.content.data.GregTechTags.Tag type, Direction side, long size) { return 0; }
-    @Override public long getEnergyDemanded(gregtech.content.data.GregTechTags.Tag type, Direction side, long size) {
+    @Override
+    public long getEnergySizeInputMin(gregtech.content.data.GregTechTags.Tag type, Direction side) {
+        return 16;
+    }
+
+    @Override
+    public long getEnergySizeInputRecommended(gregtech.content.data.GregTechTags.Tag type, Direction side) {
+        return 2048;
+    }
+
+    @Override
+    public long getEnergySizeInputMax(gregtech.content.data.GregTechTags.Tag type, Direction side) {
+        return Long.MAX_VALUE;
+    }
+
+    @Override
+    public long getEnergySizeOutputRecommended(gregtech.content.data.GregTechTags.Tag type, Direction side) {
+        return 0;
+    }
+
+    @Override
+    public long getEnergyOffered(gregtech.content.data.GregTechTags.Tag type, Direction side, long size) {
+        return 0;
+    }
+
+    @Override
+    public long getEnergyDemanded(gregtech.content.data.GregTechTags.Tag type, Direction side, long size) {
         return isEnergyType(type, side, false) ? Math.max(0, temperature - 200) : 0;
     }
 
-    @Override public long doInject(gregtech.content.data.GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    @Override
+    public long doInject(
+            gregtech.content.data.GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
         if (!isEnergyType(type, side, false) || size == 0 || size == Long.MIN_VALUE || amount <= 0) return 0;
         if (execute) {
             long packet = Math.abs(size);
@@ -853,7 +880,10 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
 
     /** GT6's workshop chooses each prepared mould from the registered casting recipes. */
     public static int randomDungeonShape(net.minecraft.util.RandomSource random) {
-        int[] shapes = MoldShapes.recipes().keySet().stream().mapToInt(Integer::intValue).sorted().toArray();
+        int[] shapes = MoldShapes.recipes().keySet().stream()
+                .mapToInt(Integer::intValue)
+                .sorted()
+                .toArray();
         return shapes.length == 0 ? 0 : shapes[random.nextInt(shapes.length)];
     }
 
@@ -880,12 +910,37 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     }
 
     // Accessors for interaction handler
-    public int getMoldShape() { return moldShape; }
-    public boolean isContentSolidified() { return contentSolidified; }
-    public boolean isUseRedstone() { return useRedstone; }
-    public byte getAutoPullDirections() { return autoPullDirections; }
-    @Override public long temperatureK(BlockFace side) { return getTemperature(); }
-    @Override public long maximumK(BlockFace side) { return getMoldMaxTemperature(); }
-    public long getTemperature() { return temperature; }
-    public CrucibleSpec spec() { return spec; }
+    public int getMoldShape() {
+        return moldShape;
+    }
+
+    public boolean isContentSolidified() {
+        return contentSolidified;
+    }
+
+    public boolean isUseRedstone() {
+        return useRedstone;
+    }
+
+    public byte getAutoPullDirections() {
+        return autoPullDirections;
+    }
+
+    @Override
+    public long temperatureK(BlockFace side) {
+        return getTemperature();
+    }
+
+    @Override
+    public long maximumK(BlockFace side) {
+        return getMoldMaxTemperature();
+    }
+
+    public long getTemperature() {
+        return temperature;
+    }
+
+    public CrucibleSpec spec() {
+        return spec;
+    }
 }
