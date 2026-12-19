@@ -1,6 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.blockentity.SapBagBlockEntity;
+import gregtech.engine.fluid.FluidCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -14,14 +15,6 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-*///?} else {
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /**
  * GT6's sap bag block ({@code MultiTileEntitySapBag}): hangs on the side of a tree hole and drains
@@ -40,8 +33,9 @@ public class SapBagBlock extends ShapedToolBlock implements EntityBlock {
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
         Direction side = context.getClickedFace();
-        return defaultBlockState().setValue(FACING, side.getAxis().isHorizontal()
-                ? side.getOpposite() : context.getHorizontalDirection());
+        return defaultBlockState()
+                .setValue(
+                        FACING, side.getAxis().isHorizontal() ? side.getOpposite() : context.getHorizontalDirection());
     }
 
     @Override
@@ -50,14 +44,18 @@ public class SapBagBlock extends ShapedToolBlock implements EntityBlock {
     }
 
     @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (l, p, s, be) -> {
-            if (be instanceof SapBagBlockEntity bag) bag.collect();
-        };
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide
+                ? null
+                : (l, p, s, be) -> {
+                    if (be instanceof SapBagBlockEntity bag) bag.collect();
+                };
     }
+
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
-            Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         // Wrench rotation and the other shared tool interactions keep working.
         InteractionResult shared = super.useBlock(state, level, pos, player, hand, hit);
@@ -71,9 +69,10 @@ public class SapBagBlock extends ShapedToolBlock implements EntityBlock {
             if (!player.addItem(stored)) player.drop(stored, false);
             return InteractionResult.CONSUME;
         }
-        var filled = gregtech.engine.fluid.HandContainerTransfer.prepare(player.getItemInHand(hand), bag.tank().getFluid(), false);
+        var filled = gregtech.engine.fluid.HandContainerTransfer.prepare(
+                player.getItemInHand(hand), bag.tank().getFluid(), false);
         if (filled == null) return InteractionResult.PASS;
-        bag.drain(filled.amount(), IFluidHandler.FluidAction.EXECUTE);
+        bag.drain(filled.amount(), FluidCompat.EXECUTE);
         gregtech.engine.fluid.HandContainerTransfer.replaceOne(player, hand, filled.container());
         return InteractionResult.CONSUME;
     }
@@ -81,7 +80,8 @@ public class SapBagBlock extends ShapedToolBlock implements EntityBlock {
     /** GT6's {@code breakBlock}: the tank is trashed, the stored resin item drops. */
     @Override
     protected void onPlayerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof SapBagBlockEntity bag
+        if (!level.isClientSide
+                && level.getBlockEntity(pos) instanceof SapBagBlockEntity bag
                 && !bag.stored().isEmpty()) {
             popResource(level, pos, bag.stored());
             bag.setStored(ItemStack.EMPTY);

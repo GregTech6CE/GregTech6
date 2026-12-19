@@ -6,50 +6,59 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import gregtech.GregTechConfig;
 import gregtech.engine.mod.GregTechIdentity;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 /** Apply recipe switches before parsing, without modifying datapack files. */
 public final class ConfiguredRecipeRules {
-    private static final List<String> INGREDIENT_FIELDS = List.of("key", "ingredient", "ingredients", "base", "addition", "template");
+    private static final List<String> INGREDIENT_FIELDS =
+            List.of("key", "ingredient", "ingredients", "base", "addition", "template");
 
     private ConfiguredRecipeRules() {}
 
     public static void apply(Map<ResourceLocation, JsonElement> recipes, ResourceManager resources) {
         var aliases = new HashMap<String, Optional<String>>();
-        recipes.replaceAll((id, json) -> positionBoneDye(id,
-                unifyIngredients(id, unifyOutput(id, restore(id, json, resources), aliases), aliases)));
-        recipes.entrySet().removeIf(entry -> !GregTechConfig.recipeEnabled(entry.getKey().toString())
-                || (!GregTechConfig.Rule.VANILLA_STORAGE_BLOCK_RECIPES.enabled() && isVanillaStorageBlockRecipe(entry.getKey()))
-                || disabled(entry.getValue()));
+        recipes.replaceAll((id, json) -> positionBoneDye(
+                id, unifyIngredients(id, unifyOutput(id, restore(id, json, resources), aliases), aliases)));
+        recipes.entrySet()
+                .removeIf(entry -> !GregTechConfig.recipeEnabled(entry.getKey().toString())
+                        || (!GregTechConfig.Rule.VANILLA_STORAGE_BLOCK_RECIPES.enabled()
+                                && isVanillaStorageBlockRecipe(entry.getKey()))
+                        || disabled(entry.getValue()));
     }
-
 
     /** Keep the modern dye route outside the two fixed dust slots, without changing its input or yield. */
     private static JsonElement positionBoneDye(ResourceLocation id, JsonElement json) {
         if (!id.toString().equals("minecraft:white_dye") || !json.isJsonObject()) return json;
         var recipe = json.getAsJsonObject();
-        if (!recipe.has("type") || !recipe.get("type").isJsonPrimitive()
+        if (!recipe.has("type")
+                || !recipe.get("type").isJsonPrimitive()
                 || !recipe.get("type").getAsString().equals("minecraft:crafting_shapeless")
-                || !recipe.has("ingredients") || !recipe.get("ingredients").isJsonArray()
+                || !recipe.has("ingredients")
+                || !recipe.get("ingredients").isJsonArray()
                 || recipe.getAsJsonArray("ingredients").size() != 1
-                || !recipe.has("result") || !recipe.get("result").isJsonObject()) return json;
+                || !recipe.has("result")
+                || !recipe.get("result").isJsonObject()) return json;
         var input = recipe.getAsJsonArray("ingredients").get(0);
         // A datapack's alternative ingredients, components, or output remain authoritative.
-        if (!input.isJsonObject() || input.getAsJsonObject().size() != 1
+        if (!input.isJsonObject()
+                || input.getAsJsonObject().size() != 1
                 || !input.getAsJsonObject().has("item")
                 || !input.getAsJsonObject().get("item").isJsonPrimitive()
                 || !input.getAsJsonObject().get("item").getAsString().equals("minecraft:bone_meal")) return json;
         var result = recipe.getAsJsonObject("result");
         String key = result.has("id") ? "id" : "item";
-        if (!result.has(key) || !result.get(key).isJsonPrimitive()
+        if (!result.has(key)
+                || !result.get(key).isJsonPrimitive()
                 || !result.get(key).getAsString().equals("minecraft:white_dye")
                 || result.keySet().stream().anyMatch(k -> !k.equals(key) && !k.equals("count"))
-                || (result.has("count") && (!result.get("count").isJsonPrimitive() || result.get("count").getAsInt() != 1))) return json;
+                || (result.has("count")
+                        && (!result.get("count").isJsonPrimitive()
+                                || result.get("count").getAsInt() != 1))) return json;
         var positioned = recipe.deepCopy();
         positioned.addProperty("type", "gt6ce:tool_shapeless");
         positioned.addProperty("gregtech_form_variants", 3);
@@ -59,18 +68,26 @@ public final class ConfiguredRecipeRules {
     }
 
     public static boolean isVanillaStorageBlockRecipe(ResourceLocation id) {
-        return id.getNamespace().equals("minecraft") && switch (id.getPath()) {
-            case "iron_block", "gold_block", "copper_block", "netherite_block", "diamond_block",
-                    "coal_block", "lapis_block", "redstone_block" -> true;
-            default -> false;
-        };
+        return id.getNamespace().equals("minecraft")
+                && switch (id.getPath()) {
+                    case "iron_block",
+                            "gold_block",
+                            "copper_block",
+                            "netherite_block",
+                            "diamond_block",
+                            "coal_block",
+                            "lapis_block",
+                            "redstone_block" -> true;
+                    default -> false;
+                };
     }
 
     public static boolean keepVanillaStorageBlockRecipe(ResourceLocation id) {
         return GregTechConfig.Rule.VANILLA_STORAGE_BLOCK_RECIPES.enabled() && isVanillaStorageBlockRecipe(id);
     }
 
-    private static JsonElement unifyOutput(ResourceLocation id, JsonElement json, Map<String, Optional<String>> aliases) {
+    private static JsonElement unifyOutput(
+            ResourceLocation id, JsonElement json, Map<String, Optional<String>> aliases) {
         if (!id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE) || !json.isJsonObject()) return json;
         var object = json.getAsJsonObject();
         if (!object.has("result")) return json;
@@ -94,8 +111,10 @@ public final class ConfiguredRecipeRules {
         return copy;
     }
 
-    private static JsonElement unifyIngredients(ResourceLocation id, JsonElement json, Map<String, Optional<String>> aliases) {
-        if (!id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE) || !(json instanceof JsonObject recipe)) return json;
+    private static JsonElement unifyIngredients(
+            ResourceLocation id, JsonElement json, Map<String, Optional<String>> aliases) {
+        if (!id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE) || !(json instanceof JsonObject recipe))
+            return json;
         for (String field : INGREDIENT_FIELDS) {
             if (unifyIngredient(recipe.get(field), aliases, false)) {
                 var copy = recipe.deepCopy();
@@ -130,7 +149,8 @@ public final class ConfiguredRecipeRules {
 
     private static String vanillaItem(String name, Map<String, Optional<String>> aliases) {
         if (!name.startsWith(GregTechIdentity.REGISTRY_NAMESPACE + ":")) return null;
-        return aliases.computeIfAbsent(name, key -> Optional.ofNullable(findVanillaItem(key))).orElse(null);
+        return aliases.computeIfAbsent(name, key -> Optional.ofNullable(findVanillaItem(key)))
+                .orElse(null);
     }
 
     private static String findVanillaItem(String name) {
@@ -140,23 +160,25 @@ public final class ConfiguredRecipeRules {
         var stack = new net.minecraft.world.item.ItemStack(item);
         if (!gregtech.engine.material.MaterialUnification.hiddenDuplicate(stack)) return null;
         var target = gregtech.engine.material.MaterialUnification.canonical(stack);
-        String targetName = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(target.getItem()).toString();
+        String targetName = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(target.getItem())
+                .toString();
         return targetName.equals(name) ? null : targetName;
     }
 
     private static JsonElement restore(ResourceLocation id, JsonElement current, ResourceManager resources) {
         boolean vanilla = id.getNamespace().equals("minecraft");
-        if (id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) || (vanilla ? GregTechConfig.Rule.REPLACE_VANILLA_RECIPES
-                : GregTechConfig.Rule.REPLACE_MOD_RECIPES).enabled()) return current;
-//? if >=1.21.1 {
-        /*String directory = "recipe/";
-*///?} else {
-        String directory = "recipes/";
-//?}
+        if (id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
+                || (vanilla ? GregTechConfig.Rule.REPLACE_VANILLA_RECIPES : GregTechConfig.Rule.REPLACE_MOD_RECIPES)
+                        .enabled()) return current;
+        String directory = gregtech.content.data.GeneratedRecipeJson.recipeRoot() + "/";
         var path = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), directory + id.getPath() + ".json");
         var stack = resources.getResourceStack(path);
-        if (stack.isEmpty() || !stack.get(stack.size() - 1).sourcePackId().toLowerCase(java.util.Locale.ROOT).contains("gt6ce"))
-            return current; // A user datapack remains authoritative.
+        if (stack.isEmpty()
+                || !stack.get(stack.size() - 1)
+                        .sourcePackId()
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .contains("gt6ce")) return current; // A user datapack remains authoritative.
         for (int i = stack.size() - 2; i >= 0; i--) {
             var resource = stack.get(i);
             if (resource.sourcePackId().toLowerCase(java.util.Locale.ROOT).contains("gt6ce")) continue;
@@ -187,9 +209,11 @@ public final class ConfiguredRecipeRules {
         if (output.equals("minecraft:charcoal") && type.equals("minecraft:smelting"))
             return GregTechConfig.Rule.DISABLE_CHARCOAL.enabled();
         if (output.equals("minecraft:torch") && GregTechConfig.Rule.DISABLE_COAL_TORCHES.enabled()) {
-            String ingredients = object.has("ingredients") ? object.get("ingredients").toString()
+            String ingredients = object.has("ingredients")
+                    ? object.get("ingredients").toString()
                     : object.has("key") ? object.get("key").toString() : "";
-            return ingredients.contains("minecraft:coal") || ingredients.contains("minecraft:charcoal")
+            return ingredients.contains("minecraft:coal")
+                    || ingredients.contains("minecraft:charcoal")
                     || ingredients.contains("minecraft:coals");
         }
         return false;

@@ -304,13 +304,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         super.readUpdateTag(tag, lookup);
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
-//? if >=1.21.1 {
-            /*gregtech.client.CrucibleClientSync.refreshHull(worldPosition);
-*///?} else {
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
-                    net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> gregtech.client.CrucibleClientSync.refreshHull(worldPosition));
-//?}
+            gregtech.client.CrucibleClientSync.refreshHull(worldPosition);
         }
     }
 
