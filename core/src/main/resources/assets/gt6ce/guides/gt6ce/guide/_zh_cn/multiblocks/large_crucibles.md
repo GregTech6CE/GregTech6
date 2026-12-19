@@ -38,11 +38,11 @@ item_ids:
 
 | 主控 | 所需壁板 | 耐酸 |
 | --- | --- | :---: |
-| <gt6ce:ItemLabel id="gt6ce:large_steel_crucible" /> | 钢壁板 | 否 |
-| <gt6ce:ItemLabel id="gt6ce:large_invar_crucible" /> | 殷钢壁板 | 否 |
-| <gt6ce:ItemLabel id="gt6ce:large_stainless_steel_crucible" /> | 不锈钢壁板 | 是 |
-| <gt6ce:ItemLabel id="gt6ce:large_titanium_crucible" /> | 钛壁板 | 否 |
-| <gt6ce:ItemLabel id="gt6ce:large_tungstensteel_crucible" /> | 钨钢壁板 | 否 |
-| <gt6ce:ItemLabel id="gt6ce:large_tungsten_crucible" /> | 钨壁板 | 是 |
-| <gt6ce:ItemLabel id="gt6ce:large_tantalum_hafnium_carbide_crucible" /> | 碳化钽铪壁板 | 否 |
-| <gt6ce:ItemLabel id="gt6ce:large_adamantium_crucible" /> | 艾德曼合金壁板 | 是 |
+| <gt6ce:ItemLabel id="gt6ce:large_steel_crucible" /> | <gt6ce:ItemLabel id="gt6ce:steel_wall" /> | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_invar_crucible" /> | <gt6ce:ItemLabel id="gt6ce:invar_wall" /> | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_stainless_steel_crucible" /> | <gt6ce:ItemLabel id="gt6ce:tank_wall" /> | 是 |
+| <gt6ce:ItemLabel id="gt6ce:large_titanium_crucible" /> | <gt6ce:ItemLabel id="gt6ce:titanium_wall" /> | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_tungstensteel_crucible" /> | <gt6ce:ItemLabel id="gt6ce:tungstensteel_wall" /> | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_tungsten_crucible" /> | <gt6ce:ItemLabel id="gt6ce:tungsten_wall" /> | 是 |
+| <gt6ce:ItemLabel id="gt6ce:large_tantalum_hafnium_carbide_crucible" /> | <gt6ce:ItemLabel id="gt6ce:tantalum_hafnium_carbide_wall" /> | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_adamantium_crucible" /> | <gt6ce:ItemLabel id="gt6ce:adamantium_wall" /> | 是 |

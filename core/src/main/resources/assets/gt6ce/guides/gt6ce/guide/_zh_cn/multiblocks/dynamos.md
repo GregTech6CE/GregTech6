@@ -31,7 +31,7 @@ item_ids:
 
 | 主控 | 致密壁板 | 额定 RU 输入 | 额定 EU 输出 |
 | --- | --- | ---: | ---: |
-| <gt6ce:ItemLabel id="gt6ce:stainless_steel_dynamo_main_housing" /> | 致密不锈钢壁板 | 4,096 RU/t | 3,072 EU/t |
-| <gt6ce:ItemLabel id="gt6ce:titanium_dynamo_main_housing" /> | 致密钛壁板 | 8,192 RU/t | 6,144 EU/t |
-| <gt6ce:ItemLabel id="gt6ce:tungstensteel_dynamo_main_housing" /> | 致密钨钢壁板 | 16,384 RU/t | 12,288 EU/t |
-| <gt6ce:ItemLabel id="gt6ce:adamantium_dynamo_main_housing" /> | 致密艾德曼合金壁板 | 131,072 RU/t | 98,304 EU/t |
+| <gt6ce:ItemLabel id="gt6ce:stainless_steel_dynamo_main_housing" /> | <gt6ce:ItemLabel id="gt6ce:tank_wall_dense" /> | 4,096 RU/t | 3,072 EU/t |
+| <gt6ce:ItemLabel id="gt6ce:titanium_dynamo_main_housing" /> | <gt6ce:ItemLabel id="gt6ce:dense_titanium_wall" /> | 8,192 RU/t | 6,144 EU/t |
+| <gt6ce:ItemLabel id="gt6ce:tungstensteel_dynamo_main_housing" /> | <gt6ce:ItemLabel id="gt6ce:implosion_compressor_wall" /> | 16,384 RU/t | 12,288 EU/t |
+| <gt6ce:ItemLabel id="gt6ce:adamantium_dynamo_main_housing" /> | <gt6ce:ItemLabel id="gt6ce:dense_adamantium_wall" /> | 131,072 RU/t | 98,304 EU/t |

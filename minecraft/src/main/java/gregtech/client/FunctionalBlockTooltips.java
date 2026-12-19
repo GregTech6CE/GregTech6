@@ -2,6 +2,7 @@
  * Adapted from manual station and MultiTileEntityBoilerTank.addToolTips. */
 package gregtech.client;
 
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.machine.OriginalFunctionalTooltipData;
 import gregtech.engine.machine.BoilerSpec;
 import java.util.List;
@@ -44,14 +45,16 @@ public final class FunctionalBlockTooltips {
     }
 
     public static void appendLargeBoiler(int originalId, int savedEfficiency, float resistance, List<Component> lines) {
-        lines.add(Component.translatable("gt.lang.structure")
-                .withStyle(ChatFormatting.AQUA)
-                .append(":"));
-        for (String key : List.of(
-                "gt.tooltip.multiblock.largeboiler.1",
-                "gt.tooltip.multiblock.largeboiler.2",
-                "gt.tooltip.multiblock.largeboiler.3",
-                "gt.tooltip.multiblock.largeboiler.4")) add(lines, key, ChatFormatting.WHITE);
+        if (!GuideMeBridge.isLoaded()) {
+            lines.add(Component.translatable("gt.lang.structure")
+                    .withStyle(ChatFormatting.AQUA)
+                    .append(":"));
+            for (String key : List.of(
+                    "gt.tooltip.multiblock.largeboiler.1",
+                    "gt.tooltip.multiblock.largeboiler.2",
+                    "gt.tooltip.multiblock.largeboiler.3",
+                    "gt.tooltip.multiblock.largeboiler.4")) add(lines, key, ChatFormatting.WHITE);
+        }
         // The original addToolTips uses these two literal side descriptions.
         appendBoilerStats(
                 OriginalFunctionalTooltipData.largeBoiler(originalId, savedEfficiency),

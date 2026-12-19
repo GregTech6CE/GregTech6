@@ -2,6 +2,7 @@
  * Adapted from the twelve original processing controllers and MultiTileEntityBasicMachine.addToolTips. */
 package gregtech.client;
 
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.multiblock.OriginalLargeRecipeMachineData;
 import gregtech.engine.machine.BasicMachineSpec;
 import java.util.List;
@@ -13,8 +14,10 @@ public final class LargeRecipeMachineTooltips {
     private LargeRecipeMachineTooltips() {}
 
     public static void append(BasicMachineSpec spec, List<Component> lines) {
-        add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
-        for (var key : spec.structureKeys()) add(lines, key, ChatFormatting.WHITE);
+        if (!GuideMeBridge.isLoaded() || !OriginalLargeRecipeMachineData.handles(spec.machineName())) {
+            add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
+            for (var key : spec.structureKeys()) add(lines, key, ChatFormatting.WHITE);
+        }
         var recipeName = OriginalLargeRecipeMachineData.handles(spec.machineName())
                 ? Component.translatable(OriginalLargeRecipeMachineData.recipeKey(spec.machineName()))
                 : Component.literal(spec.recipeMap().displayName);

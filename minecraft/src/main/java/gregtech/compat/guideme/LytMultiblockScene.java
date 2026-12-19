@@ -365,12 +365,7 @@ final class LytMultiblockScene extends LytVBox {
             int maxIndex = layers.size() - 1;
             bar.append(new ActionButton(() -> "-", () -> layerIndex > 0, () -> false, this::stepLayerDown, 14));
             bar.append(new LayerSlider(
-                    layers.size(),
-                    64,
-                    () -> layerIndex,
-                    () -> true,
-                    () -> layerMode == LayerMode.CUMULATIVE,
-                    this::selectLayer));
+                    layers.size(), 64, () -> layerIndex, () -> layerMode == LayerMode.CUMULATIVE, this::selectLayer));
             bar.append(new ActionButton(() -> "+", () -> layerIndex < maxIndex, () -> false, this::stepLayerUp, 14));
             String sampleLayer = layers.size() + "/" + layers.size();
             String allText = tr("guideme.gt6ce.scene.all");

@@ -2,6 +2,7 @@
  * ImplosionCompressor/FusionReactor/MatterFabricator.addToolTips plus original parent rows. */
 package gregtech.client;
 
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.multiblock.OriginalAdvancedControllerData;
 import gregtech.engine.machine.BasicMachineSpec;
 import java.util.List;
@@ -13,11 +14,13 @@ public final class AdvancedControllerTooltips {
 
     public static void append(BasicMachineSpec spec, List<Component> lines) {
         if (CommonBlockTooltips.containsKey(lines, "gt.lang.recipes")) return;
-        lines.add(Component.translatable("gt.lang.structure")
-                .withStyle(ChatFormatting.AQUA)
-                .append(":"));
-        for (var key : OriginalAdvancedControllerData.structureKeys(spec.machineName()))
-            lines.add(gregtech.engine.fluid.FluidUnits.text(key).withStyle(ChatFormatting.WHITE));
+        if (!GuideMeBridge.isLoaded()) {
+            lines.add(Component.translatable("gt.lang.structure")
+                    .withStyle(ChatFormatting.AQUA)
+                    .append(":"));
+            for (var key : OriginalAdvancedControllerData.structureKeys(spec.machineName()))
+                lines.add(gregtech.engine.fluid.FluidUnits.text(key).withStyle(ChatFormatting.WHITE));
+        }
         BasicMachineSourceTooltips.appendDefaults(
                 spec,
                 lines,

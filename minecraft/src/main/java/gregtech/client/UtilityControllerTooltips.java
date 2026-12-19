@@ -2,6 +2,7 @@
  * Original LargeHeatExchanger/LightningRod plus MultiBlockBase/FacingSingle parent tooltips. */
 package gregtech.client;
 
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.multiblock.OriginalUtilityControllerData;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -20,8 +21,8 @@ public final class UtilityControllerTooltips {
     }
 
     private static void heat(gregtech.engine.multiblock.HeatExchangerRules.Settings settings, List<Component> lines) {
-        if (CommonBlockTooltips.containsKey(lines, "gt.lang.structure")) return;
-        structure(lines, OriginalUtilityControllerData.HEAT_STRUCTURE, false);
+        if (CommonBlockTooltips.containsKey(lines, "gt.lang.recipes")) return;
+        if (!GuideMeBridge.isLoaded()) structure(lines, OriginalUtilityControllerData.HEAT_STRUCTURE, false);
         lines.add(Component.translatable("gt.lang.recipes")
                 .withStyle(ChatFormatting.AQUA)
                 .append(": ")
@@ -60,8 +61,8 @@ public final class UtilityControllerTooltips {
     }
 
     public static void lightning(List<Component> lines) {
-        if (CommonBlockTooltips.containsKey(lines, "gt.lang.structure")) return;
-        structure(lines, OriginalUtilityControllerData.LIGHTNING_STRUCTURE, true);
+        if (CommonBlockTooltips.containsKey(lines, "gt.lang.energy.output")) return;
+        if (!GuideMeBridge.isLoaded()) structure(lines, OriginalUtilityControllerData.LIGHTNING_STRUCTURE, true);
         lines.add(Component.translatable("gt.lang.energy.output")
                 .withStyle(ChatFormatting.GREEN)
                 .append(": ")
@@ -78,14 +79,16 @@ public final class UtilityControllerTooltips {
     }
 
     public static void vonDaGraagg(List<Component> lines) {
-        if (CommonBlockTooltips.containsKey(lines, "gt.lang.structure")) return;
-        lines.add(Component.translatable("gt.lang.structure")
-                .withStyle(ChatFormatting.AQUA)
-                .append(":"));
-        var keys = OriginalUtilityControllerData.VON_DA_GRAAGG_STRUCTURE;
-        for (int i = 0; i < keys.size(); i++)
-            lines.add(
-                    Component.translatable(keys.get(i)).withStyle(i == 3 ? ChatFormatting.AQUA : ChatFormatting.WHITE));
+        if (CommonBlockTooltips.containsKey(lines, "gt.lang.energy.input")) return;
+        if (!GuideMeBridge.isLoaded()) {
+            lines.add(Component.translatable("gt.lang.structure")
+                    .withStyle(ChatFormatting.AQUA)
+                    .append(":"));
+            var keys = OriginalUtilityControllerData.VON_DA_GRAAGG_STRUCTURE;
+            for (int i = 0; i < keys.size(); i++)
+                lines.add(Component.translatable(keys.get(i))
+                        .withStyle(i == 3 ? ChatFormatting.AQUA : ChatFormatting.WHITE));
+        }
         lines.add(Component.translatable("gt.lang.energy.input")
                 .withStyle(ChatFormatting.GREEN)
                 .append(": ")

@@ -38,11 +38,11 @@ Open-top **3×3×3** hollow smelting vessels for high-volume melting and alloyin
 
 | Controller | Wall | Acid-Proof |
 | --- | --- | :---: |
-| <gt6ce:ItemLabel id="gt6ce:large_steel_crucible" /> | Steel Wall | No |
-| <gt6ce:ItemLabel id="gt6ce:large_invar_crucible" /> | Invar Wall | No |
-| <gt6ce:ItemLabel id="gt6ce:large_stainless_steel_crucible" /> | Stainless Steel Wall | Yes |
-| <gt6ce:ItemLabel id="gt6ce:large_titanium_crucible" /> | Titanium Wall | No |
-| <gt6ce:ItemLabel id="gt6ce:large_tungstensteel_crucible" /> | Tungstensteel Wall | No |
-| <gt6ce:ItemLabel id="gt6ce:large_tungsten_crucible" /> | Tungsten Wall | Yes |
-| <gt6ce:ItemLabel id="gt6ce:large_tantalum_hafnium_carbide_crucible" /> | Tantalum Hafnium Carbide Wall | No |
-| <gt6ce:ItemLabel id="gt6ce:large_adamantium_crucible" /> | Adamantium Wall | Yes |
+| <gt6ce:ItemLabel id="gt6ce:large_steel_crucible" /> | <gt6ce:ItemLabel id="gt6ce:steel_wall" /> | No |
+| <gt6ce:ItemLabel id="gt6ce:large_invar_crucible" /> | <gt6ce:ItemLabel id="gt6ce:invar_wall" /> | No |
+| <gt6ce:ItemLabel id="gt6ce:large_stainless_steel_crucible" /> | <gt6ce:ItemLabel id="gt6ce:tank_wall" /> | Yes |
+| <gt6ce:ItemLabel id="gt6ce:large_titanium_crucible" /> | <gt6ce:ItemLabel id="gt6ce:titanium_wall" /> | No |
+| <gt6ce:ItemLabel id="gt6ce:large_tungstensteel_crucible" /> | <gt6ce:ItemLabel id="gt6ce:tungstensteel_wall" /> | No |
+| <gt6ce:ItemLabel id="gt6ce:large_tungsten_crucible" /> | <gt6ce:ItemLabel id="gt6ce:tungsten_wall" /> | Yes |
+| <gt6ce:ItemLabel id="gt6ce:large_tantalum_hafnium_carbide_crucible" /> | <gt6ce:ItemLabel id="gt6ce:tantalum_hafnium_carbide_wall" /> | No |
+| <gt6ce:ItemLabel id="gt6ce:large_adamantium_crucible" /> | <gt6ce:ItemLabel id="gt6ce:adamantium_wall" /> | Yes |

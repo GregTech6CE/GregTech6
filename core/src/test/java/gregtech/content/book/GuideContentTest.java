@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import gregtech.content.data.generated.GT6MultiblockIds;
 import gregtech.content.machine.BasicMachineCatalog;
 import gregtech.content.material.MaterialTestFixture;
+import gregtech.content.multiblock.OriginalMultiblockPartData;
 import gregtech.engine.machine.BasicMachineParameters;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -97,8 +98,13 @@ final class GuideContentTest {
             assertTrue(indexed.contains("gt6ce:" + controller), "Unindexed multiblock controller: " + controller);
         }
 
-        checkReferences(rootPages, rootPages, controllers, indexed, "");
-        checkReferences(zhPages, rootPages, controllers, indexed, ZH_PREFIX);
+        Set<String> validLabelIds = new HashSet<>(indexed);
+        for (OriginalMultiblockPartData.Part part : OriginalMultiblockPartData.ALL) {
+            validLabelIds.add("gt6ce:" + part.path());
+        }
+
+        checkReferences(rootPages, rootPages, controllers, indexed, validLabelIds, "");
+        checkReferences(zhPages, rootPages, controllers, indexed, validLabelIds, ZH_PREFIX);
     }
 
     private static void checkReferences(
@@ -106,6 +112,7 @@ final class GuideContentTest {
             Map<String, Page> rootPages,
             Set<String> controllers,
             Set<String> indexed,
+            Set<String> validLabelIds,
             String labelPrefix) {
         for (var entry : pages.entrySet()) {
             String logicalPath = entry.getKey();
@@ -136,7 +143,7 @@ final class GuideContentTest {
             Matcher itemLabels = ITEM_LABEL.matcher(stripped);
             while (itemLabels.find()) {
                 String id = normalizeId(itemLabels.group(1));
-                assertTrue(indexed.contains(id), "Unknown ItemLabel id in " + label + ": " + itemLabels.group(1));
+                assertTrue(validLabelIds.contains(id), "Unknown ItemLabel id in " + label + ": " + itemLabels.group(1));
             }
             Matcher itemLinks = ITEM_LINK.matcher(stripped);
             while (itemLinks.find()) {

@@ -34,8 +34,8 @@ High-output **3×4×3** steam generators. Converts **80 HU + 1 L water** into **
 
 | Controller | Dense Wall | Rated Heat In | Steam Out |
 | --- | --- | ---: | ---: |
-| <gt6ce:ItemLabel id="gt6ce:stainless_steel_boiler_main_barometer" /> | Dense Stainless Steel Wall | 4,096 HU/t | 8,192 L/t |
-| <gt6ce:ItemLabel id="gt6ce:invar_boiler_main_barometer" /> | Dense Invar Wall | 4,096 HU/t | 8,192 L/t |
-| <gt6ce:ItemLabel id="gt6ce:titanium_boiler_main_barometer" /> | Dense Titanium Wall | 8,192 HU/t | 16,384 L/t |
-| <gt6ce:ItemLabel id="gt6ce:tungstensteel_boiler_main_barometer" /> | Dense Tungstensteel Wall | 16,384 HU/t | 32,768 L/t |
-| <gt6ce:ItemLabel id="gt6ce:adamantium_boiler_main_barometer" /> | Dense Adamantium Wall | 131,072 HU/t | 262,144 L/t |
+| <gt6ce:ItemLabel id="gt6ce:stainless_steel_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:tank_wall_dense" /> | 4,096 HU/t | 8,192 L/t |
+| <gt6ce:ItemLabel id="gt6ce:invar_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:dense_invar_wall" /> | 4,096 HU/t | 8,192 L/t |
+| <gt6ce:ItemLabel id="gt6ce:titanium_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:dense_titanium_wall" /> | 8,192 HU/t | 16,384 L/t |
+| <gt6ce:ItemLabel id="gt6ce:tungstensteel_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:implosion_compressor_wall" /> | 16,384 HU/t | 32,768 L/t |
+| <gt6ce:ItemLabel id="gt6ce:adamantium_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:dense_adamantium_wall" /> | 131,072 HU/t | 262,144 L/t |

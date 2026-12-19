@@ -34,8 +34,8 @@ item_ids:
 
 | 主控 | 致密壁板 | 额定输入热能 | 蒸汽输出 |
 | --- | --- | ---: | ---: |
-| <gt6ce:ItemLabel id="gt6ce:stainless_steel_boiler_main_barometer" /> | 致密不锈钢壁板 | 4,096 HU/t | 8,192 L/t |
-| <gt6ce:ItemLabel id="gt6ce:invar_boiler_main_barometer" /> | 致密殷钢壁板 | 4,096 HU/t | 8,192 L/t |
-| <gt6ce:ItemLabel id="gt6ce:titanium_boiler_main_barometer" /> | 致密钛壁板 | 8,192 HU/t | 16,384 L/t |
-| <gt6ce:ItemLabel id="gt6ce:tungstensteel_boiler_main_barometer" /> | 致密钨钢壁板 | 16,384 HU/t | 32,768 L/t |
-| <gt6ce:ItemLabel id="gt6ce:adamantium_boiler_main_barometer" /> | 致密艾德曼合金壁板 | 131,072 HU/t | 262,144 L/t |
+| <gt6ce:ItemLabel id="gt6ce:stainless_steel_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:tank_wall_dense" /> | 4,096 HU/t | 8,192 L/t |
+| <gt6ce:ItemLabel id="gt6ce:invar_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:dense_invar_wall" /> | 4,096 HU/t | 8,192 L/t |
+| <gt6ce:ItemLabel id="gt6ce:titanium_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:dense_titanium_wall" /> | 8,192 HU/t | 16,384 L/t |
+| <gt6ce:ItemLabel id="gt6ce:tungstensteel_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:implosion_compressor_wall" /> | 16,384 HU/t | 32,768 L/t |
+| <gt6ce:ItemLabel id="gt6ce:adamantium_boiler_main_barometer" /> | <gt6ce:ItemLabel id="gt6ce:dense_adamantium_wall" /> | 131,072 HU/t | 262,144 L/t |

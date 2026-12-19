@@ -2,6 +2,7 @@
  * Adapted from original specialized controllers and MultiTileEntityBasicMachine.addToolTips. */
 package gregtech.client;
 
+import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.multiblock.OriginalControllerTooltipData;
 import gregtech.content.multiblock.OriginalControllerTooltipData.Family;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -14,6 +15,7 @@ public final class OriginalControllerTooltips {
     private OriginalControllerTooltips() {}
 
     public static void structure(Family family, List<Component> lines) {
+        if (GuideMeBridge.isLoaded()) return;
         add(lines, "gt.lang.structure", ChatFormatting.AQUA).append(":");
         var keys = OriginalControllerTooltipData.structureKeys(family);
         for (int i = 0; i < keys.size(); i++)

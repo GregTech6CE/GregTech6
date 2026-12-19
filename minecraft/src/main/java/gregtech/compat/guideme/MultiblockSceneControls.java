@@ -40,7 +40,6 @@ final class MultiblockSceneControls {
     private static final ColorValue BORDER_ACTIVE = new ConstantColor(0xFF4FB3E8);
     private static final ColorValue TRACK_BG = new ConstantColor(0xB0181818);
     private static final ColorValue TRACK_FILL = new ConstantColor(0xFF3E8EB8);
-    private static final ColorValue KNOB_DIM = new ConstantColor(0xFF7A7A7A);
 
     static final ResolvedTextStyle TEXT_NORMAL =
             TextStyle.builder().color(SymbolicColor.BODY_TEXT).build().mergeWith(DefaultStyles.BASE_STYLE);
@@ -145,23 +144,16 @@ final class MultiblockSceneControls {
         private final int count;
         private final int trackWidth;
         private final IntSupplier currentIndex;
-        private final BooleanSupplier slicing;
         private final BooleanSupplier cumulative;
         private final IntConsumer onSelect;
         private boolean hovered;
         private boolean dragging;
 
         LayerSlider(
-                int count,
-                int trackWidth,
-                IntSupplier currentIndex,
-                BooleanSupplier slicing,
-                BooleanSupplier cumulative,
-                IntConsumer onSelect) {
+                int count, int trackWidth, IntSupplier currentIndex, BooleanSupplier cumulative, IntConsumer onSelect) {
             this.count = Math.max(1, count);
             this.trackWidth = trackWidth;
             this.currentIndex = currentIndex;
-            this.slicing = slicing;
             this.cumulative = cumulative;
             this.onSelect = onSelect;
         }
@@ -184,14 +176,13 @@ final class MultiblockSceneControls {
             drawOutline(context, new LytRect(bounds.x(), trackY, bounds.width(), 4), BORDER_NORMAL);
 
             int idx = Mth.clamp(currentIndex.getAsInt(), 0, count - 1);
-            boolean active = slicing.getAsBoolean();
-            float fraction = count == 1 ? 1f : (active ? (float) idx / (count - 1) : 1f);
+            float fraction = count == 1 ? 1f : (float) idx / (count - 1);
             int usable = Math.max(1, bounds.width() - KNOB_WIDTH);
             int knobX = bounds.x() + Math.round(fraction * usable);
-            if (active && cumulative.getAsBoolean()) {
+            if (cumulative.getAsBoolean()) {
                 context.fillRect(bounds.x() + 1, trackY + 1, Math.max(0, knobX - bounds.x()), 2, TRACK_FILL);
             }
-            ColorValue knobColor = (dragging || hovered) ? BORDER_ACTIVE : (active ? ConstantColor.WHITE : KNOB_DIM);
+            ColorValue knobColor = (dragging || hovered) ? BORDER_ACTIVE : ConstantColor.WHITE;
             context.fillRect(knobX, bounds.y() + 2, KNOB_WIDTH, bounds.height() - 4, knobColor);
         }
 
@@ -237,7 +228,7 @@ final class MultiblockSceneControls {
             int usable = Math.max(1, bounds.width() - KNOB_WIDTH);
             float t = Mth.clamp((x - bounds.x() - KNOB_WIDTH * 0.5f) / usable, 0f, 1f);
             int next = Math.round(t * (count - 1));
-            if (!slicing.getAsBoolean() || next != currentIndex.getAsInt()) onSelect.accept(next);
+            if (next != currentIndex.getAsInt()) onSelect.accept(next);
         }
     }
 

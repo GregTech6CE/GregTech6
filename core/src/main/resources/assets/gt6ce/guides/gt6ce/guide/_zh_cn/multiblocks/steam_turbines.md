@@ -32,7 +32,7 @@ item_ids:
 
 | 主控 | 致密壁板 | 额定蒸汽输入 | 额定 RU 输出 |
 | --- | --- | ---: | ---: |
-| <gt6ce:ItemLabel id="gt6ce:magnalium_steam_turbine_main_housing" /> | 致密不锈钢壁板 | 12,288 L/t | 4,096 RU/t |
-| <gt6ce:ItemLabel id="gt6ce:trinitanium_steam_turbine_main_housing" /> | 致密钛壁板 | 24,576 L/t | 8,192 RU/t |
-| <gt6ce:ItemLabel id="gt6ce:graphene_steam_turbine_main_housing" /> | 致密钨钢壁板 | 49,152 L/t | 16,384 RU/t |
-| <gt6ce:ItemLabel id="gt6ce:vibramantium_steam_turbine_main_housing" /> | 致密艾德曼合金壁板 | 393,216 L/t | 131,072 RU/t |
+| <gt6ce:ItemLabel id="gt6ce:magnalium_steam_turbine_main_housing" /> | <gt6ce:ItemLabel id="gt6ce:tank_wall_dense" /> | 12,288 L/t | 4,096 RU/t |
+| <gt6ce:ItemLabel id="gt6ce:trinitanium_steam_turbine_main_housing" /> | <gt6ce:ItemLabel id="gt6ce:dense_titanium_wall" /> | 24,576 L/t | 8,192 RU/t |
+| <gt6ce:ItemLabel id="gt6ce:graphene_steam_turbine_main_housing" /> | <gt6ce:ItemLabel id="gt6ce:implosion_compressor_wall" /> | 49,152 L/t | 16,384 RU/t |
+| <gt6ce:ItemLabel id="gt6ce:vibramantium_steam_turbine_main_housing" /> | <gt6ce:ItemLabel id="gt6ce:dense_adamantium_wall" /> | 393,216 L/t | 131,072 RU/t |
