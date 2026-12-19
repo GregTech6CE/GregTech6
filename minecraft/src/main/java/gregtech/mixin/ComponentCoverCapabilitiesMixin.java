@@ -42,31 +42,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value=BlockCapability.class,remap=false)
 *///?} else {
 @Mixin(value={
-    gregtech.content.blockentity.CapabilityRelayBlockEntity.class,
-    gregtech.content.blockentity.EnergyRelayBlockEntity.class,
-    gregtech.content.blockentity.SapBagBlockEntity.class,
+    gregtech.content.blockentity.GTBlockEntity.class,
     gregtech.content.blockentity.energy.EnergyNodeBlockEntity.class,
     gregtech.content.blockentity.energy.LaserConverterBlockEntity.class,
     gregtech.content.blockentity.energy.PumpBlockEntity.class,
     gregtech.content.blockentity.energy.ReactorCoreBlockEntity.class,
-    gregtech.content.blockentity.energy.ZpmDischargerBlockEntity.class,
-    gregtech.content.blockentity.inventory.BookShelfBlockEntity.class,
-    gregtech.content.blockentity.inventory.BottleCrateBlockEntity.class,
-    gregtech.content.blockentity.inventory.DrawerQuadBlockEntity.class,
-    gregtech.content.blockentity.inventory.EnderGarbageBlockEntity.class,
-    gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity.class,
-    gregtech.content.blockentity.inventory.MassStorageBlockEntity.class,
-    gregtech.content.blockentity.inventory.MetalChestBlockEntity.class,
-    gregtech.content.blockentity.inventory.UsbSwitchBlockEntity.class,
     gregtech.content.blockentity.machine.BasicMachineBlockEntity.class,
     gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity.class,
     gregtech.content.blockentity.machine.BoilerTankBlockEntity.class,
     gregtech.content.blockentity.machine.BurningBoxBlockEntity.class,
     gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity.class,
-    gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity.class,
-    gregtech.content.blockentity.machine.HopperBlockEntity.class,
     gregtech.content.blockentity.machine.ImplosionCompressorControllerBlockEntity.class,
-    gregtech.content.transport.pipe.item.ItemPipeBlockEntity.class,
     gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity.class,
     gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity.class,
     gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity.class,
@@ -77,16 +63,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity.class,
     gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity.class,
     gregtech.content.blockentity.machine.PistonEngineBlockEntity.class,
-    gregtech.content.blockentity.machine.QueueHopperBlockEntity.class,
     gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity.class,
     gregtech.content.blockentity.machine.TankBlockEntity.class,
-    gregtech.content.blockentity.misc.BumbleHiveBlockEntity.class,
-    gregtech.content.blockentity.sensor.SensorBlockEntity.class,
-    gregtech.content.blockentity.tool.BumbliaryBlockEntity.class,
-    gregtech.content.blockentity.tool.DustFunnelBlockEntity.class,
-    gregtech.content.blockentity.tool.MaterialAnvilBlockEntity.class,
-    gregtech.content.blockentity.tool.PortableContainerBlockEntity.class,
-    gregtech.content.blockentity.tool.ProcessingToolBlockEntity.class
+    gregtech.content.blockentity.sensor.SensorBlockEntity.class
 },remap=false)
 //?}
 public abstract class ComponentCoverCapabilitiesMixin {

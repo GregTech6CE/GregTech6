@@ -22,9 +22,6 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -169,40 +166,15 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
         }
     };
 
-//? if >=1.21.1 {
-    /*public IItemHandler itemHandler() {
-        return isRemoved() ? null : insertOnly;
-    }
-
-    public IFluidHandler fluidHandler() {
-        return isRemoved() ? null : fluidVoid;
-    }
-*///?} else {
-    private LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> insertOnly);
-    private LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(() -> fluidVoid);
-
     @Override
-    public <T> @org.jetbrains.annotations.NotNull LazyOptional<T> getCapability(
-            @org.jetbrains.annotations.NotNull Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ITEM_HANDLER) return itemCap.cast();
-        if (capability == ForgeCapabilities.FLUID_HANDLER) return fluidCap.cast();
-        return super.getCapability(capability, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return insertOnly;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemCap.invalidate();
-        fluidCap.invalidate();
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return fluidVoid;
     }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        itemCap = LazyOptional.of(() -> insertOnly);
-        fluidCap = LazyOptional.of(() -> fluidVoid);
-    }
-//?}
 
     // ── NBT ──────────────────────────────────────────────────────────────
 

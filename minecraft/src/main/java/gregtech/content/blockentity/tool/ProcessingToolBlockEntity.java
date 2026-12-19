@@ -21,8 +21,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.*;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.*;
@@ -41,10 +39,6 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     public FluidTankGT[] inputTanksForInspection() { return inputs.clone(); }
     public FluidTankGT[] outputTanksForInspection() { return outputs.clone(); }
     private final IItemHandler itemHandler;
-//? if <1.21.1 {
-    private LazyOptional<IItemHandler> itemCap;
-    private LazyOptional<IFluidHandler> fluidCap;
-//?}
     public ProcessingToolBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.PROCESSING_TOOL.get(), pos, state);
         String id = ((ProcessingToolBlock) state.getBlock()).toolId();
@@ -99,10 +93,6 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
                 return slot < recipes.itemInputSlots ? ItemStack.EMPTY : items.extractItem(slot, amount, simulate);
             }
         };
-//? if <1.21.1 {
-        itemCap = LazyOptional.of(() -> itemHandler);
-        fluidCap = LazyOptional.of(() -> fluids);
-//?}
     }
 
     private FluidTankGT[] tanks(int count, int capacity) {
@@ -426,36 +416,19 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         for (int i = items.getSlots() - 1; i >= 0; i--) if (!items.getStackInSlot(i).isEmpty()) return items.getStackInSlot(i).copy();
         return ItemStack.EMPTY;
     }
-//? if >=1.21.1 {
-    /*public IItemHandler itemHandler() {
-        return juicer ? null : itemHandler;
-    }
-
     public IFluidHandler fluidHandler() {
         return fluids;
     }
-*///?} else {
+
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @javax.annotation.Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) return juicer ? LazyOptional.empty() : itemCap.cast();
-        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluidCap.cast();
-        return super.getCapability(cap, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return juicer ? null : itemHandler;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemCap.invalidate();
-        fluidCap.invalidate();
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return fluids;
     }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        itemCap = LazyOptional.of(() -> itemHandler);
-        fluidCap = LazyOptional.of(() -> fluids);
-    }
-//?}
     private void changed() {
         setChanged();
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);

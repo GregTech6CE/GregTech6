@@ -18,9 +18,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
@@ -29,9 +26,6 @@ import javax.annotation.Nullable;
 
 /** GT6 metal chest: a plain 54-slot chest. */
 public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider, gregtech.content.cover.PanelCoverHost {
-//? if <1.21.1 {
-    private final java.util.Map<Direction, LazyOptional<IItemHandler>> componentFaceCaps = new java.util.EnumMap<>(Direction.class);
-//?}
     private final gregtech.content.cover.ComponentCoverStorage componentCovers = new gregtech.content.cover.ComponentCoverStorage(this);
     @Override
     public net.minecraft.world.item.ItemStack getCover(Direction side) {
@@ -236,33 +230,10 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
         }
     }
 
-//? if <1.21.1 {
-    private LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> inventory);
-
     @Override
-    public <T> @org.jetbrains.annotations.NotNull LazyOptional<T> getCapability(
-            @org.jetbrains.annotations.NotNull Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ITEM_HANDLER)
-            return side == null ? itemCap.cast() : componentFaceCaps.computeIfAbsent(side,
-                    face -> LazyOptional.of(() -> gregtech.content.cover.ComponentCoverAccess.items(
-                            this, face, inventory))).cast();
-        return super.getCapability(capability, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return side == null ? inventory : gregtech.content.cover.ComponentCoverAccess.items(this, side, inventory);
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemCap.invalidate();
-        componentFaceCaps.values().forEach(LazyOptional::invalidate);
-        componentFaceCaps.clear();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        itemCap = LazyOptional.of(() -> inventory);
-    }
-//?}
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
@@ -285,7 +256,4 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
         dungeonLoot = tag.contains("gt.dungeonloot") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot")) : null;
         dungeonLootSeed = tag.getLong("GTDungeonLootSeed");
     }
-//? if >=1.21.1 {
-    /*public net.neoforged.neoforge.items.IItemHandler componentCapability(Direction side) { return side==null?inventory:gregtech.content.cover.ComponentCoverAccess.items(this,side,inventory); }
-*///?}
 }

@@ -11,15 +11,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 //? if >=1.21.1 {
-
-
-
 /*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
@@ -143,11 +137,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
             }
         }
     };
-//? if <1.21.1 {
-    /** Eagerly available (a freshly placed block entity may never see {@code onLoad()}). */
-    private LazyOptional<IItemHandler> handler = LazyOptional.of(() -> inventory);
 
-//?}
     public BookShelfBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.BOOKSHELF.get(), pos, state);
     }
@@ -197,30 +187,13 @@ public class BookShelfBlockEntity extends GTBlockEntity {
         writeWithoutMetadata(tag, lookup);
     }
 
-//? if <1.21.1 {
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        handler.invalidate();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        handler = LazyOptional.of(() -> inventory);
-    }
-//?}
-
     @Override
     public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
-//? if <1.21.1 {
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) return handler.cast();
-        return super.getCapability(cap, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return inventory;
     }
-//?}
 }

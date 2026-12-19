@@ -19,9 +19,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-//? if <1.21.1 {
-import net.minecraftforge.common.util.LazyOptional;
-//?}
 
 /** Shared world lifecycle, cover storage and external capability lifetime of native pipes. */
 public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCoverHost {
@@ -202,8 +199,7 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
 
     protected abstract H createFaceHandler(Direction side);
 
-//? if >=1.21.1 {
-    /*private @Nullable SidedCapabilityCache<H> capabilities;
+    private @Nullable SidedCapabilityCache<H> capabilities;
 
     public final H capabilityHandler(@Nullable Direction side) {
         if (capabilities == null) {
@@ -218,49 +214,11 @@ public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCo
 
     protected final void invalidatePipeFace(Direction side) {
         if (capabilities != null) capabilities.remove(side);
-        notifyPipeCapabilitiesChanged();
+        invalidateBlockCapability(side);
     }
 
     protected final void notifyPipeCapabilitiesChanged() {
-        if (level != null) level.invalidateCapabilities(worldPosition);
+        if (capabilities != null) capabilities.clear(handler -> {});
+        invalidateBlockCapabilities();
     }
-*///?} else {
-    private @Nullable SidedCapabilityCache<LazyOptional<H>> capabilities;
-    private boolean capabilitiesLive = true;
-
-    protected final LazyOptional<H> pipeCapability(@Nullable Direction side) {
-        if (!capabilitiesLive || isRemoved()) return LazyOptional.empty();
-        if (capabilities == null) {
-            capabilities = new SidedCapabilityCache<>(
-                    () -> LazyOptional.of(this::unsidedPipeHandler),
-                    face -> LazyOptional.of(() -> createFaceHandler(face)));
-        }
-        return capabilities.get(side);
-    }
-
-    protected final H externalPipeHandler(Direction side) {
-        return pipeCapability(side).orElseThrow(() -> new IllegalStateException("Missing pipe face handler"));
-    }
-
-    protected final void invalidatePipeFace(Direction side) {
-        if (capabilities == null) return;
-        var old = capabilities.remove(side);
-        if (old != null) old.invalidate();
-    }
-
-    protected final void notifyPipeCapabilitiesChanged() {}
-
-    @Override
-    public void invalidateCaps() {
-        capabilitiesLive = false;
-        super.invalidateCaps();
-        if (capabilities != null) capabilities.clear(LazyOptional::invalidate);
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        capabilitiesLive = true;
-    }
-//?}
 }

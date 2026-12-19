@@ -52,16 +52,10 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity implements gre
         // GT6 allows automated insertion from every side, but never automated extraction.
         @Override public ItemStack extractItem(int slot,int amount,boolean simulate) { return ItemStack.EMPTY; }
     };
-//? if >=1.21.1 {
-    /*public net.neoforged.neoforge.items.IItemHandler itemHandler(){return input;}
-*///?} else {
-    private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> itemCapability = net.minecraftforge.common.util.LazyOptional.of(()->input);
-    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, Direction side) {
-        return cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER ? itemCapability.cast() : super.getCapability(cap,side);
+    @Override
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return input;
     }
-    @Override public void invalidateCaps() { super.invalidateCaps(); itemCapability.invalidate(); }
-    @Override public void reviveCaps() { super.reviveCaps(); itemCapability=net.minecraftforge.common.util.LazyOptional.of(()->input); }
-//?}
 
     public MaterialAnvilBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.MATERIAL_ANVIL.get(), pos, state);

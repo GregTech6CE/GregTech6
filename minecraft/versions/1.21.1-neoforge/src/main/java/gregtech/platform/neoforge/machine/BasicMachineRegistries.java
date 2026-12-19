@@ -18,10 +18,6 @@ public final class BasicMachineRegistries {
     public static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.BUMBLIARY.get(),
-                gregtech.content.blockentity.tool.BumbliaryBlockEntity::itemCapability);
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
                 gregtech.content.registry.GTBlockEntities.BEDROCK_DRILL.get(),
                 gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity::itemCapability);
         event.registerBlockEntity(
@@ -131,13 +127,5 @@ public final class BasicMachineRegistries {
         for (var type : CompressedGasTankRegistration.types())
             event.registerBlockEntity(
                     Capabilities.FluidHandler.BLOCK, type.get(), CompressedGasTankBlockEntity::fluidCapability);
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.HOPPER.get(),
-                (be, side) -> be.capabilityHandler(side));
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.QUEUE_HOPPER.get(),
-                (be, side) -> be.capabilityHandler(side));
     }
 }

@@ -8,11 +8,8 @@ import net.minecraft.core.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-
 /*import net.neoforged.neoforge.energy.IEnergyStorage;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 //?}
 import javax.annotation.Nullable;
@@ -20,11 +17,6 @@ import java.util.Collection;
 
 /** GT6 MultiTileEntityChargingCraftingTable: one packet per tool slot; no block energy buffer. */
 public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTableBlockEntity implements IEnergyBlock {
-    private boolean energyCapsValid = true;
-
-//? if <1.21.1 {
-    private LazyOptional<IEnergyStorage> flux = LazyOptional.empty();
-//?}
     public ChargingCraftingTableBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.CHARGING_CRAFTING_TABLE.get(), pos, state);
     }
@@ -46,7 +38,7 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
 
     @Override
     public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
-        return !isRemoved() && energyCapsValid && isEnergyType(type, side, false);
+        return !isRemoved() && isEnergyType(type, side, false);
     }
 
     @Override
@@ -61,7 +53,7 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
 
     @Override
     public long doInject(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
-        if (level == null || level.isClientSide || isRemoved() || !energyCapsValid || type == null || size == 0 || size == Long.MIN_VALUE
+        if (level == null || level.isClientSide || isRemoved() || type == null || size == 0 || size == Long.MIN_VALUE
                 || amount <= 0) return 0;
         long accepted = 0;
         for (int slot = 16; slot <= 20 && accepted < amount; slot++) {
@@ -144,36 +136,12 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
         }
 
         public boolean canReceive() {
-            return energyCapsValid && !isRemoved();
+            return !isRemoved();
         }
     };
-//? if >=1.21.1 {
-    /*public IEnergyStorage flux() {
-        return isRemoved() ? null : fluxHandler;
-    }
-*///?} else {
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ENERGY) {
-            if (!energyCapsValid || isRemoved()) return LazyOptional.empty();
-            if (!flux.isPresent()) flux = LazyOptional.of(() -> fluxHandler);
-            return flux.cast();
-        }
-        return super.getCapability(cap, side);
-    }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        energyCapsValid = false;
-        flux.invalidate();
-        flux = LazyOptional.empty();
+    protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
+        return fluxHandler;
     }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        energyCapsValid = true;
-    }
-//?}
 }

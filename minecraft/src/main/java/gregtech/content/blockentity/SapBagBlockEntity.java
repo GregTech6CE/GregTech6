@@ -16,9 +16,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -42,9 +39,6 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
 
     private final FluidTankGT tank = new FluidTankGT(CAPACITY).setOnChanged(this::contentsChanged);
     private ItemStack stored = ItemStack.EMPTY;
-//? if <1.21.1 {
-    private LazyOptional<IFluidHandler> handler = LazyOptional.of(() -> this);
-//?}
 
     public SapBagBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.SAP_BAG.get(), pos, state);
@@ -171,23 +165,8 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
         return tank.drain(maxDrain, action);
     }
 
-//? if <1.21.1 {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) return handler.cast();
-        return super.getCapability(cap, side);
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return this;
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        handler.invalidate();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        handler = LazyOptional.of(() -> this);
-    }
-//?}
 }

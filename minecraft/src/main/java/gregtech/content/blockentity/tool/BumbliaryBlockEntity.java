@@ -25,15 +25,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 //? if >=1.21.1 {
-
-
-
 /*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
@@ -175,11 +169,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
 
     private final Layout layout;
     private final ItemStackHandler inventory;
-//? if >=1.21.1 {
-    /*private IItemHandler automation;
-*///?} else {
-    private LazyOptional<IItemHandler> automation;
-//?}
+    private final IItemHandler automation;
 
     /** GT6's {@code mOffSpring}: the brood the dead queen hands out. */
     private ItemStack[] brood = NO_BROOD;
@@ -219,11 +209,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
                 setChanged();
             }
         };
-//? if >=1.21.1 {
-        /*this.automation = new AutomationHandler();
-*///?} else {
-        this.automation = LazyOptional.of(() -> new AutomationHandler());
-//?}
+        this.automation = new AutomationHandler();
     }
 
     /** The slot groups this machine uses (GT6 decides by its class, the port by its block). */
@@ -718,25 +704,8 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
         setChanged();
     }
 
-//? if >=1.21.1 {
-    /*public IItemHandler itemCapability(@Nullable Direction side){return automation;}
-*///?} else {
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        automation.invalidate();
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return automation;
     }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        automation = LazyOptional.of(() -> new AutomationHandler());
-    }
-
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ITEM_HANDLER) return automation.cast();
-        return super.getCapability(capability, side);
-    }
-//?}
 }

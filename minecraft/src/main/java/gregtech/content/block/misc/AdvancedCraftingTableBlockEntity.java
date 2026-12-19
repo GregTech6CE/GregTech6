@@ -16,14 +16,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-
 /*import net.neoforged.neoforge.items.*;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.*;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -40,13 +37,10 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     public static final int SIZE = gregtech.content.storage.AdvancedCraftingRules.SIZE;
     public static final int[] INPUTS = gregtech.content.storage.AdvancedCraftingRules.inputs();
     public static final int[] STORAGE = gregtech.content.storage.AdvancedCraftingRules.storage();
-    private boolean blocked16, blocked36, filter16, filter36, flush, loading, capsValid = true;
+    private boolean blocked16, blocked36, filter16, filter36, flush, loading;
     private static final String RECOVERED_FLUIDS = "gt.crafting.refunds";
     private final List<FluidTank> recoveredFluids = new ArrayList<>();
 
-//? if <1.21.1 {
-    private LazyOptional<IItemHandler> itemCap = LazyOptional.empty();
-//?}
     private long revision;
     private long cachedRevision = -1;
     private long cachedTick = Long.MIN_VALUE;
@@ -480,43 +474,14 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
             }
         };
     }
-//? if >=1.21.1 {
-    /*private void resetCapabilities() {
-        if (level != null) level.invalidateCapabilities(worldPosition);
-    }
-
-    public IItemHandler automation() {
-        return isRemoved() ? null : automationHandler();
-    }
-*///?} else {
     private void resetCapabilities() {
-        itemCap.invalidate();
-        itemCap = LazyOptional.empty();
+        invalidateBlockCapabilities();
     }
 
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (!capsValid || isRemoved()) return LazyOptional.empty();
-            if (!itemCap.isPresent()) itemCap = LazyOptional.of(this::automationHandler);
-            return itemCap.cast();
-        }
-        return super.getCapability(cap, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return automationHandler();
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        capsValid = false;
-        resetCapabilities();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        capsValid = true;
-    }
-//?}
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);

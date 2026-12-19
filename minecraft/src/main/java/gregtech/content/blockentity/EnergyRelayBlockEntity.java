@@ -4,15 +4,13 @@ import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.content.data.GregTechTags.Tag;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.energy.IEnergyStorage;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 //?}
 import java.util.*;
@@ -20,11 +18,7 @@ import java.util.function.BiFunction;
 
 /** Forwards signed GT energy queries and external FE; subclasses own target resolution. */
 public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity implements IEnergyBlock {
-//? if >=1.21.1 {
-    /*private final Map<Direction, IEnergyStorage> flux = new EnumMap<>(Direction.class);
-*///?} else {
-    private final Map<Direction, LazyOptional<IEnergyStorage>> flux = new EnumMap<>(Direction.class);
-//?}
+    private final Map<Direction, IEnergyStorage> flux = new EnumMap<>(Direction.class);
     private static final gregtech.engine.logistics.RelayVisitSet<EnergyRelayBlockEntity> ACTIVE =
             new gregtech.engine.logistics.RelayVisitSet<>();
 
@@ -34,26 +28,11 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
 
     protected abstract boolean supportsEnergy();
 
-//? if >=1.21.1 {
-    /*public IEnergyStorage fluxHandler(Direction side) {
+    @Override
+    protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
         if (isRemoved() || !supportsEnergy() || side == null) return null;
         return flux.computeIfAbsent(side, EnergyRelay::new);
     }
-*///?} else {
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (!isRemoved() && supportsEnergy() && side != null && cap == ForgeCapabilities.ENERGY)
-            return flux.computeIfAbsent(side, key -> LazyOptional.of(() -> new EnergyRelay(key))).cast();
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        flux.values().forEach(LazyOptional::invalidate);
-        flux.clear();
-    }
-//?}
 
     private final class EnergyRelay implements IEnergyStorage {
         private final Direction side;

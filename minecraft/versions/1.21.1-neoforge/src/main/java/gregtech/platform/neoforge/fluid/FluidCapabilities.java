@@ -29,10 +29,6 @@ public final class FluidCapabilities {
                         .map(holder -> holder.get())
                         .filter(item -> item instanceof gregtech.content.item.WoodenBucketItem)
                         .toArray(net.minecraft.world.item.Item[]::new));
-        event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.PORTABLE_CONTAINER.get(),
-                (vessel, side) -> vessel.fluidHandler());
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
                 (stack, context) -> ((FluidDisplayItem) stack.getItem()).handler(stack),

@@ -7,6 +7,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -19,9 +20,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandler;
 //?}
@@ -130,32 +128,10 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         return kind;
     }
 
-//? if >=1.21.1 {
-    /*public IItemHandler itemHandler() {
-        return kind == Kind.SIFTING && !isRemoved() ? automation : null;
-    }
-*///?} else {
-    private LazyOptional<IItemHandler> itemCapability = LazyOptional.of(() -> automation);
-
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
-        return capability == ForgeCapabilities.ITEM_HANDLER && kind == Kind.SIFTING
-                ? itemCapability.cast() : super.getCapability(capability, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return kind == Kind.SIFTING ? automation : null;
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemCapability.invalidate();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        itemCapability = LazyOptional.of(() -> automation);
-    }
-//?}
 
     public ItemStack work() {
         return work;

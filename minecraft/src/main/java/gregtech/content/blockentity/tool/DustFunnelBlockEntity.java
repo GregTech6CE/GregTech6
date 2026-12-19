@@ -24,9 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.RangedWrapper;
@@ -216,36 +213,10 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
 
     private final IItemHandler bottom = new RangedWrapper(buffer, 1, 2);
 
-//? if >=1.21.1 {
-    /*public IItemHandler itemHandler() { return itemHandler(null); }
-    public IItemHandler itemHandler(@Nullable Direction side) {
-        return isRemoved() ? null : side == Direction.DOWN ? bottom : buffer;
-    }
-*///?} else {
-    private LazyOptional<IItemHandler> cap = LazyOptional.of(() -> buffer);
-    private LazyOptional<IItemHandler> bottomCap = LazyOptional.of(() -> bottom);
-
     @Override
-    public <T> @org.jetbrains.annotations.NotNull LazyOptional<T> getCapability(
-            @org.jetbrains.annotations.NotNull Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ITEM_HANDLER) return side == Direction.DOWN ? bottomCap.cast() : cap.cast();
-        return super.getCapability(capability, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return side == Direction.DOWN ? bottom : buffer;
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        cap.invalidate();
-        bottomCap.invalidate();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        cap = LazyOptional.of(() -> buffer);
-        bottomCap = LazyOptional.of(() -> bottom);
-    }
-//?}
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

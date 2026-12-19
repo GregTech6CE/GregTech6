@@ -1,6 +1,7 @@
 package gregtech.content.blockentity;
 
 import gregtech.engine.capability.BlockCapabilities;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.*;
@@ -10,8 +11,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.*;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -39,13 +38,8 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
     }
     private static final gregtech.engine.logistics.RelayVisitSet<CapabilityRelayBlockEntity> ACTIVE =
             new gregtech.engine.logistics.RelayVisitSet<>();
-//? if >=1.21.1 {
-    /*private final Map<Direction, IItemHandler> itemCaps = new EnumMap<>(Direction.class);
+    private final Map<Direction, IItemHandler> itemCaps = new EnumMap<>(Direction.class);
     private final Map<Direction, IFluidHandler> fluidCaps = new EnumMap<>(Direction.class);
-*///?} else {
-    private final Map<Direction, LazyOptional<IItemHandler>> itemCaps = new EnumMap<>(Direction.class);
-    private final Map<Direction, LazyOptional<IFluidHandler>> fluidCaps = new EnumMap<>(Direction.class);
-//?}
     protected CapabilityRelayBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
@@ -101,35 +95,19 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
             if (visited.isEmpty()) ACTIVE.remove();
         }
     }
-//? if >=1.21.1 {
-    /*public IItemHandler itemHandler(Direction side) {
-        return !isRemoved() && exposes(side) && supportsItems() ? itemCaps.computeIfAbsent(side, ItemRelay::new) : null;
-    }
-
-    public IFluidHandler fluidHandler(Direction side) {
-        return !isRemoved() && exposes(side) && supportsFluids() ? fluidCaps.computeIfAbsent(side, FluidRelay::new) : null;
-    }
-*///?} else {
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (!isRemoved() && exposes(side)) {
-            if (cap == ForgeCapabilities.ITEM_HANDLER && supportsItems()) return itemCaps.computeIfAbsent(side,
-                    key -> LazyOptional.of(() -> new ItemRelay(key))).cast();
-            if (cap == ForgeCapabilities.FLUID_HANDLER && supportsFluids()) return fluidCaps.computeIfAbsent(side,
-                    key -> LazyOptional.of(() -> new FluidRelay(key))).cast();
-        }
-        return super.getCapability(cap, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return !isRemoved() && side != null && exposes(side) && supportsItems()
+                ? itemCaps.computeIfAbsent(side, ItemRelay::new)
+                : null;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemCaps.values().forEach(LazyOptional::invalidate);
-        fluidCaps.values().forEach(LazyOptional::invalidate);
-        itemCaps.clear();
-        fluidCaps.clear();
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return !isRemoved() && side != null && exposes(side) && supportsFluids()
+                ? fluidCaps.computeIfAbsent(side, FluidRelay::new)
+                : null;
     }
-//?}
     /** Relay operations share the same capability lookup facade across both loaders. */
     private <R> R forwardItems(Direction side, R unavailable, Function<IItemHandler, R> operation) {
         return forward(side, BlockCapabilities::itemHandler, unavailable, operation);

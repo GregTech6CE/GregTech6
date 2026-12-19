@@ -45,11 +45,4 @@ public final class GTItemPipes {
     public static List<RegisteredBlock<ItemPipeBlock>> all() {
         return Collections.unmodifiableList(ALL);
     }
-
-//? if >=1.21.1 {
-    /*public static void capabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-                GTBlockEntities.ITEM_PIPE.get(), (be, side) -> be.capabilityHandler(side));
-    }
-*///?}
 }

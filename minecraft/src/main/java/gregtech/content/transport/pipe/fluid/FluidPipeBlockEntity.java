@@ -49,9 +49,6 @@ import net.minecraft.world.phys.AABB;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -642,14 +639,10 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
         return new FaceFluidHandler(this, side);
     }
 
-//? if <1.21.1 {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> capability, @Nullable Direction side) {
-        return capability == ForgeCapabilities.FLUID_HANDLER
-                ? pipeCapability(side).cast()
-                : super.getCapability(capability, side);
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return capabilityHandler(side);
     }
-//?}
 
     final boolean connected(Direction side) {
         return !isRemoved() && getBlockState().getValue(FluidPipeBlock.propFor(side));

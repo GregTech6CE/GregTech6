@@ -28,9 +28,6 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 //?}
 import org.jetbrains.annotations.NotNull;
@@ -616,14 +613,10 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         return new ExternalSideItemHandler(side);
     }
 
-//? if <1.21.1 {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> capability, @Nullable Direction side) {
-        return capability == ForgeCapabilities.ITEM_HANDLER
-                ? pipeCapability(side).cast()
-                : super.getCapability(capability, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return capabilityHandler(side);
     }
-//?}
 
     /** Wraps this pipe's IItemHandler to record the face each inserted stack came through.
      *  IItemHandler.insertItem() carries no direction, so the sided view supplies it; the origin
