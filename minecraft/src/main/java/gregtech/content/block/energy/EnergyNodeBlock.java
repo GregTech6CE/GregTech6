@@ -35,8 +35,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 energy-net node block (motor/dynamo/transformer/turbine/solar/storage). */
-public class EnergyNodeBlock extends GTDirectionalBlock implements EntityBlock, EnergyNodeSpecProvider, ToolInteractionTarget,
-        gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry {
+public class EnergyNodeBlock extends GTDirectionalBlock
+        implements EntityBlock,
+                EnergyNodeSpecProvider,
+                ToolInteractionTarget,
+                gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry {
 
     @Override
     protected InteractionResult useBlock(
@@ -48,8 +51,7 @@ public class EnergyNodeBlock extends GTDirectionalBlock implements EntityBlock, 
         if (!(level.getBlockEntity(pos) instanceof EnergyNodeBlockEntity node)) {
             return InteractionResult.PASS;
         }
-        if (node.hasControlPanels()
-                && (!node.getCover(hit.getDirection()).isEmpty() || PanelCover.of(held) != null)) {
+        if (node.hasControlPanels() && (!node.getCover(hit.getDirection()).isEmpty() || PanelCover.of(held) != null)) {
             var result = PanelCoverInteraction.use(node, player, hand, hit, true);
             if (result.consumesAction()) return result;
         }
@@ -64,8 +66,8 @@ public class EnergyNodeBlock extends GTDirectionalBlock implements EntityBlock, 
     public EnergyNodeBlock(EnergyNodeSpec spec, Properties properties) {
         super(properties);
         this.spec = spec;
-        BlockState initial = defaultBlockState().setValue(FACING,
-                spec.deviceType() == DeviceType.SOLAR ? Direction.DOWN : Direction.NORTH);
+        BlockState initial = defaultBlockState()
+                .setValue(FACING, spec.deviceType() == DeviceType.SOLAR ? Direction.DOWN : Direction.NORTH);
         registerDefaultState(initial);
     }
 
@@ -77,19 +79,25 @@ public class EnergyNodeBlock extends GTDirectionalBlock implements EntityBlock, 
         return gregtech.engine.machine.PipeGeometry.virtual(face.getAxis() == front.getAxis() ? 4 : 2);
     }
 
-    @Override public ToolInteractionSpec toolInteraction(BlockState state, ItemStack tool) {
+    @Override
+    public ToolInteractionSpec toolInteraction(BlockState state, ItemStack tool) {
         boolean fixed = spec.id().startsWith("battery_eu");
-        boolean reservesMonkeyWrench = isTransformer() || isOriginalThermalConverter()
-                || spec.deviceType() == DeviceType.MAGNET;
+        boolean reservesMonkeyWrench =
+                isTransformer() || isOriginalThermalConverter() || spec.deviceType() == DeviceType.MAGNET;
         if (reservesMonkeyWrench && GTToolHelper.isMonkeyWrench(tool)) return null;
         return !fixed && GTToolHelper.isMachineWrench(tool)
-                ? ToolInteractionSpec.facing(FACING, spec.deviceType() == DeviceType.SOLAR
-                    ? gregtech.engine.tool.MachineRotationType.BOTTOM_HORIZONTAL
-                    : gregtech.engine.tool.MachineRotationType.ALL) : null;
+                ? ToolInteractionSpec.facing(
+                        FACING,
+                        spec.deviceType() == DeviceType.SOLAR
+                                ? gregtech.engine.tool.MachineRotationType.BOTTOM_HORIZONTAL
+                                : gregtech.engine.tool.MachineRotationType.ALL)
+                : null;
     }
 
     @Override
-    public EnergyNodeSpec spec() { return spec; }
+    public EnergyNodeSpec spec() {
+        return spec;
+    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -105,7 +113,9 @@ public class EnergyNodeBlock extends GTDirectionalBlock implements EntityBlock, 
             facing = ctx.getClickedFace().getOpposite();
             if (facing == Direction.UP) facing = Direction.DOWN;
         } else {
-            facing = spec.id().startsWith("battery_eu") ? Direction.DOWN : ctx.getNearestLookingDirection().getOpposite();
+            facing = spec.id().startsWith("battery_eu")
+                    ? Direction.DOWN
+                    : ctx.getNearestLookingDirection().getOpposite();
         }
         return defaultBlockState().setValue(FACING, facing);
     }
@@ -129,84 +139,107 @@ public class EnergyNodeBlock extends GTDirectionalBlock implements EntityBlock, 
     @Nullable
     @Override
     @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide || type != GTEnergyNodes.ENERGY_NODE.get()) return null;
         return (BlockEntityTicker<T>) (BlockEntityTicker<EnergyNodeBlockEntity>) EnergyNodeBlockEntity::serverTick;
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    protected void appendTooltip(
+            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         if (gregtech.content.energy.OriginalEnergyDeviceTooltipData.handles(spec)) {
             var data = gregtech.engine.stack.BlockEntityData.readOrEmpty(stack);
-            gregtech.client.EnergyDeviceTooltips.append(spec,
-                    data.getBoolean("gt.inverted"), getExplosionResistance(), tooltip);
+            gregtech.client.EnergyDeviceTooltips.append(
+                    spec, data.getBoolean("gt.inverted"), getExplosionResistance(), tooltip);
             return;
         }
         String outUnit = spec.outType().getShortName();
         switch (spec.kind()) {
             case MAGNET -> {
                 tooltip.add(gregtech.client.TooltipHelper.energyInLine(
-                        spec.inputRate(), spec.inputRate(), spec.inputRate() * 2,
-                        spec.inType().getShortName(), Component.translatable("gt.lang.face.sides").getString()));
-                tooltip.add(gregtech.client.TooltipHelper.energyOutLine(
-                        spec.outputRate(), outUnit)
-                        .append(Component.literal(" (+ ").append(Component.translatable("gt.lang.face.front"))
-                                .append(", - ").append(Component.translatable("gt.lang.face.back")).append(")")
+                        spec.inputRate(),
+                        spec.inputRate(),
+                        spec.inputRate() * 2,
+                        spec.inType().getShortName(),
+                        Component.translatable("gt.lang.face.sides").getString()));
+                tooltip.add(gregtech.client.TooltipHelper.energyOutLine(spec.outputRate(), outUnit)
+                        .append(Component.literal(" (+ ")
+                                .append(Component.translatable("gt.lang.face.front"))
+                                .append(", - ")
+                                .append(Component.translatable("gt.lang.face.back"))
+                                .append(")")
                                 .withStyle(net.minecraft.ChatFormatting.WHITE)));
                 tooltip.add(Component.translatable("tooltip.gt6ce.magnet.controls")
                         .withStyle(net.minecraft.ChatFormatting.GRAY));
             }
             case SOLAR -> {
                 tooltip.add(gregtech.client.TooltipHelper.energyOutLine(spec.outputRate(), outUnit)
-                        .append(Component.translatable("tooltip.gt6ce.solar.output_range", spec.outputRate() / 8, spec.outputRate())
+                        .append(Component.translatable(
+                                        "tooltip.gt6ce.solar.output_range", spec.outputRate() / 8, spec.outputRate())
                                 .withStyle(net.minecraft.ChatFormatting.WHITE)));
             }
             case TURBINE -> {
-                tooltip.add(Component.translatable("gt.lang.energy.input").append(": ")
+                tooltip.add(Component.translatable("gt.lang.energy.input")
+                        .append(": ")
                         .withStyle(net.minecraft.ChatFormatting.GREEN)
-                        .append(Component.literal(spec.inputRate() + " " + gregtech.engine.fluid.FluidUnits.unit() + "/t ").append(Component.translatable("fluid_type.gt6ce.steam"))
+                        .append(Component.literal(
+                                        spec.inputRate() + " " + gregtech.engine.fluid.FluidUnits.unit() + "/t ")
+                                .append(Component.translatable("fluid_type.gt6ce.steam"))
                                 .withStyle(net.minecraft.ChatFormatting.WHITE)));
                 tooltip.add(gregtech.client.TooltipHelper.energyOutLine(spec.outputRate(), outUnit));
             }
             default -> {
                 boolean electricTransformer = isElectricTransformer();
                 boolean rotationTransformer = isRotationTransformer();
-                String outputFace = rotationTransformer ? "gt.lang.face.back"
+                String outputFace = rotationTransformer
+                        ? "gt.lang.face.back"
                         : electricTransformer ? "gt.lang.face.sides" : "gt.lang.face.front";
                 tooltip.add(gregtech.client.TooltipHelper.energyInLine(
-                        spec.inputRate(), spec.inputRate(), spec.inputRate(),
+                        spec.inputRate(),
+                        spec.inputRate(),
+                        spec.inputRate(),
                         spec.inType().getShortName(),
-                        Component.translatable((rotationTransformer || electricTransformer)
-                                ? "gt.lang.face.front" : "gt.lang.face.sides").getString()));
+                        Component.translatable(
+                                        (rotationTransformer || electricTransformer)
+                                                ? "gt.lang.face.front"
+                                                : "gt.lang.face.sides")
+                                .getString()));
                 tooltip.add(gregtech.client.TooltipHelper.energyOutLine(spec.outputRate(), outUnit)
-                        .append(Component.literal(" (").append(Component.translatable(outputFace))
-                                .append(")").withStyle(net.minecraft.ChatFormatting.WHITE)));
+                        .append(Component.literal(" (")
+                                .append(Component.translatable(outputFace))
+                                .append(")")
+                                .withStyle(net.minecraft.ChatFormatting.WHITE)));
                 if (spec.kind() == EnergyNodeSpec.Kind.STORAGE) {
                     if (spec.batterySlots() > 0) {
-                        tooltip.add(Component.translatable("tooltip.gt6ce.node.battery_slots",spec.batterySlots())
+                        tooltip.add(Component.translatable("tooltip.gt6ce.node.battery_slots", spec.batterySlots())
                                 .withStyle(net.minecraft.ChatFormatting.GRAY));
                     } else {
-                        tooltip.add(Component.translatable("gt.lang.energy.capacity").append(": "
-                                + gregtech.client.TooltipHelper.formatLong(spec.capacity()) + " " + outUnit)
+                        tooltip.add(Component.translatable("gt.lang.energy.capacity")
+                                .append(": " + gregtech.client.TooltipHelper.formatLong(spec.capacity()) + " "
+                                        + outUnit)
                                 .withStyle(net.minecraft.ChatFormatting.YELLOW));
                     }
                 } else if (spec.inType() == spec.outType()) {
-                    tooltip.add(Component.translatable(electricTransformer ? "tooltip.gt6ce.transformer.controls" : "tooltip.gt6ce.node.invert")
+                    tooltip.add(Component.translatable(
+                                    electricTransformer
+                                            ? "tooltip.gt6ce.transformer.controls"
+                                            : "tooltip.gt6ce.node.invert")
                             .withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             }
         }
     }
-//? if >=1.21.1 {
-    /*@Override public void toolStateChanged(Level level,BlockPos pos,BlockState state) {
-        level.invalidateCapabilities(pos);
-    }
-*///?} else {
-//?}
-    @Override public void onRemove(net.minecraft.world.level.block.state.BlockState state,
-            net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
-            net.minecraft.world.level.block.state.BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && !level.isClientSide
+
+    @Override
+    public void onRemove(
+            net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState next,
+            boolean moving) {
+        if (!state.is(next.getBlock())
+                && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof gregtech.engine.inventory.BlockContents contents) {
             contents.dropContents();
             level.updateNeighbourForOutputSignal(pos, this);

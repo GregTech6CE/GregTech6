@@ -3,8 +3,6 @@ package gregtech.content.machine;
 import gregtech.api.addon.machine.MachineTuning;
 import gregtech.api.addon.machine.MachineTuningContributor;
 import gregtech.engine.addon.MachineTuningRules;
-
-import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
+import javax.annotation.Nullable;
 
 /** Built-in machine tunings loaded before the catalog is converted into specs. */
 public final class MachineTunings {
@@ -33,15 +32,16 @@ public final class MachineTunings {
             try {
                 addon = contributor.addonId();
             } catch (RuntimeException | Error failure) {
-                throw gregtech.api.addon.AddonFailures.of("Machine tuning contributor failed: "
-                        + contributor.getClass().getName(), failure);
+                throw gregtech.api.addon.AddonFailures.of(
+                        "Machine tuning contributor failed: "
+                                + contributor.getClass().getName(),
+                        failure);
             }
             List<MachineTuning> tunings;
             try {
                 tunings = contributor.tunings();
             } catch (RuntimeException | Error failure) {
-                throw gregtech.api.addon.AddonFailures.of(
-                        "Addon '" + addon + "' machine tunings failed", failure);
+                throw gregtech.api.addon.AddonFailures.of("Addon '" + addon + "' machine tunings failed", failure);
             }
             if (tunings == null) continue;
             for (MachineTuning tuning : tunings) declared.add(new MachineTuningRules.Declared(addon, tuning));
@@ -57,22 +57,26 @@ public final class MachineTunings {
         return applied.get(new MachineTuningRules.Key(machineName, tier));
     }
 
-    public static Set<MachineTuningRules.Key> keys() { return applied.keySet(); }
+    public static Set<MachineTuningRules.Key> keys() {
+        return applied.keySet();
+    }
 
     /** Fails startup when a declared key never hit a built-in spec. */
     public static void requireMatched(Set<MachineTuningRules.Key> matched) {
         for (MachineTuningRules.Key key : applied.keySet())
-            if (!matched.contains(key))
-                throw new IllegalStateException("Machine tuning target not found: " + key);
+            if (!matched.contains(key)) throw new IllegalStateException("Machine tuning target not found: " + key);
     }
 
-    public static List<String> reportLines() { return MachineTuningRules.describe(applied); }
+    public static List<String> reportLines() {
+        return MachineTuningRules.describe(applied);
+    }
 
     private static void writeReport() {
         try {
             Path directory = configDirectory();
             Files.createDirectories(directory);
-            Files.writeString(directory.resolve("gt6ce-tuning.txt"),
+            Files.writeString(
+                    directory.resolve("gt6ce-tuning.txt"),
                     "# GregTech 6 Community Edition machine tuning\n"
                             + String.join(System.lineSeparator(), reportLines()) + System.lineSeparator());
         } catch (IOException failure) {
@@ -81,10 +85,6 @@ public final class MachineTunings {
     }
 
     private static Path configDirectory() {
-//? if >=1.21.1 {
-        /*return net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get();
-*///?} else {
-        return net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get();
-//?}
+        return gregtech.platform.LoaderHooks.configDirectory();
     }
 }

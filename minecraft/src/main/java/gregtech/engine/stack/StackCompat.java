@@ -1,6 +1,7 @@
 package gregtech.engine.stack;
 
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
@@ -76,5 +77,22 @@ public final class StackCompat {
     public static int fluidCapacity(ItemStack stack) {
         var handler = fluidHandler(stack);
         return handler == null ? 1 : handler.getTankCapacity(0);
+    }
+
+    /** Copies {@code stack} onto {@code target} with {@code count}, preserving components / NBT data. */
+    public static ItemStack transmuteCopy(ItemStack stack, ItemLike target, int count) {
+//? if >=1.21.1 {
+        /*return stack.transmuteCopy(target, count);
+*///?} else {
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        ItemStack next = new ItemStack(target, count);
+        StackData.copyAll(stack, next);
+        return next;
+//?}
+    }
+
+    /** Copies {@code stack} onto {@code target} keeping the same count and components / NBT data. */
+    public static ItemStack transmuteCopy(ItemStack stack, ItemLike target) {
+        return transmuteCopy(stack, target, stack.getCount());
     }
 }

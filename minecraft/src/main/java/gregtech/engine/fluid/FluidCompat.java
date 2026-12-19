@@ -1,12 +1,14 @@
 package gregtech.engine.fluid;
 
 import gregtech.engine.stack.StackCompat;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.material.Fluid;
+import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
 /*import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -45,14 +47,24 @@ public final class FluidCompat {
 //?}
     }
 
-    /** Stable serialization key for fluid data components / NBT, used for recipe viewer subtypes. */
-    public static String metadataKey(FluidStack stack) {
+    /** Stable serialization key and value-equality key for fluid data components / NBT. */
 //? if >=1.21.1 {
-        /*return String.valueOf(stack.getComponentsPatch());
-*///?} else {
-        return stack.hasTag() ? stack.getTag().toString() : "";
-//?}
+    /*public static String metadataKey(FluidStack stack) {
+        return String.valueOf(stack.getComponentsPatch());
     }
+
+    public static @Nullable Object dataKey(FluidStack stack) {
+        return stack.getComponentsPatch();
+    }
+*///?} else {
+    public static String metadataKey(FluidStack stack) {
+        return stack.hasTag() ? stack.getTag().toString() : "";
+    }
+
+    public static @Nullable Object dataKey(FluidStack stack) {
+        return stack.getTag();
+    }
+//?}
 
     /** Creates a plain vanilla water bottle item stack. */
     public static ItemStack waterBottle() {
@@ -109,19 +121,25 @@ public final class FluidCompat {
 
     /** Encodes an optional (possibly empty) {@link FluidStack} onto a menu/packet buffer. */
 //? if >=1.21.1 {
-    /*public static void writeFluid(net.minecraft.network.RegistryFriendlyByteBuf buf, FluidStack stack) {
-        FluidStack.OPTIONAL_STREAM_CODEC.encode(buf, stack);
+    /*public static void writeFluid(FriendlyByteBuf buf, FluidStack stack) {
+        if (!(buf instanceof net.minecraft.network.RegistryFriendlyByteBuf registryBuf)) {
+            throw new IllegalArgumentException("FluidStack stream codec requires RegistryFriendlyByteBuf");
+        }
+        FluidStack.OPTIONAL_STREAM_CODEC.encode(registryBuf, stack);
     }
 
-    public static FluidStack readFluid(net.minecraft.network.RegistryFriendlyByteBuf buf) {
-        return FluidStack.OPTIONAL_STREAM_CODEC.decode(buf);
+    public static FluidStack readFluid(FriendlyByteBuf buf) {
+        if (!(buf instanceof net.minecraft.network.RegistryFriendlyByteBuf registryBuf)) {
+            throw new IllegalArgumentException("FluidStack stream codec requires RegistryFriendlyByteBuf");
+        }
+        return FluidStack.OPTIONAL_STREAM_CODEC.decode(registryBuf);
     }
 *///?} else {
-    public static void writeFluid(net.minecraft.network.FriendlyByteBuf buf, FluidStack stack) {
+    public static void writeFluid(FriendlyByteBuf buf, FluidStack stack) {
         buf.writeFluidStack(stack);
     }
 
-    public static FluidStack readFluid(net.minecraft.network.FriendlyByteBuf buf) {
+    public static FluidStack readFluid(FriendlyByteBuf buf) {
         return buf.readFluidStack();
     }
 //?}

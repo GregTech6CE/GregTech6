@@ -1,7 +1,11 @@
 package gregtech.content.item.behavior;
+
 import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -13,14 +17,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TntBlock;
 import net.minecraft.world.level.block.state.BlockState;
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * The port's item-behaviour layer: one stateless entry point per GT6 {@code gregtech.items.behaviors}
@@ -78,24 +76,27 @@ public final class ItemBehaviors {
 
     /** Every GT6 {@code gregtech.items.behaviors} class this layer implements, with its port item. */
     public static final List<Entry> PORTED = gregtech.content.tool.ItemBehaviorCatalog.ALL.stream()
-            .map(v -> new Entry(v.itemId(), switch (v.behavior()) {
-                case "BehaviorChunkEraser" -> BehaviorChunkEraser.class;
-                case "BehaviorDataStorage" -> BehaviorDataStorage.class;
-                case "BehaviorDataStorage16" -> BehaviorDataStorage16.class;
-                case "BehaviorDuctTape" -> BehaviorDuctTape.class;
-                case "BehaviorFlintAndTinder" -> BehaviorFlintAndTinder.class;
-                case "BehaviorLighter" -> BehaviorLighter.class;
-                case "BehaviorPlungerFluid" -> BehaviorPlungerFluid.class;
-                case "BehaviorRemote" -> BehaviorRemote.class;
-                case "BehaviorScanner" -> BehaviorScanner.class;
-                case "BehaviorThermometer" -> BehaviorThermometer.class;
-                case "BehaviorCropnalyzer" -> BehaviorCropnalyzer.class;
-                case "BehaviorSprayExtinguisher" -> BehaviorSprayExtinguisher.class;
-                case "BehaviorSprayFoamHardener" -> BehaviorSprayFoamHardener.class;
-                case "BehaviorSprayFoamRemover" -> BehaviorSprayFoamRemover.class;
-                case "BehaviorWorldgenDebugger" -> BehaviorWorldgenDebugger.class;
-                default -> null;
-            })).toList();
+            .map(v -> new Entry(
+                    v.itemId(),
+                    switch (v.behavior()) {
+                        case "BehaviorChunkEraser" -> BehaviorChunkEraser.class;
+                        case "BehaviorDataStorage" -> BehaviorDataStorage.class;
+                        case "BehaviorDataStorage16" -> BehaviorDataStorage16.class;
+                        case "BehaviorDuctTape" -> BehaviorDuctTape.class;
+                        case "BehaviorFlintAndTinder" -> BehaviorFlintAndTinder.class;
+                        case "BehaviorLighter" -> BehaviorLighter.class;
+                        case "BehaviorPlungerFluid" -> BehaviorPlungerFluid.class;
+                        case "BehaviorRemote" -> BehaviorRemote.class;
+                        case "BehaviorScanner" -> BehaviorScanner.class;
+                        case "BehaviorThermometer" -> BehaviorThermometer.class;
+                        case "BehaviorCropnalyzer" -> BehaviorCropnalyzer.class;
+                        case "BehaviorSprayExtinguisher" -> BehaviorSprayExtinguisher.class;
+                        case "BehaviorSprayFoamHardener" -> BehaviorSprayFoamHardener.class;
+                        case "BehaviorSprayFoamRemover" -> BehaviorSprayFoamRemover.class;
+                        case "BehaviorWorldgenDebugger" -> BehaviorWorldgenDebugger.class;
+                        default -> null;
+                    }))
+            .toList();
 
     /** The behaviour class registered for a port item id, or empty when the item has none yet. */
     public static Optional<Class<?>> behaviourOf(String itemId) {
@@ -126,14 +127,17 @@ public final class ItemBehaviors {
      */
     public record Outcome(boolean acted, ItemStack stack) {
         /** GT6's {@code F} return: nothing happened, the stack is untouched. */
-        public static Outcome refused(ItemStack stack) { return new Outcome(false, stack); }
+        public static Outcome refused(ItemStack stack) {
+            return new Outcome(false, stack);
+        }
 
         /** GT6's {@code T} return. */
-        public static Outcome acted(ItemStack stack) { return new Outcome(true, stack); }
+        public static Outcome acted(ItemStack stack) {
+            return new Outcome(true, stack);
+        }
     }
 
     // ── GT6 helpers the behaviours share ─────────────────────────────────
-
 
     /**
      * GT6 {@code WD.obstructed} ({@code WD}): whether the block <em>behind</em> the
@@ -203,8 +207,15 @@ public final class ItemBehaviors {
      *
      * @return whether the click was handled, plus the stack to store back
      */
-    public static Outcome useOn(Level level, BlockPos pos, Direction side, @Nullable Player player,
-                                ItemStack stack, float hitX, float hitY, float hitZ) {
+    public static Outcome useOn(
+            Level level,
+            BlockPos pos,
+            Direction side,
+            @Nullable Player player,
+            ItemStack stack,
+            float hitX,
+            float hitY,
+            float hitZ) {
         String id = itemId(stack);
         if (id == null) return Outcome.refused(stack);
         if (id.equals("electrometer") || id.equals("tachometer")) {
@@ -220,8 +231,7 @@ public final class ItemBehaviors {
         }
         BehaviorLighter.LighterSpec spec = lighterSpec(id);
         if (spec != null) {
-            return BehaviorLighter.useOn(level, pos, side, player, stack, spec, level.getRandom(),
-                    hitX, hitY, hitZ);
+            return BehaviorLighter.useOn(level, pos, side, player, stack, spec, level.getRandom(), hitX, hitY, hitZ);
         }
         // The three spray families; the "_2" ids of GTMultiItemsGen.ENTRIES are the used cans of
         // the same family, so a prefix test covers both halves.
@@ -309,18 +319,30 @@ public final class ItemBehaviors {
         // The three spray families print their behaviour line, the counter in tenths and the
         // stacking note, exactly like the original spray behaviours' getAdditionalToolTips.
         if (id.startsWith("hardening_spray")) {
-            sprayTooltip(stack, BehaviorSprayFoamHardener.hardeningSpray(),
-                    "gt.behaviour.foamhardenerspray.tooltip", "gt.behaviour.hardenerspray.uses", lines);
+            sprayTooltip(
+                    stack,
+                    BehaviorSprayFoamHardener.hardeningSpray(),
+                    "gt.behaviour.foamhardenerspray.tooltip",
+                    "gt.behaviour.hardenerspray.uses",
+                    lines);
             return;
         }
         if (id.startsWith("c_foam_removal_spray")) {
-            sprayTooltip(stack, BehaviorSprayFoamRemover.cFoamRemovalSpray(),
-                    "gt.behaviour.foamremoverspray.tooltip", "gt.behaviour.removerspray.uses", lines);
+            sprayTooltip(
+                    stack,
+                    BehaviorSprayFoamRemover.cFoamRemovalSpray(),
+                    "gt.behaviour.foamremoverspray.tooltip",
+                    "gt.behaviour.removerspray.uses",
+                    lines);
             return;
         }
         if (id.startsWith("fire_extinguisher_co2")) {
-            sprayTooltip(stack, BehaviorSprayExtinguisher.fireExtinguisher(),
-                    "gt.behaviour.extinguisher.tooltip", "gt.behaviour.extinguisher.uses", lines);
+            sprayTooltip(
+                    stack,
+                    BehaviorSprayExtinguisher.fireExtinguisher(),
+                    "gt.behaviour.extinguisher.tooltip",
+                    "gt.behaviour.extinguisher.uses",
+                    lines);
             return;
         }
         // Behaviour hints that are a single original tooltip line.
@@ -353,8 +375,7 @@ public final class ItemBehaviors {
             ItemStack stack, Consumable can, String tooltipKey, String usesKey, List<Component> lines) {
         long remaining = can.remaining(stack);
         lines.add(Component.translatable(tooltipKey));
-        lines.add(Component.translatable(usesKey)
-                .append(" " + (remaining / 10) + "." + (remaining % 10)));
+        lines.add(Component.translatable(usesKey).append(" " + (remaining / 10) + "." + (remaining % 10)));
         lines.add(Component.translatable("gt.lang.requirement.unstacked"));
     }
 
@@ -368,7 +389,8 @@ public final class ItemBehaviors {
         if (id == null) return Outcome.refused(stack);
         if (id.equals("tool_flint_and_tinder")) {
             return BehaviorFlintAndTinder.igniteCreeper(entity, stack, player)
-                    ? Outcome.acted(stack) : Outcome.refused(stack);
+                    ? Outcome.acted(stack)
+                    : Outcome.refused(stack);
         }
         BehaviorLighter.LighterSpec spec = lighterSpec(id);
         if (spec != null) return BehaviorLighter.useOnEntity(entity, player, stack, spec);
@@ -389,7 +411,7 @@ public final class ItemBehaviors {
             case "lighter_empty", "lighter", "lighter_full" -> BehaviorLighter.invar();
             case "shiny_lighter_empty", "shiny_lighter", "shiny_lighter_full" -> BehaviorLighter.platinum();
             case "plastic_lighter_empty", "plastic_lighter", "plastic_lighter_full", "plastic_lighter_broken" ->
-                    BehaviorLighter.plastic();
+                BehaviorLighter.plastic();
             case "fire_starter" -> BehaviorLighter.fireStarter();
             case "fire_starter_2" -> BehaviorLighter.fireStarterBark();
             default -> null;
@@ -483,14 +505,10 @@ public final class ItemBehaviors {
          */
         public ItemStack prepared(ItemStack stack) {
             if (!isFull(stack)) return stack;
-//? if >=1.21.1 {
-            /*ItemStack next = stack.transmuteCopy(used.getItem());
-*///?} else {
-            ItemStack next = new ItemStack(used.getItem(), stack.getCount());
-//?}
+            ItemStack next = gregtech.engine.stack.StackCompat.transmuteCopy(stack, used.getItem());
             CompoundTag tag = StackData.readOrEmpty(stack);
             tag.putLong(key, uses);
-            StackData.write(next,tag);
+            StackData.write(next, tag);
             return next;
         }
 
@@ -504,12 +522,12 @@ public final class ItemBehaviors {
          * @return the stack to store back; {@link ItemStack#isEmpty()} when the last one was consumed
          */
         public ItemStack spent(ItemStack stack, long amount) {
-            long left = gregtech.content.tool.ConsumableRules.remainingAfter(remaining(stack),amount);
+            long left = gregtech.content.tool.ConsumableRules.remainingAfter(remaining(stack), amount);
             if (left <= 0) return usedUp(stack);
             CompoundTag tag = StackData.readOrEmpty(stack);
             tag.putLong(key, left);
             ItemStack next = stack.copy();
-            StackData.write(next,tag);
+            StackData.write(next, tag);
             return next;
         }
 
@@ -526,12 +544,8 @@ public final class ItemBehaviors {
                 next.shrink(1);
                 return next;
             }
-//? if >=1.21.1 {
-            /*ItemStack next = stack.transmuteCopy(empty.getItem());
-*///?} else {
-            ItemStack next = new ItemStack(empty.getItem(), stack.getCount());
-//?}
-            StackData.write(next,tag);
+            ItemStack next = gregtech.engine.stack.StackCompat.transmuteCopy(stack, empty.getItem());
+            StackData.write(next, tag);
             return next;
         }
     }
@@ -552,8 +566,16 @@ public final class ItemBehaviors {
          * @param can    the spray can stack
          * @return the uses this operation consumed, {@code 0} when it did nothing
          */
-        long apply(Level level, BlockPos pos, Direction side, long uses, @Nullable Player player, ItemStack can,
-                   float hitX, float hitY, float hitZ);
+        long apply(
+                Level level,
+                BlockPos pos,
+                Direction side,
+                long uses,
+                @Nullable Player player,
+                ItemStack can,
+                float hitX,
+                float hitY,
+                float hitZ);
     }
 
     /**
@@ -572,9 +594,17 @@ public final class ItemBehaviors {
      *
      * @return whether the operation did something, plus the can to store back
      */
-    public static Outcome useSpray(Level level, BlockPos pos, Direction side, @Nullable Player player,
-                                   ItemStack stack, Consumable consumable, SprayEffect effect,
-                                   float hitX, float hitY, float hitZ) {
+    public static Outcome useSpray(
+            Level level,
+            BlockPos pos,
+            Direction side,
+            @Nullable Player player,
+            ItemStack stack,
+            Consumable consumable,
+            SprayEffect effect,
+            float hitX,
+            float hitY,
+            float hitZ) {
         if (level.isClientSide) return Outcome.refused(stack);
         if (stack.getCount() != 1) return Outcome.refused(stack);
         if (!mayEdit(level, player, pos)) return Outcome.refused(stack);
@@ -603,8 +633,16 @@ public final class ItemBehaviors {
      *
      * @return the cost in GT6's 1/10000 units, or {@code 0} when nothing reacted
      */
-    public static long igniteToolClick(Level level, BlockPos pos, Direction side, @Nullable Player player,
-                                       ItemStack igniter, boolean sneaking, float hitX, float hitY, float hitZ) {
+    public static long igniteToolClick(
+            Level level,
+            BlockPos pos,
+            Direction side,
+            @Nullable Player player,
+            ItemStack igniter,
+            boolean sneaking,
+            float hitX,
+            float hitY,
+            float hitZ) {
         return ManualToolBehaviorAccess.igniteToolClick(level, pos, side, player, igniter, sneaking, hitX, hitY, hitZ);
     }
 
@@ -636,8 +674,8 @@ public final class ItemBehaviors {
      *
      * @return whether a fire block was placed, i.e. whether the operation cost a use
      */
-    public static boolean lightVanillaFire(Level level, @Nullable Player player, BlockPos pos, Direction side,
-                                           ItemStack igniter) {
+    public static boolean lightVanillaFire(
+            Level level, @Nullable Player player, BlockPos pos, Direction side, ItemStack igniter) {
         return ManualToolBehaviorAccess.lightVanillaFire(level, player, pos, side, igniter);
     }
 

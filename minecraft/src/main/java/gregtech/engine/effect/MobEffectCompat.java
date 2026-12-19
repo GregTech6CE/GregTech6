@@ -32,15 +32,26 @@ public final class MobEffectCompat {
 //?}
     }
 
-    /** Returns the status effects carried by a potion item stack. */
-    public static Iterable<MobEffectInstance> potionEffects(ItemStack potion) {
+    /** Returns the status effects or display color carried by a potion item stack. */
 //? if >=1.21.1 {
-        /*return potion.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+    /*public static Iterable<MobEffectInstance> potionEffects(ItemStack potion) {
+        return potion.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
                 net.minecraft.world.item.alchemy.PotionContents.EMPTY).getAllEffects();
-*///?} else {
-        return net.minecraft.world.item.alchemy.PotionUtils.getMobEffects(potion);
-//?}
     }
+
+    public static int potionColor(ItemStack potion) {
+        return potion.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+                net.minecraft.world.item.alchemy.PotionContents.EMPTY).getColor();
+    }
+*///?} else {
+    public static Iterable<MobEffectInstance> potionEffects(ItemStack potion) {
+        return net.minecraft.world.item.alchemy.PotionUtils.getMobEffects(potion);
+    }
+
+    public static int potionColor(ItemStack potion) {
+        return net.minecraft.world.item.alchemy.PotionUtils.getColor(potion);
+    }
+//?}
 
     /** Applies a potion effect instance, triggering instantaneous effects directly. */
     public static void applyInstance(LivingEntity entity, MobEffectInstance instance) {

@@ -38,8 +38,11 @@ public final class ToolPlantHarvest {
         ItemStack drop = switch (plant) {
             case SHORT_GRASS -> grass(1 + level.random.nextInt(1 + fortune));
             case TALL_GRASS -> grass(2 + level.random.nextInt(1 + fortune) + level.random.nextInt(1 + fortune));
-            case DEAD_BUSH -> GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("WoodDead"),
-                    1 + level.random.nextInt(2 + fortune));
+            case DEAD_BUSH ->
+                GTItems.getStack(
+                        MaterialPrefix.stick,
+                        GTMaterialRegistry.get("WoodDead"),
+                        1 + level.random.nextInt(2 + fortune));
             case VINE -> new ItemStack(Blocks.VINE);
         };
         Block.popResource(level, pos, drop);
@@ -50,11 +53,7 @@ public final class ToolPlantHarvest {
     }
 
     private static Plant plant(BlockState state) {
-//? if >=1.21.1 {
-        /*if (state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN)) return Plant.SHORT_GRASS;
-*///?} else {
-        if (state.is(Blocks.GRASS) || state.is(Blocks.FERN)) return Plant.SHORT_GRASS;
-//?}
+        if (state.is(Mc.shortGrassBlock()) || state.is(Blocks.FERN)) return Plant.SHORT_GRASS;
         if (state.is(Blocks.TALL_GRASS) || state.is(Blocks.LARGE_FERN)) return Plant.TALL_GRASS;
         if (state.is(Blocks.DEAD_BUSH)) return Plant.DEAD_BUSH;
         if (state.is(Blocks.VINE)) return Plant.VINE;
