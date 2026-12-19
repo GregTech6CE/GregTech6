@@ -293,15 +293,40 @@ def distributionJar = tasks.register('distributionJar', Jar) {
 def verifyPackagedMixins = tasks.register('verifyPackagedMixins') {
     dependsOn distributionJar
     def jarOutput = distributionJar.flatMap { it.archiveFile }
+    def devJarOutput = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def reobfJarOutput = reobfJarTask.flatMap { it.archiveFile }
+    def currentVersion = project.version.toString()
     def stampFile = layout.buildDirectory.file('tmp/verifyPackagedMixins/verified.txt')
     inputs.file(jarOutput)
     inputs.file(mixinMappingsFile)
+    inputs.property('projectVersion', currentVersion)
     outputs.file(stampFile)
     doLast {
         def jarFile = jarOutput.get().asFile
+        def libsDir = jarFile.parentFile.toPath().toAbsolutePath().normalize()
+        // Check 1: Intermediate jars must never be emitted into build/libs.
+        [jar: devJarOutput.get().asFile, reobfJar: reobfJarOutput.get().asFile].each { taskName, file ->
+            if (file.toPath().toAbsolutePath().normalize().startsWith(libsDir)) {
+                throw new GradleException("Intermediate task '${taskName}' outputs inside build/libs: ${file}")
+            }
+        }
+        // Check 2: Single installable mods.toml jar for the current version in build/libs (matches CI).
+        def versionJars = (jarFile.parentFile.listFiles() ?: [] as File[]).findAll { File f ->
+            f.isFile() && f.name.endsWith('.jar') &&
+                    (f.name == jarFile.name || f.name.contains("-${currentVersion}"))
+        }
+        def installableJars = versionJars.findAll { File candidate ->
+            new java.util.zip.ZipFile(candidate).withCloseable { z -> z.getEntry('META-INF/mods.toml') != null }
+        }
+        if (installableJars.size() != 1 || installableJars[0].canonicalFile != jarFile.canonicalFile) {
+            throw new GradleException(
+                    "Expected exactly one installable mods.toml jar for version ${currentVersion} in ${libsDir}, " +
+                    "found ${installableJars.collect { it.name }}")
+        }
+
         def tsrgFile = mixinMappingsFile.get().asFile
         if (!tsrgFile.isFile() || tsrgFile.length() == 0L) {
-            throw new GradleException("Missing or empty MixinGradle TSRG mappings: ${tsrgFile}")
+            throw new GradleException("Missing or empty Mixin TSRG mappings: ${tsrgFile}")
         }
         def srgPattern = ~/^[fm]_\d+_$/
         def objectMethods = ['equals', 'hashCode', 'toString'] as Set
@@ -466,6 +491,23 @@ def verifyPackagedMixins = tasks.register('verifyPackagedMixins') {
         }
 
         new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+            // Check 3: META-INF/mods.toml and META-INF/MANIFEST.MF MixinConfigs attribute.
+            if (zip.getEntry('META-INF/mods.toml') == null) {
+                throw new GradleException('Missing META-INF/mods.toml in distribution JAR')
+            }
+            def manifestEntry = zip.getEntry('META-INF/MANIFEST.MF')
+            if (manifestEntry == null) {
+                throw new GradleException('Missing META-INF/MANIFEST.MF in distribution JAR')
+            }
+            def mf = zip.getInputStream(manifestEntry).withCloseable { new java.util.jar.Manifest(it) }
+            def mixinConfigsAttr = mf.mainAttributes.getValue('MixinConfigs')
+            def declaredConfigs = mixinConfigsAttr ? mixinConfigsAttr.split(',').collect { it.trim() } : []
+            if (!declaredConfigs.contains('gregtech.mixins.json')) {
+                throw new GradleException(
+                        "MANIFEST.MF MixinConfigs must include gregtech.mixins.json, got: ${mixinConfigsAttr}")
+            }
+
+            // Check 4: gregtech.mixins.json and non-empty refmap (mappings + data.searge).
             def configEntry = zip.getEntry('gregtech.mixins.json')
             if (configEntry == null) throw new GradleException('Missing gregtech.mixins.json in distribution JAR')
             def config = zip.getInputStream(configEntry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
@@ -475,6 +517,9 @@ def verifyPackagedMixins = tasks.register('verifyPackagedMixins') {
             def refmap = zip.getInputStream(refmapEntry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
             if (!(refmap.mappings instanceof Map) || refmap.mappings.isEmpty()) {
                 throw new GradleException("Refmap ${config.refmap} has empty mappings")
+            }
+            if (!(refmap.data instanceof Map) || !(refmap.data.searge instanceof Map) || refmap.data.searge.isEmpty()) {
+                throw new GradleException("Refmap ${config.refmap} has empty data.searge mappings")
             }
 
             def pkg = config.package ? config.package.toString().replace('.', '/') + '/' : ''
@@ -526,7 +571,10 @@ def verifyPackagedMixins = tasks.register('verifyPackagedMixins') {
             }
             def out = stampFile.get().asFile
             out.parentFile.mkdirs()
-            out.setText("verified=${declared.size()} mixins, ${refmap.mappings.size()} refmap entries, ${tsrgCount} tsrg mappings\n", 'UTF-8')
+            out.setText(
+                    "verified=${declared.size()} mixins, ${refmap.mappings.size()} refmap entries, " +
+                    "${tsrgCount} tsrg mappings, MixinConfigs=gregtech.mixins.json, single mods.toml jar in build/libs\n",
+                    'UTF-8')
         }
     }
 }
