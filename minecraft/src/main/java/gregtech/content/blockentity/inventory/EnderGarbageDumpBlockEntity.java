@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
+import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
 import gregtech.content.world.GarbageData;
 import net.minecraft.core.BlockPos;
@@ -14,13 +15,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
@@ -34,7 +33,7 @@ import javax.annotation.Nullable;
  * Shows them in a chest-like GUI and continuously pushes retrieved trash into
  * the inventory/tank below (never into another bin).
  */
-public class EnderGarbageDumpBlockEntity extends BlockEntity
+public class EnderGarbageDumpBlockEntity extends GTBlockEntity
         implements MenuProvider, IFluidHandler, gregtech.engine.fluid.FluidToolTarget {
 
     /** Slots shown in the GUI (a double-chest page of the garbage piles). */
@@ -173,29 +172,10 @@ public class EnderGarbageDumpBlockEntity extends BlockEntity
         return isRemoved() ? null : this;
     }
 
-//? if <1.21.1 {
-    private net.minecraftforge.common.util.LazyOptional<IFluidHandler> fluids =
-            net.minecraftforge.common.util.LazyOptional.of(() -> this);
-
     @Override
-    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluids.cast();
-        return super.getCapability(cap, side);
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return this;
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        fluids.invalidate();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        fluids = net.minecraftforge.common.util.LazyOptional.of(() -> this);
-    }
-//?}
 
     @Override
     public Component getDisplayName() {

@@ -5,6 +5,7 @@ import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.HandlerNbt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -14,9 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
@@ -44,10 +42,6 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
     };
 
     private CompoundTag removedInventory;
-
-//? if <1.21.1 {
-    private LazyOptional<IItemHandler> itemCapability = LazyOptional.of(() -> items);
-//?}
 
     public BottleCrateBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.BOTTLE_CRATE.get(), pos, state);
@@ -160,25 +154,8 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
-//? if <1.21.1 {
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable net.minecraft.core.Direction side) {
-        if (capability == ForgeCapabilities.ITEM_HANDLER) {
-            return itemCapability.cast();
-        }
-        return super.getCapability(capability, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return items;
     }
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemCapability.invalidate();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        itemCapability = LazyOptional.of(() -> items);
-    }
-
-//?}
 }

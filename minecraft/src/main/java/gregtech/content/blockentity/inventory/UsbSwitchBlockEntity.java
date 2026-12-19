@@ -11,7 +11,6 @@ import gregtech.content.data.UsbDataMedia;
 import gregtech.content.recipe.GTMaterialDataRecipes;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.blockentity.GTBlockEntity;
-import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -28,9 +27,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
@@ -45,10 +41,6 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
     private final UsbSwitchBlock.Kind kind;
     private int mode;
     private final ItemStackHandler items;
-//? if <1.21.1 {
-    private final java.util.Map<Direction, LazyOptional<IItemHandler>> componentCaps = new java.util.EnumMap<>(Direction.class);
-    private LazyOptional<IItemHandler> itemCapability;
-//?}
     private final ItemStack[] covers = new ItemStack[]{
         ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY
     };
@@ -137,9 +129,6 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
                 return kind == UsbSwitchBlock.Kind.USB ? UsbDataMedia.isStick(stack) : UsbDataMedia.isDrive(stack);
             }
         };
-//? if <1.21.1 {
-        this.itemCapability = LazyOptional.of(() -> items);
-//?}
     }
 
     @Override
@@ -294,34 +283,8 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
         }
         panels.loaded();
     }
-//? if >=1.21.1 {
-    /*public IItemHandler itemHandler() {
-        return itemHandler(null);
-    }
-
-    public IItemHandler itemHandler(Direction side) {
-        return isRemoved() ? null : side == null ? items : gregtech.content.cover.ComponentCoverAccess.items(this, side, items);
-    }
-*///?} else {
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ITEM_HANDLER) return side == null ? itemCapability.cast() : componentCaps.computeIfAbsent(side,
-                face -> LazyOptional.of(() -> gregtech.content.cover.ComponentCoverAccess.items(this, face, items))).cast();
-        return super.getCapability(capability, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return side == null ? items : gregtech.content.cover.ComponentCoverAccess.items(this, side, items);
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemCapability.invalidate();
-        componentCaps.values().forEach(LazyOptional::invalidate);
-        componentCaps.clear();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        itemCapability = LazyOptional.of(() -> items);
-    }
-//?}
 }

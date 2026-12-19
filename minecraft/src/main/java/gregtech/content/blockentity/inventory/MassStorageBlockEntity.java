@@ -24,9 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 //?}
 
@@ -47,12 +44,6 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
     private boolean inventoryChanged = true;
     /** Material below one stored template item; persisted so nugget insertion never loses matter. */
     private long partialUnits;
-//? if <1.21.1 {
-    @Nullable
-    private LazyOptional<IItemHandler> itemCap;
-    @Nullable
-    private LazyOptional<IItemHandler> bottomCap;
-//?}
 
     public MassStorageBlockEntity(BlockPos pos, BlockState state) {
         this(gregtech.content.registry.GTBlockEntities.MASS_STORAGE.get(), pos, state);
@@ -364,44 +355,10 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
         } while (!autoOutput() && stored() > baseCapacity());
     }
 
-//? if >=1.21.1 {
-    /*public IItemHandler itemHandler() {
-        return handler;
-    }
-
-    public IItemHandler itemHandler(@Nullable Direction side) {
+    @Override
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
         return side == Direction.DOWN ? bottomHandler : handler;
     }
-*///?} else {
-    @Override
-    public <T> @org.jetbrains.annotations.NotNull LazyOptional<T> getCapability(
-            @org.jetbrains.annotations.NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.DOWN) {
-                if (bottomCap == null || !bottomCap.isPresent()) bottomCap = LazyOptional.of(() -> bottomHandler);
-                return bottomCap.cast();
-            }
-            if (itemCap == null || !itemCap.isPresent()) {
-                itemCap = LazyOptional.of(() -> handler);
-            }
-            return itemCap.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (itemCap != null) {
-            itemCap.invalidate();
-            itemCap = null;
-        }
-        if (bottomCap != null) {
-            bottomCap.invalidate();
-            bottomCap = null;
-        }
-    }
-//?}
 
     // ── NBT + client sync (renderer shows content + amount) ─────────────────
 

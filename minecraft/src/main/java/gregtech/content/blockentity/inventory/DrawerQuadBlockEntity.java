@@ -14,12 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-
-
 /*import net.neoforged.neoforge.items.*;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.*;
 //?}
 import javax.annotation.Nullable;
@@ -29,12 +25,9 @@ import java.util.stream.IntStream;
 /** Four 36-slot inventories. Side mapping follows GT6 MultiTileEntityDrawerQuad and CS.FACING_ROTATIONS. */
 public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContents {
     public static final int COMPARTMENTS = gregtech.content.storage.ContainerStorageRules.COMPARTMENTS, PAGE_SIZE = gregtech.content.storage.ContainerStorageRules.PAGE_SIZE, SLOT_COUNT = gregtech.content.storage.ContainerStorageRules.DRAWER_SLOTS;
-    private boolean sidedAccess, loading, refilling, capsValid = true;
+    private boolean sidedAccess, loading, refilling;
     // Only used to retain over-capacity contents from the earlier, incorrect bulk implementation.
     private final List<ItemStack> overflow = new ArrayList<>();
-//? if <1.21.1 {
-    private final Map<Integer, LazyOptional<IItemHandler>> capabilities = new HashMap<>();
-//?}
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override protected void onContentsChanged(int slot) {
             inventoryChanged();
@@ -52,16 +45,8 @@ public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContent
     public ItemStackHandler items() { return inventory; }
     public boolean sidedAccess() { return sidedAccess; }
     public void toggleSidedAccess() { sidedAccess = !sidedAccess; resetCapabilities(); setChanged(); }
-//? if >=1.21.1 {
-    /*private void resetCapabilities(){if (level!=null)level.invalidateCapabilities(worldPosition);}
-    @Override public void setBlockState(BlockState state){super.setBlockState(state);resetCapabilities();}
-    public IItemHandler itemHandler(@Nullable Direction side){return isRemoved()?null:view(accessibleSlots(side));}
-*///?} else {
-    private void resetCapabilities() { capabilities.values().forEach(LazyOptional::invalidate); capabilities.clear(); }
+    private void resetCapabilities() { invalidateBlockCapabilities(); }
     @Override public void setBlockState(BlockState state) { super.setBlockState(state); resetCapabilities(); }
-    @Override public void invalidateCaps() { super.invalidateCaps(); capsValid = false; resetCapabilities(); }
-    @Override public void reviveCaps() { super.reviveCaps(); capsValid = true; }
-//?}
     public int[] accessibleSlots(@Nullable Direction side) {
         return gregtech.content.storage.ContainerStorageRules.drawerSlots(sidedAccess,getBlockState().getValue(DrawerQuadBlock.FACING).ordinal(),side==null?-1:side.ordinal());
     }
@@ -87,14 +72,10 @@ public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContent
             }
         };
     }
-//? if <1.21.1 {
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) return capsValid && !isRemoved()
-                ? capabilities.computeIfAbsent(side == null ? 6 : side.ordinal(), ignored -> LazyOptional.of(() -> view(accessibleSlots(side)))).cast()
-                : LazyOptional.empty();
-        return super.getCapability(cap, side);
+    @Override
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return view(accessibleSlots(side));
     }
-//?}
     private void refillLegacyOverflow() {
         if (refilling || loading || overflow.isEmpty()) return;
         refilling = true;

@@ -41,9 +41,6 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -76,10 +73,6 @@ public class QueueHopperBlockEntity extends GTBlockEntity
     private boolean inventoryChanged;
     private boolean blockUpdated;
     private byte mSuctionTimer = 20;
-
-//? if <1.21.1 {
-    private LazyOptional<IItemHandler> handler = LazyOptional.of(() -> this);
-//?}
 
     public QueueHopperBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -537,50 +530,13 @@ public class QueueHopperBlockEntity extends GTBlockEntity
 
     // ── Capability ──────────────────────────────────────────────────────
 
-//? if >=1.21.1 {
-    /*public IItemHandler capabilityHandler(@Nullable Direction side) {
-        return side == null ? this : sideCaps.computeIfAbsent(side, SidedHandler::new);
-    }
-*///?} else {
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == null) return handler.cast();
-            // Cached per side (see the memory audit): a fresh LazyOptional per query is one object per
-            // neighbouring hopper/machine per tick, and third-party caches keep the handle alive.
-            return sideCaps.computeIfAbsent(side, s -> LazyOptional.of(() -> new SidedHandler(s))).cast();
-        }
-        return super.getCapability(cap, side);
-    }
-//?}
-
-//? if >=1.21.1 {
-    /*private final java.util.Map<Direction,IItemHandler> sideCaps =
-*///?} else {
-    private final java.util.Map<Direction, LazyOptional<IItemHandler>> sideCaps =
-//?}
+    private final java.util.Map<Direction, IItemHandler> sideCaps =
             new java.util.EnumMap<>(Direction.class);
 
-//? if >=1.21.1 {
-    /*public void invalidateItemCapabilities() {
-        sideCaps.clear();
-        if (level != null) level.invalidateCapabilities(worldPosition);
-    }
-*///?} else {
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        handler.invalidate();
-        sideCaps.values().forEach(LazyOptional::invalidate);
-        sideCaps.clear();
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return side == null ? this : sideCaps.computeIfAbsent(side, SidedHandler::new);
     }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        handler = LazyOptional.of(() -> this);
-    }
-//?}
 
     // ── Wrench / tool interaction ───────────────────────────────────────
 

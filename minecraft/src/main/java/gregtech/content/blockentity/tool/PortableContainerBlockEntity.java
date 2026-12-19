@@ -15,8 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.*;
 import net.neoforged.neoforge.fluids.capability.*;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.*;
 //?}
@@ -25,22 +23,13 @@ import javax.annotation.Nullable;
 /** Stores one vessel item rather than maintaining a second, divergent fluid tank. */
 public final class PortableContainerBlockEntity extends GTBlockEntity {
     private ItemStack vessel = ItemStack.EMPTY;
-//? if <1.21.1 {
-    private boolean capabilitiesActive = true;
-    private LazyOptional<IFluidHandler> capability = LazyOptional.of(() -> this.handler);
-//?}
     public PortableContainerBlockEntity(BlockPos pos, BlockState state) { super(GTBlockEntities.PORTABLE_CONTAINER.get(), pos, state); }
     public ItemStack contents() { return vessel.isEmpty() ? new ItemStack(getBlockState().getBlock()) : vessel.copyWithCount(1); }
     public void setContents(ItemStack stack) {
         vessel = stack.isEmpty()||stack.getItem()!=getBlockState().getBlock().asItem()
                 ? new ItemStack(getBlockState().getBlock()) : stack.copyWithCount(1);
         gregtech.engine.stack.BlockEntityData.remove(vessel);
-//? if >=1.21.1 {
-        /*if (level!=null)level.invalidateCapabilities(worldPosition);
-*///?} else {
-        capability.invalidate();
-        capability = capabilitiesActive ? LazyOptional.of(() -> handler) : LazyOptional.empty();
-//?}
+        invalidateBlockCapabilities();
         setChanged();
     }
     public int adjustLimit(double y,boolean precise){
@@ -82,26 +71,10 @@ public final class PortableContainerBlockEntity extends GTBlockEntity {
         handler.drain(250, IFluidHandler.FluidAction.EXECUTE);
         return true;
     }
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidHandler(){return isRemoved()?null:handler;}
-*///?} else {
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER && !isRemoved()) {
-            return capability.cast();
-        }
-        return super.getCapability(cap, side);
+    @Override
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return handler;
     }
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        capabilitiesActive = false;
-        capability.invalidate();
-    }
-    @Override public void reviveCaps() {
-        super.reviveCaps();
-        capabilitiesActive = true;
-        capability = LazyOptional.of(() -> handler);
-    }
-//?}
     @Override public void setChanged() {
         super.setChanged();
         if (level!=null&&!level.isClientSide&&!isRemoved())level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);

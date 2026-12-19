@@ -7,15 +7,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-
-
-
 /*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
@@ -95,17 +89,6 @@ public class BumbleHiveBlockEntity extends GTBlockEntity {
         super.writeUpdateTag(tag, lookup);
         tag.put("inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
     }
-
-//? if <1.21.1 {
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable net.minecraft.core.Direction side) {
-        if (capability == ForgeCapabilities.ITEM_HANDLER) {
-            // GT6 exposes no slots on any side: a hive is not a container for automation.
-            return LazyOptional.empty();
-        }
-        return super.getCapability(capability, side);
-    }
-//?}
 
     /** Kept for the tests: the raw handler without the capability gate. */
     public IItemHandler rawHandler() { return inventory; }

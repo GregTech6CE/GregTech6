@@ -15,8 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.items.*;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.*;
 //?}
 import java.util.*;
@@ -51,9 +49,6 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
         @Override public boolean isItemValid(int slot,ItemStack stack){return ZpmEnergy.isModule(stack);}
         @Override protected void onContentsChanged(int slot){setChanged();}
     };
-//? if <1.21.1 {
-    private LazyOptional<IItemHandler> items=LazyOptional.of(()->inventory);
-//?}
     public ZpmDischargerBlockEntity(BlockPos p,BlockState s){super(gregtech.content.registry.GTBlockEntities.ZPM_DISCHARGER.get(),p,s);}
     public IItemHandler inventory(){return inventory;}
     @Override
@@ -110,11 +105,10 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
     @Override public Collection<GregTechTags.Tag> getEnergyCapacitorTypes(Direction side){return List.of(GregTechTags.Energy.QU);}
     @Override public long getEnergyStored(GregTechTags.Tag t,Direction s){return t==GregTechTags.Energy.QU?totalEnergy():0;}
     @Override public long getEnergyCapacity(GregTechTags.Tag t,Direction s){return t==GregTechTags.Energy.QU?ZpmEnergy.CAPACITY+ZpmEnergy.PACKET*320:0;}
-//? if <1.21.1 {
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> c,Direction s){return c==ForgeCapabilities.ITEM_HANDLER&&!isRemoved()?items.cast():super.getCapability(c,s);}
-    @Override public void invalidateCaps(){super.invalidateCaps();items.invalidate();}
-    @Override public void reviveCaps(){super.reviveCaps();items=LazyOptional.of(()->inventory);}
-//?}
+    @Override
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return inventory;
+    }
     @Override protected void saveData(CompoundTag t,@Nullable HolderLookup.Provider lookup){
         super.saveData(t,lookup);
         t.put(INVENTORY_KEY, HandlerNbt.save(inventory, lookup));
