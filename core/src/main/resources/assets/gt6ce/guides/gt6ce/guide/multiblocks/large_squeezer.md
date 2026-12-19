@@ -14,10 +14,15 @@ Bulk **5×3×5** hollow squeezer powered by rotational energy (**RU**, 512–4,0
 
 <gt6ce:MultiblockScene id="gt6ce:largesqueezer_steel" />
 
-## Assembly & Ports
+## Build
 
-- **Size:** 5×3×5 hollow — **65** Steel Wall plus the controller, with the 3×3 interior on the middle layer kept empty (air).
+- **Bottom layer:** solid 5×5 of **24** Steel Wall around the controller.
+- **Middle layer:** 5×5 hollow ring of **16** Steel Wall, keeping the 3×3 interior empty (air).
+- **Top layer:** solid 5×5 of **25** Steel Wall (**65** Steel Wall total).
 - **Controller:** centered on the front-bottom edge, facing outwards.
-- **Input:** top layer accepts item and fluid input.
-- **Output:** bottom layer emits item and fluid output (auto-outputs below controller).
+
+## Input & Output Ports
+
+- **Output:** bottom layer emits item and fluid output; also auto-outputs below the controller.
 - **Energy input:** the center block of each of the left and right outer side walls on the middle layer accepts **RU**.
+- **Input:** top layer accepts item and fluid input.

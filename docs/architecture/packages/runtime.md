@@ -20,7 +20,7 @@
 | `mixin` | 必要的原版/外部行为注入与访问器 | 有原生 API 时仍优先采用的替代方案 |
 | `compat.common` | 可选集成共用的展示/接入辅助 | 令所有第三方类在基础启动时加载的集中入口 |
 | `compat.jei`、`compat.emi` | 两类配方查看器的分类、展示、材料图鉴、矿脉图鉴与可用配方 | 决定服务端真实配方是否存在的来源 |
-| `compat.guideme` | 可选 GuideME 引导手册注册（`GuideMeBridge` 零第三方 import 隔离）、`<gt6ce:MultiblockScene>` 3D 交互场景及本地化文本 `<gt6ce:AlloyList>` 标签 | 强制依赖 GuideME 或引入 Mixin / 内部反射 |
+| `compat.guideme` | 可选 GuideME 引导手册注册（`GuideMeBridge` 零第三方 import 隔离）、`<gt6ce:MultiblockScene>` 3D 交互场景、本地化文本 `<gt6ce:AlloyList>` 及行内图标/名称/悬停提示 `<gt6ce:ItemLabel>` 标签 | 强制依赖 GuideME 或引入 Mixin / 内部反射 |
 | `compat.jade` | 机器与方块状态的服务端数据采集、客户端展示 | 无权限访问内部状态的通道 |
 | 节点 `compat.kubejs` | 原生 KubeJS 插件、事件和脚本类型适配 | core 对 KubeJS 的直接依赖 |
 | `util` | core 的格式化与缓存；游戏层的掉落、放置和物料等既有工具 | 新领域业务的默认堆放处 |

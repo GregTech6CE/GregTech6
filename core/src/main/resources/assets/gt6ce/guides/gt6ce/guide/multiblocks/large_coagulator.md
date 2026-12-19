@@ -14,8 +14,11 @@ Bulk **5×2×5** coagulator array running on time energy (**TU**, parallel limit
 
 <gt6ce:MultiblockScene id="gt6ce:largecoagulator_stainless_steel" />
 
-## Assembly & Ports
+## Build
 
-- **Size:** solid 5×2×5 — **49** Stainless Steel Wall plus the controller.
+- **Structure:** solid 5×2×5 block of **49** Stainless Steel Wall around the controller.
 - **Controller:** centered on the front-bottom edge, facing outwards.
-- **Ports:** all 49 walls accept item and fluid input/output (auto-outputs below controller).
+
+## Input & Output Ports
+
+- **Item & fluid ports:** all 49 walls accept item and fluid input/output; auto-outputs below the controller.

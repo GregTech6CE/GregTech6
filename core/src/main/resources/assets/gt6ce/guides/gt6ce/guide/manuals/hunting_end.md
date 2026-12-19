@@ -8,7 +8,7 @@ navigation:
 
 # Hunting Guide for the End
 
-*Alex Grylls, Survival Specialist*
+> By Alex Grylls, Survival Specialist
 
 ## Endermen
 

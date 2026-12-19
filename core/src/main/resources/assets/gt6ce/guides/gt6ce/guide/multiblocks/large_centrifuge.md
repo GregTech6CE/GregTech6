@@ -14,9 +14,12 @@ High-throughput **3×2×3** centrifuge powered by rotational energy (**RU**, 512
 
 <gt6ce:MultiblockScene id="gt6ce:largecentrifuge_tungsten_steel" />
 
-## Assembly & Ports
+## Build
 
-- **Size:** solid 3×2×3 — **17** Centrifuge Part plus the controller.
+- **Structure:** solid 3×2×3 block of **17** Centrifuge Part around the controller.
 - **Controller:** centered on the front-bottom edge, facing outwards.
+
+## Input & Output Ports
+
 - **Energy input:** the two center-column blocks (bottom and top center) accept **RU** from below or above.
-- **Item & fluid I/O:** all remaining perimeter blocks accept both item and fluid I/O (auto-outputs below controller).
+- **Item & fluid ports:** all remaining perimeter blocks accept item and fluid input/output; auto-outputs below the controller.

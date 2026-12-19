@@ -8,7 +8,7 @@ navigation:
 
 # Hunting Guide for Blazes and Ghasts
 
-*Alex Grylls, Survival Specialist*
+> By Alex Grylls, Survival Specialist
 
 ## Blazes
 

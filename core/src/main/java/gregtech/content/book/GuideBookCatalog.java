@@ -23,8 +23,8 @@ public final class GuideBookCatalog {
     private static final List<ManualEntry> MANUALS = List.of(
             manual("Manual_Printer", "printer", "Scanner & Printer Manual", false),
             manual("Manual_Steam", "steam", "Steam Manual", false),
-            manual("Manual_Random", "random", "Tips & Tricks with GregTech Six", false),
-            manual("Manual_Enchantments", "enchantments", "The vexing World of Enchantments", false),
+            manual("Manual_Random", "random", "Tips & Tricks with GregTech 6", false),
+            manual("Manual_Enchantments", "enchantments", "The Vexing World of Enchantments", false),
             manual("Manual_Hunting_Creeper", "hunting_creeper", "Hunting Guide for Creepers", false),
             manual("Manual_Hunting_Skeleton", "hunting_skeleton", "Hunting Guide for Skeletons", false),
             manual("Manual_Hunting_Zombie", "hunting_zombie", "Hunting Guide for Zombies", false),

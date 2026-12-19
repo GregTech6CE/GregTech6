@@ -8,7 +8,7 @@ navigation:
 
 # Book of Alloys
 
-*Smeltery Edition — GMWI (Gregorius Metal Working Industries)*
+> By GMWI (Gregorius Metal Working Industries) — Smeltery Edition
 
 This page lists every alloy that can be created in a Smelting Crucible, read live from the registered crucible reactions.
 

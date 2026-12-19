@@ -14,9 +14,14 @@ High-speed **3×3×3** hollow electric furnace powered by **EU** (512–4,096 EU
 
 <gt6ce:MultiblockScene id="gt6ce:largeoven_invar" />
 
-## Assembly & Ports
+## Build
 
-- **Bottom & top layers:** solid 3×3 layers of **17** Invar Wall total plus the controller centered on the front-bottom edge, facing outwards.
-- **Middle layer:** 3×3 hollow ring of **8** coils with the center cell kept empty (air).
+- **Bottom layer:** solid 3×3 of **8** Invar Wall around the controller.
+- **Middle layer:** 3×3 hollow ring of **8** coils with the center block kept empty (air).
+- **Top layer:** solid 3×3 of **9** Invar Wall (**17** Invar Wall total).
+- **Controller:** centered on the front-bottom edge, facing outwards.
 - **Coil rule:** each coil cell accepts either Large Nichrome Coil or Large Carborundum Coil, **and all 8 coils must be the exact same block type (no mixing)**.
-- **Ports:** Invar Wall blocks accept **EU** energy **input** only (no energy output), along with item and fluid input/output (auto-outputs below controller). Coils do not accept any I/O.
+
+## Input & Output Ports
+
+- **Energy, item & fluid ports:** all 17 Invar Wall blocks accept **EU** energy **input** only (no energy output), along with item and fluid input/output; auto-outputs below the controller. Coils do not accept any input or output.

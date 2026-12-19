@@ -11,7 +11,6 @@ import org.jspecify.annotations.Nullable;
 /** Pure-Java Y-axis layer visibility filtering and material counting for 3D multiblock previews. */
 public final class MultiblockSceneFilter {
     public enum LayerMode {
-        ALL,
         SINGLE,
         CUMULATIVE
     }
@@ -37,7 +36,6 @@ public final class MultiblockSceneFilter {
         for (int i = 0; i < cells.size(); i++) {
             int y = cells.get(i).y();
             visible[i] = switch (mode) {
-                case ALL -> true;
                 case SINGLE -> y == layerY;
                 case CUMULATIVE -> y <= layerY;
             };

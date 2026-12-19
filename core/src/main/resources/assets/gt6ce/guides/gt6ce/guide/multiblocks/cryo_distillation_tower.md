@@ -14,10 +14,15 @@ Tall **3×9×3** cryogenic fractionation tower sharing the same geometry as the 
 
 <gt6ce:MultiblockScene id="gt6ce:cryo_distillation_main" />
 
-## Assembly & Ports
+## Build
 
-- **Base layer:** 3×3 of **9** Heat Transmitter beneath the tower (accepts **CU** cold energy only; does not accept heat).
-- **Tower:** solid 3×8×3 of **71** Distillation Tower Part plus the controller, resting directly on the Heat Transmitter base.
-- **Controller:** centered on the front edge of the bottom tower layer (directly above the Heat Transmitter base), facing outwards.
+- **Base layer:** 3×3 of **9** Heat Transmitter beneath the tower.
+- **Tower body:** solid 3×8×3 of **71** Distillation Tower Part resting directly on the Heat Transmitter base, minus the controller.
+- **Controller:** centered on the front edge of the bottom tower layer, directly above the Heat Transmitter base, facing outwards.
+
+## Input & Output Ports
+
+- **Cold energy input:** the 9 Heat Transmitter blocks on the base layer accept **CU** cold energy only (does not accept heat).
 - **Input:** bottom layer of the tower (the controller's layer).
-- **Outputs:** fluid fractions output automatically from the back-center hatches on the upper 7 tower layers; solid byproducts exit from the back-center hatch on the bottom tower layer.
+- **Solid output:** exits automatically from the back-center hatch on the bottom tower layer.
+- **Fluid output:** fractions exit automatically from the back-center hatches on the upper 7 tower layers.

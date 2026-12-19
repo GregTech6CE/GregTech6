@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 final class MultiblockSceneFilterTest {
     @Test
-    void layerModesFilterAllSingleAndCumulative() {
+    void layerModesFilterSingleAndCumulative() {
         List<Cell> cells = List.of(
                 new Cell(-1, "gt6ce:base"),
                 new Cell(-1, "gt6ce:base"),
@@ -21,12 +21,13 @@ final class MultiblockSceneFilterTest {
                 new Cell(2, "gt6ce:cap"));
         MultiblockSceneFilter filter = MultiblockSceneFilter.of(cells);
 
-        assertArrayEquals(new boolean[] {true, true, true, true, true}, filter.visibility(LayerMode.ALL, 0));
+        assertArrayEquals(new boolean[] {true, true, true, true, true}, filter.visibility(LayerMode.CUMULATIVE, 2));
+        assertArrayEquals(new boolean[] {false, false, false, false, true}, filter.visibility(LayerMode.SINGLE, 2));
         assertArrayEquals(new boolean[] {false, false, true, true, false}, filter.visibility(LayerMode.SINGLE, 0));
         assertArrayEquals(new boolean[] {false, false, false, false, false}, filter.visibility(LayerMode.SINGLE, 1));
         assertArrayEquals(new boolean[] {true, true, true, true, false}, filter.visibility(LayerMode.CUMULATIVE, 0));
         assertArrayEquals(new boolean[] {true, true, false, false, false}, filter.visibility(LayerMode.CUMULATIVE, -1));
-        assertEquals(0, MultiblockSceneFilter.of(List.of()).visibility(LayerMode.ALL, 0).length);
+        assertEquals(0, MultiblockSceneFilter.of(List.of()).visibility(LayerMode.CUMULATIVE, 0).length);
     }
 
     @Test

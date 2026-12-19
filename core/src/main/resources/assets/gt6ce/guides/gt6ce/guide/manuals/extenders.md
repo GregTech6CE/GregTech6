@@ -8,7 +8,7 @@ navigation:
 
 # Extenders & Filters
 
-*GAD (Gregorius Automation Distributions)*
+> By GAD (Gregorius Automation Distributions)
 
 This Manual covers Extenders as well as Filters. It will explain the usage of those Devices in Detail, so that you can use them easily.
 

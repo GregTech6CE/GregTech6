@@ -14,9 +14,12 @@ High-throughput **3×2×3** electrolyzer powered by electrical energy (**EU**, 5
 
 <gt6ce:MultiblockScene id="gt6ce:largeelectrolyzer_stainless_steel" />
 
-## Assembly & Ports
+## Build
 
-- **Size:** solid 3×2×3 — **17** Electrolyzer Part plus the controller.
+- **Structure:** solid 3×2×3 block of **17** Electrolyzer Part around the controller.
 - **Controller:** centered on the front-bottom edge, facing outwards.
-- **Bottom layer:** item, fluid, and **EU** input (also checks **EU** from below the bottom center).
-- **Top layer:** item and fluid output (also auto-outputs below controller).
+
+## Input & Output Ports
+
+- **Input:** bottom layer accepts item, fluid, and **EU** input (also checks **EU** from below the bottom center).
+- **Output:** top layer provides item and fluid output; also auto-outputs below the controller.

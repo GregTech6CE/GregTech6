@@ -8,7 +8,7 @@ navigation:
 
 # Smelting Crucible Manual
 
-*GMWI (Gregorius Metal Working Industries)*
+> By GMWI (Gregorius Metal Working Industries)
 
 This is the Manual of the Smelting Crucible and related Objects. It will explain how to use the Smelting Crucible and the Molds properly, so that you can start smelting things which cannot me molten inside a regular Furnace.
 

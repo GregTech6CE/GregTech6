@@ -10,10 +10,13 @@ import dev.emi.emi.api.recipe.EmiPatternCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
+import dev.emi.emi.api.render.EmiTexture;
 import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
+import dev.emi.emi.api.widget.SlotWidget;
+import dev.emi.emi.api.widget.WidgetHolder;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
@@ -40,6 +43,7 @@ import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -214,14 +218,37 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                 registry.getRecipeManager(), GuideBookCraftingRecipe.RECIPE_ID, GuideBookCraftingRecipe.class)) return;
         List<ItemStack> rocks = GuideBookCraftingRecipe.displayRocks();
         if (rocks.isEmpty()) return;
-        registry.addRecipe(new EmiCraftingRecipe(
-                List.of(
-                        EmiStack.of(Items.BOOK),
-                        EmiIngredient.of(
-                                rocks.stream().<EmiIngredient>map(EmiStack::of).toList())),
-                EmiStack.of(GTBooks.guideStack()),
-                Mc.gregtechId("/guide_book"),
-                true));
+        List<EmiStack> rockStacks = rocks.stream().map(EmiStack::of).toList();
+        EmiIngredient rockIngredient = EmiIngredient.of(rockStacks);
+        registry.addRecipe(
+                new EmiCraftingRecipe(
+                        List.of(EmiStack.of(Items.BOOK), rockIngredient),
+                        EmiStack.of(GTBooks.guideStack()),
+                        Mc.gregtechId("/guide_book"),
+                        true) {
+                    @Override
+                    public void addWidgets(WidgetHolder widgets) {
+                        widgets.addTexture(EmiTexture.EMPTY_ARROW, 60, 18);
+                        widgets.addTexture(EmiTexture.SHAPELESS, 97, 0);
+                        widgets.addSlot(input.get(0), 0, 0);
+                        // ListEmiIngredient is @ApiStatus.Internal (omitted from EMI's :api jar), and
+                        // EmiIngredient.of folds rockGt into #gt6ce:rock_gt's static TagEmiIngredient.
+                        // Keep rockIngredient for indexing, recipe tree, and auto-fill; cycle only the icon.
+                        widgets.add(new SlotWidget(rockIngredient, 18, 0) {
+                            @Override
+                            public void drawStack(GuiGraphics draw, int mouseX, int mouseY, float delta) {
+                                int index = (int)
+                                        Math.floorMod(System.currentTimeMillis() / 1000L, (long) rockStacks.size());
+                                rockStacks.get(index).render(draw, x + 1, y + 1, delta, EmiIngredient.RENDER_ICON);
+                                stack.render(draw, x + 1, y + 1, delta, ~EmiIngredient.RENDER_ICON);
+                            }
+                        });
+                        for (int i = 2; i < 9; i++) {
+                            widgets.addSlot(EmiStack.EMPTY, i % 3 * 18, i / 3 * 18);
+                        }
+                        widgets.addSlot(output, 92, 14).large(true).recipeContext(this);
+                    }
+                });
     }
 
     /** Fluid identity, amount and stack data: the contents a vessel ingredient actually matches. */

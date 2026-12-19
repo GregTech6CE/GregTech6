@@ -17,20 +17,26 @@ item_ids:
 
 <gt6ce:MultiblockScene id="gt6ce:magnalium_gas_turbine_main_housing" />
 
-## 搭建与端口
+## 搭建
 
-- **尺寸：** 实心 3×3×4 —— **35** 块对应致密壁板与 1 个主方块。
+- **结构：** 实心 3×3×4 轴向结构，共 **35** 块对应致密壁板（除去主方块）。
 - **主方块：** 位于任一 3×3 端面正中央，正面朝外（支持全部 6 个方向安装）。
+
+## 输入输出端口
+
 - **燃料输入：** 正面 3×3 一层输入气体燃料。
-- **废气排出：** 从底层排出 —— **所有废气储槽均须保持畅通**。
+- **废气排出：** 从底层排出，**所有废气储槽均须保持畅通**。
 - **能量输出：** 后方正中央方块输出 **RU**。
-- 潜行空手右键主方块可切换停机状态。
+
+## 说明
+
+- **手动停机：** 潜行空手右键主方块可切换停机状态。
 
 ## 规格（4 种）
 
-| | 主控 | 致密壁板 | 燃料输入（等效） | 额定 RU 输出 |
-| --- | --- | --- | ---: | ---: |
-| <ItemImage id="gt6ce:magnalium_gas_turbine_main_housing" scale="0.75" /> | 镁铝合金燃气涡轮机核心 | 致密不锈钢壁板 | 6,144 HU/t | 4,096 RU/t |
-| <ItemImage id="gt6ce:trinitanium_gas_turbine_main_housing" scale="0.75" /> | 特林钛合金燃气涡轮机核心 | 致密钛壁板 | 12,288 HU/t | 8,192 RU/t |
-| <ItemImage id="gt6ce:graphene_gas_turbine_main_housing" scale="0.75" /> | 石墨烯燃气涡轮机核心 | 致密钨钢壁板 | 24,576 HU/t | 16,384 RU/t |
-| <ItemImage id="gt6ce:vibramantium_gas_turbine_main_housing" scale="0.75" /> | 艾德曼振金燃气涡轮机核心 | 致密艾德曼合金壁板 | 196,608 HU/t | 131,072 RU/t |
+| 主控 | 致密壁板 | 燃料输入（等效） | 额定 RU 输出 |
+| --- | --- | ---: | ---: |
+| <gt6ce:ItemLabel id="gt6ce:magnalium_gas_turbine_main_housing" /> | 致密不锈钢壁板 | 6,144 HU/t | 4,096 RU/t |
+| <gt6ce:ItemLabel id="gt6ce:trinitanium_gas_turbine_main_housing" /> | 致密钛壁板 | 12,288 HU/t | 8,192 RU/t |
+| <gt6ce:ItemLabel id="gt6ce:graphene_gas_turbine_main_housing" /> | 致密钨钢壁板 | 24,576 HU/t | 16,384 RU/t |
+| <gt6ce:ItemLabel id="gt6ce:vibramantium_gas_turbine_main_housing" /> | 致密艾德曼合金壁板 | 196,608 HU/t | 131,072 RU/t |

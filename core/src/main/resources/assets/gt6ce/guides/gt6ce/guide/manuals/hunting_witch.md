@@ -8,7 +8,7 @@ navigation:
 
 # Hunting Guide for Witches
 
-*Alex Grylls, Survival Specialist*
+> By Alex Grylls, Survival Specialist
 
 ## Witches
 

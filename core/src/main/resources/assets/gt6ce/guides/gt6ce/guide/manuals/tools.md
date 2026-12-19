@@ -8,7 +8,7 @@ navigation:
 
 # Tool Index
 
-*GITF (Gregorius Industrial Tool Factory)*
+> By GITF (Gregorius Industrial Tool Factory)
 
 This Manual is about common and uncommon Tools and how to use them. It contains a List of every normal Tool that you might not know the true purpose of.
 
@@ -62,7 +62,7 @@ In an exchange for a lot of Durability, you can put flawed Gems onto your Raw St
 
 ## JackHammers *(Not Currently Implemented)*
 
-Not currently registered in GT6CE. In original GT6, this electric tool mines and crushes Blocks like a Hammer at high speed.
+This thing mines Blocks and crushes them like a Hammer at an insane Speed. Not much to say about it.
 
 ## Mining Drills
 

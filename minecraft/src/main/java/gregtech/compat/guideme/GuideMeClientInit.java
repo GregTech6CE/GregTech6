@@ -35,6 +35,7 @@ final class GuideMeClientInit {
                         Optional.of(Component.translatable("item.gt6ce.guide_book")), List.of(), Optional.empty()))
                 .extension(TagCompiler.EXTENSION_POINT, new MultiblockSceneCompiler())
                 .extension(TagCompiler.EXTENSION_POINT, new AlloyListCompiler())
+                .extension(TagCompiler.EXTENSION_POINT, new ItemLabelCompiler())
                 .build();
     }
 

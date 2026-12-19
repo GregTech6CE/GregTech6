@@ -8,7 +8,7 @@ navigation:
 
 # Steam Manual
 
-*GregTech Thermodynamics*
+> By GregTech Thermodynamics
 
 This Manual is about the proper operation of a Boiler, in order to not blow yourself up. And yes there are many people who get blown up by improper operation of a Boiler.
 

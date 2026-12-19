@@ -8,7 +8,7 @@ navigation:
 
 # Scanner & Printer Manual
 
-*GregTech Electrics*
+> By GregTech Electrics
 
 Congratulations on your acquisition of a new Scanner and/or Printer. You will find this Manual very useful whenever you set up a scanning or printing station.
 

@@ -1,14 +1,14 @@
 ---
 navigation:
-  title: "Tips & Tricks with GregTech Six"
+  title: "Tips & Tricks with GregTech 6"
   icon: "minecraft:compass"
   parent: "manuals/index.md"
   position: 80
 ---
 
-# Tips & Tricks with GregTech Six
+# Tips & Tricks with GregTech 6
 
-*Gregorius Techneticies*
+> By Gregorius Techneticies
 
 This Book contains random Information that might be useful sometime. Read it whenever you have Issues. Maybe it has the Solution.
 

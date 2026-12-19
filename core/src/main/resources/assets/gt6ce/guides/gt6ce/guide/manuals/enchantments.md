@@ -1,14 +1,14 @@
 ---
 navigation:
-  title: "The vexing World of Enchantments"
+  title: "The Vexing World of Enchantments"
   icon: "minecraft:enchanted_book"
   parent: "manuals/index.md"
   position: 70
 ---
 
-# The vexing World of Enchantments
+# The Vexing World of Enchantments
 
-*Evoker Number 42*
+> By Evoker Number 42
 
 I cant believe how hard it is to find Information on these ancient Enchantments! But here I am, finally having collected everything there is to know about this Magic!
 

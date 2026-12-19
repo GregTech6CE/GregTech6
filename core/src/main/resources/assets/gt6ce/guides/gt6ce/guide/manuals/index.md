@@ -17,8 +17,8 @@ navigation:
 - [Tool Index](tools.md)
 - [Extenders & Filters](extenders.md)
 - [Fission Reactor Manual](reactors.md)
-- [The vexing World of Enchantments](enchantments.md)
-- [Tips & Tricks with GregTech Six](random.md)
+- [The Vexing World of Enchantments](enchantments.md)
+- [Tips & Tricks with GregTech 6](random.md)
 - [Book of Alloys](alloys.md) *(live crucible alloy list)*
 
 ## Hunting Guides

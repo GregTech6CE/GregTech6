@@ -26,6 +26,7 @@ final class GuideContentTest {
     private static final String ZH_PREFIX = "_zh_cn/";
     private static final Pattern FENCE = Pattern.compile("(?s)```.*?```");
     private static final Pattern SCENE_TAG = Pattern.compile("<gt6ce:MultiblockScene\\b[^>]*\\bid=\"([^\"]+)\"");
+    private static final Pattern ITEM_LABEL = Pattern.compile("<gt6ce:ItemLabel\\b[^>]*\\bid=\"([^\"]+)\"");
     private static final Pattern ITEM_LINK = Pattern.compile("<ItemLink\\b[^>]*\\bid=\"([^\"]+)\"");
     private static final Pattern MD_LINK = Pattern.compile("(?<!!)\\[[^\\]]*]\\(([^)\\s]+)(?:\\s+[^)]*)?\\)");
 
@@ -124,12 +125,18 @@ final class GuideContentTest {
 
             String stripped = FENCE.matcher(page.body()).replaceAll("");
             assertFalse(stripped.contains("<gt6ce:ElementList"), "Removed ElementList tag found in " + label);
+            assertFalse(stripped.contains("<ItemLabel"), "Missing gt6ce: prefix on ItemLabel in " + label);
             Matcher scenes = SCENE_TAG.matcher(stripped);
             while (scenes.find()) {
                 String id = normalizeId(scenes.group(1));
                 assertTrue(
                         id.startsWith("gt6ce:") && controllers.contains(id.substring("gt6ce:".length())),
                         "Unknown MultiblockScene id in " + label + ": " + scenes.group(1));
+            }
+            Matcher itemLabels = ITEM_LABEL.matcher(stripped);
+            while (itemLabels.find()) {
+                String id = normalizeId(itemLabels.group(1));
+                assertTrue(indexed.contains(id), "Unknown ItemLabel id in " + label + ": " + itemLabels.group(1));
             }
             Matcher itemLinks = ITEM_LINK.matcher(stripped);
             while (itemLinks.find()) {

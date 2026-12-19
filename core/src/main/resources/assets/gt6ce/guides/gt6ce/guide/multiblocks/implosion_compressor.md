@@ -14,9 +14,15 @@ Hollow **3×3×3** blast chamber that compresses dusts into gems and dense plate
 
 <gt6ce:MultiblockScene id="gt6ce:implosion_compressor_main" />
 
-## Assembly & Ports
+## Build
 
-- **Size:** 3×3×3 hollow — **25** Dense Tungstensteel Wall plus the controller, with the single center cell kept empty (air).
+- **Structure:** 3×3×3 hollow shell of **25** Dense Tungstensteel Wall around the controller, keeping the single center block empty (air).
 - **Controller:** centered on the front-bottom edge, facing outwards.
-- **Ports:** all 25 walls accept item input and output.
-- Recipes are selected by explosives and an optional selector circuit.
+
+## Input & Output Ports
+
+- **Item ports:** all 25 walls accept item input and output.
+
+## Notes
+
+- **Recipe selection:** determined by the explosives supplied and an optional selector circuit.

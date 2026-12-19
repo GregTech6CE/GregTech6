@@ -8,7 +8,7 @@ navigation:
 
 # Fission Reactor Manual
 
-*Apature Atomics*
+> By Apature Atomics
 
 ## Introduction and Safety Instructions
 

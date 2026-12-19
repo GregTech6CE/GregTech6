@@ -14,10 +14,15 @@ Upright **3×6×3** drill (6 layers tall) that extracts resources from bedrock o
 
 <gt6ce:MultiblockScene id="gt6ce:bedrock_mining_drill_controller" />
 
-## Assembly & Ports
+## Build
 
 - **Bottom floor:** 3×3 of **bedrock or bedrock ore** beneath the drill heads.
-- **Drill head layer (directly above the floor):** 3×3 of **9** Bedrock Mining Drill Head.
-- **Tower (top 4 layers):** solid 3×4×3 of **35** Dense Titanium Wall with the controller at the **top center**, outputting items upwards.
+- **Drill head layer:** 3×3 of **9** Bedrock Mining Drill Head directly above the floor.
+- **Tower:** solid 3×4×3 of **35** Dense Titanium Wall forming the top 4 layers around the controller.
+- **Controller:** placed at the **top center** of the tower.
+
+## Input & Output Ports
+
+- **Lubricant input:** all Dense Titanium Wall blocks in the 4-layer tower except the four RU input walls.
 - **Energy input:** the 4 center side walls on the layer directly below the top accept **RU** (1,024–4,096 RU/packet, up to 32,768 RU/t).
-- **Lubricant input:** all remaining Dense Titanium Wall blocks in the 4-layer tower accept lubricant.
+- **Item output:** exits upwards from the controller.

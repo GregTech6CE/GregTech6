@@ -14,11 +14,15 @@ Bulk **5×3×5** jaw crusher powered by rotational energy (**RU**, 512–4,096 R
 
 <gt6ce:MultiblockScene id="gt6ce:largecrusher_tungsten_steel" />
 
-## Assembly & Ports
+## Build
 
-- **Basin:** **56** Tungstensteel Wall forming the 5×5 bottom layer (minus controller) and the outer rings of the middle and top layers.
-- **Core:** **18** Crusher Wheels filling the 3×3×2 interior across the middle and top layers.
+- **Bottom layer:** solid 5×5 of **24** Tungstensteel Wall around the controller.
+- **Middle layer:** 5×5 outer ring of **16** Tungstensteel Wall surrounding a 3×3 of **9** Crusher Wheels.
+- **Top layer:** 5×5 outer ring of **16** Tungstensteel Wall surrounding a 3×3 of **9** Crusher Wheels (**56** walls and **18** wheels total).
 - **Controller:** centered on the front-bottom edge, facing outwards.
-- **Input:** top 3×3 of Crusher Wheels accepts item and fluid input.
-- **Output:** bottom layer of Tungstensteel Wall, plus auto-output below controller.
+
+## Input & Output Ports
+
+- **Output:** bottom layer of Tungstensteel Wall, plus auto-output below the controller.
 - **Energy input:** the center block of each of the left and right outer side walls on the middle layer accepts **RU**.
+- **Input:** top 3×3 of Crusher Wheels accepts item and fluid input.

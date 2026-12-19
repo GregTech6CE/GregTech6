@@ -19,6 +19,7 @@ import gregtech.engine.multiblock.tracking.Aggregate;
 import gregtech.engine.multiblock.tracking.CompiledPattern;
 import guideme.color.SymbolicColor;
 import guideme.document.block.AlignItems;
+import guideme.document.block.LytDocument;
 import guideme.document.block.LytHBox;
 import guideme.document.block.LytItemGrid;
 import guideme.document.block.LytParagraph;
@@ -120,12 +121,11 @@ final class LytMultiblockScene extends LytVBox {
     private boolean materialsBuilt;
     private boolean lastMaterialsSliced;
 
-    private LayerMode layerMode = LayerMode.ALL;
-    private boolean cumulative = true;
+    private LayerMode layerMode = LayerMode.CUMULATIVE;
     private int layerIndex;
     private boolean materialsOpen;
     private boolean materialsCurrentOnly;
-    private boolean resizePending;
+    private boolean rebuildPending;
 
     LytMultiblockScene(
             Block controller,
@@ -151,8 +151,15 @@ final class LytMultiblockScene extends LytVBox {
     @Override
     public void tick() {
         super.tick();
-        long version = ControllerStructureLayouts.version();
-        if (version != layoutVersion) rebuild(true, null);
+        if (!rebuildPending && ControllerStructureLayouts.version() != layoutVersion) {
+            rebuildPending = true;
+            // Defer outside DocumentScreen.tickNode's iteration over LytDocument.blocks so layout invalidation
+            // cannot cause ConcurrentModificationException and the previous laid-out scene stays visible until rebuilt.
+            Minecraft.getInstance().execute(() -> {
+                rebuildPending = false;
+                if (ControllerStructureLayouts.version() != layoutVersion) rebuild(true, null);
+            });
+        }
     }
 
     private void rebuild(boolean requestLayout, @Nullable CompiledPattern precompiled) {
@@ -207,13 +214,15 @@ final class LytMultiblockScene extends LytVBox {
             }
         }
 
+        boolean wasFull = !requestLayout || isFullStructure();
         this.cells = List.copyOf(builtCells);
         this.cellsByPos = Map.copyOf(byPos);
         this.repeatNotes = List.copyOf(notes);
         this.aggregates = pattern.aggregates();
         this.layers = PreviewLayers.levels(byPos.keySet());
         this.filter = MultiblockSceneFilter.of(filterCells);
-        this.layerIndex = layers.isEmpty() ? 0 : Mth.clamp(layerIndex, 0, layers.size() - 1);
+        this.layerIndex =
+                layers.isEmpty() ? 0 : (wasFull ? layers.size() - 1 : Mth.clamp(layerIndex, 0, layers.size() - 1));
 
         this.level = new GuidebookLevel();
         for (SceneCell cell : cells) placeCell(cell);
@@ -275,7 +284,7 @@ final class LytMultiblockScene extends LytVBox {
         materialsBuilt = false;
         lastMaterialsSliced = false;
         applyVisibility(false);
-        if (requestLayout) scheduleRelayout();
+        if (requestLayout) relayoutDocument();
     }
 
     private void addPatternCell(
@@ -354,42 +363,32 @@ final class LytMultiblockScene extends LytVBox {
 
         if (layers.size() > 1) {
             int maxIndex = layers.size() - 1;
-            bar.append(new ActionButton(
-                    () -> "-",
-                    () -> layerMode == LayerMode.ALL || layerIndex > 0,
-                    () -> false,
-                    this::stepLayerDown,
-                    14));
+            bar.append(new ActionButton(() -> "-", () -> layerIndex > 0, () -> false, this::stepLayerDown, 14));
             bar.append(new LayerSlider(
                     layers.size(),
                     64,
                     () -> layerIndex,
-                    () -> layerMode != LayerMode.ALL,
-                    () -> cumulative,
+                    () -> true,
+                    () -> layerMode == LayerMode.CUMULATIVE,
                     this::selectLayer));
-            bar.append(new ActionButton(
-                    () -> "+",
-                    () -> layerMode == LayerMode.ALL || layerIndex < maxIndex,
-                    () -> false,
-                    this::stepLayerUp,
-                    14));
-            String sampleLayer = tr("guideme.gt6ce.scene.layer", layers.size(), layers.size());
-            String sampleAll = tr("guideme.gt6ce.scene.all");
-            bar.append(new StatusLabel(this::layerLabel, MultiblockSceneControls.maxWidth(sampleLayer, sampleAll) + 2));
+            bar.append(new ActionButton(() -> "+", () -> layerIndex < maxIndex, () -> false, this::stepLayerUp, 14));
+            String sampleLayer = layers.size() + "/" + layers.size();
+            String allText = tr("guideme.gt6ce.scene.all");
+            bar.append(new StatusLabel(this::layerLabel, MultiblockSceneControls.textWidth(sampleLayer) + 2));
             bar.append(new ActionButton(
                     () -> tr("guideme.gt6ce.scene.all"),
-                    () -> true,
-                    () -> layerMode == LayerMode.ALL,
-                    this::toggleAllLayers,
-                    MultiblockSceneControls.textWidth(sampleAll) + 8));
+                    () -> !isFullStructure(),
+                    () -> false,
+                    this::resetAllLayers,
+                    MultiblockSceneControls.textWidth(allText) + 8));
             String singleText = tr("guideme.gt6ce.scene.mode.single");
             String cumText = tr("guideme.gt6ce.scene.mode.cumulative");
             bar.append(new ActionButton(
-                    () -> cumulative
+                    () -> layerMode == LayerMode.CUMULATIVE
                             ? tr("guideme.gt6ce.scene.mode.cumulative")
                             : tr("guideme.gt6ce.scene.mode.single"),
                     () -> true,
-                    () -> layerMode != LayerMode.ALL,
+                    () -> layerMode == LayerMode.SINGLE,
                     this::toggleLayerMode,
                     MultiblockSceneControls.maxWidth(singleText, cumText) + 8));
         }
@@ -404,40 +403,43 @@ final class LytMultiblockScene extends LytVBox {
         return bar;
     }
 
+    private boolean isFullStructure() {
+        return layers.isEmpty() || (layerMode == LayerMode.CUMULATIVE && layerIndex == layers.size() - 1);
+    }
+
     private void stepLayerDown() {
-        if (layerMode == LayerMode.ALL) {
-            layerIndex = cumulative ? Math.max(0, layers.size() - 2) : layers.size() - 1;
-            layerMode = cumulative ? LayerMode.CUMULATIVE : LayerMode.SINGLE;
-        } else if (layerIndex > 0) {
+        if (layerIndex > 0) {
             layerIndex--;
+            applyVisibility(true);
         }
-        applyVisibility(true);
     }
 
     private void stepLayerUp() {
-        if (layerMode == LayerMode.ALL) {
-            layerIndex = 0;
-            layerMode = cumulative ? LayerMode.CUMULATIVE : LayerMode.SINGLE;
-        } else if (layerIndex < layers.size() - 1) {
+        if (layerIndex < layers.size() - 1) {
             layerIndex++;
+            applyVisibility(true);
         }
-        applyVisibility(true);
     }
 
     private void selectLayer(int index) {
-        layerIndex = Mth.clamp(index, 0, Math.max(0, layers.size() - 1));
-        layerMode = cumulative ? LayerMode.CUMULATIVE : LayerMode.SINGLE;
-        applyVisibility(true);
+        int next = Mth.clamp(index, 0, Math.max(0, layers.size() - 1));
+        if (next != layerIndex) {
+            layerIndex = next;
+            applyVisibility(true);
+        }
     }
 
-    private void toggleAllLayers() {
-        layerMode = layerMode == LayerMode.ALL ? (cumulative ? LayerMode.CUMULATIVE : LayerMode.SINGLE) : LayerMode.ALL;
-        applyVisibility(true);
+    private void resetAllLayers() {
+        int maxIndex = Math.max(0, layers.size() - 1);
+        if (layerMode != LayerMode.CUMULATIVE || layerIndex != maxIndex) {
+            layerMode = LayerMode.CUMULATIVE;
+            layerIndex = maxIndex;
+            applyVisibility(true);
+        }
     }
 
     private void toggleLayerMode() {
-        cumulative = !cumulative;
-        if (layerMode != LayerMode.ALL) layerMode = cumulative ? LayerMode.CUMULATIVE : LayerMode.SINGLE;
+        layerMode = layerMode == LayerMode.CUMULATIVE ? LayerMode.SINGLE : LayerMode.CUMULATIVE;
         applyVisibility(true);
     }
 
@@ -447,18 +449,17 @@ final class LytMultiblockScene extends LytVBox {
     }
 
     private void toggleMaterialsScope() {
-        if (layerMode == LayerMode.ALL) return;
+        if (isFullStructure()) return;
         materialsCurrentOnly = !materialsCurrentOnly;
         rebuildMaterials(true);
     }
 
     private boolean showingCurrentMaterials() {
-        return layerMode != LayerMode.ALL && materialsCurrentOnly;
+        return !isFullStructure() && materialsCurrentOnly;
     }
 
     private String layerLabel() {
-        if (layerMode == LayerMode.ALL) return tr("guideme.gt6ce.scene.all");
-        return tr("guideme.gt6ce.scene.layer", layerIndex + 1, layers.size());
+        return layers.isEmpty() ? "" : (layerIndex + 1) + "/" + layers.size();
     }
 
     private void applyVisibility(boolean relayoutIfMaterialsChanged) {
@@ -484,11 +485,11 @@ final class LytMultiblockScene extends LytVBox {
                 materialsHost.clearContent();
                 lastMaterials = null;
                 materialsBuilt = false;
-                if (allowRelayout) scheduleRelayout();
+                if (allowRelayout) relayoutDocument();
             }
             return;
         }
-        boolean sliced = layerMode != LayerMode.ALL;
+        boolean sliced = !isFullStructure();
         boolean showingCurrent = sliced && materialsCurrentOnly;
         boolean layoutChanged = false;
 
@@ -556,7 +557,7 @@ final class LytMultiblockScene extends LytVBox {
         }
 
         materialsBuilt = true;
-        if (layoutChanged && allowRelayout) scheduleRelayout();
+        if (layoutChanged && allowRelayout) relayoutDocument();
     }
 
     private @Nullable SceneAnnotation annotationFor(GuidebookLevel ignored, BlockState state, BlockHitResult hit) {
@@ -568,21 +569,25 @@ final class LytMultiblockScene extends LytVBox {
         return box;
     }
 
-    private void scheduleRelayout() {
-        if (resizePending) return;
+    private void relayoutDocument() {
+        LytDocument document = getDocument();
+        if (document != null) {
+            // LytDocument#invalidateLayout is private and updateLayout early-returns when availableWidth is unchanged.
+            // Appending and removing a temporary empty block uses only public API to clear the cached layout.
+            LytVBox sentinel = new LytVBox();
+            document.append(sentinel);
+            document.removeChild(sentinel);
+            document.setHoveredElement(null);
+        }
         Minecraft mc = Minecraft.getInstance();
         var screen = mc.screen;
-        if (!(screen instanceof GuideUiHost)) return;
-        resizePending = true;
-        // GuideME keeps scrollbar.setContentHeight private inside DocumentScreen; resize triggers ensureDocumentLayout
-        // without recompiling the active page (same mechanism as GuideMEClient#setFullWidthLayout).
-        mc.execute(() -> {
-            resizePending = false;
-            if (mc.screen == screen) {
-                var window = mc.getWindow();
-                screen.resize(mc, window.getGuiScaledWidth(), window.getGuiScaledHeight());
-            }
-        });
+        if (screen instanceof GuideUiHost) {
+            // GuideME keeps scrollbar.setContentHeight private inside DocumentScreen; synchronous resize marks
+            // documentLayoutInvalid before the next render (preventing a 1-frame (0, 0) draw) without recompiling the
+            // active page or resetting scrollAmount (same call GuideMEClient#setFullWidthLayout uses).
+            var window = mc.getWindow();
+            screen.resize(mc, window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        }
     }
 
     private static String tr(String key, Object... args) {

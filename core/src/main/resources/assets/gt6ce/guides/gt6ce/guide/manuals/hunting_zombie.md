@@ -8,7 +8,7 @@ navigation:
 
 # Hunting Guide for Zombies
 
-*Alex Grylls, Survival Specialist*
+> By Alex Grylls, Survival Specialist
 
 ## Zombies
 

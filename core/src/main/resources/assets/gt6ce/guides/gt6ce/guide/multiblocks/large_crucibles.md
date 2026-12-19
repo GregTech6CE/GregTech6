@@ -21,23 +21,28 @@ Open-top **3×3×3** hollow smelting vessels for high-volume melting and alloyin
 
 <gt6ce:MultiblockScene id="gt6ce:large_steel_crucible" />
 
-## Assembly & Ports
+## Build
 
-- **Size:** 3×3×3 open-top hollow — **24** matching walls plus the controller at the **bottom center** (world-axis aligned).
-- Keep the **2** center cells above the controller empty (middle and top center).
-- **Bottom layer:** energy input (**HU**, **KU**, **CU**). Supplying **KU** acts as an air blast for steelmaking.
-- **Middle layer:** crucible wall access for molds and faucets.
-- **Top layer:** item input only (items cannot be extracted) and fluid input/output.
+- **Bottom layer:** 3×3 ring of **8** matching walls surrounding the controller.
+- **Middle layer:** 3×3 hollow ring of **8** matching walls, keeping the center block empty (air).
+- **Top layer:** 3×3 hollow ring of **8** matching walls, keeping the center block empty (**24** walls total, open-top).
+- **Controller:** placed in the center of the bottom layer.
+
+## Input & Output Ports
+
+- **Energy input:** bottom-layer walls accept **HU**, **KU**, and **CU**; supplying **KU** acts as an air blast for steelmaking.
+- **Casting access:** middle-layer walls act as crucible walls for molds and faucets.
+- **Item & fluid ports:** top-layer walls accept item input only (items cannot be extracted) and fluid input/output.
 
 ## Variants (8)
 
-| | Controller | Wall | Acid-Proof |
-| --- | --- | --- | :---: |
-| <ItemImage id="gt6ce:large_steel_crucible" scale="0.75" /> | Large Steel Crucible | Steel Wall | No |
-| <ItemImage id="gt6ce:large_invar_crucible" scale="0.75" /> | Large Invar Crucible | Invar Wall | No |
-| <ItemImage id="gt6ce:large_stainless_steel_crucible" scale="0.75" /> | Large Stainless Steel Crucible | Stainless Steel Wall | Yes |
-| <ItemImage id="gt6ce:large_titanium_crucible" scale="0.75" /> | Large Titanium Crucible | Titanium Wall | No |
-| <ItemImage id="gt6ce:large_tungstensteel_crucible" scale="0.75" /> | Large Tungstensteel Crucible | Tungstensteel Wall | No |
-| <ItemImage id="gt6ce:large_tungsten_crucible" scale="0.75" /> | Large Tungsten Crucible | Tungsten Wall | Yes |
-| <ItemImage id="gt6ce:large_tantalum_hafnium_carbide_crucible" scale="0.75" /> | Large Tantalum Hafnium Carbide Crucible | Tantalum Hafnium Carbide Wall | No |
-| <ItemImage id="gt6ce:large_adamantium_crucible" scale="0.75" /> | Large Adamantium Crucible | Adamantium Wall | Yes |
+| Controller | Wall | Acid-Proof |
+| --- | --- | :---: |
+| <gt6ce:ItemLabel id="gt6ce:large_steel_crucible" /> | Steel Wall | No |
+| <gt6ce:ItemLabel id="gt6ce:large_invar_crucible" /> | Invar Wall | No |
+| <gt6ce:ItemLabel id="gt6ce:large_stainless_steel_crucible" /> | Stainless Steel Wall | Yes |
+| <gt6ce:ItemLabel id="gt6ce:large_titanium_crucible" /> | Titanium Wall | No |
+| <gt6ce:ItemLabel id="gt6ce:large_tungstensteel_crucible" /> | Tungstensteel Wall | No |
+| <gt6ce:ItemLabel id="gt6ce:large_tungsten_crucible" /> | Tungsten Wall | Yes |
+| <gt6ce:ItemLabel id="gt6ce:large_tantalum_hafnium_carbide_crucible" /> | Tantalum Hafnium Carbide Wall | No |
+| <gt6ce:ItemLabel id="gt6ce:large_adamantium_crucible" /> | Adamantium Wall | Yes |

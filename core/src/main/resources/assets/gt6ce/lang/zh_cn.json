@@ -95142,7 +95142,6 @@
   "guideme.gt6ce.scene.aggregate.range": "约束：%s（%s–%s）",
   "guideme.gt6ce.scene.aggregate.same": "约束：%s 必须使用同一种方块",
   "guideme.gt6ce.scene.all": "全部",
-  "guideme.gt6ce.scene.layer": "第 %s/%s 层",
   "guideme.gt6ce.scene.materials": "材料",
   "guideme.gt6ce.scene.materials.current": "材料（当前显示）",
   "guideme.gt6ce.scene.materials.scope.current": "当前显示",

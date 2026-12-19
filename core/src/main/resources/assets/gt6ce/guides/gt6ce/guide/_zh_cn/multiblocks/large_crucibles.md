@@ -21,23 +21,28 @@ item_ids:
 
 <gt6ce:MultiblockScene id="gt6ce:large_steel_crucible" />
 
-## 搭建与端口
+## 搭建
 
-- **尺寸：** 3×3×3 顶部开口中空 —— **24** 块对应材料壁板，主方块位于**底层正中央**（按世界坐标轴对齐）。
-- 主方块正上方的 **2** 格中心（中层与顶层中央）必须留空（空气）。
-- **底层：** 输入能量（**HU**、**KU**、**CU**）。向底层输入 **KU** 可提供炼钢所需的空气鼓风。
-- **中层：** 坩埚侧壁，可用于连接模具与龙头浇铸。
-- **顶层：** 仅支持物品输入（无法导出物品），流体支持输入与输出。
+- **底层：** **8** 块对应材料壁板围成 3×3 环，包围中央主方块。
+- **中层：** **8** 块对应材料壁板围成 3×3 中空环，正中心留空（空气）。
+- **顶层：** **8** 块对应材料壁板围成 3×3 中空环，正中心留空（共 **24** 块壁板，顶部开口）。
+- **主方块：** 位于底层正中央。
+
+## 输入输出端口
+
+- **能量输入：** 底层壁板接收 **HU**、**KU** 与 **CU**；输入 **KU** 可提供炼钢所需的空气鼓风。
+- **浇铸接口：** 中层壁板作为坩埚侧壁，可用于连接模具与龙头浇铸。
+- **物品与流体端口：** 顶层壁板仅支持物品输入（无法导出物品），流体支持输入与输出。
 
 ## 规格（8 种）
 
-| | 主控 | 所需壁板 | 耐酸 |
-| --- | --- | --- | :---: |
-| <ItemImage id="gt6ce:large_steel_crucible" scale="0.75" /> | 大型钢坩埚 | 钢壁板 | 否 |
-| <ItemImage id="gt6ce:large_invar_crucible" scale="0.75" /> | 大型殷钢坩埚 | 殷钢壁板 | 否 |
-| <ItemImage id="gt6ce:large_stainless_steel_crucible" scale="0.75" /> | 大型不锈钢坩埚 | 不锈钢壁板 | 是 |
-| <ItemImage id="gt6ce:large_titanium_crucible" scale="0.75" /> | 大型钛坩埚 | 钛壁板 | 否 |
-| <ItemImage id="gt6ce:large_tungstensteel_crucible" scale="0.75" /> | 大型钨钢坩埚 | 钨钢壁板 | 否 |
-| <ItemImage id="gt6ce:large_tungsten_crucible" scale="0.75" /> | 大型钨坩埚 | 钨壁板 | 是 |
-| <ItemImage id="gt6ce:large_tantalum_hafnium_carbide_crucible" scale="0.75" /> | 大型碳化钽铪坩埚 | 碳化钽铪壁板 | 否 |
-| <ItemImage id="gt6ce:large_adamantium_crucible" scale="0.75" /> | 大型艾德曼合金坩埚 | 艾德曼合金壁板 | 是 |
+| 主控 | 所需壁板 | 耐酸 |
+| --- | --- | :---: |
+| <gt6ce:ItemLabel id="gt6ce:large_steel_crucible" /> | 钢壁板 | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_invar_crucible" /> | 殷钢壁板 | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_stainless_steel_crucible" /> | 不锈钢壁板 | 是 |
+| <gt6ce:ItemLabel id="gt6ce:large_titanium_crucible" /> | 钛壁板 | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_tungstensteel_crucible" /> | 钨钢壁板 | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_tungsten_crucible" /> | 钨壁板 | 是 |
+| <gt6ce:ItemLabel id="gt6ce:large_tantalum_hafnium_carbide_crucible" /> | 碳化钽铪壁板 | 否 |
+| <gt6ce:ItemLabel id="gt6ce:large_adamantium_crucible" /> | 艾德曼合金壁板 | 是 |

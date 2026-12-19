@@ -14,12 +14,17 @@ Customizable **5×5×5** central controller for GregTech logistics routing netwo
 
 <gt6ce:MultiblockScene id="gt6ce:logistics_core" />
 
-## Assembly & Ports
+## Build
 
-- **Frame:** **44** Galvanized Steel Wall forming the 5×5×5 outer edges and corners (accepts **EU** input).
-- **Faces:** **53** Ventilation Unit filling the 3×3 centers of all six faces, minus the controller (logistics connections).
+- **Frame:** **44** Galvanized Steel Wall forming the 5×5×5 outer edges and corners.
+- **Faces:** **53** Ventilation Unit filling the 3×3 centers of all six faces, minus the controller.
+- **Core:** 3×3×3 interior of 27 customizable cells; each cell accepts any of the 5 Quadcore Processor Units **or** a Galvanized Steel Wall as a placeholder filler.
 - **Controller:** centered on any face, facing outwards.
-- **Core (`3×3×3`, 27 cells):** customizable — each cell accepts any of the 5 Quadcore Processor Units **or** a Galvanized Steel Wall as a placeholder filler.
+
+## Input & Output Ports
+
+- **Energy input:** the 44 Galvanized Steel Wall frame blocks accept **EU** (256–1,024 EU/packet, recommended 512 EU).
+- **Logistics ports:** the 53 Ventilation Unit face blocks provide network connections.
 
 ## Processor Constraints
 

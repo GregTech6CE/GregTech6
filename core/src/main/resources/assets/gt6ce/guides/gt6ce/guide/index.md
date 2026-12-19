@@ -22,4 +22,4 @@ Hold **G** while hovering over any multiblock controller item (in your inventory
 
 - Right-click a multiblock controller with a **Builder Wand** to place required blocks from your inventory (sneak-right-click to bypass the per-click reach limit and build the whole structure).
 - Right-click a controller or part with a **Magnifying Glass** to inspect missing, wrong, or occupied blocks in chat.
-- Inside any 3D multiblock preview, drag to rotate, use the single Y-axis layer controls (**All**, **Single**, or **Cumulative**) to inspect the structure layer by layer, open the materials list (shows the full structure by default, and can toggle to the current view when sliced), and hover over individual blocks to see their offset and allowed port roles.
+- Inside any 3D multiblock preview, drag to rotate, use the Y-axis layer controls (**Single** or **Cumulative**, with **All** resetting to the full cumulative stack) to inspect the structure layer by layer, open the materials list (shows the full structure by default, and can toggle to the current view when sliced), and hover over individual blocks to see their offset and allowed port roles.

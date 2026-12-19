@@ -14,14 +14,15 @@ Endgame **19×5×19** toroidal fusion reactor (5 layers tall). Continuous identi
 
 <gt6ce:MultiblockScene id="gt6ce:fusion_reactor_main" />
 
-## Assembly & Parts
+## Build
 
-- **Outer torus & bridges:** **576** Tungstensteel Wall, **144** Large Iridium Coil, and **36** Stainless Steel Wall.
-- **Central 5×5×5 hub:** **53** Galvanized Steel Wall, **50** Ventilation Unit, and the controller centered on the front face (middle layer).
-- **Central 3×3×3 CPU core (27 cells):** requires **exactly 3** Versatile Quadcore Processor Unit, **12** Logic Quadcore Processor Unit, and **12** Control Quadcore Processor Unit — **in any arrangement** across the 27 core slots. The 3D scene shows one valid example layout.
+- **Outer torus & bridges:** **576** Tungstensteel Wall, **144** Large Iridium Coil, and **36** Stainless Steel Wall spanning the 5-layer ring.
+- **Central hub:** 5×5×5 hub of **53** Galvanized Steel Wall and **50** Ventilation Unit around the CPU core and controller.
+- **Central CPU core:** 3×3×3 interior of 27 cells inside the hub; requires **exactly 3** Versatile Quadcore Processor Unit, **12** Logic Quadcore Processor Unit, and **12** Control Quadcore Processor Unit **in any arrangement**. The 3D scene shows one valid example layout.
+- **Controller:** centered on the front face of the central hub on the middle layer.
 
-## Ports
+## Input & Output Ports
 
-- **Energy input (LU):** Tungstensteel Wall blocks on the middle layer of the outer ring (except the four outer cardinal outlets).
-- **Energy output (EU):** the four outer cardinal Tungstensteel Wall blocks on the middle layer of the outer ring.
-- **Item & fluid I/O:** Tungstensteel Wall blocks on the two upper layers and two lower layers of the outer ring (all outer-ring layers except the middle layer).
+- **Item & fluid ports:** Tungstensteel Wall blocks on the two lower layers and two upper layers of the outer ring.
+- **Energy input:** Tungstensteel Wall blocks on the middle layer of the outer ring accept **LU**, except the four outer cardinal outlets.
+- **Energy output:** the four outer cardinal Tungstensteel Wall blocks on the middle layer of the outer ring emit **EU**.

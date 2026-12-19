@@ -8,7 +8,7 @@ navigation:
 
 # Hunting Guide for Spiders
 
-*Alex Grylls, Survival Specialist*
+> By Alex Grylls, Survival Specialist
 
 ## Spiders
 
