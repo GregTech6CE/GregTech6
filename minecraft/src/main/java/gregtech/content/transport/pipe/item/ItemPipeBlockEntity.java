@@ -391,13 +391,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         return false;
     }
 
-    private IItemHandler itemHandler(BlockEntity entity,Direction face) {
-        if (entity == null) return null;
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,entity.getBlockPos(),face);
-*///?} else {
-        return entity.getCapability(ForgeCapabilities.ITEM_HANDLER,face).orElse(null);
-//?}
+    private IItemHandler itemHandler(BlockEntity entity, Direction face) {
+        return gregtech.engine.capability.BlockCapabilities.itemHandler(entity, face);
     }
 
     private IItemHandler itemHandlerAt(BlockPos pos,Direction face) {

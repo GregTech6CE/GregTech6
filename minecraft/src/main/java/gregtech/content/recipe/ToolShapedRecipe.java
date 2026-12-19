@@ -226,7 +226,7 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
 
 //? if >=1.21.1 {
     /*public static final MapCodec<ToolShapedRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            new ShapedRecipe.Serializer().codec().forGetter((ToolShapedRecipe recipe) -> recipe),
+            RecipeSerializer.SHAPED_RECIPE.codec().forGetter((ToolShapedRecipe recipe) -> recipe),
             Codec.BOOL.optionalFieldOf("allow_mirror", false).forGetter((ToolShapedRecipe recipe) -> recipe.allowMirror),
             Codec.BOOL.optionalFieldOf("require_empty_fluid_containers",
                     false).forGetter((ToolShapedRecipe recipe) -> recipe.requireEmptyFluidContainers),

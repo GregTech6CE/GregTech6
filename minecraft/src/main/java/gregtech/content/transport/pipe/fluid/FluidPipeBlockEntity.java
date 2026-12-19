@@ -41,14 +41,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidTransportEnvironment;
 import net.minecraft.world.phys.AABB;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-
-
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
 import net.minecraftforge.common.capabilities.Capability;
@@ -407,13 +405,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
     private boolean isNativePlacementEndpoint(Direction side) {
         BlockPos target = worldPosition.relative(side);
         if (level == null || !level.hasChunkAt(target)) return false;
-//? if >=1.21.1 {
-        /*IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, target, side.getOpposite());
-*///?} else {
-        BlockEntity entity = level.getBlockEntity(target);
-        IFluidHandler handler = entity == null ? null
-                : entity.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).orElse(null);
-//?}
+        IFluidHandler handler = BlockCapabilities.fluidHandler(level, target, side.getOpposite());
         return handler != null && handler.getTanks() > 0;
     }
 
@@ -466,11 +458,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
                     pipes.add(target);
                 }
             } else {
-//? if >=1.21.1 {
-                /*IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, neighborPos, side.getOpposite());
-*///?} else {
-                IFluidHandler handler = be == null ? null : be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).orElse(null);
-//?}
+                IFluidHandler handler = BlockCapabilities.fluidHandler(level, neighborPos, side.getOpposite());
                 if (handler == null) continue;
                 FluidStack probe = fluid.copy();
                 probe.setAmount(1);
@@ -543,12 +531,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<IFluidHandler> impleme
                     || !level.hasChunkAt(worldPosition.relative(side))) continue;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be == null) continue;
-//? if >=1.21.1 {
-            /*IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK,
-                    worldPosition.relative(side), side.getOpposite());
-*///?} else {
-            IFluidHandler target = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).orElse(null);
-//?}
+            IFluidHandler target = BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (target == null) continue;
             for (FluidTankGT tank : tanks) {
                 if (tank.isEmpty() || !coverFluidFilterPermits(side, tank.getFluid())) continue;

@@ -279,10 +279,7 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
         };
     }
 
-//? if >=1.21.1 {
-    /*@Override public void onRemove(BlockState state,Level level,BlockPos pos,BlockState next,boolean moving){super.onRemove(state,level,pos,next,moving);}
-
-*///?} else {
+//? if <1.21.1 {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {

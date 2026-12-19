@@ -1,6 +1,5 @@
 package gregtech.content.item;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
 
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -8,8 +7,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 //?}
 import net.minecraft.world.item.*;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
 import net.minecraft.world.item.crafting.Ingredient;
 
 //?}

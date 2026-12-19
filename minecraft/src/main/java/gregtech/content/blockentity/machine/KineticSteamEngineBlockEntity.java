@@ -40,8 +40,7 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
     SteamEngineData spec;
     FluidTankGT steamTank;
     FluidTankGT distilledWaterTank;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     LazyOptional<IFluidHandler> fluidInCap;
     LazyOptional<IFluidHandler> fluidOutCap;
 //?}
@@ -179,11 +178,12 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
     // ---- Capabilities -------------------------------------------------------
 
 //? if >=1.21.1 {
-    /*public IFluidHandler fluidHandler(@Nullable Direction side){
-        FaceConfig fc=resolvedFaceConfig();
-        if (steamTank!=null&&(side==null||FaceConfig.has(fc.fluidInputs(),relativeDir(side))))return steamInput();
-        if (distilledWaterTank!=null&&(side==null||FaceConfig.has(fc.fluidOutputs(),relativeDir(side))))return new gregtech.engine.fluid.FluidPort(distilledWaterTank,false,true);
+    /*public IFluidHandler fluidHandler(@Nullable Direction side) {
+        FaceConfig fc = resolvedFaceConfig();
+        if (steamTank != null && (side == null || FaceConfig.has(fc.fluidInputs(), relativeDir(side)))) return steamInput();
+        if (distilledWaterTank != null && (side == null || FaceConfig.has(fc.fluidOutputs(), relativeDir(side)))) return new gregtech.engine.fluid.FluidPort(distilledWaterTank, false, true);
         return null;
+    }
 *///?} else {
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
@@ -204,10 +204,7 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
             return LazyOptional.empty();
         }
         return super.getCapability(cap, side);
-//?}
     }
-//? if >=1.21.1 {
-//?} else {
 
     @Override
     public void invalidateCaps() {
@@ -215,7 +212,6 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
         if (fluidInCap != null) { fluidInCap.invalidate(); fluidInCap = null; }
         if (fluidOutCap != null) { fluidOutCap.invalidate(); fluidOutCap = null; }
     }
-
 //?}
     // ---- NBT ----------------------------------------------------------------
 
@@ -312,11 +308,7 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
             if (!level.hasChunkAt(be.worldPosition.relative(side)))continue;
             BlockEntity adjBe = level.getBlockEntity(be.worldPosition.relative(side));
             if (adjBe == null) continue;
-//? if >=1.21.1 {
-            /*IFluidHandler target = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,adjBe.getBlockPos(),side.getOpposite());
-*///?} else {
-            IFluidHandler target = adjBe.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).resolve().orElse(null);
-//?}
+            IFluidHandler target = gregtech.engine.capability.BlockCapabilities.fluidHandler(adjBe, side.getOpposite());
             if (target == null) continue;
             FluidStack drained = be.distilledWaterTank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
             if (drained.isEmpty()) continue;

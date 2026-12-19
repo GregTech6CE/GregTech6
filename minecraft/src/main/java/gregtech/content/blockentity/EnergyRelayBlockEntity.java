@@ -1,21 +1,29 @@
 package gregtech.content.blockentity;
 
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.content.data.GregTechTags.Tag;
 import net.minecraft.core.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.energy.IEnergyStorage;
+*///?} else {
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
+//?}
 import java.util.*;
 import java.util.function.BiFunction;
 
 /** Forwards signed GT energy queries and external FE; subclasses own target resolution. */
 public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity implements IEnergyBlock {
 //? if >=1.21.1 {
-    /*private final Map<Direction, net.neoforged.neoforge.energy.IEnergyStorage> flux = new EnumMap<>(Direction.class);
+    /*private final Map<Direction, IEnergyStorage> flux = new EnumMap<>(Direction.class);
 *///?} else {
-    private final Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.energy.IEnergyStorage>> flux = new EnumMap<>(
-            Direction.class);
+    private final Map<Direction, LazyOptional<IEnergyStorage>> flux = new EnumMap<>(Direction.class);
 //?}
     private static final gregtech.engine.logistics.RelayVisitSet<EnergyRelayBlockEntity> ACTIVE =
             new gregtech.engine.logistics.RelayVisitSet<>();
@@ -25,90 +33,69 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
     }
 
     protected abstract boolean supportsEnergy();
+
 //? if >=1.21.1 {
-    /*public net.neoforged.neoforge.energy.IEnergyStorage fluxHandler(Direction side) {
+    /*public IEnergyStorage fluxHandler(Direction side) {
         if (isRemoved() || !supportsEnergy() || side == null) return null;
-        return flux.computeIfAbsent(side, key -> new net.neoforged.neoforge.energy.IEnergyStorage() {
-
-            public int receiveEnergy(int amount, boolean simulate) {
-                return amount <= 0 ? 0 : forward(key, net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, 0,
-                        recipient -> recipient.receiveEnergy(amount, simulate));
-            }
-
-            public int extractEnergy(int amount, boolean simulate) {
-                return amount <= 0 ? 0 : forward(key, net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, 0,
-                        recipient -> recipient.extractEnergy(amount, simulate));
-            }
-
-            public int getEnergyStored() {
-                return forward(key, net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, 0,
-                        recipient -> recipient.getEnergyStored());
-            }
-
-            public int getMaxEnergyStored() {
-                return forward(key, net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, 0,
-                        recipient -> recipient.getMaxEnergyStored());
-            }
-
-            public boolean canExtract() {
-                return forward(key, net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, false,
-                        recipient -> recipient.canExtract());
-            }
-
-            public boolean canReceive() {
-                return forward(key, net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, false,
-                        recipient -> recipient.canReceive());
-            }
-        });
+        return flux.computeIfAbsent(side, EnergyRelay::new);
+    }
 *///?} else {
     @Override
-    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap,
-            Direction side) {
-        if (!isRemoved() && supportsEnergy() && side != null && cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY)
-            return flux.computeIfAbsent(side, key -> net.minecraftforge.common.util.LazyOptional.of(() -> new net.minecraftforge.energy.IEnergyStorage() {
-
-                public int receiveEnergy(int amount, boolean simulate) {
-                    return amount <= 0 ? 0 : forward(key, net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, 0,
-                            recipient -> recipient.receiveEnergy(amount, simulate));
-                }
-
-                public int extractEnergy(int amount, boolean simulate) {
-                    return amount <= 0 ? 0 : forward(key, net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, 0,
-                            recipient -> recipient.extractEnergy(amount, simulate));
-                }
-
-                public int getEnergyStored() {
-                    return forward(key, net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, 0,
-                            recipient -> recipient.getEnergyStored());
-                }
-
-                public int getMaxEnergyStored() {
-                    return forward(key, net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, 0,
-                            recipient -> recipient.getMaxEnergyStored());
-                }
-
-                public boolean canExtract() {
-                    return forward(key, net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, false,
-                            recipient -> recipient.canExtract());
-                }
-
-                public boolean canReceive() {
-                    return forward(key, net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, false,
-                            recipient -> recipient.canReceive());
-                }
-            })).cast();
+    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+        if (!isRemoved() && supportsEnergy() && side != null && cap == ForgeCapabilities.ENERGY)
+            return flux.computeIfAbsent(side, key -> LazyOptional.of(() -> new EnergyRelay(key))).cast();
         return super.getCapability(cap, side);
-//?}
     }
-//? if >=1.21.1 {
-//?} else {
+
     @Override
     public void invalidateCaps() {
         super.invalidateCaps();
-        flux.values().forEach(net.minecraftforge.common.util.LazyOptional::invalidate);
+        flux.values().forEach(LazyOptional::invalidate);
         flux.clear();
     }
 //?}
+
+    private final class EnergyRelay implements IEnergyStorage {
+        private final Direction side;
+
+        EnergyRelay(Direction side) {
+            this.side = side;
+        }
+
+        @Override
+        public int receiveEnergy(int amount, boolean simulate) {
+            return amount <= 0
+                    ? 0
+                    : forward(side, BlockCapabilities::energyStorage, 0, recipient -> recipient.receiveEnergy(amount, simulate));
+        }
+
+        @Override
+        public int extractEnergy(int amount, boolean simulate) {
+            return amount <= 0
+                    ? 0
+                    : forward(side, BlockCapabilities::energyStorage, 0, recipient -> recipient.extractEnergy(amount, simulate));
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return forward(side, BlockCapabilities::energyStorage, 0, IEnergyStorage::getEnergyStored);
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return forward(side, BlockCapabilities::energyStorage, 0, IEnergyStorage::getMaxEnergyStored);
+        }
+
+        @Override
+        public boolean canExtract() {
+            return forward(side, BlockCapabilities::energyStorage, false, IEnergyStorage::canExtract);
+        }
+
+        @Override
+        public boolean canReceive() {
+            return forward(side, BlockCapabilities::energyStorage, false, IEnergyStorage::canReceive);
+        }
+    }
     private <T> T forwardEnergy(Direction side, T absent, BiFunction<IEnergyBlock, Direction, T> operation) {
         if (!supportsEnergy() || side == null || level == null || isRemoved()) return absent;
         var visited = ACTIVE.get();

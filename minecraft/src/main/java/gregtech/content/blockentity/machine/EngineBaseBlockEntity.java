@@ -10,6 +10,14 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.energy.IEnergyStorage;
+*///?} else {
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
+//?}
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -25,43 +33,49 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
     public long lastMeasuredInput() { return level == null ? 0 : conversionMeter.input(level.getGameTime()); }
     public long lastMeasuredOutput() { return level == null ? 0 : conversionMeter.output(level.getGameTime()); }
 //? if >=1.21.1 {
-    /*private final java.util.Map<Direction, net.neoforged.neoforge.energy.IEnergyStorage> feOutputs = new java.util.EnumMap<>(Direction.class);
-    public net.neoforged.neoforge.energy.IEnergyStorage energyHandler(@Nullable Direction side) {
+    /*private final java.util.Map<Direction, IEnergyStorage> feOutputs = new java.util.EnumMap<>(Direction.class);
+
+    public IEnergyStorage energyHandler(@Nullable Direction side) {
         if (side == null || !isEnergyEmittingTo(GregTechTags.Energy.KU, side, true)) return null;
-        return feOutputs.computeIfAbsent(side, this::createFeOutput);
+        return feOutputs.computeIfAbsent(side, FeOutput::new);
     }
-    private net.neoforged.neoforge.energy.IEnergyStorage createFeOutput(Direction side) {
-        return new net.neoforged.neoforge.energy.IEnergyStorage() {
 *///?} else {
-    private final java.util.Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.energy.IEnergyStorage>> feOutputs = new java.util.EnumMap<>(Direction.class);
-    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable Direction side) {
-        if (capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY && side != null
+    private final java.util.Map<Direction, LazyOptional<IEnergyStorage>> feOutputs = new java.util.EnumMap<>(Direction.class);
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
+        if (capability == ForgeCapabilities.ENERGY && side != null
                 && isEnergyEmittingTo(GregTechTags.Energy.KU, side, true)) {
-            return feOutputs.computeIfAbsent(side,
-                    face -> net.minecraftforge.common.util.LazyOptional.of(() -> createFeOutput(face))).cast();
+            return feOutputs.computeIfAbsent(side, face -> LazyOptional.of(() -> new FeOutput(face))).cast();
         }
         return super.getCapability(capability, side);
     }
-    @Override public void invalidateCaps() {
+
+    @Override
+    public void invalidateCaps() {
         super.invalidateCaps();
-        feOutputs.values().forEach(net.minecraftforge.common.util.LazyOptional::invalidate);
+        feOutputs.values().forEach(LazyOptional::invalidate);
         feOutputs.clear();
     }
-    private net.minecraftforge.energy.IEnergyStorage createFeOutput(Direction side) {
-        return new net.minecraftforge.energy.IEnergyStorage() {
 //?}
-            // Advertise the output connection, as GT6's IEnergyHandler did. Only the engine tick
-            // spends a stroke: pulling here would bypass its pressure/phase gates or duplicate it.
-            public int receiveEnergy(int amount, boolean simulate) { return 0; }
-            public int extractEnergy(int amount, boolean simulate) { return 0; }
-            public int getEnergyStored() { return 0; }
-            public int getMaxEnergyStored() { return 0; }
-            public boolean canReceive() { return false; }
-            public boolean canExtract() {
-                return !isRemoved() && isEnergyEmittingTo(GregTechTags.Energy.KU, side, true);
-            }
-        };
+
+    private final class FeOutput implements IEnergyStorage {
+        private final Direction side;
+
+        FeOutput(Direction side) {
+            this.side = side;
+        }
+
+        // Advertise the output connection, as GT6's IEnergyHandler did. Only the engine tick
+        // spends a stroke: pulling here would bypass its pressure/phase gates or duplicate it.
+        @Override public int receiveEnergy(int amount, boolean simulate) { return 0; }
+        @Override public int extractEnergy(int amount, boolean simulate) { return 0; }
+        @Override public int getEnergyStored() { return 0; }
+        @Override public int getMaxEnergyStored() { return 0; }
+        @Override public boolean canReceive() { return false; }
+        @Override public boolean canExtract() {
+            return !isRemoved() && isEnergyEmittingTo(GregTechTags.Energy.KU, side, true);
+        }
     }
 
     protected EngineBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {

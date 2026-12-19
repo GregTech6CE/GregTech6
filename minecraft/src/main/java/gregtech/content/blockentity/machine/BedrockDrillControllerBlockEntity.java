@@ -62,8 +62,7 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
         }
     };
     private final IFluidHandler lubricantInput = new gregtech.engine.fluid.FluidPort(lubricant, true, false);
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IItemHandler> items = LazyOptional.of(() -> output);
     private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> lubricant);
 //?}

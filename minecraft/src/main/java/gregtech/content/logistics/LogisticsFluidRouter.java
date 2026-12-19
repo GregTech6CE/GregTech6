@@ -1,15 +1,14 @@
 package gregtech.content.logistics;
 
+import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -40,12 +39,7 @@ public final class LogisticsFluidRouter {
             if (hostEntity instanceof LogisticsStorageHost direct) {
                 int priority = direct.fluidStoragePriority();
                 if (priority >= 1 && priority <= 3) {
-//? if >=1.21.1 {
-                    /*IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, hostPos, (Direction)null);
-*///?} else {
-                    IFluidHandler handler = hostEntity.getCapability(ForgeCapabilities.FLUID_HANDLER, null)
-                            .resolve().orElse(null);
-//?}
+                    IFluidHandler handler = BlockCapabilities.fluidHandler(hostEntity, null);
                     if (handler != null) {
                         var fluid = direct.fluidStorageFilter();
                         FluidStack filter = fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, 1);
@@ -75,12 +69,7 @@ public final class LogisticsFluidRouter {
                 // GT6 classifies a generic bus aimed at an item semi-filter solely as an
                 // item route, even when that tile also relays a fluid capability.
                 if (!type.filtered() && target instanceof LogisticsSemiFilteredItem) continue;
-//? if >=1.21.1 {
-                /*IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, targetPos, face.getOpposite());
-*///?} else {
-                IFluidHandler handler = target.getCapability(ForgeCapabilities.FLUID_HANDLER,
-                        face.getOpposite()).resolve().orElse(null);
-//?}
+                IFluidHandler handler = BlockCapabilities.fluidHandler(target, face.getOpposite());
                 if (handler == null) continue;
 
                 int rank = type.effectivePriority(LogisticsCoverInteraction.value(cover)) - 1;

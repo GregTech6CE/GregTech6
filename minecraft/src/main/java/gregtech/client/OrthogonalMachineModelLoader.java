@@ -84,17 +84,25 @@ public final class OrthogonalMachineModelLoader implements IGeometryLoader<Ortho
     }
 
     public record Geometry(OrthogonalMachineModels.Entry spec) implements IUnbakedGeometry<Geometry> {
+//? if >=1.21.1 {
+        /*@Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
+                               Function<Material, TextureAtlasSprite> sprites, ModelState state,
+                               ItemOverrides overrides) {
+            return bakeModel(context, sprites, state, overrides, null);
+        }
+*///?} else {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
                                Function<Material, TextureAtlasSprite> sprites, ModelState state,
-//? if >=1.21.1 {
-                               /*ItemOverrides overrides) {
-            // 1.21.1's geometry signature carries no model location; only Forge's FaceBakery
-            // names one in its errors.
-            ResourceLocation modelLocation = null;
-*///?} else {
                                ItemOverrides overrides, ResourceLocation modelLocation) {
+            return bakeModel(context, sprites, state, overrides, modelLocation);
+        }
 //?}
+
+        private BakedModel bakeModel(IGeometryBakingContext context,
+                                     Function<Material, TextureAtlasSprite> sprites, ModelState state,
+                                     ItemOverrides overrides, @javax.annotation.Nullable ResourceLocation modelLocation) {
             return OrthogonalMachineBakedModel.bake(
                     spec, id -> sprites.apply(new Material(TextureAtlas.LOCATION_BLOCKS, id)), state,
                     modelLocation, context.getTransforms(), overrides,

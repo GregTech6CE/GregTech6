@@ -29,26 +29,23 @@ public enum FluidUnitsJadeProvider implements
 
     @Override public int getDefaultPriority() { return -100; }
 
-    @Override
 //? if >=1.21.1 {
-    /*public List<ViewGroup<CompoundTag>> getGroups(Accessor<?> accessor) {
+    /*@Override
+    public List<ViewGroup<CompoundTag>> getGroups(Accessor<?> accessor) {
         return accessor instanceof BlockAccessor block ? groups(block.getBlockEntity()) : null;
+    }
 *///?} else {
+    @Override
     public List<ViewGroup<CompoundTag>> getGroups(ServerPlayer player, ServerLevel world,
                                                  BlockEntity entity, boolean showDetails) {
         return groups(entity);
-//?}
     }
+//?}
 
     private static List<ViewGroup<CompoundTag>> groups(BlockEntity entity) {
         if (entity == null || entity.getLevel() == null
                 || !BuiltInRegistries.BLOCK.getKey(entity.getBlockState().getBlock()).getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return null;
-//? if >=1.21.1 {
-        /*var handler = entity.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                entity.getBlockPos(), null);
-*///?} else {
-        var handler = entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER).orElse(null);
-//?}
+        var handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(entity, null);
         if (handler == null) return null;
         // Molds and basins report casting content via MoldJadeProvider; hide the always-empty fluid bar.
         if (handler instanceof gregtech.content.blockentity.machine.MoldAutomation) return List.of();

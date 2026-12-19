@@ -14,4 +14,4 @@
 - `nonLiquid` 覆盖（气体/等离子：`motionScale 0`、`fallDistanceModifier 1.0`、不推实体、不可灭火、不可游泳/溺水）两节点共享，不受本决策影响。
 - 高温液体的坠落伤害简化如后续需要按原版区分，应在 `createFluidType` 按 `FluidPhysicalProperties` 的温度判定分支，而不是恢复加载器默认值。
 
-相关链接：[跨版本统一方针](../../architecture/stonecutter/unification-policy.md)
+相关链接：[跨版本裁决原则](../../architecture/stonecutter/README.md#跨版本裁决原则)

@@ -13,8 +13,7 @@ import com.mojang.logging.LogUtils;
 
 //? if >=1.21.1 {
 /*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
+*///?}
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;

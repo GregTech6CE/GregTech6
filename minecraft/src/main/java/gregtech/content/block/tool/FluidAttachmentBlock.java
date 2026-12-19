@@ -4,6 +4,7 @@ import gregtech.content.tool.FluidAttachmentSpec;
 import gregtech.api.material.*;
 import gregtech.engine.material.*;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -14,11 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
-
 /*import net.neoforged.neoforge.fluids.*;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -158,11 +157,7 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
         if (target == null || target.isRemoved()) return null;
         if (target instanceof gregtech.engine.fluid.FluidToolTarget tools)
             return tools.fluidToolHandler(side, spec.fillsTarget());
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, targetPos, side);
-*///?} else {
-        return target.getCapability(ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
-//?}
+        return BlockCapabilities.fluidHandler(target, side);
     }
 
     public IFluidHandler access(IFluidHandler tank) {
@@ -239,13 +234,8 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
         }
         var target = level.getBlockEntity(below);
         if (target == null) return false;
-//? if >=1.21.1 {
-        /*var sink = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, below, Direction.UP);
+        var sink = BlockCapabilities.fluidHandler(target, Direction.UP);
         if (sink == null) return false;
-*///?} else {
-        var sink = target.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.UP).orElse(null);
-        if (sink == null) return false;
-//?}
         int limit = fluid.getFluid().isSame(net.minecraft.world.level.material.Fluids.LAVA) ? 1000 : 250;
         // entryForFluid, not the FluidType key, keeps the GT6 metadata for the registered fluid.
         var entry = GTFluids.entryForFluid(fluid.getFluid());

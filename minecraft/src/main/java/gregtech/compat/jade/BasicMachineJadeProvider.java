@@ -3,8 +3,10 @@ package gregtech.compat.jade;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
+import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -97,12 +99,8 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         return result;
     }
 
-    private static CompoundTag saveItem(ItemStack stack, BlockAccessor accessor) {
-//? if >=1.21.1 {
-        /*return (CompoundTag) stack.save(accessor.getLevel().registryAccess());
-*///?} else {
-        return stack.save(new CompoundTag());
-//?}
+    private static Tag saveItem(ItemStack stack, BlockAccessor accessor) {
+        return NbtCompat.saveItem(stack, accessor.getLevel().registryAccess());
     }
 
     private static ListTag fluids(BasicMachineBlockEntity machine, boolean input, BlockAccessor accessor) {
@@ -118,11 +116,7 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
 
     private static CompoundTag saveFluid(FluidStack fluid, long amount, long capacity, BlockAccessor accessor) {
         var result = new CompoundTag();
-//? if >=1.21.1 {
-        /*result.put("stack", fluid.save(accessor.getLevel().registryAccess()));
-*///?} else {
-        result.put("stack", fluid.writeToNBT(new CompoundTag()));
-//?}
+        result.put("stack", NbtCompat.saveFluid(fluid, accessor.getLevel().registryAccess()));
         result.putLong("amount", amount);
         result.putLong("capacity", capacity);
         return result;
@@ -130,13 +124,8 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
 
     @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         if (!accessor.getServerData().contains(DATA_KEY)) return;
-//? if >=1.21.1 {
-        /*tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_ITEM_STORAGE);
-        tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_FLUID_STORAGE);
-*///?} else {
-        tooltip.remove(snownee.jade.api.Identifiers.UNIVERSAL_ITEM_STORAGE);
-        tooltip.remove(snownee.jade.api.Identifiers.UNIVERSAL_FLUID_STORAGE);
-//?}
+        tooltip.remove(JadeCompatIds.UNIVERSAL_ITEM_STORAGE);
+        tooltip.remove(JadeCompatIds.UNIVERSAL_FLUID_STORAGE);
         var data = accessor.getServerData().getCompound(DATA_KEY);
         var rates = data.getLongArray("energy");
         String unit = data.getString("unit");
@@ -229,11 +218,7 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         if (items.isEmpty()) return;
         var summary = new JadeItemSummary();
         for (int i = 0; i < items.size(); i++) {
-//? if >=1.21.1 {
-            /*var stack = ItemStack.parseOptional(accessor.getLevel().registryAccess(), items.getCompound(i));
-*///?} else {
-            var stack = ItemStack.of(items.getCompound(i));
-//?}
+            var stack = NbtCompat.readItem(items.getCompound(i), accessor.getLevel().registryAccess());
             summary.add(stack);
         }
         summary.render(tooltip);
@@ -245,11 +230,7 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         var helper = snownee.jade.api.ui.IElementHelper.get();
         for (int i = 0; i < fluids.size(); i++) {
             var row = fluids.getCompound(i);
-//? if >=1.21.1 {
-            /*var fluid = FluidStack.parseOptional(accessor.getLevel().registryAccess(), row.getCompound("stack"));
-*///?} else {
-            var fluid = FluidStack.loadFluidStackFromNBT(row.getCompound("stack"));
-//?}
+            var fluid = NbtCompat.readFluid(row.getCompound("stack"), accessor.getLevel().registryAccess());
             if (fluid.isEmpty()) continue;
             long amount = row.getLong("amount"), capacity = row.getLong("capacity");
             String stored = format(amount) + gregtech.engine.fluid.FluidUnits.unit();

@@ -42,8 +42,7 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
     public static final ModelValues.Key<Integer> DESIGN = ModelValues.key();
     private int designSaved;
     private boolean designHeld;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private final List<LazyOptional<IFluidHandler>> fluidCaps = new ArrayList<>();
     private final List<LazyOptional<IItemHandler>> itemCaps = new ArrayList<>();
 //?}
@@ -88,11 +87,7 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
             if (host instanceof gregtech.engine.fluid.FluidToolTarget tools)
                 return tools.fluidToolHandler(side,filling);
             // Preserve existing access for controllers whose original tool path is not ported yet.
-//? if >=1.21.1 {
-            /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,worldPosition,side);
-*///?} else {
-            return getCapability(ForgeCapabilities.FLUID_HANDLER,side).orElse(null);
-//?}
+            return gregtech.engine.capability.BlockCapabilities.fluidHandler(this, side);
         });
     }
     @Override public boolean containsToolPosition(BlockPos pos) { return worldPosition.equals(pos); }

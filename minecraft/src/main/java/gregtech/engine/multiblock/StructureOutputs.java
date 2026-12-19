@@ -120,13 +120,7 @@ public final class StructureOutputs {
 
     private static IFluidHandler fluids(TrackedMultiblock machine, Outlet outlet) {
         var level = machine.trackedEntity().getLevel();
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, outlet.target(), outlet.receiver());
-*///?} else {
-        var target = level.getBlockEntity(outlet.target());
-        return target == null ? null : target.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,
-                outlet.receiver()).resolve().orElse(null);
-//?}
+        return gregtech.engine.capability.BlockCapabilities.fluidHandler(level, outlet.target(), outlet.receiver());
     }
 
     /** The supplied tank is the controller's physical tank; the index is in its port's index space. */
@@ -179,14 +173,7 @@ public final class StructureOutputs {
             }
             var result = ItemPipeTransferAdapter.transfer(offer, () -> {
                 if (resolve(machine, output) == null) return null;
-//? if >=1.21.1 {
-                /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-                        outlet.target(), outlet.receiver());
-*///?} else {
-                var neighbor = level.getBlockEntity(outlet.target());
-                return neighbor == null ? null : neighbor.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER,
-                        outlet.receiver()).resolve().orElse(null);
-//?}
+                return gregtech.engine.capability.BlockCapabilities.itemHandler(level, outlet.target(), outlet.receiver());
             });
             if (result.accepted() > 0) {
                 source.extractItem(slot, result.accepted(), false);

@@ -13,8 +13,7 @@ public class IconSetPlantBlock extends BushBlock {
 
 //? if >=1.21.1 {
     /*@Override public com.mojang.serialization.MapCodec<IconSetPlantBlock> codec(){return com.mojang.serialization.MapCodec.unit(this);}
-*///?} else {
-//?}
+*///?}
     private final String iconName;
 
     public IconSetPlantBlock(Properties properties, String iconName) {

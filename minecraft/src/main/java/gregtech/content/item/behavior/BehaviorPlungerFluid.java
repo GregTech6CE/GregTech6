@@ -85,18 +85,12 @@ public final class BehaviorPlungerFluid {
     public static boolean plungeFluid(Level level, BlockPos pos, @Nullable Player player, ItemStack plunger,
                                       int costs) {
         if (level.isClientSide) return false;
-//? if >=1.21.1 {
-        /*if (level.getBlockEntity(pos)==null) return false; //
-*///?} else {
-        if (!(level.getBlockEntity(pos) instanceof IFluidHandler handler)) return false;
-//?}
+        var be = level.getBlockEntity(pos);
+        if (be == null) return false;
 
         for (Direction side : Direction.values()) {
-//? if >=1.21.1 {
-            /*IFluidHandler handler=level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,pos,side);
-            if (handler==null)continue;
-*///?} else {
-//?}
+            IFluidHandler handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side);
+            if (handler == null) continue;
             FluidStack simulated = handler.drain(DRAIN_AMOUNT, IFluidHandler.FluidAction.SIMULATE);
             if (simulated.isEmpty()) continue;
             if (!pay(plunger, costs, player)) return false;

@@ -60,7 +60,7 @@ public final class CraftingRecipeCompat {
 //? if >=1.21.1 {
     /*public static <T extends ShapelessRecipe> RecipeSerializer<T> wrapShapelessSerializer(
             Function<ShapelessRecipe, T> wrap, Function<T, ShapelessRecipe> unwrap) {
-        MapCodec<T> codec = new ShapelessRecipe.Serializer().codec().xmap(wrap, unwrap);
+        MapCodec<T> codec = RecipeSerializer.SHAPELESS_RECIPE.codec().xmap(wrap, unwrap);
         StreamCodec<RegistryFriendlyByteBuf, T> stream =
                 ShapelessRecipe.Serializer.STREAM_CODEC.map(wrap::apply, unwrap::apply);
         return new RecipeSerializer<>() {
@@ -78,7 +78,7 @@ public final class CraftingRecipeCompat {
 
     public static <T extends ShapedRecipe> RecipeSerializer<T> wrapShapedSerializer(
             Function<ShapedRecipe, T> wrap, Function<T, ShapedRecipe> unwrap) {
-        MapCodec<T> codec = new ShapedRecipe.Serializer().codec().xmap(wrap, unwrap);
+        MapCodec<T> codec = RecipeSerializer.SHAPED_RECIPE.codec().xmap(wrap, unwrap);
         StreamCodec<RegistryFriendlyByteBuf, T> stream =
                 ShapedRecipe.Serializer.STREAM_CODEC.map(wrap::apply, unwrap::apply);
         return new RecipeSerializer<>() {
@@ -101,6 +101,10 @@ public final class CraftingRecipeCompat {
 
     public static @Nullable Object customIngredientOf(Ingredient ingredient) {
         return ingredient.getCustomIngredient();
+    }
+
+    public static boolean isCustomIngredient(Ingredient ingredient) {
+        return ingredient.isCustom();
     }
 
     public static JsonElement ingredientToJson(Ingredient ingredient) {
@@ -203,6 +207,10 @@ public final class CraftingRecipeCompat {
 
     public static @Nullable Object customIngredientOf(Ingredient ingredient) {
         return ingredient;
+    }
+
+    public static boolean isCustomIngredient(Ingredient ingredient) {
+        return !ingredient.isVanilla();
     }
 
     public static JsonElement ingredientToJson(Ingredient ingredient) {

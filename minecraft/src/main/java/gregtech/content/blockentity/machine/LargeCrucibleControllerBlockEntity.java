@@ -56,8 +56,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         @Override public int getSlotLimit(int slot) { return slot == 0 ? 64 : 0; }
         @Override public boolean isItemValid(int slot, ItemStack stack) { return slot == 0 && cacheHandler().isItemValid(0, stack); }
     };
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> fluidCap = LazyOptional.empty();
     private LazyOptional<IItemHandler> itemCap = LazyOptional.empty();
 //?}

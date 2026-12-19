@@ -37,8 +37,7 @@ public abstract class GTHorizontalDirectionalBlock extends HorizontalDirectional
     protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() {
         return com.mojang.serialization.MapCodec.unit(this);
     }
-*///?} else {
-//?}
+*///?}
 
 //? if >=1.21.1 {
     /*@Override

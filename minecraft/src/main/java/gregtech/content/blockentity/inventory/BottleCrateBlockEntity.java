@@ -45,8 +45,7 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
 
     private CompoundTag removedInventory;
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IItemHandler> itemCapability = LazyOptional.of(() -> items);
 //?}
 
@@ -161,8 +160,7 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable net.minecraft.core.Direction side) {
         if (capability == ForgeCapabilities.ITEM_HANDLER) {

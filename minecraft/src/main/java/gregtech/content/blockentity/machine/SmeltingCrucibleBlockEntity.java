@@ -40,9 +40,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
+/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
@@ -961,12 +963,10 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     /*public IItemHandler itemInputHandler(@Nullable Direction side) {
         return side == Direction.UP && !isRemoved() ? itemInput : null;
     }
-
-    public net.neoforged.neoforge.fluids.capability.IFluidHandler moltenFluidHandler() {
 *///?} else {
     private net.minecraftforge.common.util.LazyOptional<IItemHandler> itemInputCapability =
             net.minecraftforge.common.util.LazyOptional.of(() -> itemInput);
-    private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler>
+    private net.minecraftforge.common.util.LazyOptional<IFluidHandler>
             moltenFluidCapability =
                     net.minecraftforge.common.util.LazyOptional.of(() -> new gregtech.engine.fluid.MoltenFluidHandler(this));
 
@@ -994,9 +994,9 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         moltenFluidCapability =
                 net.minecraftforge.common.util.LazyOptional.of(() -> new gregtech.engine.fluid.MoltenFluidHandler(this));
     }
-
-    public net.minecraftforge.fluids.capability.IFluidHandler moltenFluidHandler() {
 //?}
+
+    public IFluidHandler moltenFluidHandler() {
         return new gregtech.engine.fluid.MoltenFluidHandler(this);
     }
 }

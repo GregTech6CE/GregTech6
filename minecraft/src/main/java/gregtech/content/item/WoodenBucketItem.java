@@ -196,8 +196,7 @@ public final class WoodenBucketItem extends TechItem {
         return new Handler(stack);
     }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Override
     public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, net.minecraft.nbt.CompoundTag tag) {
         return new net.minecraftforge.common.capabilities.ICapabilityProvider() {

@@ -5,6 +5,7 @@ import gregtech.content.recipe.MaterialArrowRules;
 import gregtech.content.registry.GTProjectiles;
 import gregtech.engine.tool.MaterialEnchantmentStacks;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -14,8 +15,7 @@ import net.minecraft.world.level.Level;
 
 /** Native ballistics with GT6 material quality, plastic speed and original-stack pickup. */
 public final class MaterialArrowEntity extends AbstractArrow {
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private ItemStack ammo = new ItemStack(Items.ARROW);
 //?}
     private int age;
@@ -25,37 +25,39 @@ public final class MaterialArrowEntity extends AbstractArrow {
 //? if >=1.21.1 {
     /*public MaterialArrowEntity(Level level, LivingEntity shooter, ItemStack ammo, @org.jetbrains.annotations.Nullable ItemStack weapon) {
         super(GTProjectiles.MATERIAL_ARROW.get(), shooter, level, ammo.copyWithCount(1), weapon);
-        applyMaterialDamage(ammo);
+        initAmmo(ammo);
+    }
 *///?} else {
     public MaterialArrowEntity(Level level, LivingEntity shooter, ItemStack ammo) {
         super(GTProjectiles.MATERIAL_ARROW.get(), shooter, level);
-        setAmmo(ammo);
-//?}
+        initAmmo(ammo);
     }
+//?}
 
     public MaterialArrowEntity(Level level, double x, double y, double z, ItemStack ammo) {
 //? if >=1.21.1 {
         /*super(GTProjectiles.MATERIAL_ARROW.get(), x, y, z, level, ammo.copyWithCount(1), null);
-        applyMaterialDamage(ammo);
 *///?} else {
         super(GTProjectiles.MATERIAL_ARROW.get(), x, y, z, level);
-        setAmmo(ammo);
 //?}
+        initAmmo(ammo);
     }
 
+    private void initAmmo(ItemStack stack) {
 //? if >=1.21.1 {
-    /*private void applyMaterialDamage(ItemStack ammo) {
-        ammo = ammo.copyWithCount(1);
-        MaterialEnchantmentStacks.applyAmmo(ammo, level());
-        setPickupItemStack(ammo);
+        /*ItemStack single = getPickupItemStackOrigin();
+        if (single.isEmpty()) {
+            setPickupItemStack(single);
+            single = getPickupItemStackOrigin();
+        }
 *///?} else {
-    private void setAmmo(ItemStack stack) {
-        ammo = stack.copy();
-        ammo.setCount(1);
-        MaterialEnchantmentStacks.applyAmmo(ammo, level());
+        ammo = stack.isEmpty() ? new ItemStack(Items.ARROW) : stack.copyWithCount(1);
+        ItemStack single = ammo;
 //?}
-        if (ammo.getItem() instanceof MaterialFormItem form)
+        MaterialEnchantmentStacks.applyAmmo(single, level());
+        if (single.getItem() instanceof MaterialFormItem form) {
             setBaseDamage(MaterialArrowRules.baseDamage(form.getMaterial()));
+        }
     }
 
     public ItemStack ammunition() {
@@ -151,8 +153,7 @@ public final class MaterialArrowEntity extends AbstractArrow {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
         tag.put("GTAmmo", ammo.save(new CompoundTag()));
 //?}
         tag.putInt("GTArrowAge", age);
@@ -162,10 +163,14 @@ public final class MaterialArrowEntity extends AbstractArrow {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
 //? if >=1.21.1 {
-//?} else {
-        if (tag.contains("GTAmmo", 10)) {
+        /*if (!tag.contains("item", Tag.TAG_COMPOUND) && tag.contains("GTAmmo", Tag.TAG_COMPOUND)) {
+            ItemStack saved = gregtech.engine.stack.NbtCompat.readItem(tag.getCompound("GTAmmo"), registryAccess());
+            if (!saved.isEmpty()) setPickupItemStack(saved.copyWithCount(1));
+        }
+*///?} else {
+        if (tag.contains("GTAmmo", Tag.TAG_COMPOUND)) {
             ItemStack saved = ItemStack.of(tag.getCompound("GTAmmo"));
-            if (!saved.isEmpty()) { ammo = saved.copy(); ammo.setCount(1); }
+            if (!saved.isEmpty()) ammo = saved.copyWithCount(1);
         }
 //?}
         age = tag.getInt("GTArrowAge");

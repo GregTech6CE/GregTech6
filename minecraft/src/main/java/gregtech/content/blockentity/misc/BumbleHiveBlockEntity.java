@@ -96,8 +96,7 @@ public class BumbleHiveBlockEntity extends GTBlockEntity {
         tag.put("inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
     }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable net.minecraft.core.Direction side) {
         if (capability == ForgeCapabilities.ITEM_HANDLER) {

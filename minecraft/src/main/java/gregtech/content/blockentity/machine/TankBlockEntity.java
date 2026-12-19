@@ -32,10 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-
-
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
@@ -50,11 +47,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 fluid container tile entity. Handles wood barrels, plastic canisters, and metal drums. */
-//? if >=1.21.1 {
-/*public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gregtech.engine.fluid.FluidToolTarget, gregtech.content.cover.PanelCoverHost, gregtech.api.sensor.ProgressSensorSource {
-*///?} else {
-public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gregtech.engine.fluid.FluidToolTarget, gregtech.content.cover.PanelCoverHost, gregtech.api.sensor.ProgressSensorSource {    private final java.util.Map<Direction, LazyOptional<IFluidHandler>> componentFaceCaps = new java.util.EnumMap<>(Direction.class);
-
+public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gregtech.engine.fluid.FluidToolTarget, gregtech.content.cover.PanelCoverHost, gregtech.api.sensor.ProgressSensorSource {
+//? if <1.21.1 {
+    private final java.util.Map<Direction, LazyOptional<IFluidHandler>> componentFaceCaps = new java.util.EnumMap<>(Direction.class);
 //?}
     private final gregtech.content.cover.ComponentCoverStorage componentCovers = new gregtech.content.cover.ComponentCoverStorage(this);
     @Override public net.minecraft.world.item.ItemStack getCover(Direction side) { return componentCovers.get(side); }
@@ -75,18 +70,15 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
     private boolean autoOutput;
     /** GT6 {@code mMode & B[1]}: the barrel is sealed, which makes it ferment its contents. */
     private boolean softHammerState;
-//? if >=1.21.1 {
-    /*private boolean fluidAccessKnown;
+    private boolean fluidAccessKnown;
     private int blockedFluidMask;
-*///?}
 
     private static final String NBT_TEMPERATURE = "gt.temperature";
     private static final String NBT_AUTO_OUTPUT = "gt.auto_output";
     private static final String NBT_SOFT_HAMMER = "gt.soft_hammer";
 
     
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> handler = LazyOptional.of(() -> this);
 //?}
 
@@ -205,11 +197,7 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
                 if (!pipeState.getValue(FluidPipeBlock.propFor(side.getOpposite()))) continue;
             }
 
-//? if >=1.21.1 {
-            /*IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK,targetPos,side.getOpposite());
-*///?} else {
-            IFluidHandler target = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).orElse(null);
-//?}
+            IFluidHandler target = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (target == null) continue;
 
             // Original TileEntityBase08Barrel uses FL.move(tank, adjacent) with Long.MAX_VALUE:
@@ -238,13 +226,7 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
             if (tank.isEmpty()) break;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be == null) continue;
-//? if >=1.21.1 {
-            /*IFluidHandler target=level.getCapability(Capabilities.FluidHandler.BLOCK,worldPosition.relative(side),side.getOpposite());
-*///?} else {
-            LazyOptional<IFluidHandler> cap = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite());
-            if (!cap.isPresent()) continue;
-            IFluidHandler target = cap.orElse(null);
-//?}
+            IFluidHandler target = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (target == null) continue;
             FluidStack toSend = tank.getFluid();
             if (toSend.isEmpty()) break;
@@ -334,35 +316,33 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
 //? if >=1.21.1 {
     /*public @Nullable IFluidHandler capabilityHandler(@Nullable Direction side) {
         if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return null;
+        return side == null ? this : gregtech.content.cover.ComponentCoverAccess.fluids(this, side, this);
+    }
 *///?} else {
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
             if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return LazyOptional.empty();
-            return side==null?handler.cast():componentFaceCaps.computeIfAbsent(side,face->LazyOptional.of(()->gregtech.content.cover.ComponentCoverAccess.fluids(this,face,this))).cast();
+            return side == null
+                    ? handler.cast()
+                    : componentFaceCaps.computeIfAbsent(side, face -> LazyOptional.of(() -> gregtech.content.cover.ComponentCoverAccess.fluids(this, face, this))).cast();
         }
-//?}
-//? if >=1.21.1 {
-        /*return side==null?this:gregtech.content.cover.ComponentCoverAccess.fluids(this,side,this);
-*///?} else {
         return super.getCapability(cap, side);
-//?}
     }
+//?}
 
     private void onContentsChanged() {
         setChanged();
-//? if >=1.21.1 {
-        /*if (level != null) {
+        if (level != null) {
             int blocked = blockedFluidMask();
             // The handler reads contents and covers live. Only output-side availability needs
             // rediscovery; invalidating it on every amount change discards neighbouring caches.
             boolean accessChanged = !fluidAccessKnown || blockedFluidMask != blocked;
             fluidAccessKnown = true;
             blockedFluidMask = blocked;
-            if (accessChanged) level.invalidateCapabilities(worldPosition);
+            if (accessChanged) gregtech.platform.Mc.invalidateCapabilities(level, worldPosition);
             if (!level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
-*///?}
     }
 
 //? if <1.21.1 {
@@ -372,6 +352,12 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
         handler.invalidate();
         componentFaceCaps.values().forEach(LazyOptional::invalidate);
         componentFaceCaps.clear();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        handler = LazyOptional.of(() -> this);
     }
 //?}
 
@@ -414,9 +400,7 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
         autoOutput = tag.contains(NBT_AUTO_OUTPUT) && tag.getBoolean(NBT_AUTO_OUTPUT);
         softHammerState = tag.contains(NBT_SOFT_HAMMER) && tag.getBoolean(NBT_SOFT_HAMMER);
         if (tag.contains("gt.tank")) NbtCompat.readTank(tank, tag.getCompound("gt.tank"), lookup);
-//? if >=1.21.1 {
-        /*fluidAccessKnown = false;
-*///?}
+        fluidAccessKnown = false;
     }
 
     @Override

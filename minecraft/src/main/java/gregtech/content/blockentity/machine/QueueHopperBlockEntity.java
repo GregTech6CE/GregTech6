@@ -77,8 +77,7 @@ public class QueueHopperBlockEntity extends GTBlockEntity
     private boolean blockUpdated;
     private byte mSuctionTimer = 20;
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IItemHandler> handler = LazyOptional.of(() -> this);
 //?}
 
@@ -240,21 +239,13 @@ public class QueueHopperBlockEntity extends GTBlockEntity
         BlockPos targetPos = worldPosition.relative(facing);
         if (level.getBlockState(targetPos).getBlock() instanceof BaseRailBlock) {
             for (AbstractMinecart cart : level.getEntitiesOfClass(AbstractMinecart.class, new AABB(targetPos))) {
-//? if >=1.21.1 {
-                /*IItemHandler h = cart.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ENTITY);
-*///?} else {
-                IItemHandler h = cart.getCapability(ForgeCapabilities.ITEM_HANDLER, facing.getOpposite()).orElse(null);
-//?}
+                IItemHandler h = gregtech.engine.capability.BlockCapabilities.entityItemHandler(cart, facing.getOpposite());
                 if (h != null) return h;
             }
             return null;
         }
         BlockEntity be = level.getBlockEntity(targetPos);
-//? if >=1.21.1 {
-        /*if (be != null) return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,targetPos,facing.getOpposite());
-*///?} else {
-        if (be != null) return be.getCapability(ForgeCapabilities.ITEM_HANDLER, facing.getOpposite()).orElse(null);
-//?}
+        if (be != null) return gregtech.engine.capability.BlockCapabilities.itemHandler(be, facing.getOpposite());
         return null;
     }
 
@@ -264,22 +255,14 @@ public class QueueHopperBlockEntity extends GTBlockEntity
         BlockPos abovePos = worldPosition.above();
         if (level.getBlockState(abovePos).getBlock() instanceof BaseRailBlock) {
             for (AbstractMinecart cart : level.getEntitiesOfClass(AbstractMinecart.class, new AABB(abovePos))) {
-//? if >=1.21.1 {
-                /*IItemHandler h = cart.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ENTITY);
-*///?} else {
-                IItemHandler h = cart.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.DOWN).orElse(null);
-//?}
+                IItemHandler h = gregtech.engine.capability.BlockCapabilities.entityItemHandler(cart, Direction.DOWN);
                 if (h != null) return h;
             }
         }
         BlockEntity aboveBe = level.getBlockEntity(abovePos);
         if (aboveBe != null) {
             if (aboveBe.getClass().getName().contains("Anvil")) return null; // skip anvils, use world suction
-//? if >=1.21.1 {
-            /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,abovePos,Direction.DOWN);
-*///?} else {
-            return aboveBe.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.DOWN).orElse(null);
-//?}
+            return gregtech.engine.capability.BlockCapabilities.itemHandler(aboveBe, Direction.DOWN);
         }
         return null;
     }
@@ -556,7 +539,8 @@ public class QueueHopperBlockEntity extends GTBlockEntity
 
 //? if >=1.21.1 {
     /*public IItemHandler capabilityHandler(@Nullable Direction side) {
-        return side==null?this:sideCaps.computeIfAbsent(side,SidedHandler::new);
+        return side == null ? this : sideCaps.computeIfAbsent(side, SidedHandler::new);
+    }
 *///?} else {
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
@@ -567,8 +551,8 @@ public class QueueHopperBlockEntity extends GTBlockEntity
             return sideCaps.computeIfAbsent(side, s -> LazyOptional.of(() -> new SidedHandler(s))).cast();
         }
         return super.getCapability(cap, side);
-//?}
     }
+//?}
 
 //? if >=1.21.1 {
     /*private final java.util.Map<Direction,IItemHandler> sideCaps =
@@ -579,7 +563,9 @@ public class QueueHopperBlockEntity extends GTBlockEntity
 
 //? if >=1.21.1 {
     /*public void invalidateItemCapabilities() {
-        sideCaps.clear();if (level!=null)level.invalidateCapabilities(worldPosition);
+        sideCaps.clear();
+        if (level != null) level.invalidateCapabilities(worldPosition);
+    }
 *///?} else {
     @Override
     public void invalidateCaps() {
@@ -587,8 +573,14 @@ public class QueueHopperBlockEntity extends GTBlockEntity
         handler.invalidate();
         sideCaps.values().forEach(LazyOptional::invalidate);
         sideCaps.clear();
-//?}
     }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        handler = LazyOptional.of(() -> this);
+    }
+//?}
 
     // ── Wrench / tool interaction ───────────────────────────────────────
 

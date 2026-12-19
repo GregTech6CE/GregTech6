@@ -22,6 +22,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
@@ -265,6 +266,22 @@ public final class Mc {
     public static void igniteForSeconds(Entity target, int seconds) {
         target.igniteForSeconds(seconds);
     }
+
+    public static double horseJumpStrength(AbstractHorse horse) {
+        return horse.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH);
+    }
+
+    public static TagKey<Item> colorlessGlassItemsTag() {
+        return Tags.Items.GLASS_BLOCKS_COLORLESS;
+    }
+
+    public static TagKey<Item> leatherItemsTag() {
+        return Tags.Items.LEATHERS;
+    }
+
+    public static void invalidateCapabilities(@Nullable Level level, BlockPos pos) {
+        if (level != null) level.invalidateCapabilities(pos);
+    }
 *///?} else {
     public static BlockBehaviour.Properties copyBlockProperties(BlockBehaviour source) {
         return BlockBehaviour.Properties.copy(source);
@@ -350,6 +367,21 @@ public final class Mc {
 
     public static void igniteForSeconds(Entity target, int seconds) {
         target.setSecondsOnFire(seconds);
+    }
+
+    public static double horseJumpStrength(AbstractHorse horse) {
+        return horse.getCustomJump();
+    }
+
+    public static TagKey<Item> colorlessGlassItemsTag() {
+        return Tags.Items.GLASS_COLORLESS;
+    }
+
+    public static TagKey<Item> leatherItemsTag() {
+        return Tags.Items.LEATHER;
+    }
+
+    public static void invalidateCapabilities(@Nullable Level level, BlockPos pos) {
     }
 //?}
 }

@@ -2,14 +2,13 @@ package gregtech.engine.energy;
 
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.GregTechConstants;
+import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.capabilities.Capabilities;
 *///?} else {
 import net.minecraftforge.energy.IEnergyStorage;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 //?}
 import javax.annotation.Nullable;
 
@@ -18,11 +17,7 @@ public final class EnergyCompat {
     private EnergyCompat() {}
     @Nullable private static IEnergyStorage storage(BlockEntity receiver, @Nullable Direction side) {
         if (receiver == null || receiver.isRemoved()) return null;
-//? if >=1.21.1 {
-        /*return receiver.getLevel() == null ? null : receiver.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, receiver.getBlockPos(), side);
-*///?} else {
-        return receiver.getCapability(ForgeCapabilities.ENERGY, side).orElse(null);
-//?}
+        return BlockCapabilities.energyStorage(receiver, side);
     }
     private static long fePacketSize(GregTechTags.Tag type, long size) {
         if (size == 0 || size == Long.MIN_VALUE || type == GregTechTags.Energy.KU && size < 0) return 0;

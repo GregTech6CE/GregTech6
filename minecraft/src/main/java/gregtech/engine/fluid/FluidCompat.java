@@ -97,12 +97,8 @@ public final class FluidCompat {
 
     /** Resolves the fluid type's bucket empty or fill sound, or {@code null} when unset. */
     public static SoundEvent bucketSound(FluidStack stack, boolean empty) {
-//? if >=1.21.1 {
-        /*return stack.getFluidType().getSound(stack, empty ? SoundActions.BUCKET_EMPTY : SoundActions.BUCKET_FILL);
-*///?} else {
         return stack.getFluid().getFluidType().getSound(
                 stack, empty ? SoundActions.BUCKET_EMPTY : SoundActions.BUCKET_FILL);
-//?}
     }
 
     /** Same fluid and same data components / NBT tag, ignoring stack amount. */

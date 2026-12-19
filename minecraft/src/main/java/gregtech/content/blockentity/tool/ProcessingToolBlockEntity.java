@@ -41,8 +41,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     public FluidTankGT[] inputTanksForInspection() { return inputs.clone(); }
     public FluidTankGT[] outputTanksForInspection() { return outputs.clone(); }
     private final IItemHandler itemHandler;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IItemHandler> itemCap;
     private LazyOptional<IFluidHandler> fluidCap;
 //?}
@@ -100,8 +99,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
                 return slot < recipes.itemInputSlots ? ItemStack.EMPTY : items.extractItem(slot, amount, simulate);
             }
         };
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
         itemCap = LazyOptional.of(() -> itemHandler);
         fluidCap = LazyOptional.of(() -> fluids);
 //?}

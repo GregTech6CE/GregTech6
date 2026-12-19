@@ -16,8 +16,7 @@ import java.util.Map;
 public final class BlackSandBlock extends FallingBlock {
 //? if >=1.21.1 {
     /*@Override protected com.mojang.serialization.MapCodec<? extends FallingBlock> codec(){return com.mojang.serialization.MapCodec.unit(this);}
-*///?} else {
-//?}
+*///?}
     public record Spec(String material, int dustColor) {}
 
     private static final Map<String,Spec> SPECS=BlackSandDefinitions.SPECS.entrySet().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(Map.Entry::getKey,e->new Spec(e.getValue().material(),e.getValue().dustColor())));

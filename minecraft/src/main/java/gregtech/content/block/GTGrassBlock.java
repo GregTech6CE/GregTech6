@@ -11,8 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.PlantType;
 //?}
@@ -31,14 +30,16 @@ public final class GTGrassBlock extends IconSetBlock {
         return List.of(new ItemStack(Blocks.DIRT));
     }
 
-    @Override
 //? if >=1.21.1 {
-    /*public net.neoforged.neoforge.common.util.TriState canSustainPlant(BlockState state,BlockGetter level,BlockPos pos,Direction side,BlockState plant){
+    /*@Override
+    public net.neoforged.neoforge.common.util.TriState canSustainPlant(BlockState state,BlockGetter level,BlockPos pos,Direction side,BlockState plant){
         if (side!=Direction.UP)return net.neoforged.neoforge.common.util.TriState.FALSE;
         if (plant.is(Blocks.SUGAR_CANE)){for (Direction horizontal:Direction.Plane.HORIZONTAL)if (level.getFluidState(pos.relative(horizontal)).is(FluidTags.WATER))return net.neoforged.neoforge.common.util.TriState.TRUE;return net.neoforged.neoforge.common.util.TriState.FALSE;}
         if (gregtech.content.block.plant.GTPlantSign.isPlant(plant.getBlock()))return net.neoforged.neoforge.common.util.TriState.TRUE;
         return net.neoforged.neoforge.common.util.TriState.DEFAULT;
+    }
 *///?} else {
+    @Override
     public boolean canSustainPlant(BlockState state, BlockGetter level, BlockPos pos,
                                    Direction side, IPlantable plant) {
         if (side != Direction.UP) return false;
@@ -51,6 +52,6 @@ public final class GTGrassBlock extends IconSetBlock {
             if (level.getFluidState(pos.relative(horizontal)).is(FluidTags.WATER)) return true;
         }
         return false;
-//?}
     }
+//?}
 }

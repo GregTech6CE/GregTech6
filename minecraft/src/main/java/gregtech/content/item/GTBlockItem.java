@@ -36,6 +36,12 @@ public class GTBlockItem extends BlockItem {
         int duration = onGetUseDuration(stack, entity);
         return duration >= 0 ? duration : super.getUseDuration(stack, entity);
     }
+
+    @Override
+    public void verifyComponentsAfterLoad(ItemStack stack) {
+        super.verifyComponentsAfterLoad(stack);
+        onVerifyComponentsAfterLoad(stack);
+    }
 *///?} else {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level,
@@ -91,5 +97,9 @@ public class GTBlockItem extends BlockItem {
     /** Appends block-item tooltip lines across 1.20.1 / 1.21.1. */
     protected void appendTooltip(ItemStack stack, @Nullable Level level,
             List<Component> tooltip, TooltipFlag flag) {
+    }
+
+    /** Hook invoked on 1.21.1 after item components are loaded; no-op on 1.20.1. */
+    protected void onVerifyComponentsAfterLoad(ItemStack stack) {
     }
 }

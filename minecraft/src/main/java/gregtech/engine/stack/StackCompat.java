@@ -95,4 +95,70 @@ public final class StackCompat {
     public static ItemStack transmuteCopy(ItemStack stack, ItemLike target) {
         return transmuteCopy(stack, target, stack.getCount());
     }
+
+//? if >=1.21.1 {
+    /*public static int mapId(ItemStack stack) {
+        if (!stack.is(net.minecraft.world.item.Items.FILLED_MAP)) return -1;
+        var id = stack.get(net.minecraft.core.component.DataComponents.MAP_ID);
+        return id == null ? -1 : id.id();
+    }
+
+    public static ItemStack filledMap(int id) {
+        if (id < 0) return ItemStack.EMPTY;
+        var map = new ItemStack(net.minecraft.world.item.Items.FILLED_MAP);
+        map.set(net.minecraft.core.component.DataComponents.MAP_ID,
+                new net.minecraft.world.level.saveddata.maps.MapId(id));
+        return map;
+    }
+
+    public static void setMaxStackSize(ItemStack stack, int size) {
+        stack.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, size);
+    }
+
+    public static int maxStackSizeOr(ItemStack stack, int fallback) {
+        return Math.min(fallback, stack.getOrDefault(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, fallback));
+    }
+
+    public static boolean hasAttachedVanillaContents(ItemStack stack) {
+        var container = stack.get(net.minecraft.core.component.DataComponents.CONTAINER);
+        return stack.has(net.minecraft.core.component.DataComponents.ENTITY_DATA)
+                || stack.has(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA)
+                || stack.has(net.minecraft.core.component.DataComponents.CONTAINER_LOOT)
+                || stack.has(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES)
+                || (container != null && !container.equals(net.minecraft.world.item.component.ItemContainerContents.EMPTY));
+    }
+
+    public static boolean hasCustomToolData(ItemStack stack) {
+        return !java.util.Objects.equals(
+                stack.get(net.minecraft.core.component.DataComponents.TOOL),
+                stack.getItem().components().get(net.minecraft.core.component.DataComponents.TOOL));
+    }
+*///?} else {
+    public static int mapId(ItemStack stack) {
+        if (!stack.is(net.minecraft.world.item.Items.FILLED_MAP)) return -1;
+        Integer id = net.minecraft.world.item.MapItem.getMapId(stack);
+        return id == null ? -1 : id;
+    }
+
+    public static ItemStack filledMap(int id) {
+        if (id < 0) return ItemStack.EMPTY;
+        var map = new ItemStack(net.minecraft.world.item.Items.FILLED_MAP);
+        StackData.putInt(map, "map", id);
+        return map;
+    }
+
+    public static void setMaxStackSize(ItemStack stack, int size) {}
+
+    public static int maxStackSizeOr(ItemStack stack, int fallback) {
+        return fallback;
+    }
+
+    public static boolean hasAttachedVanillaContents(ItemStack stack) {
+        return false;
+    }
+
+    public static boolean hasCustomToolData(ItemStack stack) {
+        return false;
+    }
+//?}
 }

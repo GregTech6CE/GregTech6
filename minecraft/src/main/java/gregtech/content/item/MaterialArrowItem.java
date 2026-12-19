@@ -37,9 +37,9 @@ public final class MaterialArrowItem extends ArrowItem implements MaterialFormIt
         if (!level.isClientSide) gregtech.engine.tool.MaterialEnchantmentStacks.applyAmmo(stack, level);
     }
 
-    @Override
 //? if >=1.21.1 {
-    /*public AbstractArrow createArrow(Level level, ItemStack ammo, LivingEntity shooter, @Nullable ItemStack weapon) {
+    /*@Override
+    public AbstractArrow createArrow(Level level, ItemStack ammo, LivingEntity shooter, @Nullable ItemStack weapon) {
         return new MaterialArrowEntity(level, shooter, ammo, weapon);
     }
 
@@ -49,11 +49,13 @@ public final class MaterialArrowItem extends ArrowItem implements MaterialFormIt
         var arrow = new MaterialArrowEntity(level, pos.x(), pos.y(), pos.z(), ammo);
         arrow.pickup = AbstractArrow.Pickup.ALLOWED;
         return arrow;
+    }
 *///?} else {
+    @Override
     public AbstractArrow createArrow(Level level, ItemStack ammo, LivingEntity shooter) {
         return new MaterialArrowEntity(level, shooter, ammo);
-//?}
     }
+//?}
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, net.minecraft.world.entity.player.Player player,
@@ -70,12 +72,15 @@ public final class MaterialArrowItem extends ArrowItem implements MaterialFormIt
     @Override
     public String getDescriptionId() { return "item.gt6ce." + prefix.getRegistryName(); }
 
-    @Override
 //? if >=1.21.1 {
-    /*public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-*///?} else {
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-//?}
+    /*@Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         MaterialTooltips.append(stack, material, prefix, tooltip, flag);
     }
+*///?} else {
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        MaterialTooltips.append(stack, material, prefix, tooltip, flag);
+    }
+//?}
 }

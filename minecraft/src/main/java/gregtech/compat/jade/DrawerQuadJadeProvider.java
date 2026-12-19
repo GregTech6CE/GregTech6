@@ -7,8 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 //?}
@@ -47,13 +46,15 @@ public enum DrawerQuadJadeProvider implements
         return -100;
     }
 
-    @Override
 //? if >=1.21.1 {
-    /*public List<ViewGroup<ItemStack>> getGroups(Accessor<?> accessor) {
+    /*@Override
+    public List<ViewGroup<ItemStack>> getGroups(Accessor<?> accessor) {
         if (!(accessor instanceof BlockAccessor block)
                 || !(block.getBlockEntity() instanceof DrawerQuadBlockEntity drawer)) return null;
         return groups(drawer, block.getHitResult());
+    }
 *///?} else {
+    @Override
     public List<ViewGroup<ItemStack>> getGroups(
             ServerPlayer player, ServerLevel world, DrawerQuadBlockEntity drawer, boolean showDetails) {
         if (player == null || player.serverLevel() != world || drawer.getLevel() != world) return List.of();
@@ -61,8 +62,8 @@ public enum DrawerQuadJadeProvider implements
         // Recast the authoritative player sight line using Jade's own viewing range.
         HitResult hit = player.pick(Math.sqrt(snownee.jade.Jade.MAX_DISTANCE_SQR), 1.0F, false);
         return hit instanceof BlockHitResult blockHit ? groups(drawer, blockHit) : List.of();
-//?}
     }
+//?}
 
     private static List<ViewGroup<ItemStack>> groups(DrawerQuadBlockEntity drawer, BlockHitResult hit) {
         var level = drawer.getLevel();

@@ -22,14 +22,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
+import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -182,12 +181,7 @@ public final class CoverUtilityBehaviors {
         if (!level.hasChunkAt(front)) return false;
         BlockEntity be = level.getBlockEntity(front);
         if (be == null) return false;
-//? if >=1.21.1 {
-        /*IItemHandler source = level.getCapability(Capabilities.ItemHandler.BLOCK,front,side.getOpposite());
-*///?} else {
-        IItemHandler source = be.getCapability(ForgeCapabilities.ITEM_HANDLER, side.getOpposite())
-                .resolve().orElse(null);
-//?}
+        IItemHandler source = BlockCapabilities.itemHandler(be, side.getOpposite());
         if (source == null) return false;
 
         boolean present = !filter.isEmpty();
@@ -476,16 +470,8 @@ public final class CoverUtilityBehaviors {
         BlockPos front = machinePos.relative(side);
         if (!level.hasChunkAt(front)) return false;
 
-        IFluidHandler frontTank = null;
         BlockEntity be = level.getBlockEntity(front);
-        if (be != null) {
-//? if >=1.21.1 {
-            /*frontTank = level.getCapability(Capabilities.FluidHandler.BLOCK,front,side.getOpposite());
-*///?} else {
-            frontTank = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite())
-                    .resolve().orElse(null);
-//?}
-        }
+        IFluidHandler frontTank = BlockCapabilities.fluidHandler(be, side.getOpposite());
         if (frontTank != null) return moveInto(frontTank, tank);
         // A full pipe can vent gas into open air. Liquid requires a receiving tank.
         return FluidHazards.isGas(content.getFluid())

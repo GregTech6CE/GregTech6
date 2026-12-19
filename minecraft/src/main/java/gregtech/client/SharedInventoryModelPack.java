@@ -614,17 +614,32 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
     }
 
     record Reference(ResourceLocation parent) implements IUnbakedGeometry<Reference> {
+//? if >=1.21.1 {
+        /*@Override
+        public net.minecraft.client.resources.model.BakedModel bake(IGeometryBakingContext context,
+                net.minecraft.client.resources.model.ModelBaker baker,
+                java.util.function.Function<net.minecraft.client.resources.model.Material,
+                        net.minecraft.client.renderer.texture.TextureAtlasSprite> sprites,
+                net.minecraft.client.resources.model.ModelState state,
+                net.minecraft.client.renderer.block.model.ItemOverrides overrides) {
+            return bakeModel(context, baker, state, overrides);
+        }
+*///?} else {
         @Override
         public net.minecraft.client.resources.model.BakedModel bake(IGeometryBakingContext context,
                 net.minecraft.client.resources.model.ModelBaker baker,
                 java.util.function.Function<net.minecraft.client.resources.model.Material,
                         net.minecraft.client.renderer.texture.TextureAtlasSprite> sprites,
                 net.minecraft.client.resources.model.ModelState state,
-//? if >=1.21.1 {
-                /*net.minecraft.client.renderer.block.model.ItemOverrides overrides) {
-*///?} else {
                 net.minecraft.client.renderer.block.model.ItemOverrides overrides, ResourceLocation modelLocation) {
+            return bakeModel(context, baker, state, overrides);
+        }
 //?}
+
+        private net.minecraft.client.resources.model.BakedModel bakeModel(IGeometryBakingContext context,
+                net.minecraft.client.resources.model.ModelBaker baker,
+                net.minecraft.client.resources.model.ModelState state,
+                net.minecraft.client.renderer.block.model.ItemOverrides overrides) {
             return BlockItemModelHelper.applyContext(
                     baker.bake(parent, state),
                     context.getTransforms(),

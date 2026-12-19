@@ -40,8 +40,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     public long storedPumpEnergy() { return energyBuffer; }
     public FluidTankGT tankForInspection() { return tank; }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> fluidCap;
 //?}
 
@@ -267,10 +266,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
             if (!level.hasChunkAt(worldPosition.relative(side))) continue;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be == null) continue;
-//? if >=1.21.1 {
-            /*IFluidHandler handler = level.getCapability(
-                    net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                    be.getBlockPos(), side.getOpposite());
+            IFluidHandler handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (handler == null) continue;
             var offer = tank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
             if (offer.isEmpty()) continue;
@@ -278,21 +274,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
             if (capacity <= 0) continue;
             offer.setAmount(Math.min(offer.getAmount(), capacity));
             int received = handler.fill(offer, IFluidHandler.FluidAction.EXECUTE);
-            if (received > 0)
-                tank.drain(Math.min(received, offer.getAmount()), IFluidHandler.FluidAction.EXECUTE);
-
-*///?} else {
-            LazyOptional<IFluidHandler> cap = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite());
-            cap.ifPresent(handler -> {
-                var offer = tank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
-                if (offer.isEmpty()) return;
-                int capacity = handler.fill(offer, IFluidHandler.FluidAction.SIMULATE);
-                if (capacity <= 0) return;
-                offer.setAmount(Math.min(offer.getAmount(), capacity));
-                int received = handler.fill(offer, IFluidHandler.FluidAction.EXECUTE);
-                if (received > 0) tank.drain(Math.min(received, offer.getAmount()), IFluidHandler.FluidAction.EXECUTE);
-            });
-//?}
+            if (received > 0) tank.drain(Math.min(received, offer.getAmount()), IFluidHandler.FluidAction.EXECUTE);
         }
     }
 }
