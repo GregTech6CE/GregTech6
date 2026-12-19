@@ -17,8 +17,9 @@ Python 3.10 或更新版本，仅使用标准库（UTF-8）。
 
 ## 输入
 
-- **共享源码**：`minecraft/src/main/java`、`api/minecraft/src`。
-- **节点源码**（用于 Wave 1a `BlockEntity` 节点子类核对、`MALFORMED_UUID` 与 `1.20.1-forge` 能力生命周期检查）：`minecraft/versions/1.20.1-forge/src/main/java`、`minecraft/versions/1.21.1-neoforge/src/main/java`。
+- **共享源码**：`minecraft/src/main/java`、`minecraft/src/bridge/java`（目录不存在或为空时安全跳过）、`api/minecraft/src`。
+- **节点源码**（用于 Wave 1a `BlockEntity` 节点子类核对、`VERSION_NODE_SC`、`MALFORMED_UUID` 与 `1.20.1-forge` 能力生命周期检查）：`minecraft/versions/1.20.1-forge/src/main/java`、`minecraft/versions/1.21.1-neoforge/src/main/java`（及 `minecraft/versions/*/src/main/java` 下新增版本节点）。
+- **纯领域源码**（用于 `PURE_CORE_SC` 检查）：`core/src/main/java`、`api/common/src/main/java`。
 
 ## 二维归因矩阵
 
@@ -37,6 +38,8 @@ Python 3.10 或更新版本，仅使用标准库（UTF-8）。
 | --- | --- | --- |
 | `UNCLOSED_MARKER` | 闭环结构 | 存在未闭合的 `//? if ... {` 栈或孤立的 `//?}` / `//?} else {` 标记 |
 | `SHARED_PLATFORM_REF` | 分层边界 | 共享输入中引用 `gregtech.platform.forge` 或 `gregtech.platform.neoforge` |
+| `VERSION_NODE_SC` | 分层边界 | 版本节点源码（`minecraft/versions/*/src/main/java`）中出现任意 `//?` Stonecutter 标记（忽略字符串、文本块与普通注释中的正文引用） |
+| `PURE_CORE_SC` | 分层边界 | 纯领域源码（`core/src/main/java` 或 `api/common/src/main/java`）中出现任意 `//?` Stonecutter 标记（忽略字符串、文本块与普通注释中的正文引用） |
 | `EMPTY_BLOCK` | 死分支 | `//?` 块两侧均无有效代码行（全空或纯注释） |
 | `IDENTICAL_BRANCH` | 死分支 | 双侧 `//? ... else` 块规范化空白后代码完全一致 |
 | `SPLIT_DUPLICATE` | 死分支 | 同文件内两个单侧条件块包含完全相同的重复正文 |
@@ -44,7 +47,7 @@ Python 3.10 或更新版本，仅使用标准库（UTF-8）。
 | `UNBALANCED_BRACE_BRANCH` | 反模式 | 剔除注释、字符串/字符字面量与 Stonecutter 包裹符后，分支两侧 `{`/`}` 净增量不相等（对称非零增量如方法头分叉仅作信息项 `symmetric_brace_split_blocks` 统计，不判硬违规） |
 | `IMPORT_AFTER_CLASS_JAVADOC` | 反模式 | 在任一目标版本展开视图中，位于 `package` 之后的类 Javadoc 后又出现 `import` 语句（忽略 `package-info.java`、文件头版权注释与多行文本块） |
 | `MALFORMED_UUID` | 反模式 | 共享层或节点层中 `UUID.fromString("...")` 字面量长度不为 36 或不符合标准十六进制 UUID 格式（忽略动态变量参数与注释） |
-| `COMPAT_RAW_STACK_NBT` | 反模式 | `minecraft/src/main/java/gregtech/compat/` 中绕过 `NbtCompat` 直接调用 `ItemStack.of(...)`、`FluidStack.loadFluidStackFromNBT(...)`、`.save(new CompoundTag...)` 或 `.writeToNBT(...)` |
+| `COMPAT_RAW_STACK_NBT` | 反模式 | `minecraft/src/main/java/gregtech/compat/` 或 `minecraft/src/bridge/java/gregtech/compat/` 中绕过 `NbtCompat` 直接调用 `ItemStack.of(...)`、`FluidStack.loadFluidStackFromNBT(...)`、`.save(new CompoundTag...)` 或 `.writeToNBT(...)` |
 | `INVALIDATE_CAPS_WITHOUT_REVIVE` | 反模式 | 共享层或 `1.20.1-forge` 中覆写 `void invalidateCaps()` 却未实现 `void reviveCaps()` 的 `BlockEntity`（排除非 `BlockEntity` 辅助类，以及在 `invalidateCaps()` 中清空全部 `LazyOptional` 引用/映射并在 `getCapability()` 中通过 `LazyOptional.of(...)` 按需重建或纯委托子对象的安全实现） |
 
 ## 命令
@@ -74,15 +77,16 @@ python -I -m unittest discover -s tools/stonecutter/test -p "test_*.py" -v
 配合代码与文档改动时的常规本地验证：
 
 ```bash
-./gradlew checkFormat compileBothPlatforms --console=plain
+./gradlew checkFormat checkCorePurity checkBridgeBoundaries compileBothPlatforms --console=plain
 python -I tools/validation/route.py check
 ```
 
 ## 输出
 
 - **闭环统计**：扫描文件数、含 `//?` 文件数、总块数（双侧 / 单侧 / 双空）、嵌套块数、对称括号分裂数（信息项）、未闭合栈与孤立标记（必须为 0）。
+- **源码根分层统计**：在文本汇总（`Source Root Breakdown`）与 JSON 报告（`layers`、`forbidden_roots` 及每条块的 `layer` 字段）中分别统计 `minecraft/src/main`、`minecraft/src/bridge`、`api/minecraft/src` 的文件数、含 `//?` 文件数、块数与待清理/地板数量，并汇总各禁入 `//?` 根目录的扫描文件数与违规数（目录为空或缺失时计 0）。
 - **二维矩阵**：按 `origin` × `disposition` 统计，并分离 `Actionable Backlog` 与 `FLOOR_KEEP`。
 - **Wave 汇总与切片**：按 `Wave 1a`–`Wave 4` 与 `Floor` 输出文件数、块数及排序文件清单（JSON 同时包含 Wave 1a `BlockEntity` 父类分布与节点子类检查）。
-- **硬违规**：按上表 11 条规则输出文件、行号、类型与摘要；无违规时输出空列表。
+- **硬违规**：按上表 13 条规则输出文件、行号、类型与摘要；无违规时输出空列表。
 
 跨版本裁决原则、四层架构与 `//?` 写法规范见 [Stonecutter 跨版本维护](../../docs/architecture/stonecutter/README.md) 与 [Stonecutter 设计](../../docs/architecture/stonecutter/design.md)。
