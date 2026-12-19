@@ -65,12 +65,10 @@ public final class FluidBootstrap {
             if (flEntry.usesVanillaFluid()) {
                 String displayPath = RegisteredFluids.sanitizePath(flEntry.registryName());
                 if (seenItemPaths.add("fluid_item_" + displayPath))
-                    GTFluidItems.bindFluidItem(
-                            field,
-                            registrar.item(
-                                    GregTech.NAMESPACE,
-                                    "fluid_item_" + displayPath,
-                                    () -> new FluidItem(flEntry, new Item.Properties())));
+                    GTFluidItems.registerEntry(registrar.item(
+                            GregTech.NAMESPACE,
+                            "fluid_item_" + displayPath,
+                            () -> new FluidItem(flEntry, new Item.Properties())));
                 continue;
             }
 
@@ -146,7 +144,7 @@ public final class FluidBootstrap {
             // Fluid item
             gregtech.content.registry.RegisteredItem<FluidItem> itemRO = registrar.item(
                     namespace, "fluid_item_" + itemPath, () -> new FluidItem(flEntry, new Item.Properties()));
-            GTFluidItems.bindFluidItem(field, itemRO);
+            GTFluidItems.registerEntry(itemRO);
 
             count++;
         }

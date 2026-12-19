@@ -12,8 +12,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 
 /** NeoForge runtime crafting contributions for {@link RecipePublication}. */
-public final class OvenRecipeLifecycle {
-    private OvenRecipeLifecycle() {}
+public final class RuntimeRecipeLifecycle {
+    private RuntimeRecipeLifecycle() {}
 
     static void contribute(RecipeManager manager, RegistryAccess access) {
         List<RecipeHolder<?>> recipes = new ArrayList<>(manager.getRecipes());

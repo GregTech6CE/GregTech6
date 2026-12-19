@@ -206,13 +206,8 @@ public final class AddonPlatformServices extends AddonPlatform {
         RegisteredFluids.FluidEntry entry = RegisteredFluids.get(name);
         if (entry == null) return FluidStack.EMPTY;
         if (entry.isVanillaLava()) return new FluidStack(Fluids.FLOWING_LAVA, millibuckets);
-        var fluid = GTFluids.flowing(name);
-//? if >=1.21.1 {
-/*        if (fluid == null || !fluid.isBound()) return FluidStack.EMPTY;
-*///?} else {
-        if (fluid == null || !fluid.isPresent()) return FluidStack.EMPTY;
-//?}
-        return new FluidStack(fluid.get(), millibuckets);
+        var fluid = GTFluids.flowingFluid(name);
+        return fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, millibuckets);
     }
 
     @Override
