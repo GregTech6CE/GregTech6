@@ -2,6 +2,10 @@ package gregtech.content.food;
 
 import gregtech.content.data.generated.GTFoodItemsGen;
 import gregtech.platform.Mc;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -9,11 +13,6 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * GT6's food items ({@code gregtech/items/MultiItemFood.java}): what each of them feeds you and what it
@@ -48,19 +47,39 @@ public final class GTFoodItems {
      * GT6 {@code FoodStat}'s food numbers: {@code aFoodLevel}/{@code aSaturation} (vanilla food data),
      * {@code aHydration}/{@code aTemperature} (ENVM only), {@code aAlwaysEdible}/{@code aIsRotten}.
      */
-    public record Food(int level, float saturation, int hydration, int temperature,
-                       boolean alwaysEdible, boolean rotten) {}
+    public record Food(
+            int level, float saturation, int hydration, int temperature, boolean alwaysEdible, boolean rotten) {}
 
     /**
      * One GT6 food item: the port's item id, its GT6 display name, its GT6 {@code addItem} meta id (the
      * texture number in {@code GT6resourcepack}), the food values, the empty container and the
      * {@code MultiItemFood.java} line all of it comes from.
      */
-    public record Entry(String id, String display, int meta, Food food,
-                        String container, int containerCount, boolean hasFoodStat, int line) {}
+    public record Entry(
+            String id,
+            String display,
+            int meta,
+            Food food,
+            String container,
+            int containerCount,
+            boolean hasFoodStat,
+            int line) {}
 
-    private static Entry fromShared(FoodNutritionRows.Entry r) { var f=r.food();return new Entry(r.id(),r.display(),r.meta(),new Food(f.level(),f.saturation(),f.hydration(),f.temperature(),f.alwaysEdible(),f.rotten()),r.container(),r.containerCount(),r.hasFoodStat(),r.line()); }
-    private static final List<Entry> ROWS=GTFoodItemsGen.ROWS.stream().map(GTFoodItems::fromShared).toList();
+    private static Entry fromShared(FoodNutritionRows.Entry r) {
+        var f = r.food();
+        return new Entry(
+                r.id(),
+                r.display(),
+                r.meta(),
+                new Food(f.level(), f.saturation(), f.hydration(), f.temperature(), f.alwaysEdible(), f.rotten()),
+                r.container(),
+                r.containerCount(),
+                r.hasFoodStat(),
+                r.line());
+    }
+
+    private static final List<Entry> ROWS =
+            GTFoodItemsGen.ROWS.stream().map(GTFoodItems::fromShared).toList();
     private static final Map<String, Entry> BY_ID = new LinkedHashMap<>();
     private static final List<String> MISSING_ITEMS = new ArrayList<>();
 
@@ -90,7 +109,9 @@ public final class GTFoodItems {
             return null;
         }
         ResourceLocation key = Mc.itemId(item);
-        return key == null || !gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE.equals(key.getNamespace()) ? null : entryFor(key.getPath());
+        return key == null || !gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE.equals(key.getNamespace())
+                ? null
+                : entryFor(key.getPath());
     }
 
     /** How many of GT6's food items the port registers (all 266 of {@code MultiItemFood}). */
@@ -144,21 +165,7 @@ public final class GTFoodItems {
             return null;
         }
         Food food = entry.food();
-        FoodProperties.Builder builder = new FoodProperties.Builder()
-                .nutrition(food.level())
-//? if >=1.21.1 {
-                /*.saturationModifier(food.saturation());
-*///?} else {
-                .saturationMod(food.saturation());
-//?}
-        if (food.alwaysEdible()) {
-//? if >=1.21.1 {
-            /*builder.alwaysEdible();
-*///?} else {
-            builder.alwaysEat();
-//?}
-        }
-        return builder.build();
+        return gregtech.platform.Mc.foodProperties(food.level(), food.saturation(), food.alwaysEdible());
     }
 
     /** Item properties for a GT6 food item id: the port's usual stack size plus GT6's food values. */
@@ -174,8 +181,7 @@ public final class GTFoodItems {
      * ({@code UT.Entities.hasInfiniteItems}, {@code FoodStat}).
      */
     public static void onItemUseFinish(LivingEntity entity, ItemStack used) {
-        if (!(entity instanceof Player player) || player.level().isClientSide
-                || player.getAbilities().instabuild) {
+        if (!(entity instanceof Player player) || player.level().isClientSide || player.getAbilities().instabuild) {
             return;
         }
         // CannedFoodItem owns its complete FoodStat callback, including the container.

@@ -1,8 +1,10 @@
 package gregtech.content.block.tool;
 
+import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.tool.OriginalToolShapes;
 import gregtech.engine.tool.*;
 import gregtech.engine.tool.MachineRotationType;
-import gregtech.content.tool.OriginalToolShapes;
+import java.util.EnumMap;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
@@ -13,18 +15,18 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
-import java.util.EnumMap;
 
-import gregtech.content.block.GTHorizontalDirectionalBlock;
 /** Shared outline, collision and wrench rotation for the restored utility meshes. */
 public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements ToolInteractionTarget {
     private final String toolId;
     private final EnumMap<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
+
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
-            Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return ToolInteractions.use(state, level, pos, player, hand, hit)
-                ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
+                ? InteractionResult.sidedSuccess(level.isClientSide)
+                : InteractionResult.PASS;
     }
 
     public ShapedToolBlock(String id, Properties properties) {
@@ -34,13 +36,12 @@ public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements Too
         VoxelShape shape = Shapes.empty();
         for (int[] b : OriginalToolShapes.bounds(id))
             shape = Shapes.or(shape, Block.box(b[0], b[1], b[2], b[3], b[4], b[5]));
-        for (Direction direction : new Direction[]{
-                Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST
-        }) {
+        for (Direction direction : new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
             shapes.put(direction, shape.optimize());
             VoxelShape rotated = Shapes.empty();
             for (var box : shape.toAabbs())
-                rotated = Shapes.or(rotated, Shapes.box(1 - box.maxZ, box.minY, box.minX, 1 - box.minZ, box.maxY, box.maxX));
+                rotated = Shapes.or(
+                        rotated, Shapes.box(1 - box.maxZ, box.minY, box.minX, 1 - box.minZ, box.maxY, box.maxX));
             shape = rotated;
         }
     }
@@ -52,8 +53,10 @@ public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements Too
     public int tintRgb() {
         return switch (toolId) {
             case "bumbliary" -> gregtech.content.material.generated.WoodMaterials.Wood.getColor();
-            case "mixing_bowl", "mixing_bowl_table", "juicer", "plant_pot" -> gregtech.content.material.Materials.Ceramic.getColor();
-            case "bathing_pot_wood", "bathing_pot_table_wood" -> gregtech.content.material.generated.WoodMaterials.Wood.getColor();
+            case "mixing_bowl", "mixing_bowl_table", "juicer", "plant_pot" ->
+                gregtech.content.material.Materials.Ceramic.getColor();
+            case "bathing_pot_wood", "bathing_pot_table_wood" ->
+                gregtech.content.material.generated.WoodMaterials.Wood.getColor();
             case "sap_bag" -> gregtech.content.material.Materials.Rubber.getColor();
             default -> gregtech.content.material.Materials.Steel.getColor();
         };
@@ -73,7 +76,8 @@ public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements Too
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return defaultBlockState()
+                .setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
     @Override
@@ -93,12 +97,14 @@ public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements Too
 
     @Override
     public ToolInteractionSpec toolInteraction(BlockState state, ItemStack tool) {
-        return GTToolHelper.isMachineWrench(tool) ? ToolInteractionSpec.facing(FACING, MachineRotationType.HORIZONTAL) : null;
+        return GTToolHelper.isMachineWrench(tool)
+                ? ToolInteractionSpec.facing(FACING, MachineRotationType.HORIZONTAL)
+                : null;
     }
-//? if >=1.21.1 {
-    /*@Override
-    protected java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+
+    @Override
+    public java.util.List<ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new ItemStack(this));
     }
-*///?}
 }

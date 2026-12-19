@@ -2,6 +2,7 @@ package gregtech.content.item;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -28,6 +29,12 @@ public class GTBlockItem extends BlockItem {
         super.appendHoverText(stack, context, tooltip, flag);
         appendTooltip(stack, context.level(), context.registries(), tooltip, flag);
     }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        int duration = onGetUseDuration(stack, entity);
+        return duration >= 0 ? duration : super.getUseDuration(stack, entity);
+    }
 *///?} else {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level,
@@ -35,7 +42,18 @@ public class GTBlockItem extends BlockItem {
         super.appendHoverText(stack, level, tooltip, flag);
         appendTooltip(stack, level, null, tooltip, flag);
     }
+
+    @Override
+    public int getUseDuration(ItemStack stack) {
+        int duration = onGetUseDuration(stack, null);
+        return duration >= 0 ? duration : super.getUseDuration(stack);
+    }
 //?}
+
+    /** Returns custom block-item use duration in ticks, or negative to delegate to vanilla defaults. */
+    protected int onGetUseDuration(ItemStack stack, @Nullable LivingEntity entity) {
+        return -1;
+    }
 
     /** Appends block-item tooltip lines when registry lookup access may also be required on 1.21.1. */
     protected void appendTooltip(ItemStack stack, @Nullable Level level,

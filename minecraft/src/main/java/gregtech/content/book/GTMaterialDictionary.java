@@ -1,20 +1,18 @@
 package gregtech.content.book;
-import gregtech.engine.material.MaterialPresentation;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.stack.StackData;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-
+import gregtech.engine.stack.WrittenBookCompat;
+import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * GT6's <b>Material Dictionary</b> ({@code MultiItemBooks}, metas 32002/32003; loot variant
@@ -54,7 +52,8 @@ public final class GTMaterialDictionary {
         if (stack == null || stack.isEmpty()) return null;
         CompoundTag tag = StackData.read(stack);
         if (tag == null) return null;
-        String mapping = tag.contains("gt.material") ? tag.getString("gt.material")
+        String mapping = tag.contains("gt.material")
+                ? tag.getString("gt.material")
                 : tag.contains("book") ? tag.getString("book") : "";
         if (mapping.startsWith(MAPPING_PREFIX)) mapping = mapping.substring(MAPPING_PREFIX.length());
         return mapping.isEmpty() ? null : GTMaterialRegistry.get(mapping);
@@ -70,29 +69,16 @@ public final class GTMaterialDictionary {
         if (material == null || !material.isValid()) return ItemStack.EMPTY;
         List<String> pages = pages(material);
         if (pages.isEmpty()) return ItemStack.EMPTY;
-        ItemStack stack = gregtech.content.registry.GTColoredBooks.stack(pages.size()>50?32003:32002);
-        String title=MaterialPresentation.name(material)+" - Material Dictionary";
-//? if >=1.21.1 {
-        /*var content=pages.stream().map(page->net.minecraft.server.network.Filterable.<Component>passThrough(Component.literal(page))).toList();
-        stack.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT,new net.minecraft.world.item.component.WrittenBookContent(net.minecraft.server.network.Filterable.passThrough(title.length()>32?title.substring(0,32):title),AUTHOR,0,content,true));
-        var tag=new CompoundTag();tag.putString("gt.book.title",title);tag.putString("book",mapping(material));tag.putString("gt.material",mapping(material));
-        StackData.write(stack,tag);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal(title));
-
-*///?} else {
+        ItemStack stack = gregtech.content.registry.GTColoredBooks.stack(pages.size() > 50 ? 32003 : 32002);
+        String title = MaterialPresentation.name(material) + " - Material Dictionary";
+        String nativeTitle = title.length() > 32 ? title.substring(0, 32) : title;
+        WrittenBookCompat.writeBook(stack, nativeTitle, AUTHOR, pages, true);
         StackData.update(stack, tag -> {
-            tag.putString("title", title.length()>32?title.substring(0,32):title);
-            tag.putString("gt.book.title",title);
-            tag.putString("author", AUTHOR);
+            tag.putString("gt.book.title", title);
             tag.putString("book", mapping(material));
             tag.putString("gt.material", mapping(material));
-            ListTag list = new ListTag();
-            for (String page : pages) list.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(page))));
-            tag.put("pages", list);
-            tag.putBoolean("resolved",true);
         });
-        stack.setHoverName(Component.literal(MaterialPresentation.name(material) + " - Material Dictionary"));
-//?}
+        Mc.setCustomName(stack, Component.literal(title));
         return stack;
     }
 
@@ -113,7 +99,10 @@ public final class GTMaterialDictionary {
 
     // ── pages ─────────────────────────────────────────────────────────────
 
-    public static List<String> pages(GTMaterial material){return GTMaterialDictionaryPages.pages(material,GTMaterialDictionary::forms,GTMaterialDictionary::ore);}
+    public static List<String> pages(GTMaterial material) {
+        return GTMaterialDictionaryPages.pages(material, GTMaterialDictionary::forms, GTMaterialDictionary::ore);
+    }
+
     private static String forms(GTMaterial material) {
         List<String> names = new ArrayList<>();
         for (MaterialPrefix form : gregtech.engine.prefix.PrefixRegistry.all()) {
@@ -129,15 +118,17 @@ public final class GTMaterialDictionary {
         }
         return out.toString();
     }
+
     private static String ore(GTMaterial material) {
         // The port's ore blocks are blocks (BlockMaterialPrefix.ore), the raw ore is an item.
-        ItemStack ore = gregtech.content.registry.GTBlocks.getStack(
-                gregtech.engine.prefix.BlockMaterialPrefix.ore, material);
+        ItemStack ore =
+                gregtech.content.registry.GTBlocks.getStack(gregtech.engine.prefix.BlockMaterialPrefix.ore, material);
         ItemStack raw = GTItems.getStack(MaterialPrefix.oreRaw, material, 1);
         if (ore.isEmpty() && raw.isEmpty()) return null;
         StringBuilder out = new StringBuilder();
         if (!ore.isEmpty()) out.append("This material generates ore.\n");
-        if (!raw.isEmpty()) out.append("Raw ore: ").append(raw.getHoverName().getString()).append('\n');
+        if (!raw.isEmpty())
+            out.append("Raw ore: ").append(raw.getHoverName().getString()).append('\n');
         if (!material.getByProducts().isEmpty()) {
             out.append("Byproducts: ");
             int i = 0;

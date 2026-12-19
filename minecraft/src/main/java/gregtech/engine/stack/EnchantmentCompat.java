@@ -1,13 +1,21 @@
 package gregtech.engine.stack;
 
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
@@ -15,29 +23,21 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.item.enchantment.EnchantedItemInUse;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentTarget;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 *///?} else {
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.item.enchantment.Enchantment;
 //?}
 
 /** Cross-version enchantment lookup and stack enchantment helpers. */
 public final class EnchantmentCompat {
     private EnchantmentCompat() {}
-
-    /** Item enchantment level by registry ID; unknown IDs return {@code 0}. */
-    public static int level(ItemStack stack, ResourceLocation id, @Nullable HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-/*        var registry = Objects.requireNonNull(lookup, "enchantment lookup needs the registry lookup")
-                .lookupOrThrow(Registries.ENCHANTMENT);
-        return registry.get(ResourceKey.create(Registries.ENCHANTMENT, id))
-                .map(holder -> EnchantmentHelper.getItemEnchantmentLevel(holder, stack))
-                .orElse(0);
-*///?} else {
-        var enchantment = BuiltInRegistries.ENCHANTMENT.get(id);
-        return enchantment == null ? 0 : EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack);
-//?}
-    }
 
     /** Item enchantment level by registry ID using {@code level}'s registry access. */
     public static int level(ItemStack stack, ResourceLocation id, LevelAccessor level) {
@@ -49,84 +49,59 @@ public final class EnchantmentCompat {
         return level(stack, ResourceLocation.parse(name.contains(":") ? name : "minecraft:" + name), level);
     }
 
-    /** Fortune level on {@code stack}. */
+//? if >=1.21.1 {
+    /*public static @Nullable Object activeRegistryIdentity() {
+        var lookup = RegistryContext.currentActive();
+        return lookup == null ? null : lookup.lookupOrThrow(Registries.ENCHANTMENT);
+    }
+
+    public static int level(ItemStack stack, ResourceLocation id, @Nullable HolderLookup.Provider lookup) {
+        var registry = Objects.requireNonNull(lookup, "enchantment lookup needs the registry lookup")
+                .lookupOrThrow(Registries.ENCHANTMENT);
+        return registry.get(ResourceKey.create(Registries.ENCHANTMENT, id))
+                .map(holder -> EnchantmentHelper.getItemEnchantmentLevel(holder, stack))
+                .orElse(0);
+    }
+
     public static int fortune(ItemStack stack, LevelAccessor level) {
-//? if >=1.21.1 {
-/*        return EnchantmentHelper.getItemEnchantmentLevel(
+        return EnchantmentHelper.getItemEnchantmentLevel(
                 level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE), stack);
-*///?} else {
-        return EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, stack);
-//?}
     }
 
-    /** Silk Touch level on {@code stack}. */
     public static int silkTouch(ItemStack stack, LevelAccessor level) {
-//? if >=1.21.1 {
-/*        return EnchantmentHelper.getItemEnchantmentLevel(
+        return EnchantmentHelper.getItemEnchantmentLevel(
                 level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), stack);
-*///?} else {
-        return EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, stack);
-//?}
     }
 
-    /** Looting level active on {@code attacker}. */
     public static int looting(LivingEntity attacker) {
-//? if >=1.21.1 {
-/*        var enchantment = attacker.registryAccess()
+        var enchantment = attacker.registryAccess()
                 .lookupOrThrow(Registries.ENCHANTMENT)
                 .getOrThrow(Enchantments.LOOTING);
         return EnchantmentHelper.getEnchantmentLevel(enchantment, attacker);
-*///?} else {
-        return EnchantmentHelper.getMobLooting(attacker);
-//?}
     }
 
-    /** Enchants {@code stack} with Fortune at {@code level}. */
     public static void enchantFortune(ItemStack stack, int level, LevelAccessor world) {
-//? if >=1.21.1 {
-/*        stack.enchant(
+        stack.enchant(
                 world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE), level);
-*///?} else {
-        stack.enchant(Enchantments.BLOCK_FORTUNE, level);
-//?}
     }
 
-    /** Removes all non-stored item enchantments from {@code stack}. */
     public static void clear(ItemStack stack) {
-//? if >=1.21.1 {
-/*        stack.remove(DataComponents.ENCHANTMENTS);
-*///?} else {
-        stack.removeTagKey("Enchantments");
-//?}
+        stack.remove(DataComponents.ENCHANTMENTS);
     }
 
-    /** Whether {@code stack} carries any curse enchantment (non-stored). */
     public static boolean hasCurse(ItemStack stack) {
-//? if >=1.21.1 {
-/*        return EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream()
+        return EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream()
                 .anyMatch(holder -> holder.is(EnchantmentTags.CURSE));
-*///?} else {
-        return EnchantmentHelper.getEnchantments(stack).keySet().stream().anyMatch(Enchantment::isCurse);
-//?}
     }
 
-    /** Sum of vanilla {@code getMinCost(level)} across all non-stored enchantments on {@code stack}. */
     public static int minCostSum(ItemStack stack) {
-//? if >=1.21.1 {
-/*        return EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().stream()
+        return EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().stream()
                 .mapToInt(entry -> entry.getKey().value().getMinCost(entry.getIntValue()))
                 .sum();
-*///?} else {
-        return EnchantmentHelper.getEnchantments(stack).entrySet().stream()
-                .mapToInt(entry -> entry.getKey().getMinCost(entry.getValue()))
-                .sum();
-//?}
     }
 
-    /** Upgrades/merges every curse enchantment from {@code from} onto {@code to}. */
     public static void copyCurses(ItemStack from, ItemStack to) {
-//? if >=1.21.1 {
-/*        var source = from.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        var source = from.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (source.isEmpty()) return;
         var target = new ItemEnchantments.Mutable(to.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
         boolean changed = false;
@@ -137,7 +112,140 @@ public final class EnchantmentCompat {
             }
         }
         if (changed) to.set(DataComponents.ENCHANTMENTS, target.toImmutable());
+    }
+
+    public static void upgradeAll(
+            ItemStack stack, Map<ResourceLocation, Integer> levels, @Nullable HolderLookup.Provider lookup) {
+        if (levels.isEmpty()) return;
+        var registry = Objects.requireNonNull(lookup, "enchantment lookup needs the registry lookup")
+                .lookupOrThrow(Registries.ENCHANTMENT);
+        var enchantments = new ItemEnchantments.Mutable(
+                stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+        for (var entry : levels.entrySet()) {
+            registry.get(ResourceKey.create(Registries.ENCHANTMENT, entry.getKey()))
+                    .ifPresent(holder -> enchantments.upgrade(holder, entry.getValue()));
+        }
+        stack.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+    }
+
+    public static boolean rebindAndApply(
+            ItemStack stack,
+            @Nullable HolderLookup.Provider lookup,
+            boolean alreadyApplied,
+            UnaryOperator<String> idRemapper,
+            Supplier<Map<String, Integer>> applicableSupplier) {
+        if (stack.isEmpty() || lookup == null) return false;
+        var registry = lookup.lookupOrThrow(Registries.ENCHANTMENT);
+        var existing = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        var enchantments = new ItemEnchantments.Mutable(existing);
+        boolean rebound = false;
+        // Copies may outlive a world or cross from the integrated server's catalogue to its client.
+        // Resolve by key without reapplying the material bonus or losing player levels/tooltip flags.
+        for (var entry : existing.entrySet()) {
+            var previous = entry.getKey();
+            var key = previous.unwrapKey();
+            if (key.isEmpty()) continue;
+            var currentKey = ResourceKey.<Enchantment>create(
+                    Registries.ENCHANTMENT,
+                    ResourceLocation.parse(idRemapper.apply(key.get().location().toString())));
+            var current = registry.getOrThrow(currentKey);
+            if (current == previous) continue;
+            enchantments.removeIf(holder -> holder == previous);
+            enchantments.upgrade(current, entry.getIntValue());
+            rebound = true;
+        }
+        if (alreadyApplied) {
+            if (rebound) stack.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+            return false;
+        }
+        for (var entry : applicableSupplier.get().entrySet()) {
+            var key = ResourceKey.<Enchantment>create(
+                    Registries.ENCHANTMENT, ResourceLocation.parse(idRemapper.apply(entry.getKey())));
+            registry.get(key).ifPresent(holder -> enchantments.upgrade(holder, entry.getValue()));
+        }
+        stack.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+        return true;
+    }
+
+    public static float damageBonus(ItemStack stack, Entity target, DamageSource source) {
+        return target.level() instanceof ServerLevel server
+                ? EnchantmentHelper.modifyDamage(server, stack, target, source, 0)
+                : 0;
+    }
+
+    public static void postAttack(ItemStack stack, Entity target, DamageSource source) {
+        if (!(target.level() instanceof ServerLevel server)) return;
+        var owner = source.getEntity() instanceof LivingEntity living ? living : null;
+        var inUse = new EnchantedItemInUse(stack, null, owner, ignored -> {});
+        for (var entry : stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet()) {
+            entry.getKey()
+                    .value()
+                    .doPostAttack(server, entry.getIntValue(), inUse, EnchantmentTarget.ATTACKER, target, source);
+        }
+    }
+
+    public static void migrateLegacyIds(ItemStack stack, Level level, UnaryOperator<String> idRemapper) {
+        var registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        for (var component : List.of(DataComponents.ENCHANTMENTS, DataComponents.STORED_ENCHANTMENTS)) {
+            var old = stack.getOrDefault(component, ItemEnchantments.EMPTY);
+            ItemEnchantments.Mutable changed = null;
+            for (var entry : old.entrySet()) {
+                var key = entry.getKey().unwrapKey();
+                if (key.isEmpty()) continue;
+                var id = key.get().location().toString();
+                var replacement = idRemapper.apply(id);
+                if (replacement.equals(id)) continue;
+                var holder = registry.get(
+                        ResourceKey.<Enchantment>create(Registries.ENCHANTMENT, ResourceLocation.parse(replacement)));
+                if (holder.isEmpty()) continue;
+                if (changed == null) changed = new ItemEnchantments.Mutable(old);
+                changed.removeIf(value -> value.equals(entry.getKey()));
+                changed.upgrade(holder.get(), entry.getIntValue());
+            }
+            if (changed != null) stack.set(component, changed.toImmutable());
+        }
+    }
 *///?} else {
+    public static @Nullable Object activeRegistryIdentity() {
+        return null;
+    }
+
+    public static int level(ItemStack stack, ResourceLocation id, @Nullable HolderLookup.Provider lookup) {
+        var enchantment = BuiltInRegistries.ENCHANTMENT.get(id);
+        return enchantment == null ? 0 : EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack);
+    }
+
+    public static int fortune(ItemStack stack, LevelAccessor level) {
+        return EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, stack);
+    }
+
+    public static int silkTouch(ItemStack stack, LevelAccessor level) {
+        return EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, stack);
+    }
+
+    public static int looting(LivingEntity attacker) {
+        return EnchantmentHelper.getMobLooting(attacker);
+    }
+
+    public static void enchantFortune(ItemStack stack, int level, LevelAccessor world) {
+        stack.enchant(Enchantments.BLOCK_FORTUNE, level);
+    }
+
+    public static void clear(ItemStack stack) {
+        stack.removeTagKey("Enchantments");
+    }
+
+    public static boolean hasCurse(ItemStack stack) {
+        return EnchantmentHelper.getEnchantments(stack).keySet().stream().anyMatch(Enchantment::isCurse);
+    }
+
+    public static int minCostSum(ItemStack stack) {
+        return EnchantmentHelper.getEnchantments(stack).entrySet().stream()
+                .mapToInt(entry -> entry.getKey().getMinCost(entry.getValue()))
+                .sum();
+    }
+
+    public static void copyCurses(ItemStack from, ItemStack to) {
         var source = EnchantmentHelper.getEnchantments(from);
         if (source.isEmpty()) return;
         var target = EnchantmentHelper.getEnchantments(to);
@@ -149,33 +257,90 @@ public final class EnchantmentCompat {
             }
         }
         if (changed) EnchantmentHelper.setEnchantments(target, to);
-//?}
     }
 
-    /**
-     * Upgrades/merges every enchantment in {@code levels} (map of registry ID to level) onto
-     * {@code stack}. Unknown IDs are ignored.
-     */
     public static void upgradeAll(
             ItemStack stack, Map<ResourceLocation, Integer> levels, @Nullable HolderLookup.Provider lookup) {
         if (levels.isEmpty()) return;
-//? if >=1.21.1 {
-/*        var registry = Objects.requireNonNull(lookup, "enchantment lookup needs the registry lookup")
-                .lookupOrThrow(Registries.ENCHANTMENT);
-        var enchantments = new ItemEnchantments.Mutable(
-                stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
-        for (var entry : levels.entrySet()) {
-            registry.get(ResourceKey.create(Registries.ENCHANTMENT, entry.getKey()))
-                    .ifPresent(holder -> enchantments.upgrade(holder, entry.getValue()));
-        }
-        stack.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
-*///?} else {
         var enchantments = EnchantmentHelper.getEnchantments(stack);
         for (var entry : levels.entrySet()) {
             var enchantment = BuiltInRegistries.ENCHANTMENT.get(entry.getKey());
             if (enchantment != null) enchantments.merge(enchantment, entry.getValue(), Math::max);
         }
         EnchantmentHelper.setEnchantments(enchantments, stack);
-//?}
     }
+
+    public static boolean rebindAndApply(
+            ItemStack stack,
+            @Nullable HolderLookup.Provider lookup,
+            boolean alreadyApplied,
+            UnaryOperator<String> idRemapper,
+            Supplier<Map<String, Integer>> applicableSupplier) {
+        if (stack.isEmpty() || alreadyApplied) return false;
+        var enchantments = EnchantmentHelper.getEnchantments(stack);
+        for (var entry : List.copyOf(enchantments.entrySet())) {
+            var id = BuiltInRegistries.ENCHANTMENT.getKey(entry.getKey());
+            var replacement = BuiltInRegistries.ENCHANTMENT.get(ResourceLocation.parse(idRemapper.apply(id.toString())));
+            if (replacement != null && replacement != entry.getKey()) {
+                enchantments.remove(entry.getKey());
+                enchantments.merge(replacement, entry.getValue(), Math::max);
+            }
+        }
+        for (var entry : applicableSupplier.get().entrySet()) {
+            var enchantment =
+                    BuiltInRegistries.ENCHANTMENT.get(ResourceLocation.parse(idRemapper.apply(entry.getKey())));
+            if (enchantment != null) enchantments.merge(enchantment, entry.getValue(), Math::max);
+        }
+        EnchantmentHelper.setEnchantments(enchantments, stack);
+        return true;
+    }
+
+    public static float damageBonus(ItemStack stack, Entity target, DamageSource source) {
+        return target instanceof LivingEntity living
+                ? EnchantmentHelper.getDamageBonus(stack, living.getMobType())
+                : 0;
+    }
+
+    public static void postAttack(ItemStack stack, Entity target, DamageSource source) {
+        if (target.level().isClientSide) return;
+        var fallback = target instanceof EnderDragonPart part ? part.parentMob : target;
+        var owner = source.getEntity() instanceof LivingEntity living
+                ? living
+                : fallback instanceof LivingEntity living ? living : null;
+        EnchantmentHelper.getEnchantments(stack).forEach((enchantment, value) -> {
+            if (owner != null) enchantment.doPostAttack(owner, target, value);
+        });
+    }
+
+    public static void migrateLegacyIds(ItemStack stack, Level level, UnaryOperator<String> idRemapper) {
+        var tag = StackData.read(stack);
+        if (tag == null) return;
+        boolean rewritten = false;
+        for (String key : new String[] {"Enchantments", "StoredEnchantments"}) {
+            if (!tag.contains(key, 9)) continue;
+            var list = tag.getList(key, 10);
+            boolean changed = false;
+            var enchants = new LinkedHashMap<String, Integer>();
+            for (int i = 0; i < list.size(); i++) {
+                var entry = list.getCompound(i);
+                String id = entry.getString("id");
+                String replacement = idRemapper.apply(id);
+                changed |= !id.equals(replacement);
+                enchants.merge(replacement, (int) entry.getShort("lvl"), Math::max);
+            }
+            if (changed) {
+                var updated = new ListTag();
+                enchants.forEach((id, value) -> {
+                    var entry = new CompoundTag();
+                    entry.putString("id", id);
+                    entry.putShort("lvl", value.shortValue());
+                    updated.add(entry);
+                });
+                tag.put(key, updated);
+                rewritten = true;
+            }
+        }
+        if (rewritten) StackData.write(stack, tag);
+    }
+//?}
 }

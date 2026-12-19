@@ -130,11 +130,7 @@ public final class PortableFluidContainerItem extends GTBlockItem implements gre
         var row = gregtech.content.food.GTDrinks.rowFor(FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY));
         return row != null && row.useAction().equals("eat") ? UseAnim.EAT : UseAnim.DRINK;
     }
-//? if >=1.21.1 {
-    /*@Override public int getUseDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) {
-*///?} else {
-    @Override public int getUseDuration(ItemStack stack) {
-//?}
+    @Override protected int onGetUseDuration(ItemStack stack, @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity entity) {
         var row = gregtech.content.food.GTDrinks.rowFor(FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY));
         return Math.max(32, row == null ? 32 : row.foodLevel() * 8);
     }

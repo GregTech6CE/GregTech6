@@ -2,6 +2,7 @@ package gregtech.content.bumble;
 
 import gregtech.content.damage.GTDamageTypes;
 import gregtech.content.damage.GTHazmat;
+import gregtech.platform.Mc;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -15,8 +16,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** GT6 MultiItemBumbles. Species damage is independent of the aggression roll. */
 public final class BumbleSting {
-    private static final ResourceKey<DamageType> FIRE = ResourceKey.create(Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath("gt6ce", "bumble_fire"));
+    private static final ResourceKey<DamageType> FIRE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("gt6ce", "bumble_fire"));
 
     private BumbleSting() {}
 
@@ -35,11 +36,7 @@ public final class BumbleSting {
         if (skeleton || family != 3 && snow) return false;
         if (family == 3) {
             if (!target.hurt(GTDamageTypes.source(target.level(), FIRE), strength * 2)) return false;
-//? if >=1.21.1 {
-            /*target.igniteForSeconds(strength * 10);
-*///?} else {
-            target.setSecondsOnFire(strength * 10);
-//?}
+            Mc.igniteForSeconds(target, strength * 10);
             return true;
         }
         int multiplier = family == 6 ? 4 : family == 9 ? 2 : 1;

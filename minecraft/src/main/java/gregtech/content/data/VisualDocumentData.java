@@ -2,6 +2,7 @@
 package gregtech.content.data;
 
 import gregtech.content.book.*;
+import gregtech.engine.stack.WrittenBookCompat;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
@@ -102,79 +103,12 @@ public final class VisualDocumentData {
     }
 
     public static CompoundTag bookData(Level level, ItemStack stack) {
-//? if >=1.21.1 {
-        /*if (!isBook(stack)) return null;
-        var content = stack.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
-        var data = UsbDataMedia.tagOrEmpty(stack);
-        if (content != null) {
-            data.remove("filtered_title");
-            data.remove("filtered_pages");
-            data.putString("title", content.title().raw());
-            content.title().filtered().ifPresent(t -> data.putString("filtered_title", t));
-            data.putString("author", content.author());
-            data.putInt("generation", content.generation());
-            data.putBoolean("resolved", content.resolved());
-            var pages = new ListTag();
-            var filtered = new CompoundTag();
-            for (int i = 0; i < content.pages().size(); i++) {
-                var page = content.pages().get(i);
-                pages.add(StringTag.valueOf(Component.Serializer.toJson(page.raw(), level.registryAccess())));
-                if (page.filtered().isPresent()) filtered.putString(String.valueOf(i), Component.Serializer.toJson(page.filtered().get(),
-                        level.registryAccess()));
-            }
-            data.put("pages", pages);
-            if (!filtered.isEmpty()) data.put("filtered_pages", filtered);
-        }
-        var name = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
-        if (name != null) {
-            var display = data.getCompound("display");
-            display.putString("Name", Component.Serializer.toJson(name, level.registryAccess()));
-            data.put("display", display);
-        }
-        return title(data).isBlank() ? null : data;
-*///?} else {
         if (!isBook(stack)) return null;
-        var data = gregtech.engine.stack.StackData.read(stack);
-        if (data == null) return null;
-        return title(data).isBlank() ? null : data;
-//?}
+        return WrittenBookCompat.exportBookData(level, stack);
     }
 
     public static boolean applyBook(Level level, ItemStack stack, CompoundTag data) {
-        if (data == null || title(data).isBlank()) return false;
-//? if >=1.21.1 {
-        /*try {
-            var pages = new ArrayList<net.minecraft.server.network.Filterable<Component>>();
-            var list = data.getList("pages", Tag.TAG_STRING);
-            var filtered = data.getCompound("filtered_pages");
-            for (int i = 0; i < list.size(); i++) {
-                var raw = Component.Serializer.fromJson(list.getString(i), level.registryAccess());
-                if (raw == null) return false;
-                Optional<Component> filter = filtered.contains(String.valueOf(i),
-                        Tag.TAG_STRING) ? Optional.<Component>ofNullable(Component.Serializer.fromJson(filtered.getString(String.valueOf(i)),
-                        level.registryAccess())) : Optional.empty();
-                pages.add(new net.minecraft.server.network.Filterable<>(raw, filter));
-            }
-            String title = title(data);
-            String nativeTitle = title.length() > 32 ? title.substring(0, 32) : title;
-            var filteredTitle = data.contains("filtered_title",
-                    Tag.TAG_STRING) ? Optional.of(data.getString("filtered_title")) : Optional.<String>empty();
-            var content = new net.minecraft.world.item.component.WrittenBookContent(new net.minecraft.server.network.Filterable<>(nativeTitle,
-                    filteredTitle), data.getString("author"), data.getInt("generation"), pages, data.getBoolean("resolved"));
-            Component name = null;
-            if (data.getCompound("display").contains("Name",
-                    Tag.TAG_STRING)) name = Component.Serializer.fromJson(data.getCompound("display").getString("Name"), level.registryAccess());
-            UsbDataMedia.store(stack, data.copy());
-            stack.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT, content);
-            if (name != null) stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name);
-            return true;
-        } catch (com.google.gson.JsonParseException | IllegalArgumentException malformed) {
-            return false;
-        }
-*///?} else {
-        gregtech.engine.stack.StackData.write(stack, data.copy());
-        return true;
-//?}
+        return WrittenBookCompat.applyBookData(level, stack, data);
     }
 
     public static int mapId(ItemStack stack) {

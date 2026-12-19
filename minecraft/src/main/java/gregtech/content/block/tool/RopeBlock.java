@@ -1,10 +1,9 @@
 package gregtech.content.block.tool;
 
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import gregtech.content.block.GTHorizontalDirectionalBlock;
 import gregtech.engine.GTWaterloggable;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -18,14 +17,13 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-
-import javax.annotation.Nullable;
-import java.util.List;
 
 /**
  * GT6 Rope (MultiTileEntityRope): climbable wall strip; right-clicking with
@@ -41,6 +39,7 @@ public class RopeBlock extends GTHorizontalDirectionalBlock implements SimpleWat
     private final int tintRgb;
 
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
+
     static {
         // FACING = away from the supporting wall (vanilla ladder convention)
         SHAPES[Direction.NORTH.get2DDataValue()] = Block.box(6, 0, 12, 10, 16, 16);
@@ -50,25 +49,26 @@ public class RopeBlock extends GTHorizontalDirectionalBlock implements SimpleWat
     }
 
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
-            Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         if (!held.is(asItem())) return InteractionResult.PASS;
         // extend the rope at the lowest air block below
         BlockPos cursor = pos.below();
-        while (cursor.getY() > level.getMinBuildHeight() && level.getBlockState(cursor).is(this)) {
+        while (cursor.getY() > level.getMinBuildHeight()
+                && level.getBlockState(cursor).is(this)) {
             cursor = cursor.below();
         }
         if (!level.getBlockState(cursor).canBeReplaced()) return InteractionResult.PASS;
-        BlockState placed = state.setValue(GTWaterloggable.WATERLOGGED,
-                GTWaterloggable.isWaterForLogging(level.getFluidState(cursor)));
+        BlockState placed = state.setValue(
+                GTWaterloggable.WATERLOGGED, GTWaterloggable.isWaterForLogging(level.getFluidState(cursor)));
         if (!placed.canSurvive(level, cursor)) return InteractionResult.PASS;
         if (!level.isClientSide) {
             level.setBlockAndUpdate(cursor, placed);
-            level.playSound(null, cursor, soundType.getPlaceSound(),
-                    net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(
+                    null, cursor, soundType.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
             if (!player.getAbilities().instabuild) held.shrink(1);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -77,7 +77,8 @@ public class RopeBlock extends GTHorizontalDirectionalBlock implements SimpleWat
     public RopeBlock(Properties properties, int tintRgb) {
         super(properties);
         this.tintRgb = tintRgb;
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(GTWaterloggable.WATERLOGGED, false));
+        registerDefaultState(
+                defaultBlockState().setValue(FACING, Direction.NORTH).setValue(GTWaterloggable.WATERLOGGED, false));
     }
 
     /** The rope material's colour (GT6 tints the shared greyscale texture with it). */
@@ -101,12 +102,14 @@ public class RopeBlock extends GTHorizontalDirectionalBlock implements SimpleWat
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         if (ctx.getClickedFace().getAxis().isHorizontal()) {
             BlockState state = defaultBlockState().setValue(FACING, ctx.getClickedFace());
-            if (state.canSurvive(ctx.getLevel(), ctx.getClickedPos())) return GTWaterloggable.getStateForPlacement(state, ctx);
+            if (state.canSurvive(ctx.getLevel(), ctx.getClickedPos()))
+                return GTWaterloggable.getStateForPlacement(state, ctx);
         }
         // fall back to any survivable orientation (e.g. hanging from a rope above)
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockState state = defaultBlockState().setValue(FACING, dir);
-            if (state.canSurvive(ctx.getLevel(), ctx.getClickedPos())) return GTWaterloggable.getStateForPlacement(state, ctx);
+            if (state.canSurvive(ctx.getLevel(), ctx.getClickedPos()))
+                return GTWaterloggable.getStateForPlacement(state, ctx);
         }
         return null;
     }
@@ -121,25 +124,33 @@ public class RopeBlock extends GTHorizontalDirectionalBlock implements SimpleWat
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction dir, BlockState neighbor,
-            net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(
+            BlockState state,
+            Direction dir,
+            BlockState neighbor,
+            net.minecraft.world.level.LevelAccessor level,
+            BlockPos pos,
+            BlockPos neighborPos) {
         GTWaterloggable.updateShape(state, level, pos);
         if (!state.canSurvive(level, pos)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         return super.updateShape(state, dir, neighbor, level, pos, neighborPos);
     }
+
     @Override
-    public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, net.minecraft.world.entity.LivingEntity entity) {
+    public boolean isLadder(
+            BlockState state, LevelReader level, BlockPos pos, net.minecraft.world.entity.LivingEntity entity) {
         return true;
     }
-//? if >=1.21.1 {
-    /*@Override
-    public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+
+    @Override
+    public java.util.List<ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new ItemStack(this));
     }
-*///?} else {
-//?}
+
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    protected void appendTooltip(
+            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.tooltip.rope.1").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 

@@ -19,9 +19,7 @@ import java.util.*;
 public final class OriginCreativeContents {
     private OriginCreativeContents() {}
     private static Map<String,List<ItemStack>> pages;
-//? if >=1.21.1 {
-    /*private static net.minecraft.core.HolderLookup.RegistryLookup<?> pagesEnchantmentRegistry;
-*///?}
+    private static Object pagesEnchantmentRegistry;
     public static String family(Item item) {
         String id=BuiltInRegistries.ITEM.getKey(item).getPath();
         if (item instanceof RadiationSuitItem)return "equipment";
@@ -119,13 +117,8 @@ public final class OriginCreativeContents {
         return "technology";
     }
     public static synchronized Map<String,List<ItemStack>> pages() {
-//? if >=1.21.1 {
-        /*var lookup = gregtech.engine.stack.RegistryContext.currentActive();
-        var enchantmentRegistry = lookup == null ? null : lookup.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var enchantmentRegistry = gregtech.engine.stack.EnchantmentCompat.activeRegistryIdentity();
         if (pages != null && pagesEnchantmentRegistry == enchantmentRegistry) return pages;
-*///?} else {
-        if (pages!=null)return pages;
-//?}
         var result=new LinkedHashMap<String,List<ItemStack>>();
         for (String family:CreativeTabCatalog.FAMILIES)result.put(family,new ArrayList<>());
         var items=new ArrayList<Item>();
@@ -201,9 +194,7 @@ public final class OriginCreativeContents {
                 gregtech.engine.stack.RegistryContext.current());
         if (!water.isEmpty()) result.get("fluids").add(0, water);
         result.replaceAll((family,stacks)->List.copyOf(stacks));pages=Collections.unmodifiableMap(result);
-//? if >=1.21.1 {
-        /*pagesEnchantmentRegistry = enchantmentRegistry;
-*///?}
+        pagesEnchantmentRegistry = enchantmentRegistry;
         return pages;
     }
     public static Collection<ItemStack> contents(String family){return pages().getOrDefault(family,List.of());}

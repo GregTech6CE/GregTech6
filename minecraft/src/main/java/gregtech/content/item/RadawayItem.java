@@ -1,6 +1,6 @@
 package gregtech.content.item;
 
-import net.minecraft.world.food.FoodProperties;
+import gregtech.platform.Mc;
 
 /**
  * Original MultiItemFood 31001: edible even when full, zero nutrition, -50 radiation.
@@ -9,11 +9,6 @@ import net.minecraft.world.food.FoodProperties;
 public final class RadawayItem extends TechItem {
 
     public RadawayItem() {
-        super("Radaway", new Properties().food(new FoodProperties.Builder()
-//? if >=1.21.1 {
-        /*.nutrition(0).saturationModifier(0).alwaysEdible().build()));
-*///?} else {
-        .nutrition(0).saturationMod(0).alwaysEat().build()));
-//?}
+        super("Radaway", new Properties().food(Mc.foodProperties(0, 0, true)));
     }
 }
