@@ -21,9 +21,10 @@
 package gregtech.content.loot;
 
 import gregtech.api.material.*;
-import gregtech.engine.material.*;
-import gregtech.content.tool.OriginalToolMaterials;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.tool.OriginalToolMaterials;
+import gregtech.engine.material.*;
+import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -31,16 +32,15 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.*;
 import net.minecraft.world.entity.animal.horse.*;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
-import java.util.*;
 
 /** Original default-enabled mob drops, on the authoritative server drop collection. */
 public final class MobDropEvents {
     private MobDropEvents() {}
+
     public static MobDropRules.Kind kind(LivingEntity entity) {
         if (entity instanceof ZombifiedPiglin) return MobDropRules.Kind.PIG_ZOMBIE;
         if (entity instanceof ZombieVillager) return MobDropRules.Kind.ZOMBIE_VILLAGER;
@@ -65,18 +65,21 @@ public final class MobDropEvents {
         if (entity instanceof Rabbit) return MobDropRules.Kind.RABBIT;
         return MobDropRules.Kind.OTHER;
     }
+
     public static void apply(LivingEntity dead, Collection<ItemEntity> drops, int looting, boolean playerKill) {
         String type = dead.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT);
         if (type.equals("entitytflichminion") || type.equals("entityskeletonboss")) return;
         var random = dead.getRandom();
         var kind = kind(dead);
-//? if >=1.21.1 {
-        /*double jump = dead instanceof AbstractHorse horse ? horse.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) : 0;
-*///?} else {
-        double jump = dead instanceof AbstractHorse horse ? horse.getCustomJump() : 0;
-//?}
-        var context = new MobDropRules.Context(kind, looting, dead instanceof Animal && dead.isBaby(),
-                dead.isOnFire(), playerKill, jump, dead.getMaxHealth());
+        double jump = dead instanceof AbstractHorse horse ? gregtech.platform.Mc.horseJumpStrength(horse) : 0;
+        var context = new MobDropRules.Context(
+                kind,
+                looting,
+                dead instanceof Animal && dead.isBaby(),
+                dead.isOnFire(),
+                playerKill,
+                jump,
+                dead.getMaxHealth());
         var batch = MobDropRules.additions(context, random::nextInt);
         for (var addition : batch.additions()) {
             var stack = resolved(addition);
@@ -103,7 +106,11 @@ public final class MobDropEvents {
             if (meat && random.nextInt(3) == 0) scraps++;
             if (stack.is(Items.COD) || stack.is(Items.SALMON)) {
                 // GT6's fish branch stops the replacement loop after cooking this stack.
-                if (dead.isOnFire()) item.setItem(preservingMetadata(stack, new ItemStack(stack.is(Items.COD) ? Items.COOKED_COD : Items.COOKED_SALMON), stack.getCount()));
+                if (dead.isOnFire())
+                    item.setItem(preservingMetadata(
+                            stack,
+                            new ItemStack(stack.is(Items.COD) ? Items.COOKED_COD : Items.COOKED_SALMON),
+                            stack.getCount()));
                 break;
             }
             var family = meatFamily(stack);
@@ -129,6 +136,7 @@ public final class MobDropEvents {
         gregtech.engine.stack.StackData.copyAll(source, result);
         return result;
     }
+
     public static ItemStack resolved(MobDropRules.Drop drop) {
         var stack = GTLootTables.stackOf(drop.spec()).copy();
         if (!stack.isEmpty()) {
@@ -137,46 +145,105 @@ public final class MobDropEvents {
         }
         return stack;
     }
+
     private static ItemEntity entity(LivingEntity dead, ItemStack stack) {
         return new ItemEntity(dead.level(), dead.getX(), dead.getY(), dead.getZ(), stack);
     }
+
     private static boolean woodTool(ItemStack s) {
-        return s.is(Items.WOODEN_SWORD) || s.is(Items.WOODEN_PICKAXE) || s.is(Items.WOODEN_SHOVEL) || s.is(Items.WOODEN_AXE) || s.is(Items.WOODEN_HOE);
+        return s.is(Items.WOODEN_SWORD)
+                || s.is(Items.WOODEN_PICKAXE)
+                || s.is(Items.WOODEN_SHOVEL)
+                || s.is(Items.WOODEN_AXE)
+                || s.is(Items.WOODEN_HOE);
     }
+
     private static boolean stoneTool(ItemStack s) {
-        return s.is(Items.STONE_SWORD) || s.is(Items.STONE_PICKAXE) || s.is(Items.STONE_SHOVEL) || s.is(Items.STONE_AXE) || s.is(Items.STONE_HOE);
+        return s.is(Items.STONE_SWORD)
+                || s.is(Items.STONE_PICKAXE)
+                || s.is(Items.STONE_SHOVEL)
+                || s.is(Items.STONE_AXE)
+                || s.is(Items.STONE_HOE);
     }
+
     public static ItemStack lead(ItemStack stack) {
         var form = MaterialEquivalence.form(stack);
         // Vanilla composition rows describe recovery amounts, without a form prefix.
-        if (form == null && stack.is(Items.IRON_INGOT)) form = new MaterialEquivalence.Form(MaterialPrefix.ingot, GTMaterialRegistry.get("Iron"));
-        if (form == null && stack.is(Items.IRON_NUGGET)) form = new MaterialEquivalence.Form(MaterialPrefix.nugget, GTMaterialRegistry.get("Iron"));
+        if (form == null && stack.is(Items.IRON_INGOT))
+            form = new MaterialEquivalence.Form(MaterialPrefix.ingot, GTMaterialRegistry.get("Iron"));
+        if (form == null && stack.is(Items.IRON_NUGGET))
+            form = new MaterialEquivalence.Form(MaterialPrefix.nugget, GTMaterialRegistry.get("Iron"));
         if (form == null || !OriginalToolMaterials.inFamily(form.material(), "AnyIronOrSteel")) return ItemStack.EMPTY;
         var prefix = form.prefix();
-        if (prefix != MaterialPrefix.plate && prefix != MaterialPrefix.ingot && prefix != MaterialPrefix.chunkGt && prefix != MaterialPrefix.nugget) return ItemStack.EMPTY;
+        if (prefix != MaterialPrefix.plate
+                && prefix != MaterialPrefix.ingot
+                && prefix != MaterialPrefix.chunkGt
+                && prefix != MaterialPrefix.nugget) return ItemStack.EMPTY;
         return gregtech.content.registry.GTItems.getStack(prefix, GTMaterialRegistry.get("Lead"), 1);
     }
-    private static String id(ItemStack stack) { return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(); }
-    private static boolean tag(ItemStack stack, String tag) { return stack.is(ItemTags.create(ResourceLocation.parse(tag))); }
+
+    private static String id(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+    }
+
+    private static boolean tag(ItemStack stack, String tag) {
+        return stack.is(ItemTags.create(ResourceLocation.parse(tag)));
+    }
+
     public static boolean isCooked(ItemStack stack) {
         String id = id(stack);
-        return id.startsWith("cooked_") || id.startsWith("grilled_") || tag(stack, "c:foods/cooked_meat") || tag(stack, "forge:cooked_meats");
+        return id.startsWith("cooked_")
+                || id.startsWith("grilled_")
+                || tag(stack, "c:foods/cooked_meat")
+                || tag(stack, "forge:cooked_meats");
     }
+
     public static MobDropRules.Meat meatFamily(ItemStack stack) {
         if (stack.is(Items.PORKCHOP) || stack.is(Items.COOKED_PORKCHOP)) return MobDropRules.Meat.PORK;
-        if (stack.is(Items.BEEF) || stack.is(Items.COOKED_BEEF) || tag(stack, "forge:raw_beef") || tag(stack, "forge:cooked_beef")) return MobDropRules.Meat.BEEF;
+        if (stack.is(Items.BEEF)
+                || stack.is(Items.COOKED_BEEF)
+                || tag(stack, "forge:raw_beef")
+                || tag(stack, "forge:cooked_beef")) return MobDropRules.Meat.BEEF;
         String id = id(stack);
-        if (id.contains("horse_meat") || tag(stack, "forge:raw_venison") || tag(stack, "forge:cooked_venison")) return MobDropRules.Meat.HORSE;
+        if (id.contains("horse_meat") || tag(stack, "forge:raw_venison") || tag(stack, "forge:cooked_venison"))
+            return MobDropRules.Meat.HORSE;
         return MobDropRules.Meat.NONE;
     }
+
     public static boolean isMeat(ItemStack stack) {
         if (tag(stack, "c:foods/meat_substitute") || tag(stack, "forge:meat_substitutes")) return false;
         if (meatFamily(stack) != MobDropRules.Meat.NONE) return true;
-        if (stack.is(Items.CHICKEN) || stack.is(Items.COOKED_CHICKEN) || stack.is(Items.MUTTON) || stack.is(Items.COOKED_MUTTON) || stack.is(Items.RABBIT) || stack.is(Items.COOKED_RABBIT)) return true;
-        if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE))
-            return tag(stack, "c:foods/raw_meat") || tag(stack, "c:foods/cooked_meat") || tag(stack, "forge:raw_meats") || tag(stack, "forge:cooked_meats");
-        return Set.of("dogmeat", "grilled_dogmeat", "raw_ham", "cooked_ham", "raw_ham_slice", "cooked_ham_slice",
-                "raw_bacon", "grilled_bacon", "raw_ribs", "grilled_ribs", "raw_rib_eye_steak", "grilled_rib_eye_steak",
-                "donkey_meat", "grilled_donkey_meat", "mule_meat", "grilled_mule_meat").contains(id(stack));
+        if (stack.is(Items.CHICKEN)
+                || stack.is(Items.COOKED_CHICKEN)
+                || stack.is(Items.MUTTON)
+                || stack.is(Items.COOKED_MUTTON)
+                || stack.is(Items.RABBIT)
+                || stack.is(Items.COOKED_RABBIT)) return true;
+        if (!BuiltInRegistries.ITEM
+                .getKey(stack.getItem())
+                .getNamespace()
+                .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE))
+            return tag(stack, "c:foods/raw_meat")
+                    || tag(stack, "c:foods/cooked_meat")
+                    || tag(stack, "forge:raw_meats")
+                    || tag(stack, "forge:cooked_meats");
+        return Set.of(
+                        "dogmeat",
+                        "grilled_dogmeat",
+                        "raw_ham",
+                        "cooked_ham",
+                        "raw_ham_slice",
+                        "cooked_ham_slice",
+                        "raw_bacon",
+                        "grilled_bacon",
+                        "raw_ribs",
+                        "grilled_ribs",
+                        "raw_rib_eye_steak",
+                        "grilled_rib_eye_steak",
+                        "donkey_meat",
+                        "grilled_donkey_meat",
+                        "mule_meat",
+                        "grilled_mule_meat")
+                .contains(id(stack));
     }
 }

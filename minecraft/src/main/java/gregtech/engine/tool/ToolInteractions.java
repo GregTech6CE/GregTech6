@@ -107,10 +107,7 @@ public final class ToolInteractions {
     }
 
     private static void changed(Level level, BlockPos pos) {
-//? if >=1.21.1 {
-        /*level.invalidateCapabilities(pos);
-*///?} else {
-//?}
+        gregtech.platform.Mc.invalidateCapabilities(level, pos);
     }
 
 //? if >=1.21.1 {

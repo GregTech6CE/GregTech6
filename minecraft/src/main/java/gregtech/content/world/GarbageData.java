@@ -1,5 +1,6 @@
 package gregtech.content.world;
 
+import gregtech.engine.stack.GTSavedData;
 import gregtech.engine.stack.StackCompat;
 
 import net.minecraft.nbt.CompoundTag;
@@ -8,7 +9,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
@@ -24,7 +24,7 @@ import java.util.List;
  * GT6 also saves its static pools through GarbageGT server save/load hooks.
  * This port stores the server-wide pools in overworld SavedData.
  */
-public class GarbageData extends SavedData {
+public class GarbageData extends GTSavedData {
 
     private static final String NAME = "gregtech_garbage";
 
@@ -188,17 +188,7 @@ public class GarbageData extends SavedData {
     }
 
     @Override
-//? if >=1.21.1 {
-    /*public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {
-        return saveData(tag, lookup);
-    }
-*///?} else {
-    public CompoundTag save(CompoundTag tag) {
-        return saveData(tag, null);
-    }
-//?}
-
-    private CompoundTag saveData(
+    protected CompoundTag saveData(
             CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         ListTag itemList = new ListTag();
         for (Entry entry : items) {

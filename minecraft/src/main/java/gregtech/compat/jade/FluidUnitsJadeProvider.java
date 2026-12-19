@@ -29,16 +29,18 @@ public enum FluidUnitsJadeProvider implements
 
     @Override public int getDefaultPriority() { return -100; }
 
-    @Override
 //? if >=1.21.1 {
-    /*public List<ViewGroup<CompoundTag>> getGroups(Accessor<?> accessor) {
+    /*@Override
+    public List<ViewGroup<CompoundTag>> getGroups(Accessor<?> accessor) {
         return accessor instanceof BlockAccessor block ? groups(block.getBlockEntity()) : null;
+    }
 *///?} else {
+    @Override
     public List<ViewGroup<CompoundTag>> getGroups(ServerPlayer player, ServerLevel world,
                                                  BlockEntity entity, boolean showDetails) {
         return groups(entity);
-//?}
     }
+//?}
 
     private static List<ViewGroup<CompoundTag>> groups(BlockEntity entity) {
         if (entity == null || entity.getLevel() == null

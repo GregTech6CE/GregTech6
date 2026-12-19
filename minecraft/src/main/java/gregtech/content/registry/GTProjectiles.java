@@ -6,8 +6,7 @@ import gregtech.content.entity.MaterialArrowEntity;
 import gregtech.content.item.MaterialArrowItem;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
 import net.minecraft.core.Position;
 import net.minecraft.core.dispenser.AbstractProjectileDispenseBehavior;
 import net.minecraft.world.entity.projectile.AbstractArrow;

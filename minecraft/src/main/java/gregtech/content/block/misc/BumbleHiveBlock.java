@@ -92,13 +92,16 @@ public class BumbleHiveBlock extends GTBlock implements EntityBlock {
         super.appendTooltip(stack, level, tooltip, flag);
     }
 
-    @Override
 //? if >=1.21.1 {
-    /*public boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
-*///?} else {
-    public boolean isPathfindable(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
-                                  net.minecraft.world.level.pathfinder.PathComputationType type) {
-//?}
+    /*@Override
+    public boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
         return false;
     }
+*///?} else {
+    @Override
+    public boolean isPathfindable(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                                  net.minecraft.world.level.pathfinder.PathComputationType type) {
+        return false;
+    }
+//?}
 }

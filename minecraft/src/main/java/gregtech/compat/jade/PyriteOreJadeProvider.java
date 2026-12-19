@@ -1,5 +1,7 @@
 package gregtech.compat.jade;
 
+import static gregtech.compat.jade.JadeCompatIds.CORE_OBJECT_NAME;
+
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreDisplayNames;
@@ -18,11 +20,6 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-//? if >=1.21.1 {
-/*import static snownee.jade.api.JadeIds.CORE_OBJECT_NAME;
-*///?} else {
-import static snownee.jade.api.Identifiers.CORE_OBJECT_NAME;
-//?}
 
 /** Fool's gold changes only the observed ore name, never its material or recipe identity. */
 public enum PyriteOreJadeProvider implements IBlockComponentProvider {
@@ -73,8 +70,13 @@ public enum PyriteOreJadeProvider implements IBlockComponentProvider {
         tooltip.add(0, name.copy().withStyle(ChatFormatting.WHITE), CORE_OBJECT_NAME);
     }
 
-    @Override public int getDefaultPriority() { return 1000; }
-    @Override public ResourceLocation getUid() {
+    @Override
+    public int getDefaultPriority() {
+        return 1000;
+    }
+
+    @Override
+    public ResourceLocation getUid() {
         return ResourceLocation.fromNamespaceAndPath("gt6ce", "pyrite_ore_name");
     }
 }

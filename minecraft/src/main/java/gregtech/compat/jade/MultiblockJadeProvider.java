@@ -4,6 +4,7 @@ import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.multiblock.StructureController;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.GregTechTags;
+import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -76,22 +77,20 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
             }
             data.put("energy", energies);
             var fluids = new ListTag();
+            var level = entity.getLevel();
 //? if >=1.21.1 {
-            /*var level = entity.getLevel();
-            var handler = level == null ? null : level.getCapability(Capabilities.FluidHandler.BLOCK, entity.getBlockPos(), null);
-            if (handler != null) {
+            /*var handler = level == null ? null
+                    : level.getCapability(Capabilities.FluidHandler.BLOCK, entity.getBlockPos(), null);
 *///?} else {
-            entity.getCapability(ForgeCapabilities.FLUID_HANDLER).ifPresent(handler -> {
+            var handler = entity.getCapability(ForgeCapabilities.FLUID_HANDLER).orElse(null);
 //?}
+            if (handler != null) {
+                var lookup = level == null ? null : level.registryAccess();
                 for (int i = 0; i < Math.min(16, handler.getTanks()); i++) {
                     var fluid = handler.getFluidInTank(i);
                     if (fluid.isEmpty()) continue;
                     var row = new CompoundTag();
-//? if >=1.21.1 {
-                    /*row.put("fluid", fluid.save(level.registryAccess()));
-*///?} else {
-                    row.put("fluid", fluid.writeToNBT(new CompoundTag()));
-//?}
+                    row.put("fluid", NbtCompat.saveFluid(fluid, lookup));
                     if (inspectedController instanceof gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity vessel) {
                         row.putLong("amount", vessel.fluidAmountForInspection());
                         row.putLong("capacity", vessel.fluidCapacityForInspection());
@@ -101,11 +100,7 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
                     }
                     fluids.add(row);
                 }
-//? if >=1.21.1 {
-            /*}
-*///?} else {
-            });
-//?}
+            }
             data.put("fluids", fluids);
         }
         return data;
@@ -159,11 +154,7 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
             if (accessor.getBlockEntity() instanceof gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity)
                 break;
             var row = (CompoundTag) value;
-//? if >=1.21.1 {
-            /*var fluid = net.neoforged.neoforge.fluids.FluidStack.parseOptional(accessor.getLevel().registryAccess(), row.getCompound("fluid"));
-*///?} else {
-            var fluid = net.minecraftforge.fluids.FluidStack.loadFluidStackFromNBT(row.getCompound("fluid"));
-//?}
+            var fluid = NbtCompat.readFluid(row.getCompound("fluid"), accessor.getLevel().registryAccess());
             JadeText.add(tooltip, gregtech.engine.fluid.FluidUnits.text("jade.gt6ce.multiblock.fluid", fluid.getDisplayName(),
                     row.contains("amount") ? row.getLong("amount") : fluid.getAmount(), row.getLong("capacity")));
         }

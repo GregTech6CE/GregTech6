@@ -27,8 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.LootParams;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.PlantType;
 //?}
@@ -44,8 +43,7 @@ import java.util.List;
 public final class DiggableBlock extends FallingBlock {
 //? if >=1.21.1 {
     /*@Override protected com.mojang.serialization.MapCodec<? extends FallingBlock> codec(){return com.mojang.serialization.MapCodec.unit(this);}
-*///?} else {
-//?}
+*///?}
     public enum Variant {
         MUD("mud", "mud_2", MapColor.DIRT),
         BROWN_CLAY("clay_brown", "brown_clay", MapColor.CLAY),
@@ -116,6 +114,7 @@ public final class DiggableBlock extends FallingBlock {
         if (variant.isClay())return net.neoforged.neoforge.common.util.TriState.FALSE;
         if (plant.is(Blocks.SUGAR_CANE)||gregtech.content.block.plant.GTPlantSign.isPlant(plant.getBlock()))return net.neoforged.neoforge.common.util.TriState.TRUE;
         return net.neoforged.neoforge.common.util.TriState.DEFAULT;
+    }
 *///?} else {
     @Override
     public boolean canSustainPlant(BlockState state, BlockGetter level, BlockPos pos,
@@ -126,8 +125,8 @@ public final class DiggableBlock extends FallingBlock {
         PlantType type = plant.getPlantType(level, pos.relative(side));
         return type == PlantType.PLAINS || type == PlantType.WATER
                 || type == PlantType.DESERT || type == PlantType.BEACH;
-//?}
     }
+//?}
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {

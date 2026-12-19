@@ -29,33 +29,27 @@ final class JadeBars {
                 JadeText.decimal(ratio * 100, 1)), 0xBD4141);
     }
 
+    private static BoxStyle nestedBox() {
+//? if >=1.21.1 {
+        /*return BoxStyle.getNestedBox();
+*///?} else {
+        return BoxStyle.DEFAULT;
+//?}
+    }
+
     static IElement progress(double ratio, Component label, int color) {
         var helper = IElementHelper.get();
-//? if >=1.21.1 {
-        /*var box = BoxStyle.getNestedBox();
-*///?} else {
-        var box = BoxStyle.DEFAULT;
-//?}
         return helper.progress((float) Math.max(0, Math.min(1, ratio)), label,
-                helper.progressStyle().color(0xFF000000 | color).textColor(0xFFFFFF), box, true);
+                helper.progressStyle().color(0xFF000000 | color).textColor(0xFFFFFF), nestedBox(), true);
     }
 
     static float borderWidth() {
-//? if >=1.21.1 {
-        /*return BoxStyle.getNestedBox().borderWidth();
-*///?} else {
-        return BoxStyle.DEFAULT.borderWidth();
-//?}
+        return nestedBox().borderWidth();
     }
 
     static IElement fluid(FluidView view, Component label) {
         var helper = IElementHelper.get();
-//? if >=1.21.1 {
-        /*var box = BoxStyle.getNestedBox();
-*///?} else {
-        var box = BoxStyle.DEFAULT;
-//?}
-        return helper.progress(view.ratio, label, helper.progressStyle().overlay(view.overlay), box, true);
+        return helper.progress(view.ratio, label, helper.progressStyle().overlay(view.overlay), nestedBox(), true);
     }
 
     static FluidView readFluid(net.minecraft.nbt.CompoundTag data) {
