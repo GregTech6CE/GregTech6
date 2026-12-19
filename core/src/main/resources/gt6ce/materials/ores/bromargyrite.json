@@ -1,0 +1,23 @@
+{
+  "id": 9210,
+  "name": "Bromargyrite",
+  "localName": "Bromargyrite",
+  "color": "#5A2D0A",
+  "texture": "DULL",
+  "chemicalFormula": "AgBr",
+  "physical": {"meltingPointKelvin": 749, "boilingPointKelvin": 1383, "density": 6.8115},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_MERCURY"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Silver", "amount": 648648000},
+      {"material": "Bromine", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Pyrolusite", "Silver", "Chromite", "Smithsonite"]},
+    "smelting": {"material": "Silver", "amount": 216216000}
+  }
+}

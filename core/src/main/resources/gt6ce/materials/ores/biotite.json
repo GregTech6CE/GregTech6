@@ -1,0 +1,22 @@
+{
+  "id": 9141,
+  "name": "Biotite",
+  "localName": "Biotite",
+  "color": "#141E14",
+  "texture": "METALLIC",
+  "chemicalFormula": "K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆",
+  "physical": {"meltingPointKelvin": 1718, "boilingPointKelvin": 2606, "density": 0.9412087},
+  "properties": [],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 45,
+    "parts": [
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "Magnesium", "amount": 3891888000},
+      {"material": "Alumina", "amount": 9729720000},
+      {"material": "Fluorine", "amount": 2594592000},
+      {"material": "SiliconDioxide", "amount": 11675664000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Mica", "Vermiculite", "Asbestos", "Perlite"]}}
+}

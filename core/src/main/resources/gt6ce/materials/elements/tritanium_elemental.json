@@ -1,0 +1,20 @@
+{
+  "id": 1250,
+  "name": "TritaniumElemental",
+  "localName": "Tn",
+  "aliases": ["Tn"],
+  "color": "#379B9B",
+  "texture": "DULL",
+  "chemicalFormula": "Tn",
+  "source": {"id": "mo", "name": "Matter Overdrive"},
+  "physical": {
+    "meltingPointKelvin": 2000,
+    "boilingPointKelvin": 3138,
+    "density": 25.0,
+    "atomicProperties": {"protons": 125, "electrons": 125, "neutrons": 198, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "SMITHABLE", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
+  "processes": {"oreProcessing": {"byproducts": ["DiduraniumTrioxide", "Trinium"]}}
+}

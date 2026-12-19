@@ -1,0 +1,20 @@
+{
+  "id": 9843,
+  "name": "CarbonTrioxide",
+  "localName": "Carbon Trioxide",
+  "aliases": ["CO3"],
+  "displayName": "Carbon Trioxide",
+  "color": "#2D2D2D",
+  "texture": "FINE",
+  "chemicalFormula": "CO₃",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 200, "density": 0.56782174},
+  "properties": ["ACID", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Carbon", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  }
+}

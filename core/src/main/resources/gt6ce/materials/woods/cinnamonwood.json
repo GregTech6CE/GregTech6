@@ -1,0 +1,39 @@
+{
+  "id": 9317,
+  "name": "Cinnamonwood",
+  "localName": "Cinnawood",
+  "displayName": "Cinnawood",
+  "color": "#41C0C0",
+  "texture": "WOOD",
+  "chemicalFormula": "C₆(H₂O)₅",
+  "source": {"id": "harvestcraft", "name": "HarvestCraft"},
+  "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 500, "density": 1.362},
+  "properties": ["FLAMMABLE", "MELTING", "UUM", "WOOD"],
+  "processingFlags": ["MORTAR"],
+  "forms": [
+    "DUSTS",
+    "FOILS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "classifications": ["wood_family"],
+  "tools": {"types": 1, "speed": 1.5, "durability": 16, "quality": 0},
+  "composition": {
+    "divider": 21,
+    "parts": [
+      {"material": "Carbon", "amount": 3891888000},
+      {"material": "Water", "amount": 9729720000}
+    ]
+  },
+  "processes": {
+    "fuel": {"burnTime": 100, "residue": {"material": "Ashes", "amount": 72072000}},
+    "smelting": {"material": "Ashes", "amount": 162162000}
+  }
+}

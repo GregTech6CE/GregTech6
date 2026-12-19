@@ -1,0 +1,42 @@
+{
+  "id": 8732,
+  "name": "Soularium",
+  "localName": "Soularium",
+  "color": "#5A4632",
+  "texture": "DULL",
+  "chemicalFormula": "Soulsand₉Au",
+  "source": {"id": "EnderIO", "name": "Ender IO"},
+  "physical": {"meltingPointKelvin": 1033, "boilingPointKelvin": 3012, "density": 26.279373},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 15.0, "durability": 128, "quality": 2},
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Soulsand", "amount": 5837832000},
+      {"material": "Gold", "amount": 648648000}
+    ]
+  }
+}

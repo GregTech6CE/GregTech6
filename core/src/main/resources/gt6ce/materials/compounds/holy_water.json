@@ -1,0 +1,20 @@
+{
+  "id": 9805,
+  "name": "HolyWater",
+  "localName": "Holy Water",
+  "displayName": "Holy Water",
+  "color": "#7878FF",
+  "texture": "FINE",
+  "chemicalFormula": "H₂O",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

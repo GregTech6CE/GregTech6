@@ -1,0 +1,27 @@
+{
+  "id": 8503,
+  "name": "NetherBrick",
+  "localName": "BrickNether",
+  "displayName": "Nether Brick",
+  "color": "#640000",
+  "texture": "BRICK",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1800, "boilingPointKelvin": 3000, "density": 0.777486},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 24, "quality": 1},
+  "processes": {"pulverizing": {"material": "Netherrack", "amount": 648648000}}
+}

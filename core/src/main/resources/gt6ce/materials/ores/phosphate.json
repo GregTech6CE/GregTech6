@@ -1,0 +1,32 @@
+{
+  "id": 8207,
+  "name": "Phosphate",
+  "localName": "Phosphate",
+  "aliases": ["PO4"],
+  "color": "#FFFF00",
+  "texture": "DULL",
+  "chemicalFormula": "PO₄",
+  "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 800, "density": 0.3651432},
+  "properties": ["UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Phosphor", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "Phosphorus",
+        "Apatite",
+        "YellowFluorite",
+        "Phosphorite",
+        "RedPhosphorus",
+        "WhitePhosphorus"
+      ]
+    }
+  }
+}

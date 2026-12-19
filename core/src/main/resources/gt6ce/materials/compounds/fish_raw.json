@@ -1,0 +1,16 @@
+{
+  "id": 9712,
+  "name": "FishRaw",
+  "localName": "FishRaw",
+  "color": "#FF9664",
+  "texture": "FINE",
+  "source": {"id": "Mariculture", "name": "Mariculture"},
+  "physical": {"meltingPointKelvin": 477, "boilingPointKelvin": 550, "density": 1.0},
+  "properties": ["MELTING"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FOOD", "FURNACE", "MEAT", "MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS"],
+  "processes": {
+    "forging": {"material": "FishCooked", "amount": 648648000},
+    "smelting": {"material": "FishCooked", "amount": 648648000}
+  }
+}

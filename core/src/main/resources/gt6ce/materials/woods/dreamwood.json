@@ -1,0 +1,38 @@
+{
+  "id": 8290,
+  "name": "Dreamwood",
+  "localName": "Dreamwood",
+  "color": "#C8F0F0",
+  "texture": "WOOD",
+  "chemicalFormula": "C₆(H₂O)₅",
+  "source": {"id": "Botania", "name": "Botania"},
+  "physical": {"meltingPointKelvin": 350, "boilingPointKelvin": 550, "density": 1.362},
+  "properties": ["FLAMMABLE", "MAGICAL", "MELTING", "WOOD"],
+  "processingFlags": ["MORTAR"],
+  "forms": [
+    "DUSTS",
+    "FOILS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "classifications": ["wood_family"],
+  "tools": {"types": 1, "speed": 4.0, "durability": 128, "quality": 1},
+  "composition": {
+    "divider": 21,
+    "parts": [
+      {"material": "Carbon", "amount": 3891888000},
+      {"material": "Water", "amount": 9729720000}
+    ]
+  },
+  "processes": {
+    "fuel": {"burnTime": 400, "residue": {"material": "Ashes", "amount": 162162000}},
+    "smelting": {"material": "Ashes", "amount": 324324000}
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": 8266,
+  "name": "Asphalt",
+  "localName": "Asphalt",
+  "color": "#585863",
+  "texture": "ROUGH",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["MELTING"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "MOLTEN", "PLANTS"]
+}

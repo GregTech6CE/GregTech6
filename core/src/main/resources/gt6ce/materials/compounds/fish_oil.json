@@ -1,0 +1,13 @@
+{
+  "id": 9871,
+  "name": "FishOil",
+  "localName": "Fish Oil",
+  "displayName": "Fish Oil",
+  "color": "#FFC400",
+  "texture": "FINE",
+  "source": {"id": "Mariculture", "name": "Mariculture"},
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "processingFlags": ["FOOD"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

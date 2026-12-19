@@ -1,0 +1,41 @@
+{
+  "id": 460,
+  "name": "Palladium",
+  "localName": "Pd",
+  "aliases": ["Pd"],
+  "color": "#808080",
+  "texture": "SHINY",
+  "chemicalFormula": "Pd",
+  "physical": {
+    "meltingPointKelvin": 1828,
+    "boilingPointKelvin": 3236,
+    "density": 12.02,
+    "atomicProperties": {"protons": 46, "electrons": 46, "neutrons": 60, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 8.0, "durability": 512, "quality": 2}
+}

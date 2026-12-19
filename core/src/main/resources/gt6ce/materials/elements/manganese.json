@@ -1,0 +1,43 @@
+{
+  "id": 250,
+  "name": "Manganese",
+  "localName": "Mn",
+  "aliases": ["Mn"],
+  "color": "#FAFAFA",
+  "texture": "DULL",
+  "chemicalFormula": "Mn",
+  "physical": {
+    "meltingPointKelvin": 1519,
+    "boilingPointKelvin": 2334,
+    "density": 7.44,
+    "atomicProperties": {"protons": 25, "electrons": 25, "neutrons": 30, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 256, "quality": 2},
+  "processes": {"oreProcessing": {"byproducts": ["Pyrolusite", "Hematite", "Chromite"]}}
+}

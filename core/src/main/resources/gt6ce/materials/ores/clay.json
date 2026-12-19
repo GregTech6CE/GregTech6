@@ -1,0 +1,24 @@
+{
+  "id": 8215,
+  "name": "Clay",
+  "localName": "Clay",
+  "color": "#C8C8DC",
+  "texture": "ROUGH",
+  "chemicalFormula": "((Al₂O₃)(SiO₂)₄)₂(H₂O)",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 1.31834},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS", "PLATES"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Ceramic", "amount": 1297296000},
+      {"material": "Water", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Kaolinite", "Palygorskite"]},
+    "smelting": {"material": "Ceramic", "amount": 648648000}
+  }
+}

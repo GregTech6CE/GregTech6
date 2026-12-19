@@ -1,0 +1,49 @@
+{
+  "id": 8646,
+  "name": "SteelMagnetic",
+  "localName": "SteelMagnetic",
+  "color": "#808080",
+  "texture": "MAGNETIC",
+  "chemicalFormula": "((Fe))",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {
+    "meltingPointKelvin": 2046,
+    "boilingPointKelvin": 3134,
+    "density": 7.874,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["LAYERED", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 512, "quality": 2},
+  "composition": {"divider": 1, "parts": [{"material": "Steel", "amount": 648648000}]},
+  "processes": {
+    "bending": {"material": "Steel", "amount": 648648000},
+    "compressing": {"material": "Steel", "amount": 648648000},
+    "forging": {"material": "Steel", "amount": 648648000},
+    "pulverizing": {"material": "Steel", "amount": 648648000},
+    "smashing": {"material": "Steel", "amount": 648648000},
+    "smelting": {"material": "Steel", "amount": 648648000},
+    "working": {"material": "Steel", "amount": 648648000}
+  }
+}

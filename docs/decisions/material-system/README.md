@@ -14,14 +14,14 @@
 | 源码层 | 核心包与入口 | 承担职责 | 禁止越界行为 |
 | --- | --- | --- | --- |
 | `api` | `gregtech.api.material` 与 `gregtech.api.addon.material` | 公开稳定键（`MaterialKey`、`DataKey`、`FormKey`、`MaterialGroupKey`）、`AddonMaterialContributor`、类型化规则对象与只读目录/形态视图契约 | 不引用 `core` 实现类或游戏 `Item` / `Fluid` |
-| `core` | `gregtech.content.material.catalog`<br>`gregtech.engine.material`<br>`gregtech.engine.recipe` | 七类材料规范目录与分解声明；身份安装状态机（`GTMaterialRegistry`、`MaterialRegistryState`）、引用链接（`MaterialLinker`）、成分候选裁决（`ItemCompositionResolver`）、回收与分解纯计划（`ItemRecoveryPlanner`、`MaterialDecompositionPlanner`）及发布版本号管理（`MaterialPublication`） | 纯规则与计划类不读取 `RecipeMap`、前缀渲染细节或游戏物品栈实例 |
+| `core` | `gregtech.content.material.catalog`<br>`gregtech.engine.material`<br>`gregtech.engine.recipe` | 内置材料 JSON 解码、替代组展开、特殊工艺与分解声明；身份安装状态机（`GTMaterialRegistry`、`MaterialRegistryState`）、引用链接（`MaterialLinker`）、成分候选裁决（`ItemCompositionResolver`）、回收与分解纯计划（`ItemRecoveryPlanner`、`MaterialDecompositionPlanner`）及发布版本号管理（`MaterialPublication`） | 纯规则与计划类不读取 `RecipeMap`、前缀渲染细节或游戏物品栈实例 |
 | `minecraft` | `gregtech.engine.material`<br>`gregtech.content.material`<br>`gregtech.content.recipe` | 运行时形态与实体绑定（`MaterialFormContent`、`MaterialEquivalence`）、物品成分安装与重载（`ItemMaterialRegistry`、`MaterialItemCompositions`）、堆栈内容策略（`ItemMaterialContentFacts`）、回收与分解配方适配器及统一发布边界（`RecoveryRecipePublisher`、`DecompositionRecipeLoader`） | 不绕过裁决器直接覆写 `EFFECTIVE` 成分或绕过发布仲裁直接写入回收配方 |
 
 ## 生命周期与数据流向
 
 ```
 [1. 进程静态初始化（一次性）]
-  content.material.catalog + Addon SPI
+  gt6ce/materials/ → BuiltinMaterialCatalog → MaterialDefinitions + Addon SPI
         │
         ▼  GTMaterialRegistry.init()
   MaterialRegistryState（身份/别名原子校验）
@@ -52,3 +52,7 @@
 4. [统一回收计划与配方发布仲裁](recovery.md)：基于有效成分的纯粉碎/热回收计划、大份量拆栈与精度表达、生产端输入证明、所有权与冲突发布仲裁。
 5. [统一材料分解规则与计划](decomposition.md)：`MaterialDecompositionRule` 唯一权威、规范组成与精确单位计算、液/气替代相态与固体兜底、原生适配器与重载隔离。
 6. [公共数据 API 与多代发布契约](data-api-and-publication.md)：已实现的只读视图（目录、元数据、分类/组、形态规则与实际绑定）、`MaterialPublication.Stamp` 一致性保证。
+
+## 内置目录维护
+
+- [#562 内置材料目录迁移到启动期 JSON](builtin-catalog-json.md)：每种材料一个文件，替代组集中维护，工具生成清单。含字段约定、构建期防错、CI 和新旧结果比对。

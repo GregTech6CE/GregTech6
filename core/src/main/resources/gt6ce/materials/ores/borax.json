@@ -1,0 +1,22 @@
+{
+  "id": 9139,
+  "name": "Borax",
+  "localName": "Borax",
+  "color": "#FAFAFA",
+  "texture": "FINE",
+  "chemicalFormula": "Na₂B₄(H₂O)₁₀O₇",
+  "physical": {"meltingPointKelvin": 434, "boilingPointKelvin": 719, "density": 0.96074426},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 43,
+    "parts": [
+      {"material": "Sodium", "amount": 1297296000},
+      {"material": "Boron", "amount": 2594592000},
+      {"material": "Water", "amount": 19459440000},
+      {"material": "Oxygen", "amount": 4540536000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Boron", "Salt"], "oreMultiplier": 2}}
+}

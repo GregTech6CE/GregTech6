@@ -39,7 +39,8 @@ routes:
       - "core/src/test/resources/**"
     packages: [content]
     checks: [junit, format]
-  - paths: ["core/src/main/resources/**"]
+  # .gitattributes 固定内置材料清单的检出字节。
+  - paths: ["core/src/main/resources/**", ".gitattributes"]
     packages: [content]
     checks: [junit, assemble, format]
   # 构建期资源转换器与配方数据工具
@@ -49,7 +50,7 @@ routes:
   - paths: ["tools/README.md", "tools/worldgen/**"]
     packages: [content]
     checks: [junit, format]
-  - paths: ["tools/recipes/**"]
+  - paths: ["tools/recipes/**", "tools/resources/**"]
     packages: [content]
     checks: [assemble]
   - paths:

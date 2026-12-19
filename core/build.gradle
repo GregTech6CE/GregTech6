@@ -53,6 +53,23 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
 
+def catalogRoot = layout.projectDirectory.dir('src/main/resources/gt6ce/materials')
+def catalogTask = { String name, String action, String summary ->
+    tasks.register(name, JavaExec) {
+        group = action == 'verify' ? 'verification' : 'build setup'
+        description = summary
+        dependsOn tasks.named('testClasses')
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'gregtech.content.material.catalog.MaterialCatalogTool'
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+        args action, catalogRoot.asFile.absolutePath
+        if (action == 'verify') inputs.dir(catalogRoot)
+    }
+}
+catalogTask('updateMaterialIndex', 'update', 'Rebuilds only the bundled material index.')
+def verifyMaterialCatalog = catalogTask('verifyMaterialCatalog', 'verify', 'Checks bundled declarations and material startup.')
+tasks.named('check').configure { dependsOn verifyMaterialCatalog }
+
 // Use the same checked resource synchronization as both loader projects. Later local
 // builds only copy changed shared assets instead of replacing the entire catalog.
 apply from: rootProject.file('gradle/incremental-resources.gradle')

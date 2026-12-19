@@ -1,0 +1,20 @@
+{
+  "id": 9839,
+  "name": "HeliumNeon",
+  "localName": "Helium-Neon",
+  "aliases": ["HeNe"],
+  "displayName": "Helium-Neon",
+  "color": "#FF0080",
+  "texture": "FINE",
+  "chemicalFormula": "HeNe",
+  "physical": {"meltingPointKelvin": 12, "boilingPointKelvin": 15, "density": 0.0005392},
+  "properties": ["GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Helium", "amount": 648648000},
+      {"material": "Neon", "amount": 648648000}
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": 9131,
+  "name": "Stibnite",
+  "localName": "Stibnite",
+  "color": "#464646",
+  "texture": "METALLIC",
+  "chemicalFormula": "Sb₂S₃",
+  "physical": {"meltingPointKelvin": 823, "boilingPointKelvin": 1646, "density": 3.9142},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Antimony", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "Antimony",
+        "Realgar",
+        "Cinnabar",
+        "Galena",
+        "Arsenopyrite",
+        "Pyrite",
+        "Barite",
+        "Calcite"
+      ]
+    },
+    "smelting": {"material": "Antimony", "amount": 162162000}
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": 9877,
+  "name": "OliveOil",
+  "localName": "Olive Oil",
+  "displayName": "Olive Oil",
+  "color": "#3F9200",
+  "texture": "FINE",
+  "source": {"id": "harvestcraft", "name": "HarvestCraft"},
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "processingFlags": ["FOOD"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

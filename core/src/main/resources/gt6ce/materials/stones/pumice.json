@@ -1,0 +1,34 @@
+{
+  "id": 9000,
+  "name": "Pumice",
+  "localName": "Pumice",
+  "color": "#DCD87F",
+  "texture": "DULL",
+  "chemicalFormula": "((SiO₂)₂FeMg₂)₃(Mg(CO₃))₂((SiO₂))₄DarkAsh₂",
+  "physical": {"meltingPointKelvin": 1673, "boilingPointKelvin": 3346, "density": 1.3142402},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 3.0, "durability": 32, "quality": 2},
+  "composition": {
+    "divider": 11,
+    "parts": [
+      {"material": "Peridot", "amount": 1945944000},
+      {"material": "MagnesiumCarbonate", "amount": 1297296000},
+      {"material": "Flint", "amount": 2594592000},
+      {"material": "DarkAshes", "amount": 1297296000}
+    ]
+  }
+}

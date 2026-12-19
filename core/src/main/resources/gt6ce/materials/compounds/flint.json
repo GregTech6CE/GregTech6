@@ -1,0 +1,34 @@
+{
+  "id": 8002,
+  "name": "Flint",
+  "localName": "Flint",
+  "color": "#002040",
+  "texture": "FLINT",
+  "chemicalFormula": "(SiO₂)",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
+  "properties": ["MELTING", "STONE", "UUM"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "lens",
+    "plateGem",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.5, "durability": 48, "quality": 1},
+  "composition": {"divider": 1, "parts": [{"material": "SiliconDioxide", "amount": 648648000}]},
+  "processes": {
+    "oreProcessing": {"byproducts": ["Obsidian"]},
+    "smelting": {"material": "SiliconDioxide", "amount": 648648000}
+  }
+}

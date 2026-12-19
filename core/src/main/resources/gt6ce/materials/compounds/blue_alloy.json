@@ -1,0 +1,38 @@
+{
+  "id": 8659,
+  "name": "BlueAlloy",
+  "localName": "Blue Alloy",
+  "displayName": "Blue Alloy",
+  "color": "#64B4FF",
+  "texture": "METALLIC",
+  "chemicalFormula": "Ag(((Al₂O₃)₃(SiO₂)Na₄Cl)₅Cu₃(SiO₂)Ar)₄",
+  "source": {"id": "Redpower", "name": "Redpower"},
+  "physical": {"meltingPointKelvin": 1400, "boilingPointKelvin": 2435, "density": 10.501},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "SOFT", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Silver", "amount": 648648000},
+      {"material": "Nikolite", "amount": 2594592000}
+    ]
+  }
+}

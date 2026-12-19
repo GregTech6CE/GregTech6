@@ -1,0 +1,17 @@
+{
+  "id": 12,
+  "name": "Tritium",
+  "localName": "T",
+  "aliases": ["T"],
+  "color": "#FF0000",
+  "texture": "DULL",
+  "chemicalFormula": "T",
+  "physical": {
+    "meltingPointKelvin": 14,
+    "boilingPointKelvin": 20,
+    "density": 8.988e-05,
+    "atomicProperties": {"protons": 1, "electrons": 1, "neutrons": 2, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

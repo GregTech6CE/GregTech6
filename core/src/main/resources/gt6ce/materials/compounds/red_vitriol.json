@@ -1,0 +1,20 @@
+{
+  "id": 8406,
+  "name": "RedVitriol",
+  "localName": "Red Vitriol",
+  "displayName": "Red Vitriol",
+  "color": "#DE4242",
+  "texture": "FINE",
+  "chemicalFormula": "CoSO₄",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 1.8221194},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Cobalt", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

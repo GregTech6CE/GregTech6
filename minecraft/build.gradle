@@ -21,6 +21,9 @@ apply from: rootProject.file(project.name.endsWith('neoforge')
 apply from: rootProject.file('gradle/addon-sdk.gradle')
 apply from: rootProject.file('gradle/incremental-stonecutter.gradle')
 
+// The verifier itself needs compiled core classes; gate the mod nodes, not core compilation.
+tasks.named('compileJava').configure { dependsOn ':core:verifyMaterialCatalog' }
+
 // The external sample is a consumer fixture, not part of the mod's source tree.
 sourceSets.matching { it.name != 'addonSample' }.configureEach { sources ->
     def suffix = sources.name == 'main' ? '' : sources.name.capitalize()

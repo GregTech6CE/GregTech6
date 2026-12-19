@@ -1,0 +1,35 @@
+{
+  "id": 8332,
+  "name": "Lapis",
+  "localName": "Lapis",
+  "color": "#4646DC",
+  "texture": "LAPIS",
+  "chemicalFormula": "((Al₂O₃)₆(SiO₂)₂Ca₈Na₈)₁₂((Al₂O₃)₃(SiO₂)Na₄Cl)₂(FeS₂)(Ca(CO₃))",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1335, "boilingPointKelvin": 2221, "density": 1.2419112},
+  "properties": ["UUM"],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR", "NO_GRADED_GEM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 16,
+    "parts": [
+      {"material": "Lazurite", "amount": 7783776000},
+      {"material": "Sodalite", "amount": 1297296000},
+      {"material": "Pyrite", "amount": 648648000},
+      {"material": "Calcite", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Lazurite", "Sodalite", "Pyrite"], "oreMultiplier": 5}}
+}

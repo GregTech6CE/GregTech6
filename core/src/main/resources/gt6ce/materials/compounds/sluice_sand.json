@@ -1,0 +1,13 @@
+{
+  "id": 8102,
+  "name": "SluiceSand",
+  "localName": "Sluice Sand",
+  "displayName": "Sluice Sand",
+  "color": "#A5A578",
+  "texture": "SAND",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 0.777486},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"]
+}

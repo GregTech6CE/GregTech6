@@ -1,0 +1,44 @@
+{
+  "id": 8752,
+  "name": "Tritanium",
+  "localName": "Tritanium",
+  "aliases": ["TritaniumAlloy"],
+  "color": "#379B9B",
+  "texture": "METALLIC",
+  "chemicalFormula": "Tn₃Dn",
+  "source": {"id": "mo", "name": "Matter Overdrive"},
+  "physical": {"meltingPointKelvin": 1800, "boilingPointKelvin": 2976, "density": 23.75},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 12.0, "durability": 2560, "quality": 5},
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "TritaniumElemental", "amount": 1945944000},
+      {"material": "DuraniumElemental", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["DiduraniumTrioxide", "Trinium"]}}
+}

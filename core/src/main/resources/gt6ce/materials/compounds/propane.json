@@ -1,0 +1,10 @@
+{
+  "id": 9865,
+  "name": "Propane",
+  "localName": "Propane",
+  "color": "#FF1414",
+  "texture": "FINE",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 200, "density": 1.0},
+  "properties": ["GAS", "LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"]
+}

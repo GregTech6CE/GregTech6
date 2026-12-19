@@ -1,0 +1,42 @@
+{
+  "id": 8706,
+  "name": "Vibramantium",
+  "localName": "Vibramantium",
+  "color": "#FAFAFA",
+  "texture": "METALLIC",
+  "chemicalFormula": "VbAd₃",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 5131, "boilingPointKelvin": 13249, "density": 10.827131},
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 1000.0, "durability": 5120, "quality": 15},
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Vibranium", "amount": 648648000},
+      {"material": "Adamantium", "amount": 1945944000}
+    ]
+  }
+}

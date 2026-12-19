@@ -1,0 +1,30 @@
+{
+  "id": 8336,
+  "name": "Charcoal",
+  "localName": "Charcoal",
+  "color": "#644646",
+  "texture": "LIGNITE",
+  "chemicalFormula": "C",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1700, "boilingPointKelvin": 4300, "density": 0.929},
+  "properties": ["FLAMMABLE", "MELTING", "UUM"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_GEM", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "INGOTS",
+    "ORES",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "plateGem",
+    "round"
+  ],
+  "composition": {"divider": 1, "parts": [{"material": "Carbon", "amount": 648648000}]},
+  "processes": {
+    "fuel": {"burnTime": 1600, "residue": {"material": "Ashes", "amount": 162162000}},
+    "smelting": {"material": "Carbon", "amount": 324324000}
+  }
+}

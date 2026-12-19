@@ -1,0 +1,47 @@
+{
+  "id": 8651,
+  "name": "SteelGalvanized",
+  "localName": "SteelGalvanized",
+  "color": "#FAF0F0",
+  "texture": "METALLIC",
+  "chemicalFormula": "((Fe))₉Zn",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 1910, "boilingPointKelvin": 2938, "density": 8.666667},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["COATED"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 768, "quality": 2},
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "Steel", "amount": 5837832000},
+      {"material": "Zinc", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "forging": {"material": "Steel", "amount": 648648000},
+    "smelting": {"material": "Steel", "amount": 648648000}
+  }
+}

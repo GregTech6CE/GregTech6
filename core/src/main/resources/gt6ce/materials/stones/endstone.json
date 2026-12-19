@@ -1,0 +1,26 @@
+{
+  "id": 8504,
+  "name": "Endstone",
+  "localName": "Endstone",
+  "color": "#D9DE9E",
+  "texture": "STONE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1200, "boilingPointKelvin": 2400, "density": 0.777486},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 3.0, "durability": 16, "quality": 1},
+  "processes": {"oreProcessing": {"byproducts": ["Helium3", "Beryllium"]}}
+}

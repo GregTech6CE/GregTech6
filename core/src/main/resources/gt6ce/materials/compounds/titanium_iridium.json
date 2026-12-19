@@ -1,0 +1,41 @@
+{
+  "id": 8793,
+  "name": "TitaniumIridium",
+  "localName": "Iritanium",
+  "aliases": ["Iritanium"],
+  "displayName": "Titanium Iridium",
+  "color": "#DCDCFF",
+  "texture": "METALLIC",
+  "chemicalFormula": "IrTi",
+  "source": {"id": "advancedRocketry", "name": "Advanced Rocketry"},
+  "physical": {"meltingPointKelvin": 2330, "boilingPointKelvin": 4130, "density": 13.55},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 8.0, "durability": 7680, "quality": 4},
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Iridium", "amount": 648648000},
+      {"material": "Titanium", "amount": 648648000}
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": 8271,
+  "name": "PotassiumSulfate",
+  "localName": "PotassiumSulphate",
+  "aliases": ["K2SO4"],
+  "displayName": "Potassium Sulfate",
+  "color": "#8CBEBE",
+  "texture": "CUBE",
+  "chemicalFormula": "K₂SO₄",
+  "physical": {"meltingPointKelvin": 1342, "boilingPointKelvin": 1962, "density": 0.542388},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

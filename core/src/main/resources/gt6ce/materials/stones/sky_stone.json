@@ -1,0 +1,27 @@
+{
+  "id": 8528,
+  "name": "SkyStone",
+  "localName": "Sky Stone",
+  "displayName": "Sky Stone",
+  "color": "#515C60",
+  "texture": "STONE",
+  "chemicalFormula": "Peridot₂RareEarthFeObsidian₅",
+  "source": {"id": "appliedenergistics2", "name": "Applied Energistics"},
+  "physical": {"meltingPointKelvin": 2200, "boilingPointKelvin": 4400, "density": 2.35098},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 5.0, "durability": 64, "quality": 2}
+}

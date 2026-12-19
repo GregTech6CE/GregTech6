@@ -1,9 +1,11 @@
 """Verify a packaged release against processed resource roots (stdlib only).
 
 Usage: python tools/resources/check_packaged_resources.py MOD.jar --resources CORE_OUTPUT NODE_OUTPUT
+       --material-source core/src/main/resources/gt6ce/materials
 Checks that the jar carries no template index, no duplicate or empty entries and no runtime-served
-stack groups, and that every static model, blockstate, TSV table and PNG matches the processed
-output byte for byte. PNG bytes are compared with the processed output directories, which the build
+stack groups, and that every static model, blockstate, TSV table, PNG and material file matches the
+processed output byte for byte. Material files must also match the source tree.
+PNG bytes are compared with the processed output directories, which the build
 filters independently of the committed textures; check_png_metadata.py audits that filtering.
 This verifies packaging, not Minecraft's rendered appearance.
 """
@@ -17,6 +19,7 @@ INDEX = "META-INF/gt6ce/model-json-aliases.json"
 STACK_GROUPS = "assets/gt6ce/stack_groups/"
 MODEL_DIRS = ("assets/gt6ce/models/", "assets/gt6ce/blockstates/")
 ASSET_DIR = "assets/gt6ce/"
+MATERIAL_DIR = "gt6ce/materials/"
 
 
 def is_table(path):
@@ -26,6 +29,8 @@ def is_table(path):
 
 def is_tracked(path):
     """A resource the release ships as a static file, compared byte for byte with the jar."""
+    if path.startswith(MATERIAL_DIR):
+        return not path.endswith("/")
     if path.endswith(".png"):
         return True
     if is_table(path):
@@ -57,8 +62,29 @@ def collect_roots(roots):
     return expected
 
 
-def verify(jar, roots, max_static_json):
+def verify_materials(source, processed):
+    """Use the actual source files, not the index, so losses before packaging cannot go unnoticed."""
+    for name in ("index.json", "groups.json"):
+        if not (source / name).is_file():
+            raise ValueError(f"Missing material source: {source / name}")
+    files = {MATERIAL_DIR + file.relative_to(source).as_posix(): file
+             for file in source.rglob("*") if file.is_file()}
+    paths = {path for path in processed if path.startswith(MATERIAL_DIR)}
+    missing = sorted(files.keys() - paths)
+    if missing:
+        raise ValueError(f"Missing processed materials: {missing[:5]}")
+    unexpected = sorted(paths - files.keys())
+    if unexpected:
+        raise ValueError(f"Unexpected processed materials: {unexpected[:5]}")
+    for path, file in files.items():
+        if processed[path] != file.read_bytes():
+            raise ValueError(f"Material bytes changed during processing: {path}")
+    return len(files)
+
+
+def verify(jar, roots, material_source, max_static_json):
     expected = collect_roots(roots)
+    materials = verify_materials(material_source, expected)
     with ZipFile(jar) as archive:
         infolist = archive.infolist()
         names = [info.filename for info in infolist]
@@ -95,7 +121,8 @@ def verify(jar, roots, max_static_json):
     pngs = sum(1 for path in expected if path.endswith(".png"))
     print(
         f"JAR: {jar.stat().st_size:,} bytes; entries: {len(infolist)}; "
-        f"static model/blockstate JSONs: {static_json}; TSV tables: {tables}; PNGs: {pngs}"
+        f"static model/blockstate JSONs: {static_json}; TSV tables: {tables}; PNGs: {pngs}; "
+        f"material files: {materials}"
     )
 
 
@@ -103,10 +130,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("jar", type=Path)
     parser.add_argument("--resources", nargs="+", type=Path, required=True)
+    parser.add_argument("--material-source", type=Path, required=True)
     parser.add_argument("--max-static-json", type=int, default=450)
     args = parser.parse_args()
     try:
-        verify(args.jar, args.resources, args.max_static_json)
+        verify(args.jar, args.resources, args.material_source, args.max_static_json)
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

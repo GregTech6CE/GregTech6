@@ -1,0 +1,11 @@
+{
+  "id": 9840,
+  "name": "Biomass",
+  "localName": "BioMass",
+  "color": "#00FF00",
+  "texture": "FINE",
+  "source": {"id": "Forestry", "name": "Forestry"},
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

@@ -1,0 +1,42 @@
+{
+  "id": 8640,
+  "name": "AnnealedCopper",
+  "localName": "Annealed Copper",
+  "displayName": "Annealed Copper",
+  "color": "#FF6400",
+  "texture": "COPPER",
+  "chemicalFormula": "Cu",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {
+    "meltingPointKelvin": 2800,
+    "boilingPointKelvin": 2835,
+    "density": 8.96,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "SOFT", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow"
+  ],
+  "tools": {"types": 2, "speed": 4.0, "durability": 64, "quality": 0},
+  "composition": {"divider": 1, "parts": [{"material": "Copper", "amount": 648648000}]},
+  "processes": {"pulverizing": {"material": "Copper", "amount": 648648000}}
+}

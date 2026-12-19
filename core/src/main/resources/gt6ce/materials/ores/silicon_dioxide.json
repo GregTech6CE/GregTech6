@@ -1,0 +1,22 @@
+{
+  "id": 8000,
+  "name": "SiliconDioxide",
+  "localName": "Silicon Dioxide",
+  "aliases": ["SiO2"],
+  "displayName": "Silicon Dioxide",
+  "color": "#C8C8C8",
+  "texture": "QUARTZ",
+  "chemicalFormula": "SiO₂",
+  "source": {"id": "IC2", "name": "IndustrialCraft 2"},
+  "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
+  "properties": ["UUM"],
+  "processingFlags": ["FURNACE", "QUARTZ"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Silicon", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  }
+}

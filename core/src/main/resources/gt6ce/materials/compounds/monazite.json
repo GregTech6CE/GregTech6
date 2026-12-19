@@ -1,0 +1,31 @@
+{
+  "id": 8338,
+  "name": "Monazite",
+  "localName": "Monazite",
+  "color": "#324632",
+  "texture": "REDSTONE",
+  "chemicalFormula": "Rare Earth(PO₄)",
+  "physical": {"meltingPointKelvin": 700, "boilingPointKelvin": 1900, "density": 3.6860716},
+  "properties": ["MAGICAL"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "BRITTLE", "CRYSTALLISABLE"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "RareEarth", "amount": 648648000},
+      {"material": "Phosphate", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Thorium", "Neodymium", "RareEarth"], "oreMultiplier": 2}}
+}

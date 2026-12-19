@@ -25,6 +25,7 @@
 - Forge 中间 `jar` 与 `reobfJar` 输出到 `build/forge-intermediates/`，不作为最终安装包。
 - SDK、sources、javadoc JAR 不是模组，不能放进 `mods/`。
 - 不使用 `runData` 代替只读检查；它会写生产资源。
+- 内置材料目录 `gt6ce/materials/`（含清单和替代组）必须从源码原样复制到处理后资源和两个发行 JAR，不计入静态模型与方块状态预算。
 - 资源路径大小写、有效 JSON、目标版本路径、引用存在、发行包不含临时文件；各 package 的具体规则写在对应 package 文档的验收章节。
 
 ## 运行命令
@@ -44,7 +45,7 @@
 资源 JAR 检查：
 
 ```bash
-python tools/resources/check_packaged_resources.py <发行JAR> --resources core/build/resources/main minecraft/versions/<node>/build/resources/main
+python tools/resources/check_packaged_resources.py <发行JAR> --material-source core/src/main/resources/gt6ce/materials --resources core/build/resources/main minecraft/versions/<node>/build/resources/main
 python tools/resources/check_png_metadata.py <发行JAR> --strict
 python tools/resources/check_png_metadata.py core/build/resources/main minecraft/versions/<node>/build/resources/main --strict
 ```

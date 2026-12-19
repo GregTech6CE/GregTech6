@@ -4,12 +4,12 @@
 
 ## check_packaged_resources.py
 
-核对发行 JAR 与处理后资源目录在静态模型、方块状态 JSON、顶层 TSV 表与 PNG 资源上的完整性和字节一致性。
+核对发行 JAR 与处理后资源目录在内置材料、静态模型、方块状态 JSON、顶层 TSV 表与 PNG 资源上的完整性和字节一致性。
 
-输入是当前构建的发行 JAR，以及同一次构建的 core 和平台资源输出目录。先完成对应平台的发行构建，再在仓库根目录执行，例如：
+输入是当前构建的发行 JAR、同一次构建的 core 和平台资源输出目录，以及 `--material-source` 指定的内置材料源码根。先完成对应平台的发行构建，再在仓库根目录执行，例如：
 
 ```powershell
-python tools/resources/check_packaged_resources.py minecraft/versions/1.21.1-neoforge/build/libs/gt6ce-neoforge-1.21.1-<version>.jar --resources core/build/resources/main minecraft/versions/1.21.1-neoforge/build/resources/main
+python tools/resources/check_packaged_resources.py minecraft/versions/1.21.1-neoforge/build/libs/gt6ce-neoforge-1.21.1-<version>.jar --material-source core/src/main/resources/gt6ce/materials --resources core/build/resources/main minecraft/versions/1.21.1-neoforge/build/resources/main
 ```
 
 按当前版本号调整 JAR 文件名。Forge 使用 `distributionJar` 的 `build/libs` 产物，不使用中间 JAR；可通过 `--max-static-json` 调整静态模型与方块状态总数上限（默认 `450`）。
@@ -17,6 +17,7 @@ python tools/resources/check_packaged_resources.py minecraft/versions/1.21.1-neo
 检查内容：
 
 - 包内不存在已退役的 `META-INF/gt6ce/model-json-aliases.json`，无重复 ZIP 条目或空目录条目。
+- `gt6ce/materials/` 下的实际文件（含 `index.json`、`groups.json`）从源码到处理后资源再到发行 JAR，路径集合与字节均一致。即使后两者同时缺件也会失败。材料文件不占静态模型与方块状态预算；清单内容与材料声明由 `./gradlew :core:verifyMaterialCatalog` 检查。
 - 处理后资源目录与发行 JAR 均不携带 `assets/gt6ce/stack_groups/` 静态 JSON（改由 `StackGroupCatalog` 从代码规则与 `stack_groups_items.tsv`、`stack_groups_regex.tsv` 延迟提供）。
 - 静态模型、静态方块状态、`assets/gt6ce/` 顶层 `.tsv` 表（`model_definitions.tsv`、`blockstate_definitions.tsv`、`stack_groups_items.tsv`、`stack_groups_regex.tsv`、`machine_models.tsv`、`texture_palettes.tsv` 等）与全部 PNG 与 `build/resources/main` 逐字节一致，跨输入根无重复声明，且静态模型与方块状态总数不超过 `--max-static-json`。
 

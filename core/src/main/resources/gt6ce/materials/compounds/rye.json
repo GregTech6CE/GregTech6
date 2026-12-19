@@ -1,0 +1,12 @@
+{
+  "id": 9705,
+  "name": "Rye",
+  "localName": "Rye",
+  "color": "#FFE6B4",
+  "texture": "FINE",
+  "source": {"id": "harvestcraft", "name": "HarvestCraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"]
+}

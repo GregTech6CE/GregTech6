@@ -1,0 +1,17 @@
+{
+  "id": 540,
+  "name": "Xenon",
+  "localName": "Xe",
+  "aliases": ["Xe"],
+  "color": "#00FFFF",
+  "texture": "DULL",
+  "chemicalFormula": "Xe",
+  "physical": {
+    "meltingPointKelvin": 161,
+    "boilingPointKelvin": 165,
+    "density": 0.005887,
+    "atomicProperties": {"protons": 54, "electrons": 54, "neutrons": 77, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

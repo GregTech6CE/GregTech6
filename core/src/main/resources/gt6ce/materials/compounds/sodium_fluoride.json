@@ -1,0 +1,21 @@
+{
+  "id": 8037,
+  "name": "SodiumFluoride",
+  "localName": "Sodium Fluoride",
+  "aliases": ["NaF"],
+  "displayName": "Sodium Fluoride",
+  "color": "#40C8E1",
+  "texture": "CUBE",
+  "chemicalFormula": "NaF",
+  "physical": {"meltingPointKelvin": 1266, "boilingPointKelvin": 2532, "density": 0.486348},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Sodium", "amount": 648648000},
+      {"material": "Fluorine", "amount": 648648000}
+    ]
+  }
+}

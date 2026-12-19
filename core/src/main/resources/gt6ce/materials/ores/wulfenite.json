@@ -1,0 +1,24 @@
+{
+  "id": 9136,
+  "name": "Wulfenite",
+  "localName": "Wulfenite",
+  "color": "#FF8000",
+  "texture": "DULL",
+  "chemicalFormula": "PbMoO₄",
+  "physical": {"meltingPointKelvin": 618, "boilingPointKelvin": 1215, "density": 3.5946193},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Lead", "amount": 648648000},
+      {"material": "Molybdenum", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Powellite", "Scheelite", "Molybdenite", "Galena"]},
+    "smelting": {"material": "Molybdenum", "amount": 72072000}
+  }
+}

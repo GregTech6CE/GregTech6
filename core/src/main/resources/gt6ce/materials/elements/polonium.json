@@ -1,0 +1,35 @@
+{
+  "id": 840,
+  "name": "Polonium",
+  "localName": "Po",
+  "aliases": ["Po"],
+  "color": "#547C01",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 527,
+    "boilingPointKelvin": 1235,
+    "density": 9.32,
+    "atomicProperties": {"protons": 84, "electrons": 84, "neutrons": 124, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

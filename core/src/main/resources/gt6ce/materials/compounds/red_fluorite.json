@@ -1,0 +1,28 @@
+{
+  "id": 8436,
+  "name": "RedFluorite",
+  "localName": "Red Fluorite",
+  "aliases": ["FluoriteRed"],
+  "displayName": "Red Fluorite",
+  "color": "#E23841",
+  "texture": "RUBY",
+  "physical": {"meltingPointKelvin": 1633, "boilingPointKelvin": 3266, "density": 0.514464},
+  "properties": ["ACID", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "processes": {
+    "oreProcessing": {"byproducts": ["PinkFluorite", "MagentaFluorite"]},
+    "smelting": {"material": "Fluorite", "amount": 648648000}
+  }
+}

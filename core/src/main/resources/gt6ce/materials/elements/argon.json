@@ -1,0 +1,17 @@
+{
+  "id": 180,
+  "name": "Argon",
+  "localName": "Ar",
+  "aliases": ["Ar"],
+  "color": "#00FF00",
+  "texture": "SHINY",
+  "chemicalFormula": "Ar",
+  "physical": {
+    "meltingPointKelvin": 83,
+    "boilingPointKelvin": 87,
+    "density": 0.0017837,
+    "atomicProperties": {"protons": 18, "electrons": 18, "neutrons": 22, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

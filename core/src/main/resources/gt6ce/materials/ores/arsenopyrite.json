@@ -1,0 +1,25 @@
+{
+  "id": 9216,
+  "name": "Arsenopyrite",
+  "localName": "Arsenopyrite",
+  "color": "#FAF01E",
+  "texture": "SHINY",
+  "chemicalFormula": "FeAsS",
+  "physical": {"meltingPointKelvin": 1028, "boilingPointKelvin": 1647, "density": 5.239},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Arsenic", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Gold", "Realgar", "OrangeFluorite", "Cassiterite", "Huebnerite"]},
+    "smelting": {"material": "Arsenic", "amount": 162162000}
+  }
+}

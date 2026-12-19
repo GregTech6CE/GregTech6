@@ -1,0 +1,43 @@
+{
+  "id": 8663,
+  "name": "Nichrome",
+  "localName": "Nichrome",
+  "color": "#CDCEF6",
+  "texture": "METALLIC",
+  "chemicalFormula": "Ni₄Cr",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 1818, "boilingPointKelvin": 3137, "density": 8.5596},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 64, "quality": 2},
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Nickel", "amount": 2594592000},
+      {"material": "Chromium", "amount": 648648000}
+    ]
+  }
+}

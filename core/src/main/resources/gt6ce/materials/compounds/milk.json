@@ -1,0 +1,12 @@
+{
+  "id": 9790,
+  "name": "Milk",
+  "localName": "Milk",
+  "color": "#FEFEFE",
+  "texture": "FINE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["MORTAR"],
+  "forms": ["CONTAINERS", "DUSTS", "PLANTS"]
+}

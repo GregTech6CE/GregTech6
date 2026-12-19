@@ -1,0 +1,25 @@
+{
+  "id": 8211,
+  "name": "Blaze",
+  "localName": "Blaze",
+  "color": "#FFC800",
+  "texture": "FINE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 4000, "boilingPointKelvin": 8000, "density": 1.0},
+  "properties": ["MELTING"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 16, "quality": 1},
+  "processes": {"fuel": {"burnTime": 4800}}
+}

@@ -1,0 +1,21 @@
+{
+  "id": 9246,
+  "name": "Columbite",
+  "localName": "Columbite",
+  "color": "#414D0E",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Nb₂O₅)(MnO₂)",
+  "source": {"id": "hbm", "name": "HBM's Nuclear Tech Mod"},
+  "physical": {"meltingPointKelvin": 822, "boilingPointKelvin": 1601, "density": 3.0737503},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "NiobiumPentoxide", "amount": 4540536000},
+      {"material": "Pyrolusite", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Tantalite", "Coltan", "Pyrolusite", "Ilmenite"]}}
+}

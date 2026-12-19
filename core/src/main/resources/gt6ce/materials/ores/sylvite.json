@@ -1,0 +1,21 @@
+{
+  "id": 8203,
+  "name": "Sylvite",
+  "localName": "RockSalt",
+  "aliases": ["KCl"],
+  "color": "#F0C8C8",
+  "texture": "CUBE",
+  "chemicalFormula": "KCl",
+  "physical": {"meltingPointKelvin": 1040, "boilingPointKelvin": 1690, "density": 0.432607},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS", "gem", "gemChipped", "gemFlawed"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Chlorine", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["IodineSalt", "Salt"]}}
+}

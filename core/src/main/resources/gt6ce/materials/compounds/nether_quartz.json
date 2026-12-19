@@ -1,0 +1,33 @@
+{
+  "id": 8346,
+  "name": "NetherQuartz",
+  "localName": "Nether Quartz",
+  "displayName": "Nether Quartz",
+  "color": "#E6D2D2",
+  "texture": "FINE",
+  "chemicalFormula": "(SiO₂)",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "CRYSTALLISABLE", "DATA_PRIORITY_GEM", "MORTAR", "QUARTZ"],
+  "forms": [
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.5, "durability": 32, "quality": 3},
+  "composition": {"divider": 1, "parts": [{"material": "SiliconDioxide", "amount": 648648000}]},
+  "processes": {
+    "oreProcessing": {"byproducts": ["Barite", "Efrine", "WhiteFluorite"], "oreMultiplier": 2},
+    "smelting": {"material": "SiliconDioxide", "amount": 648648000}
+  }
+}

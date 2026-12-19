@@ -1,0 +1,26 @@
+{
+  "id": 8501,
+  "name": "Concrete",
+  "localName": "Concrete",
+  "color": "#646464",
+  "texture": "BRICK",
+  "chemicalFormula": "Stone",
+  "physical": {"meltingPointKelvin": 500, "boilingPointKelvin": 1000, "density": 0.777486},
+  "properties": ["MELTING", "STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow"
+  ],
+  "tools": {"types": 1, "speed": 2.5, "durability": 32, "quality": 0},
+  "composition": {"divider": 1, "parts": [{"material": "Stone", "amount": 648648000}]},
+  "processes": {"smelting": {"material": "Stone", "amount": 648648000}}
+}

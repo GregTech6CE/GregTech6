@@ -1,0 +1,38 @@
+{
+  "id": 8340,
+  "name": "Nikolite",
+  "localName": "Electrotine",
+  "color": "#3CB4C8",
+  "texture": "REDSTONE",
+  "chemicalFormula": "((Al₂O₃)₃(SiO₂)Na₄Cl)₅Cu₃(SiO₂)Ar",
+  "source": {"id": "Redpower", "name": "Redpower"},
+  "physical": {"meltingPointKelvin": 1500, "boilingPointKelvin": 3000, "density": 3.19592},
+  "properties": ["MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MOLTEN",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "plateGem"
+  ],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Sodalite", "amount": 3243240000},
+      {"material": "Copper", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 648648000},
+      {"material": "Argon", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Copper", "RareEarth", "Azurite", "Arsenic"], "oreMultiplier": 4}
+  }
+}

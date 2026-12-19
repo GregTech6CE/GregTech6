@@ -1,0 +1,31 @@
+{
+  "id": 8298,
+  "name": "EnergiumRed",
+  "localName": "EnergiumRed",
+  "color": "#FF0000",
+  "texture": "DIAMOND",
+  "chemicalFormula": "((Al₂O₃))₄((FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr))₅",
+  "source": {"id": "IC2", "name": "IndustrialCraft 2"},
+  "physical": {"meltingPointKelvin": 1320, "boilingPointKelvin": 2277, "density": 3.9268732},
+  "properties": ["UUM"],
+  "processingFlags": ["CRYSTALLISABLE", "DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "Sapphire", "amount": 2594592000},
+      {"material": "Redstone", "amount": 3243240000}
+    ]
+  }
+}

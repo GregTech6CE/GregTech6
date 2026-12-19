@@ -1,0 +1,12 @@
+{
+  "id": 4005,
+  "name": "Positron",
+  "localName": "Positron",
+  "aliases": ["AntiElectron"],
+  "color": "#FFFFFF",
+  "texture": null,
+  "chemicalFormula": "e",
+  "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 1000, "density": 1.0},
+  "properties": ["HIDDEN"],
+  "forms": []
+}

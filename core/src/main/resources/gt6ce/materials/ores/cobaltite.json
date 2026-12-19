@@ -1,0 +1,25 @@
+{
+  "id": 9115,
+  "name": "Cobaltite",
+  "localName": "Cobaltite",
+  "color": "#5050FA",
+  "texture": "METALLIC",
+  "chemicalFormula": "CoAsS",
+  "physical": {"meltingPointKelvin": 1014, "boilingPointKelvin": 1669, "density": 5.5676665},
+  "properties": ["MAGNETIC", "MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_PERSULFATE"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Cobalt", "amount": 648648000},
+      {"material": "Arsenic", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Cobalt", "Realgar", "OrangeFluorite", "Pentlandite", "YellowLimonite"]},
+    "smelting": {"material": "Cobalt", "amount": 162162000}
+  }
+}

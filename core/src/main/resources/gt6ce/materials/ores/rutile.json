@@ -1,0 +1,23 @@
+{
+  "id": 9192,
+  "name": "Rutile",
+  "localName": "Rutile",
+  "aliases": ["TiO2"],
+  "color": "#6E5078",
+  "texture": "METALLIC",
+  "chemicalFormula": "TiO₂",
+  "source": {"id": "Mariculture", "name": "Mariculture"},
+  "physical": {"meltingPointKelvin": 2041, "boilingPointKelvin": 3560, "density": 4.542858},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 2},
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Titanium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Hematite", "Zircon"]}}
+}

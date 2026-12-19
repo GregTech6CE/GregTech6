@@ -1,0 +1,34 @@
+{
+  "id": 1030,
+  "name": "Lawrencium",
+  "localName": "Lr",
+  "aliases": ["Lr"],
+  "color": "#679F00",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 1900,
+    "boilingPointKelvin": 3000,
+    "density": 0.0,
+    "atomicProperties": {"protons": 103, "electrons": 103, "neutrons": 159, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

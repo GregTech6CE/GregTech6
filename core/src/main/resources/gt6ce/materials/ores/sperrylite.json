@@ -1,0 +1,23 @@
+{
+  "id": 9212,
+  "name": "Sperrylite",
+  "localName": "Sperrylite",
+  "color": "#696969",
+  "texture": "SHINY",
+  "chemicalFormula": "PtAs₂",
+  "physical": {"meltingPointKelvin": 1271, "boilingPointKelvin": 2092, "density": 11.004},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_MERCURY"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Platinum", "amount": 648648000},
+      {"material": "Arsenic", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Antimony", "Copper", "Hematite", "Rhodium", "Cooperite"]},
+    "smelting": {"material": "Platinum", "amount": 162162000}
+  }
+}

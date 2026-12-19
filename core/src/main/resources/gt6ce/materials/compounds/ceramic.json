@@ -1,0 +1,26 @@
+{
+  "id": 8225,
+  "name": "Ceramic",
+  "localName": "Ceramic",
+  "color": "#DC8246",
+  "texture": "ROUGH",
+  "chemicalFormula": "(Al₂O₃)(SiO₂)₄",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 0.81833994},
+  "properties": ["UUM"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS", "PLATES"],
+  "composition": {
+    "divider": 18,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "SiliconDioxide", "amount": 7783776000}
+    ]
+  },
+  "processes": {
+    "bending": {"material": "Ceramic", "amount": 0},
+    "compressing": {"material": "Ceramic", "amount": 0},
+    "forging": {"material": "Ceramic", "amount": 0},
+    "smashing": {"material": "Ceramic", "amount": 0}
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": 8709,
+  "name": "Lumium",
+  "localName": "Lumium",
+  "color": "#FFFF50",
+  "texture": "METALLIC",
+  "chemicalFormula": "Sn₃Ag((Ca₅(PO₄)₃F)₅Au₃(SiO₂)He)₄",
+  "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
+  "physical": {"meltingPointKelvin": 593, "boilingPointKelvin": 1682, "density": 14.441596},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "SOFT", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Tin", "amount": 1945944000},
+      {"material": "Silver", "amount": 648648000},
+      {"material": "Glowstone", "amount": 2594592000}
+    ]
+  }
+}

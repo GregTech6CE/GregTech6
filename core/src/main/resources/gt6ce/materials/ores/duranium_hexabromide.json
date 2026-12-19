@@ -1,0 +1,22 @@
+{
+  "id": 9201,
+  "name": "DuraniumHexabromide",
+  "localName": "Duranium Hexabromide",
+  "displayName": "Duranium Hexabromide",
+  "color": "#2D7DAF",
+  "texture": "DULL",
+  "chemicalFormula": "DnBr₆",
+  "physical": {"meltingPointKelvin": 398, "boilingPointKelvin": 640, "density": 5.533143},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "DuraniumElemental", "amount": 648648000},
+      {"material": "Bromine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["DiduraniumTrioxide", "Bromargyrite"]}}
+}

@@ -1,0 +1,43 @@
+{
+  "id": 8685,
+  "name": "ChromiumDioxide",
+  "localName": "Chromium Dioxide",
+  "aliases": ["CrO2"],
+  "displayName": "Chromium Dioxide",
+  "color": "#0A140A",
+  "texture": "DULL",
+  "chemicalFormula": "CrO₂",
+  "physical": {"meltingPointKelvin": 650, "boilingPointKelvin": 1300, "density": 7.152858},
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 11.0, "durability": 256, "quality": 3},
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Chromium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  }
+}

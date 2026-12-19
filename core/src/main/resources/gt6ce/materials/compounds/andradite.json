@@ -1,0 +1,42 @@
+{
+  "id": 9102,
+  "name": "Andradite",
+  "localName": "GarnetYellow",
+  "color": "#967800",
+  "texture": "RUBY",
+  "chemicalFormula": "Ca₃Fe₂(SiO₂)₃O₆",
+  "physical": {"meltingPointKelvin": 1258, "boilingPointKelvin": 2052, "density": 1.3686974},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 128, "quality": 2},
+  "composition": {
+    "divider": 20,
+    "parts": [
+      {"material": "Calcium", "amount": 1945944000},
+      {"material": "Iron", "amount": 1297296000},
+      {"material": "SiliconDioxide", "amount": 5837832000},
+      {"material": "Oxygen", "amount": 3891888000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Almandine", "Grossular", "Pyrope", "Spessartine", "Uvarovite"]},
+    "smelting": {"material": "Andradite", "amount": 0}
+  }
+}

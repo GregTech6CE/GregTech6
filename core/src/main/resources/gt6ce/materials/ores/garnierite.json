@@ -1,0 +1,24 @@
+{
+  "id": 9118,
+  "name": "Garnierite",
+  "localName": "Garnierite",
+  "color": "#32C846",
+  "texture": "METALLIC",
+  "chemicalFormula": "NiO",
+  "physical": {"meltingPointKelvin": 891, "boilingPointKelvin": 1638, "density": 8.913429},
+  "properties": ["MAGNETIC", "MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_PERSULFATE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Nickel", "amount": 648648000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Nickel", "Sperrylite"]},
+    "smelting": {"material": "Nickel", "amount": 486486000}
+  }
+}

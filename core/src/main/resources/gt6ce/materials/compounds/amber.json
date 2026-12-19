@@ -1,0 +1,30 @@
+{
+  "id": 8310,
+  "name": "Amber",
+  "localName": "Amber",
+  "color": "#FFB400",
+  "texture": "RUBY",
+  "source": {"id": "Thaumcraft", "name": "Thaumcraft"},
+  "physical": {"meltingPointKelvin": 473, "boilingPointKelvin": 946, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["CRYSTALLISABLE", "DATA_PRIORITY_GEM", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 4.0, "durability": 256, "quality": 3},
+  "processes": {"oreProcessing": {"oreMultiplier": 2}}
+}

@@ -1,0 +1,22 @@
+{
+  "id": 9202,
+  "name": "DuraniumHexaiodide",
+  "localName": "Duranium Hexaiodide",
+  "displayName": "Duranium Hexaiodide",
+  "color": "#4B7DAF",
+  "texture": "DULL",
+  "chemicalFormula": "DnI₆",
+  "physical": {"meltingPointKelvin": 502, "boilingPointKelvin": 747, "density": 7.082857},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "DuraniumElemental", "amount": 648648000},
+      {"material": "Iodine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["DiduraniumTrioxide", "IodineSalt"]}}
+}

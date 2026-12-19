@@ -1,0 +1,12 @@
+{
+  "id": 9782,
+  "name": "Cocoa",
+  "localName": "Cocoa",
+  "color": "#BE5F00",
+  "texture": "FINE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"]
+}

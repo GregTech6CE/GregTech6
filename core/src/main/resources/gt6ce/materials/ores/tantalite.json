@@ -1,0 +1,21 @@
+{
+  "id": 9148,
+  "name": "Tantalite",
+  "localName": "Tantalite",
+  "color": "#915028",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Ta₂O₅)(MnO₂)",
+  "source": {"id": "hbm", "name": "HBM's Nuclear Tech Mod"},
+  "physical": {"meltingPointKelvin": 956, "boilingPointKelvin": 1780, "density": 5.0947504},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "TantalumPentoxide", "amount": 4540536000},
+      {"material": "Pyrolusite", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Columbite", "Coltan", "Pyrolusite", "Ilmenite"]}}
+}

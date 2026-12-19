@@ -1,0 +1,19 @@
+{
+  "id": 8403,
+  "name": "BlackVitriol",
+  "localName": "Black Vitriol",
+  "displayName": "Black Vitriol",
+  "color": "#424242",
+  "texture": "SHINY",
+  "chemicalFormula": "FeS",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 4.9705},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  }
+}

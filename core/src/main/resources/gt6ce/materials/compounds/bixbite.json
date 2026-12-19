@@ -1,0 +1,53 @@
+{
+  "id": 8386,
+  "name": "Bixbite",
+  "localName": "ScarletEmerald",
+  "color": "#FF5050",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)Be₃(SiO₂)₆O₃",
+  "physical": {"meltingPointKelvin": 1803, "boilingPointKelvin": 2851, "density": 0.86032146},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 9.0, "durability": 128, "quality": 2},
+  "composition": {
+    "divider": 29,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Beryllium", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 11675664000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "Alumina",
+        "Beryllium",
+        "Emerald",
+        "Aquamarine",
+        "Morganite",
+        "Goshenite",
+        "Heliodor",
+        "Maxixe"
+      ]
+    },
+    "smelting": {"material": "Beryllium", "amount": 18018000}
+  }
+}

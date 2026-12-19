@@ -1,0 +1,20 @@
+{
+  "id": 8408,
+  "name": "CyanVitriol",
+  "localName": "SolutionNickelSulfate",
+  "displayName": "Cyan Vitriol",
+  "color": "#6FDEDE",
+  "texture": "FINE",
+  "chemicalFormula": "NiSO₄",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 1.830786},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Nickel", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

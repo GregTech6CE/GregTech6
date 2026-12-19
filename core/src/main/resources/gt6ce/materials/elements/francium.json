@@ -1,0 +1,35 @@
+{
+  "id": 870,
+  "name": "Francium",
+  "localName": "Fr",
+  "aliases": ["Fr"],
+  "color": "#578601",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 300,
+    "boilingPointKelvin": 950,
+    "density": 1.87,
+    "atomicProperties": {"protons": 87, "electrons": 87, "neutrons": 134, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": 8035,
+  "name": "FerricOxyhydroxide",
+  "localName": "Ferric Oxyhydroxide",
+  "aliases": ["FeO3H3"],
+  "displayName": "Ferric Oxyhydroxide",
+  "color": "#893E28",
+  "texture": "FINE",
+  "chemicalFormula": "FeO₃H₃",
+  "physical": {"meltingPointKelvin": 1207, "boilingPointKelvin": 2414, "density": 1.1255081},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000},
+      {"material": "Hydrogen", "amount": 1945944000}
+    ]
+  },
+  "processes": {"smelting": {"material": "Hematite", "amount": 231660000}}
+}

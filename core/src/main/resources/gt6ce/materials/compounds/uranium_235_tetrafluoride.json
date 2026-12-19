@@ -1,0 +1,21 @@
+{
+  "id": 9011,
+  "name": "Uranium235Tetrafluoride",
+  "localName": "Uranium-235 Tetrafluoride",
+  "aliases": ["U235F4"],
+  "displayName": "Uranium-235 Tetrafluoride",
+  "color": "#567669",
+  "texture": "SHARDS",
+  "chemicalFormula": "U-235F₄",
+  "physical": {"meltingPointKelvin": 1309, "boilingPointKelvin": 1690, "density": 3.7913568},
+  "properties": ["MELTING", "MOLTEN"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "MOLTEN", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Uranium235", "amount": 648648000},
+      {"material": "Fluorine", "amount": 2594592000}
+    ]
+  }
+}

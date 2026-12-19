@@ -1,0 +1,22 @@
+{
+  "id": 8033,
+  "name": "LithiumChlorate",
+  "localName": "Lithium Chlorate",
+  "aliases": ["LiClO3"],
+  "displayName": "Lithium Chlorate",
+  "color": "#DEE9FA",
+  "texture": "ROUGH",
+  "chemicalFormula": "LiClO₃",
+  "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 800, "density": 0.1083002},
+  "properties": ["LIQUID", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "LIQUID", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Lithium", "amount": 648648000},
+      {"material": "Chlorine", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": 8302,
+  "name": "Ruby",
+  "localName": "Ruby",
+  "color": "#FF6464",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)Cr",
+  "source": {"id": "Redpower", "name": "Redpower"},
+  "physical": {"meltingPointKelvin": 2317, "boilingPointKelvin": 3199, "density": 2.0917144},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "bouleGt",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 512, "quality": 3},
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Chromium", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Alumina", "OrangeSapphire", "GreenSapphire", "BlueSapphire"]},
+    "smelting": {"material": "Alumina", "amount": 486486000}
+  }
+}

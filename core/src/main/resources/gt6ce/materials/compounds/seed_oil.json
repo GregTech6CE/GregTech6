@@ -1,0 +1,13 @@
+{
+  "id": 9872,
+  "name": "SeedOil",
+  "localName": "Seed Oil",
+  "displayName": "Seed Oil",
+  "color": "#C4FF00",
+  "texture": "FINE",
+  "source": {"id": "Forestry", "name": "Forestry"},
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "processingFlags": ["FOOD"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

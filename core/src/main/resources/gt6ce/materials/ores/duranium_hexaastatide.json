@@ -1,0 +1,22 @@
+{
+  "id": 9203,
+  "name": "DuraniumHexaastatide",
+  "localName": "Duranium Hexaastatide",
+  "displayName": "Duranium Hexaastatide",
+  "color": "#1991AF",
+  "texture": "DULL",
+  "chemicalFormula": "DnAt₆",
+  "physical": {"meltingPointKelvin": 664, "boilingPointKelvin": 878, "density": 8.857142},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "DuraniumElemental", "amount": 648648000},
+      {"material": "Astatine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["DiduraniumTrioxide", "Astatine"]}}
+}

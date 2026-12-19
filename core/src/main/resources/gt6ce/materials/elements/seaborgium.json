@@ -1,0 +1,35 @@
+{
+  "id": 1060,
+  "name": "Seaborgium",
+  "localName": "Sg",
+  "aliases": ["Sg"],
+  "color": "#6AA502",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 1000,
+    "boilingPointKelvin": 3000,
+    "density": 35.0,
+    "atomicProperties": {"protons": 106, "electrons": 106, "neutrons": 165, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

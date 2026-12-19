@@ -1,0 +1,22 @@
+{
+  "id": 9824,
+  "name": "SulfuricAcid",
+  "localName": "SulphuricAcid",
+  "aliases": ["H2SO4"],
+  "displayName": "Sulfuric Acid",
+  "color": "#FF8000",
+  "texture": "FINE",
+  "chemicalFormula": "H₂SO₄",
+  "source": {"id": "factorization", "name": "Factorization"},
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 1.5},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

@@ -4,7 +4,9 @@ import gregtech.api.internal.material.MaterialProcessRules;
 import gregtech.api.material.process.MaterialDecompositionRule;
 import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.process.MaterialProcessRule;
-import gregtech.content.material.catalog.*;
+import gregtech.content.material.catalog.BuiltinMaterialCatalog;
+import gregtech.content.material.catalog.DecompositionMaterials;
+import gregtech.content.material.catalog.SpecialProcessMaterialFacts;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;
 import java.util.*;
@@ -20,14 +22,7 @@ public final class MaterialDefinitions {
     private static final Map<String, MaterialInfoDefinition> INFO = indexInfo();
 
     private static List<MaterialDefinition.Declaration> collect() {
-        var result = new ArrayList<MaterialDefinition.Declaration>();
-        result.addAll(ElementMaterials.definitions());
-        result.addAll(CompoundMaterials.definitions());
-        result.addAll(OreMaterials.definitions());
-        result.addAll(StoneMaterials.definitions());
-        result.addAll(WoodMaterials.definitions());
-        result.addAll(SpecialMaterials.definitions());
-        result.addAll(GroupMaterials.definitions());
+        var result = new ArrayList<>(BuiltinMaterialCatalog.load());
         // MaterialDefinition already contains ore-processing and composition facts. Decomposition
         // runs last because it consumes the completed declaration.
         result.replaceAll(SpecialProcessMaterialFacts::apply);
@@ -43,8 +38,8 @@ public final class MaterialDefinitions {
         if (processes.putIfAbsent(
                         MaterialProcessKeys.DECOMPOSITION, List.of(MaterialProcessRule.anyForm(decomposition)))
                 != null) {
-            throw new IllegalArgumentException(
-                    "Duplicate material process fact " + MaterialProcessKeys.DECOMPOSITION.id());
+            throw new IllegalArgumentException("Duplicate material process fact "
+                    + MaterialProcessKeys.DECOMPOSITION.id() + " for " + declaration.name());
         }
         var info = declaration.info();
         return new MaterialDefinition.Declaration(
@@ -58,7 +53,8 @@ public final class MaterialDefinitions {
             if (result.putIfAbsent(definition.name(), definition) != null)
                 throw new IllegalArgumentException("Duplicate canonical declaration: " + definition.name());
             if (definition.id() > 0 && !ids.add(definition.id()))
-                throw new IllegalArgumentException("Duplicate canonical ID: " + definition.id());
+                throw new IllegalArgumentException(
+                        "Duplicate canonical ID: " + definition.id() + " for " + definition.name());
         }
         for (var definition : ALL) {
             for (var alias : definition.aliases()) {

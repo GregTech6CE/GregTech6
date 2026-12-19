@@ -1,0 +1,17 @@
+{
+  "id": 860,
+  "name": "Radon",
+  "localName": "Rn",
+  "aliases": ["Rn"],
+  "color": "#FF00FF",
+  "texture": "DULL",
+  "chemicalFormula": "Rn",
+  "physical": {
+    "meltingPointKelvin": 202,
+    "boilingPointKelvin": 211,
+    "density": 0.00973,
+    "atomicProperties": {"protons": 86, "electrons": 86, "neutrons": 134, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

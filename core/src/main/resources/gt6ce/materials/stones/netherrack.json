@@ -1,0 +1,28 @@
+{
+  "id": 8502,
+  "name": "Netherrack",
+  "localName": "Netherrack",
+  "color": "#C80000",
+  "texture": "STONE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1500, "boilingPointKelvin": 3000, "density": 0.777486},
+  "properties": ["MELTING", "STONE"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 8, "quality": 0},
+  "processes": {
+    "oreProcessing": {"byproducts": ["Sulfur"]},
+    "smelting": {"material": "NetherBrick", "amount": 648648000}
+  }
+}

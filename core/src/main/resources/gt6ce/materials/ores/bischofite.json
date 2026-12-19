@@ -1,0 +1,19 @@
+{
+  "id": 9221,
+  "name": "Bischofite",
+  "localName": "Bischofite",
+  "color": "#636876",
+  "texture": "ROUGH",
+  "chemicalFormula": "(MgCl₂)(H₂O)₂",
+  "physical": {"meltingPointKelvin": 511, "boilingPointKelvin": 810, "density": 2.581476},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "MagnesiumChloride", "amount": 1945944000},
+      {"material": "Water", "amount": 3891888000}
+    ]
+  }
+}

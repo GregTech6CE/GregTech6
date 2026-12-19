@@ -1,0 +1,26 @@
+{
+  "id": 8219,
+  "name": "Bone",
+  "localName": "Fossil",
+  "color": "#FAFAFA",
+  "texture": "DULL",
+  "chemicalFormula": "Ca",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1115, "boilingPointKelvin": 1757, "density": 0.1925},
+  "properties": ["UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": [
+    "DUSTS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "STICKS",
+    "TOOL_HEADS",
+    "round",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 4.0, "durability": 64, "quality": 1},
+  "composition": {"divider": 8, "parts": [{"material": "Calcium", "amount": 648648000}]},
+  "processes": {"oreProcessing": {"oreMultiplier": 4}}
+}

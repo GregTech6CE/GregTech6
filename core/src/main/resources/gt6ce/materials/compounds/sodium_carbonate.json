@@ -1,0 +1,21 @@
+{
+  "id": 8013,
+  "name": "SodiumCarbonate",
+  "localName": "Sodium Carbonate",
+  "aliases": ["Na2CO3"],
+  "displayName": "Sodium Carbonate",
+  "color": "#E6E6E6",
+  "texture": "FINE",
+  "chemicalFormula": "Na₂(CO₃)",
+  "physical": {"meltingPointKelvin": 1124, "boilingPointKelvin": 2248, "density": 0.7022145},
+  "properties": ["MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Sodium", "amount": 1297296000},
+      {"material": "CarbonTrioxide", "amount": 2594592000}
+    ]
+  }
+}

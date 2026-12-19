@@ -1,0 +1,22 @@
+{
+  "id": 9003,
+  "name": "BasalticMineralSand",
+  "localName": "Basaltic Mineral Sand",
+  "displayName": "Basaltic Mineral Sand",
+  "color": "#283228",
+  "texture": "METALLIC",
+  "chemicalFormula": "Fe₃O₄",
+  "physical": {"meltingPointKelvin": 1811, "boilingPointKelvin": 3622, "density": 3.375388},
+  "properties": ["MAGNETIC", "MELTING"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Iron", "amount": 1945944000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Hematite", "Gold", "Basalt"]}}
+}

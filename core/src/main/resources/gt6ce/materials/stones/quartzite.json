@@ -1,0 +1,38 @@
+{
+  "id": 9180,
+  "name": "Quartzite",
+  "localName": "Quartzite",
+  "color": "#E6CDCD",
+  "texture": "QUARTZ",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["MELTING", "STONE"],
+  "processingFlags": [
+    "BLACKLISTED_SMELTER",
+    "BRITTLE",
+    "CRYSTALLISABLE",
+    "EXTRUDABLE_SIMPLE",
+    "FURNACE",
+    "MORTAR",
+    "QUARTZ"
+  ],
+  "forms": [
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 1.7, "durability": 32, "quality": 1},
+  "processes": {
+    "oreProcessing": {"byproducts": ["CertusQuartz", "Barite", "Hematite"]},
+    "smelting": {"material": "SiliconDioxide", "amount": 648648000}
+  }
+}

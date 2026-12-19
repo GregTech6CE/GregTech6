@@ -1,0 +1,40 @@
+{
+  "id": 8800,
+  "name": "CosmicNeutronium",
+  "localName": "Cosmic Neutronium",
+  "displayName": "Cosmic Neutronium",
+  "color": "#1E0A28",
+  "texture": "METALLIC",
+  "source": {"id": "Avaritia", "name": "Avaritia"},
+  "physical": {
+    "meltingPointKelvin": 100000,
+    "boilingPointKelvin": 200000,
+    "density": 1.0,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 50.0, "durability": 100000, "quality": 10}
+}

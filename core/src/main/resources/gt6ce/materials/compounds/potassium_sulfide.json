@@ -1,0 +1,21 @@
+{
+  "id": 8272,
+  "name": "PotassiumSulfide",
+  "localName": "PotassiumSulphide",
+  "aliases": ["K2S"],
+  "displayName": "Potassium Sulfide",
+  "color": "#64DCDC",
+  "texture": "CUBE",
+  "chemicalFormula": "K₂S",
+  "physical": {"meltingPointKelvin": 353, "boilingPointKelvin": 927, "density": 1.2636666},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  }
+}

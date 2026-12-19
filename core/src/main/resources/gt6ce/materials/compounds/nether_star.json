@@ -1,0 +1,30 @@
+{
+  "id": 8320,
+  "name": "NetherStar",
+  "localName": "Nether Star",
+  "displayName": "Nether Star",
+  "color": "#FFFFFF",
+  "texture": "SHINY",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 3896, "boilingPointKelvin": 5127, "density": 1.0},
+  "properties": ["MELTING"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 8.0, "durability": 5120, "quality": 4}
+}

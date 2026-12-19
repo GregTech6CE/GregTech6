@@ -1,0 +1,25 @@
+{
+  "id": 9248,
+  "name": "Deepslate",
+  "localName": "Deepslate",
+  "color": "#393B3D",
+  "texture": "STONE",
+  "source": {"id": "etfuturum", "name": "Et Futurum"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 32, "quality": 1}
+}

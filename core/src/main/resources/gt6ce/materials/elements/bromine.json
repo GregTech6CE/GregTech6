@@ -1,0 +1,17 @@
+{
+  "id": 350,
+  "name": "Bromine",
+  "localName": "Br",
+  "aliases": ["Br"],
+  "color": "#500A0A",
+  "texture": "FINE",
+  "chemicalFormula": "Br",
+  "physical": {
+    "meltingPointKelvin": 265,
+    "boilingPointKelvin": 332,
+    "density": 3.122,
+    "atomicProperties": {"protons": 35, "electrons": 35, "neutrons": 45, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "MELTING", "UUM"],
+  "forms": ["CONTAINERS_FLUID", "GASES"]
+}

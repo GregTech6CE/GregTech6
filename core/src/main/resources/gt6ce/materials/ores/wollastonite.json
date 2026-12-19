@@ -1,0 +1,21 @@
+{
+  "id": 9164,
+  "name": "Wollastonite",
+  "localName": "Wollastonite",
+  "color": "#F0F0F0",
+  "texture": "DULL",
+  "chemicalFormula": "Ca(SiO₂)O",
+  "physical": {"meltingPointKelvin": 1425, "boilingPointKelvin": 2301, "density": 0.7747774},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Calcium", "amount": 648648000},
+      {"material": "SiliconDioxide", "amount": 1945944000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Hematite", "MagnesiumCarbonate", "Pyrolusite"]}}
+}

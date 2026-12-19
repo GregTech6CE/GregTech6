@@ -1,0 +1,44 @@
+{
+  "id": 8665,
+  "name": "Magnalium",
+  "localName": "Magnalium",
+  "color": "#C8BEFF",
+  "texture": "DULL",
+  "chemicalFormula": "MgAl₂",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 929, "boilingPointKelvin": 2315, "density": 2.378},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 256, "quality": 2},
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Magnesium", "amount": 648648000},
+      {"material": "Aluminium", "amount": 1297296000}
+    ]
+  }
+}

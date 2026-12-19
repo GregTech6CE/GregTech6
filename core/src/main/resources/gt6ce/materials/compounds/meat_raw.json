@@ -1,0 +1,16 @@
+{
+  "id": 9700,
+  "name": "MeatRaw",
+  "localName": "MeatRaw",
+  "color": "#FF6464",
+  "texture": "FINE",
+  "source": {"id": "MineFactoryReloaded", "name": "MineFactory Reloaded"},
+  "physical": {"meltingPointKelvin": 477, "boilingPointKelvin": 550, "density": 1.0},
+  "properties": ["MELTING"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FOOD", "FURNACE", "MEAT", "MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS"],
+  "processes": {
+    "forging": {"material": "MeatCooked", "amount": 648648000},
+    "smelting": {"material": "MeatCooked", "amount": 648648000}
+  }
+}

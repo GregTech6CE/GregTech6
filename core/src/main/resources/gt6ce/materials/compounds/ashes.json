@@ -1,0 +1,13 @@
+{
+  "id": 8200,
+  "name": "Ashes",
+  "localName": "Ash",
+  "aliases": ["Ash"],
+  "color": "#787878",
+  "texture": "DULL",
+  "source": {"id": "Forestry", "name": "Forestry"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS"]
+}

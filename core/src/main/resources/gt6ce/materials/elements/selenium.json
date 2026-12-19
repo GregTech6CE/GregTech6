@@ -1,0 +1,21 @@
+{
+  "id": 340,
+  "name": "Selenium",
+  "localName": "Se",
+  "aliases": ["Se"],
+  "color": "#6F1414",
+  "texture": "DULL",
+  "chemicalFormula": "Se",
+  "physical": {
+    "meltingPointKelvin": 453,
+    "boilingPointKelvin": 958,
+    "density": 4.809,
+    "atomicProperties": {"protons": 34, "electrons": 34, "neutrons": 45, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "UUM"],
+  "processingFlags": ["BRITTLE"],
+  "forms": ["DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES"],
+  "processes": {
+    "oreProcessing": {"byproducts": ["Pyrite", "Galena", "Sphalerite", "Indium", "Gallium", "Cadmium"]}
+  }
+}

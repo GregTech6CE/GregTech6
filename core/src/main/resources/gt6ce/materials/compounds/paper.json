@@ -1,0 +1,12 @@
+{
+  "id": 8216,
+  "name": "Paper",
+  "localName": "Paper",
+  "color": "#FAFAFA",
+  "texture": "PAPER",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "MULTIPLATES", "PLANTS", "plateTiny"]
+}

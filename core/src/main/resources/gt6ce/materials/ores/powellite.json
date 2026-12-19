@@ -1,0 +1,24 @@
+{
+  "id": 9124,
+  "name": "Powellite",
+  "localName": "Powellite",
+  "color": "#FFFF00",
+  "texture": "DULL",
+  "chemicalFormula": "CaMoO₄",
+  "physical": {"meltingPointKelvin": 704, "boilingPointKelvin": 1171, "density": 1.9609526},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Calcium", "amount": 648648000},
+      {"material": "Molybdenum", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Molybdenite", "Scheelite"]},
+    "smelting": {"material": "Molybdenum", "amount": 72072000}
+  }
+}

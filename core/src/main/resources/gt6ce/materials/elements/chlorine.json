@@ -1,0 +1,17 @@
+{
+  "id": 170,
+  "name": "Chlorine",
+  "localName": "Cl",
+  "aliases": ["Cl"],
+  "color": "#00F0FF",
+  "texture": "DULL",
+  "chemicalFormula": "Cl",
+  "physical": {
+    "meltingPointKelvin": 171,
+    "boilingPointKelvin": 239,
+    "density": 0.003214,
+    "atomicProperties": {"protons": 17, "electrons": 17, "neutrons": 18, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS_FLUID", "GASES"]
+}

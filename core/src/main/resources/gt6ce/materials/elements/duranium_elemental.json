@@ -1,0 +1,20 @@
+{
+  "id": 1450,
+  "name": "DuraniumElemental",
+  "localName": "Dn",
+  "aliases": ["Dn"],
+  "color": "#4BAFAF",
+  "texture": "DULL",
+  "chemicalFormula": "Dn",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {
+    "meltingPointKelvin": 1200,
+    "boilingPointKelvin": 2491,
+    "density": 20.0,
+    "atomicProperties": {"protons": 145, "electrons": 145, "neutrons": 190, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
+  "processes": {"oreProcessing": {"byproducts": ["TritaniumDioxide", "Trinium"]}}
+}

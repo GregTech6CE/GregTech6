@@ -1,0 +1,20 @@
+{
+  "id": 8401,
+  "name": "ChloroplatinicAcid",
+  "localName": "Chloroplatinic Acid",
+  "displayName": "Chloroplatinic Acid",
+  "color": "#FF4646",
+  "texture": "FINE",
+  "chemicalFormula": "PtCl₆H₂",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 2.3866072},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "Platinum", "amount": 648648000},
+      {"material": "Chlorine", "amount": 3891888000},
+      {"material": "Hydrogen", "amount": 1297296000}
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": 8019,
+  "name": "SodiumNitrate",
+  "localName": "Sodium Nitrate",
+  "aliases": ["NaNO3"],
+  "displayName": "Sodium Nitrate",
+  "color": "#E6E6E6",
+  "texture": "FINE",
+  "chemicalFormula": "NaNO₃",
+  "physical": {"meltingPointKelvin": 607, "boilingPointKelvin": 1214, "density": 0.19530752},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Sodium", "amount": 648648000},
+      {"material": "Nitrogen", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["PotassiumNitrate", "Niter"], "oreMultiplier": 3}}
+}

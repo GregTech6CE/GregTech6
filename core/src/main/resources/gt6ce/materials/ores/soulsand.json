@@ -1,0 +1,13 @@
+{
+  "id": 8101,
+  "name": "Soulsand",
+  "localName": "Soulsand",
+  "aliases": ["SoulSand"],
+  "color": "#646450",
+  "texture": "SAND",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 0.777486},
+  "properties": [],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "processes": {"oreProcessing": {"byproducts": ["Coal", "NetherQuartz", "Niter"]}}
+}

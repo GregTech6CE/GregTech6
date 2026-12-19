@@ -1,0 +1,35 @@
+{
+  "id": 8717,
+  "name": "Cyanite",
+  "localName": "Cyanite",
+  "color": "#326E96",
+  "texture": "METALLIC",
+  "source": {"id": "BigReactors", "name": "Big Reactors"},
+  "physical": {
+    "meltingPointKelvin": 1000,
+    "boilingPointKelvin": 3000,
+    "density": 1.0,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {"oreProcessing": {"byproducts": ["Lead", "Radium", "RareEarth"]}}
+}

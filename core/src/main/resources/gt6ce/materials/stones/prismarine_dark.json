@@ -1,0 +1,28 @@
+{
+  "id": 9220,
+  "name": "PrismarineDark",
+  "localName": "PrismarineDark",
+  "color": "#587D6C",
+  "texture": "PRISMARINE",
+  "source": {"id": "etfuturum", "name": "Et Futurum"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 4.0, "durability": 48, "quality": 1}
+}

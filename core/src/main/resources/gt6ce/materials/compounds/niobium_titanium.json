@@ -1,0 +1,38 @@
+{
+  "id": 8689,
+  "name": "NiobiumTitanium",
+  "localName": "Niobium Titanium",
+  "displayName": "Niobium Titanium",
+  "color": "#1D1D29",
+  "texture": "DULL",
+  "chemicalFormula": "NbTi",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 2345, "boilingPointKelvin": 4288, "density": 6.555},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["BRITTLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Niobium", "amount": 648648000},
+      {"material": "Titanium", "amount": 648648000}
+    ]
+  }
+}

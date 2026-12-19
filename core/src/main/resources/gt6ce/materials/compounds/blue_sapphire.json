@@ -1,0 +1,43 @@
+{
+  "id": 8328,
+  "name": "BlueSapphire",
+  "localName": "Blue Sapphire",
+  "displayName": "Blue Sapphire",
+  "color": "#6464C8",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)Fe",
+  "source": {"id": "Redpower", "name": "Redpower"},
+  "physical": {"meltingPointKelvin": 2256, "boilingPointKelvin": 3230, "density": 2.2123811},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "bouleGt",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 512, "quality": 3},
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Iron", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Alumina", "Ruby", "GreenSapphire", "PurpleSapphire"]},
+    "smelting": {"material": "Alumina", "amount": 486486000}
+  }
+}

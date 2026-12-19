@@ -1,0 +1,23 @@
+{
+  "id": 9150,
+  "name": "Glauconite",
+  "localName": "GlauconiteSand",
+  "color": "#82B43C",
+  "texture": "DULL",
+  "chemicalFormula": "(Al₂O₃)₂KMg₂(H₂O)O₇",
+  "physical": {"meltingPointKelvin": 1166, "boilingPointKelvin": 1652, "density": 0.7890686},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 23,
+    "parts": [
+      {"material": "Alumina", "amount": 6486480000},
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Magnesium", "amount": 1297296000},
+      {"material": "Water", "amount": 1945944000},
+      {"material": "Oxygen", "amount": 4540536000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Sodium", "Alumina", "Hematite"]}}
+}

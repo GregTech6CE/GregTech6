@@ -1,0 +1,12 @@
+{
+  "id": 9810,
+  "name": "Lava",
+  "localName": "Lava",
+  "color": "#FF4000",
+  "texture": "STONE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1300, "boilingPointKelvin": 4000, "density": 0.22316612},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "MOLTEN", "PLANTS"],
+  "processes": {"solidifying": {"material": "Obsidian", "amount": 648648000}}
+}

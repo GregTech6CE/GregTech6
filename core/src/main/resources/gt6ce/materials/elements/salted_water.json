@@ -1,0 +1,19 @@
+{
+  "id": 9815,
+  "name": "SaltedWater",
+  "localName": "Saltedwater",
+  "displayName": "Salted Water",
+  "color": "#FF00C8",
+  "texture": "FINE",
+  "chemicalFormula": "(H₂O)(KCl)",
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 363, "density": 1.0},
+  "properties": ["GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Water", "amount": 1945944000},
+      {"material": "Sylvite", "amount": 648648000}
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": 42,
+  "name": "Beryllium8",
+  "localName": "Be-8",
+  "aliases": ["Be_8"],
+  "displayName": "Beryllium-8",
+  "color": "#6EC86E",
+  "texture": "DULL",
+  "chemicalFormula": "Be-8",
+  "physical": {
+    "meltingPointKelvin": 1560,
+    "boilingPointKelvin": 2742,
+    "density": 1.85,
+    "atomicProperties": {"protons": 4, "electrons": 4, "neutrons": 4, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

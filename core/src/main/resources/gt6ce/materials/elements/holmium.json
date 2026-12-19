@@ -1,0 +1,35 @@
+{
+  "id": 670,
+  "name": "Holmium",
+  "localName": "Ho",
+  "aliases": ["Ho"],
+  "color": "#C4969F",
+  "texture": "METALLIC",
+  "chemicalFormula": "Ho",
+  "physical": {
+    "meltingPointKelvin": 1734,
+    "boilingPointKelvin": 2993,
+    "density": 8.795,
+    "atomicProperties": {"protons": 67, "electrons": 67, "neutrons": 97, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": 8643,
+  "name": "WroughtIron",
+  "localName": "WrougtIron",
+  "displayName": "Wrought Iron",
+  "color": "#C8B4B4",
+  "texture": "METALLIC",
+  "chemicalFormula": "Fe",
+  "source": {"id": "terrafirmacraft", "name": "TerraFirmaCraft"},
+  "physical": {
+    "meltingPointKelvin": 2011,
+    "boilingPointKelvin": 3134,
+    "density": 7.874,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MAGNETIC", "MELTING", "METAL", "NEVER_FURNACE", "SMITHABLE", "UUM"],
+  "processingFlags": ["MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 384, "quality": 2},
+  "composition": {"divider": 1, "parts": [{"material": "Iron", "amount": 648648000}]},
+  "processes": {"pulverizing": {"material": "Iron", "amount": 648648000}}
+}

@@ -1,0 +1,37 @@
+{
+  "id": 8341,
+  "name": "Glowstone",
+  "localName": "Glowstone",
+  "color": "#FFFF00",
+  "texture": "REDSTONE",
+  "chemicalFormula": "(Ca₅(PO₄)₃F)₅Au₃(SiO₂)He",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 500, "boilingPointKelvin": 600, "density": 6.3510957},
+  "properties": ["MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MOLTEN",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Phosphorite", "amount": 3243240000},
+      {"material": "Gold", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 648648000},
+      {"material": "Helium", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Redstone", "Gold", "YellowFluorite"], "oreMultiplier": 4}
+  }
+}

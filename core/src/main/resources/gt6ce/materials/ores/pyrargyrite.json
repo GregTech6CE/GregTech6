@@ -1,0 +1,24 @@
+{
+  "id": 9904,
+  "name": "Pyrargyrite",
+  "localName": "Pyrargyrite",
+  "color": "#6E1428",
+  "texture": "RUBY",
+  "chemicalFormula": "Ag₃SbS₃",
+  "physical": {"meltingPointKelvin": 758, "boilingPointKelvin": 1616, "density": 6.3413},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "GEMS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Silver", "amount": 1945944000},
+      {"material": "Antimony", "amount": 648648000},
+      {"material": "Sulfur", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Proustite", "Galena", "Stibnite", "Silver"]},
+    "smelting": {"material": "Silver", "amount": 216216000}
+  }
+}

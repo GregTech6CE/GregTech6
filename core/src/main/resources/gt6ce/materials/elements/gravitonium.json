@@ -1,0 +1,17 @@
+{
+  "id": 3720,
+  "name": "Gravitonium",
+  "localName": "Gt",
+  "aliases": ["Gt"],
+  "color": "#003200",
+  "texture": "SHINY",
+  "chemicalFormula": "Gt",
+  "physical": {
+    "meltingPointKelvin": 112,
+    "boilingPointKelvin": 1275,
+    "density": 1768.8667,
+    "atomicProperties": {"protons": 372, "electrons": 372, "neutrons": 1330, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "UUM"],
+  "forms": ["CONTAINERS", "PLANTS"]
+}

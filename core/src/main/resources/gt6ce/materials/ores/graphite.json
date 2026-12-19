@@ -1,0 +1,28 @@
+{
+  "id": 9174,
+  "name": "Graphite",
+  "localName": "Graphite",
+  "color": "#808080",
+  "texture": "DULL",
+  "chemicalFormula": "C",
+  "physical": {"meltingPointKelvin": 1700, "boilingPointKelvin": 4300, "density": 2.267},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "BRITTLE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "STICKS",
+    "TOOL_HEADS",
+    "round",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 5.0, "durability": 32, "quality": 2},
+  "composition": {"divider": 1, "parts": [{"material": "Carbon", "amount": 648648000}]},
+  "processes": {
+    "oreProcessing": {"byproducts": ["Carbon"]},
+    "smelting": {"material": "Carbon", "amount": 648648000}
+  }
+}

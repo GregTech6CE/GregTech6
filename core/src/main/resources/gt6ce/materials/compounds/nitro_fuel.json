@@ -1,0 +1,20 @@
+{
+  "id": 9861,
+  "name": "NitroFuel",
+  "localName": "Nitro-Fuel",
+  "displayName": "Nitro-Fuel",
+  "color": "#C8FF00",
+  "texture": "FINE",
+  "chemicalFormula": "(C₃H₅N₃O₉)FuelOil₄",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.1},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Glyceryl", "amount": 648648000},
+      {"material": "Fuel", "amount": 2594592000}
+    ]
+  }
+}

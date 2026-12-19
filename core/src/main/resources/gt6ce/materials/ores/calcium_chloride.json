@@ -1,0 +1,21 @@
+{
+  "id": 8028,
+  "name": "CalciumChloride",
+  "localName": "Calcium Chloride",
+  "aliases": ["CaCl2"],
+  "displayName": "Calcium Chloride",
+  "color": "#EBEBFA",
+  "texture": "CUBE",
+  "chemicalFormula": "CaCl₂",
+  "physical": {"meltingPointKelvin": 1048, "boilingPointKelvin": 2208, "density": 0.515476},
+  "properties": ["MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Calcium", "amount": 648648000},
+      {"material": "Chlorine", "amount": 1297296000}
+    ]
+  }
+}

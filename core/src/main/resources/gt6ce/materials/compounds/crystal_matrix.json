@@ -1,0 +1,43 @@
+{
+  "id": 8799,
+  "name": "CrystalMatrix",
+  "localName": "Crystal Matrix",
+  "displayName": "Crystal Matrix",
+  "color": "#53E7EA",
+  "texture": "METALLIC",
+  "chemicalFormula": "(C₄)₂₀Nether Star₂",
+  "source": {"id": "Avaritia", "name": "Avaritia"},
+  "physical": {"meltingPointKelvin": 3896, "boilingPointKelvin": 5127, "density": 72.6},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 20.0, "durability": 25600, "quality": 4},
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Diamond", "amount": 12972960000},
+      {"material": "NetherStar", "amount": 1297296000}
+    ]
+  }
+}

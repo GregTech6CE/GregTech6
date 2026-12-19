@@ -1,0 +1,21 @@
+{
+  "id": 9703,
+  "name": "Sugar",
+  "localName": "Sugar",
+  "color": "#FAFAFA",
+  "texture": "CUBE",
+  "chemicalFormula": "C₁₂H₂₂O₁₁",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 459, "boilingPointKelvin": 918, "density": 0.6049266},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "FOOD", "FURNACE", "MORTAR"],
+  "forms": ["DUSTS", "MOLTEN", "PLANTS", "gemChipped"],
+  "composition": {
+    "divider": 45,
+    "parts": [
+      {"material": "Carbon", "amount": 7783776000},
+      {"material": "Hydrogen", "amount": 14270256000},
+      {"material": "Oxygen", "amount": 7135128000}
+    ]
+  }
+}

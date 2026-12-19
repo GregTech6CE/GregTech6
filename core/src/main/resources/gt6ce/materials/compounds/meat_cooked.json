@@ -1,0 +1,12 @@
+{
+  "id": 9701,
+  "name": "MeatCooked",
+  "localName": "Meat",
+  "color": "#963C14",
+  "texture": "FINE",
+  "source": {"id": "MineFactoryReloaded", "name": "MineFactory Reloaded"},
+  "physical": {"meltingPointKelvin": 477, "boilingPointKelvin": 550, "density": 1.0},
+  "properties": ["MELTING"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FOOD", "MEAT", "MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS"]
+}

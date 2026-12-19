@@ -24,6 +24,7 @@ import gregtech.engine.sensor.PhysicalItemMass;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -149,12 +150,20 @@ public final class MaterialReloadTests {
         int bath = MachineRecipeMaps.Bath.recipeRows.size();
         var previous = MaterialPublication.current();
         var nativeForms = ItemMaterialForms.nativeAliases();
+        var identities = GTMaterialRegistry.registeredNames();
+        var itemKeys = Set.copyOf(BuiltInRegistries.ITEM.keySet());
         var done = new AtomicBoolean();
         var failure = new AtomicReference<Throwable>();
         server.reloadResources(packs).thenCompose(ignored -> {
             helper.assertTrue(MachineRecipeOverlay.applications() == applications + 1,
                     "the first reload applies one overlay");
             return server.reloadResources(packs);
+        }).thenRun(() -> {
+            var current = GTMaterialRegistry.registeredNames();
+            helper.assertTrue(current.size() == identities.size(), "reloads preserve the material and alias count");
+            identities.forEach((name, material) -> helper.assertTrue(current.get(name) == material,
+                    "reloads preserve material identity for " + name));
+            helper.assertTrue(itemKeys.equals(BuiltInRegistries.ITEM.keySet()), "reloads preserve registered item keys");
         })
                 .whenComplete((ignored, error) -> { failure.set(error); done.set(true); });
         await(helper, applications, owned, bath, previous, nativeForms, done, failure);

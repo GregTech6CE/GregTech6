@@ -1,0 +1,12 @@
+{
+  "id": 9784,
+  "name": "Coffee",
+  "localName": "CoffeeDust",
+  "color": "#964B00",
+  "texture": "FINE",
+  "source": {"id": "IC2", "name": "IndustrialCraft 2"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"]
+}

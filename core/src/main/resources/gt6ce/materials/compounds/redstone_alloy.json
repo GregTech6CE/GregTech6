@@ -1,0 +1,40 @@
+{
+  "id": 8733,
+  "name": "RedstoneAlloy",
+  "localName": "Redstone Alloy",
+  "displayName": "Redstone Alloy",
+  "color": "#8C3232",
+  "texture": "METALLIC",
+  "chemicalFormula": "Si((FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr))",
+  "source": {"id": "EnderIO", "name": "Ender IO"},
+  "physical": {"meltingPointKelvin": 1093, "boilingPointKelvin": 2519, "density": 2.3296},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_PLATE_GEM", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "bouleGt",
+    "plateGem",
+    "round"
+  ],
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Silicon", "amount": 648648000},
+      {"material": "Redstone", "amount": 648648000}
+    ]
+  }
+}

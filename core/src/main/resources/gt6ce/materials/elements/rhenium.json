@@ -1,0 +1,36 @@
+{
+  "id": 750,
+  "name": "Rhenium",
+  "localName": "Re",
+  "aliases": ["Re"],
+  "color": "#FFFFC8",
+  "texture": "SHINY",
+  "chemicalFormula": "Re",
+  "physical": {
+    "meltingPointKelvin": 3459,
+    "boilingPointKelvin": 5869,
+    "density": 21.02,
+    "atomicProperties": {"protons": 75, "electrons": 75, "neutrons": 111, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {"oreProcessing": {"byproducts": ["Chalcopyrite", "Molybdenite"]}}
+}

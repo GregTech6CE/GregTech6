@@ -1,0 +1,35 @@
+{
+  "id": 440,
+  "name": "Ruthenium",
+  "localName": "Ru",
+  "aliases": ["Ru"],
+  "color": "#9B9B9B",
+  "texture": "SHINY",
+  "chemicalFormula": "Ru",
+  "physical": {
+    "meltingPointKelvin": 2607,
+    "boilingPointKelvin": 4423,
+    "density": 12.37,
+    "atomicProperties": {"protons": 44, "electrons": 44, "neutrons": 57, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

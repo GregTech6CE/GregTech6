@@ -1,0 +1,13 @@
+{
+  "id": 9851,
+  "name": "OilSand",
+  "localName": "Oilsands",
+  "aliases": ["Oilsands"],
+  "displayName": "Oil Sand",
+  "color": "#0A0A0A",
+  "texture": "SAND",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": [],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "processes": {"fuel": {"burnTime": 6000}}
+}

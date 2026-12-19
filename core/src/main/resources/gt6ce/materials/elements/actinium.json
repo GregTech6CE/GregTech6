@@ -1,0 +1,35 @@
+{
+  "id": 890,
+  "name": "Actinium",
+  "localName": "Ac",
+  "aliases": ["Ac"],
+  "color": "#7D7101",
+  "texture": "DULL",
+  "chemicalFormula": "Ac",
+  "physical": {
+    "meltingPointKelvin": 1323,
+    "boilingPointKelvin": 3471,
+    "density": 10.07,
+    "atomicProperties": {"protons": 89, "electrons": 89, "neutrons": 136, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

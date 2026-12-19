@@ -1,0 +1,21 @@
+{
+  "id": 9247,
+  "name": "Coltan",
+  "localName": "Coltan",
+  "color": "#695342",
+  "texture": "METALLIC",
+  "chemicalFormula": "((Ta₂O₅)(MnO₂))((Nb₂O₅)(MnO₂))",
+  "source": {"id": "hbm", "name": "HBM's Nuclear Tech Mod"},
+  "physical": {"meltingPointKelvin": 889, "boilingPointKelvin": 1690, "density": 4.0842505},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Tantalite", "amount": 648648000},
+      {"material": "Columbite", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Columbite", "Tantalite", "Pyrolusite", "Ilmenite"]}}
+}

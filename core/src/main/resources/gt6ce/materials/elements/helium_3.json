@@ -1,0 +1,18 @@
+{
+  "id": 21,
+  "name": "Helium3",
+  "localName": "He-3",
+  "aliases": ["He_3"],
+  "displayName": "Helium-3",
+  "color": "#FFFF8C",
+  "texture": "DULL",
+  "chemicalFormula": "He-3",
+  "physical": {
+    "meltingPointKelvin": 1,
+    "boilingPointKelvin": 4,
+    "density": 0.0001785,
+    "atomicProperties": {"protons": 2, "electrons": 2, "neutrons": 1, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

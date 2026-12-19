@@ -1,0 +1,31 @@
+{
+  "id": 1100,
+  "name": "Darmstadtium",
+  "localName": "Ds",
+  "aliases": ["Ds"],
+  "color": "#6EAB02",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 1000,
+    "boilingPointKelvin": 3000,
+    "density": 34.8,
+    "atomicProperties": {"protons": 110, "electrons": 110, "neutrons": 171, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "round"
+  ]
+}

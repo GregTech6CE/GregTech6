@@ -10,7 +10,21 @@ public final class JsonMaps {
     private JsonMaps() {}
 
     public static Map<String, Object> object(String json) {
-        var parser = new Parser(json);
+        return object(new Parser(json, false));
+    }
+
+    /** Strict JSON tokens for source checks, without changing accepted recipe documents. */
+    public static Map<String, Object> strictObject(String json) {
+        var parser = new Parser(json, true);
+        try {
+            return object(parser);
+        } catch (IllegalArgumentException e) {
+            if (parser.errorPath.isEmpty()) throw e;
+            throw new IllegalArgumentException(parser.errorPath + ": " + e.getMessage(), e);
+        }
+    }
+
+    private static Map<String, Object> object(Parser parser) {
         var value = parser.value();
         parser.skip();
         if (!parser.done()) throw new IllegalArgumentException("Trailing JSON");
@@ -25,15 +39,24 @@ public final class JsonMaps {
 
     private static final class Parser {
         private final String text;
+        private final boolean strict;
         private int cursor;
+        private String errorPath = "";
 
-        private Parser(String text) {
+        private Parser(String text, boolean strict) {
             if (text == null) throw new IllegalArgumentException("JSON is missing");
             this.text = text;
+            this.strict = strict;
         }
 
         private boolean done() {
             return cursor >= text.length();
+        }
+
+        // Accumulate the path only while unwinding a failed parse.
+        private void prepend(String segment) {
+            String separator = errorPath.isEmpty() || errorPath.startsWith("[") ? "" : ".";
+            errorPath = segment + separator + errorPath;
         }
 
         private void skip() {
@@ -83,8 +106,13 @@ public final class JsonMaps {
                 skip();
                 if (peek() != ':') throw new IllegalArgumentException("Expected ':'");
                 cursor++;
-                if (map.containsKey(key)) throw new IllegalArgumentException("Duplicate key " + key);
-                map.put(key, value());
+                try {
+                    if (map.containsKey(key)) throw new IllegalArgumentException("Duplicate key " + key);
+                    map.put(key, value());
+                } catch (IllegalArgumentException e) {
+                    if (strict) prepend(key);
+                    throw e;
+                }
                 skip();
                 char mark = peek();
                 cursor++;
@@ -102,7 +130,12 @@ public final class JsonMaps {
                 return list;
             }
             while (true) {
-                list.add(value());
+                try {
+                    list.add(value());
+                } catch (IllegalArgumentException e) {
+                    if (strict) prepend("[" + list.size() + "]");
+                    throw e;
+                }
                 skip();
                 char mark = peek();
                 cursor++;
@@ -129,7 +162,10 @@ public final class JsonMaps {
                         case 't' -> out.append('\t');
                         case 'u' -> {
                             if (cursor + 4 > text.length()) throw new IllegalArgumentException("Bad unicode escape");
-                            int code = Integer.parseInt(text.substring(cursor, cursor + 4), 16);
+                            String hex = text.substring(cursor, cursor + 4);
+                            if (strict && !hex.matches("[0-9a-fA-F]{4}"))
+                                throw new IllegalArgumentException("Bad unicode escape: " + hex);
+                            int code = Integer.parseInt(hex, 16);
                             cursor += 4;
                             out.append((char) code);
                         }
@@ -147,7 +183,10 @@ public final class JsonMaps {
         private Number number() {
             int start = cursor;
             if (peek() == '-') cursor++;
+            int integer = cursor;
             digits();
+            if (strict && cursor > integer + 1 && text.charAt(integer) == '0')
+                throw new IllegalArgumentException("Leading zero at offset " + integer);
             boolean real = false;
             if (!done() && text.charAt(cursor) == '.') {
                 real = true;

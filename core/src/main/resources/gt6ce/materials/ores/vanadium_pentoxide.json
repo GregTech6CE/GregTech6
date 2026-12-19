@@ -1,0 +1,22 @@
+{
+  "id": 8234,
+  "name": "VanadiumPentoxide",
+  "localName": "Vanadium Pentoxide",
+  "aliases": ["V2O5"],
+  "displayName": "Vanadium Pentoxide",
+  "color": "#323232",
+  "texture": "FINE",
+  "chemicalFormula": "V₂O₅",
+  "physical": {"meltingPointKelvin": 662, "boilingPointKelvin": 1115, "density": 1.746735},
+  "properties": ["MAGNETIC", "MELTING", "UUM"],
+  "processingFlags": ["WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Vanadium", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 3243240000}
+    ]
+  },
+  "processes": {"smelting": {"material": "Vanadium", "amount": 92664000}}
+}

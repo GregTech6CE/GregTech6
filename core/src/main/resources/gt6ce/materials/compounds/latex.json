@@ -1,0 +1,10 @@
+{
+  "id": 9886,
+  "name": "Latex",
+  "localName": "Latex",
+  "color": "#FAFAFA",
+  "texture": "FINE",
+  "physical": {"meltingPointKelvin": 150, "boilingPointKelvin": 500, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

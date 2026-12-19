@@ -1,0 +1,22 @@
+{
+  "id": 9158,
+  "name": "Mica",
+  "localName": "Mica",
+  "color": "#C3C3CD",
+  "texture": "FINE",
+  "chemicalFormula": "(Al₂O₃)₃K₂(SiO₂)₆F₄",
+  "physical": {"meltingPointKelvin": 1841, "boilingPointKelvin": 2797, "density": 0.81862545},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 39,
+    "parts": [
+      {"material": "Alumina", "amount": 9729720000},
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "SiliconDioxide", "amount": 11675664000},
+      {"material": "Fluorine", "amount": 2594592000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Vermiculite", "Asbestos", "Biotite", "Perlite"]}}
+}

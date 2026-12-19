@@ -1,0 +1,12 @@
+{
+  "id": 9793,
+  "name": "Honeydew",
+  "localName": "Honeydew",
+  "color": "#D26400",
+  "texture": "FINE",
+  "source": {"id": "Forestry", "name": "Forestry"},
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["MORTAR"],
+  "forms": ["CONTAINERS", "DUSTS", "ORES", "PLANTS"]
+}

@@ -1,0 +1,38 @@
+{
+  "id": 8658,
+  "name": "ElectrotineAlloy",
+  "localName": "Electrotine Alloy",
+  "displayName": "Electrotine Alloy",
+  "color": "#64B4FF",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Fe)(((Al₂O₃)₃(SiO₂)Na₄Cl)₅Cu₃(SiO₂)Ar)₈",
+  "source": {"id": "ProjRed|Core", "name": "Project Red"},
+  "physical": {"meltingPointKelvin": 1400, "boilingPointKelvin": 3134, "density": 7.874},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "WroughtIron", "amount": 648648000},
+      {"material": "Nikolite", "amount": 5189184000}
+    ]
+  }
+}

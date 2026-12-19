@@ -1,0 +1,22 @@
+{
+  "id": 8204,
+  "name": "Salt",
+  "localName": "Salt",
+  "aliases": ["NaCl"],
+  "color": "#FAFAFA",
+  "texture": "CUBE",
+  "chemicalFormula": "NaCl",
+  "source": {"id": "harvestcraft", "name": "HarvestCraft"},
+  "physical": {"meltingPointKelvin": 1074, "boilingPointKelvin": 1686, "density": 0.487107},
+  "properties": ["UUM"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PARTS", "PLANTS", "PLATES", "STICKS", "gem", "gemChipped", "gemFlawed"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Sodium", "amount": 648648000},
+      {"material": "Chlorine", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Sylvite", "IodineSalt", "Borax"]}}
+}

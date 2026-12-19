@@ -1,0 +1,24 @@
+{
+  "id": 8230,
+  "name": "SodiumBisulfate",
+  "localName": "SodiumBisulphate",
+  "aliases": ["NaHSO4"],
+  "displayName": "Sodium Bisulfate",
+  "color": "#F0F0FF",
+  "texture": "FINE",
+  "chemicalFormula": "NaHSO₄",
+  "source": {"id": "ihl", "name": "IHL"},
+  "physical": {"meltingPointKelvin": 141, "boilingPointKelvin": 321, "density": 0.4348294},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Sodium", "amount": 648648000},
+      {"material": "Hydrogen", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

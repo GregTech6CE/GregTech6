@@ -1,0 +1,24 @@
+{
+  "id": 9109,
+  "name": "Realgar",
+  "localName": "Realgar",
+  "color": "#9D2123",
+  "texture": "EMERALD",
+  "chemicalFormula": "AsS",
+  "physical": {"meltingPointKelvin": 637, "boilingPointKelvin": 903, "density": 3.9215},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BRITTLE", "FURNACE", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Arsenic", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Cobaltite", "Arsenopyrite"]},
+    "smelting": {"material": "Arsenic", "amount": 216216000}
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": 62,
+  "name": "Carbon14",
+  "localName": "C-14",
+  "aliases": ["C_14"],
+  "displayName": "Carbon-14",
+  "color": "#1E1E1E",
+  "texture": "DULL",
+  "chemicalFormula": "C-14",
+  "physical": {
+    "meltingPointKelvin": 3800,
+    "boilingPointKelvin": 4300,
+    "density": 2.267,
+    "atomicProperties": {"protons": 6, "electrons": 6, "neutrons": 8, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "FLAMMABLE", "MELTING"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
+  "processes": {"fuel": {"burnTime": 800}}
+}

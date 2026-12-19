@@ -1,0 +1,20 @@
+{
+  "id": 4000,
+  "name": "Magic",
+  "localName": "Ma",
+  "aliases": ["Ma"],
+  "color": "#FF00FF",
+  "texture": "SHINY",
+  "alpha": 0,
+  "chemicalFormula": "Ma",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {
+    "meltingPointKelvin": 0,
+    "boilingPointKelvin": 0,
+    "density": 0.0,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": -1}
+  },
+  "properties": ["ELEMENT", "HIDDEN", "MAGICAL"],
+  "forms": ["DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS"],
+  "tools": {"types": 3, "speed": 10.0, "durability": 5120, "quality": 5}
+}

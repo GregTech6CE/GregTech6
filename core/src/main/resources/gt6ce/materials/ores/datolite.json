@@ -1,0 +1,21 @@
+{
+  "id": 8006,
+  "name": "Datolite",
+  "localName": "Datolite",
+  "color": "#DEFFDE",
+  "texture": "ROUGH",
+  "chemicalFormula": "H₂Ca₂B₂Si₂O₁₀",
+  "physical": {"meltingPointKelvin": 603, "boilingPointKelvin": 1107, "density": 0.6907594},
+  "properties": ["UUM"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 18,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Calcium", "amount": 1297296000},
+      {"material": "Boron", "amount": 1297296000},
+      {"material": "Silicon", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 6486480000}
+    ]
+  }
+}

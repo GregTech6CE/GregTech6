@@ -1,0 +1,22 @@
+{
+  "id": 8023,
+  "name": "PotassiumAluminate",
+  "localName": "Potassium Aluminate",
+  "aliases": ["KAlO2"],
+  "displayName": "Potassium Aluminate",
+  "color": "#FAE6E6",
+  "texture": "CUBE",
+  "chemicalFormula": "KAlO₂",
+  "physical": {"meltingPointKelvin": 1920, "boilingPointKelvin": 3840, "density": 0.8907145},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Aluminium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  }
+}

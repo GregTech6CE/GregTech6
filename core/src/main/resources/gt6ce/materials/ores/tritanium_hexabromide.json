@@ -1,0 +1,22 @@
+{
+  "id": 9207,
+  "name": "TritaniumHexabromide",
+  "localName": "Tritanium Hexabromide",
+  "displayName": "Tritanium Hexabromide",
+  "color": "#377D9B",
+  "texture": "DULL",
+  "chemicalFormula": "TnBr₆",
+  "physical": {"meltingPointKelvin": 512, "boilingPointKelvin": 732, "density": 6.2474284},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "TritaniumElemental", "amount": 648648000},
+      {"material": "Bromine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["TritaniumDioxide", "Bromargyrite"]}}
+}

@@ -1,0 +1,23 @@
+{
+  "id": 9152,
+  "name": "Vermiculite",
+  "localName": "Vermiculite",
+  "color": "#C8B40F",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Al₂O₃)₂Fe₃(SiO₂)₄(H₂O)₄H₂",
+  "physical": {"meltingPointKelvin": 1436, "boilingPointKelvin": 2180, "density": 1.4295535},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 39,
+    "parts": [
+      {"material": "Alumina", "amount": 6486480000},
+      {"material": "Iron", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 7783776000},
+      {"material": "Water", "amount": 7783776000},
+      {"material": "Hydrogen", "amount": 1297296000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Mica", "Asbestos", "Biotite", "Diatomite"]}}
+}

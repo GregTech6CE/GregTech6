@@ -1,0 +1,38 @@
+{
+  "id": 850,
+  "name": "Astatine",
+  "localName": "At",
+  "aliases": ["At"],
+  "color": "#212121",
+  "texture": "DULL",
+  "chemicalFormula": "At",
+  "physical": {
+    "meltingPointKelvin": 575,
+    "boilingPointKelvin": 610,
+    "density": 7.0,
+    "atomicProperties": {"protons": 85, "electrons": 85, "neutrons": 124, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "CONTAINERS_GAS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "GASES",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

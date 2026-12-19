@@ -1,0 +1,37 @@
+{
+  "id": 51,
+  "name": "Boron11",
+  "localName": "B-11",
+  "aliases": ["B_11"],
+  "displayName": "Boron-11",
+  "color": "#F0F0F0",
+  "texture": "DULL",
+  "chemicalFormula": "B-11",
+  "physical": {
+    "meltingPointKelvin": 2349,
+    "boilingPointKelvin": 4200,
+    "density": 2.34,
+    "atomicProperties": {"protons": 5, "electrons": 5, "neutrons": 6, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

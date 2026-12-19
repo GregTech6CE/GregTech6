@@ -1,0 +1,24 @@
+{
+  "id": 9104,
+  "name": "Hematite",
+  "localName": "BandedIron",
+  "aliases": ["Fe2O3"],
+  "color": "#915A5A",
+  "texture": "DULL",
+  "chemicalFormula": "Fe₂O₃",
+  "physical": {"meltingPointKelvin": 1207, "boilingPointKelvin": 2414, "density": 3.1504574},
+  "properties": ["MAGNETIC", "MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Iron", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Ilmenite", "GraniticMineralSand", "Pyrolusite", "ClayRed"]}
+  }
+}

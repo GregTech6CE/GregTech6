@@ -1,0 +1,24 @@
+{
+  "id": 9120,
+  "name": "Ilmenite",
+  "localName": "Illmenite",
+  "color": "#463732",
+  "texture": "METALLIC",
+  "chemicalFormula": "FeTiO₃",
+  "physical": {"meltingPointKelvin": 782, "boilingPointKelvin": 1392, "density": 2.4836574},
+  "properties": ["MAGNETIC", "MELTING", "UUM"],
+  "processingFlags": ["MORTAR", "THERMAL_MOLTEN", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 2},
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Titanium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Rutile", "Hematite", "MagnesiumCarbonate", "Pyrolusite"]}
+  }
+}

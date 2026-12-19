@@ -1,0 +1,17 @@
+{
+  "id": 8104,
+  "name": "RedSand",
+  "localName": "Red Sand",
+  "displayName": "Red Sand",
+  "color": "#AA5623",
+  "texture": "SAND",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 0.777486},
+  "properties": ["MELTING"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "FURNACE", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "processes": {
+    "forging": {"material": "Glass", "amount": 648648000},
+    "smelting": {"material": "Glass", "amount": 648648000}
+  }
+}

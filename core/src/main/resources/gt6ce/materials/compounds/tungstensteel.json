@@ -1,0 +1,45 @@
+{
+  "id": 8635,
+  "name": "Tungstensteel",
+  "localName": "TungstenSteel",
+  "aliases": ["TungstenSteel"],
+  "color": "#6464A0",
+  "texture": "METALLIC",
+  "chemicalFormula": "((Fe))W",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 2870, "boilingPointKelvin": 4481, "density": 13.562},
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 10.0, "durability": 5120, "quality": 4},
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Steel", "amount": 648648000},
+      {"material": "Tungsten", "amount": 648648000}
+    ]
+  }
+}

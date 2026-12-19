@@ -1,0 +1,21 @@
+{
+  "id": 8030,
+  "name": "FerrousChloride",
+  "localName": "Ferrous Chloride",
+  "aliases": ["FeCl2"],
+  "displayName": "Ferrous Chloride",
+  "color": "#C7E9C7",
+  "texture": "CUBE",
+  "chemicalFormula": "FeCl₂",
+  "physical": {"meltingPointKelvin": 950, "boilingPointKelvin": 1296, "density": 2.6268094},
+  "properties": ["MAGNETIC", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Chlorine", "amount": 1297296000}
+    ]
+  }
+}

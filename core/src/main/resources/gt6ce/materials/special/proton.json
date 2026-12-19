@@ -1,0 +1,17 @@
+{
+  "id": 4,
+  "name": "Proton",
+  "localName": "Proton",
+  "color": "#FF0000",
+  "texture": "DULL",
+  "alpha": 0,
+  "chemicalFormula": "p",
+  "physical": {
+    "meltingPointKelvin": 0,
+    "boilingPointKelvin": 0,
+    "density": 0.0,
+    "atomicProperties": {"protons": 1, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["HIDDEN", "PARTICLE"],
+  "forms": []
+}

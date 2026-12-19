@@ -1,0 +1,12 @@
+{
+  "id": 9852,
+  "name": "CrudeOil",
+  "localName": "Crude Oil",
+  "displayName": "Crude Oil",
+  "color": "#0A0A0A",
+  "texture": "DULL",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": [],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "processes": {"fuel": {"burnTime": 12000}}
+}

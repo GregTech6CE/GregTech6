@@ -1,0 +1,19 @@
+{
+  "id": 8025,
+  "name": "Ammonia",
+  "localName": "Ammonia",
+  "aliases": ["NH3"],
+  "color": "#72DFE8",
+  "texture": "FINE",
+  "chemicalFormula": "NH₃",
+  "physical": {"meltingPointKelvin": 195, "boilingPointKelvin": 239, "density": 0.00038006},
+  "properties": ["ACID", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Nitrogen", "amount": 648648000},
+      {"material": "Hydrogen", "amount": 1945944000}
+    ]
+  }
+}

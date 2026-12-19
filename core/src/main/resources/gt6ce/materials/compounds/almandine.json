@@ -1,0 +1,42 @@
+{
+  "id": 9101,
+  "name": "Almandine",
+  "localName": "GarnetRed",
+  "color": "#FF0000",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)Fe₃(SiO₂)₃O₃",
+  "physical": {"meltingPointKelvin": 1759, "boilingPointKelvin": 2745, "density": 1.8011974},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 128, "quality": 2},
+  "composition": {
+    "divider": 20,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Iron", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 5837832000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Grossular", "Pyrope", "Spessartine", "Andradite", "Uvarovite"]},
+    "smelting": {"material": "Almandine", "amount": 0}
+  }
+}

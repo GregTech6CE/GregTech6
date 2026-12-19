@@ -1,0 +1,44 @@
+{
+  "id": 8307,
+  "name": "BlueTopaz",
+  "localName": "Blue Topaz",
+  "displayName": "Blue Topaz",
+  "color": "#7B96DC",
+  "texture": "GEM_HORIZONTAL",
+  "chemicalFormula": "(Al₂O₃)(SiO₂)F₂(H₂O)",
+  "source": {"id": "arsmagica2", "name": "Ars Magica"},
+  "physical": {"meltingPointKelvin": 1431, "boilingPointKelvin": 2092, "density": 0.8258567},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 256, "quality": 3},
+  "composition": {
+    "divider": 13,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "SiliconDioxide", "amount": 1945944000},
+      {"material": "Fluorine", "amount": 1297296000},
+      {"material": "Water", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Topaz"]},
+    "smelting": {"material": "BlueTopaz", "amount": 0}
+  }
+}

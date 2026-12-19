@@ -1,0 +1,46 @@
+{
+  "id": 8600,
+  "name": "Electrum",
+  "localName": "Electrum",
+  "color": "#FFFF64",
+  "texture": "METALLIC",
+  "chemicalFormula": "AgAu",
+  "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
+  "physical": {"meltingPointKelvin": 1285, "boilingPointKelvin": 2782, "density": 14.8915},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["MORTAR", "SOFT", "THERMAL_MOLTEN", "WASH_MERCURY"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 12.0, "durability": 64, "quality": 2},
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Silver", "amount": 648648000},
+      {"material": "Gold", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Gold", "Silver"]}}
+}

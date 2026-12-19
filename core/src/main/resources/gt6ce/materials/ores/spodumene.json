@@ -1,0 +1,22 @@
+{
+  "id": 9146,
+  "name": "Spodumene",
+  "localName": "Spodumene",
+  "color": "#BEAAAA",
+  "texture": "DULL",
+  "chemicalFormula": "(Al₂O₃)Li₂(SiO₂)₄O",
+  "physical": {"meltingPointKelvin": 1825, "boilingPointKelvin": 2905, "density": 0.7899774},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 20,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Lithium", "amount": 1297296000},
+      {"material": "SiliconDioxide", "amount": 7783776000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Alumina", "LithiumChloride"]}}
+}

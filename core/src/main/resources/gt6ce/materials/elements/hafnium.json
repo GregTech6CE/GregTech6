@@ -1,0 +1,37 @@
+{
+  "id": 720,
+  "name": "Hafnium",
+  "localName": "Hf",
+  "aliases": ["Hf"],
+  "color": "#8C8C96",
+  "texture": "COPPER",
+  "chemicalFormula": "Hf",
+  "physical": {
+    "meltingPointKelvin": 2506,
+    "boilingPointKelvin": 4876,
+    "density": 13.31,
+    "atomicProperties": {"protons": 72, "electrons": 72, "neutrons": 106, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["WASH_FIRESTONE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {"oreProcessing": {"byproducts": ["Zircon"]}}
+}

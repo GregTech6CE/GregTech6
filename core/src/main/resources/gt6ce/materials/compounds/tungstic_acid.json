@@ -1,0 +1,23 @@
+{
+  "id": 8027,
+  "name": "TungsticAcid",
+  "localName": "Tungstic Acid",
+  "aliases": ["H2WO4"],
+  "displayName": "Tungstic Acid",
+  "color": "#BCC800",
+  "texture": "SHINY",
+  "chemicalFormula": "H₂WO₄",
+  "physical": {"meltingPointKelvin": 373, "boilingPointKelvin": 1746, "density": 2.7508423},
+  "properties": ["ACID", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Tungsten", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {"smelting": {"material": "TungstenTrioxide", "amount": 370656000}}
+}

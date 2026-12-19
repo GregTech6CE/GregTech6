@@ -1,0 +1,28 @@
+{
+  "id": 8342,
+  "name": "Firestone",
+  "localName": "Firestone",
+  "color": "#C81400",
+  "texture": "QUARTZ",
+  "source": {"id": "Railcraft", "name": "Railcraft"},
+  "physical": {"meltingPointKelvin": 3000, "boilingPointKelvin": 3700, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["QUARTZ"],
+  "forms": [
+    "DUSTS",
+    "GEMS",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 1280, "quality": 3},
+  "processes": {"oreProcessing": {"byproducts": ["NetherQuartz", "RedPhosphorus", "RedFluorite"]}}
+}

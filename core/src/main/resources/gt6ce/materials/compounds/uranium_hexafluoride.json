@@ -1,0 +1,20 @@
+{
+  "id": 9008,
+  "name": "UraniumHexafluoride",
+  "localName": "Uranium Hexafluoride",
+  "aliases": ["UF6"],
+  "displayName": "Uranium Hexafluoride",
+  "color": "#426255",
+  "texture": "FINE",
+  "chemicalFormula": "UF₆",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 329, "density": 2.7085965},
+  "properties": ["GAS", "LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Uranium", "amount": 648648000},
+      {"material": "Fluorine", "amount": 3891888000}
+    ]
+  }
+}

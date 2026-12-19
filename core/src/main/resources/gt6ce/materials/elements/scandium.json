@@ -1,0 +1,35 @@
+{
+  "id": 210,
+  "name": "Scandium",
+  "localName": "Sc",
+  "aliases": ["Sc"],
+  "color": "#151802",
+  "texture": "METALLIC",
+  "chemicalFormula": "Sc",
+  "physical": {
+    "meltingPointKelvin": 1814,
+    "boilingPointKelvin": 3109,
+    "density": 2.989,
+    "atomicProperties": {"protons": 21, "electrons": 21, "neutrons": 24, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

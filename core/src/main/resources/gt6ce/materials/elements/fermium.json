@@ -1,0 +1,35 @@
+{
+  "id": 1000,
+  "name": "Fermium",
+  "localName": "Fm",
+  "aliases": ["Fm"],
+  "color": "#649D00",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 1125,
+    "boilingPointKelvin": 3000,
+    "density": 0.0,
+    "atomicProperties": {"protons": 100, "electrons": 100, "neutrons": 157, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

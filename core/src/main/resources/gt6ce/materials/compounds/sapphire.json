@@ -1,0 +1,36 @@
+{
+  "id": 8304,
+  "name": "Sapphire",
+  "localName": "Saphire",
+  "color": "#7878A0",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)",
+  "source": {"id": "Redpower", "name": "Redpower"},
+  "physical": {"meltingPointKelvin": 2345, "boilingPointKelvin": 3250, "density": 0.90004784},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "bouleGt",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 512, "quality": 3},
+  "composition": {"divider": 6, "parts": [{"material": "Alumina", "amount": 3243240000}]},
+  "processes": {
+    "oreProcessing": {"byproducts": ["Alumina", "Ruby", "GreenSapphire", "BlueSapphire"]},
+    "smelting": {"material": "Alumina", "amount": 486486000}
+  }
+}

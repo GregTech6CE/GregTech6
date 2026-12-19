@@ -1,0 +1,42 @@
+{
+  "id": 8315,
+  "name": "YellowSapphire",
+  "localName": "Yellow Sapphire",
+  "displayName": "Yellow Sapphire",
+  "color": "#DCDC32",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)(TiO₂)",
+  "physical": {"meltingPointKelvin": 2294, "boilingPointKelvin": 3301, "density": 1.6571908},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "bouleGt",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 512, "quality": 3},
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Rutile", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Alumina", "Ruby", "GreenSapphire", "BlueSapphire"]},
+    "smelting": {"material": "Alumina", "amount": 486486000}
+  }
+}

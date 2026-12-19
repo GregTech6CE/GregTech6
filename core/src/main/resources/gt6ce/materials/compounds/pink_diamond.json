@@ -1,0 +1,36 @@
+{
+  "id": 8424,
+  "name": "PinkDiamond",
+  "localName": "Pink Diamond",
+  "aliases": ["DiamondPink"],
+  "displayName": "Pink Diamond",
+  "color": "#F0A0A0",
+  "texture": "RUBY",
+  "chemicalFormula": "C₄",
+  "physical": {"meltingPointKelvin": 4200, "boilingPointKelvin": 4300, "density": 3.53},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 12.0, "durability": 1600, "quality": 3},
+  "composition": {"divider": 1, "parts": [{"material": "Carbon", "amount": 2594592000}]},
+  "processes": {
+    "oreProcessing": {"byproducts": ["Graphite", "Diamond"]},
+    "smelting": {"material": "Carbon", "amount": 1297296000}
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": 9217,
+  "name": "Wolframite",
+  "localName": "Wolframite",
+  "color": "#373223",
+  "texture": "DULL",
+  "chemicalFormula": "Mg(WO₃)O",
+  "physical": {"meltingPointKelvin": 1326, "boilingPointKelvin": 1555, "density": 3.4989526},
+  "properties": ["UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 3},
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Magnesium", "amount": 648648000},
+      {"material": "TungstenTrioxide", "amount": 2594592000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Tungstate", "Hematite", "Stannite", "MagnesiumCarbonate"]}
+  }
+}

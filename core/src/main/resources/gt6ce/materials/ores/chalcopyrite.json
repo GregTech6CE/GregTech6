@@ -1,0 +1,27 @@
+{
+  "id": 9111,
+  "name": "Chalcopyrite",
+  "localName": "Chalcopyrite",
+  "color": "#A07828",
+  "texture": "DULL",
+  "chemicalFormula": "CuFeS₂",
+  "physical": {"meltingPointKelvin": 986, "boilingPointKelvin": 1850, "density": 5.242},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["FURNACE", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Copper", "amount": 648648000},
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Sulfur", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": ["Pyrite", "Cobaltite", "Cadmium", "Gold", "Sperrylite", "Stannite", "Indium"]
+    },
+    "smelting": {"material": "Copper", "amount": 144144000}
+  }
+}

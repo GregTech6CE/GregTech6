@@ -1,0 +1,35 @@
+{
+  "id": 810,
+  "name": "Thallium",
+  "localName": "Tl",
+  "aliases": ["Tl"],
+  "color": "#517B00",
+  "texture": "METALLIC",
+  "physical": {
+    "meltingPointKelvin": 577,
+    "boilingPointKelvin": 1746,
+    "density": 11.85,
+    "atomicProperties": {"protons": 81, "electrons": 81, "neutrons": 123, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

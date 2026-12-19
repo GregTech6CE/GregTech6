@@ -1,0 +1,36 @@
+{
+  "id": 1520,
+  "name": "Vibranium",
+  "localName": "Vb",
+  "aliases": ["Vb"],
+  "color": "#C880FF",
+  "texture": "EMERALD",
+  "chemicalFormula": "Vb",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {
+    "meltingPointKelvin": 4852,
+    "boilingPointKelvin": 9415,
+    "density": 3.2397838,
+    "atomicProperties": {"protons": 152, "electrons": 152, "neutrons": 266, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 1000.0, "durability": 512, "quality": 15}
+}

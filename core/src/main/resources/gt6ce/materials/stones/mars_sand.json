@@ -1,0 +1,26 @@
+{
+  "id": 8516,
+  "name": "MarsSand",
+  "localName": "Mars Sand",
+  "displayName": "Mars Sand",
+  "color": "#CF4242",
+  "texture": "STONE",
+  "source": {"id": "GalacticraftCore", "name": "Galacticraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 3.0, "durability": 16, "quality": 1}
+}

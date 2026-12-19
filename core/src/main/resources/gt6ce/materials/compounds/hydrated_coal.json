@@ -1,0 +1,20 @@
+{
+  "id": 8335,
+  "name": "HydratedCoal",
+  "localName": "Hydrated Coal",
+  "displayName": "Hydrated Coal",
+  "color": "#464664",
+  "texture": "FINE",
+  "chemicalFormula": "(C)₈(H₂O)",
+  "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 1000, "density": 1.0},
+  "properties": ["UUM"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "FURNACE", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "Coal", "amount": 5189184000},
+      {"material": "Water", "amount": 648648000}
+    ]
+  }
+}

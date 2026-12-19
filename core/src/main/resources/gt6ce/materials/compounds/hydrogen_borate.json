@@ -1,0 +1,23 @@
+{
+  "id": 8007,
+  "name": "HydrogenBorate",
+  "localName": "BoricAcid",
+  "aliases": ["H3BO3"],
+  "displayName": "Hydrogen Borate",
+  "color": "#EAEAFF",
+  "texture": "FINE",
+  "chemicalFormula": "H₃BO₃",
+  "source": {"id": "ihl", "name": "IHL"},
+  "physical": {"meltingPointKelvin": 364, "boilingPointKelvin": 647, "density": 0.33493665},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1945944000},
+      {"material": "Boron", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  }
+}

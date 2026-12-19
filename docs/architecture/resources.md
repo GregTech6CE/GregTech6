@@ -8,11 +8,20 @@
 | --- | --- |
 | `core/src/main/resources/assets/gt6ce/` | 共享贴图、模型、声音、语言文件与 GuideME 引导手册 Markdown（`guides/gt6ce/guide/`，英文位于根目录，中文镜像位于 `_zh_cn/`） |
 | `core/src/main/resources/data/` | 共享数据资源 |
+| [`core/src/main/resources/gt6ce/materials/`](../../core/src/main/resources/gt6ce/materials) | 随包发布的内置材料、替代组和清单，在模组构造期读取一次，不是数据包、资源包或配置 |
 | `minecraft/src/main/resources/` | 共享 Minecraft 资源输入，经 Stonecutter 处理 |
 | `minecraft/versions/<node>/src/main/resources/` | 原生元数据、Mixin/插件声明、版本格式的数据与资源 |
 | `core/src/main/resources/META-INF/licenses/` | 随模组分发的第三方许可与来源声明；项目许可由根目录文件在构建时注入 |
 
 新增资源沿现有 namespace、命名和对应版本目录，检查语言键、模型引用、纹理引用与注册 ID。1.20.1 常见 `loot_tables`、`tags/items` 与 1.21.1 的 `loot_table`、`tags/item` 等路径不能混用；以目标节点现有文件及实际加载结果为准。
+
+## 内置材料维护
+
+内置材料来自原 GT6 MT/TD 导入和移植端的显式修正。历史导入器已不可用；JSON 从 `bc5b79ca0` 的七张 Java 声明表迁移而来，现在直接维护，不从兼容符号或运行时结果反向生成。字段及示例见[内置目录 v1](../decisions/material-system/builtin-catalog-json.md)。
+
+- 调整材料参数只改对应文件，替代关系只改 `groups.json`。改动后在仓库根目录运行 `./gradlew :core:verifyMaterialCatalog`，该任务不写源码。
+- 新增、删除、重命名或移动材料文件时，先单独执行 `./gradlew :core:updateMaterialIndex`，把生成的 `index.json` 和材料文件一起评审，再执行上述检查。不要把更新和校验合成一次调用：校验还会加载已处理的类路径资源。删除或更改既有身份须评估存档兼容性。
+- 发行前用[资源检查脚本](../../tools/resources/README.md)核对源码、处理目录和两个最终 JAR。材料 JSON 不计入静态模型、方块状态预算。
 
 ## 两类生成内容
 

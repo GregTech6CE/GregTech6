@@ -1,0 +1,25 @@
+{
+  "id": 9213,
+  "name": "Kesterite",
+  "localName": "Kesterite",
+  "color": "#699B69",
+  "texture": "DULL",
+  "chemicalFormula": "Cu₂ZnSnS₄",
+  "physical": {"meltingPointKelvin": 682, "boilingPointKelvin": 1574, "density": 5.076125},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "Copper", "amount": 1297296000},
+      {"material": "Zinc", "amount": 648648000},
+      {"material": "Tin", "amount": 648648000},
+      {"material": "Sulfur", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Germanium", "Pyrite", "Stannite"]},
+    "smelting": {"material": "Copper", "amount": 72072000}
+  }
+}

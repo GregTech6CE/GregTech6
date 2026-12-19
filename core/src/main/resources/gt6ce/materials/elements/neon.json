@@ -1,0 +1,17 @@
+{
+  "id": 100,
+  "name": "Neon",
+  "localName": "Ne",
+  "aliases": ["Ne"],
+  "color": "#FAB4B4",
+  "texture": "SHINY",
+  "chemicalFormula": "Ne",
+  "physical": {
+    "meltingPointKelvin": 24,
+    "boilingPointKelvin": 27,
+    "density": 0.0008999,
+    "atomicProperties": {"protons": 10, "electrons": 10, "neutrons": 10, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

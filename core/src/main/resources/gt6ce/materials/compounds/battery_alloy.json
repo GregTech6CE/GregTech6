@@ -1,0 +1,38 @@
+{
+  "id": 8668,
+  "name": "BatteryAlloy",
+  "localName": "Battery Alloy",
+  "displayName": "Battery Alloy",
+  "color": "#9C7CA0",
+  "texture": "DULL",
+  "chemicalFormula": "Pb₄Sb",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 660, "boilingPointKelvin": 1989, "density": 10.4106},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "SOFT", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Lead", "amount": 2594592000},
+      {"material": "Antimony", "amount": 648648000}
+    ]
+  }
+}

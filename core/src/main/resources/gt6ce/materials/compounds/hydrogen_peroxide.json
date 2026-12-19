@@ -1,0 +1,21 @@
+{
+  "id": 9809,
+  "name": "HydrogenPeroxide",
+  "localName": "Hydrogen Peroxide",
+  "aliases": ["H2O2"],
+  "displayName": "Hydrogen Peroxide",
+  "color": "#1414FF",
+  "texture": "FINE",
+  "chemicalFormula": "H₂O₂",
+  "source": {"id": "ihl", "name": "IHL"},
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 423, "density": 1.0},
+  "properties": ["GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  }
+}

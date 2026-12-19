@@ -1,0 +1,43 @@
+{
+  "id": 8710,
+  "name": "Enderium",
+  "localName": "Enderium",
+  "color": "#3C7D73",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Sn₂AgPt)(BeK₄N₅Ma₆)",
+  "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
+  "physical": {"meltingPointKelvin": 1897, "boilingPointKelvin": 3427, "density": 12.164175},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 8.0, "durability": 256, "quality": 3},
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "EnderiumBase", "amount": 648648000},
+      {"material": "EnderPearl", "amount": 648648000}
+    ]
+  }
+}

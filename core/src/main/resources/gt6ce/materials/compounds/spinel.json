@@ -1,0 +1,41 @@
+{
+  "id": 8326,
+  "name": "Spinel",
+  "localName": "Spinel",
+  "color": "#006400",
+  "texture": "GEM_VERTICAL",
+  "chemicalFormula": "(Al₂O₃)MgO",
+  "physical": {"meltingPointKelvin": 1814, "boilingPointKelvin": 2529, "density": 1.0199594},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 384, "quality": 2},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Magnesium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Alumina", "BalasRuby"]},
+    "smelting": {"material": "Spinel", "amount": 0}
+  }
+}

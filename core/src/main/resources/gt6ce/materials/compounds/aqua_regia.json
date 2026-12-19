@@ -1,0 +1,20 @@
+{
+  "id": 9827,
+  "name": "AquaRegia",
+  "localName": "Aqua Regia",
+  "displayName": "Aqua Regia",
+  "color": "#40FF40",
+  "texture": "RUBY",
+  "chemicalFormula": "(HNO₃)(HCl)₄",
+  "source": {"id": "factorization", "name": "Factorization"},
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 0.5779396},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 13,
+    "parts": [
+      {"material": "NitricAcid", "amount": 3243240000},
+      {"material": "HydrochloricAcid", "amount": 5189184000}
+    ]
+  }
+}

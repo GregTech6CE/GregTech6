@@ -1,0 +1,43 @@
+{
+  "id": 730,
+  "name": "Tantalum",
+  "localName": "Ta",
+  "aliases": ["Ta"],
+  "color": "#78788C",
+  "texture": "COPPER",
+  "chemicalFormula": "Ta",
+  "source": {"id": "hbm", "name": "HBM's Nuclear Tech Mod"},
+  "physical": {
+    "meltingPointKelvin": 3290,
+    "boilingPointKelvin": 5731,
+    "density": 16.654,
+    "atomicProperties": {"protons": 73, "electrons": 73, "neutrons": 107, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["NO_CRUSHED_FORMS", "WASH_FIRESTONE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "gem",
+    "plateGem",
+    "round"
+  ],
+  "processes": {
+    "crushing": {"material": "Tantalite", "amount": 648648000},
+    "oreProcessing": {"oreMultiplier": 2}
+  }
+}

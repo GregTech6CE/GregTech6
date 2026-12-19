@@ -1,0 +1,49 @@
+{
+  "id": 8647,
+  "name": "NeodymiumMagnetic",
+  "localName": "NeodymiumMagnetic",
+  "color": "#646464",
+  "texture": "MAGNETIC",
+  "chemicalFormula": "Nd",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {
+    "meltingPointKelvin": 1297,
+    "boilingPointKelvin": 3347,
+    "density": 7.007,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["LAYERED", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 512, "quality": 3},
+  "composition": {"divider": 1, "parts": [{"material": "Neodymium", "amount": 648648000}]},
+  "processes": {
+    "bending": {"material": "Iron", "amount": 648648000},
+    "compressing": {"material": "Neodymium", "amount": 648648000},
+    "forging": {"material": "Neodymium", "amount": 648648000},
+    "pulverizing": {"material": "Neodymium", "amount": 648648000},
+    "smashing": {"material": "Neodymium", "amount": 648648000},
+    "smelting": {"material": "Neodymium", "amount": 648648000},
+    "working": {"material": "Neodymium", "amount": 648648000}
+  }
+}

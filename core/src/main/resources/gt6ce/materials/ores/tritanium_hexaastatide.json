@@ -1,0 +1,22 @@
+{
+  "id": 9209,
+  "name": "TritaniumHexaastatide",
+  "localName": "Tritanium Hexaastatide",
+  "displayName": "Tritanium Hexaastatide",
+  "color": "#197DB9",
+  "texture": "DULL",
+  "chemicalFormula": "TnAt₆",
+  "physical": {"meltingPointKelvin": 778, "boilingPointKelvin": 971, "density": 9.571428},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "TritaniumElemental", "amount": 648648000},
+      {"material": "Astatine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["TritaniumDioxide", "Astatine"]}}
+}

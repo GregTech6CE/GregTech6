@@ -1,0 +1,17 @@
+{
+  "id": 10,
+  "name": "Hydrogen",
+  "localName": "H",
+  "aliases": ["H"],
+  "color": "#0000FF",
+  "texture": "DULL",
+  "chemicalFormula": "H",
+  "physical": {
+    "meltingPointKelvin": 14,
+    "boilingPointKelvin": 20,
+    "density": 8.988e-05,
+    "atomicProperties": {"protons": 1, "electrons": 1, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

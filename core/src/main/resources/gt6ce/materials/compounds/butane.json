@@ -1,0 +1,10 @@
+{
+  "id": 9866,
+  "name": "Butane",
+  "localName": "Butane",
+  "color": "#FF2828",
+  "texture": "FINE",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 200, "density": 1.0},
+  "properties": ["GAS", "LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"]
+}

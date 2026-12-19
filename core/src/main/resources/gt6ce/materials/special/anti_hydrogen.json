@@ -1,0 +1,11 @@
+{
+  "id": 4010,
+  "name": "AntiHydrogen",
+  "localName": "Anti-Hydrogen",
+  "displayName": "Anti-Hydrogen",
+  "color": "#FFFFFF",
+  "texture": "DULL",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 2000, "density": 1.0},
+  "properties": ["ANTIMATTER", "ELEMENT", "HIDDEN"],
+  "forms": []
+}

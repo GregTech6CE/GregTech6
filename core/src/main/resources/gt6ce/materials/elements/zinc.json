@@ -1,0 +1,46 @@
+{
+  "id": 300,
+  "name": "Zinc",
+  "localName": "Zn",
+  "aliases": ["Zn"],
+  "color": "#FAF0F0",
+  "texture": "COPPER",
+  "chemicalFormula": "Zn",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {
+    "meltingPointKelvin": 692,
+    "boilingPointKelvin": 1180,
+    "density": 7.134,
+    "atomicProperties": {"protons": 30, "electrons": 30, "neutrons": 35, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": [
+    "EXTRUDABLE_SIMPLE",
+    "FURNACE",
+    "MORTAR",
+    "SOFT",
+    "THERMAL_MOLTEN",
+    "WASH_MERCURY",
+    "WASH_PERSULFATE"
+  ],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {"oreProcessing": {"byproducts": ["Tin", "Gallium"]}}
+}

@@ -1,0 +1,26 @@
+{
+  "id": 9197,
+  "name": "Pinalite",
+  "localName": "Pinalite",
+  "color": "#373223",
+  "texture": "DULL",
+  "chemicalFormula": "Pb₃(WO₃)Cl₂O₂",
+  "physical": {"meltingPointKelvin": 839, "boilingPointKelvin": 1327, "density": 4.8445067},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 3},
+  "composition": {
+    "divider": 11,
+    "parts": [
+      {"material": "Lead", "amount": 1945944000},
+      {"material": "TungstenTrioxide", "amount": 2594592000},
+      {"material": "Chlorine", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Tungstate", "Lead"]},
+    "smelting": {"material": "TungstenTrioxide", "amount": 235872000}
+  }
+}

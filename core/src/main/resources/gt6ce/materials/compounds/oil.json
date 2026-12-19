@@ -1,0 +1,11 @@
+{
+  "id": 9850,
+  "name": "Oil",
+  "localName": "Oil",
+  "color": "#0A0A0A",
+  "texture": "FINE",
+  "source": {"id": "BuildCraft|Core", "name": "BuildCraft"},
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

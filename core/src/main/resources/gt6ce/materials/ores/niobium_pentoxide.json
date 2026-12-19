@@ -1,0 +1,21 @@
+{
+  "id": 8461,
+  "name": "NiobiumPentoxide",
+  "localName": "Niobium Pentoxide",
+  "aliases": ["Nb2O5"],
+  "displayName": "Niobium Pentoxide",
+  "color": "#32400A",
+  "texture": "FINE",
+  "chemicalFormula": "Nb₂O₅",
+  "physical": {"meltingPointKelvin": 824, "boilingPointKelvin": 1497, "density": 2.449592},
+  "properties": ["UUM"],
+  "processingFlags": ["WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Niobium", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 3243240000}
+    ]
+  }
+}

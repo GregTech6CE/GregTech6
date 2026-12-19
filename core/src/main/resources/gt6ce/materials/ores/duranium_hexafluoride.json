@@ -1,0 +1,22 @@
+{
+  "id": 9199,
+  "name": "DuraniumHexafluoride",
+  "localName": "Duranium Hexafluoride",
+  "displayName": "Duranium Hexafluoride",
+  "color": "#19AF7D",
+  "texture": "DULL",
+  "chemicalFormula": "DnF₆",
+  "physical": {"meltingPointKelvin": 216, "boilingPointKelvin": 428, "density": 2.8585966},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "DuraniumElemental", "amount": 648648000},
+      {"material": "Fluorine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["DiduraniumTrioxide", "PinkFluorite"]}}
+}

@@ -1,0 +1,25 @@
+{
+  "id": 9113,
+  "name": "Chromite",
+  "localName": "Chromite",
+  "color": "#23140F",
+  "texture": "METALLIC",
+  "chemicalFormula": "FeCr₂O₄",
+  "physical": {"meltingPointKelvin": 912, "boilingPointKelvin": 1340, "density": 3.168531},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Chromium", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Pyrolusite", "Hematite", "MagnesiumCarbonate", "Bromargyrite"]},
+    "smelting": {"material": "Chromium", "amount": 144144000}
+  }
+}

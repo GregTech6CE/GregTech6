@@ -1,0 +1,17 @@
+{
+  "id": 360,
+  "name": "Krypton",
+  "localName": "Kr",
+  "aliases": ["Kr"],
+  "color": "#80FF80",
+  "texture": "DIAMOND",
+  "chemicalFormula": "Kr",
+  "physical": {
+    "meltingPointKelvin": 115,
+    "boilingPointKelvin": 119,
+    "density": 0.003733,
+    "atomicProperties": {"protons": 36, "electrons": 36, "neutrons": 48, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

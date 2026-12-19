@@ -1,0 +1,41 @@
+{
+  "id": 410,
+  "name": "Niobium",
+  "localName": "Nb",
+  "aliases": ["Nb"],
+  "color": "#BEB4C8",
+  "texture": "METALLIC",
+  "chemicalFormula": "Nb",
+  "source": {"id": "hbm", "name": "HBM's Nuclear Tech Mod"},
+  "physical": {
+    "meltingPointKelvin": 2750,
+    "boilingPointKelvin": 5017,
+    "density": 8.57,
+    "atomicProperties": {"protons": 41, "electrons": 41, "neutrons": 53, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["NO_CRUSHED_FORMS", "WASH_FIRESTONE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {
+    "crushing": {"material": "Columbite", "amount": 648648000},
+    "oreProcessing": {"oreMultiplier": 2}
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": 550,
+  "name": "Caesium",
+  "localName": "Cs",
+  "aliases": ["Cs"],
+  "color": "#80620B",
+  "texture": "SHINY",
+  "chemicalFormula": "Cs",
+  "physical": {
+    "meltingPointKelvin": 301,
+    "boilingPointKelvin": 944,
+    "density": 1.873,
+    "atomicProperties": {"protons": 55, "electrons": 55, "neutrons": 77, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": 9114,
+  "name": "Cinnabar",
+  "localName": "Cinnabar",
+  "color": "#960000",
+  "texture": "REDSTONE",
+  "chemicalFormula": "HgS",
+  "source": {"id": "Thaumcraft", "name": "Thaumcraft"},
+  "physical": {"meltingPointKelvin": 311, "boilingPointKelvin": 673, "density": 7.8003},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Mercury", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Redstone", "Sulfur", "Glowstone", "Selenium"]},
+    "smelting": {"material": "Mercury", "amount": 216216000}
+  }
+}

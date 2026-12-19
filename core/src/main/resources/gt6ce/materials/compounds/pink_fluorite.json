@@ -1,0 +1,28 @@
+{
+  "id": 8437,
+  "name": "PinkFluorite",
+  "localName": "Pink Fluorite",
+  "aliases": ["FluoritePink"],
+  "displayName": "Pink Fluorite",
+  "color": "#E27594",
+  "texture": "RUBY",
+  "physical": {"meltingPointKelvin": 1633, "boilingPointKelvin": 3266, "density": 0.514464},
+  "properties": ["ACID", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "processes": {
+    "oreProcessing": {"byproducts": ["WhiteFluorite", "RedFluorite"]},
+    "smelting": {"material": "Fluorite", "amount": 648648000}
+  }
+}

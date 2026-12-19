@@ -1,0 +1,23 @@
+{
+  "id": 8242,
+  "name": "IodineSalt",
+  "localName": "Iodine Salt",
+  "aliases": ["KIO3"],
+  "displayName": "Iodine Salt",
+  "color": "#F0C8F0",
+  "texture": "CUBE",
+  "chemicalFormula": "KIO₃",
+  "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 370, "density": 1.1592574},
+  "properties": ["UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS", "gem", "gemChipped", "gemFlawed"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Iodine", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Salt", "Sylvite"]}}
+}

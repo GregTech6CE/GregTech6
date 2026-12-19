@@ -1,0 +1,47 @@
+{
+  "id": 920,
+  "name": "Uranium",
+  "localName": "U",
+  "aliases": ["U_238"],
+  "color": "#32F032",
+  "texture": "DULL",
+  "chemicalFormula": "U",
+  "source": {"id": "IC2", "name": "IndustrialCraft 2"},
+  "physical": {
+    "meltingPointKelvin": 1405,
+    "boilingPointKelvin": 4404,
+    "density": 18.95,
+    "atomicProperties": {"protons": 92, "electrons": 92, "neutrons": 146, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 512, "quality": 3},
+  "processes": {
+    "crushing": {"material": "Uraninite", "amount": 648648000},
+    "oreProcessing": {"byproducts": ["Lead", "Radium", "RareEarth"], "oreMultiplier": 2}
+  }
+}

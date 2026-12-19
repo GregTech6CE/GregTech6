@@ -1,0 +1,38 @@
+{
+  "id": 8421,
+  "name": "Eudialyte",
+  "localName": "Eudialyte",
+  "color": "#9B6072",
+  "texture": "LAPIS",
+  "chemicalFormula": "(Zr(SiO₂)O₂)₃(MnO₂)₃Na₁₅Ca₆Cl(SiO₂)₂₅O₁₂",
+  "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 1000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["BRITTLE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 130,
+    "parts": [
+      {"material": "Zircon", "amount": 11675664000},
+      {"material": "Pyrolusite", "amount": 1945944000},
+      {"material": "Sodium", "amount": 9729720000},
+      {"material": "Calcium", "amount": 3891888000},
+      {"material": "Chlorine", "amount": 648648000},
+      {"material": "SiliconDioxide", "amount": 48648600000},
+      {"material": "Oxygen", "amount": 7783776000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Zircon", "RareEarth", "Hafnium", "Lead"], "oreMultiplier": 5}
+  }
+}
