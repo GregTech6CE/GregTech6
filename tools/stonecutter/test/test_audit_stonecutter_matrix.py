@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -517,6 +518,356 @@ final class CapHelper {
             with contextlib.redirect_stdout(io.StringIO()):
                 rc_dirty = audit.main([str(root), "--check-hard-violations"])
             self.assertEqual(rc_dirty, 1)
+
+    # --- 5. Stage 0 Source Root Layer & Forbidden //? Tests ---
+
+    def test_bridge_layer_scanning_and_breakdown(self) -> None:
+        main_src = """package gregtech.example;
+import net.minecraft.world.item.ItemStack;
+public final class MainSample {
+    static int count(ItemStack stack) {
+//? if >=1.21.1 {
+        /*return stack.getCount() + 1;
+*///?} else {
+        return stack.getCount();
+//?}
+    }
+}
+"""
+        bridge_hooks = """package gregtech.platform;
+public final class LoaderHooks {
+    public static String loaderId() {
+//? if >=1.21.1 {
+        /*return "neoforge";
+*///?} else {
+        return "forge";
+//?}
+    }
+}
+"""
+        bridge_plain = """package gregtech.platform;
+public final class PlainBridge {
+    private PlainBridge() {}
+}
+"""
+        api_src = """package gregtech.api;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.fluids.FluidStack;
+*///?} else {
+import net.minecraftforge.fluids.FluidStack;
+//?}
+public final class ApiSample {}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            (root / "minecraft/src/bridge/java").mkdir(parents=True, exist_ok=True)
+            (root / "core/src/main/java").mkdir(parents=True, exist_ok=True)
+            (root / "api/common/src/main/java").mkdir(parents=True, exist_ok=True)
+            _write_java(root, "minecraft/src/main/java/gregtech/example/MainSample.java", main_src)
+            _write_java(root, "minecraft/src/bridge/java/gregtech/platform/LoaderHooks.java", bridge_hooks)
+            _write_java(root, "minecraft/src/bridge/java/gregtech/platform/PlainBridge.java", bridge_plain)
+            _write_java(root, "api/minecraft/src/main/java/gregtech/api/ApiSample.java", api_src)
+            report = audit.run_audit(root)
+
+        self.assertEqual(report["closure"]["total_java_files"], 4)
+        self.assertEqual(report["closure"]["files_with_markers"], 3)
+        self.assertEqual(report["closure"]["total_blocks"], 3)
+        self.assertEqual(report["closure"]["unclosed_stack"], 0)
+        self.assertEqual(report["closure"]["stray_markers"], 0)
+
+        main_layer = report["layers"]["minecraft/src/main"]
+        self.assertEqual(
+            (
+                main_layer["present"],
+                main_layer["java_files"],
+                main_layer["files_with_markers"],
+                main_layer["total_blocks"],
+                main_layer["actionable_backlog"],
+                main_layer["floor_keep"],
+            ),
+            (True, 1, 1, 1, 1, 0),
+        )
+        bridge_layer = report["layers"]["minecraft/src/bridge"]
+        self.assertEqual(
+            (
+                bridge_layer["present"],
+                bridge_layer["java_files"],
+                bridge_layer["files_with_markers"],
+                bridge_layer["total_blocks"],
+                bridge_layer["actionable_backlog"],
+                bridge_layer["floor_keep"],
+            ),
+            (True, 2, 1, 1, 1, 0),
+        )
+        api_layer = report["layers"]["api/minecraft/src"]
+        self.assertEqual(
+            (
+                api_layer["present"],
+                api_layer["java_files"],
+                api_layer["files_with_markers"],
+                api_layer["total_blocks"],
+                api_layer["actionable_backlog"],
+                api_layer["floor_keep"],
+            ),
+            (True, 1, 1, 1, 0, 1),
+        )
+
+        block_layers = {b["file"]: b["layer"] for b in report["blocks"]}
+        self.assertEqual(
+            block_layers,
+            {
+                "minecraft/src/main/java/gregtech/example/MainSample.java": "minecraft/src/main",
+                "minecraft/src/bridge/java/gregtech/platform/LoaderHooks.java": "minecraft/src/bridge",
+                "api/minecraft/src/main/java/gregtech/api/ApiSample.java": "api/minecraft/src",
+            },
+        )
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            audit.print_summary(report)
+        summary = buf.getvalue()
+        self.assertIn("=== Source Root Breakdown ===", summary)
+        self.assertIn("minecraft/src/bridge", summary)
+        self.assertIn("VERSION_NODE_SC", summary)
+        self.assertIn("PURE_CORE_SC", summary)
+        self.assertEqual(report["violations"]["total"], 0)
+
+    def test_missing_and_empty_bridge_dir_graceful(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            _write_java(
+                root,
+                "minecraft/src/main/java/gregtech/example/Clean.java",
+                "package gregtech.example;\npublic class Clean {}\n",
+            )
+            r_missing = audit.run_audit(root)
+            bridge_missing = r_missing["layers"]["minecraft/src/bridge"]
+            self.assertEqual(
+                (
+                    bridge_missing["present"],
+                    bridge_missing["java_files"],
+                    bridge_missing["files_with_markers"],
+                    bridge_missing["total_blocks"],
+                    bridge_missing["actionable_backlog"],
+                    bridge_missing["floor_keep"],
+                ),
+                (False, 0, 0, 0, 0, 0),
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main([str(root), "--check-hard-violations"]), 0)
+
+            gitkeep = root / "minecraft/src/bridge/java/.gitkeep"
+            gitkeep.parent.mkdir(parents=True, exist_ok=True)
+            gitkeep.write_text("", encoding="utf-8")
+            r_empty = audit.run_audit(root)
+            bridge_empty = r_empty["layers"]["minecraft/src/bridge"]
+            self.assertTrue(bridge_empty["present"])
+            self.assertEqual(bridge_empty["java_files"], 0)
+            self.assertEqual(bridge_empty["total_blocks"], 0)
+            self.assertEqual(r_empty["violations"]["total"], 0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main([str(root), "--check-hard-violations"]), 0)
+
+    def test_bridge_compat_raw_stack_nbt_and_hard_violations(self) -> None:
+        bad_jade = """package gregtech.compat.jade;
+public class BadBridgeJade {
+    Object read(Object tag) {
+        return ItemStack.of(tag);
+    }
+}
+"""
+        ok_nbt = """package gregtech.engine.stack;
+public class NbtCompat {
+    Object load(Object tag) {
+        return ItemStack.of(tag);
+    }
+}
+"""
+        empty_bridge = """package gregtech.platform;
+public class EmptyBridge {
+//? if >=1.21.1 {
+    /*// comment only
+*///?} else {
+    // also comment only
+//?}
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            _write_java(root, "minecraft/src/bridge/java/gregtech/compat/jade/BadBridgeJade.java", bad_jade)
+            _write_java(root, "minecraft/src/bridge/java/gregtech/engine/stack/NbtCompat.java", ok_nbt)
+            _write_java(root, "minecraft/src/bridge/java/gregtech/platform/EmptyBridge.java", empty_bridge)
+            report = audit.run_audit(root)
+
+        kinds = report["violations"]["by_kind"]
+        self.assertEqual(kinds.get("COMPAT_RAW_STACK_NBT"), 1)
+        self.assertEqual(kinds.get("EMPTY_BLOCK"), 1)
+
+    def test_version_node_sc_violation(self) -> None:
+        forge_bad = """package gregtech.platform.forge;
+public final class ForgeBad {
+    static int x() {
+//? if >=1.21.1 {
+        /*return 2;
+*///?} else {
+        return 1;
+//?}
+    }
+}
+"""
+        neo_bad = """package gregtech.platform.neoforge;
+public final class NeoBad {
+//? if <1.21.1 {
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            _write_java(
+                root,
+                "minecraft/versions/1.20.1-forge/src/main/java/gregtech/platform/forge/ForgeBad.java",
+                forge_bad,
+            )
+            _write_java(
+                root,
+                "minecraft/versions/1.21.1-neoforge/src/main/java/gregtech/platform/neoforge/NeoBad.java",
+                neo_bad,
+            )
+            report = audit.run_audit(root)
+            self.assertEqual(report["violations"]["by_kind"].get("VERSION_NODE_SC"), 4)
+            self.assertEqual(
+                report["forbidden_roots"]["minecraft/versions/1.20.1-forge/src/main/java"][
+                    "sc_violations"
+                ],
+                3,
+            )
+            self.assertEqual(
+                report["forbidden_roots"]["minecraft/versions/1.21.1-neoforge/src/main/java"][
+                    "sc_violations"
+                ],
+                1,
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main([str(root), "--check-hard-violations"]), 1)
+
+        clean_node = '''package gregtech.platform.forge;
+public final class ForgeClean {
+    // https://example.com/?q=1 discussing //? syntax
+    static final String LITERAL = "//? if >=1.21.1 {";
+    static final String BLOCK = """
+            //? if >=1.21.1 {
+            """;
+}
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            _write_java(
+                root,
+                "minecraft/versions/1.20.1-forge/src/main/java/gregtech/platform/forge/ForgeClean.java",
+                clean_node,
+            )
+            report = audit.run_audit(root)
+            self.assertEqual(report["violations"]["by_kind"].get("VERSION_NODE_SC", 0), 0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main([str(root), "--check-hard-violations"]), 0)
+
+    def test_pure_core_sc_violation(self) -> None:
+        core_bad = """package gregtech.core;
+public final class CoreBad {
+//? if >=1.21.1 {
+    int a = 1;
+//?}
+}
+"""
+        api_bad = """package gregtech.api;
+public final class ApiBad {
+/*//?}
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            _write_java(root, "core/src/main/java/gregtech/core/CoreBad.java", core_bad)
+            _write_java(root, "api/common/src/main/java/gregtech/api/ApiBad.java", api_bad)
+            report = audit.run_audit(root)
+            self.assertEqual(report["violations"]["by_kind"].get("PURE_CORE_SC"), 3)
+            self.assertEqual(report["forbidden_roots"]["core/src/main/java"]["sc_violations"], 2)
+            self.assertEqual(
+                report["forbidden_roots"]["api/common/src/main/java"]["sc_violations"], 1
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main([str(root), "--check-hard-violations"]), 1)
+
+        clean_core = """package gregtech.core;
+public final class CoreClean {
+    // prose comment about //?
+    static final String S = "//? if >=1.21.1 {";
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            _write_java(root, "core/src/main/java/gregtech/core/CoreClean.java", clean_core)
+            _write_java(root, "api/common/src/main/java/gregtech/api/ApiClean.java", clean_core)
+            report = audit.run_audit(root)
+            self.assertEqual(report["violations"]["by_kind"].get("PURE_CORE_SC", 0), 0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main([str(root), "--check-hard-violations"]), 0)
+
+    def test_cli_json_and_wave_backward_compatibility(self) -> None:
+        main_src = """package gregtech.example;
+import net.minecraft.world.item.ItemStack;
+public final class MainWave {
+    static int count(ItemStack stack) {
+//? if >=1.21.1 {
+        /*return stack.getCount() + 1;
+*///?} else {
+        return stack.getCount();
+//?}
+    }
+}
+"""
+        bridge_src = """package gregtech.platform;
+public final class BridgeWave {
+    public static String loaderId() {
+//? if >=1.21.1 {
+        /*return "neoforge";
+*///?} else {
+        return "forge";
+//?}
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            _write_java(root, "minecraft/src/main/java/gregtech/example/MainWave.java", main_src)
+            _write_java(root, "minecraft/src/bridge/java/gregtech/platform/BridgeWave.java", bridge_src)
+            json_path = root / "out" / "matrix.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_wave = audit.main([str(root), "--json", str(json_path), "--wave", "Wave 3"])
+                rc_viol = audit.main([str(root), "--violations"])
+            self.assertEqual(rc_wave, 0)
+            self.assertEqual(rc_viol, 0)
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+            for key in (
+                "meta",
+                "closure",
+                "matrix",
+                "waves",
+                "wave_1a_block_entity_hierarchy",
+                "violations",
+                "blocks",
+                "layers",
+                "forbidden_roots",
+            ):
+                self.assertIn(key, data)
+            self.assertEqual(len(data["blocks"]), 2)
+            self.assertTrue(all("layer" in blk for blk in data["blocks"]))
 
 
 if __name__ == "__main__":
