@@ -2,6 +2,7 @@ package gregtech.platform.neoforge.registry;
 
 import gregtech.GregTechConfig;
 import gregtech.bootstrap.PlatformBootstrap;
+import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.recipe.NeoRecipeSerializers;
 import gregtech.content.registry.*;
 import gregtech.content.transport.fluid.FluidTransportRegistries;
@@ -15,10 +16,13 @@ import gregtech.platform.neoforge.logistics.*;
 import gregtech.platform.neoforge.machine.BasicMachineRegistries;
 import gregtech.platform.neoforge.smeltery.SmelteryItemCapabilities;
 import gregtech.platform.neoforge.smeltery.SmelteryRegistries;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 public final class NeoContent implements PlatformBootstrap {
@@ -82,5 +86,21 @@ public final class NeoContent implements PlatformBootstrap {
         StorageCapabilities.register(event);
         StorageContainerCapabilities.capabilities(event);
         SmelteryItemCapabilities.register(event);
+    }
+
+    static <BE extends BlockEntity> void registerGTBlockEntity(
+            RegisterCapabilitiesEvent event, BlockEntityType<BE> type) {
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                type,
+                (be, side) -> be instanceof GTBlockEntity gt ? gt.resolveItemCapability(side) : null);
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                type,
+                (be, side) -> be instanceof GTBlockEntity gt ? gt.resolveFluidCapability(side) : null);
+        event.registerBlockEntity(
+                Capabilities.EnergyStorage.BLOCK,
+                type,
+                (be, side) -> be instanceof GTBlockEntity gt ? gt.resolveEnergyCapability(side) : null);
     }
 }

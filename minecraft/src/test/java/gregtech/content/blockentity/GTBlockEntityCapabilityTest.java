@@ -1,0 +1,534 @@
+package gregtech.content.blockentity;
+
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.mock;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import org.junit.jupiter.api.Test;
+//? if >=1.21.1 {
+/*import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+*///?} else {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
+//?}
+
+/** Unit tests for declarative capability hosting and invalidation on {@link GTBlockEntity}. */
+class GTBlockEntityCapabilityTest {
+
+    private static final Direction[] ALL_SLOTS = {
+        Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, null
+    };
+
+    private static final class DefaultBlockEntity extends GTBlockEntity {
+        DefaultBlockEntity(BlockPos pos) {
+            super(null, pos, null);
+        }
+
+//? if >=1.21.1 {
+        /*@Override
+        public boolean isValidBlockState(BlockState state) {
+            return true;
+        }
+*///?}
+    }
+
+    private static final class StubCapabilityBlockEntity extends GTBlockEntity {
+        final Map<Direction, IItemHandler> items = new HashMap<>();
+        final Map<Direction, IFluidHandler> fluids = new HashMap<>();
+        final Map<Direction, IEnergyStorage> energies = new HashMap<>();
+
+        final Map<Direction, AtomicInteger> itemCalls = new HashMap<>();
+        final Map<Direction, AtomicInteger> fluidCalls = new HashMap<>();
+        final Map<Direction, AtomicInteger> energyCalls = new HashMap<>();
+
+        StubCapabilityBlockEntity(BlockPos pos) {
+            super(null, pos, null);
+        }
+
+//? if >=1.21.1 {
+        /*@Override
+        public boolean isValidBlockState(BlockState state) {
+            return true;
+        }
+*///?}
+
+        @Override
+        @Nullable
+        protected IItemHandler getItemCapability(@Nullable Direction side) {
+            itemCalls.computeIfAbsent(side, k -> new AtomicInteger()).incrementAndGet();
+            return items.get(side);
+        }
+
+        @Override
+        @Nullable
+        protected IFluidHandler getFluidCapability(@Nullable Direction side) {
+            fluidCalls.computeIfAbsent(side, k -> new AtomicInteger()).incrementAndGet();
+            return fluids.get(side);
+        }
+
+        @Override
+        @Nullable
+        protected IEnergyStorage getEnergyCapability(@Nullable Direction side) {
+            energyCalls.computeIfAbsent(side, k -> new AtomicInteger()).incrementAndGet();
+            return energies.get(side);
+        }
+
+        int itemCallCount(@Nullable Direction side) {
+            AtomicInteger count = itemCalls.get(side);
+            return count == null ? 0 : count.get();
+        }
+
+        int fluidCallCount(@Nullable Direction side) {
+            AtomicInteger count = fluidCalls.get(side);
+            return count == null ? 0 : count.get();
+        }
+
+        int energyCallCount(@Nullable Direction side) {
+            AtomicInteger count = energyCalls.get(side);
+            return count == null ? 0 : count.get();
+        }
+    }
+
+    private static void populateAllSlots(StubCapabilityBlockEntity be) {
+        for (Direction side : ALL_SLOTS) {
+            be.items.put(side, mock(IItemHandler.class));
+            be.fluids.put(side, mock(IFluidHandler.class));
+            be.energies.put(side, mock(IEnergyStorage.class));
+        }
+    }
+
+    @Test
+    void defaultsReturnNullAcrossAllSidesAndNullSide() {
+        DefaultBlockEntity be = new DefaultBlockEntity(new BlockPos(1, 64, 1));
+        for (Direction side : ALL_SLOTS) {
+            assertNull(be.resolveItemCapability(side));
+            assertNull(be.resolveFluidCapability(side));
+            assertNull(be.resolveEnergyCapability(side));
+//? if <1.21.1 {
+            assertFalse(be.cachedItemCapability(side).isPresent());
+            assertFalse(be.cachedFluidCapability(side).isPresent());
+            assertFalse(be.cachedEnergyCapability(side).isPresent());
+//?}
+        }
+    }
+
+    @Test
+    void sideRoutingIsolatesAllSixDirectionsAndUnsidedNull() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(2, 64, 2));
+        populateAllSlots(be);
+
+        for (Direction side : ALL_SLOTS) {
+            IItemHandler expectedItem = be.items.get(side);
+            IFluidHandler expectedFluid = be.fluids.get(side);
+            IEnergyStorage expectedEnergy = be.energies.get(side);
+
+            assertSame(expectedItem, be.resolveItemCapability(side));
+            assertSame(expectedFluid, be.resolveFluidCapability(side));
+            assertSame(expectedEnergy, be.resolveEnergyCapability(side));
+
+            for (Direction other : ALL_SLOTS) {
+                if (other == side) continue;
+                assertNotSame(expectedItem, be.resolveItemCapability(other));
+                assertNotSame(expectedFluid, be.resolveFluidCapability(other));
+                assertNotSame(expectedEnergy, be.resolveEnergyCapability(other));
+            }
+
+//? if <1.21.1 {
+            assertSame(expectedItem, be.cachedItemCapability(side).orElseThrow(AssertionError::new));
+            assertSame(expectedFluid, be.cachedFluidCapability(side).orElseThrow(AssertionError::new));
+            assertSame(expectedEnergy, be.cachedEnergyCapability(side).orElseThrow(AssertionError::new));
+//?}
+        }
+    }
+
+    @Test
+    void setRemovedSuppressesAllResolvedCapabilities() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(3, 64, 3));
+        populateAllSlots(be);
+
+//? if <1.21.1 {
+        List<LazyOptional<?>> cached = new ArrayList<>();
+        for (Direction side : ALL_SLOTS) {
+            LazyOptional<IItemHandler> item = be.cachedItemCapability(side);
+            LazyOptional<IFluidHandler> fluid = be.cachedFluidCapability(side);
+            LazyOptional<IEnergyStorage> energy = be.cachedEnergyCapability(side);
+            assertTrue(item.isPresent());
+            assertTrue(fluid.isPresent());
+            assertTrue(energy.isPresent());
+            cached.add(item);
+            cached.add(fluid);
+            cached.add(energy);
+        }
+//?}
+
+        be.setRemoved();
+
+        for (Direction side : ALL_SLOTS) {
+            assertNull(be.resolveItemCapability(side));
+            assertNull(be.resolveFluidCapability(side));
+            assertNull(be.resolveEnergyCapability(side));
+//? if <1.21.1 {
+            assertFalse(be.cachedItemCapability(side).isPresent());
+            assertFalse(be.cachedFluidCapability(side).isPresent());
+            assertFalse(be.cachedEnergyCapability(side).isPresent());
+//?}
+        }
+//? if <1.21.1 {
+        for (LazyOptional<?> previous : cached) {
+            assertFalse(previous.isPresent());
+        }
+//?}
+    }
+
+//? if <1.21.1 {
+    @Test
+    void forgeCachesLazyOptionalIdentityAcrossAllSevenSlots() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(4, 64, 4));
+        populateAllSlots(be);
+
+        for (Direction side : ALL_SLOTS) {
+            LazyOptional<IItemHandler> item1 = be.cachedItemCapability(side);
+            LazyOptional<IItemHandler> item2 = be.cachedItemCapability(side);
+            assertTrue(item1.isPresent());
+            assertSame(item1, item2);
+            assertEquals(1, be.itemCallCount(side));
+
+            LazyOptional<IFluidHandler> fluid1 = be.cachedFluidCapability(side);
+            LazyOptional<IFluidHandler> fluid2 = be.cachedFluidCapability(side);
+            assertTrue(fluid1.isPresent());
+            assertSame(fluid1, fluid2);
+            assertEquals(1, be.fluidCallCount(side));
+
+            LazyOptional<IEnergyStorage> energy1 = be.cachedEnergyCapability(side);
+            LazyOptional<IEnergyStorage> energy2 = be.cachedEnergyCapability(side);
+            assertTrue(energy1.isPresent());
+            assertSame(energy1, energy2);
+            assertEquals(1, be.energyCallCount(side));
+        }
+    }
+
+    @Test
+    void forgeDoesNotCacheNullHookReturnAndPicksUpLaterAppearance() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(5, 64, 5));
+
+        assertFalse(be.cachedItemCapability(Direction.NORTH).isPresent());
+        assertFalse(be.cachedFluidCapability(null).isPresent());
+        assertFalse(be.cachedEnergyCapability(Direction.SOUTH).isPresent());
+
+        IItemHandler item = mock(IItemHandler.class);
+        IFluidHandler fluid = mock(IFluidHandler.class);
+        IEnergyStorage energy = mock(IEnergyStorage.class);
+        be.items.put(Direction.NORTH, item);
+        be.fluids.put(null, fluid);
+        be.energies.put(Direction.SOUTH, energy);
+
+        LazyOptional<IItemHandler> itemCap = be.cachedItemCapability(Direction.NORTH);
+        LazyOptional<IFluidHandler> fluidCap = be.cachedFluidCapability(null);
+        LazyOptional<IEnergyStorage> energyCap = be.cachedEnergyCapability(Direction.SOUTH);
+
+        assertTrue(itemCap.isPresent());
+        assertSame(item, itemCap.orElseThrow(AssertionError::new));
+        assertSame(itemCap, be.cachedItemCapability(Direction.NORTH));
+
+        assertTrue(fluidCap.isPresent());
+        assertSame(fluid, fluidCap.orElseThrow(AssertionError::new));
+        assertSame(fluidCap, be.cachedFluidCapability(null));
+
+        assertTrue(energyCap.isPresent());
+        assertSame(energy, energyCap.orElseThrow(AssertionError::new));
+        assertSame(energyCap, be.cachedEnergyCapability(Direction.SOUTH));
+    }
+
+    @Test
+    void invalidateBlockCapabilitiesInvalidatesAllAndLazilyRecreatesOnForge() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(6, 64, 6));
+        populateAllSlots(be);
+
+        LazyOptional<IItemHandler> eastItem = be.cachedItemCapability(Direction.EAST);
+        LazyOptional<IFluidHandler> eastFluid = be.cachedFluidCapability(Direction.EAST);
+        LazyOptional<IEnergyStorage> eastEnergy = be.cachedEnergyCapability(Direction.EAST);
+        LazyOptional<IItemHandler> nullItem = be.cachedItemCapability(null);
+        LazyOptional<IFluidHandler> nullFluid = be.cachedFluidCapability(null);
+        LazyOptional<IEnergyStorage> nullEnergy = be.cachedEnergyCapability(null);
+
+        AtomicInteger listenerCalls = new AtomicInteger();
+        eastItem.addListener(opt -> listenerCalls.incrementAndGet());
+        eastFluid.addListener(opt -> listenerCalls.incrementAndGet());
+        eastEnergy.addListener(opt -> listenerCalls.incrementAndGet());
+        nullItem.addListener(opt -> listenerCalls.incrementAndGet());
+        nullFluid.addListener(opt -> listenerCalls.incrementAndGet());
+        nullEnergy.addListener(opt -> listenerCalls.incrementAndGet());
+
+        IItemHandler newEastItem = mock(IItemHandler.class);
+        IFluidHandler newEastFluid = mock(IFluidHandler.class);
+        IEnergyStorage newEastEnergy = mock(IEnergyStorage.class);
+        IItemHandler newNullItem = mock(IItemHandler.class);
+        IFluidHandler newNullFluid = mock(IFluidHandler.class);
+        IEnergyStorage newNullEnergy = mock(IEnergyStorage.class);
+        be.items.put(Direction.EAST, newEastItem);
+        be.fluids.put(Direction.EAST, newEastFluid);
+        be.energies.put(Direction.EAST, newEastEnergy);
+        be.items.put(null, newNullItem);
+        be.fluids.put(null, newNullFluid);
+        be.energies.put(null, newNullEnergy);
+
+        be.invalidateBlockCapabilities();
+
+        assertEquals(6, listenerCalls.get());
+        assertFalse(eastItem.isPresent());
+        assertFalse(eastFluid.isPresent());
+        assertFalse(eastEnergy.isPresent());
+        assertFalse(nullItem.isPresent());
+        assertFalse(nullFluid.isPresent());
+        assertFalse(nullEnergy.isPresent());
+
+        LazyOptional<IItemHandler> recreatedEastItem = be.cachedItemCapability(Direction.EAST);
+        LazyOptional<IFluidHandler> recreatedEastFluid = be.cachedFluidCapability(Direction.EAST);
+        LazyOptional<IEnergyStorage> recreatedEastEnergy = be.cachedEnergyCapability(Direction.EAST);
+        LazyOptional<IItemHandler> recreatedNullItem = be.cachedItemCapability(null);
+        LazyOptional<IFluidHandler> recreatedNullFluid = be.cachedFluidCapability(null);
+        LazyOptional<IEnergyStorage> recreatedNullEnergy = be.cachedEnergyCapability(null);
+
+        assertNotSame(eastItem, recreatedEastItem);
+        assertNotSame(eastFluid, recreatedEastFluid);
+        assertNotSame(eastEnergy, recreatedEastEnergy);
+        assertNotSame(nullItem, recreatedNullItem);
+        assertNotSame(nullFluid, recreatedNullFluid);
+        assertNotSame(nullEnergy, recreatedNullEnergy);
+
+        assertSame(newEastItem, recreatedEastItem.orElseThrow(AssertionError::new));
+        assertSame(newEastFluid, recreatedEastFluid.orElseThrow(AssertionError::new));
+        assertSame(newEastEnergy, recreatedEastEnergy.orElseThrow(AssertionError::new));
+        assertSame(newNullItem, recreatedNullItem.orElseThrow(AssertionError::new));
+        assertSame(newNullFluid, recreatedNullFluid.orElseThrow(AssertionError::new));
+        assertSame(newNullEnergy, recreatedNullEnergy.orElseThrow(AssertionError::new));
+        assertEquals(2, be.itemCallCount(Direction.EAST));
+        assertEquals(2, be.fluidCallCount(null));
+    }
+
+    @Test
+    void invalidateBlockCapabilityOnlyInvalidatesTargetSideOnForge() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(7, 64, 7));
+        populateAllSlots(be);
+
+        LazyOptional<IItemHandler> northItem = be.cachedItemCapability(Direction.NORTH);
+        LazyOptional<IFluidHandler> northFluid = be.cachedFluidCapability(Direction.NORTH);
+        LazyOptional<IEnergyStorage> northEnergy = be.cachedEnergyCapability(Direction.NORTH);
+
+        LazyOptional<IItemHandler> southItem = be.cachedItemCapability(Direction.SOUTH);
+        LazyOptional<IFluidHandler> southFluid = be.cachedFluidCapability(Direction.SOUTH);
+        LazyOptional<IEnergyStorage> southEnergy = be.cachedEnergyCapability(Direction.SOUTH);
+
+        LazyOptional<IItemHandler> nullItem = be.cachedItemCapability(null);
+        LazyOptional<IFluidHandler> nullFluid = be.cachedFluidCapability(null);
+        LazyOptional<IEnergyStorage> nullEnergy = be.cachedEnergyCapability(null);
+
+        AtomicInteger northListeners = new AtomicInteger();
+        AtomicInteger southListeners = new AtomicInteger();
+        AtomicInteger nullListeners = new AtomicInteger();
+        northItem.addListener(opt -> northListeners.incrementAndGet());
+        northFluid.addListener(opt -> northListeners.incrementAndGet());
+        northEnergy.addListener(opt -> northListeners.incrementAndGet());
+        southItem.addListener(opt -> southListeners.incrementAndGet());
+        southFluid.addListener(opt -> southListeners.incrementAndGet());
+        southEnergy.addListener(opt -> southListeners.incrementAndGet());
+        nullItem.addListener(opt -> nullListeners.incrementAndGet());
+        nullFluid.addListener(opt -> nullListeners.incrementAndGet());
+        nullEnergy.addListener(opt -> nullListeners.incrementAndGet());
+
+        IItemHandler updatedNorthItem = mock(IItemHandler.class);
+        be.items.put(Direction.NORTH, updatedNorthItem);
+
+        be.invalidateBlockCapability(Direction.NORTH);
+
+        assertEquals(3, northListeners.get());
+        assertEquals(0, southListeners.get());
+        assertEquals(0, nullListeners.get());
+        assertFalse(northItem.isPresent());
+        assertFalse(northFluid.isPresent());
+        assertFalse(northEnergy.isPresent());
+
+        assertSame(southItem, be.cachedItemCapability(Direction.SOUTH));
+        assertSame(southFluid, be.cachedFluidCapability(Direction.SOUTH));
+        assertSame(southEnergy, be.cachedEnergyCapability(Direction.SOUTH));
+        assertSame(nullItem, be.cachedItemCapability(null));
+        assertSame(nullFluid, be.cachedFluidCapability(null));
+        assertSame(nullEnergy, be.cachedEnergyCapability(null));
+
+        LazyOptional<IItemHandler> recreatedNorthItem = be.cachedItemCapability(Direction.NORTH);
+        assertNotSame(northItem, recreatedNorthItem);
+        assertSame(updatedNorthItem, recreatedNorthItem.orElseThrow(AssertionError::new));
+
+        IItemHandler updatedNullItem = mock(IItemHandler.class);
+        be.items.put(null, updatedNullItem);
+        be.invalidateBlockCapability(null);
+
+        assertEquals(3, nullListeners.get());
+        assertEquals(0, southListeners.get());
+        assertFalse(nullItem.isPresent());
+        assertFalse(nullFluid.isPresent());
+        assertFalse(nullEnergy.isPresent());
+        assertSame(recreatedNorthItem, be.cachedItemCapability(Direction.NORTH));
+        assertSame(southItem, be.cachedItemCapability(Direction.SOUTH));
+        assertSame(updatedNullItem, be.cachedItemCapability(null).orElseThrow(AssertionError::new));
+    }
+
+    @Test
+    void invalidateCapsDisablesCachingUntilReviveCapsOnForge() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(8, 64, 8));
+        populateAllSlots(be);
+
+        LazyOptional<IItemHandler> itemBefore = be.cachedItemCapability(Direction.UP);
+        LazyOptional<IFluidHandler> fluidBefore = be.cachedFluidCapability(Direction.UP);
+        LazyOptional<IEnergyStorage> energyBefore = be.cachedEnergyCapability(Direction.UP);
+        assertEquals(1, be.itemCallCount(Direction.UP));
+        assertEquals(1, be.fluidCallCount(Direction.UP));
+        assertEquals(1, be.energyCallCount(Direction.UP));
+
+        be.onChunkUnloaded();
+
+        assertFalse(itemBefore.isPresent());
+        assertFalse(fluidBefore.isPresent());
+        assertFalse(energyBefore.isPresent());
+
+        assertFalse(be.cachedItemCapability(Direction.UP).isPresent());
+        assertFalse(be.cachedFluidCapability(Direction.UP).isPresent());
+        assertFalse(be.cachedEnergyCapability(Direction.UP).isPresent());
+        assertEquals(1, be.itemCallCount(Direction.UP));
+        assertEquals(1, be.fluidCallCount(Direction.UP));
+        assertEquals(1, be.energyCallCount(Direction.UP));
+
+        be.reviveCaps();
+
+        LazyOptional<IItemHandler> itemAfter = be.cachedItemCapability(Direction.UP);
+        LazyOptional<IFluidHandler> fluidAfter = be.cachedFluidCapability(Direction.UP);
+        LazyOptional<IEnergyStorage> energyAfter = be.cachedEnergyCapability(Direction.UP);
+        assertTrue(itemAfter.isPresent());
+        assertTrue(fluidAfter.isPresent());
+        assertTrue(energyAfter.isPresent());
+        assertNotSame(itemBefore, itemAfter);
+        assertSame(itemAfter, be.cachedItemCapability(Direction.UP));
+        assertEquals(2, be.itemCallCount(Direction.UP));
+        assertEquals(2, be.fluidCallCount(Direction.UP));
+        assertEquals(2, be.energyCallCount(Direction.UP));
+    }
+
+    @Test
+    void reentrantListenerDuringInvalidateBlockCapabilitiesGetsFreshHandler() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(9, 64, 9));
+        IItemHandler first = mock(IItemHandler.class);
+        IItemHandler second = mock(IItemHandler.class);
+        be.items.put(Direction.EAST, first);
+
+        LazyOptional<IItemHandler> oldCap = be.cachedItemCapability(Direction.EAST);
+        AtomicReference<LazyOptional<IItemHandler>> fromListener = new AtomicReference<>();
+        oldCap.addListener(opt -> fromListener.set(be.cachedItemCapability(Direction.EAST)));
+
+        be.items.put(Direction.EAST, second);
+        be.invalidateBlockCapabilities();
+
+        LazyOptional<IItemHandler> observed = fromListener.get();
+        assertTrue(observed != null && observed.isPresent());
+        assertNotSame(oldCap, observed);
+        assertSame(second, observed.orElseThrow(AssertionError::new));
+        assertSame(observed, be.cachedItemCapability(Direction.EAST));
+    }
+
+    @Test
+    void reentrantListenerDuringInvalidateCapsGetsEmptyWithoutRepopulating() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(10, 64, 10));
+        be.items.put(Direction.EAST, mock(IItemHandler.class));
+
+        LazyOptional<IItemHandler> oldCap = be.cachedItemCapability(Direction.EAST);
+        int callsBefore = be.itemCallCount(Direction.EAST);
+        AtomicReference<LazyOptional<IItemHandler>> fromListener = new AtomicReference<>();
+        oldCap.addListener(opt -> fromListener.set(be.cachedItemCapability(Direction.EAST)));
+
+        be.invalidateCaps();
+
+        LazyOptional<IItemHandler> observed = fromListener.get();
+        assertTrue(observed != null && !observed.isPresent());
+        assertEquals(callsBefore, be.itemCallCount(Direction.EAST));
+        assertFalse(be.cachedItemCapability(Direction.EAST).isPresent());
+        assertEquals(callsBefore, be.itemCallCount(Direction.EAST));
+    }
+//?}
+
+//? if >=1.21.1 {
+    /*@Test
+    void neoForgeResolvesDirectlyWithoutCachingStaleHandler() {
+        StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(11, 64, 11));
+        IItemHandler item1 = mock(IItemHandler.class);
+        IItemHandler item2 = mock(IItemHandler.class);
+        IItemHandler item3 = mock(IItemHandler.class);
+        IFluidHandler fluid1 = mock(IFluidHandler.class);
+        IFluidHandler fluid2 = mock(IFluidHandler.class);
+        IEnergyStorage energy1 = mock(IEnergyStorage.class);
+        IEnergyStorage energy2 = mock(IEnergyStorage.class);
+
+        be.items.put(Direction.WEST, item1);
+        be.fluids.put(Direction.WEST, fluid1);
+        be.energies.put(Direction.WEST, energy1);
+        assertSame(item1, be.resolveItemCapability(Direction.WEST));
+        assertSame(fluid1, be.resolveFluidCapability(Direction.WEST));
+        assertSame(energy1, be.resolveEnergyCapability(Direction.WEST));
+
+        be.items.put(Direction.WEST, item2);
+        be.fluids.put(Direction.WEST, fluid2);
+        be.energies.put(Direction.WEST, energy2);
+        assertSame(item2, be.resolveItemCapability(Direction.WEST));
+        assertSame(fluid2, be.resolveFluidCapability(Direction.WEST));
+        assertSame(energy2, be.resolveEnergyCapability(Direction.WEST));
+
+        be.items.remove(Direction.WEST);
+        be.fluids.remove(Direction.WEST);
+        be.energies.remove(Direction.WEST);
+        assertNull(be.resolveItemCapability(Direction.WEST));
+        assertNull(be.resolveFluidCapability(Direction.WEST));
+        assertNull(be.resolveEnergyCapability(Direction.WEST));
+
+        be.items.put(Direction.WEST, item3);
+        assertSame(item3, be.resolveItemCapability(Direction.WEST));
+    }
+
+    @Test
+    void neoForgeInvalidateBlockCapabilitiesDelegatesToLevel() {
+        BlockPos pos = new BlockPos(12, 64, 12);
+        DefaultBlockEntity be = new DefaultBlockEntity(pos);
+
+        // Safe no-ops while level is null.
+        be.invalidateBlockCapabilities();
+        be.invalidateBlockCapability(Direction.UP);
+
+        Level level = mock(Level.class);
+        be.setLevel(level);
+        be.invalidateBlockCapabilities();
+        be.invalidateBlockCapability(Direction.UP);
+
+        verify(level, times(2)).invalidateCapabilities(pos);
+    }
+*///?}
+}

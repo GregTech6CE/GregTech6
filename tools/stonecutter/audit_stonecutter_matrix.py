@@ -784,6 +784,7 @@ FLOOR_LOADER_TYPE_RE = re.compile(
     r"(?:net\.neoforged\.neoforge|net\.minecraftforge)\.(?:"
     r"fluids\.(?:FluidStack|FluidType|FluidUtil|capability\.IFluidHandler|capability\.IFluidHandlerItem|FluidTank|\*)"
     r"|items\.(?:IItemHandler|IItemHandlerModifiable|ItemStackHandler|ItemHandlerHelper|SlotItemHandler|wrapper\.InvWrapper|\*)"
+    r"|energy\.(?:IEnergyStorage|EnergyStorage|\*)"
     r"|capabilities\.\w+|common\.capabilities\.\w+|common\.util\.LazyOptional"
     r")"
 )

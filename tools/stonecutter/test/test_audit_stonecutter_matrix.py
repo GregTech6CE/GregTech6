@@ -869,6 +869,27 @@ public final class BridgeWave {
             self.assertEqual(len(data["blocks"]), 2)
             self.assertTrue(all("layer" in blk for blk in data["blocks"]))
 
+    def test_energy_storage_standalone_import_is_floor_keep(self) -> None:
+        src = """package gregtech.content.blockentity.energy;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.energy.IEnergyStorage;
+*///?} else {
+import net.minecraftforge.energy.IEnergyStorage;
+//?}
+public class EnergySample {}
+"""
+        report = self._audit_single(
+            "minecraft/src/main/java/gregtech/content/blockentity/energy/EnergySample.java",
+            src,
+        )
+        self.assertEqual(len(report["blocks"]), 1)
+        blk = report["blocks"][0]
+        self.assertEqual(
+            (blk["origin"], blk["disposition"], blk["wave"], blk["reason"]),
+            ("LOADER", "FLOOR_KEEP", "Floor", "pure-loader-1to1-import"),
+        )
+        self.assertEqual(report["violations"]["total"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
