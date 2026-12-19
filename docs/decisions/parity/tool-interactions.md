@@ -19,6 +19,6 @@
 - `IgnitableBlockHandler` 的 import 和 `hurtAndBreak` 分支是事件总线 API 差异。
 - `UtilityCoverInteraction` 的 `level.registryAccess()` 分支是 provider 参数差异。
 
-这些分支的折叠见 [Placement/node-class-split.md](../../architecture/stonecutter/Placement/node-class-split.md)、[Facade/event-bus.md](../../architecture/stonecutter/Facade/event-bus.md)、[ItemStack/registry-access.md](../../architecture/stonecutter/ItemStack/registry-access.md)；行为本身以本页为准。
+这些跨版本结构边界见 [Stonecutter 设计](../../architecture/stonecutter/design.md)；行为本身以本页为准。
 
 相关链接：[issue #358](https://github.com/GregTech6CE/GregTech6/issues/358)

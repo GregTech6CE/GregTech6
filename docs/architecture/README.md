@@ -39,4 +39,4 @@ API 独立编译，不依赖实现；core 不依赖 Minecraft。content 定义�
 - [矿物与岩石生成](worldgen.md)：世界生成管线、核心不变量、三端共享入口、服务端配置与快照同步。
 - [资源与生成内容](resources.md)：区分生产资源、维护的生成表与可再生构建输出。
 - [跨版本要求与入口](versions.md)：双平台节点的一致性要求与修改流程。
-- [Stonecutter 跨版本维护](stonecutter/README.md)：三层结构、统一方针、`//?` 语法与差异分类案例。
+- [Stonecutter 跨版本维护](stonecutter/README.md)：四层结构、裁决原则、共享门面与 `//?` 语法规范（本地静态审计见 [`tools/stonecutter/README.md`](../../tools/stonecutter/README.md)）。
