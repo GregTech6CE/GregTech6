@@ -5,11 +5,7 @@ import gregtech.engine.material.GTMaterialRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
-//? if >=1.21.1 {
-/*import net.minecraft.world.level.block.FallingBlock;
-*///?} else {
-import net.minecraft.world.level.block.SandBlock;
-//?}
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 
@@ -17,12 +13,10 @@ import java.util.List;
 import java.util.Map;
 
 /** GT6 {@code BlockSands}: three falling black sands that keep their block when mined. */
+public final class BlackSandBlock extends FallingBlock {
 //? if >=1.21.1 {
-/*public final class BlackSandBlock extends FallingBlock {
-    @Override protected com.mojang.serialization.MapCodec<? extends FallingBlock> codec(){return com.mojang.serialization.MapCodec.unit(this);}
-    @Override public int getDustColor(BlockState state,BlockGetter level,BlockPos pos){return spec.dustColor();}
+    /*@Override protected com.mojang.serialization.MapCodec<? extends FallingBlock> codec(){return com.mojang.serialization.MapCodec.unit(this);}
 *///?} else {
-public final class BlackSandBlock extends SandBlock {
 //?}
     public record Spec(String material, int dustColor) {}
 
@@ -35,12 +29,13 @@ public final class BlackSandBlock extends SandBlock {
     private final Spec spec;
 
     public BlackSandBlock(Properties properties, Spec spec) {
-//? if >=1.21.1 {
-        /*super(properties);
-*///?} else {
-        super(spec.dustColor(), properties);
-//?}
+        super(properties);
         this.spec = spec;
+    }
+
+    @Override
+    public int getDustColor(BlockState state, BlockGetter level, BlockPos pos) {
+        return spec.dustColor();
     }
 
     public GTMaterial material() {

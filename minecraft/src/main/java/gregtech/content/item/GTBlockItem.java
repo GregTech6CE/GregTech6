@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Block;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Thin {@link BlockItem} adapter that absorbs 1.20.1 / 1.21.1 tooltip signature differences
@@ -48,7 +49,33 @@ public class GTBlockItem extends BlockItem {
         int duration = onGetUseDuration(stack, null);
         return duration >= 0 ? duration : super.getUseDuration(stack);
     }
+
+    @Override
+    public void initializeClient(
+            java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        Supplier<Object> renderer = customItemRenderer();
+        if (renderer == null) return;
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return (net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer) renderer.get();
+            }
+        });
+    }
 //?}
+
+    /**
+     * Lazy supplier of a client {@code BlockEntityWithoutLevelRenderer} for 1.20.1
+     * {@code initializeClient}, or {@code null} for standard baked models.
+     *
+     * <p>Called during {@code Item} construction on the client; implementations must not read
+     * subclass instance fields and must return a lambda so client renderer classes are never
+     * loaded on a dedicated server.</p>
+     */
+    @Nullable
+    protected Supplier<Object> customItemRenderer() {
+        return null;
+    }
 
     /** Returns custom block-item use duration in ticks, or negative to delegate to vanilla defaults. */
     protected int onGetUseDuration(ItemStack stack, @Nullable LivingEntity entity) {

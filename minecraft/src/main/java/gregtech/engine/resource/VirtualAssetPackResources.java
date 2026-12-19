@@ -15,13 +15,9 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.AbstractPackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.level.block.Block;
-//? if >=1.21.1 {
-/*import net.minecraft.server.packs.PackLocationInfo;
-*///?}
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -36,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>Subclasses supply the model map and the client-only sprite hooks; {@link #isBuilding()} lets a
  * subclass short-circuit reads while it builds that map.
  */
-public abstract class VirtualAssetPackResources extends AbstractPackResources {
+public abstract class VirtualAssetPackResources extends BuiltInPackResources {
     /** Loader id of the composite model geometry that virtual models reference. */
     public static final String COMPOSITE_LOADER =
 //? if >=1.21.1 {
@@ -117,15 +113,9 @@ public abstract class VirtualAssetPackResources extends AbstractPackResources {
 
     private Map<ResourceLocation, byte[]> stackGroups;
 
-//? if >=1.21.1 {
-    /*protected VirtualAssetPackResources(PackLocationInfo info) {
-        super(info);
+    protected VirtualAssetPackResources(Descriptor descriptor) {
+        super(descriptor);
     }
-*///?} else {
-    protected VirtualAssetPackResources(String id) {
-        super(id, true);
-    }
-//?}
 
     /** Internal model references remain loaded without appearing as a user-selectable pack. */
     @Override
@@ -376,29 +366,17 @@ public abstract class VirtualAssetPackResources extends AbstractPackResources {
      * Catalog-only pack that serves the virtual model, blockstate and stack-group documents with no
      * client wiring, so a dedicated-server test mounts the same routing the client pack uses.
      */
-//? if >=1.21.1 {
-    /*public static VirtualAssetPackResources catalogOnly(PackLocationInfo info) {
-        return new CatalogOnlyPack(info, false);
-    }
-*///?} else {
     public static VirtualAssetPackResources catalogOnly(String id) {
-        return new CatalogOnlyPack(id, false);
+        return new CatalogOnlyPack(BuiltInPackResources.descriptor(id), false);
     }
-//?}
 
     /**
      * Catalog-only pack that also serves the smeltery and hopper placeholders, so a dedicated-server
      * test mounts the placeholder routing the client pack uses for those blocks.
      */
-//? if >=1.21.1 {
-    /*public static VirtualAssetPackResources catalogWithPlaceholders(PackLocationInfo info) {
-        return new CatalogOnlyPack(info, true);
-    }
-*///?} else {
     public static VirtualAssetPackResources catalogWithPlaceholders(String id) {
-        return new CatalogOnlyPack(id, true);
+        return new CatalogOnlyPack(BuiltInPackResources.descriptor(id), true);
     }
-//?}
 
     /**
      * Serves the virtual catalogs alone, plus the smeltery and hopper placeholders when asked; the
@@ -408,17 +386,10 @@ public abstract class VirtualAssetPackResources extends AbstractPackResources {
         private final boolean includePlaceholders;
         private Map<ResourceLocation, byte[]> catalogs;
 
-//? if >=1.21.1 {
-        /*private CatalogOnlyPack(PackLocationInfo info, boolean includePlaceholders) {
-            super(info);
+        private CatalogOnlyPack(Descriptor descriptor, boolean includePlaceholders) {
+            super(descriptor);
             this.includePlaceholders = includePlaceholders;
         }
-*///?} else {
-        private CatalogOnlyPack(String id, boolean includePlaceholders) {
-            super(id);
-            this.includePlaceholders = includePlaceholders;
-        }
-//?}
 
         @Override
         protected synchronized Map<ResourceLocation, byte[]> modelResources() {
