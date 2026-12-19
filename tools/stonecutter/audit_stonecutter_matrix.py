@@ -131,7 +131,7 @@ MC_API_RE = re.compile(
     r"BlockState|BlockPos|FluidState|ItemLike|\bEntity\b|LivingEntity|Player|"
     r"DamageSource|MobEffect|SoundEvent|CreativeModeTab|"
     r"Structure|PlacementModifier|Biome|LootContext|LootParams|RecipeSerializer|"
-    r"Ingredient|Criterion|Advancement|StateDefinition|ClientboundBlockEntityDataPacket|"
+    r"Ingredient|ShapedRecipePattern|Criterion|Advancement|StateDefinition|ClientboundBlockEntityDataPacket|"
     r"BlockBehaviour|AbstractTreeGrower|PoseStack|VertexConsumer|ps\.last\(|RenderType|"
     r"QuadBakingVertexConsumer|OverlayTexture|BakedQuad|TextureAtlasSprite|"
     r"SpriteContents|MultiBufferSource|Tesselator|BufferBuilder|VertexFormat|"
@@ -161,7 +161,7 @@ VANILLA_PROVIDER_METHOD_RE = re.compile(
     r"assemble|getResultItem|getRemainingItems|getDrops|getUseDuration|"
     r"EnchantmentHelper|ItemEnchantments|WrittenBookContent|SignText|"
     r"loadWithComponents|createSerializationContext|NativeMachineTankData|"
-    r"FluidTank|readFromNBT|loadFluidStackFromNBT|WRITTEN_BOOK_CONTENT|"
+    r"FluidTank|readFromNBT|loadFluidStackFromNBT|loadCustomOnly|WRITTEN_BOOK_CONTENT|"
     r"DataComponents)\b|"
     r"Registries\.ENCHANTMENT|\benchant\("
 )
@@ -183,6 +183,28 @@ LOADER_DATA_SCHEMA_RE = re.compile(
     r"neoforge:conditions|\"forge:false\"|neoforge:composite|forge:composite|"
     r"\bPACK_FORMAT\b"
 )
+
+UUID_FROM_STRING_RE = re.compile(r'\bUUID\.fromString\s*\(\s*"([^"]*)"\s*\)')
+CANONICAL_UUID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
+COMPAT_RAW_NBT_RE = re.compile(
+    r"\b(?:ItemStack\.of|FluidStack\.loadFluidStackFromNBT)\s*\("
+    r"|\.(?:save\s*\(\s*new\s+CompoundTag|writeToNBT\s*\()"
+)
+INVALIDATE_CAPS_DECL_RE = re.compile(r"\bvoid\s+invalidateCaps\s*\(")
+REVIVE_CAPS_DECL_RE = re.compile(r"\bvoid\s+reviveCaps\s*\(")
+FINAL_LAZY_OPT_FIELD_RE = re.compile(
+    r"\bfinal\s+(?:net\.minecraftforge\.common\.util\.)?LazyOptional\s*<"
+)
+DIRECT_LAZY_OPT_FIELD_RE = re.compile(
+    r"^\s*(?:(?:private|protected|public|static|final|transient|@\w+(?:\([^)]*\))?)\s+)*"
+    r"(?:net\.minecraftforge\.common\.util\.)?LazyOptional\s*<",
+    re.MULTILINE,
+)
+PACKAGE_DECL_RE = re.compile(r"^\s*package\s+[\w.]+\s*;")
+IMPORT_DECL_RE = re.compile(r"^\s*import\s+(?:static\s+)?[\w.*]+\s*;")
+JAVADOC_START_RE = re.compile(r"^\s*(?:/\*\s*)?(?:/\*\*|/\^\*)")
 
 
 @dataclass
@@ -226,6 +248,376 @@ class FileContext:
     outside_platform_refs: list[tuple[int, str]]
     unclosed_count: int
     stray_count: int
+
+
+def strip_stonecutter_branch_wrapper(lines: list[str]) -> str:
+    """Return branch text with only Stonecutter's outer /* ... */ inactive wrapper stripped."""
+    raw = "".join(lines)
+    # Stonecutter escapes nested block comments inside inactive branches as /^* ... ^/.
+    raw = re.sub(r"/\^\*.*?\^/", " ", raw, flags=re.DOTALL)
+    stripped_l = raw.lstrip()
+    if stripped_l.startswith("/*") and not stripped_l.startswith("/**"):
+        idx = raw.index("/*")
+        raw = raw[:idx] + raw[idx + 2 :]
+        if raw.rstrip().endswith("*/"):
+            ridx = raw.rindex("*/")
+            # Strip trailing */ only if no unmatched /* remains before it.
+            if "/*" not in raw[:ridx]:
+                raw = raw[:ridx] + raw[ridx + 2 :]
+    return raw
+
+
+def brace_delta(lines: list[str]) -> int:
+    """Compute net '{' - '}' delta across a Stonecutter branch ignoring comments & literals."""
+    text = strip_stonecutter_branch_wrapper(lines)
+    n = len(text)
+    i = 0
+    delta = 0
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "/":
+            nl = text.find("\n", i + 2)
+            i = n if nl == -1 else nl + 1
+            continue
+        if ch == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        if ch == '"':
+            if text[i : i + 3] == '"""':
+                end = text.find('"""', i + 3)
+                i = n if end == -1 else end + 3
+                continue
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\\":
+                    i += 2
+                else:
+                    i += 1
+            i += 1
+            continue
+        if ch == "'":
+            i += 1
+            while i < n and text[i] != "'":
+                if text[i] == "\\":
+                    i += 2
+                else:
+                    i += 1
+            i += 1
+            continue
+        if ch == "{":
+            delta += 1
+        elif ch == "}":
+            delta -= 1
+        i += 1
+    return delta
+
+
+def _strip_line_comment_outside_strings(line: str) -> str:
+    in_str = False
+    in_chr = False
+    i = 0
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if in_str:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+        elif in_chr:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == "'":
+                in_chr = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == "'":
+                in_chr = True
+            elif ch == "/" and i + 1 < n and line[i + 1] == "/":
+                return line[:i]
+        i += 1
+    return line
+
+
+def _extract_method_body(text: str, start_pos: int) -> str:
+    """Extract the brace-delimited method body starting at or after start_pos."""
+    brace = text.find("{", start_pos)
+    if brace == -1:
+        return ""
+    depth = 0
+    i = brace
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "/":
+            nl = text.find("\n", i + 2)
+            i = n if nl == -1 else nl + 1
+            continue
+        if ch == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        if ch == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+            continue
+        if ch == "'":
+            i += 1
+            while i < n and text[i] != "'":
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[brace : i + 1]
+        i += 1
+    return text[brace:]
+
+
+def is_provably_lazy_cap_be(text: str) -> bool:
+    """True when a BlockEntity without reviveCaps() provably clears & lazily recreates caps."""
+    if FINAL_LAZY_OPT_FIELD_RE.search(text):
+        return False
+    m = INVALIDATE_CAPS_DECL_RE.search(text)
+    if not m:
+        return False
+    inv_body = _extract_method_body(text, m.start())
+    if not inv_body:
+        return False
+
+    single_invs = re.findall(r"\b(\w+)\.invalidate\s*\(\s*\)", inv_body)
+    map_invs = re.findall(
+        r"\b(\w+)\.values\s*\(\s*\)\s*\.forEach\s*\([^)]*invalidate", inv_body
+    )
+
+    if not single_invs and not map_invs:
+        # Pure delegating BE (e.g. delegates to helper objects holding LazyOptionals)
+        return not bool(DIRECT_LAZY_OPT_FIELD_RE.search(text))
+
+    for field_name in single_invs:
+        if not re.search(rf"\b{re.escape(field_name)}\s*=\s*null\s*;", inv_body):
+            return False
+    for map_name in map_invs:
+        if not re.search(rf"\b{re.escape(map_name)}\.clear\s*\(\s*\)\s*;", inv_body):
+            return False
+
+    get_cap_match = re.search(r"\bgetCapability\s*\(", text)
+    if not get_cap_match:
+        return False
+    get_cap_body = _extract_method_body(text, get_cap_match.start())
+    return bool(re.search(r"LazyOptional\.of\s*\(", get_cap_body))
+
+
+def check_import_after_class_javadoc(rel_path: str, text: str) -> list[dict[str, Any]]:
+    """Flag any import appearing after a post-package Javadoc in either Stonecutter branch view."""
+    if Path(rel_path).name == "package-info.java":
+        return []
+    raw_lines = text.splitlines()
+
+    def _scan_branch_view(target_is_1211: bool) -> list[tuple[int, str]]:
+        hits: list[tuple[int, str]] = []
+        seen_package = False
+        seen_post_pkg_javadoc = False
+        in_text_block = False
+        stack: list[tuple[bool, bool]] = []  # (cond_matches_target, in_else)
+
+        for lineno, raw in enumerate(raw_lines, 1):
+            stripped = raw.strip()
+            if_m = IF_RE.match(stripped)
+            if if_m:
+                cond = if_m.group(1).strip()
+                cond_is_ge_1211 = ">=1.21.1" in cond or ">= 1.21.1" in cond
+                cond_is_lt_1211 = "<1.21.1" in cond or "< 1.21.1" in cond
+                if cond_is_ge_1211:
+                    matches = target_is_1211
+                elif cond_is_lt_1211:
+                    matches = not target_is_1211
+                else:
+                    matches = True
+                stack.append((matches, False))
+                continue
+            if ELSE_RE.match(stripped) or "//?} else" in stripped:
+                if stack:
+                    matches, _ = stack[-1]
+                    stack[-1] = (matches, True)
+                continue
+            if CLOSE_RE.match(stripped) or "//?}" in stripped:
+                if stack:
+                    stack.pop()
+                continue
+
+            active_in_view = all((not in_else and m) or (in_else and not m) for m, in_else in stack)
+            if not active_in_view:
+                continue
+
+            candidate = stripped
+            if stack:
+                if candidate.startswith("/*") and not candidate.startswith("/**"):
+                    candidate = candidate[2:].lstrip()
+                if candidate.endswith("*/") and not candidate.startswith("/*"):
+                    candidate = candidate[:-2].rstrip()
+
+            if candidate.count('"""') % 2 == 1:
+                in_text_block = not in_text_block
+                continue
+            if in_text_block:
+                continue
+            if not seen_package:
+                if PACKAGE_DECL_RE.match(candidate):
+                    seen_package = True
+                continue
+            if not seen_post_pkg_javadoc:
+                if JAVADOC_START_RE.match(candidate):
+                    seen_post_pkg_javadoc = True
+                continue
+            if IMPORT_DECL_RE.match(candidate):
+                hits.append((lineno, candidate[:160]))
+        return hits
+
+    seen_lines: set[int] = set()
+    violations: list[dict[str, Any]] = []
+    for target_is_1211 in (False, True):
+        for lineno, detail in _scan_branch_view(target_is_1211):
+            if lineno not in seen_lines:
+                seen_lines.add(lineno)
+                violations.append(
+                    {
+                        "kind": "IMPORT_AFTER_CLASS_JAVADOC",
+                        "file": rel_path,
+                        "line": lineno,
+                        "detail": detail,
+                    }
+                )
+    return violations
+
+
+def check_malformed_uuids(rel_path: str, text: str) -> list[dict[str, Any]]:
+    violations: list[dict[str, Any]] = []
+    in_block_comment = False
+    in_sc_block = False
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        stripped = raw.strip()
+        if IF_RE.match(stripped):
+            in_sc_block = True
+            continue
+        if ELSE_RE.match(stripped) or "//?} else" in stripped:
+            continue
+        if CLOSE_RE.match(stripped) or "//?}" in stripped:
+            in_sc_block = False
+            continue
+        code = raw
+        if in_sc_block:
+            code = strip_comment_wrappers([raw])[0] if strip_comment_wrappers([raw]) else ""
+        else:
+            if in_block_comment:
+                end = code.find("*/")
+                if end == -1:
+                    continue
+                code = code[end + 2 :]
+                in_block_comment = False
+            while "/*" in code:
+                start = code.index("/*")
+                end = code.find("*/", start + 2)
+                if end == -1:
+                    code = code[:start]
+                    in_block_comment = True
+                    break
+                code = code[:start] + " " + code[end + 2 :]
+        code = _strip_line_comment_outside_strings(code)
+        for m in UUID_FROM_STRING_RE.finditer(code):
+            val = m.group(1)
+            if len(val) != 36 or not CANONICAL_UUID_RE.fullmatch(val):
+                violations.append(
+                    {
+                        "kind": "MALFORMED_UUID",
+                        "file": rel_path,
+                        "line": lineno,
+                        "detail": f'UUID.fromString("{val}") (len={len(val)})',
+                    }
+                )
+    return violations
+
+
+def check_compat_raw_stack_nbt(rel_path: str, text: str) -> list[dict[str, Any]]:
+    if not rel_path.startswith("minecraft/src/main/java/gregtech/compat/"):
+        return []
+    violations: list[dict[str, Any]] = []
+    in_sc_block = False
+    in_block_comment = False
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        stripped = raw.strip()
+        if IF_RE.match(stripped):
+            in_sc_block = True
+            continue
+        if ELSE_RE.match(stripped) or "//?} else" in stripped:
+            continue
+        if CLOSE_RE.match(stripped) or "//?}" in stripped:
+            in_sc_block = False
+            continue
+        if in_sc_block:
+            extracted = extract_code_lines([raw])
+            code = extracted[0] if extracted else ""
+        else:
+            code = raw
+            if in_block_comment:
+                end = code.find("*/")
+                if end == -1:
+                    continue
+                code = code[end + 2 :]
+                in_block_comment = False
+            while "/*" in code:
+                start = code.index("/*")
+                end = code.find("*/", start + 2)
+                if end == -1:
+                    code = code[:start]
+                    in_block_comment = True
+                    break
+                code = code[:start] + " " + code[end + 2 :]
+        code = _strip_line_comment_outside_strings(code)
+        if COMPAT_RAW_NBT_RE.search(code):
+            violations.append(
+                {
+                    "kind": "COMPAT_RAW_STACK_NBT",
+                    "file": rel_path,
+                    "line": lineno,
+                    "detail": code.strip()[:160],
+                }
+            )
+    return violations
+
+
+def check_invalidate_caps_without_revive(
+    rel_path: str, text: str, is_block_entity: bool
+) -> list[dict[str, Any]]:
+    if not (is_block_entity or "super.invalidateCaps()" in text):
+        return []
+    m = INVALIDATE_CAPS_DECL_RE.search(text)
+    if not m:
+        return []
+    if REVIVE_CAPS_DECL_RE.search(text):
+        return []
+    if is_provably_lazy_cap_be(text):
+        return []
+    lineno = text.count("\n", 0, m.start()) + 1
+    return [
+        {
+            "kind": "INVALIDATE_CAPS_WITHOUT_REVIVE",
+            "file": rel_path,
+            "line": lineno,
+            "detail": "BlockEntity overrides invalidateCaps() without reviveCaps() or provable lazy recreation",
+        }
+    ]
 
 
 def strip_comment_wrappers(lines: list[str]) -> list[str]:
@@ -435,9 +827,10 @@ def find_split_duplicate_lines(blocks: list[RawBlock]) -> set[int]:
     return dup_lines
 
 
-def classify_file(ctx: FileContext) -> tuple[list[ClassifiedBlock], list[dict[str, Any]]]:
+def classify_file(ctx: FileContext) -> tuple[list[ClassifiedBlock], list[dict[str, Any]], int]:
     split_dup_lines = find_split_duplicate_lines(ctx.blocks)
     file_violations: list[dict[str, Any]] = []
+    symmetric_brace_splits = 0
 
     if ctx.unclosed_count or ctx.stray_count:
         file_violations.append(
@@ -457,6 +850,12 @@ def classify_file(ctx: FileContext) -> tuple[list[ClassifiedBlock], list[dict[st
                 "detail": snippet[:160],
             }
         )
+    file_violations.extend(check_import_after_class_javadoc(ctx.rel_path, ctx.text))
+    file_violations.extend(check_malformed_uuids(ctx.rel_path, ctx.text))
+    file_violations.extend(check_compat_raw_stack_nbt(ctx.rel_path, ctx.text))
+    file_violations.extend(
+        check_invalidate_caps_without_revive(ctx.rel_path, ctx.text, ctx.is_block_entity)
+    )
 
     # Pre-scan file body signatures for FOLLOW_BODY import attribution.
     has_be_sig = False
@@ -544,6 +943,31 @@ def classify_file(ctx: FileContext) -> tuple[list[ClassifiedBlock], list[dict[st
                     "detail": norm_ws(th_code or el_code)[:160],
                 }
             )
+        if blk.has_else and bool(th_code) != bool(el_code):
+            blk_violations.append("EMPTY_ELSE_BRANCH")
+            empty_side = "then" if not th_code else "else"
+            file_violations.append(
+                {
+                    "kind": "EMPTY_ELSE_BRANCH",
+                    "file": ctx.rel_path,
+                    "line": blk.line,
+                    "detail": f"empty '{empty_side}' branch in //? ... else block",
+                }
+            )
+        td = brace_delta(blk.then_lines)
+        ed = brace_delta(blk.else_lines) if blk.has_else else 0
+        if td != ed:
+            blk_violations.append("UNBALANCED_BRACE_BRANCH")
+            file_violations.append(
+                {
+                    "kind": "UNBALANCED_BRACE_BRANCH",
+                    "file": ctx.rel_path,
+                    "line": blk.line,
+                    "detail": f"asymmetric brace delta then={td:+d}, else={ed:+d}",
+                }
+            )
+        elif td != 0:
+            symmetric_brace_splits += 1
 
         imp_only = (bool(th_code) and is_import_only(th_code)) and (
             not el_code or is_import_only(el_code)
@@ -583,7 +1007,7 @@ def classify_file(ctx: FileContext) -> tuple[list[ClassifiedBlock], list[dict[st
             )
         )
 
-    return classified, file_violations
+    return classified, file_violations, symmetric_brace_splits
 
 
 def _classify_block(
@@ -628,6 +1052,11 @@ def _classify_block(
     if LOADER_DATA_SCHEMA_RE.search(both_str):
         origin = "LOADER" if ("neoforge:" in both_str or "forge:" in both_str) else "MC_VERSION"
         return origin, "FLOOR_KEEP", "Floor", "loader-data-schema"
+    if ctx.class_name == "GeneratedRecipeJson" and (
+        ('"recipe"' in both_str and '"recipes"' in both_str)
+        or ('"id"' in both_str and '"item"' in both_str)
+    ):
+        return "MC_VERSION", "FLOOR_KEEP", "Floor", "loader-data-schema"
     if "/recipe/" in ctx.rel_path and (
         RECIPE_SERIALIZER_EXCEPTION_RE.search(both_str)
         or (
@@ -684,6 +1113,22 @@ def _classify_block(
         wave = "Wave 1b" if (ctx.is_block_class and not ctx.is_item_class) else "Wave 1c"
         return "MC_VERSION", "FOLLOW_BODY", wave, "hover-follow-body-import"
 
+    # 3b. Known shared facade implementations before internal-provider-signature heuristic
+    if ctx.class_name in BE_UTILITY_CLASSES and (
+        "getComponentsPatch" in both_str
+        or "hasTag" in both_str
+        or "TAG_ANY_NUMERIC" in both_str
+        or "saveWithoutMetadata" in both_str
+        or "saveWithId" in both_str
+        or "getUpdateTag" in both_str
+        or "loadCustomOnly" in both_str
+        or "writeToNBT" in both_str
+    ):
+        origin = "LOADER" if "writeToNBT" in both_str else "MC_VERSION"
+        return origin, "FACADE", "Wave 3", "facade-implementation"
+    if ctx.class_name == "LoaderHooks" and '"neoforge"' in both_str and '"forge"' in both_str:
+        return "LOADER", "FACADE", "Wave 3", "facade-implementation"
+
     # 4. Remaining SELF_DEFECT -> Wave 2b / Wave 2c
     has_provider_arg_diff = (
         ("HolderLookup.Provider" in th_str) != ("HolderLookup.Provider" in el_str)
@@ -704,8 +1149,6 @@ def _classify_block(
         return "SELF_DEFECT", "REMOVE", "Wave 2b", "internal-provider-signature"
 
     # Check facade-body & MC/Loader API before gt-internal-import-split and class-declaration-split.
-    if ctx.class_name in BE_UTILITY_CLASSES and ("getComponentsPatch" in both_str or "hasTag" in both_str):
-        return "MC_VERSION", "FACADE", "Wave 3", "facade-implementation"
     if ctx.class_name == "ClientPackFacade":
         return "LOADER", "FACADE", "Wave 3", "facade-implementation"
     if CAP_RE.search(ctx.text) and (
@@ -822,16 +1265,43 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
     all_violations: list[dict[str, Any]] = []
     unclosed_stack_total = 0
     stray_marker_total = 0
+    symmetric_brace_split_total = 0
 
     for fpath in java_files:
         ctx = parse_java_file(fpath, repo_root)
         file_contexts.append(ctx)
         unclosed_stack_total += ctx.unclosed_count
         stray_marker_total += ctx.stray_count
-        if ctx.blocks or ctx.outside_platform_refs or ctx.unclosed_count or ctx.stray_count:
-            cblocks, fviolations = classify_file(ctx)
-            all_blocks.extend(cblocks)
-            all_violations.extend(fviolations)
+        cblocks, fviolations, sym_splits = classify_file(ctx)
+        all_blocks.extend(cblocks)
+        all_violations.extend(fviolations)
+        symmetric_brace_split_total += sym_splits
+
+    # Scan node-specific Java sources for node-applicable anti-patterns (UUID & 1.20.1 reviveCaps).
+    for node_name, rel_root in NODE_ROOTS:
+        root_dir = repo_root / rel_root
+        if not root_dir.exists():
+            continue
+        for dirpath, _, filenames in os.walk(root_dir):
+            for fname in sorted(filenames):
+                if not fname.endswith(".java"):
+                    continue
+                fpath = Path(dirpath) / fname
+                rel_file = fpath.relative_to(repo_root).as_posix()
+                text = fpath.read_text(encoding="utf-8", errors="replace")
+                all_violations.extend(check_malformed_uuids(rel_file, text))
+                if node_name == "1.20.1-forge":
+                    match = CLASS_DECL_RE.search(text)
+                    cls_name = match.group(1) if match else fpath.stem
+                    super_name = (match.group(2) or "").split(".")[-1] if match else ""
+                    is_be = (
+                        cls_name.endswith("BlockEntity")
+                        or super_name.endswith("BlockEntity")
+                        or super_name == "BlockEntity"
+                    )
+                    all_violations.extend(
+                        check_invalidate_caps_without_revive(rel_file, text, is_be)
+                    )
 
     # Closure metrics
     files_with_markers = sum(1 for c in file_contexts if c.blocks)
@@ -892,6 +1362,7 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
             "one_sided_blocks": one_sided_blocks,
             "empty_both_blocks": empty_both_blocks,
             "nested_blocks": nested_blocks,
+            "symmetric_brace_split_blocks": symmetric_brace_split_total,
             "unclosed_stack": unclosed_stack_total,
             "stray_markers": stray_marker_total,
         },
@@ -950,6 +1421,7 @@ def print_summary(report: dict[str, Any]) -> None:
     print(f"  One-sided        : {cl['one_sided_blocks']}")
     print(f"  Empty-both       : {cl['empty_both_blocks']}")
     print(f"Nested blocks      : {cl['nested_blocks']}")
+    print(f"Symmetric brace    : {cl['symmetric_brace_split_blocks']} (info)")
     print(f"Unclosed stack     : {cl['unclosed_stack']}")
     print(f"Stray markers      : {cl['stray_markers']}")
     print()

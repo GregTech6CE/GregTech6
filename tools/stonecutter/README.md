@@ -1,6 +1,15 @@
 # stonecutter
 
-对共享输入中的 Stonecutter `//?` 条件块做闭环解析、二维归因分类、波次切片与硬违规检查。脚本只读，不修改源码，不调用 Gradle。
+对共享输入中的 Stonecutter `//?` 条件块做闭环解析、二维归因分类、波次切片与硬违规检查。
+
+## 定位与边界
+
+- **只读本地工具**：纯 Python 3.10+ 标准库实现（UTF-8），不修改源码，不调用 Gradle。
+- **不接入 CI 工作流**：按需在本地运行（不修改 `.github/workflows/build.yml`）。
+- **无数值棘轮、无手工豁免清单**：不设块数上限阈值，也不维护人工 `isolation_manifest.json`；每条硬违规都基于客观、可机械复核的结构或语法不变量。
+- **目录布局**：
+  - `audit_stonecutter_matrix.py`：静态扫描与硬违规检查入口脚本。
+  - `test/`：扫描器单元测试目录（`test/test_audit_stonecutter_matrix.py`）。
 
 ## 依赖
 
@@ -8,10 +17,39 @@ Python 3.10 或更新版本，仅使用标准库（UTF-8）。
 
 ## 输入
 
-- 共享源码：`minecraft/src/main/java`、`api/minecraft/src`。
-- 节点源码（仅用于 Wave 1a `BlockEntity` 节点子类检查）：`minecraft/versions/1.20.1-forge/src/main/java`、`minecraft/versions/1.21.1-neoforge/src/main/java`。
+- **共享源码**：`minecraft/src/main/java`、`api/minecraft/src`。
+- **节点源码**（用于 Wave 1a `BlockEntity` 节点子类核对、`MALFORMED_UUID` 与 `1.20.1-forge` 能力生命周期检查）：`minecraft/versions/1.20.1-forge/src/main/java`、`minecraft/versions/1.21.1-neoforge/src/main/java`。
+
+## 二维归因矩阵
+
+每个 `//?` 条件块沿两个正交维度归因：
+
+- **Origin（差异来源）**：`MC_VERSION` | `LOADER` | `SELF_DEFECT` | `COMPAT`
+- **Disposition（处置去向）**：`BASE_CLASS` | `REMOVE` | `FACADE` | `FOLLOW_BODY` | `FLOOR_KEEP`
+
+其中 `FLOOR_KEEP` 对应 [方案 A 永久地板](../../docs/architecture/stonecutter/design.md#方案-a-永久地板)（Capability API、纯 Loader 1:1 顶部 import、`compat/`、`mixin/`、自定义配方序列化器/成分与旧存档迁移），与 `Actionable Backlog` 分离统计，避免把永久边界计入待清理负债。
+
+## 硬违规与确定性反模式清单
+
+执行 `--check-hard-violations` 时，出现以下任意一项即返回非 0 退出码：
+
+| 违规类型 | 类别 | 检测规则与边界 |
+| --- | --- | --- |
+| `UNCLOSED_MARKER` | 闭环结构 | 存在未闭合的 `//? if ... {` 栈或孤立的 `//?}` / `//?} else {` 标记 |
+| `SHARED_PLATFORM_REF` | 分层边界 | 共享输入中引用 `gregtech.platform.forge` 或 `gregtech.platform.neoforge` |
+| `EMPTY_BLOCK` | 死分支 | `//?` 块两侧均无有效代码行（全空或纯注释） |
+| `IDENTICAL_BRANCH` | 死分支 | 双侧 `//? ... else` 块规范化空白后代码完全一致 |
+| `SPLIT_DUPLICATE` | 死分支 | 同文件内两个单侧条件块包含完全相同的重复正文 |
+| `EMPTY_ELSE_BRANCH` | 反模式 | 带 `else` 的 `//?` 块恰好有一侧无代码行（应改写为单侧 `//? if >=1.21.1 {` 或 `//? if <1.21.1 {`） |
+| `UNBALANCED_BRACE_BRANCH` | 反模式 | 剔除注释、字符串/字符字面量与 Stonecutter 包裹符后，分支两侧 `{`/`}` 净增量不相等（对称非零增量如方法头分叉仅作信息项 `symmetric_brace_split_blocks` 统计，不判硬违规） |
+| `IMPORT_AFTER_CLASS_JAVADOC` | 反模式 | 在任一目标版本展开视图中，位于 `package` 之后的类 Javadoc 后又出现 `import` 语句（忽略 `package-info.java`、文件头版权注释与多行文本块） |
+| `MALFORMED_UUID` | 反模式 | 共享层或节点层中 `UUID.fromString("...")` 字面量长度不为 36 或不符合标准十六进制 UUID 格式（忽略动态变量参数与注释） |
+| `COMPAT_RAW_STACK_NBT` | 反模式 | `minecraft/src/main/java/gregtech/compat/` 中绕过 `NbtCompat` 直接调用 `ItemStack.of(...)`、`FluidStack.loadFluidStackFromNBT(...)`、`.save(new CompoundTag...)` 或 `.writeToNBT(...)` |
+| `INVALIDATE_CAPS_WITHOUT_REVIVE` | 反模式 | 共享层或 `1.20.1-forge` 中覆写 `void invalidateCaps()` 却未实现 `void reviveCaps()` 的 `BlockEntity`（排除非 `BlockEntity` 辅助类，以及在 `invalidateCaps()` 中清空全部 `LazyOptional` 引用/映射并在 `getCapability()` 中通过 `LazyOptional.of(...)` 按需重建或纯委托子对象的安全实现） |
 
 ## 命令
+
+在仓库根目录执行：
 
 ```bash
 # 全量闭环校验、二维交叉矩阵、Wave 汇总与硬违规列表
@@ -23,16 +61,28 @@ python -I tools/stonecutter/audit_stonecutter_matrix.py . --wave "Wave 1a"
 # 仅列出硬违规项
 python -I tools/stonecutter/audit_stonecutter_matrix.py . --violations
 
-# 导出完整结构化 JSON（含 Wave 1a BlockEntity 父类分布与节点子类检查）
-python -I tools/stonecutter/audit_stonecutter_matrix.py . --json ../work/machine-unification/matrix.json
+# 导出完整结构化 JSON（写入工作区外或临时 work/ 目录，不纳入 git）
+python -I tools/stonecutter/audit_stonecutter_matrix.py . --json ../work/stonecutter-audit/matrix.json
 
-# 门禁检查：存在硬违规或未闭合标记时返回非 0 退出码
+# 本地门禁检查：0 硬违规返回 0，存在任意硬违规或未闭合标记返回非 0 退出码
 python -I tools/stonecutter/audit_stonecutter_matrix.py . --check-hard-violations
+
+# 运行扫描器单元测试
+python -I -m unittest discover -s tools/stonecutter/test -p "test_*.py" -v
+```
+
+配合代码与文档改动时的常规本地验证：
+
+```bash
+./gradlew checkFormat compileBothPlatforms --console=plain
+python -I tools/validation/route.py check
 ```
 
 ## 输出
 
-- **闭环统计**：扫描文件数、含 `//?` 文件数、总块数（双侧 / 单侧 / 双空）、嵌套块数、未闭合栈与孤立标记（必须为 0）。
-- **二维矩阵**：按 `origin`（`MC_VERSION` | `LOADER` | `SELF_DEFECT` | `COMPAT`）× `disposition`（`BASE_CLASS` | `REMOVE` | `FACADE` | `FOLLOW_BODY` | `FLOOR_KEEP`）统计，并分离 `Actionable Backlog` 与方案 A 永久地板（`FLOOR_KEEP`）。
-- **Wave 汇总与切片**：按 `Wave 1a`–`Wave 4` 与 `Floor` 输出文件数、块数及排序文件清单。
-- **硬违规**：检测共享层引用 `gregtech.platform.{forge,neoforge}`、空块/纯注释残留、两侧同义分支、拆分重复与未闭合标记。
+- **闭环统计**：扫描文件数、含 `//?` 文件数、总块数（双侧 / 单侧 / 双空）、嵌套块数、对称括号分裂数（信息项）、未闭合栈与孤立标记（必须为 0）。
+- **二维矩阵**：按 `origin` × `disposition` 统计，并分离 `Actionable Backlog` 与 `FLOOR_KEEP`。
+- **Wave 汇总与切片**：按 `Wave 1a`–`Wave 4` 与 `Floor` 输出文件数、块数及排序文件清单（JSON 同时包含 Wave 1a `BlockEntity` 父类分布与节点子类检查）。
+- **硬违规**：按上表 11 条规则输出文件、行号、类型与摘要；无违规时输出空列表。
+
+跨版本裁决原则、四层架构与 `//?` 写法规范见 [Stonecutter 跨版本维护](../../docs/architecture/stonecutter/README.md) 与 [Stonecutter 设计](../../docs/architecture/stonecutter/design.md)。

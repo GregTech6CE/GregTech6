@@ -90,8 +90,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 },remap=false)
 //?}
 public abstract class ComponentCoverCapabilitiesMixin {
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @org.spongepowered.asm.mixin.Unique
     private gregtech.content.cover.ForgeCoverCapabilityCache gregtech$coverCapabilityCache;
 //?}
