@@ -12,13 +12,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-*///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.model.BakedModelWrapper;
-//?}
+
 public final class BottleCrateItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static BottleCrateItemRenderer instance;
 
@@ -31,8 +25,7 @@ public final class BottleCrateItemRenderer extends BlockEntityWithoutLevelRender
         return instance;
     }
 
-    static void models(ModelEvent.ModifyBakingResult event) {
-        var models = BakedModelMap.of(event.getModels());
+    static void models(BakedModelMap models) {
         for (var crate : GTStorageContainers.BOTTLE_CRATES) {
             var id = BuiltInRegistries.ITEM.getKey(crate.get().asItem());
             var model = models.get(id, "inventory");
@@ -42,7 +35,11 @@ public final class BottleCrateItemRenderer extends BlockEntityWithoutLevelRender
 
     @Override
     public void renderByItem(
-            ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light,
+            ItemStack stack,
+            ItemDisplayContext context,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            int light,
             int overlay) {
         var client = Minecraft.getInstance();
         var renderer = client.getItemRenderer();
@@ -55,14 +52,16 @@ public final class BottleCrateItemRenderer extends BlockEntityWithoutLevelRender
         pose.popPose();
 
         if (!BlockEntityData.has(stack)) return;
-        var lookup = client.level != null ? client.level.registryAccess()
-                : client.getConnection() != null ? client.getConnection().registryAccess()
-                : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var lookup = client.level != null
+                ? client.level.registryAccess()
+                : client.getConnection() != null
+                        ? client.getConnection().registryAccess()
+                        : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         var bottles = BottleCrateBlockEntity.readPackedBottles(stack, lookup);
         BottleCrateRenderer.renderBottles(bottles::getStackInSlot, pose, buffers, light);
     }
 
-    private static final class CrateModel extends BakedModelWrapper<BakedModel> {
+    private static final class CrateModel extends GTBakedModelWrapper<BakedModel> {
         private CrateModel(BakedModel shell) {
             super(shell);
         }

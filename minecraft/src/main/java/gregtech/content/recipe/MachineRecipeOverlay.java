@@ -31,10 +31,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-//? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.RecipeHolder;
-*///?} else {
-//?}
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -285,18 +281,11 @@ public final class MachineRecipeOverlay {
 
     private static List<Marker> markers(RecipeManager manager) {
         var markers = new ArrayList<Marker>();
-//? if >=1.21.1 {
-/*        for (RecipeHolder<?> holder : manager.getRecipes()) {
-            var recipe = holder.value();
+        for (var entry : RecipeLookupCompat.entries(manager)) {
+            var recipe = entry.recipe();
             if (recipe instanceof MachineDatapackRecipe marker)
-                markers.add(new Marker(holder.id().toString(), marker.addition(), marker.removal()));
+                markers.add(new Marker(entry.id().toString(), marker.addition(), marker.removal()));
             else addProviderMarker(markers, recipe);
-*///?} else {
-        for (var recipe : manager.getRecipes()) {
-            if (recipe instanceof MachineDatapackRecipe marker)
-                markers.add(new Marker(marker.getId().toString(), marker.addition(), marker.removal()));
-            else addProviderMarker(markers, recipe);
-//?}
         }
         markers.sort(Comparator.comparing(Marker::id));
         return markers;

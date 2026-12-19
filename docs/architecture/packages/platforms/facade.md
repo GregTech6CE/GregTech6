@@ -8,20 +8,24 @@
 
 ## 代码位置
 
-共享门面位于共享输入，不单独成层目录：
+共享门面与共享薄基类位于共享输入，不单独成层目录：
 
 | 门面 | 所在包 | 职责 | 吸收的差异 |
 | --- | --- | --- | --- |
+| `Mc` / `LoaderHooks` | `platform` | 注册表/标签/实体/食物/假玩家/开界面 shim、模组加载与加载器事件钩子 | 注册表与日志 API、单复数路径、`ForgeEventFactory`/`ForgeHooks` ↔ `EventHooks` |
+| `EventRegistrar` / `BlockRightClickContext` / `ModelValues` | `platform` | 模组与游戏事件总线集中注册、右键方块事件上下文与服务端安全模型数据视图 | `@EventBusSubscriber`/`IEventBus`、事件类型与 `ModelData`/`ModelProperty` |
 | `GTToolHelper` | `engine.tool` | 工具谓词、耐久、采集规则 | NBT 与数据组件、电动工具类型 |
-| `StackCompat` | `engine.stack` | 物品/流体身份比较、流体 handler | 数据组件、流体能力 |
-| `StackData` | `engine.stack` | 物品自定义数据读写 | NBT 与数据组件 |
-| `NbtCompat` | `engine.stack` | 物品/流体栈 NBT | provider 签名、序列化形状 |
-| `HandlerNbt` | `engine.stack` | `ItemStackHandler` NBT | provider 签名 |
-| `CoverStackData` | `content.cover` | 覆盖板栈数据读写 | NBT 与数据组件 |
-| `ContentRegistrar` | `content.registry` | 加载器中立的物品/方块/方块实体注册视图 | 注册 API、BE 注册表归属 |
+| `StackCompat` / `StackData` / `NbtCompat` / `HandlerNbt` | `engine.stack` | 物品/流体身份比较、自定义数据与栈/`ItemStackHandler` NBT | 数据组件、流体能力、provider 签名与序列化形状 |
+| `RegistryContext` / `EnchantmentCompat` / `WrittenBookCompat` | `engine.stack` | 无 level 注册表上下文、附魔查询/重绑定/攻击钩子与成书数据读写 | `EffectiveSide`/`ServerLifecycleHooks`、动态附魔与 `DataComponents.ENCHANTMENTS`/`WRITTEN_BOOK_CONTENT` |
+| `FluidCompat` | `engine.fluid` | 流体栈复制/比对、水瓶/桶流体与音效、缓冲编解码 | `FluidStack` 组件/NBT、`PotionUtils` ↔ `PotionContents`、桶属性与流编解码 |
+| `ContentRegistrar` / `DeferredRegistry` / `SpecialOreBlocks` | `content.registry` | 加载器中立注册视图、延迟注册封装与节点特殊矿石集合查询 | 注册 API、`DeferredHolder` ↔ `RegistryObject`、`GTSpecialOreBlocks` ↔ `GTIconSetBlocks` |
 | `GTEngines` / `GTBasicMachines` / `GTBurningBoxes` / `GTSmeltery` / `GTHoppers` | `content.registry` | 机器、燃烧箱、熔炉与 hopper 家族目录 | 注册归属、holder 类型 |
+| `CraftingGridView` / `CraftingRecipeCompat` / `RecipeLookupCompat` / `GeneratedCraftingSink` | `content.recipe` | 合成网格视图、配方序列化/查询/替换与生成配方输出汇 | `CraftingContainer` ↔ `CraftingInput`、`RecipeHolder`、Codec/`StreamCodec` |
+| `VertexCompat` / `BakedQuadCompat` / `ClientFluidVisuals` | `client` | 顶点发射、`BakedQuad` 烘焙/换贴图与客户端流体贴图/染色查询 | `VertexConsumer` 改名、`QuadBakingVertexConsumer` 与 `IClientFluidTypeExtensions` |
+| `ClientRegistrar` / `ClientRegistration` / `ClientEvents` | `client` | 阶段化客户端注册门面、按领域聚合分发与客户端游戏事件统一转发 | 颜色(ARGB)/渲染器/界面/扩展/客户端事件注册与 `Dist.CLIENT` 隔离 |
+| `BakedModelMap` / `ClientModelEvents` / `ClientPackFacade` | `client` | 模型 map/事件注册与资源包/geometry loader 构造 | `ModelResourceLocation`、missing 哨兵、Pack 与 loader key |
 
-表中是代表入口；完整判断标准见[Stonecutter 设计](../../stonecutter/design.md#判断准则)，完整清单与归属见[共享门面](../../stonecutter/design.md#共享门面)。
+表中是代表入口；完整判断标准见[Stonecutter 设计](../../stonecutter/design.md#判断准则)，完整门面与薄基类清单（含 `GTBlockEntity`、`GTBlock`、`GTItem`、`BuiltInPackResources`、`GTContainerScreen`、`GTBakedModel` 等）见[共享门面](../../stonecutter/design.md#共享门面)。`CoverStackData` 已收敛在 `StackData` / `NbtCompat` 之上，内部不再保留 `//?`。
 
 共享 BE 类型通过 `ContentRegistrar.blockEntity` 排队；节点专属 BE 类型留在节点类。
 
@@ -31,7 +35,7 @@
 
 ## 设计准则
 
-- 新增门面的公开签名只出现版本中立类型，不出现加载器类型；`GTBlocks`/`GTItems` 是已知例外。
+- 新增门面与薄基类的公开签名只出现版本中立类型，不得向业务层泄漏 1.20.1 / 1.21.1 已分裂的类型（如 `RecipeHolder`、`CraftingInput`、`ItemInteractionResult`、`RegistryFriendlyByteBuf` 及加载器事件类型）；`GTBlocks`/`GTItems` 是已知例外。
 - 同名方法在两个版本必须同义；语义不同就改名，或在调用点显式选择。
 - 不写纯转发：门面方法必须做适配或有明确契约。
 - 新增门面必须有调用点；没有调用点的门面不构成新代码的边界。

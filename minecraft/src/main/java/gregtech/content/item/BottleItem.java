@@ -117,11 +117,8 @@ public class BottleItem extends GTItem {
         return fallback != null && fallback.useAction().equals("eat") ? UseAnim.EAT : UseAnim.DRINK;
     }
 
-//? if >=1.21.1 {
-    /*@Override public int getUseDuration(ItemStack stack, LivingEntity entity) {
-*///?} else {
-    @Override public int getUseDuration(ItemStack stack) {
-//?}
+    @Override
+    protected int onGetUseDuration(ItemStack stack, @javax.annotation.Nullable LivingEntity entity) {
         // Vanilla potion time as the floor; GT6's 16-tick floor is recorded in the parity notes.
         var row = GTDrinks.rowFor(fluid());
         if (row != null) return Math.max(32, row.foodLevel() * 8);

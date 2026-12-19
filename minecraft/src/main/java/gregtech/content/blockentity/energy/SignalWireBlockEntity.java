@@ -9,18 +9,17 @@ import gregtech.content.block.energy.*;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.engine.transport.PipeConnections;
-
+import gregtech.platform.ModelValues;
+import java.util.*;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import java.util.*;
-
-import javax.annotation.Nullable;
 
 /** GT6 fractional redstone attenuation. Rebuild from sources so disconnected loops cannot latch.
  * Members cache their solved tick; mode changes invalidate that member. No world cache or chunk loading.
@@ -29,8 +28,9 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
     public static final long UNIT = GtSignalCarrier.UNIT;
 
     /** Addon blocks that accept signal power and are not sources. Vanilla receivers stay on the instanceof list. */
-    public static final TagKey<Block> RECEIVERS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("gt6ce",
-            "signal_wire_receivers"));
+    public static final TagKey<Block> RECEIVERS =
+            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("gt6ce", "signal_wire_receivers"));
+
     private static final ThreadLocal<Boolean> SAMPLING = ThreadLocal.withInitial(() -> false);
     private long signal, solvedTick = Long.MIN_VALUE;
     private int mode;
@@ -85,33 +85,21 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
         }
     }
 
-//? if >=1.21.1 {
-    /*@Override
-    public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
-*///?} else {
     @Override
-    public net.minecraftforge.client.model.data.ModelData getModelData() {
-//?}
-
+    protected ModelValues buildModelData() {
         float[] halves = new float[6];
         java.util.Arrays.fill(halves, (float) gregtech.engine.machine.PipeGeometry.NONE);
         if (level != null)
             for (var side : Direction.values()) {
                 var pos = worldPosition.relative(side);
                 if (level.hasChunkAt(pos)) {
-                    halves[side.ordinal()] = (float) gregtech.engine.machine.PipeGeometry.connectedWireHalfOf(
-                            level.getBlockState(pos), side);
+                    halves[side.ordinal()] = (float)
+                            gregtech.engine.machine.PipeGeometry.connectedWireHalfOf(level.getBlockState(pos), side);
                 }
             }
-
-//? if >=1.21.1 {
-        /*return net.neoforged.neoforge.client.model.data.ModelData.builder().with(gregtech.engine.machine.PipeModelData.NEIGHBOR_HALVES,
-                halves).build();
-*///?} else {
-        return net.minecraftforge.client.model.data.ModelData.builder().with(gregtech.engine.machine.PipeModelData.NEIGHBOR_HALVES,
-                halves).build();
-//?}
-
+        return ModelValues.builder()
+                .with(gregtech.engine.machine.PipeModelData.NEIGHBOR_HALVES, halves)
+                .build();
     }
 
     public int mode() {
@@ -130,7 +118,8 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
     }
 
     public long loss() {
-        return gregtech.content.energy.SignalWireRules.loss(((SignalWireBlock) getBlockState().getBlock()).range());
+        return gregtech.content.energy.SignalWireRules.loss(
+                ((SignalWireBlock) getBlockState().getBlock()).range());
     }
 
     public boolean connected(Direction side) {
@@ -159,25 +148,34 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
         if (!level.hasChunkAt(pos)) return 0;
         var state = level.getBlockState(pos);
         if (state.getBlock() instanceof SignalWireBlock) return 0;
-        return gregtech.content.energy.SignalWireRules.vanillaOutput(signal,
-                state.getBlock() instanceof RedStoneWireBlock || state.isRedstoneConductor(level, pos));
+        return gregtech.content.energy.SignalWireRules.vanillaOutput(
+                signal, state.getBlock() instanceof RedStoneWireBlock || state.isRedstoneConductor(level, pos));
     }
 
     private SignalWireBlockEntity neighbor(Direction side) {
         var pos = worldPosition.relative(side);
-        return connected(side) && level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof SignalWireBlockEntity other
-                && !other.isRemoved() && other.connected(side.getOpposite()) ? other : null;
+        return connected(side)
+                        && level.hasChunkAt(pos)
+                        && level.getBlockEntity(pos) instanceof SignalWireBlockEntity other
+                        && !other.isRemoved()
+                        && other.connected(side.getOpposite())
+                ? other
+                : null;
     }
 
-    private record Link(SignalWireBlockEntity wire, Direction outgoing, Direction incoming, boolean conductor) {
-    }
+    private record Link(SignalWireBlockEntity wire, Direction outgoing, Direction incoming, boolean conductor) {}
 
     private static boolean receiver(BlockState state) {
-        return state.getBlock() instanceof DispenserBlock || state.getBlock() instanceof HopperBlock
-                || state.getBlock() instanceof PistonBaseBlock || state.getBlock() instanceof TntBlock
-                || state.getBlock() instanceof NoteBlock || state.getBlock() instanceof TrapDoorBlock
-                || state.getBlock() instanceof DoorBlock || state.getBlock() instanceof PoweredRailBlock
-                || state.getBlock() instanceof RedstoneLampBlock || state.is(RECEIVERS);
+        return state.getBlock() instanceof DispenserBlock
+                || state.getBlock() instanceof HopperBlock
+                || state.getBlock() instanceof PistonBaseBlock
+                || state.getBlock() instanceof TntBlock
+                || state.getBlock() instanceof NoteBlock
+                || state.getBlock() instanceof TrapDoorBlock
+                || state.getBlock() instanceof DoorBlock
+                || state.getBlock() instanceof PoweredRailBlock
+                || state.getBlock() instanceof RedstoneLampBlock
+                || state.is(RECEIVERS);
     }
 
     private List<Link> links() {
@@ -200,15 +198,16 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
                 var adjacent = pos.relative(face);
                 if (!level.hasChunkAt(adjacent)) continue;
                 if (level.getBlockEntity(adjacent) instanceof SignalWireBlockEntity target
-                        && target != this && !target.isRemoved() && target.connected(face.getOpposite()))
+                        && target != this
+                        && !target.isRemoved()
+                        && target.connected(face.getOpposite()))
                     links.add(new Link(target, side, face.getOpposite(), true));
             }
         }
         return links;
     }
 
-    private record Wave(SignalWireBlockEntity wire, long value) {
-    }
+    private record Wave(SignalWireBlockEntity wire, long value) {}
 
     public void tickNetwork() {
         if (level == null || level.isClientSide || isRemoved() || solvedTick == level.getGameTime()) return;
@@ -221,35 +220,37 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
             var wire = queuedWires.remove();
             var neighbors = wire.links();
             links.put(wire, neighbors);
-            for (var link : neighbors)
-                if (component.add(link.wire())) queuedWires.add(link.wire());
+            for (var link : neighbors) if (component.add(link.wire())) queuedWires.add(link.wire());
         }
         var values = new HashMap<SignalWireBlockEntity, Long>();
         var inputSides = new HashMap<SignalWireBlockEntity, Direction>();
-        var propagationQueue = new PriorityQueue<Wave>(Comparator.comparingLong(Wave::value).reversed());
+        var propagationQueue =
+                new PriorityQueue<Wave>(Comparator.comparingLong(Wave::value).reversed());
         SAMPLING.set(true);
         try {
             for (var wire : component) {
                 long value = Math.max(0, wire.mode * UNIT - wire.loss());
-                for (var side : Direction.values()) if (wire.connected(side)) {
-                    var pos = wire.worldPosition.relative(side);
-                    if (!level.hasChunkAt(pos)) continue;
-                    var state = level.getBlockState(pos);
-                    // Vanilla consumers are not sources, even when strongly powered through their solid body.
-                    if (state.getBlock() instanceof SignalWireBlock || receiver(state)) continue;
-                    long emitted;
-                    if (state.hasBlockEntity()) {
-                        var entity = level.getBlockEntity(pos);
-                        if (entity instanceof GtSignalReceiver) continue;
-                        if (entity instanceof GtSignalSource source) emitted = GtSignalCarrier.clamp(source.gtSignal(BlockFace.of(side.ordinal())));
-                        else emitted = level.getSignal(pos, side) * UNIT;
-                    } else emitted = level.getSignal(pos, side) * UNIT;
-                    long candidate = emitted - wire.loss();
-                    if (candidate > value) {
-                        value = candidate;
-                        inputSides.put(wire, side);
+                for (var side : Direction.values())
+                    if (wire.connected(side)) {
+                        var pos = wire.worldPosition.relative(side);
+                        if (!level.hasChunkAt(pos)) continue;
+                        var state = level.getBlockState(pos);
+                        // Vanilla consumers are not sources, even when strongly powered through their solid body.
+                        if (state.getBlock() instanceof SignalWireBlock || receiver(state)) continue;
+                        long emitted;
+                        if (state.hasBlockEntity()) {
+                            var entity = level.getBlockEntity(pos);
+                            if (entity instanceof GtSignalReceiver) continue;
+                            if (entity instanceof GtSignalSource source)
+                                emitted = GtSignalCarrier.clamp(source.gtSignal(BlockFace.of(side.ordinal())));
+                            else emitted = level.getSignal(pos, side) * UNIT;
+                        } else emitted = level.getSignal(pos, side) * UNIT;
+                        long candidate = emitted - wire.loss();
+                        if (candidate > value) {
+                            value = candidate;
+                            inputSides.put(wire, side);
+                        }
                     }
-                }
                 values.put(wire, value);
                 if (value > 0) propagationQueue.add(new Wave(wire, value));
             }
@@ -265,7 +266,8 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
                 // GT6 rounds up to vanilla power, loses one level in a solid block, then
                 // applies the receiving wire's loss (MultiTileEntityWireRedstoneInsulated).
                 long next = link.conductor()
-                        ? gregtech.content.energy.SignalWireRules.vanillaOutput(wave.value(), true) * UNIT - other.loss()
+                        ? gregtech.content.energy.SignalWireRules.vanillaOutput(wave.value(), true) * UNIT
+                                - other.loss()
                         : wave.value() - wave.wire().loss();
                 if (next > values.get(other)) {
                     values.put(other, next);
@@ -278,20 +280,24 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
         for (var wire : component) {
             long next = values.get(wire);
             var input = inputSides.get(wire);
-            if (wire.signal != next || wire.received != input
-                    || wire.getBlockState().getValue(SignalWireBlock.POWER) != (next + UNIT - 1) / UNIT) changedWires.add(wire);
+            if (wire.signal != next
+                    || wire.received != input
+                    || wire.getBlockState().getValue(SignalWireBlock.POWER) != (next + UNIT - 1) / UNIT)
+                changedWires.add(wire);
             wire.signal = next;
             wire.received = input;
             wire.solvedTick = level.getGameTime();
         }
         // Publish the entire solution before notifying consumers; observers never see half an update.
         for (var wire : changedWires) {
-            int power = (int)((wire.signal + UNIT - 1) / UNIT);
+            int power = (int) ((wire.signal + UNIT - 1) / UNIT);
             var state = wire.getBlockState();
-            if (state.getValue(SignalWireBlock.POWER) != power) level.setBlock(wire.worldPosition, state.setValue(SignalWireBlock.POWER, power), 2);
+            if (state.getValue(SignalWireBlock.POWER) != power)
+                level.setBlock(wire.worldPosition, state.setValue(SignalWireBlock.POWER, power), 2);
             level.updateNeighborsAt(wire.worldPosition, state.getBlock());
-            for (var side : Direction.values()) if (wire.connected(side) && level.hasChunkAt(wire.worldPosition.relative(side)))
-                level.updateNeighborsAt(wire.worldPosition.relative(side), state.getBlock());
+            for (var side : Direction.values())
+                if (wire.connected(side) && level.hasChunkAt(wire.worldPosition.relative(side)))
+                    level.updateNeighborsAt(wire.worldPosition.relative(side), state.getBlock());
             level.updateNeighbourForOutputSignal(wire.worldPosition, state.getBlock());
         }
     }

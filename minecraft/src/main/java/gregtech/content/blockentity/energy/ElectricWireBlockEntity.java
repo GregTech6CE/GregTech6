@@ -1,31 +1,38 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.machine.BlockFace;
-
+import gregtech.content.block.energy.ElectricWireBlock;
+import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.data.GregTechTags;
+import gregtech.content.registry.GTWires;
+import gregtech.content.transport.energy.ElectricNetwork;
+import gregtech.content.transport.energy.ElectricNetworks;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.energy.IEnergyConductor;
 import gregtech.engine.energy.WirePacketRules;
 import gregtech.engine.energy.WireSpec;
 import gregtech.engine.transport.PipeConnections;
-import gregtech.content.block.energy.ElectricWireBlock;
-import gregtech.content.blockentity.GTBlockEntity;
-import gregtech.content.data.GregTechTags;
-import gregtech.content.transport.energy.ElectricNetwork;
-import gregtech.content.transport.energy.ElectricNetworks;
-import gregtech.content.registry.GTWires;
+import gregtech.platform.ModelValues;
+import java.util.Collection;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
-import java.util.Collection;
-
 /** GT6 electric wire block entity (EU cable, pipe-style connection grid). */
-public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyConductor, IEnergyBlock, gregtech.api.sensor.ProgressSensorSource {
+public class ElectricWireBlockEntity extends GTBlockEntity
+        implements IEnergyConductor, IEnergyBlock, gregtech.api.sensor.ProgressSensorSource {
     // Sample the existing transfer accumulator between entity ticks; never substitute energy.
-    @Override public long progressValue(BlockFace side) { return transferredAmperes(); }
-    @Override public long progressMaximum(BlockFace side) { return amperage(); }
+    @Override
+    public long progressValue(BlockFace side) {
+        return transferredAmperes();
+    }
+
+    @Override
+    public long progressMaximum(BlockFace side) {
+        return amperage();
+    }
     // GT6 runtime-only wire counters: aggregate transfers between level ticks without a per-wire tick.
     private long counterWindow = Long.MIN_VALUE;
     private long windowAmperes;
@@ -48,9 +55,17 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
         return new WireSpec("copper", null, 1, 32, 1, 1);
     }
 
-    public long voltage()     { return wireSpec().voltage(); }
-    public long amperage()    { return wireSpec().amperage(); }
-    public long lossPerBlock(){ return wireSpec().lossPerBlock(); }
+    public long voltage() {
+        return wireSpec().voltage();
+    }
+
+    public long amperage() {
+        return wireSpec().amperage();
+    }
+
+    public long lossPerBlock() {
+        return wireSpec().lossPerBlock();
+    }
 
     @Override
     public void onLoad() {
@@ -143,13 +158,14 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
 
                 BlockState neighborState = neighborWire.getBlockState();
                 if (!neighborState.getValue(ElectricWireBlock.propFor(clickedFace))) {
-                    level.setBlockAndUpdate(neighborPos,
-                            neighborState.setValue(ElectricWireBlock.propFor(clickedFace), true));
+                    level.setBlockAndUpdate(
+                            neighborPos, neighborState.setValue(ElectricWireBlock.propFor(clickedFace), true));
                 }
             } else if (be != null) {
                 var endpoint = gregtech.engine.energy.EnergyBlockViews.view(be);
-                if (endpoint != null && (endpoint.isEnergyAcceptingFrom(GregTechTags.Energy.EU, clickedFace, true)
-                        || endpoint.isEnergyEmittingTo(GregTechTags.Energy.EU, clickedFace, true))) {
+                if (endpoint != null
+                        && (endpoint.isEnergyAcceptingFrom(GregTechTags.Energy.EU, clickedFace, true)
+                                || endpoint.isEnergyEmittingTo(GregTechTags.Energy.EU, clickedFace, true))) {
                     BlockState state = getBlockState();
                     level.setBlockAndUpdate(worldPosition, state.setValue(ElectricWireBlock.propFor(toNeighbor), true));
                 }
@@ -174,7 +190,8 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     }
 
     private boolean canConnectOnPlacement(Direction side) {
-        return level != null && level.hasChunkAt(worldPosition.relative(side))
+        return level != null
+                && level.hasChunkAt(worldPosition.relative(side))
                 && gregtech.content.cover.CoverConnections.canConnect(level, worldPosition, side);
     }
 
@@ -192,51 +209,76 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
 
     @Override
     public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
-        return energyType == GregTechTags.Energy.EU && !isRemoved() && side != null && getBlockState().getValue(ElectricWireBlock.propFor(side));
+        return energyType == GregTechTags.Energy.EU
+                && !isRemoved()
+                && side != null
+                && getBlockState().getValue(ElectricWireBlock.propFor(side));
     }
 
     @Override
     public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
-        return isEnergyAcceptingFrom(energyType,side,theoretical);
+        return isEnergyAcceptingFrom(energyType, side, theoretical);
     }
 
     @Override
-    public long doEnergyInjection(GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
-        if (level == null || level.isClientSide || size == 0 || size == Long.MIN_VALUE || amount <= 0
-                || !isEnergyAcceptingFrom(energyType,side,false)) return 0;
+    public long doEnergyInjection(
+            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+        if (level == null
+                || level.isClientSide
+                || size == 0
+                || size == Long.MIN_VALUE
+                || amount <= 0
+                || !isEnergyAcceptingFrom(energyType, side, false)) return 0;
         // GT6's simulation reports local connection acceptance, not a reservation of downstream space.
         if (!doInject) return amount;
         return ElectricNetworks.inject(this, side, size, amount);
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) { return 0; }
-
-    @Override
-    public long doEnergyExtraction(GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) { return 0; }
+    public long doEnergyExtraction(
+            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+        return 0;
+    }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) { return 0; }
+    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+        return 0;
+    }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) { return 0; }
+    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return 0;
+    }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) { return voltage(); }
+    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return 0;
+    }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) { return voltage(); }
+    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return voltage();
+    }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) { return voltage(); }
+    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return voltage();
+    }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) { return voltage(); }
+    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return voltage();
+    }
+
+    @Override
+    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+        return voltage();
+    }
 
     /**
      * Publish the previous level tick's totals and apply the burn cooldown that the per-wire tick
@@ -267,9 +309,20 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     }
 
     /** GT6 mWattageLast: actual post-loss wattage accumulated during the previous tick. */
-    public long lastWattage() { rollIfServer(); return lastWattage; }
-    public long transferredAmperes() { rollIfServer(); return windowAmperes; }
-    public int burnCounter() { rollIfServer(); return burnCounter; }
+    public long lastWattage() {
+        rollIfServer();
+        return lastWattage;
+    }
+
+    public long transferredAmperes() {
+        rollIfServer();
+        return windowAmperes;
+    }
+
+    public int burnCounter() {
+        rollIfServer();
+        return burnCounter;
+    }
 
     /** False means an overload consumed the remaining offered packets, as in GT6. */
     public boolean addToEnergyTransferred(long packetVoltage, long packetAmperage) {
@@ -277,7 +330,7 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
         rollIfServer();
         long magnitude = Math.abs(packetVoltage);
         windowAmperes = saturatedAdd(windowAmperes, packetAmperage);
-        long watts = WirePacketRules.wattage(magnitude,packetAmperage);
+        long watts = WirePacketRules.wattage(magnitude, packetAmperage);
         windowWattage = saturatedAdd(windowWattage, watts);
         if (magnitude > voltage() || windowAmperes > amperage()) {
             if (burnCounter < 16) burnCounter++;
@@ -288,23 +341,34 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
     }
 
     private static long saturatedAdd(long left, long right) {
-        return WirePacketRules.saturatedAdd(left,right);
+        return WirePacketRules.saturatedAdd(left, right);
     }
 
     // --- IEnergyConductor ---
 
-    @Override public boolean isEnergyConducting(GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.EU; }
-    @Override public long getEnergyMaxSize(GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.EU ? voltage() : 0; }
-    @Override public long getEnergyMaxPackets(GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.EU ? amperage() : 0; }
-    @Override public long getEnergyLossPerMeter(GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.EU ? lossPerBlock() : 0; }
+    @Override
+    public boolean isEnergyConducting(GregTechTags.Tag energyType) {
+        return energyType == GregTechTags.Energy.EU;
+    }
+
+    @Override
+    public long getEnergyMaxSize(GregTechTags.Tag energyType) {
+        return energyType == GregTechTags.Energy.EU ? voltage() : 0;
+    }
+
+    @Override
+    public long getEnergyMaxPackets(GregTechTags.Tag energyType) {
+        return energyType == GregTechTags.Energy.EU ? amperage() : 0;
+    }
+
+    @Override
+    public long getEnergyLossPerMeter(GregTechTags.Tag energyType) {
+        return energyType == GregTechTags.Energy.EU ? lossPerBlock() : 0;
+    }
     // ── Client model data (dynamic pipe model neighbor sizes) ───────────────
 
     @Override
-//? if >=1.21.1 {
-    /*public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
-*///?} else {
-    public net.minecraftforge.client.model.data.ModelData getModelData() {
-//?}
+    protected ModelValues buildModelData() {
         float[] halves = new float[6];
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
             halves[d.ordinal()] = level == null
@@ -312,13 +376,8 @@ public class ElectricWireBlockEntity extends GTBlockEntity implements IEnergyCon
                     : (float) gregtech.engine.machine.PipeGeometry.connectedWireHalfOf(
                             level.getBlockState(worldPosition.relative(d)), d);
         }
-//? if >=1.21.1 {
-        /*return net.neoforged.neoforge.client.model.data.ModelData.builder()
-*///?} else {
-        return net.minecraftforge.client.model.data.ModelData.builder()
-//?}
+        return ModelValues.builder()
                 .with(gregtech.engine.machine.PipeModelData.NEIGHBOR_HALVES, halves)
                 .build();
     }
-
 }

@@ -1,10 +1,10 @@
 package gregtech.client;
 
-import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
-import gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
+import gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -13,28 +13,25 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.DirectionalBlock;
-//? if >=1.21.1 {
-/*import org.joml.Vector3f;
-*///?} else {
-import org.joml.Matrix3f;
-//?}
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /** GT6's extra 48-pixel rotor render pass spans the formed turbine's front 3x3 wall. */
 public final class LargeTurbineRotorRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
-    private static final ResourceLocation IDLE = ResourceLocation.fromNamespaceAndPath(
-            "gt6ce", "textures/block/machines/multiblockmains/turbine.png");
+    private static final ResourceLocation IDLE =
+            ResourceLocation.fromNamespaceAndPath("gt6ce", "textures/block/machines/multiblockmains/turbine.png");
     private static final ResourceLocation ACTIVE = ResourceLocation.fromNamespaceAndPath(
             "gt6ce", "textures/block/machines/multiblockmains/turbine_active.png");
     private static final float FRONT = -0.002f;
 
     public LargeTurbineRotorRenderer(BlockEntityRendererProvider.Context context) {}
 
-    @Override public void render(T be, float partialTick, PoseStack pose, MultiBufferSource buffers,
-                                 int packedLight, int packedOverlay) {
+    @Override
+    public void render(
+            T be, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight, int packedOverlay) {
         boolean formed, active;
         if (be instanceof LargeTurbineControllerBlockEntity steam) {
             formed = steam.isRotorFormed();
@@ -66,11 +63,7 @@ public final class LargeTurbineRotorRenderer<T extends BlockEntity> implements B
         }
         pose.translate(-.5, -.5, -.5);
         Matrix4f matrix = pose.last().pose();
-//? if >=1.21.1 {
-        /*Vector3f normal = pose.last().normal().transform(new Vector3f(0,0,-1));
-*///?} else {
-        Matrix3f normal = pose.last().normal();
-//?}
+        Vector3f normal = pose.last().normal().transform(new Vector3f(0, 0, -1));
         // The same rotation above maps local +X to right and local +Y to up.
         // For vertical turbines +Y points south when facing up, north when facing down.
         Direction right = front.getAxis().isVertical() ? Direction.EAST : front.getClockWise();
@@ -81,21 +74,28 @@ public final class LargeTurbineRotorRenderer<T extends BlockEntity> implements B
         };
         // GT6 draws one 48x48 face over the 3x3 front wall. Split that face on its
         // 16-pixel boundaries so every third receives the light of its own exterior cell.
-        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-            BlockPos outside = be.getBlockPos().relative(right, x).relative(up, y).relative(front);
-            int light = be.getLevel().hasChunkAt(outside)
-                    ? LevelRenderer.getLightColor(be.getLevel(), outside) : packedLight;
-            drawTile(vertices, matrix, normal, x, y, v0, v1, light, packedOverlay);
-        }
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++) {
+                BlockPos outside =
+                        be.getBlockPos().relative(right, x).relative(up, y).relative(front);
+                int light = be.getLevel().hasChunkAt(outside)
+                        ? LevelRenderer.getLightColor(be.getLevel(), outside)
+                        : packedLight;
+                drawTile(vertices, matrix, normal, x, y, v0, v1, light, packedOverlay);
+            }
         pose.popPose();
     }
 
-//? if >=1.21.1 {
-    /*private static void drawTile(VertexConsumer vertices, Matrix4f matrix, Vector3f normal,
-*///?} else {
-    private static void drawTile(VertexConsumer vertices, Matrix4f matrix, Matrix3f normal,
-//?}
-                                 int x, int y, float v0, float v1, int light, int overlay) {
+    private static void drawTile(
+            VertexConsumer vertices,
+            Matrix4f matrix,
+            Vector3f normal,
+            int x,
+            int y,
+            float v0,
+            float v1,
+            int light,
+            int overlay) {
         // Retain the original full-face UV: from outside the north face, world -X
         // is screen-right. Both neighboring tiles use the exact same edge coordinates.
         float x0 = x, x1 = x + 1f, y0 = y, y1 = y + 1f;
@@ -109,20 +109,37 @@ public final class LargeTurbineRotorRenderer<T extends BlockEntity> implements B
         vertex(vertices, matrix, normal, x1, y1, u0, upperV, light, overlay);
     }
 
-//? if >=1.21.1 {
-    /*private static void vertex(VertexConsumer vertices, Matrix4f matrix, Vector3f normal,
-*///?} else {
-    private static void vertex(VertexConsumer vertices, Matrix4f matrix, Matrix3f normal,
-//?}
-                               float x, float y, float u, float v, int light, int overlay) {
-//? if >=1.21.1 {
-        /*vertices.addVertex(matrix, x, y, FRONT).setColor(1f, 1f, 1f, 1f).setUv(u, v)
-                .setOverlay(overlay).setLight(light).setNormal(normal.x(),normal.y(),normal.z());
-*///?} else {
-        vertices.vertex(matrix, x, y, FRONT).color(1f, 1f, 1f, 1f).uv(u, v)
-                .overlayCoords(overlay).uv2(light).normal(normal, 0, 0, -1).endVertex();
-//?}
+    private static void vertex(
+            VertexConsumer vertices,
+            Matrix4f matrix,
+            Vector3f normal,
+            float x,
+            float y,
+            float u,
+            float v,
+            int light,
+            int overlay) {
+        VertexCompat.vertex(
+                vertices,
+                matrix,
+                x,
+                y,
+                FRONT,
+                1f,
+                1f,
+                1f,
+                1f,
+                u,
+                v,
+                overlay,
+                light,
+                normal.x(),
+                normal.y(),
+                normal.z());
     }
 
-    @Override public boolean shouldRenderOffScreen(T be) { return true; }
+    @Override
+    public boolean shouldRenderOffScreen(T be) {
+        return true;
+    }
 }

@@ -345,11 +345,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem item && item.getPrefix().getName().equals("stone")) {
             return gregtech.engine.tool.ManualWorkRules.abrasiveUses(item.getMaterial().getName());
         }
-//? if >=1.21.1 {
-        /*return stack.is(net.neoforged.neoforge.common.Tags.Items.SANDSTONE_BLOCKS) ? 8 : 0;
-*///?} else {
-        return stack.is(net.minecraftforge.common.Tags.Items.SANDSTONE) ? 8 : 0;
-//?}
+        return stack.is(gregtech.platform.Mc.sandstoneItemsTag()) ? 8 : 0;
     }
 
     private Recipe recipe(ItemStack input) {

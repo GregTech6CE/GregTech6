@@ -1,26 +1,30 @@
-# Stonecutter 设计：三层结构与归属
+# Stonecutter 设计：四层结构与归属
 
-本文说明跨版本代码的三层组织结构与代码归属准则。
+本文说明跨版本代码的四层组织结构与代码归属准则。
 
-## 三层结构
+## 四层结构
 
 ```text
-共享代码（两个版本都编译）
-    │ 只依赖版本中立 API
-    ▼
-共享门面（共享代码访问节点能力的通道；内部 //? 或转接）
+纯领域层（api/common + core；纯 Java 17，无 Minecraft/加载器依赖）
+    ▲
+    │
+共享业务层（minecraft/src；两个版本都编译，只依赖版本中立 API）
     │
     ▼
-节点实现（只在一个加载器编译）
+共享薄基类与共享门面（minecraft/src；内部用 //? 吸收签名/数据/注册差异或转接节点实现）
+    │
+    ▼
+节点实现（minecraft/versions/<node>/src；只在一个加载器编译）
 ```
 
-- **共享代码**：业务规则、内容定义、engine 逻辑，以及共享的 `client`/`mixin`/`event`/`network`/`compat` 包；两个版本都编译；不 import 节点类；新增公开签名不出现加载器类型（`GTBlocks`/`GTItems` 是已知例外）。
-- **共享门面**：共享代码使用的版本中立 API；内部用 `//?` 吸收小差异，或转接节点实现；同名方法必须同义；新增门面必须有调用点。
-- **节点实现**：只在一个加载器编译；加载器专属的注册、生命周期、capability、事件、网络、客户端入口、Mixin、KubeJS 接入。节点侧同名包只放加载器专属入口，共享同名包仍在共享输入。
+- **纯领域层**：`api/common` 与 `core` 中的公共协议、纯 Java 内容定义、规则与状态；不依赖 Minecraft 或加载器类型，是跨版本稳定内核。
+- **共享业务层**：位于共享输入 `minecraft/src` 的业务规则、内容定义、engine 逻辑，以及共享的 `client`/`mixin`/`event`/`network`/`compat` 包；两个版本都编译；不 import 节点类；新增公开签名不出现加载器类型（`GTBlocks`/`GTItems` 是已知例外）。
+- **共享薄基类与共享门面**：位于共享输入 `minecraft/src` 的版本中立适配层。**共享门面**提供静态/视图 API，内部用 `//?` 吸收小差异或转接节点实现，同名方法必须同义且有调用点；**共享薄基类**承接 Java `@Override` 签名差异与抽象父类强约束，不携带业务字段或状态。
+- **节点实现**：位于 `minecraft/versions/<node>/src`，只在一个加载器编译；承载加载器专属的注册、生命周期、capability、事件、网络、客户端入口、Mixin、KubeJS 接入。节点侧同名包只放加载器专属入口，共享同名包仍在共享输入。
 
-平台能力的调用方向：共享代码 → 共享门面 → 节点实现。节点实现可以调用共享代码的业务逻辑，但不能把加载器类型泄漏回共享层。共享代码不得直接 import 节点实现；节点实现不引用另一节点专属实现。
+平台能力的调用方向：共享业务层 → 共享薄基类与共享门面 → 节点实现；共享业务层与节点实现按需调用纯领域层。节点实现可以调用共享业务层的逻辑，但不能把加载器类型泄漏回共享层。共享业务层不得直接 import 节点实现；节点实现不引用另一节点专属实现。
 
-三层的具体位置与验收见[平台边界](../packages/platforms.md)。
+源码层与模块依赖关系见[架构总览](../README.md)，平台边界的具体位置与验收见[平台边界](../packages/platforms.md)。
 
 ## 区分与归属
 
@@ -52,7 +56,7 @@
 
 门面只在共享代码确实需要跨版本能力时建立。判断标准：
 
-- 公开签名只出现版本中立类型。
+- 公开签名只出现版本中立类型，**不得向业务层泄漏 1.20.1 / 1.21.1 已分裂的类型**（如 `RecipeHolder`、`CraftingInput`、`ItemInteractionResult`、`RegistryFriendlyByteBuf` 及加载器事件类型）。
 - 同名方法在两个版本同义；语义不同就改名，或在调用点显式选择。
 - 门面必须做适配或有明确契约，不写纯转发。
 - 新增门面必须有调用点；没有调用点的门面不构成边界。
@@ -62,30 +66,58 @@
 
 | 门面 | 所在包 | 职责 | 吸收的差异 |
 | --- | --- | --- | --- |
-| `Mc` | `platform` | 注册表查询与日志等平台 shim | 注册表 API、日志 API |
+| `Mc` | `platform` | 注册表/`ResourceLocation`/标签与战利品路径、实体/食物/引燃/假玩家/开界面与日志平台 shim | 注册表与日志 API、单复数目录、`FoodProperties`/`igniteForSeconds`/`FakePlayerFactory`/`openMenu` 等 |
+| `LoaderHooks` | `platform` | 模组加载查询、加载器事件钩子与原版燃料燃烧时间查询 | `ModList`、`ForgeEventFactory`/`ForgeHooks` ↔ `EventHooks`/`ItemStack#getBurnTime` |
+| `EventRegistrar` / `BlockRightClickContext` | `platform` | 集中注册模组与游戏事件总线监听器及版本中立右键方块事件上下文 | `@EventBusSubscriber` / `IEventBus`、Forge ↔ NeoForge 事件类型与取消/结果语义 |
+| `ModelValues` | `platform` | 服务端安全的模型属性键、构建器与只读视图（由薄基类桥接底层 `ModelData`） | Forge ↔ NeoForge `ModelData` / `ModelProperty` 包名与类型隔离 |
 | `GTToolHelper` | `engine.tool` | 工具谓词、耐久、采集规则 | NBT 与数据组件、电动工具类型 |
 | `StackCompat` | `engine.stack` | 物品/流体身份比较、流体 handler | 数据组件、流体能力 |
 | `StackData` | `engine.stack` | 物品自定义数据读写 | NBT 与数据组件 |
 | `NbtCompat` | `engine.stack` | 物品/流体栈 NBT | provider 签名、序列化形状 |
 | `HandlerNbt` | `engine.stack` | `ItemStackHandler` NBT | provider 签名 |
-| `CoverStackData` | `content.cover` | 覆盖板栈数据读写 | NBT 与数据组件 |
+| `RegistryContext` | `engine.stack` | 无 level 路径按侧解析注册表上下文（`current` / `orCurrent` / `currentActive`） | `EffectiveSide` / `ServerLifecycleHooks` 包名与动态注册表访问 |
+| `EnchantmentCompat` | `engine.stack` | 附魔查询/施加/跨快照重绑定、伤害加成、`postAttack`、诅咒与旧 ID 迁移 | `Enchantment` 动态注册表、`DataComponents.ENCHANTMENTS` / `Holder` 与攻击钩子 API |
+| `WrittenBookCompat` | `engine.stack` | 成书内容读写与 JSON 往返导入导出 | 物品 NBT 标签 ↔ `DataComponents.WRITTEN_BOOK_CONTENT` / `Filterable` |
+| `FluidCompat` | `engine.fluid` | 流体栈复制/替换/比对、水瓶/桶流体与音效及缓冲编解码 | `FluidStack` 组件/NBT、`PotionUtils` ↔ `PotionContents`、桶属性与流编解码 |
 | `ContentRegistrar` | `content.registry` | 加载器中立的物品/方块/方块实体注册视图 | 注册 API、BE 注册表归属 |
+| `DeferredRegistry` | `content.registry` | 加载器中立延迟注册表与 `Entry`（兼 `Supplier<T>` 与 `ResourceKey`）封装 | `DeferredRegister`、`DeferredHolder` ↔ `RegistryObject` 与 `IEventBus` |
+| `SpecialOreBlocks` | `content.registry` | 当前节点已注册特殊矿石方块集合与成员查询 | 1.21.1 `GTSpecialOreBlocks` ↔ 1.20.1 `GTIconSetBlocks` |
 | `GTEngines` / `GTBasicMachines` / `GTBurningBoxes` / `GTSmeltery` / `GTHoppers` | `content.registry` | 机器、燃烧箱、熔炉与 hopper 家族目录 | 注册归属、holder 类型 |
 | `GTManualStations` / `GTFluidPipes` / `GTTanks` / `GTMachineBlockItem` | `content.registry` / `content.block.machine` | 手动工作台、流体管道、储罐与管道物品（共享目录/物品类） | 注册归属、holder 类型、物品类依赖 |
 | `GTMenuTypes` | `content.registry` | 共享菜单目录 | 菜单工厂、holder 类型 |
+| `CraftingGridView` | `content.recipe` | 合成网格只读视图与未裁剪形态转换槽位元数据 | `CraftingContainer` ↔ `CraftingInput` |
+| `CraftingRecipeCompat` | `content.recipe` | 自定义合成配方序列化器包装、去重替换、成分 JSON 与剩余物品计算 | `RecipeSerializer` Codec/`StreamCodec`、`RecipeHolder`、裁剪网格剩余物品 |
+| `RecipeLookupCompat` | `content.recipe` | `RecipeManager` 遍历/替换、烹饪配方构造与合成/冶炼配方查询 | `RecipeHolder`、`CraftingInput` / `SingleRecipeInput`、`DifferenceIngredient` |
+| `GeneratedCraftingSink` | `content.recipe` | 生成合成配方的统一输出汇（运行时批处理与 1.21.1 数据包 JSON 写出） | `Recipe` ↔ `RecipeHolder`、`ShapedRecipePattern`、运行时注入路径 |
+| `VertexCompat` / `BakedQuadCompat` | `client` | 顶点发射、纹理四边形绘制、`ModelPart` 染色与 `BakedQuad` 烘焙/换贴图 | `VertexConsumer` 改名与法线变换、`ModelPart.render`、`QuadBakingVertexConsumer` 与 AO 参数 |
+| `ClientRegistrar` / `ClientRegistration` / `ClientEvents` | `client` | 阶段化客户端注册门面、按领域聚合分发入口与客户端游戏事件统一转发 | `BlockColor`/`ItemColor`(ARGB)、渲染器、界面、扩展、客户端事件与 `Dist.CLIENT` 接入 |
+| `ClientFluidVisuals` | `client` | 客户端流体静态贴图与染色查询 | Forge ↔ NeoForge `IClientFluidTypeExtensions` 包名拆分 |
 | `BakedModelMap` | `client` | 模型 map key、variant 回退与 missing 哨兵 | map key 类型、missing 哨兵 key |
 | `ClientModelEvents` | `client` | `RegisterAdditional` 的模型注册 | plain `ResourceLocation` ↔ `STANDALONE_VARIANT` |
 | `ClientPackFacade` | `client` | pack 工厂与 geometry loader key | Pack 构造、`readMetaAndCreate`、loader key |
 
-平台细节与验收见[共享门面](../packages/platforms/facade.md)。`CoverStackData` 目前是过渡门面，部分方法为纯转发；调用点迁移完成后应收敛。共享目录/物品类的落点偏差案例见[实现落点偏差](Placement/README.md)。
+平台细节与验收见[共享门面](../packages/platforms/facade.md)。`CoverStackData`（`content.cover`）已收敛在 `StackData` / `NbtCompat` 之上，内部不再保留 `//?`（除覆盖板剥离规则 `detached` 外，其余转发方法仍为过渡辅助）。共享目录/物品类的落点偏差案例见[实现落点偏差](Placement/README.md)。
 
 ## 共享薄基类（签名适配）
 
-静态工具门面无法消除 Java `@Override` 签名与抽象父类强约束。共享薄基类作为共享代码与原版父类之间的极薄适配层，集中承接此类跨版本签名差异：
+静态工具门面无法消除 Java `@Override` 签名与抽象父类强约束。共享薄基类作为共享业务层与原版父类之间的极薄适配层，集中承接此类跨版本签名差异：
 
-- **职责边界**：仅用于吸收 `1.20.1` / `1.21.1` 原版覆写签名差异（如 `GTBlockEntity` 承接 `saveAdditional` / `loadAdditional` / `getUpdateTag` / `handleUpdateTag`、`GTBlock` / `GTDirectionalBlock` / `GTHorizontalDirectionalBlock` 承接 `useItemOn` / `useWithoutItem` / `appendHoverText` 与强制 `MapCodec` stub、`GTItem` / `GTBlockItem` 承接 `appendHoverText`）。
+- **职责边界**：仅用于吸收 `1.20.1` / `1.21.1` 原版覆写签名、构造参数与强制 `MapCodec` stub 差异。
+- **签名不泄漏**：暴露给子类的受保护钩子签名只使用版本中立类型或共享视图（如 `HolderLookup.Provider`、`InteractionResult`、`CraftingGridView`），不得向业务子类泄漏 `RecipeHolder`、`CraftingInput`、`ItemInteractionResult`、`RegistryFriendlyByteBuf` 或加载器事件类型。
 - **硬性约束**：禁止向薄基类塞入业务字段、持久化状态或特定机器规则；不得破坏既有继承层次，仅在确实需要统一原版覆写签名的子类链路中插入。
 - **行为等价**：薄基类只做参数转发、空 `provider` 适配与最小 stub（见 [BlockCodec](BlockCodec/README.md)、[Interaction](Interaction/README.md)），不改变运行时逻辑。
+
+当前代表薄基类：
+
+| 薄基类 | 所在包 | 统一钩子与职责 | 吸收的差异 |
+| --- | --- | --- | --- |
+| `GTBlockEntity` | `content.blockentity` | `saveData` / `loadData` / `writeUpdateTag` / `readUpdateTag` / `handleDataPacket` / `buildModelData` 及无组件读写辅助 | `saveAdditional` / `load`(`loadAdditional`) / `getUpdateTag` / `handleUpdateTag` / `onDataPacket` 的 `HolderLookup.Provider` 签名与 `getModelData` 差异 |
+| `GTBlock` / `GTDirectionalBlock` / `GTHorizontalDirectionalBlock` | `content.block` | `useBlock` / `appendTooltip` / `onPlayerWillDestroy` / `onGetCloneItemStack`；后两者集中承接 `MapCodec` stub | `use` ↔ `useItemOn`/`useWithoutItem`、`appendHoverText` `TooltipContext`、`playerWillDestroy` 返回值、`getCloneItemStack` 参数与 1.21.1 抽象 `codec()` |
+| `GTItem` / `GTBlockItem` | `content.item` | `appendTooltip`（带/不带 `HolderLookup.Provider` 重载）与 `onGetUseDuration` | `appendHoverText` 的 `Level` ↔ `Item.TooltipContext`、`getUseDuration` 1 参 ↔ 2 参 |
+| `GTCustomCraftingRecipe` / `GTShapedCraftingRecipe` / `GTShapelessCraftingRecipe` | `content.recipe` | `onMatches` / `onAssemble` / `onGetRemainingItems` 及跨版本构造/工厂适配 | 构造器 `id` 与 `ShapedRecipePattern`、`CraftingContainer` ↔ `CraftingInput`、`RegistryAccess` ↔ `HolderLookup.Provider` |
+| `BuiltInPackResources` | `engine.resource` | 虚拟内置资源包/数据包薄基类与 `createPack` 工厂 | `AbstractPackResources` 构造器与 `Pack.readMetaAndCreate`（`PackLocationInfo` / `PackSelectionConfig`） |
+| `GTContainerScreen` | `client.gui` | 统一 1.20.1 背景绘制与 `onMouseScrolled` / `forwardMouseScrolled` 滚轮适配 | `renderBackground` 自动调用时机与 `mouseScrolled` 3 参 ↔ 4 参 |
+| `GTBakedModel` / `GTBakedModelWrapper` | `client` | `quads` / `renderTypes` / `particleIcon` / `ambientOcclusionOverride` / `modelData` 统一钩子 | `IDynamicBakedModel` / `BakedModelWrapper` 的 `ModelData`、`ChunkRenderTypeSet` 与 `TriState` AO 签名 |
 
 ## Provider 基础
 
@@ -94,7 +126,7 @@
 - `HolderLookup.Provider` 在 1.20.1 已经存在，`RegistryAccess extends HolderLookup.Provider`；缺的是 vanilla 方法重载，不是类型本身。
 - 服务端由 `WorldLoader` 构建，客户端在 1.21.1 由 `ClientboundRegistryDataPacket` 同步（1.20.1 随登录包下发）。
 - 重载或切换世界后可能失效，不能缓存到静态字段。
-- 无 level 路径（`getUpdateTag`、客户端 tooltip）需要按侧取；当前 `GTToolEnchantments` 与 `FluidDisplayBinding` 各自维护 `currentLookup()`，目标是统一的 `RegistryContext`（待建）。
+- 无 level 路径（`getUpdateTag`、客户端 tooltip 等）通过共享门面 `RegistryContext` 按侧解析：`RegistryContext.current()` 按“当前服务端 → 客户端连接 → 内置注册表基线”顺序返回非空上下文（如 `FluidDisplayBinding`），`RegistryContext.currentActive()` 按当前逻辑侧返回活跃世界/连接上下文（如 `GTToolEnchantments` 处理 1.21.1 动态附魔注册表），无活跃世界时返回 `null`。
 - `Holder` 身份跨快照会变；`ItemEnchantments` 按身份比较，跨快照混用需要重新解析。
 
 ## //? 的归属
@@ -120,7 +152,7 @@
 
 ## 与节点实现的关系
 
-节点实现只在对应加载器编译，负责注册、生命周期、capability、事件、网络、客户端入口、Mixin 与 KubeJS 接入。调用方向与边界见[三层结构](#三层结构)。
+节点实现只在对应加载器编译，负责注册、生命周期、capability、事件、网络、客户端入口、Mixin 与 KubeJS 接入。调用方向与边界见[四层结构](#四层结构)。
 
 节点页面：
 

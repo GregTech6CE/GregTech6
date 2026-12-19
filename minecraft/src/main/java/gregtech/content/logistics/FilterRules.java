@@ -7,8 +7,7 @@ import net.minecraft.world.item.*;
  * This is not the original item-retriever cover's metadata-only set matching.
  */
 public final class FilterRules {
-    private FilterRules() {
-    }
+    private FilterRules() {}
 
     public static boolean itemMatches(ItemStack templateStack, ItemStack candidateStack) {
         return FilterPolicy.matches(
@@ -19,13 +18,11 @@ public final class FilterRules {
     }
 
     public static String prefix(ItemStack candidateStack) {
-        if (candidateStack.isEmpty())
-            return "";
+        if (candidateStack.isEmpty()) return "";
         if (candidateStack.getItem() instanceof gregtech.engine.material.MaterialFormItem formItem)
             return formItem.getPrefix().getName();
         if (candidateStack.getItem() instanceof gregtech.engine.inventory.ContainerShapeLike formItem
-                && formItem.shapeId().equals("cell"))
-            return "capcellcon";
+                && formItem.shapeId().equals("cell")) return "capcellcon";
         if (candidateStack.getItem() instanceof BlockItem formItem
                 && formItem.getBlock() instanceof gregtech.engine.inventory.PipeFormLike pipeForm)
             return pipePrefix(pipeForm.pipeSizeName());
@@ -34,24 +31,14 @@ public final class FilterRules {
             return materialBlock.prefix().getName();
         // Known standard material forms bridge Forge tag conventions to original prefixes.
         // Do not treat arbitrary forge tags (e.g. ores/metals) as interchangeable prefixes.
-        for (String[] tagMapping : new String[][]{
-                {"ingots", "ingot"},
-                {"nuggets", "nugget"},
-                {"dusts", "dust"},
-                {"plates", "plate"},
-                {"rods", "stick"},
-                {"gems", "gem"}})
-//? if >=1.21.1 {
-            /*if (candidateStack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", tagMapping[0])))
-                    || candidateStack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", tagMapping[0]))))
-                return tagMapping[1];
-*///?} else {
-            if (candidateStack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", tagMapping[0]))))
-                return tagMapping[1];
-//?}
+        for (String[] tagMapping : new String[][] {
+            {"ingots", "ingot"},
+            {"nuggets", "nugget"},
+            {"dusts", "dust"},
+            {"plates", "plate"},
+            {"rods", "stick"},
+            {"gems", "gem"}
+        }) if (gregtech.platform.Mc.isCommonItemTag(candidateStack, tagMapping[0])) return tagMapping[1];
         return "";
     }
 

@@ -12,30 +12,25 @@ import gregtech.engine.mod.GregTechIdentity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import org.slf4j.Logger;
 //? if >=1.21.1 {
 /*import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 *///?} else {
 import java.util.function.Supplier;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.PacketDistributor;
 //?}
 
 /** The ore atlas follows the same login and reload sequence as the recipes and tags. */
-@EventBusSubscriber(modid = GregTechIdentity.MOD_ID)
 public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenDatapackConfig.SyncPayload datapack)
 //? if >=1.21.1 {
 /*        implements CustomPacketPayload
@@ -63,11 +58,21 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenData
     public Type<PacketSyncOreGeneration> type() {
         return TYPE;
     }
+
+    private void send(ServerPlayer player) {
+        if (NetworkRegistry.hasChannel(player.connection, TYPE.id())) PacketDistributor.sendToPlayer(player, this);
+    }
     *///?} else {
     public static void handle(PacketSyncOreGeneration packet, Supplier<NetworkEvent.Context> context) {
         var network = context.get();
         network.enqueueWork(packet::apply);
         network.setPacketHandled(true);
+    }
+
+    private void send(ServerPlayer player) {
+        if (GTPackets.ORE_GENERATION.isRemotePresent(player.connection.connection)) {
+            GTPackets.ORE_GENERATION.send(PacketDistributor.PLAYER.with(() -> player), this);
+        }
     }
     //?}
 
@@ -202,24 +207,11 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenData
         return count;
     }
 
-    @SubscribeEvent
-    public static void sync(OnDatapackSyncEvent event) {
-        var players = event.getPlayerList();
-        var player = event.getPlayer();
+    public static void sync(@Nullable ServerPlayer player, PlayerList players) {
         if (player == null && players.getPlayers().isEmpty()) return;
         var packet = new PacketSyncOreGeneration(
                 OreGenerationSummary.capture(players.getServer()), WorldgenDatapackConfig.currentSyncPayload());
         if (player != null) packet.send(player);
         else players.getPlayers().forEach(packet::send);
-    }
-
-    private void send(ServerPlayer player) {
-        //? if >=1.21.1 {
-        /*if (NetworkRegistry.hasChannel(player.connection, TYPE.id())) PacketDistributor.sendToPlayer(player, this);
-        *///?} else {
-        if (GTPackets.ORE_GENERATION.isRemotePresent(player.connection.connection)) {
-            GTPackets.ORE_GENERATION.send(PacketDistributor.PLAYER.with(() -> player), this);
-        }
-        //?}
     }
 }

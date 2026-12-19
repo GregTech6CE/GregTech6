@@ -38,17 +38,39 @@ public final class OriginalHandCraftingRows {
     }
 
     public static void add(GeneratedCraftingSink sink, Consumer<ResourceLocation> onAdded) {
+        publish(sink, onAdded, data -> {
+            rodsAndCasings(data);
+            remaining(data);
+        });
+    }
+
+    public static void addRodsAndCasings(GeneratedCraftingSink sink) {
+        publish(sink, null, OriginalHandCraftingRows::rodsAndCasings);
+    }
+
+    public static void addRemaining(GeneratedCraftingSink sink) {
+        publish(sink, null, OriginalHandCraftingRows::remaining);
+    }
+
+    private static void publish(GeneratedCraftingSink sink, Consumer<ResourceLocation> onAdded, Consumer<Emitter> generate) {
         if (sink.isDatapack()) {
             throw new UnsupportedOperationException("OriginalHandCraftingRows requires a runtime crafting sink");
         }
-        var data = new Emitter(sink, onAdded);
+        generate.accept(new Emitter(sink, onAdded));
+        if (sink.writtenCount() > 0) sink.commit();
+    }
+
+    private static void rodsAndCasings(Emitter data) {
+        rods(data);
+        machineCasings(data);
+    }
+
+    private static void remaining(Emitter data) {
         legacyEnergyDevices(data);
         crystalChargersAndItemBarrels(data);
-        rods(data);
         finishRawToolHeads(data);
         circularSawBlades(data);
         int electricHeads = electricToolHeads(data);
-        machineCasings(data);
         woodenBuckets(data);
         woodenClubs(data);
         addAxles(data);
@@ -57,7 +79,6 @@ public final class OriginalHandCraftingRows {
         int wire = wires(data), pipe = pipes(data), anvil = anvils(data), bar = bars(data);
         int circuit = circuits(data), cell = cells(data), store = storage(data);
         int wall = metalWalls(data);
-        if (sink.writtenCount() > 0) sink.commit();
         com.mojang.logging.LogUtils.getLogger().info("[gregtech] Original native hand crafting: gearboxes={} transformers={} rotation-engines={} pumps={} wire={} pipes={} anvils={} bars={} circuits={} cells={} storage={} walls={} electric-heads={}",
                 gearboxes, transformers, engines, pumps, wire, pipe, anvil, bar, circuit, cell, store, wall, electricHeads);
     }

@@ -2,34 +2,28 @@ package gregtech.client;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.BakedModelWrapper;
-*///?} else {
-import net.minecraftforge.client.model.BakedModelWrapper;
-//?}
 import org.jetbrains.annotations.Nullable;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /** Block-item display transforms (inventory / first-person / third-person). */
 public final class BlockItemModelHelper {
     /** The eight vanilla display contexts, which {@link ItemTransforms} keeps as plain fields. */
     private static final ItemDisplayContext[] VANILLA_CONTEXTS = {
-            ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
-            ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-            ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
-            ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
-            ItemDisplayContext.HEAD,
-            ItemDisplayContext.GUI,
-            ItemDisplayContext.GROUND,
-            ItemDisplayContext.FIXED
+        ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+        ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+        ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
+        ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
+        ItemDisplayContext.HEAD,
+        ItemDisplayContext.GUI,
+        ItemDisplayContext.GROUND,
+        ItemDisplayContext.FIXED
     };
 
     private static volatile ItemTransforms BLOCK_ITEM_TRANSFORMS = ItemTransforms.NO_TRANSFORMS;
@@ -86,8 +80,7 @@ public final class BlockItemModelHelper {
      * The display of {@code primary} over the display of {@code fallback}: a context {@code primary}
      * sets is kept, every other context and modded context comes from {@code fallback}.
      */
-    public static ItemTransforms mergeTransforms(@Nullable ItemTransforms primary,
-                                                 @Nullable ItemTransforms fallback) {
+    public static ItemTransforms mergeTransforms(@Nullable ItemTransforms primary, @Nullable ItemTransforms fallback) {
         ItemTransforms first = primary == null ? ItemTransforms.NO_TRANSFORMS : primary;
         ItemTransforms second = fallback == null ? ItemTransforms.NO_TRANSFORMS : fallback;
         if (isEmpty(first)) return second;
@@ -115,17 +108,19 @@ public final class BlockItemModelHelper {
      * do, which is the case for every template item of {@code gt6ce:shared_inventory}: those carry
      * no display of their own and no overrides.
      */
-    public static @Nullable BakedModel applyContext(@Nullable BakedModel inner,
-                                                    @Nullable ItemTransforms contextTransforms,
-                                                    @Nullable ItemOverrides contextOverrides,
-                                                    boolean useAmbientOcclusion,
-                                                    boolean usesBlockLight) {
+    public static @Nullable BakedModel applyContext(
+            @Nullable BakedModel inner,
+            @Nullable ItemTransforms contextTransforms,
+            @Nullable ItemOverrides contextOverrides,
+            boolean useAmbientOcclusion,
+            boolean usesBlockLight) {
         if (inner == null) return null;
         ItemTransforms transforms = contextTransforms == null ? ItemTransforms.NO_TRANSFORMS : contextTransforms;
         ItemOverrides overrides = contextOverrides == null ? ItemOverrides.EMPTY : contextOverrides;
         boolean noTransforms = isEmpty(transforms);
         boolean noOverrides = overrides == ItemOverrides.EMPTY;
-        if (noTransforms && noOverrides
+        if (noTransforms
+                && noOverrides
                 && useAmbientOcclusion == inner.useAmbientOcclusion()
                 && usesBlockLight == inner.usesBlockLight()) {
             return inner;
@@ -146,7 +141,7 @@ public final class BlockItemModelHelper {
      * <p>The wrapped render passes are handed out unwrapped on purpose: {@code ItemRenderer} asks a
      * pass for its quads and render types only, and the camera transform is applied to this model.
      */
-    private static final class ContextBakedModel extends BakedModelWrapper<BakedModel> {
+    private static final class ContextBakedModel extends GTBakedModelWrapper<BakedModel> {
         private final ItemTransforms contextTransforms;
         private final ItemOverrides contextOverrides;
         private final boolean noContextTransforms;
@@ -154,13 +149,14 @@ public final class BlockItemModelHelper {
         private final boolean ambientOcclusion;
         private final boolean blockLight;
 
-        private ContextBakedModel(BakedModel inner,
-                                  ItemTransforms contextTransforms,
-                                  ItemOverrides contextOverrides,
-                                  boolean noContextTransforms,
-                                  boolean noContextOverrides,
-                                  boolean ambientOcclusion,
-                                  boolean blockLight) {
+        private ContextBakedModel(
+                BakedModel inner,
+                ItemTransforms contextTransforms,
+                ItemOverrides contextOverrides,
+                boolean noContextTransforms,
+                boolean noContextOverrides,
+                boolean ambientOcclusion,
+                boolean blockLight) {
             super(inner);
             this.contextTransforms = contextTransforms;
             this.contextOverrides = contextOverrides;
@@ -194,12 +190,12 @@ public final class BlockItemModelHelper {
         }
 
         /**
-         * {@link BakedModelWrapper} forwards this to the wrapped model, which would then apply that
+         * {@link GTBakedModelWrapper} forwards this to the wrapped model, which would then apply that
          * model's own display; the camera has to see the merged one instead.
          */
         @Override
-        public BakedModel applyTransform(ItemDisplayContext context, PoseStack poseStack,
-                                         boolean applyLeftHandTransform) {
+        public BakedModel applyTransform(
+                ItemDisplayContext context, PoseStack poseStack, boolean applyLeftHandTransform) {
             getTransforms().getTransform(context).apply(applyLeftHandTransform, poseStack);
             return this;
         }

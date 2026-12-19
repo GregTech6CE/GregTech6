@@ -2,36 +2,26 @@ package gregtech.client;
 
 import gregtech.content.registry.GTToolItems;
 import gregtech.platform.Mc;
+import gregtech.platform.ModelValues;
+import java.util.function.Consumer;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
-import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.data.ModelProperty;
-import net.minecraft.core.registries.BuiltInRegistries;
-//?}
 
 public final class GTToolModel {
-    public static final ModelProperty<ItemStack> STACK = new ModelProperty<>();
+    public static final ModelValues.Key<ItemStack> STACK = ModelValues.key();
 
     private GTToolModel() {}
 
-    public static void registerIconsetModels(ModelEvent.RegisterAdditional event) {
+    public static void registerIconsetModels(Consumer<ResourceLocation> registrar) {
         for (ResourceLocation icon : ToolIconSets.allRegisteredIcons()) {
-            ClientModelEvents.registerAdditional(event, iconsetModelId(icon));
-            ClientModelEvents.registerAdditional(event, iconsetOverlayModelId(icon));
+            registrar.accept(iconsetModelId(icon));
+            registrar.accept(iconsetOverlayModelId(icon));
         }
     }
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
-
+    public static void onModifyBakingResult(BakedModelMap models) {
         for (var entry : GTToolItems.all().entrySet()) {
             ResourceLocation itemId = Mc.itemId(entry.getValue().get());
             if (itemId == null) {
@@ -42,20 +32,15 @@ public final class GTToolModel {
                 models.put(itemId, "inventory", new GTToolBakedModel(base));
             }
         }
-//? if >=1.21.1 {
-        /*for (var holder:gregtech.content.registry.GTElectricItems.tools()) {
-            var id=BuiltInRegistries.ITEM.getKey(holder.get());
-*///?} else {
-        for (var holder:gregtech.content.registry.GTElectricItems.all()) {
-            var id=BuiltInRegistries.ITEM.getKey(holder.get());
-//?}
-            var base=models.get(id, "inventory");
-            if (base!=null)models.put(id, "inventory", new GTToolBakedModel(base));
+        for (var holder : gregtech.content.registry.GTElectricItems.tools()) {
+            var id = BuiltInRegistries.ITEM.getKey(holder.get());
+            var base = models.get(id, "inventory");
+            if (base != null) models.put(id, "inventory", new GTToolBakedModel(base));
         }
     }
 
-    public static ModelData data(ItemStack stack) {
-        return ModelData.builder().with(STACK, stack).build();
+    public static ModelValues data(ItemStack stack) {
+        return ModelValues.builder().with(STACK, stack).build();
     }
 
     public static ResourceLocation iconsetModelId(ResourceLocation icon) {

@@ -2,45 +2,28 @@ package gregtech.content.recipe;
 
 import gregtech.content.multiblock.StructureLayoutOverlayRuntime;
 import gregtech.network.PacketSyncStructureLayouts;
+import gregtech.platform.LoaderHooks;
+import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
-
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-*///?} else {
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.TagsUpdatedEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.server.ServerLifecycleHooks;
-//?}
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 
 /**
  * Applies addon structure layouts after tags bind, then sends them to clients.
  * A formed machine reads the layout again on its next structure check.
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class StructureLayoutLifecycle {
     private StructureLayoutLifecycle() {}
 
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void tags(TagsUpdatedEvent event) {
-        if (!event.shouldUpdateStaticData()) return;
-        var server = ServerLifecycleHooks.getCurrentServer();
+    public static void tags(boolean shouldUpdateStaticData) {
+        if (!shouldUpdateStaticData) return;
+        var server = LoaderHooks.currentServer();
         if (server != null) apply(server);
     }
 
     /** Integrated startup binds tags before the server handle exists. {@code /reload} uses {@link #tags}. */
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void started(ServerStartedEvent event) {
-        apply(event.getServer());
+    public static void started(MinecraftServer server) {
+        apply(server);
     }
 
     private static void apply(MinecraftServer server) {
@@ -49,10 +32,8 @@ public final class StructureLayoutLifecycle {
     }
 
     /** Both loaders fire this before the recipe packet, once per joining player or once per reload. */
-    @SubscribeEvent
-    public static void sync(OnDatapackSyncEvent event) {
-        var player = event.getPlayer();
+    public static void sync(@Nullable ServerPlayer player, PlayerList players) {
         if (player != null) PacketSyncStructureLayouts.send(player);
-        else PacketSyncStructureLayouts.send(event.getPlayerList().getServer());
+        else PacketSyncStructureLayouts.send(players.getServer());
     }
 }

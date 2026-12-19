@@ -1,20 +1,18 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.content.data.MaterialPrefix;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.ShapelessRecipe;
-
+import gregtech.engine.material.GTMaterialRegistry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 
 /**
  * Mirrors GT6 {@code AdvancedCrafting1ToY}/{@code AdvancedCraftingXToY} tooltip indexing.
@@ -27,7 +25,8 @@ public final class ShapelessRecipeTooltipIndex {
 
     private ShapelessRecipeTooltipIndex() {}
 
-    public static void rebuild(RecipeManager recipes,
+    public static void rebuild(
+            RecipeManager recipes,
             @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         INPUT_COUNTS.clear();
         registerBuiltInPrefixChains();
@@ -67,23 +66,16 @@ public final class ShapelessRecipeTooltipIndex {
         }
     }
 
-    private static void scanShapelessRecipes(RecipeManager recipes,
+    private static void scanShapelessRecipes(
+            RecipeManager recipes,
             @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        for (var recipe : recipes.getAllRecipesFor(RecipeType.CRAFTING)) {
-//? if >=1.21.1 {
-            /*if (!(recipe.value() instanceof ShapelessRecipe shapeless)) {
-*///?} else {
+        for (var recipe : RecipeLookupCompat.craftingRecipes(recipes)) {
             if (!(recipe instanceof ShapelessRecipe shapeless)) {
-//?}
                 continue;
             }
-//? if >=1.21.1 {
-            /*ItemStack result = shapeless.getResultItem(lookup);
-*///?} else {
-            ItemStack result = shapeless.getResultItem(null);
-//?}
-            var outputItem=gregtech.engine.material.MaterialEquivalence.form(result);
-            if (result.isEmpty() || outputItem==null) {
+            ItemStack result = RecipeLookupCompat.resultItem(shapeless, lookup);
+            var outputItem = gregtech.engine.material.MaterialEquivalence.form(result);
+            if (result.isEmpty() || outputItem == null) {
                 continue;
             }
 
@@ -96,8 +88,9 @@ public final class ShapelessRecipeTooltipIndex {
                     }
                 }
             }
-            var inputItem=inputs.size()==1?gregtech.engine.material.MaterialEquivalence.form(inputs.get(0)):null;
-            if (inputItem==null) {
+            var inputItem =
+                    inputs.size() == 1 ? gregtech.engine.material.MaterialEquivalence.form(inputs.get(0)) : null;
+            if (inputItem == null) {
                 continue;
             }
             if (inputItem.material().resolve() != outputItem.material().resolve()) {
@@ -111,7 +104,9 @@ public final class ShapelessRecipeTooltipIndex {
         if (outputPrefix == null || material == null || inputCount <= 0) {
             return;
         }
-        INPUT_COUNTS.computeIfAbsent(key(outputPrefix, material), k -> new ArrayList<>()).add(inputCount);
+        INPUT_COUNTS
+                .computeIfAbsent(key(outputPrefix, material), k -> new ArrayList<>())
+                .add(inputCount);
     }
 
     public static List<Integer> inputAmounts(MaterialPrefix outputPrefix, GTMaterial material) {

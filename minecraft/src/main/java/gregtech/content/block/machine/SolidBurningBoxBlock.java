@@ -48,13 +48,11 @@ public class SolidBurningBoxBlock extends GTFacingMachineBlock implements Entity
 //?}
     }
 
-//? if >=1.21.1 {
-    /*@Override
-    protected java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,
+    @Override
+    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,
             net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
     }
-*///?}
 
     public SolidBurningBoxBlock(MachineSpec spec, Properties properties) {
         super(spec, properties);

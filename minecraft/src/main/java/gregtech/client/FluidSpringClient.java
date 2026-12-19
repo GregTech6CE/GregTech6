@@ -1,48 +1,39 @@
 package gregtech.client;
 
-import gregtech.content.registry.GTFluidSprings;
+import gregtech.content.block.FluidSpringBlock;
 import gregtech.content.blockentity.FluidSpringBlockEntity;
-import net.minecraft.core.registries.BuiltInRegistries;
+import gregtech.content.registry.GTFluidSprings;
+import gregtech.engine.stack.BlockEntityData;
+import gregtech.platform.Mc;
+import java.util.Arrays;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.bus.api.SubscribeEvent;
-@net.neoforged.fml.common.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID,
-        bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-*///?} else {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID,
-        bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-//?}
-public final class FluidSpringClient {
 
-    private FluidSpringClient() {
-    }
+/** Shared model wrapping and fluid tint callbacks for world fluid springs. */
+public final class FluidSpringClient {
+    private FluidSpringClient() {}
 
     public static Fluid fluid(ItemStack stack) {
-        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem item
-                && item.getBlock() instanceof gregtech.content.block.FluidSpringBlock block && block.spring() != null)
-        return BuiltInRegistries.FLUID.get(ResourceLocation.parse(block.spring().fluidId()));
-        var data = gregtech.engine.stack.BlockEntityData.read(stack);
+        if (stack.getItem() instanceof BlockItem item
+                && item.getBlock() instanceof FluidSpringBlock block
+                && block.spring() != null) {
+            return Mc.fluid(Mc.parseId(block.spring().fluidId()));
+        }
+        var data = BlockEntityData.read(stack);
         var id = data == null ? null : ResourceLocation.tryParse(data.getString("spring"));
-        return id != null && BuiltInRegistries.FLUID.containsKey(id) ? BuiltInRegistries.FLUID.get(id) : Fluids.WATER;
+        return id != null && Mc.hasFluid(id) ? Mc.fluid(id) : Fluids.WATER;
     }
-    public static void models(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
+
+    public static void models(BakedModelMap models) {
         for (var block : GTFluidSprings.allBlocks()) {
-            var fluid = ((gregtech.content.block.FluidSpringBlock) block).spring();
-            var output = fluid == null ? Fluids.WATER : BuiltInRegistries.FLUID.get(ResourceLocation.parse(fluid.fluidId()));
-            var blockId = BuiltInRegistries.BLOCK.getKey(block);
+            var fluid = ((FluidSpringBlock) block).spring();
+            var output = fluid == null ? Fluids.WATER : Mc.fluid(Mc.parseId(fluid.fluidId()));
+            var blockId = Mc.blockId(block);
             // FluidSpringBlock has no state properties, so its only blockstate variant is "".
             var stateModel = models.get(blockId, "");
             if (stateModel != null) models.put(blockId, "", new FluidSpringBakedModel(stateModel, output));
@@ -50,18 +41,28 @@ public final class FluidSpringClient {
             if (itemModel != null) models.put(blockId, "inventory", new FluidSpringBakedModel(itemModel, output));
         }
     }
-    @SubscribeEvent public static void blocks(RegisterColorHandlersEvent.Block event) {
-        event.register((state, level, pos, layer) -> {
-            var definition = ((gregtech.content.block.FluidSpringBlock) state.getBlock()).spring();
-            Fluid output = definition == null ? Fluids.WATER : BuiltInRegistries.FLUID.get(ResourceLocation.parse(definition.fluidId()));
-            if (definition == null && level != null && pos != null && level.getBlockEntity(pos) instanceof FluidSpringBlockEntity be
-                    && be.fluid() != null) output = be.fluid();
-            return layer == 0 ? IClientFluidTypeExtensions.of(output).getTintColor() : 0xFFFFFFFF;
-        }, GTFluidSprings.allBlocks());
+
+    public static void registerBlockColors(ClientRegistrar.BlockColors colors) {
+        colors.register(
+                (state, level, pos, layer) -> {
+                    var definition = ((FluidSpringBlock) state.getBlock()).spring();
+                    Fluid output = definition == null ? Fluids.WATER : Mc.fluid(Mc.parseId(definition.fluidId()));
+                    if (definition == null
+                            && level != null
+                            && pos != null
+                            && level.getBlockEntity(pos) instanceof FluidSpringBlockEntity be
+                            && be.fluid() != null) {
+                        output = be.fluid();
+                    }
+                    return layer == 0 ? ClientFluidVisuals.tintColor(output) : 0xFFFFFFFF;
+                },
+                GTFluidSprings.allBlocks());
     }
-    @SubscribeEvent public static void items(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0 ? IClientFluidTypeExtensions.of(fluid(stack)).getTintColor() : 0xFFFFFFFF,
-                java.util.Arrays.stream(GTFluidSprings.allBlocks()).map(net.minecraft.world.level.block.Block::asItem).toArray(
-                        net.minecraft.world.item.Item[]::new));
+
+    public static void registerItemColors(ClientRegistrar.ItemColors colors) {
+        Item[] items =
+                Arrays.stream(GTFluidSprings.allBlocks()).map(Block::asItem).toArray(Item[]::new);
+        colors.registerArgb(
+                (stack, layer) -> layer == 0 ? ClientFluidVisuals.tintColor(fluid(stack)) : 0xFFFFFFFF, items);
     }
 }

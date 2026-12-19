@@ -2,6 +2,9 @@
 
 本页是 Stonecutter 分类总览，按作用对象划分 13 个分类，设计、用法与模板见[设计](design.md)、[用法](usage.md)、[模板](templates.md)。
 
+> [!NOTE]
+> 各分类子目录下的文档（`<分类>/README.md` 与 `<分类>/<子类型>.md`）为历史迁移样例归档，不再随每个清理批次同步更新。当前权威分层规则与代表门面/薄基类清单见[设计](design.md)，实时分支统计与波次分布以 [`tools/stonecutter/audit_stonecutter_matrix.py`](../../../tools/stonecutter/audit_stonecutter_matrix.py) 扫描输出为准。
+
 ## 差异来源 × 处置策略总览
 
 跨版本 `//?` 分支按“差异来源 × 处置策略”正交归因（治理总纲见 [issue #422](https://github.com/GregTech6CE/GregTech6/issues/422)）；全量实时统计与波次导出由 [`audit_stonecutter_matrix.py`](../../../tools/stonecutter/audit_stonecutter_matrix.py) 生成。

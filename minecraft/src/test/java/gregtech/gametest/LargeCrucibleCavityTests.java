@@ -435,7 +435,7 @@ public final class LargeCrucibleCavityTests {
                 hit.getBlockPos().getZ() + 0.5D);
         var event = new PlayerInteractEvent.RightClickBlock(
                 player, InteractionHand.MAIN_HAND, hit.getBlockPos(), hit);
-        CrucibleInteractionHandler.onRightClickBlock(event);
+        CrucibleInteractionHandler.onRightClickBlock(gregtech.platform.EventRegistrar.rightClickBlock(event));
 //? if >=1.21.1 {
         /*return event.getUseItem() == net.neoforged.neoforge.common.util.TriState.FALSE;
 *///?} else {

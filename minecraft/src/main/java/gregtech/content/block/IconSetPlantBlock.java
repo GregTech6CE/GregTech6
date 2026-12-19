@@ -28,8 +28,10 @@ public class IconSetPlantBlock extends BushBlock {
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
-//? if >=1.21.1 {
-    /*@Override public java.util.List<net.minecraft.world.item.ItemStack> getDrops(net.minecraft.world.level.block.state.BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder builder){return java.util.List.of(new net.minecraft.world.item.ItemStack(this));}
-*///?} else {
-//?}
+    @Override
+    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+            net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+        return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
+    }
 }

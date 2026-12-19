@@ -2,9 +2,12 @@ package gregtech.client;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.item.GTToolItem;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.content.item.GTToolItem;
+import gregtech.platform.ModelValues;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -17,18 +20,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /** Composites handle + head material layers (or a tinted iconset for headless tools). */
-public final class GTToolBakedModel implements BakedModel {
+public final class GTToolBakedModel extends GTBakedModel {
     private final BakedModel base;
     private final ItemStack stack;
     private final ItemOverrides overrides;
@@ -45,45 +40,88 @@ public final class GTToolBakedModel implements BakedModel {
 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction, RandomSource random) {
-        return quadsForStack(stack, state, direction, random, null, ModelData.EMPTY);
+        return quadsForStack(stack, state, direction, random, null, ModelValues.EMPTY);
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction, RandomSource random,
-                                    ModelData data, @Nullable net.minecraft.client.renderer.RenderType renderType) {
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction direction,
+            RandomSource random,
+            ModelValues data,
+            @Nullable net.minecraft.client.renderer.RenderType renderType) {
         ItemStack fromData = data.get(GTToolModel.STACK);
         ItemStack effective = fromData != null && !fromData.isEmpty() ? fromData : stack;
         return quadsForStack(effective, state, direction, random, renderType, data);
     }
 
-    private List<BakedQuad> quadsForStack(ItemStack effective, @Nullable BlockState state, @Nullable Direction direction,
-                                          RandomSource random, @Nullable net.minecraft.client.renderer.RenderType renderType,
-                                          ModelData data) {
-        if (effective.isEmpty() || !(effective.getItem() instanceof GTToolItem)&&!(effective.getItem() instanceof gregtech.content.item.ElectricToolItem)) {
-            return base.getQuads(state, direction, random, data, renderType);
+    private List<BakedQuad> quadsForStack(
+            ItemStack effective,
+            @Nullable BlockState state,
+            @Nullable Direction direction,
+            RandomSource random,
+            @Nullable net.minecraft.client.renderer.RenderType renderType,
+            ModelValues data) {
+        if (effective.isEmpty()
+                || !(effective.getItem() instanceof GTToolItem)
+                        && !(effective.getItem() instanceof gregtech.content.item.ElectricToolItem)) {
+            return GTBakedModel.quadsOf(base, state, direction, random, data, renderType);
         }
         List<BakedQuad> quads = buildQuads(effective, direction, random, renderType);
-        return quads.isEmpty() ? base.getQuads(state, direction, random, data, renderType) : quads;
+        return quads.isEmpty() ? GTBakedModel.quadsOf(base, state, direction, random, data, renderType) : quads;
     }
 
-    private List<BakedQuad> buildQuads(ItemStack stack, @Nullable Direction direction, RandomSource random,
-                                       @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric){
-            var spec=electric.definition();String body=switch (spec.name()){case "Drill"->"handle_electric_drill";case "Mixer"->"handle_electric_mixer";case "Trimmer"->"handle_electric_trimmer";case "BuzzSaw"->"handle_buzzsaw";case "Screwdriver"->"handle_electric_screwdriver";default->"power_unit_"+spec.tierName();};
-            var out=new ArrayList<BakedQuad>();appendIconsetQuads(out,ToolIconSets.icon(body),0,direction,random,renderType);
-            if (java.util.Set.of("Drill","Mixer","Trimmer").contains(spec.name()))appendIconsetQuads(out,ToolIconSets.icon("tip_electric_"+spec.name().toLowerCase(java.util.Locale.ROOT)),1,direction,random,renderType);
-            else appendMaterialQuads(out,electric.headMaterial(stack),gregtech.engine.prefix.PrefixRegistry.byName(spec.headPrefix()),1,direction,random,renderType);
+    private List<BakedQuad> buildQuads(
+            ItemStack stack,
+            @Nullable Direction direction,
+            RandomSource random,
+            @Nullable net.minecraft.client.renderer.RenderType renderType) {
+        if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
+            var spec = electric.definition();
+            String body = switch (spec.name()) {
+                case "Drill" -> "handle_electric_drill";
+                case "Mixer" -> "handle_electric_mixer";
+                case "Trimmer" -> "handle_electric_trimmer";
+                case "BuzzSaw" -> "handle_buzzsaw";
+                case "Screwdriver" -> "handle_electric_screwdriver";
+                default -> "power_unit_" + spec.tierName();
+            };
+            var out = new ArrayList<BakedQuad>();
+            appendIconsetQuads(out, ToolIconSets.icon(body), 0, direction, random, renderType);
+            if (java.util.Set.of("Drill", "Mixer", "Trimmer").contains(spec.name()))
+                appendIconsetQuads(
+                        out,
+                        ToolIconSets.icon("tip_electric_" + spec.name().toLowerCase(java.util.Locale.ROOT)),
+                        1,
+                        direction,
+                        random,
+                        renderType);
+            else
+                appendMaterialQuads(
+                        out,
+                        electric.headMaterial(stack),
+                        gregtech.engine.prefix.PrefixRegistry.byName(spec.headPrefix()),
+                        1,
+                        direction,
+                        random,
+                        renderType);
             return out;
         }
-        GTToolType type = ((GTToolItem)stack.getItem()).toolType();
+        GTToolType type = ((GTToolItem) stack.getItem()).toolType();
         GTMaterial head = GTToolHelper.getHead(stack);
         GTMaterial handle = GTToolHelper.getHandle(stack);
 
         List<BakedQuad> quads = new ArrayList<>();
         if (type == GTToolType.GEM_PICK) {
             appendMaterialQuads(quads, handle, MaterialPrefix.stick, 0, direction, random, renderType);
-            appendMaterialQuads(quads, GTToolHelper.gemPickBodyMaterial(), MaterialPrefix.toolHeadPickaxe,
-                    ToolIconSets.OVERLAY_TINT, direction, random, renderType);
+            appendMaterialQuads(
+                    quads,
+                    GTToolHelper.gemPickBodyMaterial(),
+                    MaterialPrefix.toolHeadPickaxe,
+                    ToolIconSets.OVERLAY_TINT,
+                    direction,
+                    random,
+                    renderType);
             appendMaterialQuads(quads, head, MaterialPrefix.toolHeadPickaxeGem, 1, direction, random, renderType);
         } else if (type.requiresHeadAssembly()) {
             MaterialPrefix headPrefix = type.headPrefix();
@@ -101,38 +139,53 @@ public final class GTToolBakedModel implements BakedModel {
             }
         } else if (type.headlessIcon() != null) {
             appendIconsetQuads(quads, type.headlessIcon(), 0, direction, random, renderType);
-            if (type.definition().isGun())appendIconsetQuads(quads,type.handleIcon(),1,direction,random,renderType);
+            if (type.definition().isGun())
+                appendIconsetQuads(quads, type.handleIcon(), 1, direction, random, renderType);
         }
         return quads;
     }
 
-    private void appendMaterialQuads(List<BakedQuad> out, GTMaterial material, MaterialPrefix prefix, int tintIndex,
-                                     @Nullable Direction direction, RandomSource random,
-                                     @Nullable net.minecraft.client.renderer.RenderType renderType) {
+    private void appendMaterialQuads(
+            List<BakedQuad> out,
+            GTMaterial material,
+            MaterialPrefix prefix,
+            int tintIndex,
+            @Nullable Direction direction,
+            RandomSource random,
+            @Nullable net.minecraft.client.renderer.RenderType renderType) {
         BakedModel model = GTToolModelResolver.materialModel(material, prefix);
         if (model == null) {
             return;
         }
-        for (BakedQuad quad : model.getQuads(null, direction, random, ModelData.EMPTY, renderType)) {
-            out.add(retint(quad,quad.getTintIndex()==0?tintIndex:ToolIconSets.OVERLAY_TINT));
+        for (BakedQuad quad : GTBakedModel.quadsOf(model, null, direction, random, renderType)) {
+            out.add(retint(quad, quad.getTintIndex() == 0 ? tintIndex : ToolIconSets.OVERLAY_TINT));
         }
     }
 
-    private void appendIconsetQuads(List<BakedQuad> out, ResourceLocation icon, int colorTint,
-                                    @Nullable Direction direction, RandomSource random,
-                                    @Nullable net.minecraft.client.renderer.RenderType renderType) {
+    private void appendIconsetQuads(
+            List<BakedQuad> out,
+            ResourceLocation icon,
+            int colorTint,
+            @Nullable Direction direction,
+            RandomSource random,
+            @Nullable net.minecraft.client.renderer.RenderType renderType) {
         appendIconsetLayer(out, GTToolModel.iconsetModelId(icon), colorTint, direction, random, renderType);
-        appendIconsetLayer(out, GTToolModel.iconsetOverlayModelId(icon), ToolIconSets.OVERLAY_TINT, direction, random, renderType);
+        appendIconsetLayer(
+                out, GTToolModel.iconsetOverlayModelId(icon), ToolIconSets.OVERLAY_TINT, direction, random, renderType);
     }
 
-    private void appendIconsetLayer(List<BakedQuad> out, ResourceLocation modelId, int tintIndex,
-                                    @Nullable Direction direction, RandomSource random,
-                                    @Nullable net.minecraft.client.renderer.RenderType renderType) {
+    private void appendIconsetLayer(
+            List<BakedQuad> out,
+            ResourceLocation modelId,
+            int tintIndex,
+            @Nullable Direction direction,
+            RandomSource random,
+            @Nullable net.minecraft.client.renderer.RenderType renderType) {
         BakedModel model = GTToolModelResolver.iconsetModel(modelId);
         if (model == null) {
             return;
         }
-        for (BakedQuad quad : model.getQuads(null, direction, random, ModelData.EMPTY, renderType)) {
+        for (BakedQuad quad : GTBakedModel.quadsOf(model, null, direction, random, renderType)) {
             out.add(retint(quad, tintIndex));
         }
     }
@@ -187,9 +240,14 @@ public final class GTToolBakedModel implements BakedModel {
         }
 
         @Override
-        public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level,
-                                  @Nullable LivingEntity entity, int seed) {
-            if (!(stack.getItem() instanceof gregtech.content.item.ElectricToolItem) && (!(stack.getItem() instanceof GTToolItem) || !GTToolHelper.isTool(stack))) {
+        public BakedModel resolve(
+                BakedModel model,
+                ItemStack stack,
+                @Nullable ClientLevel level,
+                @Nullable LivingEntity entity,
+                int seed) {
+            if (!(stack.getItem() instanceof gregtech.content.item.ElectricToolItem)
+                    && (!(stack.getItem() instanceof GTToolItem) || !GTToolHelper.isTool(stack))) {
                 return base;
             }
             return new GTToolBakedModel(base, stack);

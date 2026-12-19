@@ -28,9 +28,11 @@ public final class BehaviorMachineCustomScreen extends BehaviorMachineHostScreen
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {}
 
     // The addon owns the entire custom screen, including its title and decoration.
-    @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {}
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {}
 
-    @Override public net.minecraft.client.renderer.Rect2i titleBounds() {
+    @Override
+    public net.minecraft.client.renderer.Rect2i titleBounds() {
         return new net.minecraft.client.renderer.Rect2i(0, 0, 0, 0);
     }
 
@@ -56,18 +58,10 @@ public final class BehaviorMachineCustomScreen extends BehaviorMachineHostScreen
                 || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
-//? if >=1.21.1 {
-/*    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        return custom.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
-                || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-    }
-*///?} else {
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scroll) {
-        return custom.mouseScrolled(mouseX, mouseY, scroll) || super.mouseScrolled(mouseX, mouseY, scroll);
+    protected boolean onMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return forwardMouseScrolled(custom, mouseX, mouseY, scrollX, scrollY);
     }
-//?}
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {

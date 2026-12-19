@@ -6,17 +6,13 @@ import com.google.gson.JsonObject;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.block.stone.StoneType;
-import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
-import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTWires;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -49,17 +45,12 @@ public final class HandMaterialCraftingRecipes {
         rocks(rows, GTMaterialRegistry.get("Basalt"), new ItemStack(Items.BASALT));
         rocks(rows, GTMaterialRegistry.get("Netherrack"), new ItemStack(Items.NETHERRACK));
         rocks(rows, GTMaterialRegistry.get("Endstone"), new ItemStack(Items.END_STONE));
-        for (var type : StoneType.values()) {
-            var block = GTBlocks.getStone(type, StoneVariant.COBBLE);
-            if (block != null) rocks(rows, type.material(), new ItemStack(block));
-        }
         var empty = GTMaterialRegistry.get("Empty");
         for (var material : GTMaterialRegistry.allMaterials()) {
             if (!material.isValid() || material.has(MaterialProperty.ANTIMATTER)) continue;
             // Loader_OreProcessing:181-192 shapeless rows. Their conditions are per row, not the
             // CraftFrom family's COATED.NOT, so they run before the coated filter.
             shapeless(rows, material, empty);
-            machineCasings(rows, material);
             if (coated(material)) continue;
             handForms(rows, material);
             smallGear(rows, material);
@@ -217,19 +208,11 @@ public final class HandMaterialCraftingRecipes {
         gemStick(rows, material, "stick", "gemExquisite", 4, stick, new String[] {"s ", "fX"});
         gemStick(rows, material, "stick", "gemLegendary", 8, stick, new String[] {"s ", "fX"});
 
-        // GT6's CraftFrom rows also file gems and ingots into a lens, sticks and arrow heads.
+        // GT6's CraftFrom rows for lenses and arrow heads.
         var lens = mat("lens", material);
         if (!lens.isEmpty() && !plateGem.isEmpty())
             put(rows, "craft/lens/" + m, List.of("X ", " f"),
                     Map.of("X", form("plateGem", material), "f", FILE), copy(lens, 1));
-        var ingot = mat("ingot", material);
-        if (!stick.isEmpty() && !ingot.isEmpty())
-            put(rows, "craft/stick_ingot/" + m, List.of("X ", " f"),
-                    Map.of("X", form("ingot", material), "f", FILE), copy(stick, 1));
-        var billet = mat("billet", material);
-        if (!stick.isEmpty() && !billet.isEmpty())
-            put(rows, "craft/stick_billet/" + m, List.of("X ", " f"),
-                    Map.of("X", form("billet", material), "f", FILE), copy(stick, 1));
         var arrowHead = mat("toolHeadArrow", material);
         if (!arrowHead.isEmpty()) {
             var chips = mat("gemChipped", material);
@@ -250,32 +233,6 @@ public final class HandMaterialCraftingRecipes {
                             "S", form("stick", material),
                             "h", HAMMER,
                             "w", WRENCH), copy(wheels, 1));
-    }
-
-    /**
-     * GT6's {@code OreProcessing_CraftFrom} rows also give the four machine-casing grades a
-     * workbench row (six plates, two long rods and a wrench), separate from the Welder family.
-     * GT6 only excludes ANTIMATTER here, so coated materials keep these rows.
-     */
-    private static void machineCasings(Map<ResourceLocation, JsonObject> rows, GTMaterial material) {
-        String m = slug(material);
-        var rods = mat("stickLong", material);
-        if (rods.isEmpty()) return;
-        for (var grade : List.of(
-                Map.entry("plate", BlockMaterialPrefix.casingMachine),
-                Map.entry("plateDouble", BlockMaterialPrefix.casingMachineDouble),
-                Map.entry("plateQuadruple", BlockMaterialPrefix.casingMachineQuadruple),
-                Map.entry("plateDense", BlockMaterialPrefix.casingMachineDense))) {
-            var plates = mat(grade.getKey(), material);
-            var output = GTBlocks.getStack(grade.getValue(), material);
-            if (plates.isEmpty() || output.isEmpty()) continue;
-            put(rows, "craft/casing_machine/" + MaterialPrefix.camelToSnake(grade.getKey()) + "/" + m,
-                    List.of("YXX", "XwX", "XXY"),
-                    Map.of("X", form(grade.getKey(), material),
-                            "Y", form("stickLong", material),
-                            "w", WRENCH),
-                    copy(output, 1));
-        }
     }
 
     /**

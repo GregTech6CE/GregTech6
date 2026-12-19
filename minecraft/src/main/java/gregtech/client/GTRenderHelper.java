@@ -4,7 +4,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Direction;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -28,8 +27,8 @@ public final class GTRenderHelper {
      * GT6 machine overlay: 3x3 grid on all six faces; connection markers on {@code aimedSide}
      * with {@code frontFacing} as the connected direction.
      */
-    public static void drawFacingMachineWrenchOverlay(PoseStack poseStack, VertexConsumer consumer,
-                                                      Direction aimedSide, Direction frontFacing, float shade) {
+    public static void drawFacingMachineWrenchOverlay(
+            PoseStack poseStack, VertexConsumer consumer, Direction aimedSide, Direction frontFacing, float shade) {
         GTWrenchOverlay.drawMachineOverlay(poseStack, consumer, aimedSide, frontFacing, shade);
     }
 
@@ -37,8 +36,8 @@ public final class GTRenderHelper {
      * GT6 pipe wrench overlay: 3x3 grid on all six faces; connection markers on {@code aimedSide}
      * for all directions set in the {@code connections} bit mask.
      */
-    public static void drawPipeWrenchOverlay(PoseStack poseStack, VertexConsumer consumer,
-                                              Direction aimedSide, int connections, float shade) {
+    public static void drawPipeWrenchOverlay(
+            PoseStack poseStack, VertexConsumer consumer, Direction aimedSide, int connections, float shade) {
         GTWrenchOverlay.drawPipeOverlay(poseStack, consumer, aimedSide, connections, shade);
     }
 
@@ -67,7 +66,9 @@ public final class GTRenderHelper {
     /** {@code codechicken.lib.vec.Rotation.sideRotations[side]} (side 0=DOWN .. 5=EAST). */
     static void applySideRotation(PoseStack poseStack, Direction side) {
         switch (side) {
-            case DOWN -> { /* sideRotations[0] identity */ }
+            case DOWN -> {
+                /* sideRotations[0] identity */
+            }
             case UP -> poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
             case NORTH -> poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
             case SOUTH -> poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
@@ -76,20 +77,28 @@ public final class GTRenderHelper {
         }
     }
 
-    static void line(VertexConsumer consumer, Matrix4f pose, Matrix3f normal,
-                     float r, float g, float b, float a,
-                     float x1, float y1, float z1, float x2, float y2, float z2) {
+    static void line(
+            VertexConsumer consumer,
+            Matrix4f pose,
+            Matrix3f normal,
+            float r,
+            float g,
+            float b,
+            float a,
+            float x1,
+            float y1,
+            float z1,
+            float x2,
+            float y2,
+            float z2) {
         // RenderType.lines uses Normal as the line tangent to expand it on screen.
         // A face normal collapses the grid when looking straight at that face.
         var tangent = new org.joml.Vector3f(x2 - x1, y2 - y1, z2 - z1).normalize();
-//? if >=1.21.1 {
-        /*var direction=normal.transform(tangent);
-        consumer.addVertex(pose,x1,y1,z1).setColor(r,g,b,a).setNormal(direction.x(),direction.y(),direction.z());
-        consumer.addVertex(pose,x2,y2,z2).setColor(r,g,b,a).setNormal(direction.x(),direction.y(),direction.z());
-*///?} else {
-        consumer.vertex(pose, x1, y1, z1).color(r, g, b, a).normal(normal, tangent.x(), tangent.y(), tangent.z()).endVertex();
-        consumer.vertex(pose, x2, y2, z2).color(r, g, b, a).normal(normal, tangent.x(), tangent.y(), tangent.z()).endVertex();
-//?}
+        var direction = normal.transform(tangent);
+        VertexCompat.posColorNormal(
+                consumer, pose, x1, y1, z1, r, g, b, a, direction.x(), direction.y(), direction.z());
+        VertexCompat.posColorNormal(
+                consumer, pose, x2, y2, z2, r, g, b, a, direction.x(), direction.y(), direction.z());
     }
 
     /** GT6 pulsing overlay shade from {@code CLIENT_TIME}. */

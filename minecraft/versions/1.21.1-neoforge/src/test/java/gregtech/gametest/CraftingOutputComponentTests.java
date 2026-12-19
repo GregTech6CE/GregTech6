@@ -105,6 +105,21 @@ public final class CraftingOutputComponentTests {
         helper.assertTrue(
                 firstById.keySet().stream().anyMatch(id -> id.getPath().startsWith("form_conversion/")),
                 "material conversions present after regeneration");
+        // NeoForge scans in insertion order. Only the rod and casing families should move ahead
+        // of the material conversions, leaving ordinary hand recipes behind them.
+        var earlyHand = firstById.keySet().stream()
+                .map(ResourceLocation::getPath)
+                .takeWhile(path -> !path.startsWith("form_conversion/"))
+                .filter(path -> path.startsWith("hand/"))
+                .toList();
+        helper.assertTrue(
+                earlyHand.contains("hand/rod/ingot/iron")
+                        && earlyHand.contains("hand/rod/billet/iron")
+                        && earlyHand.contains("hand/machine_casing/casing_machine/steel_galvanized"),
+                "ingot rods, billet rods and casings precede material conversions");
+        helper.assertTrue(
+                earlyHand.stream().allMatch(p -> p.startsWith("hand/rod/") || p.startsWith("hand/machine_casing/")),
+                "unrelated hand recipes stay after material conversions");
         assertPoweredToolAssembly(helper, firstById);
         assertStreamCodecRoundTrips(helper, firstById);
         helper.succeed();

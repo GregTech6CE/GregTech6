@@ -89,15 +89,11 @@ public final class FunctionalBlockTooltips {
         lines.add(energy(
                 "gt.lang.energy.input", data.heatInput(), "gt.td.short.energy.heat", inputFace, ChatFormatting.GREEN));
         lines.add(energy(
-                "gt.lang.energy.capacity", data.heatCapacity(), "gt.td.short.energy.heat", null, ChatFormatting.GREEN));
-        lines.add(energy(
                 "gt.lang.energy.output",
                 data.steamOutput(),
-                "gt.td.long.energy.steam",
+                "gt.td.short.energy.steam",
                 outputFace,
                 ChatFormatting.RED));
-        lines.add(energy(
-                "gt.lang.energy.capacity", data.steamCapacity(), "gt.td.long.energy.steam", null, ChatFormatting.RED));
     }
 
     private static void appendBoilerHazards(List<Component> lines) {

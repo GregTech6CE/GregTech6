@@ -1,12 +1,12 @@
 package gregtech.content.block.machine;
 
-import gregtech.engine.machine.CrucibleSpec;
-import gregtech.engine.machine.GTMachineBlock;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.machine.CrucibleSpec;
+import gregtech.engine.machine.GTMachineBlock;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -22,13 +22,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
-
 /** Mold basin (GT6 {@code MultiTileEntityBasin}) — open-top basin producing solid cast blocks. */
 public class MoldBasinBlock extends Block implements EntityBlock, GTMachineBlock {
-    private static final VoxelShape INTERIOR = Shapes.box(
-            1 / 16.0D, 1 / 16.0D, 1 / 16.0D,
-            15 / 16.0D, 1.0D, 15 / 16.0D);
+    private static final VoxelShape INTERIOR =
+            Shapes.box(1 / 16.0D, 1 / 16.0D, 1 / 16.0D, 15 / 16.0D, 1.0D, 15 / 16.0D);
     private static final VoxelShape SHELL = Shapes.join(Shapes.block(), INTERIOR, BooleanOp.ONLY_FIRST);
 
     /** Open cavity: this block's interaction shape and the inner-wall probe of its wall faces. */
@@ -52,20 +49,48 @@ public class MoldBasinBlock extends Block implements EntityBlock, GTMachineBlock
         registerDefaultState(stateDefinition.any());
     }
 
-    public CrucibleSpec spec() { return spec; }
+    public CrucibleSpec spec() {
+        return spec;
+    }
 
-    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHELL; }
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHELL;
+    }
 
     /**
      * Vanilla cauldron parity: raycast the open mouth, not the walls, so a click aimed at an inner
      * wall reports the top face and places against the block above instead of the opposite side.
      */
-    @Override public VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) { return INTERIOR; }
-    @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return COLLISION; }
-    @Override public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHELL; }
-    @Override public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) { return false; }
-    @Override public boolean useShapeForLightOcclusion(BlockState state) { return true; }
-    @Override public boolean skipRendering(BlockState state, BlockState adjacentState, Direction side) { return false; }
+    @Override
+    public VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return INTERIOR;
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return COLLISION;
+    }
+
+    @Override
+    public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHELL;
+    }
+
+    @Override
+    public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+        return false;
+    }
+
+    @Override
+    public boolean useShapeForLightOcclusion(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public boolean skipRendering(BlockState state, BlockState adjacentState, Direction side) {
+        return false;
+    }
 
     @Nullable
     @Override
@@ -76,7 +101,8 @@ public class MoldBasinBlock extends Block implements EntityBlock, GTMachineBlock
     @Nullable
     @Override
     @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) return null;
         return type == GTBlockEntities.MOLD_BASIN.get()
                 ? (lvl, pos, st, be) -> MoldBasinBlockEntity.serverTick(lvl, pos, st, (MoldBasinBlockEntity) be)
@@ -100,8 +126,10 @@ public class MoldBasinBlock extends Block implements EntityBlock, GTMachineBlock
                 .sound(SoundType.STONE)
                 .requiresCorrectToolForDrops();
     }
-//? if >=1.21.1 {
-    /*@Override public java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder builder){return java.util.List.of(new ItemStack(this));}
-*///?} else {
-//?}
+
+    @Override
+    public java.util.List<ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+        return java.util.List.of(new ItemStack(this));
+    }
 }

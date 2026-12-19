@@ -1,39 +1,22 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
 
-import gregtech.api.material.MaterialTextureSet;
-import gregtech.engine.material.MaterialFormItem;
-import gregtech.content.registry.GTItems;
-import gregtech.platform.Mc;
 import com.mojang.logging.LogUtils;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
-//? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-*///?} else {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.fml.common.Mod;
-//?}
-import org.slf4j.Logger;
-
+import gregtech.api.material.MaterialTextureSet;
+import gregtech.content.registry.GTItems;
+import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.mod.GregTechIdentity;
+import gregtech.platform.Mc;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
 
-//? if >=1.21.1 {
-/*/^* Material inventory models and tint; this subscriber is never loaded on a dedicated server. ^/
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-*///?} else {
 /**
  * Maps each material item to a shared icon model ({@code models/item/material/{textureSet}/{prefix}.json}).
- * Per-material color comes from item tint on layer 0  - no per-item JSON required.
+ * Per-material color comes from item tint on layer 0 — no per-item JSON required.
  */
-@Mod.EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-//?}
 public final class MaterialClientModels {
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -43,23 +26,23 @@ public final class MaterialClientModels {
      * Shared models under {@code models/item/material/...} must be registered explicitly or they are never baked.
      * Register exactly the combinations a registered item asks for, so this list and the model pack agree.
      */
-    public static void registerSharedModels(ModelEvent.RegisterAdditional event) {
+    public static void registerSharedModels(Consumer<ResourceLocation> registrar) {
         Set<ResourceLocation> registered = new HashSet<>();
         for (MaterialSharedModelIndex.ItemModel model : MaterialSharedModelIndex.items()) {
             ResourceLocation location = MaterialIcons.sharedModelLocation(model.set(), model.prefix());
             if (registered.add(location)) {
-                ClientModelEvents.registerAdditional(event, location);
+                registrar.accept(location);
             }
         }
     }
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        BakedModelMap models = BakedModelMap.of(event.getModels());
+    public static void onModifyBakingResult(BakedModelMap models) {
         int aliased = 0;
         int missing = 0;
 
         for (var entry : GTItems.allEntries()) {
-            if (!(entry.get() instanceof MaterialFormItem item) || item.getPrefix().isAddon()) {
+            if (!(entry.get() instanceof MaterialFormItem item)
+                    || item.getPrefix().isAddon()) {
                 continue;
             }
             if (item instanceof gregtech.content.item.EnergyCrystalItem) {
@@ -78,8 +61,11 @@ public final class MaterialClientModels {
             aliased++;
         }
 
-        LOGGER.info("[{}] Material model aliasing: {} mapped, {} missing shared model",
-                GregTechIdentity.REGISTRY_NAMESPACE, aliased, missing);
+        LOGGER.info(
+                "[{}] Material model aliasing: {} mapped, {} missing shared model",
+                GregTechIdentity.REGISTRY_NAMESPACE,
+                aliased,
+                missing);
     }
 
     private static BakedModel resolveSharedModel(BakedModelMap models, MaterialFormItem item) {
@@ -87,15 +73,4 @@ public final class MaterialClientModels {
         return ClientModelEvents.findInherited(
                 models, primary, set -> MaterialIcons.sharedModelLocation(set, item.getPrefix()));
     }
-
-//? if >=1.21.1 {
-    /*@SubscribeEvent
-    public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
-        for (var entry : GTItems.allEntries()) {
-            if (entry.get() instanceof gregtech.content.item.EnergyCrystalItem) continue;
-            MaterialFormItem item = (MaterialFormItem) entry.get();
-            event.register((stack, layer) -> 0xFF000000 | (layer == 0 ? item.getTintColor() : 0xFFFFFF), entry.get());
-        }
-    }
-*///?}
 }

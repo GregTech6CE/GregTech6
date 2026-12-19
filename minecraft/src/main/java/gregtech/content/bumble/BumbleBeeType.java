@@ -1,14 +1,10 @@
 package gregtech.content.bumble;
-import gregtech.platform.Mc;
 
+import gregtech.platform.Mc;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -51,13 +47,19 @@ public enum BumbleBeeType {
     }
 
     /** The item id suffix, e.g. {@code princess} (the id is {@code <species>_<suffix>}). */
-    public String suffix() { return suffix; }
+    public String suffix() {
+        return suffix;
+    }
 
     /** Whether this is one of GT6's "scanned" variants ({@code meta % 10} 5/6/7/9). */
-    public boolean scanned() { return scanned; }
+    public boolean scanned() {
+        return scanned;
+    }
 
     /** Whether the port registers this type's items. */
-    public boolean registered() { return registered; }
+    public boolean registered() {
+        return registered;
+    }
 
     /** GT6's {@code bumbleType} value for this type. */
     public int meta() {
@@ -100,10 +102,14 @@ public enum BumbleBeeType {
     }
 
     /** Whether the type can breed: GT6's queens and princesses are the royal ones. */
-    public boolean royal() { return aliveVariant() == PRINCESS || aliveVariant() == QUEEN; }
+    public boolean royal() {
+        return aliveVariant() == PRINCESS || aliveVariant() == QUEEN;
+    }
 
     /** Whether the bee is alive (GT6's dead types drop out of every breeding path). */
-    public boolean alive() { return aliveVariant() != DEAD; }
+    public boolean alive() {
+        return aliveVariant() != DEAD;
+    }
 
     /** The type of a port bee item, or null when the stack is not a bee. */
     @Nullable
@@ -112,8 +118,9 @@ public enum BumbleBeeType {
         ResourceLocation id = Mc.itemId(stack.getItem());
         if (id == null) return null;
         // Longest suffix first, so "_scanned_drone" is not read as "_drone".
-        for (BumbleBeeType type : new BumbleBeeType[]{SCANNED_PRINCESS, SCANNED_DRONE, SCANNED_QUEEN,
-                SCANNED_DEAD, PRINCESS, QUEEN, DRONE, DEAD}) {
+        for (BumbleBeeType type : new BumbleBeeType[] {
+            SCANNED_PRINCESS, SCANNED_DRONE, SCANNED_QUEEN, SCANNED_DEAD, PRINCESS, QUEEN, DRONE, DEAD
+        }) {
             if (id.getPath().endsWith("_" + type.suffix())) return type;
         }
         return null;
@@ -126,7 +133,8 @@ public enum BumbleBeeType {
         if (type == null) return null;
         ResourceLocation id = Mc.itemId(stack.getItem());
         if (id == null) return null;
-        String prefix = id.getPath().substring(0, id.getPath().length() - type.suffix().length() - 1);
+        String prefix =
+                id.getPath().substring(0, id.getPath().length() - type.suffix().length() - 1);
         return GTBumbleSpecies.byPrefix(prefix);
     }
 
@@ -142,14 +150,13 @@ public enum BumbleBeeType {
 
     @Nullable
     private static Item item(GTBumbleSpecies.Species species, BumbleBeeType type) {
-        Item item = Mc.item(
-                ResourceLocation.fromNamespaceAndPath("gt6ce", itemId(species, type)));
+        Item item = Mc.item(ResourceLocation.fromNamespaceAndPath("gt6ce", itemId(species, type)));
         return item == null || item == net.minecraft.world.item.Items.AIR ? null : item;
     }
 
     /** A bee stack of this species and type, optionally carrying a genome, or an empty stack. */
-    public static ItemStack stack(GTBumbleSpecies.Species species, BumbleBeeType type,
-                                 @Nullable CompoundTag genes, int count) {
+    public static ItemStack stack(
+            GTBumbleSpecies.Species species, BumbleBeeType type, @Nullable CompoundTag genes, int count) {
         Item item = item(species, type);
         if (item == null) return ItemStack.EMPTY;
         ItemStack stack = new ItemStack(item, Math.max(1, count));

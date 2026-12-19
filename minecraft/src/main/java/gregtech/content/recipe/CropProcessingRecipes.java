@@ -9,7 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.minecraft.core.registries.BuiltInRegistries;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 //?}
@@ -24,15 +23,11 @@ public final class CropProcessingRecipes {
     private void crop(String inputId,String fluidName,int amount,long chance,String residueId) {
         var input=Mc.item(ResourceLocation.parse(inputId));
         var residue=Mc.item(ResourceLocation.fromNamespaceAndPath("gt6ce",residueId));
-        var fluid=GTFluids.still(fluidName);
-//? if >=1.21.1 {
-        /*if (input==null || input==net.minecraft.world.item.Items.AIR || residue==null || residue==net.minecraft.world.item.Items.AIR || fluid==null || !fluid.isBound()) throw new IllegalStateException("Unresolved crop recipe: "+inputId+" / "+fluidName);
-*///?} else {
-        if (input==null || residue==null || fluid==null || !fluid.isPresent()) throw new IllegalStateException("Unresolved crop recipe: "+inputId+" / "+fluidName);
-//?}
-        add(MachineRecipeMaps.Squeezer,new ItemStack(input),new ItemStack(residue),new FluidStack(fluid.get(),amount),chance-1000);
+        var fluid=GTFluids.stillFluid(fluidName);
+        if (input==null || input==net.minecraft.world.item.Items.AIR || residue==null || residue==net.minecraft.world.item.Items.AIR || fluid==null) throw new IllegalStateException("Unresolved crop recipe: "+inputId+" / "+fluidName);
+        add(MachineRecipeMaps.Squeezer,new ItemStack(input),new ItemStack(residue),new FluidStack(fluid,amount),chance-1000);
         int pressed=CropProcessingCatalog.pressed(amount);
-        add(MachineRecipeMaps.Juicer,new ItemStack(input),new ItemStack(residue),new FluidStack(fluid.get(),pressed),chance);
+        add(MachineRecipeMaps.Juicer,new ItemStack(input),new ItemStack(residue),new FluidStack(fluid,pressed),chance);
         add(MachineRecipeMaps.Shredder,new ItemStack(input),new ItemStack(residue),FluidStack.EMPTY,chance);
         add(MachineRecipeMaps.Mortar,new ItemStack(input),new ItemStack(residue),FluidStack.EMPTY,chance/2);
     }

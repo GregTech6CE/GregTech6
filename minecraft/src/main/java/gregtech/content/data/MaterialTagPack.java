@@ -14,6 +14,7 @@ import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.material.VanillaUnificationDefinitions;
+import gregtech.engine.resource.BuiltInPackResources;
 import gregtech.platform.Mc;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,42 +25,27 @@ import net.minecraft.server.packs.repository.*;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.AddPackFindersEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.AddPackFindersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Consumer;
 
 /** Registry-driven built-in datapack: avoids thousands of tiny processResources files. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID,bus=EventBusSubscriber.Bus.MOD)
-public final class MaterialTagPack extends AbstractPackResources {
+public final class MaterialTagPack extends BuiltInPackResources {
     private Map<ResourceLocation,byte[]> resources;
     private ResourcePrefixIndex index;
-//? if >=1.21.1 {
-    /*public MaterialTagPack(PackLocationInfo info) { super(info); }
-*///?} else {
-    public MaterialTagPack(String id) { super(id,true); }
-//?}
-    @SubscribeEvent public static void packs(AddPackFindersEvent event) {
-        if (event.getPackType()!=PackType.SERVER_DATA) return;
-        event.addRepositorySource(output->{
-//? if >=1.21.1 {
-            /*var location=new PackLocationInfo("gt6ce:material_tags",Component.literal("GregTech material tags"),PackSource.BUILT_IN,Optional.empty());
-            var pack=Pack.readMetaAndCreate(location,new Pack.ResourcesSupplier(){
-                public PackResources openPrimary(PackLocationInfo info){return new MaterialTagPack(info);}
-                public PackResources openFull(PackLocationInfo info,Pack.Metadata metadata){return new MaterialTagPack(info);}
-            },PackType.SERVER_DATA,new PackSelectionConfig(true,Pack.Position.BOTTOM,true));
-*///?} else {
-            var pack=Pack.readMetaAndCreate("gt6ce:material_tags",Component.literal("GregTech material tags"),true,
-                    MaterialTagPack::new,PackType.SERVER_DATA,Pack.Position.BOTTOM,PackSource.BUILT_IN);
-//?}
+
+    public MaterialTagPack(Descriptor descriptor) { super(descriptor); }
+
+    public static void registerPacks(PackType packType, Consumer<RepositorySource> addRepositorySource) {
+        if (packType != PackType.SERVER_DATA) return;
+        addRepositorySource.accept(output -> {
+            var pack = BuiltInPackResources.createPack(
+                    "gt6ce:material_tags",
+                    Component.literal("GregTech material tags"),
+                    PackType.SERVER_DATA,
+                    Pack.Position.BOTTOM,
+                    MaterialTagPack::new);
             if (pack!=null) output.accept(pack);
         });
     }
@@ -648,21 +634,11 @@ public final class MaterialTagPack extends AbstractPackResources {
     }
 
     private static String tagKind(String kind) {
-//? if >=1.21.1 {
-        /*return switch (kind) { case "items" -> "item"; case "blocks" -> "block"; case "fluids" -> "fluid"; default -> kind; };
-*///?} else {
-        return kind;
-//?}
+        return gregtech.platform.Mc.tagDirectory(kind);
     }
     /** 1.21.1 stores tags under singular directories; callers keep the 1.20.1 plural spelling. */
     private static String tagPath(String path) {
-//? if >=1.21.1 {
-        /*return path.replace(":tags/items/", ":tags/item/")
-                .replace(":tags/blocks/", ":tags/block/")
-                .replace(":tags/fluids/", ":tags/fluid/");
-*///?} else {
-        return path;
-//?}
+        return gregtech.platform.Mc.normalizeTagPath(path);
     }
     public IoSupplier<InputStream> getRootResource(String... path) {
         if (path.length!=1||!path[0].equals("pack.mcmeta"))return null;

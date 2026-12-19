@@ -3,25 +3,17 @@
 package gregtech.content.transport.pipe.fluid;
 
 import gregtech.GregTechConfig;
+import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import java.util.*;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-*///?} else {
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.event.TickEvent;
-@Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-//?}
+
 public final class FluidPipeTickPhases {
     /** A sleeping pipe still runs this often so a missed wake-up cannot strand fluid forever. */
     private static final int HEARTBEAT_TICKS = 600;
+
     private static final Map<Level, State> STATES = new IdentityHashMap<>();
 
     private FluidPipeTickPhases() {}
@@ -40,12 +32,14 @@ public final class FluidPipeTickPhases {
         final Set<FluidPipeBlockEntity> woken = new LinkedHashSet<>();
         /** The queue being iterated, so a wake does not add the running pipe again. */
         Set<FluidPipeBlockEntity> current;
+
         boolean ticking;
         int phase = 2;
         /** The block-entity pass currently collecting pending pipes. */
         long generation;
         /** True between start of tick and the first ticker call that opens the next pass. */
         boolean expectPass = true;
+
         long nextRank;
         long pendingMaxRank = -1;
 
@@ -105,7 +99,9 @@ public final class FluidPipeTickPhases {
         if (queue.ticking) {
             // All neighbours have the opposite parity, so waking during the first phase still
             // leaves the pipe's own (second) phase ahead in this same tick.
-            if (queue.phase == 0 && parity(pipe) == 0 && queue.current != null
+            if (queue.phase == 0
+                    && parity(pipe) == 0
+                    && queue.current != null
                     && !queue.current.contains(pipe)
                     && pipe.schedulerGeneration() == queue.generation) {
                 queue.woken.add(pipe);
@@ -148,20 +144,13 @@ public final class FluidPipeTickPhases {
         queue.woken.remove(pipe);
     }
 
-//? if >=1.21.1 {
-    /*@SubscribeEvent public static void start(LevelTickEvent.Pre event) { tick(event.getLevel()); }
-    @SubscribeEvent public static void unload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) { STATES.remove(event.getLevel()); }
-*///?} else {
-    @SubscribeEvent
-    public static void start(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.START) tick(event.level);
+    public static void start(Level level) {
+        tick(level);
     }
 
-    @SubscribeEvent
-    public static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) {
-        STATES.remove(event.getLevel());
+    public static void unload(LevelAccessor level) {
+        STATES.remove(level);
     }
-//?}
 
     private static void tick(Level level) {
         if (level.isClientSide) return;
@@ -188,8 +177,8 @@ public final class FluidPipeTickPhases {
             // Original WD.even counts even coordinates: its first phase is odd sum parity. Every
             // adjacent pair has opposite parity, and a rotation cannot reverse their ordering.
             for (queue.phase = 0; queue.phase < 2; queue.phase++) {
-                List<FluidPipeBlockEntity> extra = queue.phase == 1
-                        ? wokenInSecondPhase(queue) : Collections.emptyList();
+                List<FluidPipeBlockEntity> extra =
+                        queue.phase == 1 ? wokenInSecondPhase(queue) : Collections.emptyList();
                 int extraIndex = 0;
                 for (FluidPipeBlockEntity pipe : queued) {
                     if (parity(pipe) != 1 - queue.phase) continue;
@@ -225,8 +214,7 @@ public final class FluidPipeTickPhases {
         return extra;
     }
 
-    private static void tickPipe(Level level, State queue, FluidPipeBlockEntity pipe,
-                                 boolean scheduling, long now) {
+    private static void tickPipe(Level level, State queue, FluidPipeBlockEntity pipe, boolean scheduling, long now) {
         BlockPos pos = pipe.getBlockPos();
         if (pipe.isRemoved() || !level.hasChunkAt(pos) || level.getBlockEntity(pos) != pipe) return;
         if (scheduling) {

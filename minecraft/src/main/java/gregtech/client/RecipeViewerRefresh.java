@@ -4,25 +4,10 @@ import gregtech.content.worldgen.GTBedrockOreDimensions;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.WorldgenDatapackConfig;
-import gregtech.engine.mod.GregTechIdentity;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
-//? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-*///?} else {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 
 /** Refreshes stale atlas pages and discards the previous server's data on disconnect. */
-@EventBusSubscriber(modid = GregTechIdentity.MOD_ID, value = Dist.CLIENT)
 public final class RecipeViewerRefresh {
     private static long generation;
     private static Build built;
@@ -60,13 +45,7 @@ public final class RecipeViewerRefresh {
         return refresh;
     }
 
-    @SubscribeEvent
-    //? if >=1.21.1 {
-    /*public static void tick(ClientTickEvent.Post event) {
-    *///?} else {
-    public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-    //?}
+    public static void tick() {
         if (Minecraft.getInstance().getConnection() == null) return;
         var refreshPages = takeRefresh();
         if (refreshPages != null && !refreshPages.getAsBoolean()) {
@@ -76,8 +55,7 @@ public final class RecipeViewerRefresh {
         }
     }
 
-    @SubscribeEvent
-    public static synchronized void disconnected(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static synchronized void disconnected() {
         generation++;
         dispatched = false;
         built = null;

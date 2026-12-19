@@ -1,7 +1,7 @@
 package gregtech.client.gui;
 
-import gregtech.engine.inventory.menu.DataSwitchMenu;
 import gregtech.content.block.inventory.UsbSwitchBlock;
+import gregtech.engine.inventory.menu.DataSwitchMenu;
 import gregtech.platform.Mc;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -19,24 +19,32 @@ public final class DataSwitchScreen extends MachineContainerScreen<DataSwitchMen
         imageHeight = 166;
         inventoryLabelY = 72;
     }
-    @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
-        graphics.drawString(font, Component.translatable("gui.gt6ce.data_switch.slot", menu.selectedSlot()),
-                8, 20, 0x404040, false);
+        graphics.drawString(
+                font,
+                Component.translatable("gui.gt6ce.data_switch.slot", menu.selectedSlot()),
+                8,
+                20,
+                0x404040,
+                false);
         graphics.drawString(font, playerInventoryTitle, 8, 72, 0x404040, false);
     }
-    @Override protected ResourceLocation brandingTexture() {
+
+    @Override
+    protected ResourceLocation brandingTexture() {
         return menu.kind() == UsbSwitchBlock.Kind.USB ? USB : HDD;
     }
-    @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         GuiTemplates.background(graphics, brandingTexture(), leftPos, topPos, imageWidth, imageHeight, menu.slots);
     }
-    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 
-//? if >=1.21.1 {
-//?} else {
-        renderBackground(graphics);
-//?}
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }

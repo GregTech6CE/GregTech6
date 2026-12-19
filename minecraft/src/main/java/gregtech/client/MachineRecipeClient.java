@@ -1,56 +1,30 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
 
 import gregtech.content.recipe.MachineRecipeOverlay;
+import gregtech.engine.material.MaterialPublication;
+import gregtech.engine.recipe.RecipeMap;
+import gregtech.platform.LoaderHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.crafting.RecipeManager;
-//? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-*///?} else {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RecipesUpdatedEvent;
-import net.minecraftforge.event.TagsUpdatedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.server.ServerLifecycleHooks;
-//?}
 
 /** Dedicated clients apply the synced markers locally, then let JEI and EMI re-read the maps. */
-//? if >=1.21.1 {
-/*@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, value = Dist.CLIENT)
-*///?} else {
-@Mod.EventBusSubscriber(modid = GregTechIdentity.MOD_ID, value = Dist.CLIENT)
-//?}
 public final class MachineRecipeClient {
     private MachineRecipeClient() {}
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void recipes(RecipesUpdatedEvent event) {
-        apply(event.getRecipeManager());
+    public static void recipes(RecipeManager recipes) {
+        apply(recipes);
     }
 
-    /** On login the server sends recipes before tags, so tag inputs only expand once the tags arrive. */
-
-/** Tag inputs only expand against the tags the server sent, which can arrive after the recipes. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void tags(TagsUpdatedEvent event) {
-        if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED) return;
+    /** Tag inputs only expand against the tags the server sent, which can arrive after the recipes. */
+    public static void tags(boolean clientPacketReceived) {
+        if (!clientPacketReceived) return;
         var connection = Minecraft.getInstance().getConnection();
         if (connection != null) apply(connection.getRecipeManager());
     }
 
     private static void apply(RecipeManager recipes) {
         // Integrated server and client share the static maps. The server pass already applied them.
-        if (ServerLifecycleHooks.getCurrentServer() != null) return;
+        if (LoaderHooks.currentServer() != null) return;
         var connection = Minecraft.getInstance().getConnection();
         if (connection == null) return;
         var access = connection.registryAccess();
@@ -61,13 +35,13 @@ public final class MachineRecipeClient {
             refresh("jei", "gregtech.compat.jei.GregTechJEIPlugin", "overlayFailed");
             return;
         }
-        gregtech.engine.material.MaterialPublication.commit(MachineRecipeOverlay.lastPublication());
+        MaterialPublication.commit(MachineRecipeOverlay.lastPublication());
         // The row set is final now; build on the task queue so the sync thread is not blocked.
         // A newer tag update supersedes this pass and its queued build.
         long generation = MachineRecipeOverlay.generation();
         Minecraft.getInstance().execute(() -> {
             if (MachineRecipeOverlay.generation() != generation) return;
-            gregtech.engine.recipe.RecipeMap.prebuildLookupIndexes();
+            RecipeMap.prebuildLookupIndexes();
         });
         refresh("jei", "gregtech.compat.jei.GregTechJEIPlugin");
         refresh("emi", "gregtech.compat.emi.GregTechEMIPlugin");
@@ -78,7 +52,7 @@ public final class MachineRecipeClient {
     }
 
     private static void refresh(String modId, String plugin, String method) {
-        if (!ModList.get().isLoaded(modId)) return;
+        if (!LoaderHooks.isModLoaded(modId)) return;
         try {
             Class.forName(plugin).getMethod(method).invoke(null);
         } catch (ReflectiveOperationException failure) {

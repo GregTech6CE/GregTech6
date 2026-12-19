@@ -1,9 +1,11 @@
 package gregtech.client;
-import gregtech.engine.mod.GregTechIdentity;
 
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.platform.Mc;
+import gregtech.platform.ModelValues;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
@@ -13,27 +15,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-//?}
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * Registers the shared fluid_item model and aliases all {@link FluidDisplayItemLike} models.
@@ -42,24 +25,18 @@ import java.util.List;
  * {@link FluidItemOverrideList}. That list lazily resolves the correct fluid
  * sprite at <em>render time</em> (not bake time), so the atlas is always ready.
  */
-//? if >=1.21.1 {
-/*@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-*///?} else {
-@Mod.EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-//?}
 public final class FluidItemClientModels {
     private static final ResourceLocation SHARED_MODEL = Mc.gregtechId("item/fluid_item");
 
     private FluidItemClientModels() {}
 
-    public static void registerSharedModels(ModelEvent.RegisterAdditional event) {
-        ClientModelEvents.registerAdditional(event, SHARED_MODEL);
+    public static void registerSharedModels(Consumer<ResourceLocation> registrar) {
+        registrar.accept(SHARED_MODEL);
     }
 
-    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
+    public static void onModifyBakingResult(BakedModelMap models) {
         FluidItemOverrideList.clearCache();
         FluidAppearance.clearCache();
-        BakedModelMap models = BakedModelMap.of(event.getModels());
         BakedModel shared = models.find(SHARED_MODEL);
         if (shared == null) {
             return;
@@ -86,34 +63,8 @@ public final class FluidItemClientModels {
         }
     }
 
-//? if >=1.21.1 {
-    /*@SubscribeEvent
-    public static void registerColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
-        for (var entry : GTFluidItems.allEntries()) {
-            if (!(entry.get() instanceof FluidDisplayItemLike item)) continue;
-            event.register((stack,layer) -> {
-                if (layer!=0) return 0xFFFFFF;
-                if (gregtech.engine.fluid.FluidDisplayBinding.hasPayload(stack)) {
-                    var actual=gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(stack);
-                    if (!actual.isEmpty()) return net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(actual.getFluid()).getTintColor(actual);
-                }
-                return FluidAppearance.appearance(item.fluidEntry()).tint();
-            }, (net.minecraft.world.item.Item) item);
-        }
-    }
-*///?}
-
-    @SubscribeEvent
-    public static void setup(FMLClientSetupEvent event) {
-        gregtech.engine.stack.RegistryContext.setClientLookup(() -> {
-            var client=net.minecraft.client.Minecraft.getInstance();
-            if (client.level!=null) return client.level.registryAccess();
-            return client.getConnection()==null?null:client.getConnection().registryAccess();
-        });
-    }
-
     /** Every method delegates to {@code inner}; subclasses override just what they need. */
-    private static class DelegatingModel implements BakedModel {
+    private static class DelegatingModel extends GTBakedModel {
         final BakedModel inner;
 
         DelegatingModel(BakedModel inner) {
@@ -121,43 +72,59 @@ public final class FluidItemClientModels {
         }
 
         @Override
-        public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction,
-                                                  @NotNull RandomSource random) {
+        public @NotNull List<BakedQuad> getQuads(
+                @Nullable BlockState state, @Nullable Direction direction, @NotNull RandomSource random) {
             return inner.getQuads(state, direction, random);
         }
 
         @Override
-        public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction,
-                                                  @NotNull RandomSource random, @NotNull ModelData data,
-                                                  @Nullable net.minecraft.client.renderer.RenderType renderType) {
-            return inner.getQuads(state, direction, random, data, renderType);
+        protected List<BakedQuad> quads(
+                @Nullable BlockState state,
+                @Nullable Direction direction,
+                RandomSource random,
+                ModelValues data,
+                @Nullable net.minecraft.client.renderer.RenderType renderType) {
+            return GTBakedModel.quadsOf(inner, state, direction, random, data, renderType);
         }
 
         @Override
-        public boolean useAmbientOcclusion() { return inner.useAmbientOcclusion(); }
+        public boolean useAmbientOcclusion() {
+            return inner.useAmbientOcclusion();
+        }
 
         @Override
-        public boolean isGui3d() { return inner.isGui3d(); }
+        public boolean isGui3d() {
+            return inner.isGui3d();
+        }
 
         @Override
-        public boolean usesBlockLight() { return inner.usesBlockLight(); }
+        public boolean usesBlockLight() {
+            return inner.usesBlockLight();
+        }
 
         @Override
-        public boolean isCustomRenderer() { return inner.isCustomRenderer(); }
+        public boolean isCustomRenderer() {
+            return inner.isCustomRenderer();
+        }
 
         @Override
-        public @NotNull TextureAtlasSprite getParticleIcon() { return inner.getParticleIcon(); }
+        public @NotNull TextureAtlasSprite getParticleIcon() {
+            return inner.getParticleIcon();
+        }
 
         @Override
-        public @NotNull ItemOverrides getOverrides() { return inner.getOverrides(); }
+        public @NotNull ItemOverrides getOverrides() {
+            return inner.getOverrides();
+        }
 
         @Override
-        public @NotNull ItemTransforms getTransforms() { return inner.getTransforms(); }
+        public @NotNull ItemTransforms getTransforms() {
+            return inner.getTransforms();
+        }
 
         @Override
-        public @NotNull ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand,
-                                                          @NotNull ModelData data) {
-            return inner.getRenderTypes(state, rand, data);
+        protected BakedModel renderTypeDelegate(BlockState state, ModelValues data) {
+            return inner;
         }
     }
 }

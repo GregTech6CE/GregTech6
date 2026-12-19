@@ -13,10 +13,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidType;
+/*import net.neoforged.neoforge.fluids.FluidType;
 *///?} else {
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.fluids.FluidType;
 //?}
 import org.jetbrains.annotations.NotNull;
@@ -44,7 +42,7 @@ public final class FluidItemOverrideList extends ItemOverrides {
         ResourceLocation texKey;
         if (gregtech.engine.fluid.FluidDisplayBinding.hasPayload(stack)) {
             var actual = gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(stack);
-            texKey=actual.isEmpty()?resolveTextureKey(flEntry):IClientFluidTypeExtensions.of(actual.getFluid()).getStillTexture(actual);
+            texKey=actual.isEmpty()?resolveTextureKey(flEntry):ClientFluidVisuals.stillTexture(actual);
         } else texKey=resolveTextureKey(flEntry);
         if (texKey == null) {
             return original;
@@ -61,7 +59,7 @@ public final class FluidItemOverrideList extends ItemOverrides {
     private static ResourceLocation resolveTextureKey(RegisteredFluids.FluidEntry flEntry) {
         // Vanilla carriers are GT items, but their textures belong to the vanilla fluid types.
         if (flEntry.isVanillaLava())
-            return IClientFluidTypeExtensions.of(net.minecraft.world.level.material.Fluids.LAVA).getStillTexture();
+            return ClientFluidVisuals.stillTexture(net.minecraft.world.level.material.Fluids.LAVA);
         // sanitizePath also converts '.' -> '_' — molten fluids register as
         // "molten_copper", not "molten.copper"; the old lookup missed them all
         // (purple-black missing texture on every molten fluid item).
@@ -71,8 +69,7 @@ public final class FluidItemOverrideList extends ItemOverrides {
         Fluid fluid = Mc.fluid(fluidId);
         if (fluid != null) {
             FluidType type = fluid.getFluidType();
-            IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(type);
-            ResourceLocation stillTex = ext.getStillTexture();
+            ResourceLocation stillTex = ClientFluidVisuals.stillTexture(type);
             if (stillTex != null) {
                 return stillTex;
             }

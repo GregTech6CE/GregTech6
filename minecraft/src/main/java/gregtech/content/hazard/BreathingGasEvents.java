@@ -4,17 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-//?}
 
 /**
  * GT6's "breathing" hazard: standing with your head inside a fluid that declares head-inside effects.
@@ -50,7 +39,6 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  * {@link #breatheIn(LivingEntity, Fluid)}) so it can be driven without a world, following
  * {@code FoodStatEvents}, the other event class of this kind.
  */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
 public final class BreathingGasEvents {
     /** GT6 {@code BlockBaseFluid} / {@code BlockWaterlike}: {@code SERVER_TIME % 20 == 0}. */
     public static final int DROWN_INTERVAL = WorldFluidEffects.DROWN_INTERVAL;
@@ -67,14 +55,7 @@ public final class BreathingGasEvents {
     private BreathingGasEvents() {}
 
     /** GT6 {@code GT_API_Proxy} {@code onLivingUpdate}, at the same {@code LOWEST} priority. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-//? if >=1.21.1 {
-    /*public static void onLivingTick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof LivingEntity entity))return;
-*///?} else {
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        LivingEntity entity = event.getEntity();
-//?}
+    public static void onLivingTick(LivingEntity entity) {
         Level level = entity.level();
         if (level.isClientSide) return;
         Fluid fluid = headFluid(entity);

@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
@@ -24,40 +25,33 @@ import org.slf4j.Logger;
 /*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 *///?} else {
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
 //?}
 
 /** Material item handles over the single shared definition stream, bound by prefix and material. */
 public final class GTItems {
-//? if >=1.21.1 {
-    /*public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(GregTechIdentity.REGISTRY_NAMESPACE);
-    private static final java.util.Map<String, DeferredRegister.Items> ADDON_ITEMS = new java.util.LinkedHashMap<>();
-    public static DeferredRegister.Items items(String namespace) {
-        if (GregTechIdentity.REGISTRY_NAMESPACE.equals(namespace)) return ITEMS;
-        return ADDON_ITEMS.computeIfAbsent(namespace, DeferredRegister::createItems);
-    }
-*///?} else {
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, GregTechIdentity.REGISTRY_NAMESPACE);
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(Registries.ITEM, GregTechIdentity.REGISTRY_NAMESPACE);
     private static final java.util.Map<String, DeferredRegister<Item>> ADDON_ITEMS = new java.util.LinkedHashMap<>();
 
     /** Built-in forms stay on {@link #ITEMS}. An addon prefix uses that addon's namespace. */
     public static DeferredRegister<Item> items(String namespace) {
         if (GregTechIdentity.REGISTRY_NAMESPACE.equals(namespace)) return ITEMS;
-        return ADDON_ITEMS.computeIfAbsent(namespace, id -> DeferredRegister.create(ForgeRegistries.ITEMS, id));
+        return ADDON_ITEMS.computeIfAbsent(namespace, id -> DeferredRegister.create(Registries.ITEM, id));
     }
 
-    public static void registerAddonItems(net.minecraftforge.eventbus.api.IEventBus bus) {
+    // Addon namespaces keep being created during bootstrap, so they are submitted by the entry point last.
+    public static void registerAddonItems(IEventBus bus) {
         for (DeferredRegister<Item> register : ADDON_ITEMS.values()) register.register(bus);
     }
 
     public static java.util.Collection<RegisteredItem<Item>> addonEntries() {
         var entries = new java.util.ArrayList<RegisteredItem<Item>>();
         for (DeferredRegister<Item> register : ADDON_ITEMS.values())
-            register.getEntries().forEach(holder -> entries.add(new RegisteredItem<>(holder.getId(), holder)));
+            register.getEntries().forEach(holder -> entries.add(new RegisteredItem<>(holder.getId(), holder::get)));
         return entries;
     }
-//?}
     private static final Logger LOGGER = LogUtils.getLogger();
     public record CreativeEntry(GTMaterial material, RegisteredItem<Item> item) {}
     private static final Map<String, NavigableMap<String, CreativeEntry>> BY_PREFIX = new HashMap<>();
@@ -90,12 +84,6 @@ public final class GTItems {
         return ALL.size();
     }
 
-//? if >=1.21.1 {
-    /*// Addon namespaces keep being created during bootstrap, so they are submitted by the entry point last.
-    public static void registerAddonItems(IEventBus modEventBus) {
-        for (DeferredRegister.Items register : ADDON_ITEMS.values()) register.register(modEventBus);
-    }
-*///?}
     public static void bind(MaterialPrefix prefix, GTMaterial material, RegisteredItem<Item> item) {
         BY_PREFIX.computeIfAbsent(prefix.getName(), ignored -> new TreeMap<>(
                         String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder())))

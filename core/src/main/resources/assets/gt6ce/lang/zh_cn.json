@@ -94448,7 +94448,6 @@
   "tooltip.gt6ce.ui.liters_of": "%s L ",
   "tooltip.gt6ce.ui.loot": "包含 %s 的战利品",
   "tooltip.gt6ce.ui.max_fluid": "；最大容量：%s L",
-  "tooltip.gt6ce.ui.no_auto": "（不自动）",
   "tooltip.gt6ce.ui.normal": "普通",
   "tooltip.gt6ce.ui.parallel": "（每次最多处理 %s 份）",
   "tooltip.gt6ce.ui.pipe_holes": "管道孔",

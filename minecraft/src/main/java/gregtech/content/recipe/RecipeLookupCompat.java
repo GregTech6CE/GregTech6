@@ -1,0 +1,436 @@
+package gregtech.content.recipe;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.BlastingRecipe;
+import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.SmokingRecipe;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+//? if >=1.21.1 {
+/*import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.neoforged.neoforge.common.crafting.DifferenceIngredient;
+*///?} else {
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.world.SimpleContainer;
+import net.minecraftforge.common.crafting.DifferenceIngredient;
+//?}
+
+/**
+ * Version-neutral facade for {@link RecipeManager} iteration, replacement, cooking recipe construction,
+ * crafting/smelting recipe queries, and non-craftable marker recipes.
+ */
+public final class RecipeLookupCompat {
+    private RecipeLookupCompat() {}
+
+//? if >=1.21.1 {
+    /*public static final class RecipeEntry {
+        private final RecipeHolder<?> raw;
+
+        private RecipeEntry(RecipeHolder<?> raw) {
+            this.raw = Objects.requireNonNull(raw);
+        }
+
+        public ResourceLocation id() {
+            return raw.id();
+        }
+
+        public Recipe<?> recipe() {
+            return raw.value();
+        }
+    }
+
+    public static List<RecipeEntry> entries(RecipeManager manager) {
+        var current = manager.getRecipes();
+        var list = new ArrayList<RecipeEntry>(current.size());
+        for (RecipeHolder<?> holder : current) list.add(new RecipeEntry(holder));
+        return list;
+    }
+
+    public static RecipeEntry entry(ResourceLocation id, Recipe<?> recipe) {
+        return new RecipeEntry(new RecipeHolder<>(id, recipe));
+    }
+
+    public static void replaceUnique(RecipeManager manager, Collection<RecipeEntry> entries) {
+        Map<ResourceLocation, RecipeHolder<?>> unique = new LinkedHashMap<>(entries.size());
+        for (var entry : entries) unique.putIfAbsent(entry.id(), entry.raw);
+        manager.replaceRecipes(unique.values());
+    }
+
+    public static List<CraftingRecipe> craftingRecipes(RecipeManager manager) {
+        var holders = manager.getAllRecipesFor(RecipeType.CRAFTING);
+        var list = new ArrayList<CraftingRecipe>(holders.size());
+        for (var holder : holders) list.add(holder.value());
+        return list;
+    }
+
+    public static ItemStack resultItem(Recipe<?> recipe, @Nullable HolderLookup.Provider lookup) {
+        return recipe.getResultItem(lookup);
+    }
+
+    public static SmeltingRecipe smelting(
+            ResourceLocation id,
+            String group,
+            CookingBookCategory category,
+            Ingredient input,
+            ItemStack result,
+            float experience,
+            int cookingTime) {
+        return new SmeltingRecipe(group, category, input, result, experience, cookingTime);
+    }
+
+    public static BlastingRecipe blasting(
+            ResourceLocation id,
+            String group,
+            CookingBookCategory category,
+            Ingredient input,
+            ItemStack result,
+            float experience,
+            int cookingTime) {
+        return new BlastingRecipe(group, category, input, result, experience, cookingTime);
+    }
+
+    public static SmokingRecipe smoking(
+            ResourceLocation id,
+            String group,
+            CookingBookCategory category,
+            Ingredient input,
+            ItemStack result,
+            float experience,
+            int cookingTime) {
+        return new SmokingRecipe(group, category, input, result, experience, cookingTime);
+    }
+
+    public static Ingredient differenceIngredient(Ingredient base, Ingredient subtracted) {
+        return DifferenceIngredient.of(base, subtracted);
+    }
+
+    public static ItemStack smeltResult(Level level, ItemStack singleInput) {
+        var input = new SingleRecipeInput(singleInput);
+        return level.getRecipeManager()
+                .getRecipeFor(RecipeType.SMELTING, input, level)
+                .map(holder -> holder.value().assemble(input, level.registryAccess()))
+                .orElse(ItemStack.EMPTY);
+    }
+
+    public static final class CraftingMatch {
+        private final RecipeHolder<CraftingRecipe> raw;
+
+        private CraftingMatch(RecipeHolder<CraftingRecipe> raw) {
+            this.raw = raw;
+        }
+
+        public ResourceLocation id() {
+            return raw.id();
+        }
+
+        public CraftingRecipe recipe() {
+            return raw.value();
+        }
+
+        public Object identity() {
+            return raw;
+        }
+
+        public void awardTo(ServerPlayer player) {
+            player.awardRecipes(List.of(raw));
+        }
+    }
+
+    public static final class CraftingQuery {
+        private final CraftingInput.Positioned positioned;
+        private final CraftingInput input;
+        private final int gridWidth;
+        private final int gridSize;
+
+        private CraftingQuery(CraftingContainer grid) {
+            this.positioned = grid.asPositionedCraftInput();
+            this.input = positioned.input();
+            this.gridWidth = grid.getWidth();
+            this.gridSize = grid.getContainerSize();
+        }
+
+        public @Nullable CraftingMatch find(RecipeManager manager, Level level) {
+            return manager.getRecipeFor(RecipeType.CRAFTING, input, level)
+                    .map(CraftingMatch::new)
+                    .orElse(null);
+        }
+
+        public @Nullable CraftingMatch find(
+                RecipeManager manager, Level level, @Nullable ResourceLocation lastRecipeId) {
+            return manager.getRecipeFor(RecipeType.CRAFTING, input, level, lastRecipeId)
+                    .map(CraftingMatch::new)
+                    .orElse(null);
+        }
+
+        public boolean matches(CraftingMatch match, Level level) {
+            return match.raw.value().matches(input, level);
+        }
+
+        public ItemStack assemble(CraftingMatch match, RegistryAccess access) {
+            return match.raw.value().assemble(input, access);
+        }
+
+        public NonNullList<ItemStack> remainingItems(CraftingMatch match) {
+            return match.raw.value().getRemainingItems(input);
+        }
+
+        public NonNullList<ItemStack> positionedRemainingItems(CraftingMatch match) {
+            // NeoForge recipes return one remainder per cropped input cell, not per table cell.
+            // Vanilla ResultSlot uses the same positioned offset when returning buckets/tools.
+            var croppedRemains = match.raw.value().getRemainingItems(input);
+            var remains = NonNullList.withSize(gridSize, ItemStack.EMPTY);
+            for (int y = 0; y < input.height(); y++) {
+                for (int x = 0; x < input.width(); x++) {
+                    remains.set(
+                            x + positioned.left() + (y + positioned.top()) * gridWidth,
+                            croppedRemains.get(x + y * input.width()));
+                }
+            }
+            return remains;
+        }
+    }
+
+    public static CraftingQuery craftingQuery(CraftingContainer grid) {
+        return new CraftingQuery(grid);
+    }
+
+    public abstract static class MarkerRecipe implements Recipe<CraftingInput> {
+        protected MarkerRecipe(@Nullable ResourceLocation id) {}
+
+        @Override
+        public boolean matches(CraftingInput input, Level level) {
+            return false;
+        }
+
+        @Override
+        public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean canCraftInDimensions(int width, int height) {
+            return false;
+        }
+
+        @Override
+        public ItemStack getResultItem(HolderLookup.Provider registries) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean isSpecial() {
+            return true;
+        }
+    }
+*///?} else {
+    public static final class RecipeEntry {
+        private final Recipe<?> raw;
+
+        private RecipeEntry(Recipe<?> raw) {
+            this.raw = Objects.requireNonNull(raw);
+        }
+
+        public ResourceLocation id() {
+            return raw.getId();
+        }
+
+        public Recipe<?> recipe() {
+            return raw;
+        }
+    }
+
+    public static List<RecipeEntry> entries(RecipeManager manager) {
+        var current = manager.getRecipes();
+        var list = new ArrayList<RecipeEntry>(current.size());
+        for (Recipe<?> recipe : current) list.add(new RecipeEntry(recipe));
+        return list;
+    }
+
+    public static RecipeEntry entry(ResourceLocation id, Recipe<?> recipe) {
+        return new RecipeEntry(recipe);
+    }
+
+    public static void replaceUnique(RecipeManager manager, Collection<RecipeEntry> entries) {
+        Map<ResourceLocation, Recipe<?>> unique = new LinkedHashMap<>(entries.size());
+        for (var entry : entries) unique.putIfAbsent(entry.id(), entry.raw);
+        manager.replaceRecipes(unique.values());
+    }
+
+    public static List<CraftingRecipe> craftingRecipes(RecipeManager manager) {
+        return manager.getAllRecipesFor(RecipeType.CRAFTING);
+    }
+
+    public static ItemStack resultItem(Recipe<?> recipe, @Nullable HolderLookup.Provider lookup) {
+        return recipe.getResultItem(lookup instanceof RegistryAccess access ? access : null);
+    }
+
+    public static SmeltingRecipe smelting(
+            ResourceLocation id,
+            String group,
+            CookingBookCategory category,
+            Ingredient input,
+            ItemStack result,
+            float experience,
+            int cookingTime) {
+        return new SmeltingRecipe(id, group, category, input, result, experience, cookingTime);
+    }
+
+    public static BlastingRecipe blasting(
+            ResourceLocation id,
+            String group,
+            CookingBookCategory category,
+            Ingredient input,
+            ItemStack result,
+            float experience,
+            int cookingTime) {
+        return new BlastingRecipe(id, group, category, input, result, experience, cookingTime);
+    }
+
+    public static SmokingRecipe smoking(
+            ResourceLocation id,
+            String group,
+            CookingBookCategory category,
+            Ingredient input,
+            ItemStack result,
+            float experience,
+            int cookingTime) {
+        return new SmokingRecipe(id, group, category, input, result, experience, cookingTime);
+    }
+
+    public static Ingredient differenceIngredient(Ingredient base, Ingredient subtracted) {
+        return DifferenceIngredient.of(base, subtracted);
+    }
+
+    public static ItemStack smeltResult(Level level, ItemStack singleInput) {
+        var input = new SimpleContainer(singleInput);
+        return level.getRecipeManager()
+                .getRecipeFor(RecipeType.SMELTING, input, level)
+                .map(recipe -> recipe.assemble(input, level.registryAccess()))
+                .orElse(ItemStack.EMPTY);
+    }
+
+    public static final class CraftingMatch {
+        private final CraftingRecipe raw;
+
+        private CraftingMatch(CraftingRecipe raw) {
+            this.raw = raw;
+        }
+
+        public ResourceLocation id() {
+            return raw.getId();
+        }
+
+        public CraftingRecipe recipe() {
+            return raw;
+        }
+
+        public Object identity() {
+            return raw;
+        }
+
+        public void awardTo(ServerPlayer player) {
+            player.awardRecipes(List.of(raw));
+        }
+    }
+
+    public static final class CraftingQuery {
+        private final CraftingContainer grid;
+
+        private CraftingQuery(CraftingContainer grid) {
+            this.grid = grid;
+        }
+
+        public @Nullable CraftingMatch find(RecipeManager manager, Level level) {
+            return manager.getRecipeFor(RecipeType.CRAFTING, grid, level)
+                    .map(CraftingMatch::new)
+                    .orElse(null);
+        }
+
+        public @Nullable CraftingMatch find(
+                RecipeManager manager, Level level, @Nullable ResourceLocation lastRecipeId) {
+            return manager.getRecipeFor(RecipeType.CRAFTING, grid, level, lastRecipeId)
+                    .map(Pair::getSecond)
+                    .map(CraftingMatch::new)
+                    .orElse(null);
+        }
+
+        public boolean matches(CraftingMatch match, Level level) {
+            return match.raw.matches(grid, level);
+        }
+
+        public ItemStack assemble(CraftingMatch match, RegistryAccess access) {
+            return match.raw.assemble(grid, access);
+        }
+
+        public NonNullList<ItemStack> remainingItems(CraftingMatch match) {
+            return match.raw.getRemainingItems(grid);
+        }
+
+        public NonNullList<ItemStack> positionedRemainingItems(CraftingMatch match) {
+            return match.raw.getRemainingItems(grid);
+        }
+    }
+
+    public static CraftingQuery craftingQuery(CraftingContainer grid) {
+        return new CraftingQuery(grid);
+    }
+
+    public abstract static class MarkerRecipe implements Recipe<CraftingContainer> {
+        private final @Nullable ResourceLocation id;
+
+        protected MarkerRecipe(@Nullable ResourceLocation id) {
+            this.id = id;
+        }
+
+        @Override
+        public boolean matches(CraftingContainer container, Level level) {
+            return false;
+        }
+
+        @Override
+        public ItemStack assemble(CraftingContainer container, RegistryAccess access) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean canCraftInDimensions(int width, int height) {
+            return false;
+        }
+
+        @Override
+        public ItemStack getResultItem(RegistryAccess access) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean isSpecial() {
+            return true;
+        }
+
+        @Override
+        public ResourceLocation getId() {
+            return id;
+        }
+    }
+//?}
+}

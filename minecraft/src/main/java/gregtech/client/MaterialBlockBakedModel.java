@@ -1,6 +1,9 @@
 package gregtech.client;
 
+import gregtech.platform.ModelValues;
 import gregtech.util.BoundedCache;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
@@ -9,23 +12,13 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Assigns {@code tintindex 0} on material template quads so {@code RegisterColorHandlersEvent}
  * can apply material RGB (same approach as crucible / burning-box hulls).
  */
-public final class MaterialBlockBakedModel implements BakedModel {
+public final class MaterialBlockBakedModel extends GTBakedModel {
     private final BakedModel inner;
     private final BoundedCache<BakedQuad, BakedQuad> tintedQuads = new BoundedCache<>(128);
     private final BoundedCache<BakedModel, BakedModel> itemPasses = new BoundedCache<>(8);
@@ -40,25 +33,31 @@ public final class MaterialBlockBakedModel implements BakedModel {
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction, RandomSource random,
-                                    ModelData data, @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        return tintQuads(inner.getQuads(state, direction, random, data, renderType));
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction direction,
+            RandomSource random,
+            ModelValues data,
+            @Nullable net.minecraft.client.renderer.RenderType renderType) {
+        return tintQuads(GTBakedModel.quadsOf(inner, state, direction, random, data, renderType));
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return inner.getRenderTypes(state, rand, data);
+    protected BakedModel renderTypeDelegate(BlockState state, ModelValues data) {
+        return inner;
     }
 
     @Override
-    public List<net.minecraft.client.renderer.RenderType> getRenderTypes(net.minecraft.world.item.ItemStack stack, boolean fabulous) {
+    public List<net.minecraft.client.renderer.RenderType> getRenderTypes(
+            net.minecraft.world.item.ItemStack stack, boolean fabulous) {
         return inner.getRenderTypes(stack, fabulous);
     }
 
     @Override
     public List<BakedModel> getRenderPasses(net.minecraft.world.item.ItemStack stack, boolean fabulous) {
         return inner.getRenderPasses(stack, fabulous).stream()
-                .map(pass -> pass == inner ? this : itemPasses.computeIfAbsent(pass, MaterialBlockBakedModel::new)).toList();
+                .map(pass -> pass == inner ? this : itemPasses.computeIfAbsent(pass, MaterialBlockBakedModel::new))
+                .toList();
     }
 
     private List<BakedQuad> tintQuads(List<BakedQuad> source) {
@@ -99,7 +98,12 @@ public final class MaterialBlockBakedModel implements BakedModel {
             return quad;
         }
         return BakedQuadCompat.withAmbientOcclusion(
-                quad.getVertices(), 0, quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion());
+                quad.getVertices(),
+                0,
+                quad.getDirection(),
+                quad.getSprite(),
+                quad.isShade(),
+                quad.hasAmbientOcclusion());
     }
 
     @Override

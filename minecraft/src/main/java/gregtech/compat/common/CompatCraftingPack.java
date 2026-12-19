@@ -15,20 +15,12 @@ import net.minecraft.resources.ResourceLocation;
 *///?} else {
 import net.minecraft.world.item.crafting.Recipe;
 //?}
+import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.world.item.crafting.RecipeManager;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.AddReloadListenerEvent;
+/*import net.neoforged.fml.ModList;
 *///?} else {
-import net.minecraftforge.event.AddReloadListenerEvent;
-//?}
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.EventBusSubscriber;
-*///?} else {
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 //?}
 
@@ -39,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Adds compat crafting rows and disables audited foreign recipes by id.
@@ -172,22 +165,14 @@ public final class CompatCraftingPack {
         generated.put(file, GSON.toJson(json).getBytes(StandardCharsets.UTF_8));
     }
 
-//? if >=1.21.1 {
-    /*/^* Game bus. Runs after the recipe manager because NeoForge appends these listeners to the reload. ^/
-    @EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-*///?} else {
-    /** Game bus. Runs after the recipe manager because Forge appends these listeners to the reload. */
-    @Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
-//?}
+    /** Runs after the recipe manager because both loaders append these listeners to the reload. */
+    public static void addReloadListeners(RecipeManager manager, Consumer<PreparableReloadListener> add) {
+        add.accept((barrier, resources, preparations, reload, background, game) ->
+                barrier.wait(null).thenRunAsync(() -> Removals.strip(manager), game));
+    }
+
     static final class Removals {
         private Removals() {}
-
-        @SubscribeEvent
-        public static void reload(AddReloadListenerEvent event) {
-            var manager = event.getServerResources().getRecipeManager();
-            event.addListener((barrier, resources, preparations, reload, background, game) ->
-                    barrier.wait(null).thenRunAsync(() -> strip(manager), game));
-        }
 
         private static void strip(RecipeManager manager) {
             if (!gregtech.GregTechConfig.Rule.REPLACE_MOD_RECIPES.enabled()) return;

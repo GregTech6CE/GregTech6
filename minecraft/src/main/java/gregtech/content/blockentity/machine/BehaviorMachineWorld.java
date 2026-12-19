@@ -147,24 +147,12 @@ final class BehaviorMachineWorld implements WorldAccess {
         String name = placerName == null || placerName.isBlank() ? "gt6ce" : placerName;
         if (name.length() > 16) name = name.substring(0, 16);
         var profile = new GameProfile(id, name);
-//? if >=1.21.1 {
-/*        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(server, profile);
-*///?} else {
-        var fake = net.minecraftforge.common.util.FakePlayerFactory.get(server, profile);
-//?}
+        var fake = gregtech.platform.Mc.fakePlayer(server, profile);
         fake.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
         return fake;
     }
 
     private static boolean breakAllowed(ServerLevel server, BlockPos pos, BlockState state, Player player) {
-//? if >=1.21.1 {
-/*        var event = new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(server, pos, state, player);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
-        return !event.isCanceled();
-*///?} else {
-        var event = new net.minecraftforge.event.level.BlockEvent.BreakEvent(server, pos, state, player);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
-        return !event.isCanceled();
-//?}
+        return gregtech.platform.EventRegistrar.postBlockBreak(server, pos, state, player);
     }
 }

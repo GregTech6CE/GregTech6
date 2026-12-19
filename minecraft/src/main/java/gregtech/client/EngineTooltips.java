@@ -50,13 +50,12 @@ public final class EngineTooltips {
         // CommonBlockTooltips and MaterialTooltipHandler supply harvest, resistance and composition once.
     }
 
-    private static void appendPiston(
+    static void appendPiston(
             String description, String unit, long input, long output, int energyRatio, List<Component> lines) {
         lines.add(EnergyText.format(Component.translatable("tooltip.gt6ce.engine.desc." + description)
                 .withStyle(ChatFormatting.AQUA)));
         appendEfficiency((int) (output * energyRatio * 10000 / input), lines);
         lines.add(energyRate(false, input, 1, input * 2, unit, BACK));
-        lines.add(capacity(input * 2, unit, ChatFormatting.GREEN));
         lines.add(energyRate(true, output, output, output, "KU", FRONT));
         lines.add(Component.translatable("tooltip.gt6ce.engine.piston.faces").withStyle(ChatFormatting.GOLD));
         lines.add(EnergyText.format(TooltipHelper.stat(
@@ -70,8 +69,10 @@ public final class EngineTooltips {
     }
 
     private static void appendSteam(EngineBlock block, List<Component> lines) {
-        SteamEngineData spec = block.engineSpec(SteamEngineData.class);
-        long output = block.machineSpec().outputRate();
+        appendSteam(block.engineSpec(SteamEngineData.class), block.machineSpec().outputRate(), lines);
+    }
+
+    static void appendSteam(SteamEngineData spec, long output, List<Component> lines) {
         int efficiency = spec.efficiency();
         lines.add(Component.translatable("gt.lang.energy.convert.from")
                 .withStyle(ChatFormatting.AQUA)
@@ -91,37 +92,38 @@ public final class EngineTooltips {
                 output * 40000 / efficiency,
                 "SU",
                 BACK));
-        lines.add(capacity(spec.steamCapacity(), "SU", ChatFormatting.GREEN));
         lines.add(energyRate(true, output, output / 2, output * 2, "KU", FRONT));
-        lines.add(capacity(output * 2000, "KU", ChatFormatting.RED));
         lines.add(Component.translatable("tooltip.gt6ce.engine.steam.emits_water")
                 .withStyle(ChatFormatting.GOLD)
                 .append(white(" (" + TooltipHelper.dirMaskToString(SIDES) + ")")));
     }
 
     private static void appendRotation(EngineBlock block, List<Component> lines) {
-        RotationEngineSpec spec = block.engineSpec(RotationEngineSpec.class);
+        appendRotation(
+                block.engineSpec(RotationEngineSpec.class), block.machineSpec().outputRate(), lines);
+    }
+
+    static void appendRotation(RotationEngineSpec spec, long output, List<Component> lines) {
         long input = spec.inputRate();
-        long output = block.machineSpec().outputRate();
         lines.add(EnergyText.format(
                 Component.translatable("tooltip.gt6ce.engine.desc.rotation").withStyle(ChatFormatting.AQUA)));
         // Both shaft ends emit; the stored energy is RU, not a second KU buffer.
         appendEfficiency((int) (output * 2 * 10000 / input), lines);
         lines.add(energyRate(false, input, input <= 16 ? 1 : input / 2, input * 2, "RU", SIDES));
-        lines.add(capacity(input * 2, "RU", ChatFormatting.GREEN));
         lines.add(energyRate(true, output, Math.max(1, output / 2), output * 2, "KU", FRONT | BACK));
         lines.add(Component.translatable("gt.lang.reminder.extenders").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private static void appendDiesel(EngineBlock block, List<Component> lines) {
-        DieselEngineSpec spec = block.engineSpec(DieselEngineSpec.class);
+        appendDiesel(block.engineSpec(DieselEngineSpec.class), lines);
+    }
+
+    static void appendDiesel(DieselEngineSpec spec, List<Component> lines) {
         lines.add(label("gt.lang.recipes", ChatFormatting.AQUA)
                 .append(Component.translatable(FuelRecipeMaps.Engine.internalName)
                         .withStyle(ChatFormatting.WHITE)));
         appendEfficiency(10000, lines);
         lines.add(energyRate(true, spec.outputRate(), spec.outputRate(), spec.outputRate(), "RU", FRONT));
-        lines.add(TooltipHelper.ioLine("fluids_in", 63, -1, ChatFormatting.GREEN));
-        lines.add(TooltipHelper.ioLine("fluids_out", 63, FaceConfig.BACK, ChatFormatting.RED));
         lines.add(Component.translatable("tooltip.gt6ce.engine.diesel.faces").withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("gt.lang.nogui.funnel.tap.tank").withStyle(ChatFormatting.DARK_GRAY));
     }
@@ -138,12 +140,6 @@ public final class EngineTooltips {
                     .append(white(", "));
         }
         return line.append(white(TooltipHelper.dirMaskToString(faces) + ")"));
-    }
-
-    private static Component capacity(long value, String unit, ChatFormatting color) {
-        return label("gt.lang.energy.capacity", color)
-                .append(white(TooltipHelper.formatLong(value) + " "))
-                .append(EnergyText.unit(unit));
     }
 
     private static void appendEfficiency(int efficiency, List<Component> lines) {

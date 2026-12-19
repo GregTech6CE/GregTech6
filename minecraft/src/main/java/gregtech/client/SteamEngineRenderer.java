@@ -1,9 +1,9 @@
 package gregtech.client;
 
-import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -26,7 +26,7 @@ public class SteamEngineRenderer implements BlockEntityRenderer<KineticSteamEngi
     // Core box in model space (facing NORTH): [4,4,0] to [12,12,16]
     private static final float X0 = 4f / 16f, X1 = 12f / 16f;
     private static final float Y0 = 4f / 16f, Y1 = 12f / 16f;
-    private static final float Z0 = 0f,        Z1 = 1f;
+    private static final float Z0 = 0f, Z1 = 1f;
 
     // Tiny offset to lift BER faces just above model geometry, avoiding z-fighting
     private static final float EPS = 0.001f;
@@ -34,8 +34,13 @@ public class SteamEngineRenderer implements BlockEntityRenderer<KineticSteamEngi
     public SteamEngineRenderer(BlockEntityRendererProvider.Context ctx) {}
 
     @Override
-    public void render(KineticSteamEngineBlockEntity be, float partialTick, PoseStack ps,
-                       MultiBufferSource buffer, int packedLight, int packedOverlay) {
+    public void render(
+            KineticSteamEngineBlockEntity be,
+            float partialTick,
+            PoseStack ps,
+            MultiBufferSource buffer,
+            int packedLight,
+            int packedOverlay) {
         long cap = be.energyCapacity();
         if (cap <= 0) return;
 
@@ -44,13 +49,15 @@ public class SteamEngineRenderer implements BlockEntityRenderer<KineticSteamEngi
         float g = ((color >> 8) & 0xFF) / 255f;
         float b = (color & 0xFF) / 255f;
 
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+        TextureAtlasSprite sprite = Minecraft.getInstance()
+                .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                 .apply(ENGINE_TEX);
         VertexConsumer vc = buffer.getBuffer(RenderType.cutout());
 
         BlockState state = be.getBlockState();
         Direction facing = state.hasProperty(BlockStateProperties.FACING)
-                ? state.getValue(BlockStateProperties.FACING) : Direction.NORTH;
+                ? state.getValue(BlockStateProperties.FACING)
+                : Direction.NORTH;
 
         ps.pushPose();
         applyFacing(ps, facing);
@@ -61,10 +68,10 @@ public class SteamEngineRenderer implements BlockEntityRenderer<KineticSteamEngi
         float v0 = sprite.getV0(), v1 = sprite.getV1();
 
         faceNorthZ(m, vc, X0, Y0, X1, Y1, Z0 - EPS, u0, v0, u1, v1, r, g, b, packedLight, overlay);
-        faceEastX (m, vc, X1 + EPS, Y0, Y1, Z0, Z1, u0, v0, u1, v1, r, g, b, packedLight, overlay);
-        faceWestX (m, vc, X0 - EPS, Y0, Y1, Z0, Z1, u0, v0, u1, v1, r, g, b, packedLight, overlay);
-        faceUpY   (m, vc, X0, X1, Y1 + EPS, Z0, Z1, u0, v0, u1, v1, r, g, b, packedLight, overlay);
-        faceDownY (m, vc, X0, X1, Y0 - EPS, Z0, Z1, u0, v0, u1, v1, r, g, b, packedLight, overlay);
+        faceEastX(m, vc, X1 + EPS, Y0, Y1, Z0, Z1, u0, v0, u1, v1, r, g, b, packedLight, overlay);
+        faceWestX(m, vc, X0 - EPS, Y0, Y1, Z0, Z1, u0, v0, u1, v1, r, g, b, packedLight, overlay);
+        faceUpY(m, vc, X0, X1, Y1 + EPS, Z0, Z1, u0, v0, u1, v1, r, g, b, packedLight, overlay);
+        faceDownY(m, vc, X0, X1, Y0 - EPS, Z0, Z1, u0, v0, u1, v1, r, g, b, packedLight, overlay);
 
         ps.popPose();
     }
@@ -101,98 +108,128 @@ public class SteamEngineRenderer implements BlockEntityRenderer<KineticSteamEngi
         switch (facing) {
             case NORTH -> {}
             case SOUTH -> ps.mulPose(Axis.YP.rotationDegrees(180));
-            case WEST  -> ps.mulPose(Axis.YP.rotationDegrees(90));
-            case EAST  -> ps.mulPose(Axis.YP.rotationDegrees(-90));
-            case UP    -> ps.mulPose(Axis.XP.rotationDegrees(90));
-            case DOWN  -> ps.mulPose(Axis.XP.rotationDegrees(-90));
+            case WEST -> ps.mulPose(Axis.YP.rotationDegrees(90));
+            case EAST -> ps.mulPose(Axis.YP.rotationDegrees(-90));
+            case UP -> ps.mulPose(Axis.XP.rotationDegrees(90));
+            case DOWN -> ps.mulPose(Axis.XP.rotationDegrees(-90));
         }
         ps.translate(-0.5, -0.5, -0.5);
     }
 
     // ── Face primitives (CCW winding when viewed from outside) ───────────
 
-    private static void faceNorthZ(Matrix4f m, VertexConsumer vc,
-                                   float x0, float y0, float x1, float y1, float z,
-                                   float u0, float v0, float u1, float v1,
-                                   float r, float g, float b, int light, int overlay) {
-//? if >=1.21.1 {
-        /*vc.addVertex(m, x1, y0, z).setColor(r, g, b, 1).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(0, 0, -1);
-        vc.addVertex(m, x0, y0, z).setColor(r, g, b, 1).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(0, 0, -1);
-        vc.addVertex(m, x0, y1, z).setColor(r, g, b, 1).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(0, 0, -1);
-        vc.addVertex(m, x1, y1, z).setColor(r, g, b, 1).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(0, 0, -1);
-*///?} else {
-        vc.vertex(m, x1, y0, z).color(r, g, b, 1).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(0, 0, -1).endVertex();
-        vc.vertex(m, x0, y0, z).color(r, g, b, 1).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(0, 0, -1).endVertex();
-        vc.vertex(m, x0, y1, z).color(r, g, b, 1).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(0, 0, -1).endVertex();
-        vc.vertex(m, x1, y1, z).color(r, g, b, 1).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(0, 0, -1).endVertex();
-//?}
+    private static void faceNorthZ(
+            Matrix4f m,
+            VertexConsumer vc,
+            float x0,
+            float y0,
+            float x1,
+            float y1,
+            float z,
+            float u0,
+            float v0,
+            float u1,
+            float v1,
+            float r,
+            float g,
+            float b,
+            int light,
+            int overlay) {
+        VertexCompat.vertex(vc, m, x1, y0, z, r, g, b, 1, u1, v0, overlay, light, 0, 0, -1);
+        VertexCompat.vertex(vc, m, x0, y0, z, r, g, b, 1, u0, v0, overlay, light, 0, 0, -1);
+        VertexCompat.vertex(vc, m, x0, y1, z, r, g, b, 1, u0, v1, overlay, light, 0, 0, -1);
+        VertexCompat.vertex(vc, m, x1, y1, z, r, g, b, 1, u1, v1, overlay, light, 0, 0, -1);
     }
 
-    private static void faceEastX(Matrix4f m, VertexConsumer vc,
-                                  float x, float y0, float y1, float z0, float z1,
-                                  float u0, float v0, float u1, float v1,
-                                  float r, float g, float b, int light, int overlay) {
-//? if >=1.21.1 {
-        /*vc.addVertex(m, x, y0, z1).setColor(r, g, b, 1).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(1, 0, 0);
-        vc.addVertex(m, x, y0, z0).setColor(r, g, b, 1).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(1, 0, 0);
-        vc.addVertex(m, x, y1, z0).setColor(r, g, b, 1).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(1, 0, 0);
-        vc.addVertex(m, x, y1, z1).setColor(r, g, b, 1).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(1, 0, 0);
-*///?} else {
-        vc.vertex(m, x, y0, z1).color(r, g, b, 1).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(1, 0, 0).endVertex();
-        vc.vertex(m, x, y0, z0).color(r, g, b, 1).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(1, 0, 0).endVertex();
-        vc.vertex(m, x, y1, z0).color(r, g, b, 1).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(1, 0, 0).endVertex();
-        vc.vertex(m, x, y1, z1).color(r, g, b, 1).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(1, 0, 0).endVertex();
-//?}
+    private static void faceEastX(
+            Matrix4f m,
+            VertexConsumer vc,
+            float x,
+            float y0,
+            float y1,
+            float z0,
+            float z1,
+            float u0,
+            float v0,
+            float u1,
+            float v1,
+            float r,
+            float g,
+            float b,
+            int light,
+            int overlay) {
+        VertexCompat.vertex(vc, m, x, y0, z1, r, g, b, 1, u1, v0, overlay, light, 1, 0, 0);
+        VertexCompat.vertex(vc, m, x, y0, z0, r, g, b, 1, u0, v0, overlay, light, 1, 0, 0);
+        VertexCompat.vertex(vc, m, x, y1, z0, r, g, b, 1, u0, v1, overlay, light, 1, 0, 0);
+        VertexCompat.vertex(vc, m, x, y1, z1, r, g, b, 1, u1, v1, overlay, light, 1, 0, 0);
     }
 
-    private static void faceWestX(Matrix4f m, VertexConsumer vc,
-                                  float x, float y0, float y1, float z0, float z1,
-                                  float u0, float v0, float u1, float v1,
-                                  float r, float g, float b, int light, int overlay) {
-//? if >=1.21.1 {
-        /*vc.addVertex(m, x, y0, z0).setColor(r, g, b, 1).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(-1, 0, 0);
-        vc.addVertex(m, x, y0, z1).setColor(r, g, b, 1).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(-1, 0, 0);
-        vc.addVertex(m, x, y1, z1).setColor(r, g, b, 1).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(-1, 0, 0);
-        vc.addVertex(m, x, y1, z0).setColor(r, g, b, 1).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(-1, 0, 0);
-*///?} else {
-        vc.vertex(m, x, y0, z0).color(r, g, b, 1).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(-1, 0, 0).endVertex();
-        vc.vertex(m, x, y0, z1).color(r, g, b, 1).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(-1, 0, 0).endVertex();
-        vc.vertex(m, x, y1, z1).color(r, g, b, 1).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(-1, 0, 0).endVertex();
-        vc.vertex(m, x, y1, z0).color(r, g, b, 1).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(-1, 0, 0).endVertex();
-//?}
+    private static void faceWestX(
+            Matrix4f m,
+            VertexConsumer vc,
+            float x,
+            float y0,
+            float y1,
+            float z0,
+            float z1,
+            float u0,
+            float v0,
+            float u1,
+            float v1,
+            float r,
+            float g,
+            float b,
+            int light,
+            int overlay) {
+        VertexCompat.vertex(vc, m, x, y0, z0, r, g, b, 1, u1, v0, overlay, light, -1, 0, 0);
+        VertexCompat.vertex(vc, m, x, y0, z1, r, g, b, 1, u0, v0, overlay, light, -1, 0, 0);
+        VertexCompat.vertex(vc, m, x, y1, z1, r, g, b, 1, u0, v1, overlay, light, -1, 0, 0);
+        VertexCompat.vertex(vc, m, x, y1, z0, r, g, b, 1, u1, v1, overlay, light, -1, 0, 0);
     }
 
-    private static void faceUpY(Matrix4f m, VertexConsumer vc,
-                                float x0, float x1, float y, float z0, float z1,
-                                float u0, float v0, float u1, float v1,
-                                float r, float g, float b, int light, int overlay) {
-//? if >=1.21.1 {
-        /*vc.addVertex(m, x1, y, z0).setColor(r, g, b, 1).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(m, x0, y, z0).setColor(r, g, b, 1).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(m, x0, y, z1).setColor(r, g, b, 1).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(m, x1, y, z1).setColor(r, g, b, 1).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
-*///?} else {
-        vc.vertex(m, x1, y, z0).color(r, g, b, 1).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(0, 1, 0).endVertex();
-        vc.vertex(m, x0, y, z0).color(r, g, b, 1).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(0, 1, 0).endVertex();
-        vc.vertex(m, x0, y, z1).color(r, g, b, 1).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(0, 1, 0).endVertex();
-        vc.vertex(m, x1, y, z1).color(r, g, b, 1).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(0, 1, 0).endVertex();
-//?}
+    private static void faceUpY(
+            Matrix4f m,
+            VertexConsumer vc,
+            float x0,
+            float x1,
+            float y,
+            float z0,
+            float z1,
+            float u0,
+            float v0,
+            float u1,
+            float v1,
+            float r,
+            float g,
+            float b,
+            int light,
+            int overlay) {
+        VertexCompat.vertex(vc, m, x1, y, z0, r, g, b, 1, u1, v0, overlay, light, 0, 1, 0);
+        VertexCompat.vertex(vc, m, x0, y, z0, r, g, b, 1, u0, v0, overlay, light, 0, 1, 0);
+        VertexCompat.vertex(vc, m, x0, y, z1, r, g, b, 1, u0, v1, overlay, light, 0, 1, 0);
+        VertexCompat.vertex(vc, m, x1, y, z1, r, g, b, 1, u1, v1, overlay, light, 0, 1, 0);
     }
 
-    private static void faceDownY(Matrix4f m, VertexConsumer vc,
-                                  float x0, float x1, float y, float z0, float z1,
-                                  float u0, float v0, float u1, float v1,
-                                  float r, float g, float b, int light, int overlay) {
-//? if >=1.21.1 {
-        /*vc.addVertex(m, x1, y, z1).setColor(r, g, b, 1).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(0, -1, 0);
-        vc.addVertex(m, x0, y, z1).setColor(r, g, b, 1).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(0, -1, 0);
-        vc.addVertex(m, x0, y, z0).setColor(r, g, b, 1).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(0, -1, 0);
-        vc.addVertex(m, x1, y, z0).setColor(r, g, b, 1).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(0, -1, 0);
-*///?} else {
-        vc.vertex(m, x1, y, z1).color(r, g, b, 1).uv(u1, v0).overlayCoords(overlay).uv2(light).normal(0, -1, 0).endVertex();
-        vc.vertex(m, x0, y, z1).color(r, g, b, 1).uv(u0, v0).overlayCoords(overlay).uv2(light).normal(0, -1, 0).endVertex();
-        vc.vertex(m, x0, y, z0).color(r, g, b, 1).uv(u0, v1).overlayCoords(overlay).uv2(light).normal(0, -1, 0).endVertex();
-        vc.vertex(m, x1, y, z0).color(r, g, b, 1).uv(u1, v1).overlayCoords(overlay).uv2(light).normal(0, -1, 0).endVertex();
-//?}
+    private static void faceDownY(
+            Matrix4f m,
+            VertexConsumer vc,
+            float x0,
+            float x1,
+            float y,
+            float z0,
+            float z1,
+            float u0,
+            float v0,
+            float u1,
+            float v1,
+            float r,
+            float g,
+            float b,
+            int light,
+            int overlay) {
+        VertexCompat.vertex(vc, m, x1, y, z1, r, g, b, 1, u1, v0, overlay, light, 0, -1, 0);
+        VertexCompat.vertex(vc, m, x0, y, z1, r, g, b, 1, u0, v0, overlay, light, 0, -1, 0);
+        VertexCompat.vertex(vc, m, x0, y, z0, r, g, b, 1, u0, v1, overlay, light, 0, -1, 0);
+        VertexCompat.vertex(vc, m, x1, y, z0, r, g, b, 1, u1, v1, overlay, light, 0, -1, 0);
     }
 }

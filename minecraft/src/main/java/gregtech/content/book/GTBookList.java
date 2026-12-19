@@ -6,7 +6,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.items.ItemStackHandler;
-import net.minecraft.core.registries.BuiltInRegistries;
 *///?} else {
 import net.minecraftforge.items.ItemStackHandler;
 //?}

@@ -2,50 +2,35 @@ package gregtech.client.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-//? if >=1.21.1 {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-*///?} else {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
-//?}
-
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 /** Resource-pack textures in GUI pixels: fixed end caps, repeated four-pixel middle. */
-@EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class MachineGuiChrome {
     private static final int BRAND_X = 79, BRAND_Y = 62, BRAND_SIZE = 19;
     private static final Map<ResourceLocation, Boolean> BRAND_SPACE = new ConcurrentHashMap<>();
 
     private MachineGuiChrome() {}
 
-    @SubscribeEvent
-    public static void registerReloadListener(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) resources -> {
+    public static ResourceManagerReloadListener reloadListener() {
+        return resources -> {
             BRAND_SPACE.clear();
             GuiTemplates.reload();
-        });
+        };
     }
 
     /** Resolve the registry translation key, never the translated/possibly ambiguous display text. */
@@ -56,7 +41,8 @@ public final class MachineGuiChrome {
                 String name = key.substring(key.indexOf('.') + 1);
                 int separator = name.indexOf('.');
                 if (separator > 0) {
-                    ResourceLocation id = ResourceLocation.tryParse(name.substring(0, separator) + ":" + name.substring(separator + 1));
+                    ResourceLocation id = ResourceLocation.tryParse(
+                            name.substring(0, separator) + ":" + name.substring(separator + 1));
                     if (id != null && BuiltInRegistries.ITEM.containsKey(id))
                         return new ItemStack(BuiltInRegistries.ITEM.get(id));
                 }
@@ -83,8 +69,7 @@ public final class MachineGuiChrome {
         graphics.setColor(1, 1, 1, 1);
         var label = GuiTemplates.sprite("base/label");
         label.region(graphics, 0, -10, 0, 0, 4, 14);
-        for (int x = 4; x < 4 + middleWidth; x += 4)
-            label.region(graphics, x, -10, 4, 0, 4, 14);
+        for (int x = 4; x < 4 + middleWidth; x += 4) label.region(graphics, x, -10, 4, 0, 4, 14);
         label.region(graphics, 4 + middleWidth, -10, 8, 0, 3, 14);
         if (!icon.isEmpty()) {
             graphics.pose().pushPose();
@@ -96,8 +81,8 @@ public final class MachineGuiChrome {
         int textWidth = titleTextWidth(tabWidth, icon);
         if (font.width(title) > textWidth) {
             FormattedText shortened = font.substrByWidth(title, Math.max(0, textWidth - font.width("...")));
-            var display = Language.getInstance().getVisualOrder(
-                    FormattedText.composite(shortened, FormattedText.of("...")));
+            var display =
+                    Language.getInstance().getVisualOrder(FormattedText.composite(shortened, FormattedText.of("...")));
             graphics.drawString(font, display, textX, -7, 0x404040, false);
         } else {
             graphics.drawString(font, title, textX, -7, 0x404040, false);
@@ -116,8 +101,10 @@ public final class MachineGuiChrome {
 
     public static void brand(GuiGraphics graphics, ResourceLocation texture, List<Slot> slots) {
         for (Slot slot : slots)
-            if (slot.x - 1 < BRAND_X + BRAND_SIZE && slot.x + 17 > BRAND_X
-                    && slot.y - 1 < BRAND_Y + BRAND_SIZE && slot.y + 17 > BRAND_Y) return;
+            if (slot.x - 1 < BRAND_X + BRAND_SIZE
+                    && slot.x + 17 > BRAND_X
+                    && slot.y - 1 < BRAND_Y + BRAND_SIZE
+                    && slot.y + 17 > BRAND_Y) return;
         brand(graphics, texture);
     }
 
@@ -133,7 +120,8 @@ public final class MachineGuiChrome {
         if (template.isPresent()) return template.get().brand();
         var resource = Minecraft.getInstance().getResourceManager().getResource(GuiTemplates.legacyTexture(texture));
         if (resource.isEmpty()) return false;
-        try (var stream = resource.get().open(); var image = NativeImage.read(stream)) {
+        try (var stream = resource.get().open();
+                var image = NativeImage.read(stream)) {
             // GUI sheets have 256 logical pixels; read the equivalent area in HD resource packs.
             int left = BRAND_X * image.getWidth() / 256;
             int top = BRAND_Y * image.getHeight() / 256;
@@ -142,8 +130,8 @@ public final class MachineGuiChrome {
             if (left >= right || top >= bottom) return false;
             int background = image.getPixelRGBA(left, top);
             if ((background >>> 24) != 255) return false;
-            for (int y = top; y < bottom; y++) for (int x = left; x < right; x++)
-                if (image.getPixelRGBA(x, y) != background) return false;
+            for (int y = top; y < bottom; y++)
+                for (int x = left; x < right; x++) if (image.getPixelRGBA(x, y) != background) return false;
             return true;
         } catch (IOException error) {
             return false;

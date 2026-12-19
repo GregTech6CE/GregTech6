@@ -1,17 +1,20 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.engine.energy.EnergyTransfer;
-import gregtech.engine.energy.GearboxSpec;
-import gregtech.engine.energy.IEnergyBlock;
 import gregtech.content.block.energy.GearboxBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
-import net.minecraft.core.HolderLookup;
 import gregtech.content.registry.GTGearboxes;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.GearboxSpec;
+import gregtech.engine.energy.IEnergyBlock;
+import gregtech.platform.ModelValues;
+import java.util.Collection;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -19,23 +22,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
-*///?} else {
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.data.ModelProperty;
-//?}
-
-import javax.annotation.Nullable;
-import java.util.Collection;
 
 /** GT6 custom gearbox: six physical gears and an optional X/Y/Z axle. */
 public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
     /** Low six bits: mounted faces; next two bits: X/Y/Z axle selection. */
-    public static final ModelProperty<Integer> VISUAL_CONFIGURATION = new ModelProperty<>();
+    public static final ModelValues.Key<Integer> VISUAL_CONFIGURATION = ModelValues.key();
     /** GT6 mRotationData: bit six means running, low bits select each gear's direction. */
-    public static final ModelProperty<Integer> VISUAL_ROTATION = new ModelProperty<>();
+    public static final ModelValues.Key<Integer> VISUAL_ROTATION = ModelValues.key();
+
     private byte gearMask;
     private byte axisCode; // 0 none, 1 X, 2 Y, 3 Z
     private boolean jammed;
@@ -69,11 +63,12 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
     }
 
     private static byte code(Direction.Axis axis) {
-        return (byte) switch (axis) {
-            case X -> 1;
-            case Y -> 2;
-            case Z -> 3;
-        };
+        return (byte)
+                switch (axis) {
+                    case X -> 1;
+                    case Y -> 2;
+                    case Z -> 3;
+                };
     }
 
     private boolean onAxis(Direction face) {
@@ -102,7 +97,7 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
 
     /** Original GT6 checkGears: opposite pairs need their own axle; triangles jam. */
     public boolean gearsWork() {
-        return gregtech.engine.energy.GearboxRotationRules.gearsWork(gearMask,axisCode);
+        return gregtech.engine.energy.GearboxRotationRules.gearsWork(gearMask, axisCode);
     }
 
     /** Caller must consume a matching large material gear from inventory first. */
@@ -222,14 +217,14 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
     }
 
     @Override
-    protected void handleDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
-            @Nullable HolderLookup.Provider lookup) {
+    protected void handleDataPacket(
+            Connection connection, ClientboundBlockEntityDataPacket packet, @Nullable HolderLookup.Provider lookup) {
         if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
     }
 
     @Override
-    public ModelData getModelData() {
-        return ModelData.builder()
+    protected ModelValues buildModelData() {
+        return ModelValues.builder()
                 .with(VISUAL_CONFIGURATION, ((axisCode & 3) << 6) | (gearMask & 63))
                 .with(VISUAL_ROTATION, visualRotationMask)
                 .build();
@@ -249,7 +244,7 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
 
     /** Original getRotations: rotation consistency is per-face, not merely input sign. */
     private int rotations(Direction input, boolean negative) {
-        return gregtech.engine.energy.GearboxRotationRules.rotations(gearMask,axisCode,input.ordinal(),negative);
+        return gregtech.engine.energy.GearboxRotationRules.rotations(gearMask, axisCode, input.ordinal(), negative);
     }
 
     @Override
@@ -273,10 +268,10 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
     }
 
     @Override
-    public long doEnergyInjection(GregTechTags.Tag type, @Nullable Direction side,
-                                  long size, long amount, boolean doInject) {
-        if (type != GregTechTags.Energy.RU || side == null || !connected(side)
-                || jammed || size == 0 || amount <= 0) return 0;
+    public long doEnergyInjection(
+            GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean doInject) {
+        if (type != GregTechTags.Energy.RU || side == null || !connected(side) || jammed || size == 0 || amount <= 0)
+            return 0;
         if (!doInject) return amount;
         inputSides |= bit(side);
         if (size == Long.MIN_VALUE || Math.abs(size) > spec().maxSpeed()) {
@@ -367,9 +362,11 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
                 long share = Math.max(1, gearbox.currentPower / remainingOutputs--);
                 long signedSpeed = geared
                         ? ((gearbox.rotationMask & bit(face)) != 0 ? gearbox.currentSpeed : -gearbox.currentSpeed)
-                        : ((gearbox.rotationMask & bit(face.getOpposite())) == 0 ? gearbox.currentSpeed : -gearbox.currentSpeed);
-                long used = EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.RU, face,
-                        signedSpeed, Math.min(share, gearbox.currentPower), gearbox);
+                        : ((gearbox.rotationMask & bit(face.getOpposite())) == 0
+                                ? gearbox.currentSpeed
+                                : -gearbox.currentSpeed);
+                long used = EnergyTransfer.emitEnergyToSide(
+                        GregTechTags.Energy.RU, face, signedSpeed, Math.min(share, gearbox.currentPower), gearbox);
                 if (used > 0) {
                     gearbox.currentPower -= Math.min(used, gearbox.currentPower);
                     progress = true;
@@ -394,23 +391,48 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
     }
 
     @Override
-    public long doEnergyExtraction(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean doExtract) { return 0; }
+    public long doEnergyExtraction(
+            GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean doExtract) {
+        return 0;
+    }
+
     @Override
     public long getEnergyDemanded(GregTechTags.Tag type, @Nullable Direction side, long size) {
         return isEnergyAcceptingFrom(type, side, false) ? Long.MAX_VALUE - currentPower : 0;
     }
+
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, @Nullable Direction side, long size) { return 0; }
+    public long getEnergyOffered(GregTechTags.Tag type, @Nullable Direction side, long size) {
+        return 0;
+    }
+
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, @Nullable Direction side) { return 0; }
+    public long getEnergySizeInputMin(GregTechTags.Tag type, @Nullable Direction side) {
+        return 0;
+    }
+
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag type, @Nullable Direction side) { return 0; }
+    public long getEnergySizeOutputMin(GregTechTags.Tag type, @Nullable Direction side) {
+        return 0;
+    }
+
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, @Nullable Direction side) { return spec().maxSpeed() / 2; }
+    public long getEnergySizeInputRecommended(GregTechTags.Tag type, @Nullable Direction side) {
+        return spec().maxSpeed() / 2;
+    }
+
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, @Nullable Direction side) { return spec().maxSpeed() / 2; }
+    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, @Nullable Direction side) {
+        return spec().maxSpeed() / 2;
+    }
+
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag type, @Nullable Direction side) { return spec().maxSpeed(); }
+    public long getEnergySizeInputMax(GregTechTags.Tag type, @Nullable Direction side) {
+        return spec().maxSpeed();
+    }
+
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag type, @Nullable Direction side) { return spec().maxSpeed(); }
+    public long getEnergySizeOutputMax(GregTechTags.Tag type, @Nullable Direction side) {
+        return spec().maxSpeed();
+    }
 }

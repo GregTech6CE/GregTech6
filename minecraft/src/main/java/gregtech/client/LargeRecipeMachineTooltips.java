@@ -55,35 +55,12 @@ public final class LargeRecipeMachineTooltips {
                             .append(")")
                             .withStyle(ChatFormatting.WHITE));
         }
-        var map = spec.recipeMap();
-        if (map.itemInputSlots > 0) io(lines, "gt.lang.item.input", false, null, ChatFormatting.GREEN);
-        if (map.itemOutputSlots > 0)
-            io(lines, "gt.lang.item.output", true, spec.itemOutputTarget(), ChatFormatting.RED);
-        if (map.fluidInputTanks > 0) io(lines, "gt.lang.fluid.input", false, null, ChatFormatting.GREEN);
-        if (map.fluidOutputTanks > 0)
-            io(lines, "gt.lang.fluid.output", true, spec.fluidOutputTarget(), ChatFormatting.RED);
         add(lines, "gt.lang.use.screwdriver.to.toggle", ChatFormatting.DARK_GRAY);
         add(lines, "gt.lang.use.monkey.wrench.to.toggle.auto.outputs", ChatFormatting.DARK_GRAY);
         add(lines, "gt.lang.use.soft.hammer.to.reset", ChatFormatting.DARK_GRAY);
         add(lines, "gt.lang.use.builder.wand.to.ease.building", ChatFormatting.DARK_GRAY);
         add(lines, "gt.lang.use.magnifyingglass.to.detail", ChatFormatting.DARK_GRAY);
         StorageBlockTooltips.facing(lines);
-    }
-
-    private static void io(
-            List<Component> lines,
-            String key,
-            boolean output,
-            gregtech.api.machine.IoTarget target,
-            ChatFormatting color) {
-        var line = add(lines, key, color).append(": ");
-        // A rear cell faces the machine, so its receiver is FRONT. The line names the rear of the structure.
-        String face = output
-                ? (target != null && target.back() != 0 ? "gt.lang.face.back" : "gt.lang.face.bottom")
-                : "gt.lang.face.any";
-        line.append(Component.translatable(face).withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable(output ? "tooltip.gt6ce.ui.auto_any" : "tooltip.gt6ce.ui.no_auto")
-                        .withStyle(ChatFormatting.WHITE));
     }
 
     private static MutableComponent add(List<Component> lines, String key, ChatFormatting color) {

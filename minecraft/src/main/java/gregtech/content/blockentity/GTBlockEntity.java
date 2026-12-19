@@ -1,6 +1,7 @@
 package gregtech.content.blockentity;
 
 import gregtech.engine.stack.NbtCompat;
+import gregtech.platform.ModelValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -9,6 +10,11 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.client.model.data.ModelData;
+*///?} else {
+import net.minecraftforge.client.model.data.ModelData;
+//?}
 
 import javax.annotation.Nullable;
 
@@ -54,6 +60,18 @@ public abstract class GTBlockEntity extends BlockEntity {
 *///?} else {
         super.onDataPacket(net, pkt);
 //?}
+    }
+
+    /** Populates loader model data for client baked models; returns {@code null} when unused. */
+    @Nullable
+    protected ModelValues buildModelData() {
+        return null;
+    }
+
+    @Override
+    public ModelData getModelData() {
+        ModelValues values = buildModelData();
+        return values != null ? (ModelData) values.raw() : super.getModelData();
     }
 
     /** Copies {@code saveWithoutMetadata} output (including {@link #saveData}) into {@code tag}. */

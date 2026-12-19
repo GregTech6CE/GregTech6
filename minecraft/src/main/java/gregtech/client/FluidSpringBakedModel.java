@@ -1,11 +1,13 @@
 package gregtech.client;
 
 import gregtech.content.blockentity.FluidSpringBlockEntity;
+import gregtech.platform.ModelValues;
+import java.util.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.model.*;
 import net.minecraft.client.renderer.texture.*;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,20 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-*///?} else {
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
-//?}
 import org.jetbrains.annotations.Nullable;
-import java.util.*;
 
 /** Original solid spring: each face has the stored fluid beneath the fixed spring overlay. */
-public final class FluidSpringBakedModel implements BakedModel {
+public final class FluidSpringBakedModel extends GTBakedModel {
     private final BakedModel inner;
     private final Fluid itemFluid;
 
@@ -45,16 +37,22 @@ public final class FluidSpringBakedModel implements BakedModel {
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction face, RandomSource random,
-            ModelData data, @Nullable net.minecraft.client.renderer.RenderType type) {
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction face,
+            RandomSource random,
+            ModelValues data,
+            @Nullable net.minecraft.client.renderer.RenderType type) {
         Fluid fluid = data.get(FluidSpringBlockEntity.MODEL_FLUID);
-        return remap(inner.getQuads(state, face, random, data, type), fluid == null ? itemFluid : fluid);
+        return remap(GTBakedModel.quadsOf(inner, state, face, random, data, type), fluid == null ? itemFluid : fluid);
     }
 
     private static List<BakedQuad> remap(List<BakedQuad> source, Fluid fluid) {
-        var texture = IClientFluidTypeExtensions.of(fluid).getStillTexture();
+        var texture = ClientFluidVisuals.stillTexture(fluid);
         if (texture == null) return source;
-        var sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(texture);
+        var sprite = Minecraft.getInstance()
+                .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
+                .apply(texture);
         var result = new ArrayList<BakedQuad>(source.size());
         for (var quad : source) {
             if (quad.getTintIndex() != 0) {
@@ -70,8 +68,8 @@ public final class FluidSpringBakedModel implements BakedModel {
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
-        return inner.getRenderTypes(state, random, data);
+    protected BakedModel renderTypeDelegate(BlockState state, ModelValues data) {
+        return inner;
     }
 
     @Override
@@ -84,7 +82,12 @@ public final class FluidSpringBakedModel implements BakedModel {
         return new ItemOverrides() {
 
             @Override
-            public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
+            public BakedModel resolve(
+                    BakedModel model,
+                    ItemStack stack,
+                    @Nullable ClientLevel level,
+                    @Nullable LivingEntity entity,
+                    int seed) {
                 return new FluidSpringBakedModel(inner, FluidSpringClient.fluid(stack));
             }
         };

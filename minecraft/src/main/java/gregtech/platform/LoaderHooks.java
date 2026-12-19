@@ -2,6 +2,7 @@ package gregtech.platform;
 
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -13,10 +14,12 @@ import net.minecraft.world.level.Level;
 //? if >=1.21.1 {
 /*import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 *///?} else {
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.server.ServerLifecycleHooks;
 //?}
 
 /** Thin platform facade for loader event hooks and vanilla furnace burn time lookup. */
@@ -25,6 +28,10 @@ public final class LoaderHooks {
 
     public static boolean isModLoaded(String modId) {
         return ModList.get().isLoaded(modId);
+    }
+
+    public static @Nullable MinecraftServer currentServer() {
+        return ServerLifecycleHooks.getCurrentServer();
     }
 
     public static String addonApiVersion() {

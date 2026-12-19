@@ -1,6 +1,8 @@
 package gregtech.client;
 
+import gregtech.platform.ModelValues;
 import gregtech.util.BoundedCache;
+import java.util.List;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -10,23 +12,14 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.data.ModelData;
-*///?} else {
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * Block-item inventory / hand display: the wrapped model keeps the display its own JSON declares,
  * and the vanilla block-item display fills the contexts it leaves out.
  * Quads (and {@code tintindex}) pass through unchanged — for machines using color handlers.
  */
-public final class BlockItemDisplayBakedModel implements BakedModel {
+public final class BlockItemDisplayBakedModel extends GTBakedModel {
     private final BakedModel inner;
     private final BoundedCache<BakedModel, BakedModel> itemPasses = new BoundedCache<>(8);
 
@@ -40,14 +33,18 @@ public final class BlockItemDisplayBakedModel implements BakedModel {
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction direction, RandomSource random,
-                                    ModelData data, @Nullable RenderType renderType) {
-        return inner.getQuads(state, direction, random, data, renderType);
+    protected List<BakedQuad> quads(
+            @Nullable BlockState state,
+            @Nullable Direction direction,
+            RandomSource random,
+            ModelValues data,
+            @Nullable RenderType renderType) {
+        return GTBakedModel.quadsOf(inner, state, direction, random, data, renderType);
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return inner.getRenderTypes(state, rand, data);
+    protected BakedModel renderTypeDelegate(BlockState state, ModelValues data) {
+        return inner;
     }
 
     @Override
@@ -58,7 +55,8 @@ public final class BlockItemDisplayBakedModel implements BakedModel {
     @Override
     public List<BakedModel> getRenderPasses(net.minecraft.world.item.ItemStack stack, boolean fabulous) {
         return inner.getRenderPasses(stack, fabulous).stream()
-                .map(pass -> pass == inner ? this : itemPasses.computeIfAbsent(pass, BlockItemDisplayBakedModel::new)).toList();
+                .map(pass -> pass == inner ? this : itemPasses.computeIfAbsent(pass, BlockItemDisplayBakedModel::new))
+                .toList();
     }
 
     @Override

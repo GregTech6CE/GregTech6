@@ -1,20 +1,14 @@
 package gregtech.event;
 
 import gregtech.content.item.behavior.AxeColumnHarvest;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-@net.neoforged.fml.common.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-*///?} else {
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = gregtech.engine.mod.GregTechIdentity.MOD_ID)
-//?}
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+
 public final class AxeColumnEvents {
     private AxeColumnEvents() {}
-    @SubscribeEvent
-    public static void speed(PlayerEvent.BreakSpeed event) {
-        event.getPosition().ifPresent(pos -> event.setNewSpeed(AxeColumnHarvest.speed(event.getEntity(),
-                event.getEntity().getMainHandItem(), event.getState(), pos, event.getNewSpeed())));
+
+    public static float speed(Player player, BlockState state, BlockPos pos, float currentSpeed) {
+        return AxeColumnHarvest.speed(player, player.getMainHandItem(), state, pos, currentSpeed);
     }
 }

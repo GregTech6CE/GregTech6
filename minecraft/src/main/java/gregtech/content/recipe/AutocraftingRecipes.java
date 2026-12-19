@@ -18,7 +18,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import java.util.*;
@@ -95,29 +94,15 @@ public final class AutocraftingRecipes {
         var grid = new TransientCraftingContainer(owner, 3, 3);
         for (int i = 0; i < pattern.length; i++) grid.setItem(i, pattern[i].copy());
         var manager = level.getRecipeManager();
-//? if >=1.21.1 {
-        /*var craftInput = grid.asCraftInput();
-        var chosen = manager.getRecipeFor(RecipeType.CRAFTING, craftInput, level)
-                .map(RecipeHolder::value)
-                .orElse(null);
-*///?} else {
-        var chosen = manager.getRecipeFor(RecipeType.CRAFTING, grid, level).orElse(null);
-//?}
+        var query = RecipeLookupCompat.craftingQuery(grid);
+        var chosen = query.find(manager, level);
         if (chosen == null) return null;
-//? if >=1.21.1 {
-        /*ItemStack product = chosen.assemble(craftInput, level.registryAccess());
-*///?} else {
-        ItemStack product = chosen.assemble(grid, level.registryAccess());
-//?}
+        ItemStack product = query.assemble(chosen, level.registryAccess());
         if (product.isEmpty()) return null;
         var outputs = new ArrayList<AutocraftingRules.Amount<ItemStack>>();
         outputs.add(new AutocraftingRules.Amount<>(product, product.getCount()));
         // The matched recipe owns its leftovers; GT recipes may return containers the items alone cannot.
-//? if >=1.21.1 {
-        /*var remaining = chosen.getRemainingItems(craftInput);
-*///?} else {
-        var remaining = chosen.getRemainingItems(grid);
-//?}
+        var remaining = query.remainingItems(chosen);
         for (ItemStack container : remaining) {
             if (container.isEmpty()) continue;
             outputs.add(new AutocraftingRules.Amount<>(container, container.getCount()));

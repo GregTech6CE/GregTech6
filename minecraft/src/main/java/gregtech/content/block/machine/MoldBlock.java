@@ -133,11 +133,7 @@ public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, Sim
 
     @Override
     public java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-//? if >=1.21.1 {
-        /*var drops = java.util.List.of(new ItemStack(this));
-*///?} else {
-        var drops = super.getDrops(state,builder);
-//?}
+        var drops = java.util.List.of(new ItemStack(this));
         if (builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY) instanceof MoldBlockEntity mold)
             for (var stack:drops)if (stack.is(asItem()))MoldItemData.withShape(stack,mold.getMoldShape());
         return drops;

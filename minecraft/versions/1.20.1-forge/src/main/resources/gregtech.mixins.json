@@ -34,6 +34,8 @@
     "FormConversionServerPlaceMixin",
     "GasImmersionMixin",
     "GTStateTransitionsMixin",
+    "IngredientTagValueAccessor",
+    "IngredientValuesAccessor",
     "LegacyConstructionStackMixin",
     "LevelChunkStructureWatchMixin",
     "LoginQueryPayloadMixin",

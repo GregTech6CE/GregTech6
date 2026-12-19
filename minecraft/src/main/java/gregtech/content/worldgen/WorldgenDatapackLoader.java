@@ -8,21 +8,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-*///?} else {
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-//?}
 import org.slf4j.Logger;
 
 /**
@@ -39,7 +30,8 @@ public final class WorldgenDatapackLoader extends SimpleJsonResourceReloadListen
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> entries, ResourceManager resources, ProfilerFiller profiler) {
+    protected void apply(
+            Map<ResourceLocation, JsonElement> entries, ResourceManager resources, ProfilerFiller profiler) {
         var baseDocs = new LinkedHashMap<String, String>();
         var overrideEntries = new ArrayList<Map.Entry<ResourceLocation, JsonElement>>();
 
@@ -91,24 +83,13 @@ public final class WorldgenDatapackLoader extends SimpleJsonResourceReloadListen
                 overrideDocs.size());
     }
 
-    //? if >=1.21.1 {
-    /*@EventBusSubscriber(modid = GregTechIdentity.MOD_ID)
-    *///?} else {
-    @Mod.EventBusSubscriber(modid = GregTechIdentity.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
-    //?}
-    public static final class Registration {
-        private Registration() {}
+    public static void addReloadListeners(Consumer<PreparableReloadListener> addListener) {
+        addListener.accept(new WorldgenDatapackLoader());
+    }
 
-        @SubscribeEvent
-        public static void onAddReloadListeners(AddReloadListenerEvent event) {
-            event.addListener(new WorldgenDatapackLoader());
-        }
-
-        @SubscribeEvent
-        public static void onServerStopped(ServerStoppedEvent event) {
-            WorldgenDatapackConfig.resetToDefaults();
-            OreSourceCatalog.reloadDatapack();
-            GTBedrockOreDimensions.clearCache();
-        }
+    public static void onServerStopped() {
+        WorldgenDatapackConfig.resetToDefaults();
+        OreSourceCatalog.reloadDatapack();
+        GTBedrockOreDimensions.clearCache();
     }
 }
