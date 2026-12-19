@@ -58,11 +58,21 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenData
     public Type<PacketSyncOreGeneration> type() {
         return TYPE;
     }
+
+    private void send(ServerPlayer player) {
+        if (NetworkRegistry.hasChannel(player.connection, TYPE.id())) PacketDistributor.sendToPlayer(player, this);
+    }
     *///?} else {
     public static void handle(PacketSyncOreGeneration packet, Supplier<NetworkEvent.Context> context) {
         var network = context.get();
         network.enqueueWork(packet::apply);
         network.setPacketHandled(true);
+    }
+
+    private void send(ServerPlayer player) {
+        if (GTPackets.ORE_GENERATION.isRemotePresent(player.connection.connection)) {
+            GTPackets.ORE_GENERATION.send(PacketDistributor.PLAYER.with(() -> player), this);
+        }
     }
     //?}
 
@@ -203,15 +213,5 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenData
                 OreGenerationSummary.capture(players.getServer()), WorldgenDatapackConfig.currentSyncPayload());
         if (player != null) packet.send(player);
         else players.getPlayers().forEach(packet::send);
-    }
-
-    private void send(ServerPlayer player) {
-        //? if >=1.21.1 {
-        /*if (NetworkRegistry.hasChannel(player.connection, TYPE.id())) PacketDistributor.sendToPlayer(player, this);
-        *///?} else {
-        if (GTPackets.ORE_GENERATION.isRemotePresent(player.connection.connection)) {
-            GTPackets.ORE_GENERATION.send(PacketDistributor.PLAYER.with(() -> player), this);
-        }
-        //?}
     }
 }

@@ -54,13 +54,11 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
         return InteractionResult.CONSUME;
     }
 
-//? if >=1.21.1 {
-    /*@Override
+    @Override
     public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,
             net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
     }
-*///?}
     public FluidAttachmentBlock(FluidAttachmentSpec spec, Properties properties) {
         super(properties.noOcclusion());
         this.spec = spec;

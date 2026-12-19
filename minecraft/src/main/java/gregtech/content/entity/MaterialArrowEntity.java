@@ -78,11 +78,7 @@ public final class MaterialArrowEntity extends AbstractArrow {
         ItemStack saved = ItemStack.EMPTY;
         if (looting > 0 && level() instanceof net.minecraft.server.level.ServerLevel server
                 && !(target instanceof net.minecraft.world.entity.player.Player)) {
-//? if >=1.21.1 {
-            /*lootOwner = net.neoforged.neoforge.common.util.FakePlayerFactory.get(server, LOOT_OWNER);
-*///?} else {
-            lootOwner = net.minecraftforge.common.util.FakePlayerFactory.get(server, LOOT_OWNER);
-//?}
+            lootOwner = gregtech.platform.Mc.fakePlayer(server, LOOT_OWNER);
             saved = lootOwner.getMainHandItem();
             lootOwner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ammunition);
         }
@@ -113,11 +109,7 @@ public final class MaterialArrowEntity extends AbstractArrow {
             java.util.UUID.fromString("f838047e-69fa-4c9a-b365-895a0ce05d48"), "[GT6 Arrow]");
 
     private static void ignite(net.minecraft.world.entity.Entity target, int seconds) {
-//? if >=1.21.1 {
-        /*target.igniteForSeconds(seconds);
-*///?} else {
-        target.setSecondsOnFire(seconds);
-//?}
+        gregtech.platform.Mc.igniteForSeconds(target, seconds);
     }
 
     @Override

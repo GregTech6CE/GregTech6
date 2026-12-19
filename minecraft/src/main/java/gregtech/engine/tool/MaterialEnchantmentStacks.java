@@ -3,121 +3,55 @@ package gregtech.engine.tool;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.tool.MaterialToolEnchantments;
 import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.stack.EnchantmentCompat;
 import gregtech.engine.stack.StackData;
-import net.minecraft.core.registries.Registries;
+import java.util.LinkedHashMap;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
-//? if >=1.21.1 {
-/*import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
-*///?}
 
 /** Material ammunition uses real enchantments, including the original caliber looting multiplier. */
 public final class MaterialEnchantmentStacks {
     private static final String AMMO_APPLIED = "gt.ammo_enchantments.v2";
+
     private MaterialEnchantmentStacks() {}
 
     public static void applyAmmo(ItemStack stack, Level level) {
-        if (!(stack.getItem() instanceof MaterialFormItem form) || !form.getPrefix().hasEmptyAmmunitionForm()
-                || !form.getMaterial().isValid() || "Empty".equals(form.getMaterial().getName())) return;
+        if (!(stack.getItem() instanceof MaterialFormItem form)
+                || !form.getPrefix().hasEmptyAmmunitionForm()
+                || !form.getMaterial().isValid()
+                || "Empty".equals(form.getMaterial().getName())) return;
         if (StackData.getBoolean(stack, AMMO_APPLIED, false)) return;
-        int multiplier = form.getPrefix() == MaterialPrefix.bulletGtLarge ? 3 : form.getPrefix() == MaterialPrefix.bulletGtMedium ? 2 : 1;
-        var levels = new java.util.LinkedHashMap<ResourceLocation, Integer>();
+        int multiplier = form.getPrefix() == MaterialPrefix.bulletGtLarge
+                ? 3
+                : form.getPrefix() == MaterialPrefix.bulletGtMedium ? 2 : 1;
+        var levels = new LinkedHashMap<ResourceLocation, Integer>();
         for (var entry : MaterialToolEnchantments.ammunition(form.getMaterial()).entrySet()) {
             int value = entry.getValue() * (entry.getKey().equals("looting") ? multiplier : 1);
             levels.merge(ResourceLocation.parse(MaterialToolEnchantments.id(entry.getKey())), value, Math::max);
         }
-        gregtech.engine.stack.EnchantmentCompat.upgradeAll(stack, levels, level.registryAccess());
+        EnchantmentCompat.upgradeAll(stack, levels, level.registryAccess());
         StackData.putBoolean(stack, AMMO_APPLIED, true);
     }
 
     public static int level(ItemStack stack, String name, Level level) {
         var id = ResourceLocation.parse(MaterialToolEnchantments.id(name));
-        return gregtech.engine.stack.EnchantmentCompat.level(stack, id, level);
+        return EnchantmentCompat.level(stack, id, level);
     }
 
     public static float damageBonus(ItemStack ammo, Entity target, DamageSource source) {
-//? if >=1.21.1 {
-        /*return target.level() instanceof ServerLevel server ? EnchantmentHelper.modifyDamage(server, ammo, target, source, 0) : 0;
-*///?} else {
-        return target instanceof LivingEntity living ? EnchantmentHelper.getDamageBonus(ammo, living.getMobType()) : 0;
-//?}
+        return EnchantmentCompat.damageBonus(ammo, target, source);
     }
 
     /** Only run the ammunition's attacker effects; the native hit already processes the target's armor. */
     public static void postAttack(ItemStack ammo, Entity target, DamageSource source) {
-//? if >=1.21.1 {
-        /*if (!(target.level() instanceof ServerLevel server)) return;
-        var owner = source.getEntity() instanceof LivingEntity living ? living : null;
-        var inUse = new net.minecraft.world.item.enchantment.EnchantedItemInUse(ammo, null, owner, ignored -> {});
-        for (var entry : ammo.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet())
-            entry.getKey().value().doPostAttack(server, entry.getIntValue(), inUse,
-                    net.minecraft.world.item.enchantment.EnchantmentTarget.ATTACKER, target, source);
-*///?} else {
-        if (target.level().isClientSide) return;
-        var fallback = target instanceof net.minecraft.world.entity.boss.EnderDragonPart part ? part.parentMob : target;
-        var owner = source.getEntity() instanceof LivingEntity living ? living : fallback instanceof LivingEntity living ? living : null;
-        EnchantmentHelper.getEnchantments(ammo).forEach((enchantment, value) -> {
-            if (owner != null) enchantment.doPostAttack(owner, target, value);
-        });
-//?}
+        EnchantmentCompat.postAttack(ammo, target, source);
     }
 
     /** Hidden legacy registrations exist only so an old stack can be decoded and upgraded. */
     public static void migrateLegacy(ItemStack stack, Level level) {
-//? if >=1.21.1 {
-        /*var registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        for (var component : java.util.List.of(DataComponents.ENCHANTMENTS, DataComponents.STORED_ENCHANTMENTS)) {
-            var old = stack.getOrDefault(component, ItemEnchantments.EMPTY);
-            ItemEnchantments.Mutable changed = null;
-            for (var entry : old.entrySet()) {
-                var key = entry.getKey().unwrapKey();
-                if (key.isEmpty()) continue;
-                var id = key.get().location().toString();
-                var replacement = MaterialToolEnchantments.id(id);
-                if (replacement.equals(id)) continue;
-                var holder = registry.get(ResourceKey.<Enchantment>create(Registries.ENCHANTMENT, ResourceLocation.parse(replacement)));
-                if (holder.isEmpty()) continue;
-                if (changed == null) changed = new ItemEnchantments.Mutable(old);
-                changed.removeIf(value -> value.equals(entry.getKey()));
-                changed.upgrade(holder.get(), entry.getIntValue());
-            }
-            if (changed != null) stack.set(component, changed.toImmutable());
-        }
-*///?} else {
-        var tag = StackData.read(stack);
-        if (tag == null) return;
-        boolean rewritten = false;
-        for (String key : new String[] {"Enchantments", "StoredEnchantments"}) {
-            if (!tag.contains(key, 9)) continue;
-            var list = tag.getList(key, 10);
-            boolean changed = false;
-            var enchants = new java.util.LinkedHashMap<String, Integer>();
-            for (int i = 0; i < list.size(); i++) {
-                var entry = list.getCompound(i);
-                String id = entry.getString("id"), replacement = MaterialToolEnchantments.id(id);
-                changed |= !id.equals(replacement);
-                enchants.merge(replacement, (int) entry.getShort("lvl"), Math::max);
-            }
-            if (changed) {
-                var updated = new net.minecraft.nbt.ListTag();
-                enchants.forEach((id, value) -> {
-                    var entry = new net.minecraft.nbt.CompoundTag();
-                    entry.putString("id", id); entry.putShort("lvl", value.shortValue()); updated.add(entry);
-                });
-                tag.put(key, updated);
-                rewritten = true;
-            }
-        }
-        if (rewritten) StackData.write(stack, tag);
-//?}
+        EnchantmentCompat.migrateLegacyIds(stack, level, MaterialToolEnchantments::id);
     }
 }

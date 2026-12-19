@@ -1,13 +1,12 @@
 package gregtech.content.block.tool;
 
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.data.GregTechTags;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.EnergyTransfer;
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.data.GregTechTags;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -23,18 +22,18 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-
-import javax.annotation.Nullable;
-import java.util.List;
 
 /**
  * Hand crank (GT6 multi-tile 32111). Activation is latched to a player's last interaction,
@@ -62,6 +61,7 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
     public static final int ACTIVE_SIGNAL = gregtech.content.tool.UtilityToolRules.CRANK_SIGNAL;
 
     private static final VoxelShape[] SHAPES = new VoxelShape[6];
+
     static {
         SHAPES[Direction.DOWN.ordinal()] = Block.box(2, 13, 2, 14, 16, 14);
         SHAPES[Direction.UP.ordinal()] = Block.box(2, 0, 2, 14, 3, 14);
@@ -72,8 +72,8 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
     }
 
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
-            Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // Only the main hand drives the crank; processing the off hand would send a second packet.
         if (hand == net.minecraft.world.InteractionHand.OFF_HAND) return InteractionResult.PASS;
         if (!level.isClientSide) {
@@ -93,7 +93,10 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
 
     public CrankBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(ACTIVE, false).setValue(GTWaterloggable.WATERLOGGED, false));
+        registerDefaultState(defaultBlockState()
+                .setValue(FACING, Direction.NORTH)
+                .setValue(ACTIVE, false)
+                .setValue(GTWaterloggable.WATERLOGGED, false));
     }
 
     @Override
@@ -147,7 +150,6 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
      * OPOS[mFacing] therefore powers the mounting block, rather than the handle's neighbour.
      * This port stores the handle in FACING, the same query value as OPOS[mFacing].
      */
-
     private static boolean isProvidingPower(BlockState state, Direction side) {
         return state.getValue(ACTIVE) && side == state.getValue(FACING);
     }
@@ -173,20 +175,28 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
     private static void offerEnergy(BlockState state, ServerLevel level, BlockPos pos, Player player) {
         Direction handle = state.getValue(FACING);
         long size = gregtech.content.tool.UtilityToolRules.crankSize(
-                gregtech.engine.effect.MobEffectCompat.effectLevel(player,
-                        gregtech.engine.effect.MobEffectCompat.vanillaId("strength")),
-                gregtech.engine.effect.MobEffectCompat.effectLevel(player,
-                        gregtech.engine.effect.MobEffectCompat.vanillaId("weakness")));
+                gregtech.engine.effect.MobEffectCompat.effectLevel(
+                        player, gregtech.engine.effect.MobEffectCompat.vanillaId("strength")),
+                gregtech.engine.effect.MobEffectCompat.effectLevel(
+                        player, gregtech.engine.effect.MobEffectCompat.vanillaId("weakness")));
         BlockPos mount = pos.relative(handle.getOpposite());
         if (!level.hasChunkAt(mount)) return;
         var target = level.getBlockEntity(mount);
-        long accepted = EnergyBlockViews.view(target) == null ? 0 : EnergyTransfer.insertEnergyInto(
-                GregTechTags.Energy.RU, handle, size,
-                1 + gregtech.engine.effect.MobEffectCompat.effectLevel(player,
-                        gregtech.engine.effect.MobEffectCompat.vanillaId("haste")), target);
-        if (accepted > 0) player.causeFoodExhaustion(0.025F *
-                (1 + gregtech.engine.effect.MobEffectCompat.effectLevel(player,
-                        gregtech.engine.effect.MobEffectCompat.vanillaId("mining_fatigue"))));
+        long accepted = EnergyBlockViews.view(target) == null
+                ? 0
+                : EnergyTransfer.insertEnergyInto(
+                        GregTechTags.Energy.RU,
+                        handle,
+                        size,
+                        1
+                                + gregtech.engine.effect.MobEffectCompat.effectLevel(
+                                        player, gregtech.engine.effect.MobEffectCompat.vanillaId("haste")),
+                        target);
+        if (accepted > 0)
+            player.causeFoodExhaustion(0.025F
+                    * (1
+                            + gregtech.engine.effect.MobEffectCompat.effectLevel(
+                                    player, gregtech.engine.effect.MobEffectCompat.vanillaId("mining_fatigue"))));
     }
 
     /** Like a vanilla lever, notify both the attachment and the block conducting its strong signal. */
@@ -203,22 +213,27 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
         super.onRemove(state, level, pos, next, moving);
     }
 
-//? if >=1.21.1 {
-    /*@Override
-    public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+    @Override
+    public java.util.List<ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new ItemStack(this));
     }
-*///?} else {
-//?}
+
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    protected void appendTooltip(
+            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.tooltip.crank.1"));
         tooltip.add(Component.translatable("gt.tooltip.crank.2"));
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction side, BlockState neighbor,
-            LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(
+            BlockState state,
+            Direction side,
+            BlockState neighbor,
+            LevelAccessor level,
+            BlockPos pos,
+            BlockPos neighborPos) {
         GTWaterloggable.updateShape(state, level, pos);
         return super.updateShape(state, side, neighbor, level, pos, neighborPos);
     }

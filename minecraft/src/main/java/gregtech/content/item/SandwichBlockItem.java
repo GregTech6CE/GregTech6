@@ -46,13 +46,10 @@ public final class SandwichBlockItem extends GTBlockItem {
         return InteractionResultHolder.consume(stack);
     }
 
-//? if >=1.21.1 {
-    /*@Override public int getUseDuration(ItemStack stack,LivingEntity entity) {
-        return gregtech.content.food.SandwichRules.useDuration(SandwichBlockEntity.itemFood(stack,entity.level().registryAccess()));
-*///?} else {
-    @Override public int getUseDuration(ItemStack stack) {
-        return gregtech.content.food.SandwichRules.useDuration(SandwichBlockEntity.itemFood(stack, null));
-//?}
+    @Override
+    protected int onGetUseDuration(ItemStack stack, @javax.annotation.Nullable LivingEntity entity) {
+        return gregtech.content.food.SandwichRules.useDuration(
+                SandwichBlockEntity.itemFood(stack, entity == null ? null : entity.level().registryAccess()));
     }
 
     @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.EAT; }

@@ -147,11 +147,7 @@ final class BehaviorMachineWorld implements WorldAccess {
         String name = placerName == null || placerName.isBlank() ? "gt6ce" : placerName;
         if (name.length() > 16) name = name.substring(0, 16);
         var profile = new GameProfile(id, name);
-//? if >=1.21.1 {
-/*        var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(server, profile);
-*///?} else {
-        var fake = net.minecraftforge.common.util.FakePlayerFactory.get(server, profile);
-//?}
+        var fake = gregtech.platform.Mc.fakePlayer(server, profile);
         fake.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
         return fake;
     }

@@ -48,9 +48,69 @@ public final class GregTechConfig {
 //? if >=1.21.1 {
     /*private static final ModConfigSpec.Builder COMMON = new ModConfigSpec.Builder();
     private static final ModConfigSpec.Builder CLIENT = new ModConfigSpec.Builder();
+
+    private static ModConfigSpec.Builder gameRestart(ModConfigSpec.Builder builder) {
+        return builder.gameRestart();
+    }
+
+    private static BooleanSupplier option(
+            ModConfigSpec.Builder builder, String key, boolean defaultValue, String description) {
+        if (builder == CLIENT) builder.translation("gt6ce.configuration." + key);
+        var value = builder.comment(description).define(key, defaultValue);
+        return () -> {
+            // Configs are not yet loaded during registry construction and some tooling tasks.
+            try {
+                return value.get();
+            } catch (IllegalStateException notLoaded) {
+                return defaultValue;
+            }
+        };
+    }
+
+    private static Supplier<FluidDistribution> enumOption(
+            ModConfigSpec.Builder builder, String key, FluidDistribution initial, String... description) {
+        var value = builder.comment(description).defineEnum(key, initial);
+        return () -> {
+            try {
+                return value.get();
+            } catch (IllegalStateException notLoaded) {
+                return initial;
+            }
+        };
+    }
 *///?} else {
     private static final ForgeConfigSpec.Builder COMMON = new ForgeConfigSpec.Builder();
     private static final ForgeConfigSpec.Builder CLIENT = new ForgeConfigSpec.Builder();
+
+    private static ForgeConfigSpec.Builder gameRestart(ForgeConfigSpec.Builder builder) {
+        return builder.worldRestart();
+    }
+
+    private static BooleanSupplier option(
+            ForgeConfigSpec.Builder builder, String key, boolean defaultValue, String description) {
+        if (builder == CLIENT) builder.translation("gt6ce.configuration." + key);
+        var value = builder.comment(description).define(key, defaultValue);
+        return () -> {
+            // Configs are not yet loaded during registry construction and some tooling tasks.
+            try {
+                return value.get();
+            } catch (IllegalStateException notLoaded) {
+                return defaultValue;
+            }
+        };
+    }
+
+    private static Supplier<FluidDistribution> enumOption(
+            ForgeConfigSpec.Builder builder, String key, FluidDistribution initial, String... description) {
+        var value = builder.comment(description).defineEnum(key, initial);
+        return () -> {
+            try {
+                return value.get();
+            } catch (IllegalStateException notLoaded) {
+                return initial;
+            }
+        };
+    }
 //?}
 
     /** How fluid moves between the pipes of one component. */
@@ -94,11 +154,7 @@ public final class GregTechConfig {
             "machines.explode_by_overload", false, "Explode and destroy machines on energy overload. Does not control boiler overpressure or other failures.");
     private static final BooleanSupplier OVERLOAD_BREAKING = option(COMMON,
             "machines.break_by_overload", false, "Destroy overloaded machines without an area explosion. Overload explosions always imply destruction.");
-//? if >=1.21.1 {
-    /*private static final BooleanSupplier EASY_U235_EXTRACTION = option(COMMON.gameRestart(),
-*///?} else {
-    private static final BooleanSupplier EASY_U235_EXTRACTION = option(COMMON.worldRestart(),
-//?}
+    private static final BooleanSupplier EASY_U235_EXTRACTION = option(gameRestart(COMMON),
             "general.EasyU235Extraction", false,
             "Original GT6: enable only the two refined Uranium-238 centrifuge recipes. Disabled by default. Requires a full game/server process restart; /reload or reopening a world in the same process does not apply changes.");
     private static final BooleanSupplier CHEMICAL_FORMULAS = option(CLIENT,
@@ -422,41 +478,6 @@ public final class GregTechConfig {
         }
         COMMON.pop();
         return settings;
-    }
-
-//? if >=1.21.1 {
-    /*private static BooleanSupplier option(ModConfigSpec.Builder builder, String key,
-*///?} else {
-    private static BooleanSupplier option(ForgeConfigSpec.Builder builder, String key,
-//?}
-                                          boolean defaultValue, String description) {
-        if (builder == CLIENT) builder.translation("gt6ce.configuration." + key);
-        var value = builder.comment(description).define(key, defaultValue);
-        return () -> {
-            // Configs are not yet loaded during registry construction and some tooling tasks.
-            try {
-                return value.get();
-            } catch (IllegalStateException notLoaded) {
-                return defaultValue;
-            }
-        };
-    }
-
-//? if >=1.21.1 {
-    /*private static Supplier<FluidDistribution> enumOption(ModConfigSpec.Builder builder,
-*///?} else {
-    private static Supplier<FluidDistribution> enumOption(ForgeConfigSpec.Builder builder,
-//?}
-                                                                              String key, FluidDistribution initial,
-                                                                              String... description) {
-        var value = builder.comment(description).defineEnum(key, initial);
-        return () -> {
-            try {
-                return value.get();
-            } catch (IllegalStateException notLoaded) {
-                return initial;
-            }
-        };
     }
 
     public static boolean fluidIdleScheduling() {
