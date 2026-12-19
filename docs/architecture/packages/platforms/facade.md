@@ -8,26 +8,28 @@
 
 ## 代码位置
 
-共享门面与共享薄基类属于 `:minecraft` 共享输入，专用源根 `minecraft/src/bridge/java` 已接入构建与 Stonecutter 生成（并入 `sourceSets.main`，无独立 `bridgeTest`）；过渡期内既有门面与薄基类仍位于 `minecraft/src/main/java`，后续分阶段迁入 `minecraft/src/bridge/java`：
+共享门面与共享薄基类属于 `:minecraft` 共享输入。25 个纯 `//?` 共享门面与全部 14 个纯共享薄基类现已位于专用源根 `minecraft/src/bridge/java`（保持原 `gregtech.*` 包路径，经 Stonecutter 生成并入 `sourceSets.main`，无独立 `bridgeTest`）；0 `//?` 共享接口（`BlockRightClickContext`、`ContentRegistrar`、`ClientRegistrar` 等）及尚未拆分的混合/内容目录门面（`EventRegistrar`、`GTToolHelper`、`ToolInteractions` 等）暂留在 `minecraft/src/main/java`，按后续阶段继续拆分与收敛：
 
-| 门面 | 所在包 | 职责 | 吸收的差异 |
-| --- | --- | --- | --- |
-| `Mc` / `LoaderHooks` | `platform` | 注册表/标签/实体/食物/音效/剪切动作/假玩家/开界面 shim、配置目录、模组加载与加载器事件钩子 | 注册表与日志 API、单复数路径、`SoundEvent`/`Holder`、`FoodProperties`、`FMLPaths`、`ForgeEventFactory`/`ForgeHooks` ↔ `EventHooks` |
-| `EventRegistrar` / `BlockRightClickContext` / `ModelValues` | `platform` | 模组与游戏事件总线集中注册、右键方块事件上下文与服务端安全模型数据视图 | `@EventBusSubscriber`/`IEventBus`、事件类型与 `ModelData`/`ModelProperty` |
-| `BlockCapabilities` | `engine.capability` | 消费侧方块与实体能力查询（`itemHandler` / `entityItemHandler` / `fluidHandler` / `energyStorage`） | `ForgeCapabilities` + `LazyOptional` ↔ `Capabilities.*Handler.BLOCK`/`ENTITY` |
-| `GTToolHelper` / `ToolInteractions` | `engine.tool` | 工具谓词、耐久、属性组件同步（`syncToolAttributes`）、采集规则与工具旋转/连接交互 | NBT 与数据组件、电动工具类型、1.21.1 `useItemOn` 映射与 `invalidateCapabilities` |
-| `StackCompat` / `StackData` / `NbtCompat` / `HandlerNbt` / `LootCompat` | `engine.stack` | 物品/流体身份比较、栈转形复制（`transmuteCopy`）、自定义数据、栈/`ItemStackHandler` NBT、`NbtCompat#computeSavedData` 与战利品数据写入（`applyStackData`） | 数据组件、流体能力、provider 签名、序列化形状、`DimensionDataStorage#computeIfAbsent` ↔ `SavedData.Factory` 与 `SetNbtFunction` ↔ `SetComponentsFunction` |
-| `RegistryContext` / `EnchantmentCompat` / `WrittenBookCompat` / `MobEffectCompat` | `engine.stack` / `engine.effect` | 无 level 注册表上下文、附魔查询/重绑定/攻击钩子、成书数据读写与药水效果/颜色（`potionColor`） | `EffectiveSide`/`ServerLifecycleHooks`、动态附魔、`MobEffect` `Holder`、`DataComponents.ENCHANTMENTS`/`WRITTEN_BOOK_CONTENT` 与 `PotionUtils` ↔ `PotionContents` |
-| `FluidCompat` | `engine.fluid` | 流体栈复制/比对、元数据键（`dataKey`）、水瓶/桶流体与音效、宽化缓冲编解码 | `FluidStack` 组件/NBT、`PotionUtils` ↔ `PotionContents`、桶属性与 `FriendlyByteBuf` 宽化（隐藏 `RegistryFriendlyByteBuf`） |
-| `ContentRegistrar` / `DeferredRegistry` / `SpecialOreBlocks` | `content.registry` | 加载器中立注册视图、延迟注册封装与节点特殊矿石集合查询 | 注册 API、`DeferredHolder` ↔ `RegistryObject`、`GTSpecialOreBlocks` ↔ `GTIconSetBlocks` |
-| `GTEngines` / `GTBasicMachines` / `GTBurningBoxes` / `GTSmeltery` / `GTHoppers` / `GTFluids` | `content.registry` | 机器、燃烧箱、熔炉、hopper 与流体家族目录（含 `GTFluids.flowingFluid`） | 注册归属、holder 类型 |
-| `CraftingGridView` / `CraftingRecipeCompat` / `RecipeLookupCompat` / `GeneratedCraftingSink` / `RuntimeRecipeBatch` / `RuntimeRecipeLifecycle` | `content.recipe` | 合成网格视图、配方序列化/自定义成分判定（`isCustomIngredient`）/查询/替换、公共标签合并（`unionWithCommonTag`）、生成配方输出汇（含 `plainShaped`）与统一运行时配方批处理编排 | `CraftingContainer` ↔ `CraftingInput`、`RecipeHolder`、`isCustom()` ↔ `!isVanilla()`、`c:` ↔ `forge:` 标签合并、Codec/`StreamCodec` 与双节点运行时注入统一 |
-| `JadeCompatIds` | `compat.jade` | 包私有的 3 个 Jade 内置提供器 `ResourceLocation` 常量容器（`UNIVERSAL_ITEM_STORAGE` / `UNIVERSAL_FLUID_STORAGE` / `CORE_OBJECT_NAME`；Jade 栈 NBT 走 `NbtCompat`） | `snownee.jade.api.Identifiers`（Jade 11）↔ `snownee.jade.api.JadeIds`（Jade 15） |
-| `VertexCompat` / `BakedQuadCompat` / `ClientFluidVisuals` | `client` | 顶点发射、`BakedQuad` 烘焙/换贴图与客户端流体贴图/染色查询 | `VertexConsumer` 改名、`QuadBakingVertexConsumer` 与 `IClientFluidTypeExtensions` |
-| `ClientRegistrar` / `ClientRegistration` / `ClientEvents` | `client` | 阶段化客户端注册门面、按领域聚合分发与客户端游戏事件统一转发 | 颜色(ARGB)/渲染器/界面/扩展/客户端事件注册与 `Dist.CLIENT` 隔离 |
-| `BakedModelMap` / `ClientModelEvents` / `ClientPackFacade` | `client` | 模型 map/事件注册与 geometry loader key 适配（pack 构造已收敛至 `BuiltInPackResources`） | `ModelResourceLocation`、missing 哨兵与 loader key |
+| 门面 | 所在包 | 源根 | 职责 | 吸收的差异 |
+| --- | --- | --- | --- | --- |
+| `Mc` / `LoaderHooks` / `ModelValues` | `platform` | `src/bridge` | 注册表/标签/实体/食物/音效/剪切动作/假玩家/开界面 shim、配置目录、模组加载、加载器事件钩子与服务端安全模型数据视图 | 注册表与日志 API、单复数路径、`SoundEvent`/`Holder`、`FoodProperties`、`FMLPaths`、`ForgeEventFactory`/`ForgeHooks` ↔ `EventHooks`、`ModelData`/`ModelProperty` |
+| `EventRegistrar` / `BlockRightClickContext` | `platform` | `src/main` | 模组与游戏事件总线集中注册（混含业务事件装配）及 0 `//?` 右键方块事件上下文 | `@EventBusSubscriber`/`IEventBus`、事件类型与取消/结果语义 |
+| `BlockCapabilities` | `engine.capability` | `src/bridge` | 消费侧方块与实体能力查询（`itemHandler` / `entityItemHandler` / `fluidHandler` / `energyStorage`） | `ForgeCapabilities` + `LazyOptional` ↔ `Capabilities.*Handler.BLOCK`/`ENTITY` |
+| `ToolDamage` | `engine.tool` | `src/bridge` | 物品耐久消耗与损毁事件通知（`slot` / `hurtAndBreak` / `broadcastBreak`） | 1.20.1 `broadcastBreakEvent` 回调 ↔ 1.21.1 `EquipmentSlot` 重载与 `onEquippedItemBroken` |
+| `GTToolHelper` / `ToolInteractions` | `engine.tool` | `src/main` | 工具谓词、耐久、属性组件同步（`syncToolAttributes`）、采集规则与工具旋转/连接交互 | NBT 与数据组件、电动工具类型、1.21.1 `useItemOn` 映射与 `invalidateCapabilities` |
+| `StackCompat` / `StackData` / `NbtCompat` / `HandlerNbt` / `BlockEntityData` / `BlockStateData` / `LootCompat` | `engine.stack` | `src/bridge` | 物品/流体身份比较、栈转形复制（`transmuteCopy`）、自定义数据、方块实体/方块状态载荷、栈/`ItemStackHandler` NBT、`NbtCompat#computeSavedData` 与战利品数据写入（`applyStackData`） | 数据组件（`CUSTOM_DATA`/`BLOCK_ENTITY_DATA`/`BLOCK_STATE`）、流体能力、provider 签名、序列化形状、`DimensionDataStorage#computeIfAbsent` ↔ `SavedData.Factory` 与 `SetNbtFunction` ↔ `SetComponentsFunction` |
+| `RegistryContext` / `EnchantmentCompat` / `WrittenBookCompat` / `MobEffectCompat` | `engine.stack` / `engine.effect` | `src/bridge` | 无 level 注册表上下文、附魔查询/重绑定/攻击钩子、成书数据读写与药水效果/颜色（`potionColor`） | `EffectiveSide`/`ServerLifecycleHooks`、动态附魔、`MobEffect` `Holder`、`DataComponents.ENCHANTMENTS`/`WRITTEN_BOOK_CONTENT` 与 `PotionUtils` ↔ `PotionContents` |
+| `FluidCompat` | `engine.fluid` | `src/bridge` | 流体栈复制/比对、元数据键（`dataKey`）、水瓶/桶流体与音效、宽化缓冲编解码 | `FluidStack` 组件/NBT、`PotionUtils` ↔ `PotionContents`、桶属性与 `FriendlyByteBuf` 宽化（隐藏 `RegistryFriendlyByteBuf`） |
+| `DeferredRegistry` | `content.registry` | `src/bridge` | 加载器中立的延迟注册 `Entry` 封装 | `RegistryObject` ↔ `DeferredHolder` |
+| `ContentRegistrar` / `SpecialOreBlocks` | `content.registry` | `src/main` | 0 `//?` 加载器中立注册视图与节点特殊矿石集合查询 | 注册 API、`GTSpecialOreBlocks` ↔ `GTIconSetBlocks` |
+| `GTEngines` / `GTBasicMachines` / `GTBurningBoxes` / `GTSmeltery` / `GTHoppers` / `GTFluids` | `content.registry` | `src/main` | 机器、燃烧箱、熔炉、hopper 与流体家族目录（含 `GTFluids.flowingFluid`） | 注册归属、holder 类型 |
+| `CraftingGridView` / `RecipeLookupCompat` | `content.recipe` | `src/bridge` | 合成网格视图与配方查询门面 | `CraftingContainer` ↔ `CraftingInput`、`RecipeHolder` |
+| `CraftingRecipeCompat` / `GeneratedCraftingSink` / `RuntimeRecipeBatch` / `RuntimeRecipeLifecycle` | `content.recipe` | `src/main` | 配方序列化/自定义成分判定（`isCustomIngredient`）/替换、公共标签合并（`unionWithCommonTag`）、生成配方输出汇（含 `plainShaped`）与统一运行时配方批处理编排 | `isCustom()` ↔ `!isVanilla()`、`c:` ↔ `forge:` 标签合并、Codec/`StreamCodec` 与双节点运行时注入统一 |
+| `JadeCompatIds` | `compat.jade` | `src/main` | 包私有的 3 个 Jade 内置提供器 `ResourceLocation` 常量容器（`UNIVERSAL_ITEM_STORAGE` / `UNIVERSAL_FLUID_STORAGE` / `CORE_OBJECT_NAME`；Jade 栈 NBT 走 `NbtCompat`） | `snownee.jade.api.Identifiers`（Jade 11）↔ `snownee.jade.api.JadeIds`（Jade 15） |
+| `VertexCompat` / `BakedQuadCompat` / `ClientFluidVisuals` / `BakedModelMap` / `ClientPackFacade` | `client` | `src/bridge` | 顶点发射、`BakedQuad` 烘焙/换贴图、客户端流体贴图/染色查询、模型 map 与 geometry loader key 适配（pack 构造已收敛至 `BuiltInPackResources`） | `VertexConsumer` 改名、`QuadBakingVertexConsumer`、`IClientFluidTypeExtensions`、`ModelResourceLocation`、missing 哨兵与 loader key |
+| `ClientRegistrar` / `ClientRegistration` / `ClientEvents` / `ClientModelEvents` | `client` | `src/main` | 0 `//?` 阶段化客户端注册接口、按领域聚合分发、客户端游戏事件统一转发与附加模型事件注册 | 颜色(ARGB)/渲染器/界面/扩展/客户端事件注册与 `Dist.CLIENT` 隔离 |
 
-表中是代表入口；完整判断标准见[Stonecutter 设计](../../stonecutter/design.md#判断准则)，完整门面与薄基类清单（含 `GTBlockEntity`、`GTSavedData`、`GTBlock`、`GTItem`、`BuiltInPackResources`、`GTContainerScreen`、`GTBakedModel` 等）见[共享门面](../../stonecutter/design.md#共享门面)。`CoverStackData` 已收敛在 `StackData` / `NbtCompat` 之上，内部不再保留 `//?`。
+表中是代表入口；完整判断标准见[Stonecutter 设计](../../stonecutter/design.md#判断准则)，完整门面与位于 `minecraft/src/bridge/java` 的 14 个共享薄基类清单（`GTBlockEntity`、`GTSavedData`、`GTBlock`、`GTDirectionalBlock`、`GTHorizontalDirectionalBlock`、`GTItem`、`GTBlockItem`、`GTCustomCraftingRecipe`、`GTShapedCraftingRecipe`、`GTShapelessCraftingRecipe`、`BuiltInPackResources`、`GTContainerScreen`、`GTBakedModel`、`GTBakedModelWrapper`）见[共享门面](../../stonecutter/design.md#共享门面)与[共享薄基类](../../stonecutter/design.md#共享薄基类)。`CoverStackData` 已收敛在 `StackData` / `NbtCompat` 之上，内部不再保留 `//?`。
 
 共享 BE 类型通过 `ContentRegistrar.blockEntity` 排队；节点专属 BE 类型留在节点类。
 
