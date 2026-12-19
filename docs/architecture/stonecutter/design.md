@@ -66,24 +66,32 @@
 
 | 门面 | 所在包 | 职责 | 吸收的差异 |
 | --- | --- | --- | --- |
-| `Mc` | `platform` | 注册表查询与日志等平台 shim | 注册表 API、日志 API |
+| `Mc` | `platform` | 注册表/`ResourceLocation`/标签与战利品路径、实体/食物/引燃/假玩家/开界面与日志平台 shim | 注册表与日志 API、单复数目录、`FoodProperties`/`igniteForSeconds`/`FakePlayerFactory`/`openMenu` 等 |
 | `LoaderHooks` | `platform` | 模组加载查询、加载器事件钩子与原版燃料燃烧时间查询 | `ModList`、`ForgeEventFactory`/`ForgeHooks` ↔ `EventHooks`/`ItemStack#getBurnTime` |
+| `EventRegistrar` / `BlockRightClickContext` | `platform` | 集中注册模组与游戏事件总线监听器及版本中立右键方块事件上下文 | `@EventBusSubscriber` / `IEventBus`、Forge ↔ NeoForge 事件类型与取消/结果语义 |
+| `ModelValues` | `platform` | 服务端安全的模型属性键、构建器与只读视图（由薄基类桥接底层 `ModelData`） | Forge ↔ NeoForge `ModelData` / `ModelProperty` 包名与类型隔离 |
 | `GTToolHelper` | `engine.tool` | 工具谓词、耐久、采集规则 | NBT 与数据组件、电动工具类型 |
 | `StackCompat` | `engine.stack` | 物品/流体身份比较、流体 handler | 数据组件、流体能力 |
 | `StackData` | `engine.stack` | 物品自定义数据读写 | NBT 与数据组件 |
 | `NbtCompat` | `engine.stack` | 物品/流体栈 NBT | provider 签名、序列化形状 |
 | `HandlerNbt` | `engine.stack` | `ItemStackHandler` NBT | provider 签名 |
 | `RegistryContext` | `engine.stack` | 无 level 路径按侧解析注册表上下文（`current` / `orCurrent` / `currentActive`） | `EffectiveSide` / `ServerLifecycleHooks` 包名与动态注册表访问 |
-| `EnchantmentCompat` | `engine.stack` | 附魔等级查询、附魔施加、诅咒判定与附魔代价汇总 | `Enchantment` 注册表与 `DataComponents.ENCHANTMENTS` / `Holder` API |
+| `EnchantmentCompat` | `engine.stack` | 附魔查询/施加/跨快照重绑定、伤害加成、`postAttack`、诅咒与旧 ID 迁移 | `Enchantment` 动态注册表、`DataComponents.ENCHANTMENTS` / `Holder` 与攻击钩子 API |
+| `WrittenBookCompat` | `engine.stack` | 成书内容读写与 JSON 往返导入导出 | 物品 NBT 标签 ↔ `DataComponents.WRITTEN_BOOK_CONTENT` / `Filterable` |
 | `FluidCompat` | `engine.fluid` | 流体栈复制/替换/比对、水瓶/桶流体与音效及缓冲编解码 | `FluidStack` 组件/NBT、`PotionUtils` ↔ `PotionContents`、桶属性与流编解码 |
 | `ContentRegistrar` | `content.registry` | 加载器中立的物品/方块/方块实体注册视图 | 注册 API、BE 注册表归属 |
+| `DeferredRegistry` | `content.registry` | 加载器中立延迟注册表与 `Entry`（兼 `Supplier<T>` 与 `ResourceKey`）封装 | `DeferredRegister`、`DeferredHolder` ↔ `RegistryObject` 与 `IEventBus` |
 | `SpecialOreBlocks` | `content.registry` | 当前节点已注册特殊矿石方块集合与成员查询 | 1.21.1 `GTSpecialOreBlocks` ↔ 1.20.1 `GTIconSetBlocks` |
 | `GTEngines` / `GTBasicMachines` / `GTBurningBoxes` / `GTSmeltery` / `GTHoppers` | `content.registry` | 机器、燃烧箱、熔炉与 hopper 家族目录 | 注册归属、holder 类型 |
 | `GTManualStations` / `GTFluidPipes` / `GTTanks` / `GTMachineBlockItem` | `content.registry` / `content.block.machine` | 手动工作台、流体管道、储罐与管道物品（共享目录/物品类） | 注册归属、holder 类型、物品类依赖 |
 | `GTMenuTypes` | `content.registry` | 共享菜单目录 | 菜单工厂、holder 类型 |
 | `CraftingGridView` | `content.recipe` | 合成网格只读视图与未裁剪形态转换槽位元数据 | `CraftingContainer` ↔ `CraftingInput` |
 | `CraftingRecipeCompat` | `content.recipe` | 自定义合成配方序列化器包装、去重替换、成分 JSON 与剩余物品计算 | `RecipeSerializer` Codec/`StreamCodec`、`RecipeHolder`、裁剪网格剩余物品 |
+| `RecipeLookupCompat` | `content.recipe` | `RecipeManager` 遍历/替换、烹饪配方构造与合成/冶炼配方查询 | `RecipeHolder`、`CraftingInput` / `SingleRecipeInput`、`DifferenceIngredient` |
 | `GeneratedCraftingSink` | `content.recipe` | 生成合成配方的统一输出汇（运行时批处理与 1.21.1 数据包 JSON 写出） | `Recipe` ↔ `RecipeHolder`、`ShapedRecipePattern`、运行时注入路径 |
+| `VertexCompat` / `BakedQuadCompat` | `client` | 顶点发射、纹理四边形绘制、`ModelPart` 染色与 `BakedQuad` 烘焙/换贴图 | `VertexConsumer` 改名与法线变换、`ModelPart.render`、`QuadBakingVertexConsumer` 与 AO 参数 |
+| `ClientRegistrar` / `ClientRegistration` / `ClientEvents` | `client` | 阶段化客户端注册门面、按领域聚合分发入口与客户端游戏事件统一转发 | `BlockColor`/`ItemColor`(ARGB)、渲染器、界面、扩展、客户端事件与 `Dist.CLIENT` 接入 |
+| `ClientFluidVisuals` | `client` | 客户端流体静态贴图与染色查询 | Forge ↔ NeoForge `IClientFluidTypeExtensions` 包名拆分 |
 | `BakedModelMap` | `client` | 模型 map key、variant 回退与 missing 哨兵 | map key 类型、missing 哨兵 key |
 | `ClientModelEvents` | `client` | `RegisterAdditional` 的模型注册 | plain `ResourceLocation` ↔ `STANDALONE_VARIANT` |
 | `ClientPackFacade` | `client` | pack 工厂与 geometry loader key | Pack 构造、`readMetaAndCreate`、loader key |
@@ -103,10 +111,13 @@
 
 | 薄基类 | 所在包 | 统一钩子与职责 | 吸收的差异 |
 | --- | --- | --- | --- |
-| `GTBlockEntity` | `content.blockentity` | `saveData` / `loadData` / `writeUpdateTag` / `readUpdateTag` / `handleDataPacket` 及无组件读写辅助 | `saveAdditional` / `load`(`loadAdditional`) / `getUpdateTag` / `handleUpdateTag` / `onDataPacket` 的 `HolderLookup.Provider` 签名差异 |
+| `GTBlockEntity` | `content.blockentity` | `saveData` / `loadData` / `writeUpdateTag` / `readUpdateTag` / `handleDataPacket` / `buildModelData` 及无组件读写辅助 | `saveAdditional` / `load`(`loadAdditional`) / `getUpdateTag` / `handleUpdateTag` / `onDataPacket` 的 `HolderLookup.Provider` 签名与 `getModelData` 差异 |
 | `GTBlock` / `GTDirectionalBlock` / `GTHorizontalDirectionalBlock` | `content.block` | `useBlock` / `appendTooltip` / `onPlayerWillDestroy` / `onGetCloneItemStack`；后两者集中承接 `MapCodec` stub | `use` ↔ `useItemOn`/`useWithoutItem`、`appendHoverText` `TooltipContext`、`playerWillDestroy` 返回值、`getCloneItemStack` 参数与 1.21.1 抽象 `codec()` |
-| `GTItem` / `GTBlockItem` | `content.item` | `appendTooltip`（同时提供带/不带 `HolderLookup.Provider` 重载） | `appendHoverText` 的 `Level` ↔ `Item.TooltipContext` 签名差异 |
+| `GTItem` / `GTBlockItem` | `content.item` | `appendTooltip`（带/不带 `HolderLookup.Provider` 重载）与 `onGetUseDuration` | `appendHoverText` 的 `Level` ↔ `Item.TooltipContext`、`getUseDuration` 1 参 ↔ 2 参 |
 | `GTCustomCraftingRecipe` / `GTShapedCraftingRecipe` / `GTShapelessCraftingRecipe` | `content.recipe` | `onMatches` / `onAssemble` / `onGetRemainingItems` 及跨版本构造/工厂适配 | 构造器 `id` 与 `ShapedRecipePattern`、`CraftingContainer` ↔ `CraftingInput`、`RegistryAccess` ↔ `HolderLookup.Provider` |
+| `BuiltInPackResources` | `engine.resource` | 虚拟内置资源包/数据包薄基类与 `createPack` 工厂 | `AbstractPackResources` 构造器与 `Pack.readMetaAndCreate`（`PackLocationInfo` / `PackSelectionConfig`） |
+| `GTContainerScreen` | `client.gui` | 统一 1.20.1 背景绘制与 `onMouseScrolled` / `forwardMouseScrolled` 滚轮适配 | `renderBackground` 自动调用时机与 `mouseScrolled` 3 参 ↔ 4 参 |
+| `GTBakedModel` / `GTBakedModelWrapper` | `client` | `quads` / `renderTypes` / `particleIcon` / `ambientOcclusionOverride` / `modelData` 统一钩子 | `IDynamicBakedModel` / `BakedModelWrapper` 的 `ModelData`、`ChunkRenderTypeSet` 与 `TriState` AO 签名 |
 
 ## Provider 基础
 
