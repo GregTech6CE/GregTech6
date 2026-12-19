@@ -12,18 +12,18 @@
 
 | 门面 | 所在包 | 职责 | 吸收的差异 |
 | --- | --- | --- | --- |
-| `Mc` / `LoaderHooks` | `platform` | 注册表/标签/实体/食物/假玩家/开界面 shim、模组加载与加载器事件钩子 | 注册表与日志 API、单复数路径、`ForgeEventFactory`/`ForgeHooks` ↔ `EventHooks` |
+| `Mc` / `LoaderHooks` | `platform` | 注册表/标签/实体/食物/音效/剪切动作/假玩家/开界面 shim、配置目录、模组加载与加载器事件钩子 | 注册表与日志 API、单复数路径、`SoundEvent`/`Holder`、`FoodProperties`、`FMLPaths`、`ForgeEventFactory`/`ForgeHooks` ↔ `EventHooks` |
 | `EventRegistrar` / `BlockRightClickContext` / `ModelValues` | `platform` | 模组与游戏事件总线集中注册、右键方块事件上下文与服务端安全模型数据视图 | `@EventBusSubscriber`/`IEventBus`、事件类型与 `ModelData`/`ModelProperty` |
-| `GTToolHelper` | `engine.tool` | 工具谓词、耐久、采集规则 | NBT 与数据组件、电动工具类型 |
-| `StackCompat` / `StackData` / `NbtCompat` / `HandlerNbt` | `engine.stack` | 物品/流体身份比较、自定义数据与栈/`ItemStackHandler` NBT | 数据组件、流体能力、provider 签名与序列化形状 |
-| `RegistryContext` / `EnchantmentCompat` / `WrittenBookCompat` | `engine.stack` | 无 level 注册表上下文、附魔查询/重绑定/攻击钩子与成书数据读写 | `EffectiveSide`/`ServerLifecycleHooks`、动态附魔与 `DataComponents.ENCHANTMENTS`/`WRITTEN_BOOK_CONTENT` |
-| `FluidCompat` | `engine.fluid` | 流体栈复制/比对、水瓶/桶流体与音效、缓冲编解码 | `FluidStack` 组件/NBT、`PotionUtils` ↔ `PotionContents`、桶属性与流编解码 |
+| `GTToolHelper` / `ToolInteractions` | `engine.tool` | 工具谓词、耐久、属性组件同步（`syncToolAttributes`）、采集规则与工具旋转/连接交互 | NBT 与数据组件、电动工具类型、1.21.1 `useItemOn` 映射与 `invalidateCapabilities` |
+| `StackCompat` / `StackData` / `NbtCompat` / `HandlerNbt` / `LootCompat` | `engine.stack` | 物品/流体身份比较、栈转形复制（`transmuteCopy`）、自定义数据、栈/`ItemStackHandler` NBT 与战利品数据写入（`applyStackData`） | 数据组件、流体能力、provider 签名、序列化形状与 `SetNbtFunction` ↔ `SetComponentsFunction` |
+| `RegistryContext` / `EnchantmentCompat` / `WrittenBookCompat` / `MobEffectCompat` | `engine.stack` / `engine.effect` | 无 level 注册表上下文、附魔查询/重绑定/攻击钩子、成书数据读写与药水效果/颜色（`potionColor`） | `EffectiveSide`/`ServerLifecycleHooks`、动态附魔、`MobEffect` `Holder`、`DataComponents.ENCHANTMENTS`/`WRITTEN_BOOK_CONTENT` 与 `PotionUtils` ↔ `PotionContents` |
+| `FluidCompat` | `engine.fluid` | 流体栈复制/比对、元数据键（`dataKey`）、水瓶/桶流体与音效、宽化缓冲编解码 | `FluidStack` 组件/NBT、`PotionUtils` ↔ `PotionContents`、桶属性与 `FriendlyByteBuf` 宽化（隐藏 `RegistryFriendlyByteBuf`） |
 | `ContentRegistrar` / `DeferredRegistry` / `SpecialOreBlocks` | `content.registry` | 加载器中立注册视图、延迟注册封装与节点特殊矿石集合查询 | 注册 API、`DeferredHolder` ↔ `RegistryObject`、`GTSpecialOreBlocks` ↔ `GTIconSetBlocks` |
-| `GTEngines` / `GTBasicMachines` / `GTBurningBoxes` / `GTSmeltery` / `GTHoppers` | `content.registry` | 机器、燃烧箱、熔炉与 hopper 家族目录 | 注册归属、holder 类型 |
-| `CraftingGridView` / `CraftingRecipeCompat` / `RecipeLookupCompat` / `GeneratedCraftingSink` | `content.recipe` | 合成网格视图、配方序列化/查询/替换与生成配方输出汇 | `CraftingContainer` ↔ `CraftingInput`、`RecipeHolder`、Codec/`StreamCodec` |
+| `GTEngines` / `GTBasicMachines` / `GTBurningBoxes` / `GTSmeltery` / `GTHoppers` / `GTFluids` | `content.registry` | 机器、燃烧箱、熔炉、hopper 与流体家族目录（含 `GTFluids.flowingFluid`） | 注册归属、holder 类型 |
+| `CraftingGridView` / `CraftingRecipeCompat` / `RecipeLookupCompat` / `GeneratedCraftingSink` | `content.recipe` | 合成网格视图、配方序列化/查询/替换、公共标签合并（`unionWithCommonTag`）与生成配方输出汇 | `CraftingContainer` ↔ `CraftingInput`、`RecipeHolder`、`c:` ↔ `forge:` 标签合并、Codec/`StreamCodec` |
 | `VertexCompat` / `BakedQuadCompat` / `ClientFluidVisuals` | `client` | 顶点发射、`BakedQuad` 烘焙/换贴图与客户端流体贴图/染色查询 | `VertexConsumer` 改名、`QuadBakingVertexConsumer` 与 `IClientFluidTypeExtensions` |
 | `ClientRegistrar` / `ClientRegistration` / `ClientEvents` | `client` | 阶段化客户端注册门面、按领域聚合分发与客户端游戏事件统一转发 | 颜色(ARGB)/渲染器/界面/扩展/客户端事件注册与 `Dist.CLIENT` 隔离 |
-| `BakedModelMap` / `ClientModelEvents` / `ClientPackFacade` | `client` | 模型 map/事件注册与资源包/geometry loader 构造 | `ModelResourceLocation`、missing 哨兵、Pack 与 loader key |
+| `BakedModelMap` / `ClientModelEvents` / `ClientPackFacade` | `client` | 模型 map/事件注册与 geometry loader key 适配（pack 构造已收敛至 `BuiltInPackResources`） | `ModelResourceLocation`、missing 哨兵与 loader key |
 
 表中是代表入口；完整判断标准见[Stonecutter 设计](../../stonecutter/design.md#判断准则)，完整门面与薄基类清单（含 `GTBlockEntity`、`GTBlock`、`GTItem`、`BuiltInPackResources`、`GTContainerScreen`、`GTBakedModel` 等）见[共享门面](../../stonecutter/design.md#共享门面)。`CoverStackData` 已收敛在 `StackData` / `NbtCompat` 之上，内部不再保留 `//?`。
 

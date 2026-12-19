@@ -11,7 +11,7 @@
 
 | 差异来源（Origin） | 薄基类（`BASE_CLASS`） | 直接去除（`REMOVE`） | 共享门面（`FACADE`） | 随正文消（`FOLLOW_BODY`） | 方案 A 永久地板（`FLOOR_KEEP`） |
 | --- | --- | --- | --- | --- | --- |
-| **MC 版本差异**（1.20.1 → 1.21.1 原版 API） | BE 序列化/同步、方块交互、`MapCodec` stub、`appendHoverText` | — | `HolderLookup.Provider`、`ItemStack`/组件、`ResourceLocation`、客户端渲染等 | 随薄基类/门面收敛后失效的 import | Mixin 原版目标签名差异 |
+| **MC 版本差异**（1.20.1 → 1.21.1 原版 API） | BE 序列化/同步、方块交互、`getExpDrop`、`MapCodec` stub、`appendHoverText` | — | `HolderLookup.Provider`、`ItemStack`/组件、`ResourceLocation`、客户端渲染等 | 随薄基类/门面收敛后失效的 import | Mixin 原版目标签名差异 |
 | **Loader 差异**（Forge → NeoForge） | — | — | 配置、事件总线、网络、非 1:1 流体/模型/注册门面 | 随 Loader 门面收敛后失效的 import | Capability 暴露/查询、纯 Loader 1:1 包名切换（import 与 FQCN）、Loader Mixin |
 | **自身实现缺陷**（迁移遗留 / 落点偏差 / 跨层引用） | — | 共享层直引 `gregtech.platform.*`、空块/同义/拆分重复、内部 provider 签名、结构与逻辑分叉 | — | — | — |
 | **第三方联动**（Jade / JEI / EMI / KubeJS） | — | — | — | — | `compat/` 跨版本联动接口 |
@@ -54,7 +54,7 @@
 
 摘要：物品栈的 provider 签名、自定义数据存储、类型化组件门面、线格式、旧数据迁移、身份比较与封面过滤器 provider 参数统一。
 
-关键词：ItemStack, ItemStack#save, ItemStack#parseOptional, CUSTOM_DATA, CustomData, StackData, BlockEntityData, BlockStateData, BLOCK_ENTITY_DATA, BLOCK_STATE, BlockItemStateProperties, BlockEntityTag, BlockStateTag, ItemStack#getTag, ItemStack#getOrCreateTag, ItemStack#setTag, ItemStack#hasTag, hasAnyData, hasCustomData, isSameItemSameTags, isSameItemSameComponents, StackCompat.sameItem, registryAccess, setItemFilter, setFluidFilter, 委托重载, save(tag), NbtCompat, CoverUtilityBehaviors, itemFilter, fluidFilter, cover-filter-provider
+关键词：ItemStack, ItemStack#save, ItemStack#parseOptional, CUSTOM_DATA, CustomData, StackData, BlockEntityData, BlockStateData, BLOCK_ENTITY_DATA, BLOCK_STATE, BlockItemStateProperties, BlockEntityTag, BlockStateTag, ItemStack#getTag, ItemStack#getOrCreateTag, ItemStack#setTag, ItemStack#hasTag, hasAnyData, hasCustomData, isSameItemSameTags, isSameItemSameComponents, StackCompat.sameItem, StackCompat.transmuteCopy, registryAccess, setItemFilter, setFluidFilter, 委托重载, save(tag), NbtCompat, CoverUtilityBehaviors, itemFilter, fluidFilter, cover-filter-provider
 
 分类 README：[ItemStack/README.md](ItemStack/README.md)
 
@@ -62,7 +62,7 @@
 
 摘要：流体栈的 provider 签名、组件存储、线格式与身份比较。
 
-关键词：FluidStack, FluidStack#save, FluidStack#writeToNBT, FluidStack#loadFluidStackFromNBT, FluidStack#getTag, FluidStack#getComponentsPatch, FluidTankGT, isFluidEqual, isSameFluidSameComponents, StackCompat.sameFluid
+关键词：FluidStack, FluidStack#save, FluidStack#writeToNBT, FluidStack#loadFluidStackFromNBT, FluidStack#getTag, FluidStack#getComponentsPatch, FluidTankGT, isFluidEqual, isSameFluidSameComponents, StackCompat.sameFluid, FluidCompat.dataKey, FriendlyByteBuf
 
 分类 README：[FluidStack/README.md](FluidStack/README.md)
 
@@ -102,7 +102,7 @@
 
 摘要：客户端模型资源位置、baked model map、模型事件与 pack 构造的差异。
 
-关键词：ModelResourceLocation, RegisterAdditional, STANDALONE_VARIANT, BakedModel, BakedModelMap, ModelBakery, missing sentinel, getPlain, find, ModelEvent, ModifyBakingResult, RegisterGeometryLoaders, EventBusSubscriber, SubscribeEvent, ClientModelBootstrap, ClientPackFacade, AbstractPackResources, Pack.readMetaAndCreate, inventory
+关键词：ModelResourceLocation, RegisterAdditional, STANDALONE_VARIANT, BakedModel, BakedModelMap, ModelBakery, missing sentinel, getPlain, find, ModelEvent, ModifyBakingResult, RegisterGeometryLoaders, EventBusSubscriber, SubscribeEvent, ClientModelBootstrap, ClientPackFacade, BuiltInPackResources, AbstractPackResources, Pack.readMetaAndCreate, customItemRenderer, inventory
 
 分类 README：[ClientModel/README.md](ClientModel/README.md)
 
