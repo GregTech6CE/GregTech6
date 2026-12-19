@@ -22,8 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -196,9 +194,6 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
         return control;
     }
-//? if <1.21.1 {
-    private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> this);
-//?}
     public LargeHeatExchangerControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.LARGE_HEAT_EXCHANGER.get(), pos, state);
     }
@@ -393,28 +388,10 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
     public FluidStack drain(int amount, FluidAction action) {
         return cold.drain(amount, action);
     }
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidCapability(Direction side) {
-        return !isRemoved() ? this : null;
-    }
-*///?} else {
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        return cap == ForgeCapabilities.FLUID_HANDLER ? fluids.cast() : super.getCapability(cap, side);
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return this;
     }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        fluids.invalidate();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        fluids = LazyOptional.of(() -> this);
-    }
-//?}
     @Override
     public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
         return emitting && type != null && type == settings.energyType();

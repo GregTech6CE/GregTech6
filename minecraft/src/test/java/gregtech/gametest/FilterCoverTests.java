@@ -916,6 +916,69 @@ public final class FilterCoverTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void gtBlockEntityFluidCapabilityAndFallbackShutterCover(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var dumpPos = place(helper, 1, 2, "ender_garbage_dump");
+        var dump = level.getBlockEntity(dumpPos);
+        helper.assertTrue(
+                dump instanceof gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity
+                        && dump instanceof gregtech.content.blockentity.GTBlockEntity
+                        && dump instanceof gregtech.content.cover.PanelCoverHost,
+                "ender_garbage_dump did not bind its GTBlockEntity fallback cover host");
+        var dumpHost = (gregtech.content.cover.PanelCoverHost) dump;
+        var garbage = gregtech.content.world.GarbageData.get(level);
+        var water = new FluidStack(Fluids.WATER, 1000);
+        garbage.trash(water.copy());
+        try {
+            var openDump = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, dumpPos, Direction.UP);
+            helper.assertTrue(
+                    openDump != null && openDump.drain(water, FluidAction.SIMULATE).getAmount() == 1000,
+                    "ender_garbage_dump did not expose drainable water capability on UP");
+            helper.assertFalse(
+                    dumpHost.attachCover(Direction.UP, new ItemStack(item("shutter_cover"))),
+                    "ender_garbage_dump unexpectedly bypassed CoverAdmission for shutter_cover");
+        } finally {
+            var cleanup = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, dumpPos, Direction.DOWN);
+            if (cleanup != null) cleanup.drain(water, FluidAction.EXECUTE);
+        }
+
+        // Verify GTBlockEntity-hosted fallback cover gating (ComponentCoverCapabilitiesMixin require=1)
+        // on a cover-admitting fluid host.
+        var boilerPos = place(helper, 3, 2, "steam_boiler_bronze");
+        var boiler = level.getBlockEntity(boilerPos);
+        helper.assertTrue(
+                boiler instanceof gregtech.content.blockentity.machine.BoilerTankBlockEntity
+                        && boiler instanceof gregtech.content.cover.PanelCoverHost,
+                "steam_boiler_bronze did not bind its GTBlockEntity fallback cover host");
+        var boilerHost = (gregtech.content.cover.PanelCoverHost) boiler;
+        var openBoiler = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
+        helper.assertTrue(
+                openBoiler != null && openBoiler.fill(water, FluidAction.SIMULATE) == 1000,
+                "steam_boiler_bronze did not accept water on NORTH before shutter");
+        var shutter = new ItemStack(item("shutter_cover"));
+        CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
+        helper.assertTrue(
+                boilerHost.attachCover(Direction.NORTH, shutter) && boilerHost.panels().shuttered(Direction.NORTH),
+                "shutter_cover did not close on steam_boiler_bronze NORTH");
+        var shuttered = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
+        helper.assertTrue(
+                shuttered != null
+                        && shuttered.fill(water, FluidAction.SIMULATE) == 0
+                        && openBoiler.fill(water, FluidAction.SIMULATE) == 0,
+                "shutter_cover on NORTH did not block fluid fill on steam_boiler_bronze");
+        var otherSide = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.SOUTH);
+        helper.assertTrue(
+                otherSide != null && otherSide.fill(water, FluidAction.SIMULATE) == 1000,
+                "shutter_cover on NORTH unexpectedly blocked fluid fill on SOUTH");
+        boilerHost.removeCover(Direction.NORTH);
+        var reopened = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
+        helper.assertTrue(
+                reopened != null && reopened.fill(water, FluidAction.SIMULATE) == 1000,
+                "removing shutter_cover did not restore fluid fill on NORTH");
+        helper.succeed();
+    }
+
     // ── Shared fixtures ─────────────────────────────────────────────────────────
 
     /** Places a GT block at a relative test position and returns its absolute position. */

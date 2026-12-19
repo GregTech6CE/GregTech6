@@ -21,6 +21,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+*///?} else {
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
+//?}
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -42,17 +49,6 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity
     private boolean stopped = true;
     private GregTechTags.Tag outputTag;
     private GregTechTags.Tag inputTag;
-
-//? if <1.21.1 {
-    private final java.util.EnumMap<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>> itemCaps =
-            new java.util.EnumMap<>(Direction.class);
-    private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> unsided =
-            net.minecraftforge.common.util.LazyOptional.empty();
-    private final java.util.EnumMap<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler>> fluidCaps =
-            new java.util.EnumMap<>(Direction.class);
-    private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler> unsidedFluid =
-            net.minecraftforge.common.util.LazyOptional.empty();
-//?}
 
     public AddonEnergyPartBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.ADDON_ENERGY_PART.get(), pos, state);
@@ -415,57 +411,18 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity
             @Nullable HolderLookup.Provider lookup) {
         if (packet.getTag() != null) loadFromTag(packet.getTag(), lookup);
     }
-//? if >=1.21.1 {
-    /*@Override public net.neoforged.neoforge.items.IItemHandler itemCapability(Direction side) {
-        if (isRemoved()) return null;
+    @Override protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
         if (function != null) {
             var own = function.items(side);
             if (own != null) return own;
         }
-        return super.itemCapability(side);
+        return super.getItemCapability(side);
     }
-    @Override public net.neoforged.neoforge.fluids.capability.IFluidHandler fluidCapability(Direction side) {
-        if (isRemoved()) return null;
+    @Override protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
         if (function != null) {
             var own = function.fluids(side);
             if (own != null) return own;
         }
-        return super.fluidCapability(side);
+        return super.getFluidCapability(side);
     }
-*///?} else {
-    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            net.minecraftforge.common.capabilities.Capability<T> cap, @javax.annotation.Nullable Direction side) {
-        if (function != null && cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER
-                && !isRemoved() && function.items(side) != null) {
-            if (side == null) {
-                if (!unsided.isPresent()) unsided = net.minecraftforge.common.util.LazyOptional.of(() -> function.items(null));
-                return unsided.cast();
-            }
-            return itemCaps.computeIfAbsent(side, found -> net.minecraftforge.common.util.LazyOptional.of(() -> function.items(found))).cast();
-        }
-        if (function != null && cap == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER
-                && !isRemoved() && function.fluids(side) != null) {
-            if (side == null) {
-                if (!unsidedFluid.isPresent()) unsidedFluid = net.minecraftforge.common.util.LazyOptional.of(() -> function.fluids(null));
-                return unsidedFluid.cast();
-            }
-            return fluidCaps.computeIfAbsent(side, found -> net.minecraftforge.common.util.LazyOptional.of(() -> function.fluids(found))).cast();
-        }
-        return super.getCapability(cap, side);
-    }
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        unsided.invalidate();
-        itemCaps.values().forEach(net.minecraftforge.common.util.LazyOptional::invalidate);
-        itemCaps.clear();
-        unsidedFluid.invalidate();
-        fluidCaps.values().forEach(net.minecraftforge.common.util.LazyOptional::invalidate);
-        fluidCaps.clear();
-    }
-    @Override public void reviveCaps() {
-        super.reviveCaps();
-        unsided = net.minecraftforge.common.util.LazyOptional.empty();
-        unsidedFluid = net.minecraftforge.common.util.LazyOptional.empty();
-    }
-//?}
 }

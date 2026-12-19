@@ -15,8 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -42,10 +40,6 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
     public static final ModelValues.Key<Integer> DESIGN = ModelValues.key();
     private int designSaved;
     private boolean designHeld;
-//? if <1.21.1 {
-    private final List<LazyOptional<IFluidHandler>> fluidCaps = new ArrayList<>();
-    private final List<LazyOptional<IItemHandler>> itemCaps = new ArrayList<>();
-//?}
     public MultiblockPortBlockEntity(BlockPos pos, BlockState state) {
         this(gregtech.content.registry.GTBlockEntities.MULTIBLOCK_PORT.get(), pos, state);
     }
@@ -313,32 +307,8 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
         if (fluidViews[index] == null) fluidViews[index] = StructurePortHandlers.fluids(() -> portView(side));
         return fluidViews[index];
     }
-//? if >=1.21.1 {
-    /*public IItemHandler itemCapability(Direction side) { return isRemoved() ? null : itemView(side); }
-    public IFluidHandler fluidCapability(Direction side) { return isRemoved() ? null : fluidView(side); }
-*///?} else {
-    private void preparePortCaps() {
-        if (!fluidCaps.isEmpty()) return;
-        for (int i = 0; i < 7; i++) {
-            Direction side = i == 6 ? null : Direction.values()[i];
-            fluidCaps.add(LazyOptional.of(() -> fluidView(side)));
-            itemCaps.add(LazyOptional.of(() -> itemView(side)));
-        }
-    }
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (!isRemoved() && (cap == ForgeCapabilities.ITEM_HANDLER || cap == ForgeCapabilities.FLUID_HANDLER)) {
-            preparePortCaps();
-            return cap == ForgeCapabilities.ITEM_HANDLER ? itemCaps.get(sideIndex(side)).cast() : fluidCaps.get(sideIndex(side)).cast();
-        }
-        return super.getCapability(cap, side);
-    }
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        fluidCaps.forEach(LazyOptional::invalidate); itemCaps.forEach(LazyOptional::invalidate);
-        fluidCaps.clear(); itemCaps.clear();
-    }
-    @Override public void reviveCaps() { super.reviveCaps(); }
-//?}
+    @Override protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) { return itemView(side); }
+    @Override protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) { return fluidView(side); }
     @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {var o=owner();return o==null?List.of():o.portEnergyTypes(role).stream().filter(t ->
             o.emitsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT,side)
             ||o.acceptsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT,side)).toList();}

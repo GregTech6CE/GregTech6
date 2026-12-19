@@ -24,8 +24,6 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.*;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
@@ -62,10 +60,6 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
         }
     };
     private final IFluidHandler lubricantInput = new gregtech.engine.fluid.FluidPort(lubricant, true, false);
-//? if <1.21.1 {
-    private LazyOptional<IItemHandler> items = LazyOptional.of(() -> output);
-    private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> lubricant);
-//?}
     public BedrockDrillControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.BEDROCK_DRILL.get(), pos, state);
     }
@@ -198,36 +192,15 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
             }
         return List.copyOf(deposit);
     }
-//? if >=1.21.1 {
-    /*public IItemHandler itemCapability(Direction side) {
-        return !isRemoved() ? output : null;
-    }
-
-    public IFluidHandler fluidCapability(Direction side) {
-        return isRemoved() ? null : lubricant;
-    }
-*///?} else {
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) return items.cast();
-        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluids.cast();
-        return super.getCapability(cap, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return output;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        items.invalidate();
-        fluids.invalidate();
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return lubricant;
     }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        items = LazyOptional.of(() -> output);
-        fluids = LazyOptional.of(() -> lubricant);
-    }
-//?}
     @Override public void onLoad() {
         super.onLoad();
         if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);

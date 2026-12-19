@@ -1,11 +1,9 @@
 package gregtech.platform.neoforge.fluid;
 
-import gregtech.content.registry.GTBlockEntities;
-import net.minecraft.core.Direction;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
-/** Neo fluid capabilities for display items, portable vessels and the smelting crucible. */
+/** NeoForge item fluid capabilities for display items, buckets, bottles, and portable containers. */
 public final class FluidCapabilities {
     private FluidCapabilities() {}
 
@@ -39,9 +37,5 @@ public final class FluidCapabilities {
                 gregtech.content.registry.GTToolBlocks.PORTABLE.stream()
                         .map(block -> block.get().asItem())
                         .toArray(net.minecraft.world.item.Item[]::new));
-        event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
-                GTBlockEntities.SMELTING_CRUCIBLE.get(),
-                (crucible, side) -> side == Direction.DOWN ? null : crucible.moltenFluidHandler());
     }
 }

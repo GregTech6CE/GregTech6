@@ -1,19 +1,18 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.engine.machine.CrucibleSpec;
-import gregtech.engine.machine.ITileEntityCrucible;
-import gregtech.engine.machine.ITileEntityMold;
-import gregtech.engine.machine.crucible.CastingMaterials;
-import gregtech.engine.machine.crucible.MoldCastingRules;
 import gregtech.api.material.GTMaterial;
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialUnification;
 import gregtech.api.material.GTValues;
-import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.content.block.machine.MoldBasinBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.machine.CrucibleSpec;
+import gregtech.engine.machine.ITileEntityCrucible;
+import gregtech.engine.machine.crucible.CastingMaterials;
+import gregtech.engine.machine.crucible.MoldCastingRules;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialUnification;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.NbtCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,33 +40,22 @@ import org.jetbrains.annotations.Nullable;
 public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomation.Access {
 
     private final MoldAutomation[] automation = new MoldAutomation[7];
+
     public MoldAutomation automation(@Nullable Direction side) {
         int index = side == null ? 6 : side.ordinal();
         if (automation[index] == null) automation[index] = new MoldAutomation(this, side);
         return automation[index];
     }
-//? if <1.21.1 {
-    private java.util.List<net.minecraftforge.common.util.LazyOptional<MoldAutomation>> automationCaps = createAutomationCaps();
-    private java.util.List<net.minecraftforge.common.util.LazyOptional<MoldAutomation>> createAutomationCaps() {
-        return java.util.stream.IntStream.range(0, 7).mapToObj(index ->
-                net.minecraftforge.common.util.LazyOptional.of(() -> automation(index == 6 ? null : Direction.from3DDataValue(index)))).toList();
+
+    @Override
+    protected MoldAutomation getItemCapability(@Nullable Direction side) {
+        return automation(side);
     }
-    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable Direction side) {
-        if (capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER
-                || capability == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER)
-            return automationCaps.get(side == null ? 6 : side.ordinal()).cast();
-        return super.getCapability(capability, side);
+
+    @Override
+    protected MoldAutomation getFluidCapability(@Nullable Direction side) {
+        return automation(side);
     }
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        automationCaps.forEach(net.minecraftforge.common.util.LazyOptional::invalidate);
-    }
-    @Override public void reviveCaps() {
-        super.reviveCaps();
-        automationCaps = createAutomationCaps();
-    }
-//?}
 
     /** Current temperature (environment temperature when empty). */
     private long temperature = GregTechConstants.DEF_ENV_TEMP;
@@ -171,7 +159,10 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         }
         // Check for solidification (only if no mold is above — mold handles shaped output)
         boolean hasMoldAbove = level != null && level.getBlockEntity(worldPosition.above()) instanceof MoldBlockEntity;
-        if (!hasMoldAbove && contentMaterial != null && temperature < contentMaterial.getMeltingPoint() && contentAmount > 0) {
+        if (!hasMoldAbove
+                && contentMaterial != null
+                && temperature < contentMaterial.getMeltingPoint()
+                && contentAmount > 0) {
             solidify();
         }
 
@@ -188,7 +179,8 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
 
         // Basin always produces OP.blockSolid (full block) — cools gradually
         GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial);
-        ItemStack output = gregtech.engine.material.MaterialUnification.canonical(gregtech.engine.machine.crucible.CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
+        ItemStack output = gregtech.engine.material.MaterialUnification.canonical(
+                gregtech.engine.machine.crucible.CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
         // An unavailable output must never erase the stored material.
         if (output.isEmpty()) return;
         long castingTemperature = temperature;
@@ -210,18 +202,23 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
     }
 
     /** Get the stored solid output (for hopper/automation extraction). */
-    @Override public ItemStack automaticOutput() {
+    @Override
+    public ItemStack automaticOutput() {
         if (level == null || temperature >= SmelteryBlockEntityHelper.environmentTemperature(level, worldPosition) + 50)
             return ItemStack.EMPTY;
         if (!solidOutput.isEmpty()) return solidOutput.copy();
-        if (contentMaterial == null || temperature >= contentMaterial.getMeltingPoint()
+        if (contentMaterial == null
+                || temperature >= contentMaterial.getMeltingPoint()
                 || contentAmount < getMoldRequiredMaterialUnits()) return ItemStack.EMPTY;
         if (level.getBlockEntity(worldPosition.above()) instanceof MoldBlockEntity) return ItemStack.EMPTY;
         return gregtech.engine.material.MaterialUnification.canonical(
-                gregtech.engine.machine.crucible.CastingMaterials.block(BlockMaterialPrefix.blockSolid, gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial)));
+                gregtech.engine.machine.crucible.CastingMaterials.block(
+                        BlockMaterialPrefix.blockSolid,
+                        gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial)));
     }
 
-    @Override public ItemStack extractAutomaticOutput(int count, boolean simulate) {
+    @Override
+    public ItemStack extractAutomaticOutput(int count, boolean simulate) {
         if (count <= 0) return ItemStack.EMPTY;
         ItemStack output = automaticOutput();
         if (output.isEmpty()) return ItemStack.EMPTY;
@@ -306,7 +303,8 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         if (temperature >= contentMaterial.getMeltingPoint()) return false;
 
         GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial);
-        ItemStack output = gregtech.engine.material.MaterialUnification.canonical(gregtech.engine.machine.crucible.CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
+        ItemStack output = gregtech.engine.material.MaterialUnification.canonical(
+                gregtech.engine.machine.crucible.CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
         if (output.isEmpty()) return false;
 
         if (!usingPincers) {
@@ -337,19 +335,20 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
             return;
         }
         GTMaterial solidMaterial = CastingMaterials.solidifying(contentMaterial);
-        ItemStack output = MaterialUnification.canonical(
-                CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
+        ItemStack output =
+                MaterialUnification.canonical(CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
         if (!output.isEmpty() && contentAmount >= getMoldRequiredMaterialUnits()) {
             spawnOutputItem(output);
             contentAmount -= getMoldRequiredMaterialUnits();
         }
         // Use registered smaller forms for the remainder, never round up to a block.
-        for (var prefix : new gregtech.content.data.MaterialPrefix[]{
-                gregtech.content.data.MaterialPrefix.ingot,
-                gregtech.content.data.MaterialPrefix.dust,
-                gregtech.content.data.MaterialPrefix.dustSmall,
-                gregtech.content.data.MaterialPrefix.dustTiny,
-                gregtech.content.data.MaterialPrefix.dustDiv72}) {
+        for (var prefix : new gregtech.content.data.MaterialPrefix[] {
+            gregtech.content.data.MaterialPrefix.ingot,
+            gregtech.content.data.MaterialPrefix.dust,
+            gregtech.content.data.MaterialPrefix.dustSmall,
+            gregtech.content.data.MaterialPrefix.dustTiny,
+            gregtech.content.data.MaterialPrefix.dustDiv72
+        }) {
             long unit = prefix.getMaterialWeight();
             ItemStack remainder = gregtech.content.registry.GTItems.getStack(prefix, solidMaterial);
             if (unit <= 0 || remainder.isEmpty()) continue;
@@ -434,7 +433,8 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         long accepted = MoldCastingRules.acceptedAmount(
                 material, amount, required, spec().acidProof(), contentMaterial != null || !solidOutput.isEmpty());
         if (accepted <= 0) return 0;
-        if (CastingMaterials.block(BlockMaterialPrefix.blockSolid, CastingMaterials.solidifying(material)).isEmpty()) {
+        if (CastingMaterials.block(BlockMaterialPrefix.blockSolid, CastingMaterials.solidifying(material))
+                .isEmpty()) {
             return 0;
         }
         if (!execute) return accepted;
@@ -557,10 +557,26 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
     }
 
     // Accessors
-    public long getTemperature() { return temperature; }
-    public CrucibleSpec spec() { return spec; }
-    public byte getAutoPullDirections() { return autoPullDirections; }
-    @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
-    @Override protected void handleDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
-            @Nullable HolderLookup.Provider lookup){if (packet.getTag()!=null)readUpdateTag(packet.getTag(),lookup);}
+    public long getTemperature() {
+        return temperature;
+    }
+
+    public CrucibleSpec spec() {
+        return spec;
+    }
+
+    public byte getAutoPullDirections() {
+        return autoPullDirections;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void handleDataPacket(
+            Connection connection, ClientboundBlockEntityDataPacket packet, @Nullable HolderLookup.Provider lookup) {
+        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
+    }
 }
