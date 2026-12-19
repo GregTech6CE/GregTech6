@@ -590,8 +590,7 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
     public synchronized Set<String> getNamespaces(PackType type) {
         if (type != PackType.CLIENT_RESOURCES) return Set.of();
         if (namespaces != null) return namespaces;
-        var names = new HashSet<String>();
-        names.add("gt6ce");
+        var names = new HashSet<>(ASSET_NAMESPACES);
         for (var prefix : gregtech.engine.prefix.PrefixRegistry.addonPrefixes())
             names.add(prefix.itemNamespace());
         for (var part : gregtech.content.registry.GTMultiblocks.addonParts())
