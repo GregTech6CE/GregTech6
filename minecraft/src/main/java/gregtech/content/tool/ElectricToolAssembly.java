@@ -146,29 +146,24 @@ public enum ElectricToolAssembly {
         String common=MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix,material));
         return common == null ? Ingredient.of(stack) : gregtech.content.recipe.CraftingRecipeCompat.unionWithCommonTag(stack, common);
     }
-    public static List<ToolShapedRecipe> build() {
-//? if >=1.21.1 {
-        /*List<ToolShapedRecipe> result = new ArrayList<>();
-        for (var material : GTMaterialRegistry.allMaterials()) for (var spec : values()) {
-            for (var entry : GTChemicalBatteries.all()) if (entry.get().spec().tier() == spec.definition().tier()) {
-                var chemical = spec.recipe(material, new ItemStack(entry.get().asItem()), "/" + entry.getId().getPath());
-                if (chemical != null) result.add(chemical);
-            }
-        }
-        return result;
-*///?} else {
+    public static int contribute(
+            gregtech.content.recipe.GeneratedCraftingSink sink,
+            @Nullable java.util.function.Consumer<ResourceLocation> onAdded) {
         record AssemblyBattery(ItemStack stack, String suffix, long capacity) {}
         Map<Integer, List<AssemblyBattery>> batteriesByTier = new HashMap<>();
         for (var entry : GTChemicalBatteries.all()) {
             var block = entry.get();
-            var stack = new ItemStack(block);
+            var stack = new ItemStack(block.asItem());
             var battery = chemicalBattery(stack);
             if (battery == null || battery.spec().tier() != block.spec().tier()) continue;
-            batteriesByTier.computeIfAbsent(block.spec().tier(), tier -> new ArrayList<>())
-                    .add(new AssemblyBattery(stack, "/" + entry.getId().getPath(),
-                            battery.getEnergyCapacity(stack, GregTechTags.Energy.EU)));
+            long capacity = battery.getEnergyCapacity(stack, GregTechTags.Energy.EU);
+            if (capacity <= 0) continue;
+            var batteryId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+            batteriesByTier
+                    .computeIfAbsent(block.spec().tier(), tier -> new ArrayList<>())
+                    .add(new AssemblyBattery(stack, "/" + batteryId.getPath(), capacity));
         }
-        List<ToolShapedRecipe> result = new ArrayList<>();
+        int added = 0;
         var assemblies = values();
         for (var material : GTMaterialRegistry.allMaterials()) {
             for (var assembly : assemblies) {
@@ -176,6 +171,18 @@ public enum ElectricToolAssembly {
                 if (batteries == null) continue;
                 var template = assembly.prepareIngredients(material, null);
                 if (template == null) continue;
+//? if >=1.21.1 {
+                /*for (var battery : batteries) {
+                    var recipe = assembly.recipe(material, battery.stack(), battery.suffix());
+                    if (recipe == null) continue;
+                    var id = gregtech.platform.Mc.gregtechId(
+                            "electric_tools/" + assembly.id + "/"
+                                    + material.getName().toLowerCase(Locale.ROOT) + battery.suffix());
+                    sink.custom(id, recipe);
+                    if (onAdded != null) onAdded.accept(id);
+                    added++;
+                }
+*///?} else {
                 template.replaceAll(gregtech.content.recipe.CraftingTools::expand);
                 for (var battery : batteries) {
                     // Each recipe owns its slot list. The non-battery ingredients keep their lazy tag values.
@@ -185,12 +192,19 @@ public enum ElectricToolAssembly {
                             slots[i] = Ingredient.of(battery.stack().copy());
                         }
                     }
-                    result.add(assembly.forgeRecipe(material, battery.suffix(),
-                            NonNullList.of(Ingredient.EMPTY, slots), battery.capacity(), true));
+                    var recipe = assembly.forgeRecipe(
+                            material,
+                            battery.suffix(),
+                            NonNullList.of(Ingredient.EMPTY, slots),
+                            battery.capacity(),
+                            true);
+                    sink.custom(recipe.getId(), recipe);
+                    if (onAdded != null) onAdded.accept(recipe.getId());
+                    added++;
                 }
+//?}
             }
         }
-        return result;
-//?}
+        return added;
     }
 }

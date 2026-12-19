@@ -123,13 +123,10 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
             return handler.getContainer();
         }
 
-//? if >=1.21.1 {
-        /*@Override public java.util.stream.Stream<ItemStack> getItems() { return examples(); }
-*///?} else {
-//?}
         @Override public boolean isSimple() { return false; }
 //? if >=1.21.1 {
-        /*@Override public IngredientType<?> getType() { return NeoRecipeSerializers.CREOSOTE_CONTAINER.get(); }
+        /*@Override public java.util.stream.Stream<ItemStack> getItems() { return examples(); }
+        @Override public IngredientType<?> getType() { return NeoRecipeSerializers.CREOSOTE_CONTAINER.get(); }
 *///?} else {
         @Override public IIngredientSerializer<? extends Ingredient> getSerializer() { return SERIALIZER; }
         @Override public JsonElement toJson() {
