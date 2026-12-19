@@ -386,17 +386,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
                 || GTToolHelper.matchesTool(held, GTToolType.MONKEY_WRENCH)) {
             Direction target = gregtech.engine.tool.ToolInteractions.selectedFace(hit);
             if (burning && target != getFrontFacing()) return InteractionResult.SUCCESS;
-//? if >=1.21.1 {
-            /*if (!target.getAxis().isHorizontal()) return InteractionResult.SUCCESS;
-            if (target != getFrontFacing()) {
-                level.setBlock(worldPosition,getBlockState().setValue(gregtech.content.block.machine.GTFacingMachineBlock.FACING,target),3);
-                level.invalidateCapabilities(worldPosition);
-                level.playSound(null,worldPosition,gregtech.content.registry.GTSounds.WRENCH.get(),SoundSource.BLOCKS,1,1);
-                GTToolHelper.damageForToolClickReturn(held,10000L,player);
-            }
-*///?} else {
             gregtech.engine.tool.ToolInteractions.use(getBlockState(), level, worldPosition, player, hand, hit);
-//?}
             return InteractionResult.CONSUME;
         }
 
@@ -537,11 +527,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
 
     public MachineSpec spec() { return spec; }
 
-//? if >=1.21.1 {
-    /*public boolean usePoweredIgniter(net.minecraft.core.Direction side,long budget,int quality) {
-*///?} else {
     @Override public boolean usePoweredIgniter(net.minecraft.core.Direction side,long budget,int quality) {
-//?}
         if (level==null || level.isClientSide || budget<=0 || !(!burning && isFrontAir())) return false;
         burning=true;
         cooldown=100;

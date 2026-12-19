@@ -3,6 +3,7 @@ package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.prefix.PrefixRegistry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -31,6 +32,9 @@ public final class ShapelessRecipeTooltipIndex {
         INPUT_COUNTS.clear();
         registerBuiltInPrefixChains();
         if (recipes != null) {
+            if (FormConversionRules.isActive(recipes)) {
+                registerDynamicFormConversions();
+            }
             scanShapelessRecipes(recipes, lookup);
         }
         INPUT_COUNTS.replaceAll((k, v) -> List.copyOf(new TreeSet<>(v)));
@@ -55,6 +59,17 @@ public final class ShapelessRecipeTooltipIndex {
         chain(MaterialPrefix.stick, MaterialPrefix.bolt, 1);
         chain(MaterialPrefix.stickLong, MaterialPrefix.bolt, 1);
         chain(MaterialPrefix.oreRaw, MaterialPrefix.gem, 1);
+    }
+
+    private static void registerDynamicFormConversions() {
+        for (var entry : FormConversionRules.allEntries()) {
+            if (!entry.conversion().single()) continue;
+            MaterialPrefix outputPrefix =
+                    PrefixRegistry.byName(entry.conversion().output());
+            if (outputPrefix != null) {
+                add(outputPrefix, entry.material(), 1);
+            }
+        }
     }
 
     private static void chain(MaterialPrefix input, MaterialPrefix output, int inputCount) {

@@ -29,6 +29,10 @@ public abstract class BuiltInPackResources extends AbstractPackResources {
         }
     }
 
+    public static Descriptor descriptor(String id) {
+        return new Descriptor(new PackLocationInfo(id, Component.literal(id), PackSource.BUILT_IN, Optional.empty()));
+    }
+
     protected BuiltInPackResources(Descriptor descriptor) {
         super(descriptor.info);
     }
@@ -63,6 +67,10 @@ public abstract class BuiltInPackResources extends AbstractPackResources {
         private Descriptor(String id) {
             this.id = id;
         }
+    }
+
+    public static Descriptor descriptor(String id) {
+        return new Descriptor(id);
     }
 
     protected BuiltInPackResources(Descriptor descriptor) {

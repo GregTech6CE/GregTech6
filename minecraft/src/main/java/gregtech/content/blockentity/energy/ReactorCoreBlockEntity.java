@@ -226,11 +226,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity implements BlockConten
         irradiate(2);
         Arrays.fill(rods, ItemStack.EMPTY);
         Arrays.fill(neutrons, 0);
-//? if >=1.21.1 {
-        /*level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
-*///?} else {
-        level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
-//?}
+        level.playSound(null, worldPosition, gregtech.platform.Mc.sound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE), net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
         // GT6 source deliberately leaves terrain explosions disabled; only installed rods are destroyed.
         changed();
     }

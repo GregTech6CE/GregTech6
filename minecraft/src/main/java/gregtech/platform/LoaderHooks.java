@@ -1,5 +1,6 @@
 package gregtech.platform;
 
+import java.nio.file.Path;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
@@ -13,10 +14,12 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 //? if >=1.21.1 {
 /*import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 *///?} else {
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.server.ServerLifecycleHooks;
@@ -33,6 +36,10 @@ public final class LoaderHooks {
 
     public static @Nullable MinecraftServer currentServer() {
         return ServerLifecycleHooks.getCurrentServer();
+    }
+
+    public static Path configDirectory() {
+        return FMLPaths.CONFIGDIR.get();
     }
 
     public static String addonApiVersion() {

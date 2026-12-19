@@ -2,9 +2,9 @@ package gregtech.content.recipe;
 
 import static gregtech.content.recipe.SourceOreCrushingRules.*;
 
-import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
@@ -21,6 +21,7 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.stack.BlockStateData;
 import gregtech.engine.stack.StackData;
 import java.util.*;
 import java.util.function.Predicate;
@@ -122,15 +123,7 @@ public final class SharedOreCrushingRows {
     }
 
     static String hostId(ItemStack stack) {
-//? if >=1.21.1 {
-        /*var properties = stack.getOrDefault(
-                        net.minecraft.core.component.DataComponents.BLOCK_STATE,
-                        net.minecraft.world.item.component.BlockItemStateProperties.EMPTY)
-                .properties();
-        return hostId(properties, StackData.read(stack));
-*///?} else {
-        return hostId(null, StackData.read(stack));
-//?}
+        return hostId(BlockStateData.readProperties(stack), StackData.read(stack));
     }
 
     /** Pure host-id extraction; ignores stale {@code broken} keys and returns {@code ""} on malformed tags. */
@@ -218,9 +211,8 @@ public final class SharedOreCrushingRows {
         var out = new LinkedHashMap<Item, Candidate>();
         var materials = SharedOreWashingRows.liveMaterials();
         for (GTMaterial m : materials) {
-            if (!eligibleMaterial(m)
-                    || !MaterialPrefix.crushed.isValidFor(m)
-                    || !MaterialPrefix.oreRaw.isValidFor(m)) continue;
+            if (!eligibleMaterial(m) || !MaterialPrefix.crushed.isValidFor(m) || !MaterialPrefix.oreRaw.isValidFor(m))
+                continue;
             ItemStack raw = GTItems.getStack(MaterialPrefix.oreRaw, m, 1);
             if (!raw.isEmpty()) out.putIfAbsent(raw.getItem(), new Candidate(m, raw, NativeKind.RAW_ITEM));
         }
@@ -247,7 +239,8 @@ public final class SharedOreCrushingRows {
             GTMaterial resolved = m.resolve();
             if (!eligibleMaterial(resolved)) continue;
             ItemStack stack = new ItemStack(entry.getKey());
-            if (!stack.isEmpty()) out.putIfAbsent(stack.getItem(), new Candidate(resolved, stack, NativeKind.FIXED_STONE));
+            if (!stack.isEmpty())
+                out.putIfAbsent(stack.getItem(), new Candidate(resolved, stack, NativeKind.FIXED_STONE));
         }
         for (GTMaterial m : materials) {
             if (!eligibleMaterial(m)) continue;
@@ -264,10 +257,7 @@ public final class SharedOreCrushingRows {
     }
 
     private static boolean eligibleMaterial(GTMaterial m) {
-        return m != null
-                && m.isValid()
-                && !m.has(MaterialProperty.ANTIMATTER)
-                && MaterialInfoRegistry.hasOreInput(m);
+        return m != null && m.isValid() && !m.has(MaterialProperty.ANTIMATTER) && MaterialInfoRegistry.hasOreInput(m);
     }
 
     private static List<Recipe> definitions(Candidate candidate, Machine machine) {
@@ -334,9 +324,8 @@ public final class SharedOreCrushingRows {
                 if (profile != null) gangue.addAll(gangueList(profile));
             }
         }
-        Result result = plan(
-                new Request(machine, kind, input, false, gangue, capacity),
-                SharedOreCrushingRows::hasDirect);
+        Result result =
+                plan(new Request(machine, kind, input, false, gangue, capacity), SharedOreCrushingRows::hasDirect);
         if (result.status() != Status.ROW) return List.of();
         Recipe row = make(machine, candidate.input(), result, stack -> true);
         return row == null ? List.of() : List.of(row);
@@ -381,7 +370,8 @@ public final class SharedOreCrushingRows {
                 profile.gangueAmount(),
                 resolved.getToolQuality(),
                 target.getName(),
-                PublishedMaterialFacts.target(resolved, MaterialProcessKeys.CRUSHING).amount()));
+                PublishedMaterialFacts.target(resolved, MaterialProcessKeys.CRUSHING)
+                        .amount()));
     }
 
     private static Recipe make(Machine machine, ItemStack input, Result result, Predicate<ItemStack> predicate) {
@@ -392,7 +382,10 @@ public final class SharedOreCrushingRows {
             chances[i] = slot.chance();
             outputs[i] = slot.stack() == null
                     ? ItemStack.EMPTY
-                    : resolveStack(slot.stack().form(), slot.stack().material(), slot.stack().count());
+                    : resolveStack(
+                            slot.stack().form(),
+                            slot.stack().material(),
+                            slot.stack().count());
         }
         Recipe row = RecipeBuilder.of(result.power(), result.ticks())
                 .optimize(result.optimize())

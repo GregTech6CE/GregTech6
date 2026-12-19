@@ -1,21 +1,15 @@
 package gregtech.content.block.inventory;
-//? if >=1.21.1 {
-/*/^* Client extension registration uses the native platform event. ^/
-public final class MetalChestBlockItem extends net.minecraft.world.item.BlockItem {public MetalChestBlockItem(MetalChestBlock block,Properties properties){super(block,properties);}}
-*///?} else {
 
-import net.minecraft.world.item.BlockItem;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import java.util.function.Consumer;
+import gregtech.content.item.GTBlockItem;
+import java.util.function.Supplier;
 
-public final class MetalChestBlockItem extends BlockItem {
-    public MetalChestBlockItem(MetalChestBlock block, Properties properties) { super(block, properties); }
-    @Override public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(new IClientItemExtensions() {
-            @Override public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return gregtech.client.MetalChestItemRenderer.instance();
-            }
-        });
+public final class MetalChestBlockItem extends GTBlockItem {
+    public MetalChestBlockItem(MetalChestBlock block, Properties properties) {
+        super(block, properties);
+    }
+
+    @Override
+    protected Supplier<Object> customItemRenderer() {
+        return () -> gregtech.client.MetalChestItemRenderer.instance();
     }
 }
-//?}

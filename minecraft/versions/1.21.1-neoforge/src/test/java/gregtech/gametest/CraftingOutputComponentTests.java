@@ -7,8 +7,10 @@ import gregtech.content.data.OriginalCraftingJson;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.FiniteBottleFillingRecipe;
-import gregtech.content.recipe.OvenRecipeLifecycle;
+import gregtech.content.recipe.FormConversionCraftingRecipe;
+import gregtech.content.recipe.FormConversionRules;
 import gregtech.content.recipe.PoweredToolAssemblyRecipe;
+import gregtech.content.recipe.RuntimeRecipeLifecycle;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTChemicalBatteries;
@@ -95,21 +97,22 @@ public final class CraftingOutputComponentTests {
         var access = helper.getLevel().registryAccess();
         var first = new ArrayList<RecipeHolder<?>>();
         var second = new ArrayList<RecipeHolder<?>>();
-        OvenRecipeLifecycle.contributeAll(first, access);
-        OvenRecipeLifecycle.contributeAll(second, access);
+        RuntimeRecipeLifecycle.contributeAll(first, access);
+        RuntimeRecipeLifecycle.contributeAll(second, access);
         var firstById = indexById(first);
         var secondById = indexById(second);
         helper.assertTrue(
                 !firstById.isEmpty() && firstById.keySet().equals(secondById.keySet()),
                 "stable recipe IDs on runtime regeneration");
         helper.assertTrue(
-                firstById.keySet().stream().anyMatch(id -> id.getPath().startsWith("form_conversion/")),
-                "material conversions present after regeneration");
+                firstById.containsKey(FormConversionRules.RECIPE_ID)
+                        && firstById.get(FormConversionRules.RECIPE_ID) instanceof FormConversionCraftingRecipe,
+                "dynamic form conversion present after regeneration");
         // NeoForge scans in insertion order. Only the rod and casing families should move ahead
         // of the material conversions, leaving ordinary hand recipes behind them.
         var earlyHand = firstById.keySet().stream()
                 .map(ResourceLocation::getPath)
-                .takeWhile(path -> !path.startsWith("form_conversion/"))
+                .takeWhile(path -> !path.equals(FormConversionRules.RECIPE_ID.getPath()))
                 .filter(path -> path.startsWith("hand/"))
                 .toList();
         helper.assertTrue(
@@ -196,6 +199,14 @@ public final class CraftingOutputComponentTests {
                         .findFirst()
                         .orElseThrow(),
                 "FiniteBottleFillingRecipe");
+        assertRoundTrip(
+                helper,
+                access,
+                rows.values().stream()
+                        .filter(FormConversionCraftingRecipe.class::isInstance)
+                        .findFirst()
+                        .orElseThrow(),
+                "FormConversionCraftingRecipe");
     }
 
     @SuppressWarnings("unchecked")

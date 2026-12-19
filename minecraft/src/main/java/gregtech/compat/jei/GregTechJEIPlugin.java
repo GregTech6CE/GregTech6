@@ -196,6 +196,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
                     AtlasCategory.type(kind), new AtlasVariantLookup(kind, () -> atlas));
         }
         if (!LoaderHooks.isModLoaded("emi")) {
+            FormConversionJeiPlugin.registerPlugin(registration);
             WireSizeJeiPlugin.registerPlugin(registration);
         }
     }

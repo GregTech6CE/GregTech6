@@ -167,6 +167,15 @@ public final class GTFluids {
         return isPresent(holder) ? holder.get() : null;
     }
 
+    /**
+     * The flowing fluid registered under {@code field}, or {@code null} when it is unregistered or
+     * not bound yet. Version-neutral form of the {@code flowing(...)} holder lookup.
+     */
+    public static @Nullable Fluid flowingFluid(String field) {
+        var holder = flowing(field);
+        return isPresent(holder) ? holder.get() : null;
+    }
+
 //? if >=1.21.1 {
     /*private static final Map<String, DeferredHolder<Fluid, ? extends Fluid>> STILL = new LinkedHashMap<>();
     private static final Map<String, DeferredHolder<Fluid, ? extends Fluid>> FLOWING = new LinkedHashMap<>();

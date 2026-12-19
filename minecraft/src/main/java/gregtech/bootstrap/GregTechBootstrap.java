@@ -31,9 +31,11 @@ import org.slf4j.Logger;
 //? if >=1.21.1 {
 /*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 *///?} else {
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 //?}
 
 /** Construction queues content, common setup links native objects, load complete adds fallback rows. */
@@ -87,7 +89,8 @@ public final class GregTechBootstrap {
         platform.submit(bus);
         EventRegistrar.register(bus);
         bus.addListener((FMLCommonSetupEvent event) -> commonSetup(event, platform));
-        bus.addListener(BuiltinEventCentrifugeRecipes::loadComplete);
+        bus.addListener((FMLLoadCompleteEvent event) ->
+                event.enqueueWork(BuiltinEventCentrifugeRecipes::registerAfterNativeLoad));
     }
 
     private static void commonSetup(FMLCommonSetupEvent event, PlatformBootstrap platform) {

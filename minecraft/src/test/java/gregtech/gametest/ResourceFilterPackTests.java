@@ -17,6 +17,7 @@ import gregtech.content.registry.RegisteredBlock;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.resource.BuiltInPackResources;
 import gregtech.engine.resource.VirtualAssetPackResources;
 import gregtech.engine.resource.VirtualBlockstateCatalog;
 import gregtech.engine.resource.VirtualModelCatalog;
@@ -36,7 +37,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.AbstractPackResources;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.IoSupplier;
@@ -46,11 +46,7 @@ import net.minecraft.server.packs.resources.ResourceFilterSection;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.block.Block;
 //? if >=1.21.1 {
-/*import java.util.Optional;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.packs.PackLocationInfo;
-import net.minecraft.server.packs.repository.PackSource;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
@@ -713,28 +709,12 @@ public final class ResourceFilterPackTests {
     }
 
     private static PackResources virtualCatalogPack() {
-//? if >=1.21.1 {
-        /*return VirtualAssetPackResources.catalogOnly(new PackLocationInfo(
-                VIRTUAL_PACK_ID,
-                Component.literal(VIRTUAL_PACK_ID),
-                PackSource.BUILT_IN,
-                Optional.empty()));
-*///?} else {
         return VirtualAssetPackResources.catalogOnly(VIRTUAL_PACK_ID);
-//?}
     }
 
     /** The production placeholder routing, mounted without any client wiring. */
     private static PackResources placeholderCatalogPack() {
-//? if >=1.21.1 {
-        /*return VirtualAssetPackResources.catalogWithPlaceholders(new PackLocationInfo(
-                PLACEHOLDER_PACK_ID,
-                Component.literal(PLACEHOLDER_PACK_ID),
-                PackSource.BUILT_IN,
-                Optional.empty()));
-*///?} else {
         return VirtualAssetPackResources.catalogWithPlaceholders(PLACEHOLDER_PACK_ID);
-//?}
     }
 
     private static Set<String> collectPngPaths(ResourceManager manager, String directory) {
@@ -774,37 +754,24 @@ public final class ResourceFilterPackTests {
     /** A pack serving {@code files} under the namespaces their resource locations declare. */
     private static PackResources namespacedMemoryPack(
             String id, @Nullable byte[] packMcmeta, Map<ResourceLocation, byte[]> files) {
-//? if >=1.21.1 {
-        /*return new InMemoryPack(
-                new PackLocationInfo(id, Component.literal(id), PackSource.BUILT_IN, Optional.empty()),
-                packMcmeta,
-                files);
-*///?} else {
-        return new InMemoryPack(id, packMcmeta, files);
-//?}
+        return new InMemoryPack(BuiltInPackResources.descriptor(id), packMcmeta, files);
     }
 
-    private static final class InMemoryPack extends AbstractPackResources {
+    private static final class InMemoryPack extends BuiltInPackResources {
         @Nullable
         private final byte[] packMcmeta;
         private final Map<ResourceLocation, byte[]> files;
         private final Set<String> namespaces;
 
-//? if >=1.21.1 {
-        /*private InMemoryPack(PackLocationInfo info, @Nullable byte[] packMcmeta, Map<ResourceLocation, byte[]> files) {
-            super(info);
+        private InMemoryPack(
+                BuiltInPackResources.Descriptor descriptor,
+                @Nullable byte[] packMcmeta,
+                Map<ResourceLocation, byte[]> files) {
+            super(descriptor);
             this.packMcmeta = packMcmeta;
             this.files = Map.copyOf(files);
             this.namespaces = namespacesOf(this.files);
         }
-*///?} else {
-        private InMemoryPack(String id, @Nullable byte[] packMcmeta, Map<ResourceLocation, byte[]> files) {
-            super(id, true);
-            this.packMcmeta = packMcmeta;
-            this.files = Map.copyOf(files);
-            this.namespaces = namespacesOf(this.files);
-        }
-//?}
 
         /** Namespaces served by the pack, derived from the stored resource locations. */
         private static Set<String> namespacesOf(Map<ResourceLocation, byte[]> files) {

@@ -105,11 +105,7 @@ public class WoodLogBlock extends RotatedPillarBlock {
             // GT6 BlockTreeLogB prefers its own IL.Food_Cinnamon before cinnamon dust.
             Item bark = Mc.item(
                     ResourceLocation.fromNamespaceAndPath("gt6ce", "cinnamon_bark"));
-//? if >=1.21.1 {
-            /*if (bark != null && bark != net.minecraft.world.item.Items.AIR) return new ItemStack(bark);
-*///?} else {
-            if (bark != null) return new ItemStack(bark);
-//?}
+            if (bark != null && bark != net.minecraft.world.item.Items.AIR) return new ItemStack(bark);
             return GTItems.getStack(MaterialPrefix.dust, Materials.Cinnamon);
         }
         return GTItems.getStack(MaterialPrefix.dust, Materials.Bark);

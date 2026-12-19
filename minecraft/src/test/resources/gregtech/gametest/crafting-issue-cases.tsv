@@ -4,27 +4,27 @@
 148	gt6ce:vanilla/stick_from_wooden_rod	R	minecraft:crafting_shapeless	-	minecraft:stick	1	fill	wooden rod to vanilla stick
 151	gt6ce:vanilla/torch/coal/dust	R	gt6ce:tool_shaped	-	minecraft:torch	4	fill	coal dust torch route
 155	gt6ce:smeltery_survival/burning_box_solid_brick	R	gt6ce:tool_shaped	-	gt6ce:burning_box_solid_brick	1	fill	firestarter tag instead of flint and steel
-176	prefix:form_conversion/blockdust_to_dust/	R	gt6ce:tool_shapeless	-	-	9	one@0/2x2	block dust unpacks to nine dust
-176	prefix:form_conversion/blockdust_to_dustsmall/	R	gt6ce:tool_shapeless	-	-	36	one@1/2x2	block dust unpacks to thirty-six small dust
-435	gt6ce:form_conversion/blockdust_to_dust/magnetite_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_magnetite	9	one@0/2x2/gt6ce:sand_magnetite	magnetite black sand to dust
-435	gt6ce:form_conversion/blockdust_to_dustsmall/magnetite_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_small_magnetite	36	one@1/2x2/gt6ce:sand_magnetite	magnetite black sand to small dust
-435	gt6ce:form_conversion/blockdust_to_dust/basalticmineralsand_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_basalticmineralsand	9	one@0/2x2/gt6ce:sand_basalt_magnetite	basaltic black sand to dust
-435	gt6ce:form_conversion/blockdust_to_dustsmall/basalticmineralsand_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_small_basalticmineralsand	36	one@1/2x2/gt6ce:sand_basalt_magnetite	basaltic black sand to small dust
-435	gt6ce:form_conversion/blockdust_to_dust/graniticmineralsand_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_graniticmineralsand	9	one@0/2x2/gt6ce:sand_granite_magnetite	granitic black sand to dust
-435	gt6ce:form_conversion/blockdust_to_dustsmall/graniticmineralsand_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_small_graniticmineralsand	36	one@1/2x2/gt6ce:sand_granite_magnetite	granitic black sand to small dust
-209	prefix:form_conversion/blockingot_to_ingot/	R	gt6ce:tool_shapeless	-	-	9	one@0/2x2	block ingot in even slot
-209	prefix:form_conversion/blockingot_to_chunkgt/	R	gt6ce:tool_shapeless	-	-	36	one@1/2x2	block ingot in odd slot
-209	prefix:form_conversion/blockingot_to_ingot/	R	gt6ce:tool_shapeless	-	-	9	one@4/3x3	3x3 center slot
-209	prefix:form_conversion/blockingot_to_chunkgt/	R	gt6ce:tool_shapeless	-	-	36	one@3/3x3	3x3 odd slot
-209	prefix:form_conversion/blockingot_to_ingot/	R	gt6ce:tool_shapeless	-	-	-	reject@0,1/2x2	extra occupied slot rejected
-209	prefix:form_conversion/blockgem_to_gem/	R	gt6ce:tool_shapeless	-	-	9	one@1/2x2	single-variant gem form matches any slot
-209	prefix:form_conversion/blockplate_to_plate/	R	gt6ce:tool_shapeless	-	-	9	one@3/2x2	single-variant plate form matches any slot
-312	prefix:form_conversion/dust_to_dusttiny/	R	gt6ce:tool_shapeless	-	-	9	one@0/2x2	dust splits into ninths in the player grid
-312	prefix:form_conversion/dust_to_dustsmall/	R	gt6ce:tool_shapeless	-	-	4	one@1/2x2	dust splits into quarters in the player grid
-345	gt6ce:form_conversion/blockdust_to_dust/soulsand_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_soulsand	9	one@0/2x2/minecraft:soul_sand	vanilla soul sand unpacks to nine soulsand dust
-345	gt6ce:form_conversion/blockdust_to_dust/sand_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_sand	9	one@0/2x2/minecraft:sand	vanilla sand unpacks to nine sand dust
-345	gt6ce:form_conversion/blockdust_to_dust/redsand_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_redsand	9	one@0/2x2/minecraft:red_sand	vanilla red sand unpacks to nine red sand dust
-345	gt6ce:form_conversion/blockdust_to_dust/stone_1	R	gt6ce:tool_shapeless	-	gt6ce:dust_stone	9	one@0/2x2/minecraft:gravel	vanilla gravel unpacks to nine stone dust
+176	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_iron	9	one@0/2x2/gt6ce:block_dust_iron	block dust unpacks to nine dust
+176	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_small_iron	36	one@1/2x2/gt6ce:block_dust_iron	block dust unpacks to thirty-six small dust
+435	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_magnetite	9	one@0/2x2/gt6ce:sand_magnetite	magnetite black sand to dust
+435	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_small_magnetite	36	one@1/2x2/gt6ce:sand_magnetite	magnetite black sand to small dust
+435	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_basalticmineralsand	9	one@0/2x2/gt6ce:sand_basalt_magnetite	basaltic black sand to dust
+435	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_small_basalticmineralsand	36	one@1/2x2/gt6ce:sand_basalt_magnetite	basaltic black sand to small dust
+435	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_graniticmineralsand	9	one@0/2x2/gt6ce:sand_granite_magnetite	granitic black sand to dust
+435	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_small_graniticmineralsand	36	one@1/2x2/gt6ce:sand_granite_magnetite	granitic black sand to small dust
+209	gt6ce:form_conversion	R	gt6ce:form_conversion	-	minecraft:iron_ingot	9	one@0/2x2/minecraft:iron_block	block ingot in even slot
+209	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:chunk_gt_iron	36	one@1/2x2/minecraft:iron_block	block ingot in odd slot
+209	gt6ce:form_conversion	R	gt6ce:form_conversion	-	minecraft:iron_ingot	9	one@4/3x3/minecraft:iron_block	3x3 center slot
+209	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:chunk_gt_iron	36	one@3/3x3/minecraft:iron_block	3x3 odd slot
+209	gt6ce:form_conversion	R	gt6ce:form_conversion	-	-	-	reject@0,1/2x2/minecraft:iron_block	extra occupied slot rejected
+209	gt6ce:form_conversion	R	gt6ce:form_conversion	-	minecraft:diamond	9	one@1/2x2/minecraft:diamond_block	single-variant gem form matches any slot
+209	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:plate_iron	9	one@3/2x2/gt6ce:block_plate_iron	single-variant plate form matches any slot
+312	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_tiny_iron	9	one@0/2x2/gt6ce:dust_iron	dust splits into ninths in the player grid
+312	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_small_iron	4	one@1/2x2/gt6ce:dust_iron	dust splits into quarters in the player grid
+345	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_soulsand	9	one@0/2x2/minecraft:soul_sand	vanilla soul sand unpacks to nine soulsand dust
+345	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_sand	9	one@0/2x2/minecraft:sand	vanilla sand unpacks to nine sand dust
+345	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_redsand	9	one@0/2x2/minecraft:red_sand	vanilla red sand unpacks to nine red sand dust
+345	gt6ce:form_conversion	R	gt6ce:form_conversion	-	gt6ce:dust_stone	9	one@0/2x2/minecraft:gravel	vanilla gravel unpacks to nine stone dust
 346	gt6ce:stone/stone_granite_black/stone_to_slab_by_saw	R	gt6ce:tool_shaped	-	gt6ce:stone_granite_black_stone_slab	2	fill	saw splits a full stone block into two slabs
 346	gt6ce:stone/stone_granite_black/bricks_reinforced_to_slab_by_saw	R	gt6ce:tool_shaped	-	gt6ce:stone_granite_black_bricks_reinforced_slab	2	fill	reinforced bricks keep the generic base row
 326	gt6ce:hand_components/integrated_circuit_0_from_any	R	gt6ce:tool_shapeless	-	gt6ce:integrated_circuit_0	1	one@0/2x2/gt6ce:integrated_circuit_1	any non-zero circuit resets to configuration 0

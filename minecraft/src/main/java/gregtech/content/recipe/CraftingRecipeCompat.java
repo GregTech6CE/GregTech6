@@ -13,6 +13,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -141,6 +142,15 @@ public final class CraftingRecipeCompat {
         var remaining = recipe.getRemainingItems(cropped);
         return croppedSlot < remaining.size() ? remaining.get(croppedSlot) : ItemStack.EMPTY;
     }
+
+    // Unions stack with the active loader's common item tag (c:<path> / forge:<path>).
+    public static Ingredient unionWithCommonTag(ItemStack stack, String commonTagPath) {
+        return Ingredient.fromValues(java.util.stream.Stream.concat(
+                java.util.Arrays.stream(Ingredient.of(stack).getValues()),
+                java.util.Arrays.stream(Ingredient.of(
+                                ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", commonTagPath)))
+                        .getValues())));
+    }
 *///?} else {
     public static <T extends ShapelessRecipe> RecipeSerializer<T> wrapShapelessSerializer(
             Function<ShapelessRecipe, T> wrap, Function<T, ShapelessRecipe> unwrap) {
@@ -228,6 +238,13 @@ public final class CraftingRecipeCompat {
         if (slot < 0) return ItemStack.EMPTY;
         var remaining = recipe.getRemainingItems(grid);
         return slot < remaining.size() ? remaining.get(slot) : ItemStack.EMPTY;
+    }
+
+    /** Unions {@code stack} with the active loader's common item tag ({@code c:<path>} / {@code forge:<path>}). */
+    public static Ingredient unionWithCommonTag(ItemStack stack, String commonTagPath) {
+        return Ingredient.merge(List.of(
+                Ingredient.of(stack),
+                Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", commonTagPath)))));
     }
 //?}
 

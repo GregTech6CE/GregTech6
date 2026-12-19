@@ -97,6 +97,7 @@ public final class ToolInteractions {
             changed(level, pos);
         }
         if (spec.connection() == null && !level.setBlockAndUpdate(pos, next)) return true;
+        if (spec.connection() == null) changed(level, pos);
         if (state.getBlock() instanceof ToolInteractionTarget target) target.toolStateChanged(level, pos, next,spec);
         level.playSound(null, pos, gregtech.content.registry.GTSounds.WRENCH.get(),
                 net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);

@@ -2,6 +2,7 @@ package gregtech.content.blockentity.inventory;
 
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.engine.stack.NbtCompat;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -13,15 +14,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
-
 /** GT6 Locker block entity: stores one armor set (head/chest/legs/feet). */
 public class LockerBlockEntity extends GTBlockEntity {
 
-    private static final EquipmentSlot[] SLOTS =
-            gregtech.content.storage.ContainerStorageRules.ARMOR_ORDER.stream()
-                    .map(EquipmentSlot::valueOf)
-                    .toArray(EquipmentSlot[]::new);
+    private static final EquipmentSlot[] SLOTS = gregtech.content.storage.ContainerStorageRules.ARMOR_ORDER.stream()
+            .map(EquipmentSlot::valueOf)
+            .toArray(EquipmentSlot[]::new);
 
     private final ItemStack[] armor = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
 
@@ -42,12 +40,13 @@ public class LockerBlockEntity extends GTBlockEntity {
         }
         if (!swapped) return;
         if (level != null) {
-//? if >=1.21.1 {
-            /*level.playSound(null, worldPosition, SoundEvents.ARMOR_EQUIP_IRON.value(),
-*///?} else {
-            level.playSound(null, worldPosition, SoundEvents.ARMOR_EQUIP_IRON,
-//?}
-                    SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(
+                    null,
+                    worldPosition,
+                    gregtech.platform.Mc.sound(SoundEvents.ARMOR_EQUIP_IRON),
+                    SoundSource.BLOCKS,
+                    1.0F,
+                    1.0F);
         }
         setChanged();
     }
@@ -56,8 +55,12 @@ public class LockerBlockEntity extends GTBlockEntity {
         if (level == null) return;
         for (int i = 0; i < armor.length; i++) {
             if (!armor[i].isEmpty()) {
-                gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX() + 0.5,
-                        worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, armor[i]);
+                gregtech.util.GTItemDrops.dropItemStack(
+                        level,
+                        worldPosition.getX() + 0.5,
+                        worldPosition.getY() + 0.5,
+                        worldPosition.getZ() + 0.5,
+                        armor[i]);
                 armor[i] = ItemStack.EMPTY;
             }
         }

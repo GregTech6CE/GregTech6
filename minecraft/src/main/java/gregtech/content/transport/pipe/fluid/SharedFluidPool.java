@@ -7,10 +7,10 @@ import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.Direction;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 import org.jetbrains.annotations.Nullable;
 
@@ -25,7 +25,7 @@ final class SharedFluidPool {
         return network == null || hasPressureValve(source) ? null : network;
     }
 
-    static int fill(FluidPipeNetwork network, FluidStack resource, FluidAction action) {
+    static int fill(FluidPipeNetwork network, FluidStack resource, IFluidHandler.FluidAction action) {
         network.beginPass();
         FluidStack remaining = resource.copy();
         for (int index = nextMember(network, 0); index >= 0; index = nextMember(network, index + 1)) {
@@ -41,7 +41,7 @@ final class SharedFluidPool {
     }
 
     /** An empty request means to choose the first drainable fluid and retain its full identity. */
-    static FluidStack drain(FluidPipeNetwork network, FluidStack resource, int amount, FluidAction action) {
+    static FluidStack drain(FluidPipeNetwork network, FluidStack resource, int amount, IFluidHandler.FluidAction action) {
         if (amount <= 0) return FluidStack.EMPTY;
         network.beginPass();
         boolean hasRequestedFluid = !resource.isEmpty();

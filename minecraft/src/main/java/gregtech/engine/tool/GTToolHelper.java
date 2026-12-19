@@ -51,25 +51,41 @@ public final class GTToolHelper {
     private GTToolHelper() {}
 
     public static ItemStack write(ItemStack stack, GTMaterial head, GTMaterial handle) {
-
         CompoundTag stats = new CompoundTag();
         stats.putString(KEY_HEAD, head.getName());
         stats.putString(KEY_HANDLE, handle.getName());
         StackData.update(stack, tag -> tag.put(ROOT, stats));
-
-//? if >=1.21.1 {
-/*        stack.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE,computeMaxDurability(stack.getItem() instanceof GTToolItem tool?tool.toolType():getType(stack),head));
-        stack.set(net.minecraft.core.component.DataComponents.DAMAGE,0);
-        if (stack.getItem() instanceof GTToolItem tool)stack.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,tool.getDefaultAttributeModifiers(stack).withTooltip(false));
+        applyFreshStats(stack, head);
         GTToolEnchantments.applyCurrent(stack);
-*///?} else {
-        stack.setDamageValue(0);
-        stack.hideTooltipPart(ItemStack.TooltipPart.MODIFIERS);
-        GTToolEnchantments.applyCurrent(stack);
-//?}
-
         return stack;
     }
+
+//? if >=1.21.1 {
+    /*private static void applyFreshStats(ItemStack stack, GTMaterial head) {
+        stack.set(
+                net.minecraft.core.component.DataComponents.MAX_DAMAGE,
+                computeMaxDurability(stack.getItem() instanceof GTToolItem tool ? tool.toolType() : getType(stack), head));
+        stack.set(net.minecraft.core.component.DataComponents.DAMAGE, 0);
+        syncToolAttributes(stack);
+    }
+
+    public static void syncToolAttributes(ItemStack stack) {
+        if (stack.getItem() instanceof GTToolItem tool) {
+            stack.set(
+                    net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                    tool.getDefaultAttributeModifiers(stack).withTooltip(false));
+        }
+    }
+*///?} else {
+    private static void applyFreshStats(ItemStack stack, GTMaterial head) {
+        stack.setDamageValue(0);
+        syncToolAttributes(stack);
+    }
+
+    public static void syncToolAttributes(ItemStack stack) {
+        stack.hideTooltipPart(ItemStack.TooltipPart.MODIFIERS);
+    }
+//?}
 
     public static boolean isTool(ItemStack stack) {
         return stack.getItem() instanceof GTToolItem && hasStats(stack);

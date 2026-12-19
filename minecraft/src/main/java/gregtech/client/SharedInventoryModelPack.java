@@ -15,6 +15,7 @@ import gregtech.content.registry.GTWires;
 import gregtech.engine.machine.OrthogonalMachineModels;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.resource.BuiltInPackResources;
 import gregtech.engine.resource.VirtualAssetPackResources;
 import gregtech.engine.resource.VirtualBlockstateCatalog;
 import gregtech.engine.resource.VirtualModelCatalog;
@@ -77,11 +78,9 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
     private Map<ResourceLocation, byte[]> resources;
     private Set<String> namespaces;
 
-//? if >=1.21.1 {
-    /*public SharedInventoryModelPack(PackLocationInfo info) { super(info); }
-*///?} else {
-    public SharedInventoryModelPack(String id) { super(id); }
-//?}
+    public SharedInventoryModelPack(BuiltInPackResources.Descriptor descriptor) {
+        super(descriptor);
+    }
 
     public static void addPack(PackType packType, Consumer<RepositorySource> adder) {
         if (packType != PackType.CLIENT_RESOURCES) return;

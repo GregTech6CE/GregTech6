@@ -335,18 +335,23 @@ public final class WireDynamicCraftingTests {
         var level = helper.getLevel();
         var manager = level.getRecipeManager();
 
-        // Irreducible XToY form conversions remain registered while gcd > 1 integer-multiple rows are pruned.
+        // Dynamic form_conversion serves irreducible XToY rows while gcd > 1 integer multiples stay pruned.
         helper.assertTrue(
-                manager.byKey(Mc.gregtechId("form_conversion/ingot_to_billet/copper_2")).isPresent(),
-                "irreducible 2 copper ingot -> 3 billet conversion remains registered");
+                gregtech.content.recipe.FormConversionRules.isActive(manager),
+                "dynamic gt6ce:form_conversion recipe is loaded");
         helper.assertTrue(
-                manager.byKey(Mc.gregtechId("form_conversion/dustsmall_to_dust/iron_4")).isPresent(),
-                "irreducible 4 iron small dust -> 1 dust conversion remains registered");
+                gregtech.content.recipe.FormConversionRules.entriesForInput(new ItemStack(Items.COPPER_INGOT)).stream()
+                        .anyMatch(e -> e.conversion().inputCount() == 2 && e.conversion().output().equals("billet")),
+                "irreducible 2 copper ingot -> 3 billet conversion remains active");
         helper.assertTrue(
-                manager.byKey(Mc.gregtechId("form_conversion/ingot_to_nugget/copper_3")).isEmpty()
-                        && manager.byKey(Mc.gregtechId("form_conversion/ingot_to_billet/copper_6")).isEmpty()
-                        && manager.byKey(Mc.gregtechId("form_conversion/billet_to_nugget/copper_2")).isEmpty()
-                        && manager.byKey(Mc.gregtechId("form_conversion/dustsmall_to_dust/iron_8")).isEmpty(),
+                gregtech.content.recipe.FormConversionRules.entriesForInput(
+                                GTItems.getStack(MaterialPrefix.dustSmall, Materials.Iron, 1))
+                        .stream()
+                        .anyMatch(e -> e.conversion().inputCount() == 4 && e.conversion().output().equals("dust")),
+                "irreducible 4 iron small dust -> 1 dust conversion remains active");
+        helper.assertTrue(
+                gregtech.content.recipe.FormConversionRules.entriesForInput(new ItemStack(Items.COPPER_INGOT)).stream()
+                        .noneMatch(e -> e.conversion().inputCount() == 3 || e.conversion().inputCount() == 6),
                 "gcd > 1 integer-multiple form conversions are pruned");
 
 //? if >=1.21.1 {

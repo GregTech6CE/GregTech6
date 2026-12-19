@@ -1,29 +1,16 @@
 package gregtech.content.block.inventory;
 
-import net.minecraft.world.item.BlockItem;
+import gregtech.content.item.GTBlockItem;
+import java.util.function.Supplier;
 import net.minecraft.world.level.block.Block;
-//? if >=1.21.1 {
-//?} else {
-import java.util.function.Consumer;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-//?}
 
-public final class BottleCrateBlockItem extends BlockItem {
+public final class BottleCrateBlockItem extends GTBlockItem {
     public BottleCrateBlockItem(Block block, Properties properties) {
         super(block, properties);
     }
 
-//? if >=1.21.1 {
-//?} else {
     @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(new IClientItemExtensions() {
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return gregtech.client.BottleCrateItemRenderer.instance();
-            }
-        });
+    protected Supplier<Object> customItemRenderer() {
+        return () -> gregtech.client.BottleCrateItemRenderer.instance();
     }
-//?}
 }

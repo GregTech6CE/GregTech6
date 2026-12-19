@@ -448,11 +448,7 @@ private void tickServer() {
         return 0;
     }
 
-//? if >=1.21.1 {
-    /*public boolean usePoweredIgniter(net.minecraft.core.Direction side,long budget,int quality) {
-*///?} else {
     @Override public boolean usePoweredIgniter(net.minecraft.core.Direction side,long budget,int quality) {
-//?}
         if (level==null || level.isClientSide || budget<=0 || !(!burning && !inventory.getStackInSlot(FUEL_SLOT).isEmpty() && isFrontAir())) return false;
         burning=true;
         setChanged(); return true;

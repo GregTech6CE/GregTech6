@@ -105,16 +105,18 @@ public final class SmelteryInteractionHandler {
         if (!GTToolHelper.isMachineWrench(tool)) return;
         var block = state.getBlock();
         if (!(block instanceof GTMachineBlock)
-                && (player.isCreative() || !(block instanceof HopperBlock || block instanceof QueueHopperBlock))) return;
+                && (player.isCreative() || !(block instanceof HopperBlock || block instanceof QueueHopperBlock)))
+            return;
         level.playSound(null, pos, GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
-//? if >=1.21.1 {
-    /*public static InteractionResult interact(BlockEntity be,Player player,InteractionHand hand,BlockHitResult hit){if (be.getLevel()==null)return InteractionResult.PASS;if (be.getLevel().isClientSide)return InteractionResult.SUCCESS;var held=player.getItemInHand(hand);if (be instanceof MoldBlockEntity mold)return handleMoldInteraction(mold,player,hand,held,be.getLevel(),hit);if (be instanceof MoldBasinBlockEntity basin)return handleBasinInteraction(basin,player,hand,held,be.getLevel(),hit);if (be instanceof CrucibleFaucetBlockEntity faucet)return handleFaucetInteraction(faucet,player,hand,held,be.getLevel());return InteractionResult.PASS;}
-*///?} else {
-//?}
-    private static InteractionResult handleMoldInteraction(MoldBlockEntity mold, Player player,
-            InteractionHand hand, ItemStack held, Level level, BlockHitResult hit) {
+    private static InteractionResult handleMoldInteraction(
+            MoldBlockEntity mold,
+            Player player,
+            InteractionHand hand,
+            ItemStack held,
+            Level level,
+            BlockHitResult hit) {
         if (held.getItem() instanceof net.minecraft.world.item.BlockItem) return InteractionResult.PASS;
         // Original ordinary activation works with any held item or unrelated GT tool.
         // Only the specific mold tools below take precedence. The held item is never
@@ -170,15 +172,24 @@ public final class SmelteryInteractionHandler {
             Direction clickedFace = gregtech.engine.tool.ToolInteractions.selectedFace(hit);
             if (clickedFace == Direction.UP) {
                 mold.toggleRedstoneControl();
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                        "message.gt6ce.mold.redstone", net.minecraft.network.chat.Component.translatable(
-                                mold.isUseRedstone() ? "options.on" : "options.off")), true);
+                player.displayClientMessage(
+                        net.minecraft.network.chat.Component.translatable(
+                                "message.gt6ce.mold.redstone",
+                                net.minecraft.network.chat.Component.translatable(
+                                        mold.isUseRedstone() ? "options.on" : "options.off")),
+                        true);
             } else if (clickedFace.getAxis().isHorizontal()) {
                 mold.toggleAutoInput(clickedFace);
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                        "message.gt6ce.mold.auto_input", net.minecraft.network.chat.Component.translatable(
-                                "jade.gt6ce.direction." + clickedFace.getName()), net.minecraft.network.chat.Component.translatable(
-                                (mold.getAutoPullDirections() & (1 << clickedFace.ordinal())) != 0 ? "options.on" : "options.off")), true);
+                player.displayClientMessage(
+                        net.minecraft.network.chat.Component.translatable(
+                                "message.gt6ce.mold.auto_input",
+                                net.minecraft.network.chat.Component.translatable(
+                                        "jade.gt6ce.direction." + clickedFace.getName()),
+                                net.minecraft.network.chat.Component.translatable(
+                                        (mold.getAutoPullDirections() & (1 << clickedFace.ordinal())) != 0
+                                                ? "options.on"
+                                                : "options.off")),
+                        true);
             }
             level.playSound(null, mold.getBlockPos(), GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             GTToolHelper.damageForUse(held, 1, player);
@@ -188,13 +199,17 @@ public final class SmelteryInteractionHandler {
         return InteractionResult.PASS;
     }
 
-    private static InteractionResult handleBasinInteraction(MoldBasinBlockEntity basin, Player player,
-            InteractionHand hand, ItemStack held, Level level, BlockHitResult hit) {
+    private static InteractionResult handleBasinInteraction(
+            MoldBasinBlockEntity basin,
+            Player player,
+            InteractionHand hand,
+            ItemStack held,
+            Level level,
+            BlockHitResult hit) {
         if (held.getItem() instanceof net.minecraft.world.item.BlockItem) return InteractionResult.PASS;
         // Original basin activation accepts any held item on top; the monkey wrench
         // keeps its dedicated auto-input toggle instead of picking up or pouring.
-        if (topOrInnerFace(basin.getBlockState(), hit)
-                && !GTToolHelper.matchesTool(held, GTToolType.MONKEY_WRENCH)) {
+        if (topOrInnerFace(basin.getBlockState(), hit) && !GTToolHelper.matchesTool(held, GTToolType.MONKEY_WRENCH)) {
             boolean usingPincers = GTToolHelper.matchesTool(held, GTToolType.PINCERS);
             boolean pickedUp = basin.tryPickupWithPincers(player, usingPincers);
             if (pickedUp) {
@@ -227,8 +242,8 @@ public final class SmelteryInteractionHandler {
         return hit.getDirection() == Direction.UP || VesselInnerFaces.isInnerFace(state, hit);
     }
 
-    private static InteractionResult handleFaucetInteraction(CrucibleFaucetBlockEntity faucet, Player player,
-            InteractionHand hand, ItemStack held, Level level) {
+    private static InteractionResult handleFaucetInteraction(
+            CrucibleFaucetBlockEntity faucet, Player player, InteractionHand hand, ItemStack held, Level level) {
         // Wrench rotation is handled by CrucibleFaucetBlock.use() — let it pass through
         if (GTToolHelper.isMachineWrench(held)) {
             return InteractionResult.PASS;
@@ -241,8 +256,15 @@ public final class SmelteryInteractionHandler {
         return InteractionResult.CONSUME;
     }
 
-    private static void handleMoldToolClick(MoldBlockEntity mold, Player player, ItemStack held,
-            Direction clickedFace, double hitX, double hitZ, Level level, BlockPos pos) {
+    private static void handleMoldToolClick(
+            MoldBlockEntity mold,
+            Player player,
+            ItemStack held,
+            Direction clickedFace,
+            double hitX,
+            double hitZ,
+            Level level,
+            BlockPos pos) {
         boolean consumed = false;
 
         if (GTToolHelper.matchesTool(held, GTToolType.CHISEL) && clickedFace == Direction.UP) {
@@ -257,15 +279,24 @@ public final class SmelteryInteractionHandler {
         } else if (GTToolHelper.matchesTool(held, GTToolType.MONKEY_WRENCH)) {
             if (clickedFace == Direction.UP) {
                 mold.toggleRedstoneControl();
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                        "message.gt6ce.mold.redstone", net.minecraft.network.chat.Component.translatable(
-                                mold.isUseRedstone() ? "options.on" : "options.off")), true);
+                player.displayClientMessage(
+                        net.minecraft.network.chat.Component.translatable(
+                                "message.gt6ce.mold.redstone",
+                                net.minecraft.network.chat.Component.translatable(
+                                        mold.isUseRedstone() ? "options.on" : "options.off")),
+                        true);
             } else if (clickedFace.getAxis().isHorizontal()) {
                 mold.toggleAutoInput(clickedFace);
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                        "message.gt6ce.mold.auto_input", net.minecraft.network.chat.Component.translatable(
-                                "jade.gt6ce.direction." + clickedFace.getName()), net.minecraft.network.chat.Component.translatable(
-                                (mold.getAutoPullDirections() & (1 << clickedFace.ordinal())) != 0 ? "options.on" : "options.off")), true);
+                player.displayClientMessage(
+                        net.minecraft.network.chat.Component.translatable(
+                                "message.gt6ce.mold.auto_input",
+                                net.minecraft.network.chat.Component.translatable(
+                                        "jade.gt6ce.direction." + clickedFace.getName()),
+                                net.minecraft.network.chat.Component.translatable(
+                                        (mold.getAutoPullDirections() & (1 << clickedFace.ordinal())) != 0
+                                                ? "options.on"
+                                                : "options.off")),
+                        true);
             }
             level.playSound(null, pos, GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             consumed = true;

@@ -33,10 +33,14 @@ public class WoodLeavesBlock extends LeavesBlock {
     }
 
     /** GT6 {@code BlockTreeLeavesAB.getLeavesRangeSide} / {@code BlockTreeLeavesCD}'s blue spruce. */
-    public static int rangeSide(WoodSpecies species){return gregtech.content.worldgen.TreeSpeciesRules.rangeSide(species);}
+    public static int rangeSide(WoodSpecies species) {
+        return gregtech.content.worldgen.TreeSpeciesRules.rangeSide(species);
+    }
 
     /** GT6 {@code BlockTreeLeavesAB.getLeavesRangeYNeg} / {@code BlockTreeLeavesCD} (always 2). */
-    public static int rangeYNeg(WoodSpecies species){return gregtech.content.worldgen.TreeSpeciesRules.rangeYNeg(species);}
+    public static int rangeYNeg(WoodSpecies species) {
+        return gregtech.content.worldgen.TreeSpeciesRules.rangeYNeg(species);
+    }
 
     /**
      * GT6's decay check ({@code BlockBaseLeaves.updateTick2}): is the species' log still inside the
@@ -72,28 +76,26 @@ public class WoodLeavesBlock extends LeavesBlock {
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(net.minecraft.world.level.block.state.BlockState state,
+    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+            net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
-        var tool=builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
-        if (tool==null)tool=net.minecraft.world.item.ItemStack.EMPTY;
+        var tool =
+                builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
+        if (tool == null) tool = net.minecraft.world.item.ItemStack.EMPTY;
         // GT_Tool_BranchCutter.convertBlockDrops: a grafter replaces a BlockBaseLeaves block's whole
         // drop list with one sapling of that species. It runs after the normal roll, so silk touch
         // and Fortune do not change it either.
-        if (gregtech.engine.tool.GTToolHelper.matchesTool(tool,gregtech.engine.tool.GTToolType.BRANCH_CUTTER))
+        if (gregtech.engine.tool.GTToolHelper.matchesTool(tool, gregtech.engine.tool.GTToolType.BRANCH_CUTTER))
             return java.util.List.of(sapling());
-//? if >=1.21.1 {
-        /*if (tool.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHEARS_HARVEST)
-*///?} else {
-        if (tool.canPerformAction(net.minecraftforge.common.ToolActions.SHEARS_HARVEST)
-//?}
-                || gregtech.engine.tool.GTToolHelper.matchesTool(tool,gregtech.engine.tool.GTToolType.SCISSORS)
+        if (gregtech.platform.Mc.canShearsHarvest(tool)
+                || gregtech.engine.tool.GTToolHelper.matchesTool(tool, gregtech.engine.tool.GTToolType.SCISSORS)
                 || gregtech.engine.stack.EnchantmentCompat.silkTouch(tool, builder.getLevel()) > 0)
             return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
         int fortune = gregtech.engine.stack.EnchantmentCompat.fortune(tool, builder.getLevel());
-        int chance=fortune<=0?50:fortune>=4?5:Math.max(5,50-(5<<fortune));
-        var random=builder.getLevel().random;
-        if (random.nextInt(chance)==0) return java.util.List.of(sapling());
-        if ((species==WoodSpecies.WILLOW || species==WoodSpecies.BLUE_MAHOE) && random.nextInt(chance)<2)
+        int chance = fortune <= 0 ? 50 : fortune >= 4 ? 5 : Math.max(5, 50 - (5 << fortune));
+        var random = builder.getLevel().random;
+        if (random.nextInt(chance) == 0) return java.util.List.of(sapling());
+        if ((species == WoodSpecies.WILLOW || species == WoodSpecies.BLUE_MAHOE) && random.nextInt(chance) < 2)
             return java.util.List.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
         return java.util.List.of();
     }
@@ -102,5 +104,7 @@ public class WoodLeavesBlock extends LeavesBlock {
         return new net.minecraft.world.item.ItemStack(gregtech.content.registry.GTWoods.sapling(species));
     }
 
-    public WoodSpecies species() { return species; }
+    public WoodSpecies species() {
+        return species;
+    }
 }

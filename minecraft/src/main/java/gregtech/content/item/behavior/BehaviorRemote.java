@@ -2,6 +2,9 @@ package gregtech.content.item.behavior;
 
 import gregtech.content.item.behavior.ItemBehaviors.Outcome;
 import gregtech.engine.stack.StackData;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -9,10 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Remote activator binding and activation, ported from GT6 Behavior_Remote (GregTech-6 Team).
@@ -35,8 +34,7 @@ public final class BehaviorRemote {
     /** GT6 {@code Behavior_Remote}: {@code Math.abs(...) <= 128} on every axis, from the player. */
     public static final int RANGE = 128;
 
-    private BehaviorRemote() {
-    }
+    private BehaviorRemote() {}
 
     /** GT6's non-toggle binding path used by powered drills. A full remote is skipped. */
     public static boolean addCoords(ItemStack stack, Level level, BlockPos pos) {
@@ -47,12 +45,13 @@ public final class BehaviorRemote {
         if (target(level, pos) == null) return false;
         coords.add(pos.immutable());
         StackData.update(stack, tag -> setCoords(tag, level, coords));
-//? if >=1.21.1 {
-        /*level.playSound(null, pos, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(),
-*///?} else {
-        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.get(),
-//?}
-                net.minecraft.sounds.SoundSource.BLOCKS, .5F, 1F);
+        level.playSound(
+                null,
+                pos,
+                gregtech.platform.Mc.sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING),
+                net.minecraft.sounds.SoundSource.BLOCKS,
+                .5F,
+                1F);
         return true;
     }
 
@@ -65,7 +64,6 @@ public final class BehaviorRemote {
      *
      * @return the key, e.g. {@code gt.remote.dim.minecraft:overworld}
      */
-
     public static String dimKey(Level level) {
         return "gt.remote.dim." + level.dimension().location();
     }
@@ -84,7 +82,6 @@ public final class BehaviorRemote {
      * @return a fresh mutable list, empty when nothing is bound — the callers of this layer are expected
      *         to edit it and hand it to {@link #setCoords} (GT6's list is an {@code ArrayListNoNulls})
      */
-
     public static List<BlockPos> getCoords(@Nullable CompoundTag tag, Level level) {
         List<BlockPos> coords = new ArrayList<>();
         if (tag == null) return coords;
@@ -92,8 +89,8 @@ public final class BehaviorRemote {
         if (dimension.isEmpty()) return coords;
         int index = -1;
         while (dimension.contains("c" + (++index))) {
-            coords.add(new BlockPos(dimension.getInt("x" + index), dimension.getInt("y" + index),
-                    dimension.getInt("z" + index)));
+            coords.add(new BlockPos(
+                    dimension.getInt("x" + index), dimension.getInt("y" + index), dimension.getInt("z" + index)));
         }
         return coords;
     }
@@ -111,7 +108,6 @@ public final class BehaviorRemote {
      * @param level the level whose dimension key is written
      * @param coords the surviving coordinates; an empty list removes the entry
      */
-
     public static void setCoords(CompoundTag tag, Level level, List<BlockPos> coords) {
         String key = dimKey(level);
         if (coords.isEmpty()) {
@@ -144,7 +140,6 @@ public final class BehaviorRemote {
      * @return the interface to call, or {@code null} when there is nothing remote-activatable there
      */
     @Nullable
-
     private static RemoteActivatable target(Level level, BlockPos pos) {
         if (!level.hasChunkAt(pos)) return null;
         if (level.getBlockEntity(pos) instanceof RemoteActivatable entity) return entity;
@@ -169,9 +164,15 @@ public final class BehaviorRemote {
      * @return GT6's {@code T} once the gates are passed — the click is handled even when
      *         nothing was bound; {@code F} on a gate
      */
-
-    public static Outcome useOn(Level level, BlockPos pos, Direction side, @Nullable Player player,
-            ItemStack stack, float hitX, float hitY, float hitZ) {
+    public static Outcome useOn(
+            Level level,
+            BlockPos pos,
+            Direction side,
+            @Nullable Player player,
+            ItemStack stack,
+            float hitX,
+            float hitY,
+            float hitZ) {
         if (level.isClientSide) return Outcome.refused(stack);
         if (player == null) return Outcome.refused(stack);
         if (!player.isShiftKeyDown()) return Outcome.refused(stack);
@@ -218,7 +219,6 @@ public final class BehaviorRemote {
      *
      * @return GT6's "handled, this is the stack"; {@code F} on a gate
      */
-
     public static Outcome useInAir(Level level, @Nullable Player player, ItemStack stack) {
         if (level.isClientSide) return Outcome.refused(stack);
         if (player == null) return Outcome.refused(stack);
@@ -245,11 +245,10 @@ public final class BehaviorRemote {
      * GT6 {@code Behavior_Remote}: {@code Math.abs(tCoords.posX - aPlayer.posX) <= 128} and the same
      * test for {@code y} and {@code z} — a cube around the player, not a sphere.
      */
-
     private static boolean inRange(BlockPos coords, Player player) {
         return Math.abs(coords.getX() - player.getX()) <= RANGE
-        && Math.abs(coords.getY() - player.getY()) <= RANGE
-        && Math.abs(coords.getZ() - player.getZ()) <= RANGE;
+                && Math.abs(coords.getY() - player.getY()) <= RANGE
+                && Math.abs(coords.getZ() - player.getZ()) <= RANGE;
     }
 
     /**
@@ -257,7 +256,6 @@ public final class BehaviorRemote {
      * that one player, not an action-bar message — the second argument {@code false} is what makes it
      * land in the chat, where GT6's chat messages go.
      */
-
     private static void message(Player player, String text) {
         player.displayClientMessage(Component.literal(text), false);
     }

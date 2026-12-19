@@ -1,0 +1,160 @@
+package gregtech.compat.jei;
+
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
+import gregtech.content.recipe.CraftingRecipeCompat;
+import gregtech.content.recipe.FormConversionRules;
+import gregtech.content.registry.GTItems;
+import gregtech.engine.material.GTMaterialRegistry;
+import java.util.HashSet;
+import java.util.List;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+*///?} else {
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+//?}
+
+/** GameTests for lazy JEI lookup and deterministic crafting layouts of dynamic form conversions. */
+@GameTestHolder("gt6ce")
+@PrefixGameTestTemplate(false)
+public final class FormConversionJeiTests {
+    private static final String BATCH = "form_conversion_dynamic";
+
+    private FormConversionJeiTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void jeiLookupMaterializesDeterministicShapedAndShapelessRecipes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+        var access = level.registryAccess();
+
+        // Iron dust: 2 positioned 1ToY (slot 0 -> dustTiny, slot 1 -> dustSmall) + 1 XToY (9 -> blockDust).
+        var ironDust = GTItems.getStack(MaterialPrefix.dust, Materials.Iron, 1);
+        var ironTiny = GTItems.getStack(MaterialPrefix.dustTiny, Materials.Iron, 1);
+        var ironSmall = GTItems.getStack(MaterialPrefix.dustSmall, Materials.Iron, 1);
+        var byInput = FormConversionJeiPlugin.recipesForInput(manager, ironDust);
+        helper.assertTrue(byInput.size() >= 3, "iron dust has 1ToY and XToY JEI entries, got " + byInput.size());
+
+        boolean sawTinyAtSlot0 = false;
+        boolean sawSmallAtSlot1 = false;
+        boolean sawNineToBlock = false;
+        for (CraftingRecipe recipe : byInput) {
+            assertValidIngredients(helper, recipe);
+            var out = recipe.getResultItem(access);
+            if (out.is(ironTiny.getItem()) && out.getCount() == 9) {
+                helper.assertTrue(
+                        recipe instanceof ShapedRecipe shaped
+                                && shaped.getWidth() == 3
+                                && shaped.getHeight() == 3
+                                && !shaped.getIngredients().get(0).isEmpty()
+                                && shaped.getIngredients().get(1).isEmpty(),
+                        "dust -> dustTiny is 3x3 shaped pinned to slot 0");
+                sawTinyAtSlot0 = true;
+            } else if (out.is(ironSmall.getItem()) && out.getCount() == 4) {
+                helper.assertTrue(
+                        recipe instanceof ShapedRecipe shaped
+                                && shaped.getWidth() == 3
+                                && shaped.getHeight() == 3
+                                && shaped.getIngredients().get(0).isEmpty()
+                                && !shaped.getIngredients().get(1).isEmpty(),
+                        "dust -> dustSmall is 3x3 shaped pinned to slot 1");
+                sawSmallAtSlot1 = true;
+            } else if (recipe instanceof ShapelessRecipe && recipe.getIngredients().size() == 9) {
+                sawNineToBlock = true;
+            }
+        }
+        helper.assertTrue(
+                sawTinyAtSlot0 && sawSmallAtSlot1 && sawNineToBlock,
+                "iron dust JEI input lookup covers dustTiny@0, dustSmall@1, and 9x -> blockDust");
+
+        // Output lookup for iron ingot finds 9 nuggets, 4 chunks, 3 billets, and 1 iron block.
+        var byOutput = FormConversionJeiPlugin.recipesForOutput(manager, new ItemStack(Items.IRON_INGOT));
+        helper.assertTrue(
+                byOutput.stream().anyMatch(r -> r instanceof ShapelessRecipe && r.getIngredients().size() == 9),
+                "iron ingot output lookup includes 9x nugget shapeless conversion");
+        helper.assertTrue(
+                byOutput.stream()
+                        .anyMatch(r -> r instanceof ShapedRecipe shaped
+                                && shaped.getWidth() == 3
+                                && shaped.getHeight() == 3
+                                && !shaped.getIngredients().get(0).isEmpty()
+                                && r.getResultItem(access).getCount() == 9),
+                "iron ingot output lookup includes iron_block@0 -> 9x iron_ingot shaped conversion");
+
+        // Prefix alias lookup: GT6 casingSmall is registered as itemCasing in the port.
+        var ironCasing = GTItems.getStack(MaterialPrefix.itemCasing, Materials.Iron, 1);
+        var casingRecipes = FormConversionJeiPlugin.recipesForOutput(manager, ironCasing);
+        helper.assertTrue(
+                casingRecipes.stream()
+                        .anyMatch(r -> r instanceof ShapelessRecipe
+                                && r.getIngredients().size() == 5
+                                && r.getResultItem(access).getCount() == 1),
+                "itemCasing output lookup includes 5x plateTiny -> 1x itemCasing conversion");
+        helper.assertTrue(
+                casingRecipes.stream()
+                        .anyMatch(r -> r instanceof ShapelessRecipe
+                                && r.getIngredients().size() == 9
+                                && r.getResultItem(access).getCount() == 2),
+                "itemCasing output lookup includes 9x plateTiny -> 2x itemCasing conversion");
+
+        // Clay dust output/input candidates stay isolated from ClayBrown.
+        var clayDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Clay"), 1);
+        var clayBrownDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("ClayBrown"), 1);
+        var clayTiny = GTItems.getStack(MaterialPrefix.dustTiny, GTMaterialRegistry.get("Clay"), 1);
+        var clayRecipes = FormConversionJeiPlugin.recipesForOutput(manager, clayTiny);
+        var clayUnpack = clayRecipes.stream()
+                .filter(r -> r instanceof ShapedRecipe && r.getResultItem(access).getCount() == 9)
+                .findFirst()
+                .orElseThrow();
+        var claySlot = clayUnpack.getIngredients().get(0);
+        helper.assertTrue(claySlot.test(clayDust) && !claySlot.test(clayBrownDust), "clay JEI slot excludes ClayBrown");
+
+        // Inactive RecipeManager (e.g. gt6ce:form_conversion disabled) yields zero JEI pages.
+        var emptyManager = CraftingRecipeCompat.newScratchRecipeManager(access);
+        emptyManager.replaceRecipes(List.of());
+        helper.assertTrue(
+                FormConversionJeiPlugin.recipesForInput(emptyManager, ironDust).isEmpty()
+                        && FormConversionJeiPlugin.recipesForOutput(emptyManager, ironTiny).isEmpty(),
+                "inactive RecipeManager suppresses JEI form conversion pages");
+
+        // Rule filter removes matching JEI pages immediately.
+        try (var ignored = FormConversionRules.addFilter(
+                (in, out, mat, count) -> !(in.equals("dust") && out.equals("dustSmall") && mat.equals("Iron")))) {
+            helper.assertTrue(
+                    FormConversionJeiPlugin.recipesForOutput(manager, ironSmall).stream()
+                            .noneMatch(r -> r.getResultItem(access).getCount() == 4),
+                    "filtered dust -> dustSmall disappears from JEI output lookup");
+        } catch (Exception failure) {
+            throw new AssertionError("filter close failed", failure);
+        }
+
+        helper.succeed();
+    }
+
+    private static void assertValidIngredients(GameTestHelper helper, CraftingRecipe recipe) {
+        boolean anyNonEmpty = false;
+        for (Ingredient ingredient : recipe.getIngredients()) {
+            if (ingredient.isEmpty()) continue;
+            anyNonEmpty = true;
+            ItemStack[] items = ingredient.getItems();
+            helper.assertTrue(items.length > 0, "JEI conversion slot has bound candidates");
+            var seen = new HashSet<Item>();
+            for (ItemStack candidate : items) {
+                helper.assertFalse(candidate.is(Items.BARRIER), "JEI conversion slot must not contain barrier");
+                helper.assertTrue(seen.add(candidate.getItem()), "JEI conversion slot must not duplicate items");
+            }
+        }
+        helper.assertTrue(anyNonEmpty, "JEI conversion recipe must expose real non-empty input slots");
+    }
+}

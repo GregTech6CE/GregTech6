@@ -131,7 +131,7 @@ public final class CraftingRecipeIssueSmokeTests {
             var spec = row.setup().substring("reject@".length()).split("/");
             var slots = parseSlots(spec[0]);
             var dims = parseDims(spec[1]);
-            var input = firstIngredient(found.recipe());
+            var input = spec.length > 2 ? new ItemStack(item(spec[2])) : firstIngredient(found.recipe());
             var items = emptyGrid(dims[0], dims[1]);
             for (var slot : slots) items.set(slot, input.copy());
             helper.assertFalse(

@@ -35,6 +35,10 @@ public final class ToolBootstrap {
     public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.GuideBookCraftingRecipe>> GUIDE_BOOK =
             RECIPE_SERIALIZERS.register("guide_book", () -> gregtech.content.recipe.GuideBookCraftingRecipe.SERIALIZER);
 
+    public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.FormConversionCraftingRecipe>>
+            FORM_CONVERSION = RECIPE_SERIALIZERS.register(
+                    "form_conversion", () -> gregtech.content.recipe.FormConversionCraftingRecipe.SERIALIZER);
+
     /** Head + handle assembly (GT6 {@code AdvancedCraftingTool}). */
     public static final RegistryObject<RecipeSerializer<GTToolAssemblyRecipe>> TOOL_ASSEMBLY =
             RECIPE_SERIALIZERS.register("tool_assembly", () -> GTToolRecipeSerializers.ASSEMBLY);

@@ -61,10 +61,14 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
     }
 
 //? if >=1.21.1 {
-    /*/^* No registry-bound example is constructed during serializer registration. ^/
+    /*public static Ingredient creosoteIngredient() { return creosote().toVanilla(); }
+
+    // No registry-bound example is constructed during serializer registration.
     public static final class ContainerIngredient implements ICustomIngredient {
         public static final MapCodec<ContainerIngredient> CODEC = MapCodec.unit(CreosoteAxleRecipe::creosote);
 *///?} else {
+    public static Ingredient creosoteIngredient() { return creosote(); }
+
     public static void registerIngredient() {
         CraftingHelper.register(ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, ("creosote_container_1000").toLowerCase()), ContainerIngredient.SERIALIZER);
     }

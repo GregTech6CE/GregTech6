@@ -2,6 +2,7 @@ package gregtech.content.worldgen;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gregtech.content.worldgen.dungeon.GTDungeonLayout;
 import java.util.Optional;
@@ -82,27 +83,25 @@ public final class GTDungeonPlacement extends RandomSpreadStructurePlacement {
      * first broke the whole datapack load. {@code mapCodec(...)} plus the {@code MapCodec} overload of
      * {@code validate} keep it a {@code MapCodecCodec}, which is what vanilla's own placement is.</p>
      */
-//? if >=1.21.1 {
-    /*public static final com.mojang.serialization.MapCodec<GTDungeonPlacement> CODEC =
-*///?} else {
-    public static final Codec<GTDungeonPlacement> CODEC = ExtraCodecs.validate(
-//?}
-            RecordCodecBuilder.<GTDungeonPlacement>mapCodec(instance -> placementCodec(instance)
+    private static final MapCodec<GTDungeonPlacement> BASE_CODEC = RecordCodecBuilder.mapCodec(
+            instance -> placementCodec(instance)
                     .and(instance.group(
                             Codec.intRange(0, 4096).fieldOf("spacing").forGetter(GTDungeonPlacement::spacing),
                             Codec.intRange(0, 4096).fieldOf("separation").forGetter(GTDungeonPlacement::separation)))
+                    .apply(instance, GTDungeonPlacement::new));
+
+    private static DataResult<GTDungeonPlacement> validate(GTDungeonPlacement placement) {
+        return placement.spacing() == GTDungeonLayout.settings().period() && placement.separation() == SEPARATION
+                ? DataResult.success(placement)
+                : DataResult.error(() -> "gt6ce:gt_dungeon_lattice is GT6's fixed lattice: spacing must be "
+                        + SPACING + " and separation " + SEPARATION);
+    }
+
 //? if >=1.21.1 {
-                    /*.apply(instance, GTDungeonPlacement::new)).validate(
+    /*public static final MapCodec<GTDungeonPlacement> CODEC = BASE_CODEC.validate(GTDungeonPlacement::validate);
 *///?} else {
-                    .apply(instance, GTDungeonPlacement::new)),
-//?}
-            placement -> placement.spacing() == GTDungeonLayout.settings().period() && placement.separation() == SEPARATION
-                    ? DataResult.success(placement)
-                    : DataResult.error(() -> "gt6ce:gt_dungeon_lattice is GT6's fixed lattice: spacing must be "
-//? if >=1.21.1 {
-                            /*+ SPACING + " and separation " + SEPARATION));
-*///?} else {
-                            + SPACING + " and separation " + SEPARATION)).codec();
+    public static final Codec<GTDungeonPlacement> CODEC =
+            ExtraCodecs.validate(BASE_CODEC, GTDungeonPlacement::validate).codec();
 //?}
 
     private GTDungeonPlacement(Vec3i locateOffset, StructurePlacement.FrequencyReductionMethod method,
