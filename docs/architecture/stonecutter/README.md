@@ -24,7 +24,7 @@ GT6CE 在同一仓库内维护 `1.20.1-forge` 与 `1.21.1-neoforge` 两个平台
 ## 统一目标与保留 `//?` 的四条门槛
 
 - **单一共享路径**：每个内容家族只保留一条共享注册/访问路径，不跨节点维护第二套目录或运行时注入链路。
-- **三目录隔离与落点**：`:minecraft` 内按业务（`minecraft/src/main/java`，目标 0 `//?`）、共享门面/薄基类（`minecraft/src/bridge/java`，集中承接 `//?`）与版本节点（`minecraft/versions/<node>/src/`，严禁 `//?`）隔离；纯领域层（`api/common`、`core`）同样严禁 `//?`。过渡期内既有门面与存量 `//?` 仍在 `minecraft/src/main/java` 中，按阶段迁入 `minecraft/src/bridge/java` 或收敛。
+- **三目录隔离与落点**：`:minecraft` 内按业务（`minecraft/src/main/java`，目标 0 `//?`）、共享门面/薄基类（`minecraft/src/bridge/java`，集中承接 `//?`）与版本节点（`minecraft/versions/<node>/src/`，严禁 `//?`）隔离；纯领域层（`api/common`、`core`）同样严禁 `//?`。核心纯共享门面与全部共享薄基类已迁入 `minecraft/src/bridge/java`（保持原 `gregtech.*` 包路径），`minecraft/src/main/java` 暂留 0 `//?` 共享接口、尚未拆分的混合门面与剩余存量 `//?`，按后续阶段继续收敛。
 - **删除旧节点路径**：迁移到共享路径后必须删除 `1.20.1-forge` / `1.21.1-neoforge` 的旧节点实现，不只改调用点。
 - **禁止过渡包装**：不为保留历史分叉新增纯转发层、静态谓词或节点包装类。
 - **最小 `//?` 门槛**：仅当同时满足以下四条时，才允许在共享源码中保留最小 `//?` 分支：
