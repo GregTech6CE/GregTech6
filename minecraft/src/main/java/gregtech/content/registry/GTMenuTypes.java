@@ -51,7 +51,7 @@ public final class GTMenuTypes {
             "advanced_crafting", () -> create((id, inventory, buffer) -> new AdvancedCraftingMenu(id, inventory)));
 
     public static final Supplier<MenuType<BasicMachineContainerMenu>> BASIC_MACHINE =
-            MENU_TYPES.register("basic_machine", GTMenuTypes::createBasicMachine);
+            MENU_TYPES.register("basic_machine", () -> create(BasicMachineContainerMenu::new));
 
     public static final Supplier<MenuType<BehaviorMachineMenu>> BEHAVIOR_MACHINE = MENU_TYPES.register(
             "behavior_machine",
@@ -126,17 +126,6 @@ public final class GTMenuTypes {
         return IForgeMenuType.create(factory::create);
 //?}
     }
-
-//? if >=1.21.1 {
-    /*private static MenuType<BasicMachineContainerMenu> createBasicMachine() {
-        return IMenuTypeExtension.create(BasicMachineContainerMenu::new);
-    }
-*///?} else {
-    private static MenuType<BasicMachineContainerMenu> createBasicMachine() {
-        return IForgeMenuType.create(
-                (id, inventory, buffer) -> new BasicMachineContainerMenu(id, inventory, buffer));
-    }
-//?}
 
     @FunctionalInterface
     private interface MenuFactory<T extends AbstractContainerMenu> {

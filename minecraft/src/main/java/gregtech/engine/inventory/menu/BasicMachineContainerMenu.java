@@ -9,11 +9,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.network.PacketSyncFluids;
 import gregtech.content.registry.GTMenuTypes;
 
-//? if >=1.21.1 {
-/*import net.minecraft.network.RegistryFriendlyByteBuf;
-*///?} else {
 import net.minecraft.network.FriendlyByteBuf;
-//?}
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -82,11 +78,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
 
     /** Client-side constructor used by Forge MenuType factory. */
 
-//? if >=1.21.1 {
-/*    public BasicMachineContainerMenu(int containerId, Inventory playerInv, RegistryFriendlyByteBuf buf) {
-*///?} else {
     public BasicMachineContainerMenu(int containerId, Inventory playerInv, FriendlyByteBuf buf) {
-//?}
 
         super(GTMenuTypes.BASIC_MACHINE.get(), containerId);
         this.blockEntity = null;
@@ -111,11 +103,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
 
     /** Read fluid tank data from a buffer and apply to SlotFluid instances. */
 
-//? if >=1.21.1 {
-/*    public void readFluidSync(RegistryFriendlyByteBuf buf) {
-*///?} else {
     public void readFluidSync(FriendlyByteBuf buf) {
-//?}
 
         int total = recipeMap.fluidInputTanks + recipeMap.fluidOutputTanks;
         if (total == 0) return;

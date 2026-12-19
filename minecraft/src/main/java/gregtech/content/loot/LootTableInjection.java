@@ -1,25 +1,19 @@
 package gregtech.content.loot;
 
+import gregtech.engine.stack.LootCompat;
 import gregtech.platform.Mc;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.storage.loot.LootPool;
-import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
-//? if >=1.21.1 {
-/*import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
-*///?} else {
-import net.minecraft.world.level.storage.loot.functions.SetNbtFunction;
-//?}
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
-import net.minecraft.world.item.ItemStack;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
 /**
  * GT6 puts GT loot into the world's chests and replaces those chests with GT loot chests
@@ -79,10 +73,14 @@ public final class LootTableInjection {
     }
 
     /** Rows the last load added, for tests and reports ({@code <chest>|<item>|<row>}). */
-    public static List<String> entries() { return List.copyOf(ENTRIES); }
+    public static List<String> entries() {
+        return List.copyOf(ENTRIES);
+    }
 
     /** The chest tables this loader feeds (tests read it). */
-    public static List<ResourceLocation> chests() { return List.copyOf(VANILLA_TABLES.values()); }
+    public static List<ResourceLocation> chests() {
+        return List.copyOf(VANILLA_TABLES.values());
+    }
 
     public static void onLootTableLoad(ResourceLocation name, LootTable table) {
         if (!gregtech.GregTechConfig.Rule.INCREASE_DUNGEON_LOOT.enabled()) return;
@@ -98,12 +96,7 @@ public final class LootTableInjection {
                     .setWeight(row.weight())
                     .apply(SetItemCountFunction.setCount(UniformGenerator.between(row.min(), row.max())));
             // Books carry their text in NBT (title/author/pages), so hand the tag to the loot item.
-//? if >=1.21.1 {
-            /*for (var component:row.stack().getComponents())entry.apply(copyComponent(component));
-*///?} else {
-            CompoundTag tag = row.stack().getTag();
-            if (tag != null) entry.apply(SetNbtFunction.setTag(tag));
-//?}
+            LootCompat.applyStackData(entry, row.stack());
             pool.add(entry);
             rows++;
             if (ENTRIES.size() < 400) {
@@ -113,11 +106,6 @@ public final class LootTableInjection {
         if (rows > 0) table.addPool(pool.build());
         Mc.logger().info("GT loot: {} rows added to {} ({})", rows, name, category);
     }
-//? if >=1.21.1 {
-
-    /*private static <T> net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction.Builder<?> copyComponent(net.minecraft.core.component.TypedDataComponent<T> component){return SetComponentsFunction.setComponent(component.type(),component.value());}
-*///?} else {
-//?}
 
     /** The GT6 category a 1.20.1 chest table belongs to, or null when GT6 has no loot for it. */
     private static String categoryOf(ResourceLocation chest) {

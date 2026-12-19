@@ -8,12 +8,14 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -27,6 +29,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -129,6 +133,22 @@ public final class Mc {
         return Tags.Blocks.ORES;
     }
 
+    public static TagKey<Item> chestsItemsTag() {
+        return Tags.Items.CHESTS;
+    }
+
+    public static TagKey<Item> woodenChestsItemsTag() {
+        return Tags.Items.CHESTS_WOODEN;
+    }
+
+    public static SoundEvent sound(SoundEvent sound) {
+        return sound;
+    }
+
+    public static SoundEvent sound(Holder<SoundEvent> sound) {
+        return sound.value();
+    }
+
     /**
      * The stack a player picks when they middle-click this block.
      *
@@ -222,6 +242,26 @@ public final class Mc {
         return builder.build();
     }
 
+    public static int foodNutrition(FoodProperties properties) {
+        return properties.nutrition();
+    }
+
+    public static float foodSaturationModifier(FoodProperties properties) {
+        return properties.nutrition() > 0 ? properties.saturation() / (2f * properties.nutrition()) : 0f;
+    }
+
+    public static Block pottedBlock(FlowerPotBlock pot) {
+        return pot.getPotted();
+    }
+
+    public static Block shortGrassBlock() {
+        return Blocks.SHORT_GRASS;
+    }
+
+    public static boolean canShearsHarvest(ItemStack stack) {
+        return stack.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHEARS_HARVEST);
+    }
+
     public static void igniteForSeconds(Entity target, int seconds) {
         target.igniteForSeconds(seconds);
     }
@@ -286,6 +326,26 @@ public final class Mc {
         FoodProperties.Builder builder = new FoodProperties.Builder().nutrition(nutrition).saturationMod(saturation);
         if (alwaysEdible) builder.alwaysEat();
         return builder.build();
+    }
+
+    public static int foodNutrition(FoodProperties properties) {
+        return properties.getNutrition();
+    }
+
+    public static float foodSaturationModifier(FoodProperties properties) {
+        return properties.getSaturationModifier();
+    }
+
+    public static Block pottedBlock(FlowerPotBlock pot) {
+        return pot.getContent();
+    }
+
+    public static Block shortGrassBlock() {
+        return Blocks.GRASS;
+    }
+
+    public static boolean canShearsHarvest(ItemStack stack) {
+        return stack.canPerformAction(net.minecraftforge.common.ToolActions.SHEARS_HARVEST);
     }
 
     public static void igniteForSeconds(Entity target, int seconds) {

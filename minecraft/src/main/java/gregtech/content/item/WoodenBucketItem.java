@@ -77,13 +77,7 @@ public final class WoodenBucketItem extends TechItem {
     private ItemStack variant(ItemStack stack, Content next) {
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce",
                 WoodenBucketCatalog.itemId(band, next)));
-//? if >=1.21.1 {
-        /*ItemStack result = stack.transmuteCopy(item, 1);
-*///?} else {
-        ItemStack result = new ItemStack(item);
-        var data = StackData.read(stack);
-        if (data != null) StackData.write(result, data);
-//?}
+        ItemStack result = gregtech.engine.stack.StackCompat.transmuteCopy(stack, item, 1);
         writeFluidKey(result, "");
         return result;
     }

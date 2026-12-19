@@ -21,11 +21,6 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.Tags;
-*///?} else {
-import net.minecraftforge.common.Tags;
-//?}
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -347,7 +342,7 @@ public final class OriginalHandCraftingRows {
                     : powerCellForm(MaterialPrefix.stickLong, spec.band());
             registerRequired(recipes, "storage/" + spec.id(), new String[]{"rCs", "PSP", "PSP"},
                     Map.of('r', requiredTool(GTToolType.SOFT_HAMMER), 's', requiredTool(GTToolType.SAW),
-                            'C', Ingredient.of(Tags.Items.CHESTS_WOODEN), 'P', plank, 'S', bands),
+                            'C', Ingredient.of(gregtech.platform.Mc.woodenChestsItemsTag()), 'P', plank, 'S', bands),
                     new ItemStack(BuiltInRegistries.ITEM.get(id(spec.id()))));
         }
     }
@@ -948,7 +943,7 @@ public final class OriginalHandCraftingRows {
             if (!plate.isEmpty()&&!screw.isEmpty()){
                 added += register(recipes,"storage/advanced_crafting_table_"+spec.suffix(),new String[]{"PdP","TWT","PCP"},
                         Map.of('P',plate,'T',screw,'W',Ingredient.of(Items.CRAFTING_TABLE),
-                                'C',Ingredient.of(Tags.Items.CHESTS),'d',Ingredient.of(tool(GTToolType.SCREWDRIVER))),
+                                'C',Ingredient.of(gregtech.platform.Mc.chestsItemsTag()),'d',Ingredient.of(tool(GTToolType.SCREWDRIVER))),
                         new ItemStack(advancedCraftingTable(material)));
             }
             if (!screw.isEmpty() && !chest.isEmpty()) {
@@ -973,7 +968,7 @@ public final class OriginalHandCraftingRows {
                 added += register(recipes, "storage/reinforced_wood_chest_" + spec.suffix(),
                         new String[]{"sSw", "RCR", "SSS"},
                         Map.of('S', stick, 'R', ring,
-                                'C', Ingredient.of(Tags.Items.CHESTS_WOODEN),
+                                'C', Ingredient.of(gregtech.platform.Mc.woodenChestsItemsTag()),
                                 's', Ingredient.of(tool(GTToolType.SAW)), 'w', Ingredient.of(tool(GTToolType.WRENCH))),
                         new ItemStack(reinforcedWoodChest(material)));
             }
