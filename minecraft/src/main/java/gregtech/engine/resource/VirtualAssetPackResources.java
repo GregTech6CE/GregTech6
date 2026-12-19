@@ -1,5 +1,6 @@
 package gregtech.engine.resource;
 
+import gregtech.content.data.EmiTagExclusions;
 import gregtech.content.registry.GTHoppers;
 import gregtech.content.registry.GTSmeltery;
 import gregtech.content.registry.RegisteredBlock;
@@ -33,6 +34,9 @@ import org.jetbrains.annotations.Nullable;
  * subclass short-circuit reads while it builds that map.
  */
 public abstract class VirtualAssetPackResources extends BuiltInPackResources {
+    private static final ResourceLocation EMI_EXCLUSIONS = named("emi", "tag/exclusions/gt6ce.json");
+    protected static final Set<String> ASSET_NAMESPACES = Set.of(GregTechIdentity.MOD_ID, EMI_EXCLUSIONS.getNamespace());
+
     /** Loader id of the composite model geometry that virtual models reference. */
     public static final String COMPOSITE_LOADER =
 //? if >=1.21.1 {
@@ -315,6 +319,7 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
     @Override
     public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
         if (type != PackType.CLIENT_RESOURCES || isBuilding()) return null;
+        if (EMI_EXCLUSIONS.equals(id)) return EmiTagExclusions::open;
         String path = id.getPath();
         if (GregTechIdentity.MOD_ID.equals(id.getNamespace())) {
             IoSupplier<InputStream> dynamic = openDynamicTexture(path);
@@ -331,7 +336,12 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
 
     @Override
     public void listResources(PackType type, String namespace, String path, ResourceOutput output) {
-        if (type != PackType.CLIENT_RESOURCES || !servesAssetDirectory(path) || isBuilding()) return;
+        if (type != PackType.CLIENT_RESOURCES || isBuilding()) return;
+        if (EMI_EXCLUSIONS.getNamespace().equals(namespace)
+                && (path.isEmpty() || EMI_EXCLUSIONS.getPath().startsWith(path + "/"))) {
+            output.accept(EMI_EXCLUSIONS, EmiTagExclusions::open);
+        }
+        if (!servesAssetDirectory(path)) return;
         if ("textures".equals(path) || path.startsWith("textures/")) {
             if (GregTechIdentity.MOD_ID.equals(namespace)) listDynamicTextures(path, output);
             return;
@@ -404,7 +414,7 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
 
         @Override
         public Set<String> getNamespaces(PackType type) {
-            return type == PackType.CLIENT_RESOURCES ? Set.of(GregTechIdentity.MOD_ID) : Set.of();
+            return type == PackType.CLIENT_RESOURCES ? ASSET_NAMESPACES : Set.of();
         }
 
         @Override

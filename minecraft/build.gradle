@@ -26,15 +26,36 @@ tasks.named('compileJava').configure { dependsOn ':core:verifyMaterialCatalog' }
 
 // The external sample is a consumer fixture, not part of the mod's source tree.
 sourceSets.matching { it.name != 'addonSample' }.configureEach { sources ->
+// Stonecutter-managed source root for version-bridging facades and thin base classes.
+// Compiled inside sourceSets.main so existing gregtech.* packages stay in one compilation unit;
+// the bridge source set itself owns no standalone compile, resource, or packaging outputs.
+def bridgeSources = sourceSets.create('bridge')
+bridgeSources.java.setSrcDirs([])
+bridgeSources.resources.setSrcDirs([])
+[bridgeSources.compileJavaTaskName, bridgeSources.processResourcesTaskName, bridgeSources.classesTaskName].each {
+    tasks.named(it).configure { enabled = false }
+}
+def bridgeGenerate = tasks.named('stonecutterGenerateBridge')
+
+// The external sample is a consumer fixture; bridge is merged into main below.
+sourceSets.matching { it.name != 'addonSample' && it.name != 'bridge' }.configureEach { sources ->
     def suffix = sources.name == 'main' ? '' : sources.name.capitalize()
     def generate = tasks.named('stonecutterGenerate' + suffix)
     // SourceDirectorySet.setSrcDirs flattens an Iterable<File>, losing builtBy.
     // Explicit edges are required on a clean checkout, including custom probes.
     tasks.named(sources.compileJavaTaskName).configure { dependsOn generate }
     tasks.named(sources.processResourcesTaskName).configure { dependsOn generate }
-    sources.java.setSrcDirs(files(
+    def javaDirs = [
             layout.buildDirectory.dir("generated/stonecutter/${sources.name}/java"),
-            layout.projectDirectory.dir("src/${sources.name}/java")).builtBy(generate))
+            layout.projectDirectory.dir("src/${sources.name}/java")
+    ]
+    def javaGenerators = [generate]
+    if (sources.name == 'main') {
+        javaDirs.add(1, layout.buildDirectory.dir('generated/stonecutter/bridge/java'))
+        javaGenerators.add(bridgeGenerate)
+        tasks.named(sources.compileJavaTaskName).configure { dependsOn bridgeGenerate }
+    }
+    sources.java.setSrcDirs(files(javaDirs).builtBy(javaGenerators))
     sources.resources.setSrcDirs(files(
             layout.buildDirectory.dir("generated/stonecutter/${sources.name}/resources"),
             layout.projectDirectory.dir("src/${sources.name}/resources")).builtBy(generate))
@@ -95,4 +116,7 @@ tasks.named('test', Test).configure {
 
 // CI builds each loader node directly; retain the API and core verification lifecycle.
 // Shared sources are formatted once in :minecraft, so every node checks them too.
-tasks.named('check').configure { dependsOn ':api:check', ':core:check', ':minecraft:spotlessCheck' }
+tasks.named('check').configure {
+    dependsOn ':api:check', ':core:check', ':minecraft:spotlessCheck',
+            rootProject.tasks.named('checkBridgeBoundaries')
+}

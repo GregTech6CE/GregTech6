@@ -32,6 +32,7 @@ import net.minecraft.world.level.material.Fluids;
 
 /** Registry-driven built-in datapack: avoids thousands of tiny processResources files. */
 public final class MaterialTagPack extends BuiltInPackResources {
+    static final String WOODEN_RODS = "rods/wooden";
     private Map<ResourceLocation, byte[]> resources;
     private ResourcePrefixIndex index;
 
@@ -185,7 +186,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
                     if (form.prefix() == MaterialPrefix.stick
                             && wood
                             && !material.getName().equals("WoodTreated"))
-                        addCommon(tags, "items", "rods/wooden", id.toString());
+                        addCommon(tags, "items", WOODEN_RODS, id.toString());
                     if (form.prefix() == MaterialPrefix.stick && wood && item != Items.STICK)
                         convertibleRods.add(id.toString());
                     if (plastic)
@@ -418,8 +419,9 @@ public final class MaterialTagPack extends BuiltInPackResources {
             if (tags.containsKey(tagPath("gt6ce:tags/items/" + path + ".json"))) ironDoublePlates.add("#gt6ce:" + path);
         }
         byMaterial.forEach((name, values) -> {
-            var tag =
-                    tags.computeIfAbsent(tagPath("gt6ce:tags/items/material/" + name + ".json"), k -> new TreeSet<>());
+            var tag = tags.computeIfAbsent(
+                    tagPath("gt6ce:tags/items/" + MaterialEquivalence.materialTagPath(name) + ".json"),
+                    k -> new TreeSet<>());
             tag.addAll(values);
             tag.addAll(blocksByMaterial.getOrDefault(name, Set.of()));
         });
@@ -646,7 +648,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
             String eqPrefix = MaterialEquivalence.equivalentPrefixForCommonGroup(group);
             if (eqPrefix == null) continue;
             ResourceLocation consumerId = ResourceLocation.parse(
-                    tagPath("gt6ce:tags/items/crafting_inputs/" + group + "/" + material + ".json"));
+                    tagPath("gt6ce:tags/items/" + MaterialEquivalence.craftingInputPath(common) + ".json"));
             consumers.put(consumerId, craftingInputValues(group, eqPrefix, material, aliases, registeredForgeTags));
         }
         return consumers;

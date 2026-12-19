@@ -1,0 +1,203 @@
+// Deterministic architectural boundary checks for core purity and Stonecutter bridge layout.
+
+def normalizeRel = { File base, File target ->
+    base.toPath().toAbsolutePath().normalize()
+            .relativize(target.toPath().toAbsolutePath().normalize())
+            .toString().replace('\\', '/')
+}
+
+def checkCorePurity = tasks.register('checkCorePurity') {
+    group = 'verification'
+    description = 'Verifies api/common and core main Java sources have no Minecraft/loader imports or Stonecutter markers.'
+    def purityRoots = [
+            file('api/common/src/main/java'),
+            file('core/src/main/java')
+    ]
+    def javaTrees = purityRoots.collect { File dir ->
+        fileTree(dir) { include '**/*.java' }
+    }
+    def stampFile = layout.buildDirectory.file('reports/architecture/core-purity.txt')
+    inputs.files(javaTrees).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(stampFile)
+
+    doLast {
+        def forbiddenImport = ~/^\s*import\s+(?:static\s+)?(?:net\.minecraft|net\.minecraftforge|net\.neoforged)\./
+        def violations = []
+        int scanned = 0
+        javaTrees.each { tree ->
+            tree.files.toSorted { a, b -> a.path <=> b.path }.each { File sourceFile ->
+                scanned++
+                String rel = normalizeRel(rootProject.projectDir, sourceFile)
+                int lineNo = 0
+                sourceFile.eachLine('UTF-8') { String line ->
+                    lineNo++
+                    if (forbiddenImport.matcher(line).find()) {
+                        violations << "${rel}:${lineNo} [FORBIDDEN_IMPORT] ${line.trim()}"
+                    }
+                    if (line.contains('//?')) {
+                        violations << "${rel}:${lineNo} [STONECUTTER_MARKER] ${line.trim()}"
+                    }
+                }
+            }
+        }
+        if (!violations.isEmpty()) {
+            def sample = violations.take(50).join('\n  ')
+            def extra = violations.size() > 50 ? "\n  ... and ${violations.size() - 50} more" : ''
+            throw new GradleException(
+                    "checkCorePurity failed with ${violations.size()} violation(s):\n  ${sample}${extra}")
+        }
+        File out = stampFile.get().asFile
+        out.parentFile.mkdirs()
+        out.setText("verified=${scanned} java files, 0 violations\n", 'UTF-8')
+    }
+}
+
+def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
+    group = 'verification'
+    description = 'Verifies version-node sources contain no Stonecutter markers and minecraft/src/bridge/java obeys package boundaries.'
+    def versionsRoot = file('minecraft/versions')
+    def nodeDirs = (versionsRoot.isDirectory() ? versionsRoot.listFiles() : new File[0])
+            .findAll { it.isDirectory() }
+            .sort { it.name }
+    def versionJavaTrees = nodeDirs.collectMany { File nodeDir ->
+        [
+                fileTree(new File(nodeDir, 'src/main/java')) { include '**/*.java' },
+                fileTree(new File(nodeDir, 'src/test/java')) { include '**/*.java' }
+        ]
+    }
+    def versionBridgeTrees = nodeDirs.collect { File nodeDir ->
+        fileTree(new File(nodeDir, 'src/bridge'))
+    }
+    def bridgeJavaDir = file('minecraft/src/bridge/java')
+    def bridgeJavaTree = fileTree(bridgeJavaDir) { include '**/*.java' }
+    def bridgeResourcesTree = fileTree(file('minecraft/src/bridge/resources'))
+    def sharedMainJavaDir = file('minecraft/src/main/java')
+    def stampFile = layout.buildDirectory.file('reports/architecture/bridge-boundaries.txt')
+
+    inputs.files(versionJavaTrees).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(versionBridgeTrees).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(bridgeJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(bridgeResourcesTree).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property('bridgeDuplicatePaths', providers.provider {
+        def dupes = []
+        if (bridgeJavaDir.isDirectory()) {
+            bridgeJavaTree.files.toSorted { a, b -> a.path <=> b.path }.each { File bridgeFile ->
+                String rel = normalizeRel(bridgeJavaDir, bridgeFile)
+                if (new File(sharedMainJavaDir, rel).isFile()) {
+                    dupes << "main:${rel}"
+                }
+                nodeDirs.each { File nodeDir ->
+                    if (new File(nodeDir, "src/main/java/${rel}").isFile()) {
+                        dupes << "${nodeDir.name}:${rel}"
+                    }
+                }
+            }
+        }
+        dupes.join('\n')
+    })
+    outputs.file(stampFile)
+
+    doLast {
+        def forbiddenBridgePrefixes = [
+                'gregtech/content/blockentity/machine/',
+                'gregtech/content/blockentity/sensor/',
+                'gregtech/content/blockentity/misc/',
+                'gregtech/content/blockentity/inventory/',
+                'gregtech/content/nuclear/',
+                'gregtech/content/bumble/',
+                'gregtech/content/plant/',
+                'gregtech/content/food/',
+                'gregtech/content/hazard/',
+                'gregtech/content/damage/',
+                'gregtech/content/material/',
+                'gregtech/content/multiblock/',
+                'gregtech/content/machine/'
+        ]
+        def forbiddenBridgeImport = ~/^\s*import\s+(?:static\s+)?gregtech\.content\.blockentity\.machine\./
+        def violations = []
+        int versionJavaCount = 0
+        int bridgeJavaCount = 0
+
+        // B1: Version-node Java sources are not preprocessed by Stonecutter.
+        versionJavaTrees.each { tree ->
+            tree.files.toSorted { a, b -> a.path <=> b.path }.each { File sourceFile ->
+                versionJavaCount++
+                String rel = normalizeRel(rootProject.projectDir, sourceFile)
+                int lineNo = 0
+                sourceFile.eachLine('UTF-8') { String line ->
+                    lineNo++
+                    if (line.contains('//?')) {
+                        violations << "${rel}:${lineNo} [VERSION_NODE_STONECUTTER_MARKER] ${line.trim()}"
+                    }
+                }
+            }
+        }
+
+        // B2: Version-node src/bridge files would be silently dropped from compilation.
+        versionBridgeTrees.each { tree ->
+            tree.files.toSorted { a, b -> a.path <=> b.path }.each { File stray ->
+                String rel = normalizeRel(rootProject.projectDir, stray)
+                violations << "${rel} [VERSION_NODE_BRIDGE_OVERRIDE] Version nodes must not define src/bridge/"
+            }
+        }
+
+        // B3: Bridge is Java-only and does not feed processResources.
+        bridgeResourcesTree.files.toSorted { a, b -> a.path <=> b.path }.each { File stray ->
+            String rel = normalizeRel(rootProject.projectDir, stray)
+            violations << "${rel} [BRIDGE_FORBIDDEN_RESOURCES] Place resources in core/src/main/resources, minecraft/src/main/resources, or minecraft/versions/<node>/src/main/resources"
+        }
+
+        // B4-B7: Shared bridge Java rules (when non-empty).
+        if (bridgeJavaDir.isDirectory()) {
+            bridgeJavaTree.files.toSorted { a, b -> a.path <=> b.path }.each { File bridgeFile ->
+                bridgeJavaCount++
+                String rel = normalizeRel(bridgeJavaDir, bridgeFile)
+                String repoRel = normalizeRel(rootProject.projectDir, bridgeFile)
+
+                if (new File(sharedMainJavaDir, rel).isFile()) {
+                    violations << "${repoRel} [BRIDGE_DUPLICATE_PATH] Duplicates minecraft/src/main/java/${rel}"
+                }
+                nodeDirs.each { File nodeDir ->
+                    if (new File(nodeDir, "src/main/java/${rel}").isFile()) {
+                        violations << "${repoRel} [BRIDGE_DUPLICATE_PATH] Duplicates minecraft/versions/${nodeDir.name}/src/main/java/${rel}"
+                    }
+                }
+
+                if (rel.startsWith('gregtech/gametest/')
+                        || bridgeFile.name.endsWith('Test.java')
+                        || bridgeFile.name.endsWith('Tests.java')) {
+                    violations << "${repoRel} [BRIDGE_FORBIDDEN_TEST] Test classes belong in minecraft/src/test/java"
+                }
+
+                String forbiddenPrefix = forbiddenBridgePrefixes.find { rel.startsWith(it) }
+                if (forbiddenPrefix != null) {
+                    violations << "${repoRel} [BRIDGE_FORBIDDEN_PACKAGE] Concrete content package '${forbiddenPrefix}' belongs in minecraft/src/main/java"
+                }
+
+                int lineNo = 0
+                bridgeFile.eachLine('UTF-8') { String line ->
+                    lineNo++
+                    if (forbiddenBridgeImport.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [BRIDGE_FORBIDDEN_IMPORT] ${line.trim()}"
+                    }
+                }
+            }
+        }
+
+        if (!violations.isEmpty()) {
+            def sample = violations.take(50).join('\n  ')
+            def extra = violations.size() > 50 ? "\n  ... and ${violations.size() - 50} more" : ''
+            throw new GradleException(
+                    "checkBridgeBoundaries failed with ${violations.size()} violation(s):\n  ${sample}${extra}")
+        }
+        File out = stampFile.get().asFile
+        out.parentFile.mkdirs()
+        out.setText("verified=${versionJavaCount} version-node java files, ${bridgeJavaCount} bridge java files, 0 violations\n", 'UTF-8')
+    }
+}
+
+project(':core') {
+    tasks.matching { it.name == 'check' }.configureEach {
+        dependsOn checkCorePurity
+    }
+}

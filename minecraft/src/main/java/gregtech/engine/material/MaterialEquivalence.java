@@ -86,6 +86,22 @@ public final class MaterialEquivalence {
         return m.getName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
     }
 
+    public static String materialTagPath(String name) {
+        return "material/" + name;
+    }
+
+    public static String craftingInputPath(String commonPath) {
+        return "crafting_inputs/" + commonPath;
+    }
+
+    /** Client resources can load before common setup publishes the individual form bindings. */
+    public static void forEachPossibleMaterialTag(java.util.function.Consumer<String> path) {
+        for (String name : registeredSnapshot().names()) {
+            path.accept(materialTagPath(name));
+            for (String group : EQUIVALENT_COMMON.values()) path.accept(craftingInputPath(group + "/" + name));
+        }
+    }
+
     /** A registration phase change invalidates tag keys derived from the previous material names. */
     private record RegisteredNamesSnapshot(
             int materialCount,
@@ -169,7 +185,7 @@ public final class MaterialEquivalence {
     public static String canonicalRecipeTag(String prefix, String materialName) {
         String common = EQUIVALENT_COMMON.get(prefix);
         if (common == null) common = EQUIVALENT_COMMON_BY_SNAKE.get(prefix);
-        if (common != null) return "gt6ce:crafting_inputs/" + common + "/" + materialName;
+        if (common != null) return "gt6ce:" + craftingInputPath(common + "/" + materialName);
         var registered = PrefixRegistry.byName(prefix);
         String resolved = registered != null ? registered.getName() : prefix;
         return "gt6ce:" + MaterialPrefix.camelToSnake(resolved) + "/" + materialName;

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Two-dimensional attribution scanner and audit tool for Stonecutter //? blocks.
 
-Scans shared Java inputs (minecraft/src/main/java and api/minecraft/src),
-verifies //? block closure, detects hard violations, and classifies every
-conditional block along two orthogonal axes:
+Scans shared Java inputs (minecraft/src/main/java, minecraft/src/bridge/java,
+and api/minecraft/src), audits forbidden //? roots (minecraft/versions/*/src/main/java,
+core/src/main/java, and api/common/src/main/java), verifies //? block closure,
+detects hard violations, and classifies every conditional block along two
+orthogonal axes:
 
   - origin: MC_VERSION | LOADER | SELF_DEFECT | COMPAT
   - disposition: BASE_CLASS | REMOVE | FACADE | FOLLOW_BODY | FLOOR_KEEP
@@ -40,10 +42,24 @@ WAVES = (
     "Floor",
 )
 
-SCAN_ROOTS = ("minecraft/src/main/java", "api/minecraft/src")
+SCAN_ROOTS = (
+    "minecraft/src/main/java",
+    "minecraft/src/bridge/java",
+    "api/minecraft/src",
+)
+OPTIONAL_SCAN_ROOTS = frozenset({"minecraft/src/bridge/java"})
+SOURCE_ROOT_LAYERS = (
+    ("minecraft/src/main", "minecraft/src/main/java"),
+    ("minecraft/src/bridge", "minecraft/src/bridge/java"),
+    ("api/minecraft/src", "api/minecraft/src"),
+)
 NODE_ROOTS = (
     ("1.20.1-forge", "minecraft/versions/1.20.1-forge/src/main/java"),
     ("1.21.1-neoforge", "minecraft/versions/1.21.1-neoforge/src/main/java"),
+)
+PURE_CORE_ROOTS = (
+    ("core/src/main", "core/src/main/java"),
+    ("api/common/src/main", "api/common/src/main/java"),
 )
 
 IF_RE = re.compile(r"^//\?\s*if\s+(.*?)\s*\{\s*$")
@@ -344,6 +360,98 @@ def _strip_line_comment_outside_strings(line: str) -> str:
     return line
 
 
+FORBIDDEN_WRAPPED_SC_RE = re.compile(r"^(?:/\*\*/|\*/|/\*)//\?")
+
+
+def source_root_label(rel_path: str) -> str:
+    """Map a repository-relative shared Java path to its canonical source root label."""
+    for label, rel_root in SOURCE_ROOT_LAYERS:
+        prefix = rel_root.rstrip("/") + "/"
+        if rel_path.startswith(prefix):
+            return label
+    return "other"
+
+
+def _discover_node_roots(repo_root: Path) -> list[tuple[str, str]]:
+    """Return canonical NODE_ROOTS plus any additional minecraft/versions/*/src/main/java dirs."""
+    discovered: list[tuple[str, str]] = list(NODE_ROOTS)
+    seen = {rel_root for _, rel_root in discovered}
+    versions_dir = repo_root / "minecraft" / "versions"
+    if versions_dir.is_dir():
+        for child in sorted(versions_dir.iterdir(), key=lambda p: p.name):
+            if not child.is_dir():
+                continue
+            rel_root = f"minecraft/versions/{child.name}/src/main/java"
+            if rel_root not in seen and (repo_root / rel_root).is_dir():
+                discovered.append((child.name, rel_root))
+                seen.add(rel_root)
+    return discovered
+
+
+def _first_line_comment_outside_strings(line: str) -> str:
+    """Return the substring from the first '//' outside string/char literals, or ''."""
+    in_str = False
+    in_chr = False
+    i = 0
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if in_str:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+        elif in_chr:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == "'":
+                in_chr = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == "'":
+                in_chr = True
+            elif ch == "/" and i + 1 < n and line[i + 1] == "*":
+                end = line.find("*/", i + 2)
+                if end == -1:
+                    return ""
+                i = end + 2
+                continue
+            elif ch == "/" and i + 1 < n and line[i + 1] == "/":
+                return line[i:]
+        i += 1
+    return ""
+
+
+def check_forbidden_stonecutter_markers(
+    rel_path: str, text: str, kind: str
+) -> list[dict[str, Any]]:
+    """Flag any Stonecutter //? directive in source roots where Stonecutter is forbidden."""
+    violations: list[dict[str, Any]] = []
+    in_text_block = False
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        stripped = raw.strip()
+        if stripped.count('"""') % 2 == 1:
+            in_text_block = not in_text_block
+            continue
+        if in_text_block:
+            continue
+        if FORBIDDEN_WRAPPED_SC_RE.match(stripped) or _first_line_comment_outside_strings(
+            raw
+        ).startswith("//?"):
+            violations.append(
+                {
+                    "kind": kind,
+                    "file": rel_path,
+                    "line": lineno,
+                    "detail": stripped[:160],
+                }
+            )
+    return violations
+
+
 def _extract_method_body(text: str, start_pos: int) -> str:
     """Extract the brace-delimited method body starting at or after start_pos."""
     brace = text.find("{", start_pos)
@@ -550,7 +658,10 @@ def check_malformed_uuids(rel_path: str, text: str) -> list[dict[str, Any]]:
 
 
 def check_compat_raw_stack_nbt(rel_path: str, text: str) -> list[dict[str, Any]]:
-    if not rel_path.startswith("minecraft/src/main/java/gregtech/compat/"):
+    if not (
+        rel_path.startswith("minecraft/src/main/java/gregtech/compat/")
+        or rel_path.startswith("minecraft/src/bridge/java/gregtech/compat/")
+    ):
         return []
     violations: list[dict[str, Any]] = []
     in_sc_block = False
@@ -1206,7 +1317,7 @@ def scan_node_subclasses(repo_root: Path, wave1a_classes: set[str]) -> dict[str,
     node_be_classes: list[dict[str, str]] = []
     wave1a_node_subclasses: list[dict[str, str]] = []
 
-    for node_name, rel_root in NODE_ROOTS:
+    for node_name, rel_root in _discover_node_roots(repo_root):
         root_dir = repo_root / rel_root
         if not root_dir.exists():
             continue
@@ -1250,14 +1361,21 @@ def scan_node_subclasses(repo_root: Path, wave1a_classes: set[str]) -> dict[str,
 
 def run_audit(repo_root: Path) -> dict[str, Any]:
     java_files: list[Path] = []
-    for rel_root in SCAN_ROOTS:
+    layer_present: dict[str, bool] = {}
+    layer_java_counts: dict[str, int] = {label: 0 for label, _ in SOURCE_ROOT_LAYERS}
+    for label, rel_root in SOURCE_ROOT_LAYERS:
         root_dir = repo_root / rel_root
-        if not root_dir.exists():
+        present = root_dir.exists()
+        layer_present[label] = present
+        if not present:
+            if rel_root in OPTIONAL_SCAN_ROOTS:
+                continue
             raise SystemExit(f"Scan root does not exist: {root_dir}")
         for dirpath, _, filenames in os.walk(root_dir):
             for fname in sorted(filenames):
                 if fname.endswith(".java"):
                     java_files.append(Path(dirpath) / fname)
+                    layer_java_counts[label] += 1
     java_files.sort()
 
     file_contexts: list[FileContext] = []
@@ -1277,31 +1395,75 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
         all_violations.extend(fviolations)
         symmetric_brace_split_total += sym_splits
 
-    # Scan node-specific Java sources for node-applicable anti-patterns (UUID & 1.20.1 reviveCaps).
-    for node_name, rel_root in NODE_ROOTS:
+    forbidden_roots: dict[str, dict[str, Any]] = {}
+    node_roots = _discover_node_roots(repo_root)
+
+    # Scan node-specific Java sources for forbidden //? markers and node anti-patterns.
+    for node_name, rel_root in node_roots:
         root_dir = repo_root / rel_root
-        if not root_dir.exists():
-            continue
-        for dirpath, _, filenames in os.walk(root_dir):
-            for fname in sorted(filenames):
-                if not fname.endswith(".java"):
-                    continue
-                fpath = Path(dirpath) / fname
-                rel_file = fpath.relative_to(repo_root).as_posix()
-                text = fpath.read_text(encoding="utf-8", errors="replace")
-                all_violations.extend(check_malformed_uuids(rel_file, text))
-                if node_name == "1.20.1-forge":
-                    match = CLASS_DECL_RE.search(text)
-                    cls_name = match.group(1) if match else fpath.stem
-                    super_name = (match.group(2) or "").split(".")[-1] if match else ""
-                    is_be = (
-                        cls_name.endswith("BlockEntity")
-                        or super_name.endswith("BlockEntity")
-                        or super_name == "BlockEntity"
+        present = root_dir.exists()
+        file_count = 0
+        sc_count = 0
+        if present:
+            for dirpath, _, filenames in os.walk(root_dir):
+                for fname in sorted(filenames):
+                    if not fname.endswith(".java"):
+                        continue
+                    file_count += 1
+                    fpath = Path(dirpath) / fname
+                    rel_file = fpath.relative_to(repo_root).as_posix()
+                    text = fpath.read_text(encoding="utf-8", errors="replace")
+                    sc_hits = check_forbidden_stonecutter_markers(
+                        rel_file, text, "VERSION_NODE_SC"
                     )
-                    all_violations.extend(
-                        check_invalidate_caps_without_revive(rel_file, text, is_be)
+                    sc_count += len(sc_hits)
+                    all_violations.extend(sc_hits)
+                    all_violations.extend(check_malformed_uuids(rel_file, text))
+                    if node_name == "1.20.1-forge":
+                        match = CLASS_DECL_RE.search(text)
+                        cls_name = match.group(1) if match else fpath.stem
+                        super_name = (match.group(2) or "").split(".")[-1] if match else ""
+                        is_be = (
+                            cls_name.endswith("BlockEntity")
+                            or super_name.endswith("BlockEntity")
+                            or super_name == "BlockEntity"
+                        )
+                        all_violations.extend(
+                            check_invalidate_caps_without_revive(rel_file, text, is_be)
+                        )
+        forbidden_roots[rel_root] = {
+            "kind": "VERSION_NODE_SC",
+            "present": present,
+            "java_files": file_count,
+            "sc_violations": sc_count,
+        }
+
+    # Scan pure Java core/API roots for forbidden //? markers.
+    for _, rel_root in PURE_CORE_ROOTS:
+        root_dir = repo_root / rel_root
+        present = root_dir.exists()
+        file_count = 0
+        sc_count = 0
+        if present:
+            for dirpath, _, filenames in os.walk(root_dir):
+                for fname in sorted(filenames):
+                    if not fname.endswith(".java"):
+                        continue
+                    file_count += 1
+                    fpath = Path(dirpath) / fname
+                    rel_file = fpath.relative_to(repo_root).as_posix()
+                    text = fpath.read_text(encoding="utf-8", errors="replace")
+                    sc_hits = check_forbidden_stonecutter_markers(
+                        rel_file, text, "PURE_CORE_SC"
                     )
+                    sc_count += len(sc_hits)
+                    all_violations.extend(sc_hits)
+        forbidden_roots[rel_root] = {
+            "kind": "PURE_CORE_SC",
+            "present": present,
+            "java_files": file_count,
+            "sc_violations": sc_count,
+        }
 
     # Closure metrics
     files_with_markers = sum(1 for c in file_contexts if c.blocks)
@@ -1309,6 +1471,38 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
     one_sided_blocks = sum(1 for b in all_blocks if b.shape == "one-sided")
     empty_both_blocks = sum(1 for b in all_blocks if b.shape == "empty-both")
     nested_blocks = sum(1 for c in file_contexts for b in c.blocks if b.nested)
+
+    # Per-source-root layer breakdown
+    layer_files_with_markers: dict[str, int] = {label: 0 for label, _ in SOURCE_ROOT_LAYERS}
+    for c in file_contexts:
+        if c.blocks:
+            lbl = source_root_label(c.rel_path)
+            if lbl in layer_files_with_markers:
+                layer_files_with_markers[lbl] += 1
+
+    layer_dispositions: dict[str, dict[str, int]] = {
+        label: {d: 0 for d in DISPOSITIONS} for label, _ in SOURCE_ROOT_LAYERS
+    }
+    for b in all_blocks:
+        lbl = source_root_label(b.file)
+        if lbl in layer_dispositions:
+            layer_dispositions[lbl][b.disposition] += 1
+
+    layers_report: dict[str, dict[str, Any]] = {}
+    for label, rel_root in SOURCE_ROOT_LAYERS:
+        by_d = layer_dispositions[label]
+        total_b = sum(by_d.values())
+        floor_b = by_d["FLOOR_KEEP"]
+        layers_report[label] = {
+            "path": rel_root,
+            "present": layer_present[label],
+            "java_files": layer_java_counts[label],
+            "files_with_markers": layer_files_with_markers[label],
+            "total_blocks": total_b,
+            "actionable_backlog": total_b - floor_b,
+            "floor_keep": floor_b,
+            "by_disposition": by_d,
+        }
 
     # 2D Matrix
     matrix: dict[str, dict[str, int]] = {
@@ -1351,8 +1545,11 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
     return {
         "meta": {
             "scan_roots": list(SCAN_ROOTS),
+            "optional_scan_roots": sorted(OPTIONAL_SCAN_ROOTS),
             "vcs_active_node": "1.20.1-forge",
-            "nodes": ["1.20.1-forge", "1.21.1-neoforge"],
+            "nodes": [n for n, _ in node_roots],
+            "node_roots": [r for _, r in node_roots],
+            "pure_core_roots": [r for _, r in PURE_CORE_ROOTS],
         },
         "closure": {
             "total_java_files": len(java_files),
@@ -1366,6 +1563,8 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
             "unclosed_stack": unclosed_stack_total,
             "stray_markers": stray_marker_total,
         },
+        "layers": layers_report,
+        "forbidden_roots": forbidden_roots,
         "matrix": {
             "cells": matrix,
             "actionable_backlog": actionable_total,
@@ -1396,6 +1595,7 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
         "blocks": [
             {
                 "file": b.file,
+                "layer": source_root_label(b.file),
                 "line": b.line,
                 "end_line": b.end_line,
                 "cond": b.cond,
@@ -1424,6 +1624,37 @@ def print_summary(report: dict[str, Any]) -> None:
     print(f"Symmetric brace    : {cl['symmetric_brace_split_blocks']} (info)")
     print(f"Unclosed stack     : {cl['unclosed_stack']}")
     print(f"Stray markers      : {cl['stray_markers']}")
+    print()
+
+    print("=== Source Root Breakdown ===")
+    l_header = (
+        f"{'Layer':<24}{'Files':>7}{'w/ //?':>8}{'Blocks':>8}"
+        f"{'Actionable':>12}{'Floor':>8}  {'Status'}"
+    )
+    print(l_header)
+    print("-" * len(l_header))
+    layers = report["layers"]
+    for label, _ in SOURCE_ROOT_LAYERS:
+        info = layers[label]
+        status = "present" if info["present"] else "absent"
+        print(
+            f"{label:<24}{info['java_files']:>7}{info['files_with_markers']:>8}"
+            f"{info['total_blocks']:>8}{info['actionable_backlog']:>12}"
+            f"{info['floor_keep']:>8}  {status}"
+        )
+    print("-" * len(l_header))
+    print(
+        f"{'TOTAL':<24}{cl['total_java_files']:>7}{cl['files_with_markers']:>8}"
+        f"{cl['total_blocks']:>8}{report['matrix']['actionable_backlog']:>12}"
+        f"{report['matrix']['floor_keep']:>8}"
+    )
+    print("Forbidden //? Roots (must stay 0):")
+    for rel_root, info in report["forbidden_roots"].items():
+        status_note = "" if info["present"] else ", absent"
+        print(
+            f"  {rel_root:<48} ({info['java_files']} files, "
+            f"{info['sc_violations']} {info['kind']}{status_note})"
+        )
     print()
 
     print("=== 2D Matrix (Origin x Disposition) ===")

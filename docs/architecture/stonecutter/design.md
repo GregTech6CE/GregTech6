@@ -1,28 +1,30 @@
 # Stonecutter 设计：四层结构、门面与语法生成
 
-本文说明跨版本代码的四层组织结构、共享门面与薄基类清单、`HolderLookup.Provider` 基础、`//?` 语法与生成机制，以及方案 A 永久地板边界。
+本文说明跨版本代码的四层组织结构与 `:minecraft` 三目录隔离布局、共享门面与薄基类清单、`HolderLookup.Provider` 基础、`//?` 语法与生成机制、构建期边界守卫，以及方案 A 永久地板边界。
 
 ## 四层结构
 
 ```text
-纯领域层（api/common + core；纯 Java 17，无 Minecraft/加载器依赖）
+纯领域层（api/common + core；纯 Java 17，0 //?，无 Minecraft/加载器依赖）
     ▲
     │
-共享业务层（minecraft/src；两个版本都编译，只依赖版本中立 API）
+共享业务层（minecraft/src/main/java；两个版本都编译，目标 0 //?，只依赖版本中立 API）
     │
     ▼
-共享薄基类与共享门面（minecraft/src；内部用 //? 吸收签名/数据/注册差异或转接节点实现）
+共享薄基类与共享门面（minecraft/src/bridge/java；经 Stonecutter 处理并并入 sourceSets.main，集中承接 //?）
     │
     ▼
-节点实现（minecraft/versions/<node>/src；只在一个加载器编译）
+节点实现（minecraft/versions/<node>/src/main/java；只在一个加载器编译，严格 0 //?）
 ```
 
-- **纯领域层**：`api/common` 与 `core` 中的公共协议、纯 Java 内容定义、规则与状态；不依赖 Minecraft 或加载器类型，是跨版本稳定内核。
-- **共享业务层**：位于共享输入 `minecraft/src` 的业务规则、内容定义、engine 逻辑，以及共享的 `client`/`mixin`/`event`/`network`/`compat` 包；两个版本都编译；不 import 节点类；新增公开签名不出现加载器类型（`GTBlocks`/`GTItems` 是已知例外）。
-- **共享薄基类与共享门面**：位于共享输入 `minecraft/src` 的版本中立适配层。**共享门面**提供静态/视图 API，内部用 `//?` 吸收小差异或转接节点实现，同名方法必须同义且有调用点；**共享薄基类**承接 Java `@Override` 签名差异与抽象父类强约束，不携带业务字段或状态。
-- **节点实现**：位于 `minecraft/versions/<node>/src`，只在一个加载器编译；承载加载器专属的注册、生命周期、capability、事件、网络、客户端入口、Mixin、KubeJS 接入与节点专属旧存档迁移。
+- **纯领域层**：`api/common` 与 `core` 中的公共协议、纯 Java 内容定义、规则与状态；不依赖 Minecraft 或加载器类型，严禁出现 `//?`，是跨版本稳定内核。
+- **共享业务层**：位于 `minecraft/src/main/java` 的业务规则、内容定义、engine 逻辑，以及共享的 `client`/`mixin`/`event`/`network`/`compat` 包；两个版本都编译，长期目标为 0 `//?`；不 import 节点类；新增公开签名不出现加载器类型（`GTBlocks`/`GTItems` 是已知例外）。
+- **共享薄基类与共享门面**：专用共享源根为 `minecraft/src/bridge/java`，经 Stonecutter 生成后并入 `:minecraft` 的 `sourceSets.main` 编译单元（不设独立 `bridgeTest`，共享测试统一留在 `minecraft/src/test`）。**共享门面**提供静态/视图 API，内部用 `//?` 吸收小差异或转接节点实现，同名方法必须同义且有调用点；**共享薄基类**承接 Java `@Override` 签名差异与抽象父类强约束，不携带业务字段或状态。
+- **节点实现**：位于 `minecraft/versions/<node>/src`，只在一个加载器编译，严禁出现 `//?`；承载加载器专属的注册、生命周期、capability、事件、网络、客户端入口、Mixin、KubeJS 接入与节点专属旧存档迁移。
 
-调用方向：共享业务层 → 共享薄基类与共享门面 → 节点实现；共享业务层与节点实现按需调用纯领域层。节点实现可以调用共享业务层，但不得把加载器类型泄漏回共享层；节点之间保持隔离。
+`:minecraft` 内部按三目录隔离模型组织源码：`minecraft/src/main/java`（业务）、`minecraft/src/bridge/java`（门面/薄基类）与 `minecraft/versions/<node>/src/main/java`（版本分离节点实现）。调用方向为：共享业务层 → 共享薄基类与共享门面 → 节点实现；共享业务层与节点实现按需调用纯领域层。节点实现可以调用共享业务层，但不得把加载器类型泄漏回共享层；节点之间保持隔离。
+
+**过渡期说明**：`minecraft/src/bridge/java` 已完成 Stonecutter 生成、Spotless 覆盖与构建期边界守卫接线，面向新增共享门面与后续分阶段迁移就绪；现阶段既有共享门面、薄基类及存量 `//?` 分支仍位于 `minecraft/src/main/java`，将按阶段逐步迁入 `minecraft/src/bridge/java` 或收口清理。
 
 源码层与模块依赖关系见[架构总览](../README.md)，平台边界的具体位置与验收见[平台边界](../packages/platforms.md)。
 
@@ -90,12 +92,14 @@
 
 ### 源码输入目录
 
-| 输入 | 路径 | 是否经 Stonecutter |
-| --- | --- | --- |
-| 主模组共享输入 | `minecraft/src/<sourceSet>/` | 是 |
-| 主模组节点输入 | `minecraft/versions/<node>/src/<sourceSet>/` | 否 |
-| 游戏侧 API 共享输入 | `api/minecraft/src/main/` | 是，由 `:api-platform:<node>` 处理 |
-| 公共 API | `api/common/` | 否 |
+| 输入 | 路径 | 是否经 Stonecutter | 约束与说明 |
+| --- | --- | --- | --- |
+| 主模组共享业务输入 | `minecraft/src/main/` | 是 | 业务源码与共享资源；Java 源码目标为 0 `//?`（过渡期仍含待迁出存量） |
+| 主模组共享门面输入 | `minecraft/src/bridge/java/` | 是 | 经 `stonecutterGenerateBridge` 生成后并入 `:minecraft` `sourceSets.main`；无独立 `bridgeTest` |
+| 主模组共享测试输入 | `minecraft/src/test/` | 是 | 共享 JUnit 5 单元测试与 GameTest |
+| 主模组节点输入 | `minecraft/versions/<node>/src/<sourceSet>/` | 否 | 仅在单一加载器编译，严格 0 `//?` |
+| 游戏侧 API 共享输入 | `api/minecraft/src/main/` | 是 | 由 `:api-platform:<node>` 处理 |
+| 公共 API 与纯领域层 | `api/common/`、`core/` | 否 | 纯 Java 17，严格 0 `//?` 且禁止引用 Minecraft/加载器类型 |
 
 节点由 [settings.gradle](../../../settings.gradle) 定义：`1.20.1-forge` 与 `1.21.1-neoforge`。
 
@@ -117,9 +121,12 @@
 
 ### 增量生成与 Spotless
 
-- `stonecutterGenerate` / `stonecutterGenerate<SourceSet>` 将处理结果输出到 `build/generated/stonecutter/<sourceSet>/{java,resources}`，使用增量同步（[incremental-stonecutter.gradle](../../../gradle/incremental-stonecutter.gradle)），仅重写变更文件并清理失效产物。**生成副本不是修复位置**，所有修改回到共享输入或节点输入。
+- `stonecutterGenerate` / `stonecutterGenerate<SourceSet>`（含 `stonecutterGenerateBridge`）将处理结果输出到 `build/generated/stonecutter/<sourceSet>/{java,resources}`，使用增量同步（[incremental-stonecutter.gradle](../../../gradle/incremental-stonecutter.gradle)），仅重写变更文件并清理失效产物。`build/generated/stonecutter/bridge/java` 并入 `:minecraft` 的 `sourceSets.main.java` 一并编译，且禁用独立的 `bridge` 编译/打包任务，不产生重复类输出。**生成副本不是修复位置**，所有修改回到共享输入或节点输入。
 - 根构建快捷入口（[stonecutter-native.gradle](../../../gradle/stonecutter-native.gradle)）：`./gradlew compileBothPlatforms` 编译双节点主源码，`./gradlew assembleBothPlatforms` 组装双节点发行包。GameTest 模板只维护一份 `minecraft/src/test/templates/*.nbt`，由 `processTestResources` 按节点映射到 `structures/` 或 `structure/`。
-- Spotless 排除 `**/generated/**` 及含 `//?` 的共享 Java 文件；删除文件内最后一个 `//?` 后该文件会进入 Spotless 范围，格式化 diff 变大属预期。
+- Spotless 覆盖 `minecraft/src/main/java` 与 `minecraft/src/bridge/java`，统一排除 `**/generated/**` 及含 `//?` 的共享 Java 文件；删除文件内最后一个 `//?` 后该文件会进入 Spotless 范围，格式化 diff 变大属预期。
+- **构建期边界守卫**（定义于 [architecture-checks.gradle](../../../gradle/architecture-checks.gradle)，注册为根工程任务并挂入 `./gradlew check`，不额外引入数值棘轮）：
+  - `checkCorePurity`（同时挂入 `:core:check`）：扫描 `api/common/src/main/java` 与 `core/src/main/java`，存在任意 `net.minecraft.*` / `net.minecraftforge.*` / `net.neoforged.*` 导入或任意 `//?` 标记即失败。
+  - `checkBridgeBoundaries`（同时挂入 `:minecraft:<node>:check`）：扫描版本节点源码（`minecraft/versions/*/src/main/java` 与 `minecraft/versions/*/src/test/java`）禁止出现 `//?` 标记；禁止存在 `minecraft/versions/*/src/bridge/**` 节点覆盖与 `minecraft/src/bridge/resources/**` 资源文件；并对 `minecraft/src/bridge/java` 执行重名路径、禁止测试类、禁止具体业务内容包及禁止导入 `gregtech.content.blockentity.machine.*` 的确定性校验（无 Java 文件时正常通过）。
 
 ### vcsVersion 与 active
 
@@ -139,7 +146,7 @@
 3. **第三方 Mod 联动**：`compat/` 下 Jade / JEI / EMI / KubeJS 跨版本接口适配（栈 NBT 序列化统一走 `NbtCompat`）。
 4. **Mixin 目标签名差异**：`mixin/` 下因原版/加载器方法签名不同而保留的注入点分支。
 
-全量闭环扫描、二维归因矩阵与 11 项硬违规检查由本地审计工具提供，详见 [Stonecutter 静态审计工具](../../../tools/stonecutter/README.md)。
+全量闭环扫描、二维归因矩阵与 13 项硬违规检查由本地审计工具提供，详见 [Stonecutter 静态审计工具](../../../tools/stonecutter/README.md)。
 
 ## 相关页面
 

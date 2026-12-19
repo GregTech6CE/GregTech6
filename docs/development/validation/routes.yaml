@@ -65,15 +65,21 @@ routes:
     checks: [junit, format]
 
   # minecraft 共享输入
-  - paths: ["minecraft/src/main/java/gregtech/content/**"]
+  - paths:
+      - "minecraft/src/main/java/gregtech/content/**"
+      - "minecraft/src/bridge/java/gregtech/content/**"
     packages: [content]
     checks: [compile, junit, format]
   - paths:
       - "minecraft/src/main/java/gregtech/engine/**"
       - "minecraft/src/main/java/gregtech/util/**"
+      - "minecraft/src/bridge/java/gregtech/engine/**"
+      - "minecraft/src/bridge/java/gregtech/util/**"
     packages: [engine]
     checks: [compile, junit, format]
-  - paths: ["minecraft/src/main/java/gregtech/platform/**"]
+  - paths:
+      - "minecraft/src/main/java/gregtech/platform/**"
+      - "minecraft/src/bridge/**"
     packages: [platforms]
     checks: [compile, junit, format]
   - paths:
@@ -85,6 +91,12 @@ routes:
       - "minecraft/src/main/java/gregtech/network/**"
       - "minecraft/src/main/java/gregtech/GregTechConfig.java"
       - "minecraft/src/main/java/gregtech/ConfigFileFormatting.java"
+      - "minecraft/src/bridge/java/gregtech/bootstrap/**"
+      - "minecraft/src/bridge/java/gregtech/client/**"
+      - "minecraft/src/bridge/java/gregtech/compat/**"
+      - "minecraft/src/bridge/java/gregtech/event/**"
+      - "minecraft/src/bridge/java/gregtech/mixin/**"
+      - "minecraft/src/bridge/java/gregtech/network/**"
     packages: [runtime]
     checks: [compile, junit, format]
   - paths: ["minecraft/src/main/resources/**"]
@@ -124,6 +136,8 @@ routes:
       - "core/src/main/resources/data/gt6ce/recipes/**"
       - "minecraft/src/main/java/gregtech/content/recipe/**"
       - "minecraft/src/main/java/gregtech/engine/recipe/**"
+      - "minecraft/src/bridge/java/gregtech/content/recipe/**"
+      - "minecraft/src/bridge/java/gregtech/engine/recipe/**"
       - "minecraft/versions/*/src/main/java/gregtech/content/recipe/**"
       - "minecraft/versions/*/src/main/resources/data/gt6ce/recipe/**"
       - "minecraft/versions/*/src/main/resources/data/gt6ce/recipes/**"
@@ -136,6 +150,10 @@ routes:
       - "minecraft/src/main/java/gregtech/compat/**"
       - "minecraft/src/main/java/gregtech/mixin/**"
       - "minecraft/src/main/java/gregtech/network/**"
+      - "minecraft/src/bridge/java/gregtech/client/**"
+      - "minecraft/src/bridge/java/gregtech/compat/**"
+      - "minecraft/src/bridge/java/gregtech/mixin/**"
+      - "minecraft/src/bridge/java/gregtech/network/**"
       - "minecraft/versions/*/src/main/java/gregtech/client/**"
       - "minecraft/versions/*/src/main/java/gregtech/compat/**"
       - "minecraft/versions/*/src/main/java/gregtech/mixin/**"
