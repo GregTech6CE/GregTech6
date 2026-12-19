@@ -12,7 +12,7 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 | --- | --- | --- |
 | `GregTech.java` | Forge 模组入口 | `platform.neoforge.GregTechNeoForge` |
 | `platform.forge.ForgeContent` | Forge 内容注册适配 | `platform.neoforge.registry.NeoContent` |
-| `platform.forge.transport` | Forge 原生运输能力/接入 | `platform.neoforge.transport` |
+| `platform.forge.transport` | Forge 原生物品流体能力接入（`PortableTankCapabilities`、`PotionBottleCapabilities`） | `platform.neoforge.fluid`（`FluidCapabilities`） |
 | `bootstrap` | Forge 生命周期与注册入口 | `platform.neoforge.GregTechNeoForge` 及节点入口 |
 | `content` | 内容物化与节点补充 | NeoForge 节点 `content` |
 | `engine` | 执行机制的节点补充 | NeoForge 节点 `engine` |

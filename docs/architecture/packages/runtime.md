@@ -43,9 +43,9 @@
 
 共享物品与方块家族通过 `ContentRegistrar` 排队，通常提供 `register(ContentRegistrar)` 入口，通过 `RegisteredItem`、`RegisteredBlock` 或 `RegisteredBlockEntity` 句柄取结果。`ContentRegistrar.shared()` 将内置命名空间映射到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 与 `GTBlocks.BLOCK_ITEMS`，附属命名空间使用独立的注册表。附属方块实体通过 `GTBlockEntities.entities(namespace)` 排队。
 
-菜单声明由 `GTMenuTypes.registerAll()` 排队。`GregTechBootstrap.submit` 统一挂接流体、物品、方块、方块实体、菜单、创造栏、声音、投射物与世界生成注册器，再调用平台的 `submit`。NeoForge 的 `NeoContent.submit` 分别挂接 `MachinePayloads.register` 和 `NeoContent.capabilities`，后者按顺序调用各设备的能力注册方法。
+菜单声明由 `GTMenuTypes.registerAll()` 排队。`GregTechBootstrap.submit` 统一挂接流体、物品、方块、方块实体、菜单、创造栏、声音、投射物与世界生成注册器，再调用平台的 `submit`。NeoForge 的 `NeoContent.submit` 分别挂接 `MachinePayloads.register` 和 `NeoContent.capabilities`，后者遍历 `GTBlockEntities.allTypes()` 为全部 `GTBlockEntity` 统一注册物品/流体/能量块能力，并调用 `FluidCapabilities.register` 登记物品流体能力。
 
-共享注册表（`GTBlockEntities`、`GTFluids`）与能力适配器（`SmelteryItemCapabilities`、`BasicMachineRegistries` 等）可以使用平台注册类型。共享内容家族通过 `ContentRegistrar` 注册，不能直接写 `GTBlocks` 或 `GTItems`。黑砂、特殊矿石和荧光睡莲的物品成分统一由 `MaterialItemCompositions.registerCommon` 登记。
+共享注册表（`GTBlockEntities`、`GTFluids`）与节点物品能力适配器（如 `FluidCapabilities`）可以使用平台注册类型。共享内容家族通过 `ContentRegistrar` 注册，不能直接写 `GTBlocks` 或 `GTItems`。黑砂、特殊矿石和荧光睡莲的物品成分统一由 `MaterialItemCompositions.registerCommon` 登记。
 
 新增内容家族时：
 

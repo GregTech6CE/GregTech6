@@ -47,13 +47,13 @@
 
 | 门面 | 所在包 | 源根 | 职责 | 吸收的差异 |
 | --- | --- | --- | --- | --- |
-| `Mc` | `platform` | `src/bridge` | 注册表/`ResourceLocation`/标签与战利品路径、实体/食物/音效/盆栽/短草/剪切动作/引燃/假玩家/开界面与日志平台 shim | 注册表与日志 API、单复数目录、`SoundEvent` ↔ `Holder<SoundEvent>`、`FoodProperties`、`pottedBlock`/`shortGrassBlock`/`canShearsHarvest`、`chestsItemsTag`/`woodenChestsItemsTag`、`igniteForSeconds`/`FakePlayerFactory`/`openMenu` |
+| `Mc` | `platform` | `src/bridge` | 注册表/`ResourceLocation`/标签与战利品路径、实体/食物/音效/盆栽/短草/剪切动作/引燃/假玩家/开界面、方块实体能力失效通知与日志平台 shim | 注册表与日志 API、单复数目录、`SoundEvent` ↔ `Holder<SoundEvent>`、`FoodProperties`、`pottedBlock`/`shortGrassBlock`/`canShearsHarvest`、`chestsItemsTag`/`woodenChestsItemsTag`、`igniteForSeconds`/`FakePlayerFactory`/`openMenu`、`invalidateCapabilities`（1.21.1 `Level#invalidateCapabilities` ↔ 1.20.1 `GTBlockEntity#invalidateBlockCapabilities`） |
 | `LoaderHooks` | `platform` | `src/bridge` | 模组加载查询、配置目录、加载器标识（`loaderId`）、加载器事件钩子与燃料燃烧时间查询 | `ModList`、`FMLPaths.CONFIGDIR`、`"forge"` ↔ `"neoforge"`、`ForgeEventFactory`/`ForgeHooks` ↔ `EventHooks`/`ItemStack#getBurnTime` |
 | `ModelValues` | `platform` | `src/bridge` | 服务端安全的模型属性键、构建器与只读视图（由薄基类桥接底层 `ModelData`） | Forge ↔ NeoForge `ModelData` / `ModelProperty` 包名与类型隔离 |
 | `EventRegistrar` / `BlockRightClickContext` | `platform` | `src/main` | 集中注册模组与游戏事件总线监听器（混含业务事件装配）及 0 `//?` 版本中立右键方块事件上下文 | `@EventBusSubscriber` / `IEventBus`、Forge ↔ NeoForge 事件类型与取消/结果语义 |
 | `BlockCapabilities` | `engine.capability` | `src/bridge` | 消费侧方块与实体能力查询门面（`itemHandler` / `entityItemHandler` / `fluidHandler` / `energyStorage`） | `ForgeCapabilities` + `LazyOptional` ↔ `Capabilities.*Handler.BLOCK`/`ENTITY` |
 | `ToolDamage` | `engine.tool` | `src/bridge` | 物品耐久消耗与损毁事件通知门面（`slot` / `hurtAndBreak` / `broadcastBreak`） | 1.20.1 `broadcastBreakEvent` 回调 ↔ 1.21.1 `EquipmentSlot` 重载与 `onEquippedItemBroken` |
-| `GTToolHelper` / `ToolInteractions` | `engine.tool` | `src/main` | 工具谓词、耐久、属性组件同步（`syncToolAttributes`）、采集规则与工具旋转/连接交互 | NBT 与数据组件、电动工具类型、1.21.1 `useItemOn` 映射与能力失效通知 |
+| `GTToolHelper` / `ToolInteractions` | `engine.tool` | `src/main` | 工具谓词、耐久、属性组件同步（`syncToolAttributes`）、采集规则与工具旋转/连接交互 | NBT 与数据组件、电动工具类型、1.21.1 `useItemOn` 映射（能力失效通知已统一走 `Mc.invalidateCapabilities`） |
 | `StackCompat` / `StackData` / `NbtCompat` / `HandlerNbt` / `BlockEntityData` / `BlockStateData` | `engine.stack` | `src/bridge` | 物品/流体身份比较、`transmuteCopy`、流体 handler、自定义数据、方块实体/方块状态载荷、栈/方块实体/`ItemStackHandler` NBT 编解码与 `NbtCompat#computeSavedData` | 数据组件（`CUSTOM_DATA`/`BLOCK_ENTITY_DATA`/`BLOCK_STATE`）、流体能力、`HolderLookup.Provider` 签名、序列化形状与 `DimensionDataStorage#computeIfAbsent` ↔ `SavedData.Factory` |
 | `RegistryContext` / `EnchantmentCompat` / `WrittenBookCompat` / `LootCompat` | `engine.stack` | `src/bridge` | 无 level 注册表上下文（`current` / `currentActive`）、动态附魔读写/重绑定/攻击钩子、成书数据与战利品表/条目数据写入（`applyStackData`） | `EffectiveSide`/`ServerLifecycleHooks`、动态附魔与 `Holder`、`WRITTEN_BOOK_CONTENT`、`LootDataManager` ↔ `ReloadableServerRegistries`、`SetNbtFunction` ↔ `SetComponentsFunction` |
 | `MobEffectCompat` | `engine.effect` | `src/bridge` | 药水效果解析、奶桶净化与药水颜色查询（`potionColor`） | `MobEffect` ↔ `Holder<MobEffect>`、`PotionUtils` ↔ `PotionContents`、`curePotionEffects` ↔ `EffectCures.MILK` |
@@ -73,7 +73,7 @@
 
 | 薄基类 | 所在包 | 统一钩子与职责 | 吸收的差异 |
 | --- | --- | --- | --- |
-| `GTBlockEntity` | `content.blockentity` | `saveData` / `loadData` / `writeUpdateTag` / `readUpdateTag` / `handleDataPacket` / `buildModelData` | `saveAdditional` / `load`(`loadAdditional`) / `getUpdateTag` / `handleUpdateTag` / `onDataPacket` 的 `HolderLookup.Provider` 签名与 `getModelData` 差异 |
+| `GTBlockEntity` | `content.blockentity` | `saveData` / `loadData` / `writeUpdateTag` / `readUpdateTag` / `handleDataPacket` / `buildModelData` 及声明式能力托管（`get{Item,Fluid,Energy}Capability`、`resolve{Item,Fluid,Energy}Capability`、`invalidateBlockCapabilities` / `invalidateBlockCapability`） | `saveAdditional` / `load`(`loadAdditional`) / `getUpdateTag` / `handleUpdateTag` / `onDataPacket` 的 `HolderLookup.Provider` 签名、`getModelData` 差异，以及 1.20.1 `final getCapability`/`invalidateCaps`/`reviveCaps`（7 槽 `LazyOptional` 缓存）↔ 1.21.1 `NeoContent.capabilities` 经 `GTBlockEntities.allTypes()` 统一注册块能力 |
 | `GTSavedData` | `engine.stack` | 世界 `SavedData` 薄基类，通过抽象 `saveData(CompoundTag, @Nullable HolderLookup.Provider)` 统一持久化写出 | `SavedData#save(CompoundTag)` ↔ `SavedData#save(CompoundTag, HolderLookup.Provider)`（加载入口 `SavedData.Factory` 在 `NbtCompat#computeSavedData`） |
 | `GTBlock` / `GTDirectionalBlock` / `GTHorizontalDirectionalBlock` | `content.block` | `useBlock` / `appendTooltip` / `onPlayerWillDestroy` / `onGetCloneItemStack` / `onGetExpDrop` 与统一 `MapCodec` stub | `use` ↔ `useItemOn`/`useWithoutItem`、`appendHoverText`、`playerWillDestroy`、`getCloneItemStack`、`getExpDrop` 与 1.21.1 抽象 `codec()` |
 | `GTItem` / `GTBlockItem` | `content.item` | `appendTooltip`、`onGetUseDuration`、`GTBlockItem#customItemRenderer` 与 `GTBlockItem#onVerifyComponentsAfterLoad` | `appendHoverText`、`getUseDuration`、1.20.1 `initializeClient` 自定义渲染器与 1.21.1 `verifyComponentsAfterLoad` 物品组件校验 |
@@ -81,6 +81,15 @@
 | `BuiltInPackResources` | `engine.resource` | 虚拟内置资源包/数据包薄基类、`descriptor(String)` 与 `createPack` 工厂 | `AbstractPackResources` 构造器与 `Pack.readMetaAndCreate`（`PackLocationInfo` / `PackSelectionConfig`） |
 | `GTContainerScreen` | `client.gui` | 统一 1.20.1 背景绘制与 `onMouseScrolled` / `forwardMouseScrolled` 滚轮适配 | `renderBackground` 调用时机与 `mouseScrolled` 3 参 ↔ 4 参 |
 | `GTBakedModel` / `GTBakedModelWrapper` | `client` | `quads` / `renderTypes` / `particleIcon` / `ambientOcclusionOverride` / `modelData` 统一钩子 | `IDynamicBakedModel` / `BakedModelWrapper` 的 `ModelData`、`ChunkRenderTypeSet` 与 `TriState` AO 签名 |
+
+### 方块实体声明式能力托管
+
+所有共享 `GTBlockEntity` 子类通过基类声明式暴露物品、流体与能量块能力，不再在共享业务类编写 `ForgeCapabilities` / `LazyOptional` / `invalidateCaps` / `reviveCaps` 样板，也不再在 NeoForge 节点维护逐家族方块实体能力注册类：
+
+- **声明钩子**：子类按需覆写受保护钩子 `getItemCapability(@Nullable Direction)`、`getFluidCapability(@Nullable Direction)`、`getEnergyCapability(@Nullable Direction)`（默认返回 `null` 表示不支持）。
+- **1.20.1 Forge 托管**：`GTBlockEntity` 以 `public final` 固化 `getCapability`、`invalidateCaps` 与 `reviveCaps`，内部使用 7 槽（6 个方向 + `null` 无向）惰性缓存并管理 `LazyOptional` 生命周期；子类禁止覆写这三个加载器方法。覆盖板侧向拦截由 `ComponentCoverCapabilitiesMixin` 统一以 `@Mixin(GTBlockEntity.class)`（`require = 1`）挂接，不再维护逐类 Mixin 目标列表。
+- **1.21.1 NeoForge 统一注册**：`NeoContent.capabilities` 遍历 `GTBlockEntities.allTypes()` 为全部已注册 `BlockEntityType` 统一绑定 `Capabilities.ItemHandler.BLOCK`、`Capabilities.FluidHandler.BLOCK` 与 `Capabilities.EnergyStorage.BLOCK`，并通过 `resolveItemCapability` / `resolveFluidCapability` / `resolveEnergyCapability`（在 `isRemoved()` 后返回 `null`）分发；12 个旧的 NeoForge 方块实体能力注册类已删除，`FluidCapabilities` 仅保留 5 项物品流体能力（`registerItem`）注册。
+- **双端失效对等**：动态切换暴露面或底层 handler 时，子类调用 `invalidateBlockCapabilities()`（全槽失效）或 `invalidateBlockCapability(side)`（单面失效）；外部调用方统一使用 `Mc.invalidateCapabilities(level, pos)`（1.21.1 调用 `Level#invalidateCapabilities(pos)`，1.20.1 若目标为 `GTBlockEntity` 则调用 `invalidateBlockCapabilities()`）。
 
 ## Provider 基础
 
@@ -128,7 +137,7 @@
 - Spotless 覆盖 `minecraft/src/main/java` 与 `minecraft/src/bridge/java`，统一排除 `**/generated/**` 及含 `//?` 的共享 Java 文件；删除文件内最后一个 `//?` 后该文件会进入 Spotless 范围，格式化 diff 变大属预期。
 - **构建期边界守卫**（定义于 [architecture-checks.gradle](../../../gradle/architecture-checks.gradle)，注册为根工程任务并挂入 `./gradlew check`，不额外引入数值棘轮）：
   - `checkCorePurity`（同时挂入 `:core:check`）：扫描 `api/common/src/main/java` 与 `core/src/main/java`，存在任意 `net.minecraft.*` / `net.minecraftforge.*` / `net.neoforged.*` 导入或任意 `//?` 标记即失败。
-  - `checkBridgeBoundaries`（同时挂入 `:minecraft:<node>:check`）：扫描版本节点源码（`minecraft/versions/*/src/main/java` 与 `minecraft/versions/*/src/test/java`）禁止出现 `//?` 标记；禁止存在 `minecraft/versions/*/src/bridge/**` 节点覆盖与 `minecraft/src/bridge/resources/**` 资源文件；并对 `minecraft/src/bridge/java` 执行重名路径、禁止测试类、禁止具体业务内容包及禁止导入 `gregtech.content.blockentity.machine.*` 的确定性校验（无 Java 文件时正常通过）。
+  - `checkBridgeBoundaries`（同时挂入 `:minecraft:<node>:check`）：扫描版本节点源码（`minecraft/versions/*/src/main/java` 与 `minecraft/versions/*/src/test/java`）禁止出现 `//?` 标记；禁止存在 `minecraft/versions/*/src/bridge/**` 节点覆盖与 `minecraft/src/bridge/resources/**` 资源文件；并对 `minecraft/src/bridge/java` 执行重名路径、禁止测试类、禁止落入具体业务内容包（`content/blockentity/{machine,sensor,misc,inventory,energy,tool}` 及 `content/{nuclear,bumble,plant,food,hazard,damage,material,multiblock,machine,cover,transport,storage,energy,fluid}`）及禁止导入具体业务内容包（`gregtech.content.{blockentity.{machine,sensor,misc,inventory,energy,tool},nuclear,bumble,plant,food,hazard,damage,material,multiblock,machine,cover,transport,storage,energy,fluid,world}.*`）的确定性校验（无 Java 文件时正常通过）。
 
 ### vcsVersion 与 active
 
@@ -143,8 +152,8 @@
 
 除可收敛的 `Actionable Backlog`（薄基类、直接去除、共享门面、随正文消除）外，以下四类加载器与第三方边界差异按**方案 A 永久地板**（`FLOOR_KEEP`）口径认账保留，不纳入常规清理队列：
 
-1. **Capability 暴露与注册**：`ForgeCapabilities` ↔ `Capabilities`、`LazyOptional` ↔ `Optional`、`getCapability` / `invalidateCaps` / `reviveCaps` 及对应 import（跨方块查询已由 `BlockCapabilities` 收敛）。
-2. **纯 Loader 1:1 包名导入切换**：顶部 `import` 中 `net.minecraftforge.*` ↔ `net.neoforged.neoforge.*` 的 1:1 数据/能力类型替换（不引入构建期源码文本替换）。
+1. **Capability 暴露与注册**：`ForgeCapabilities` ↔ `Capabilities`、`LazyOptional` ↔ `Optional`、`getCapability` / `invalidateCaps` / `reviveCaps` 及对应 import。跨方块查询已由 `BlockCapabilities` 收敛，方块实体能力暴露已由 `GTBlockEntity` 声明式托管（`minecraft/src/main` 中方块实体 `capability-api` 为 `0`）；当前 `src/main` 仅余 3 个非方块实体文件（`PortableFluidContainerItem`、`WoodenBucketItem`、`AdjacentCapabilityCache`），连同 `src/bridge` 中的 `BlockCapabilities` 与 `GTBlockEntity` 全仓共 `12` 块。
+2. **纯 Loader 1:1 包名导入切换**：顶部 `import` 中 `net.minecraftforge.*` ↔ `net.neoforged.neoforge.*` 的 1:1 数据与能力接口替换（涵盖 `items.*`、`fluids.*`、`energy.{IEnergyStorage,EnergyStorage,*}` 及 `capabilities.*` / `LazyOptional`，不引入构建期源码文本替换）。
 3. **第三方 Mod 联动**：`compat/` 下 Jade / JEI / EMI / KubeJS 跨版本接口适配（栈 NBT 序列化统一走 `NbtCompat`）。
 4. **Mixin 目标签名差异**：`mixin/` 下因原版/加载器方法签名不同而保留的注入点分支。
 
