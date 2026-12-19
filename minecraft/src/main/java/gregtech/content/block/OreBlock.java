@@ -67,7 +67,7 @@ import org.jetbrains.annotations.Nullable;
  * block's {@link #STONE} property before the entity is dropped — {@code LevelChunk#setBlockEntity}
  * refuses to store it because the ore state no longer accepts a block entity.
  */
-public class OreBlock extends Block implements MaterialBlockLike {
+public class OreBlock extends GTBlock implements MaterialBlockLike {
     /** The host rock of this ore — {@link OreHostStone#STONE} unless worldgen placed it elsewhere. */
     public static final EnumProperty<OreHostStone> STONE = OreHostStone.property();
 
@@ -83,8 +83,8 @@ public class OreBlock extends Block implements MaterialBlockLike {
 
     /** Ore presentation follows the host state, not the shared registered ore block. */
     @Override
-    public net.minecraft.world.level.block.SoundType getSoundType(BlockState state, LevelReader level,
-            BlockPos pos, @Nullable net.minecraft.world.entity.Entity entity) {
+    public net.minecraft.world.level.block.SoundType getSoundType(
+            BlockState state, LevelReader level, BlockPos pos, @Nullable net.minecraft.world.entity.Entity entity) {
         return switch (stoneOf(state)) {
             case SAND, RED_SAND -> net.minecraft.world.level.block.SoundType.SAND;
             case GRAVEL, MUD -> net.minecraft.world.level.block.SoundType.GRAVEL;
@@ -117,10 +117,14 @@ public class OreBlock extends Block implements MaterialBlockLike {
     }
 
     @Override
-    public BlockMaterialPrefix prefix() { return prefix; }
+    public BlockMaterialPrefix prefix() {
+        return prefix;
+    }
 
     @Override
-    public GTMaterial material() { return material; }
+    public GTMaterial material() {
+        return material;
+    }
 
     @Override
     public String getDescriptionId() {
@@ -138,18 +142,14 @@ public class OreBlock extends Block implements MaterialBlockLike {
     }
 
     @Override
-//? if >=1.21.1 {
-    /*public int getExpDrop(BlockState state, net.minecraft.world.level.LevelAccessor level, BlockPos pos,
-                          net.minecraft.world.level.block.entity.BlockEntity blockEntity,
-                          net.minecraft.world.entity.Entity breaker, ItemStack tool) {
-        RandomSource random = level.getRandom();
-        boolean silkTouch = OreHarvest.from(level, tool).silkTouch();
-*///?} else {
-    public int getExpDrop(BlockState state, LevelReader level, RandomSource random, BlockPos pos,
-                          int fortuneLevel, int silkTouchLevel) {
-        boolean silkTouch = silkTouchLevel > 0;
-//?}
-        return OreDropPolicy.expDrop(isSmall(), stoneOf(state), silkTouch, random::nextInt);
+    protected int onGetExpDrop(
+            BlockState state,
+            LevelReader level,
+            RandomSource random,
+            BlockPos pos,
+            int fortuneLevel,
+            int silkTouchLevel) {
+        return OreDropPolicy.expDrop(isSmall(), stoneOf(state), silkTouchLevel > 0, random::nextInt);
     }
 
     /**
@@ -167,8 +167,7 @@ public class OreBlock extends Block implements MaterialBlockLike {
     /** Normal ore block item carrying the given host rock, or {@link ItemStack#EMPTY} if unregistered. */
     public static ItemStack stackFor(@Nullable GTMaterial material, OreHostStone stone) {
         if (material == null) return ItemStack.EMPTY;
-        var registered = gregtech.content.registry.GTBlocks.getObject(
-                BlockMaterialPrefix.ore, material.resolve());
+        var registered = gregtech.content.registry.GTBlocks.getObject(BlockMaterialPrefix.ore, material.resolve());
         if (registered == null || !registered.isPresent() || !(registered.get() instanceof OreBlock ore))
             return ItemStack.EMPTY;
         return withStone(new ItemStack(ore), ore.stateFor(stone));
@@ -216,15 +215,21 @@ public class OreBlock extends Block implements MaterialBlockLike {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction side, BlockState adjacent,
-                                  net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos adjacentPos) {
+    public BlockState updateShape(
+            BlockState state,
+            Direction side,
+            BlockState adjacent,
+            net.minecraft.world.level.LevelAccessor level,
+            BlockPos pos,
+            BlockPos adjacentPos) {
         if (falls(state)) level.scheduleTick(pos, this, 2);
         return super.updateShape(state, side, adjacent, level, pos, adjacentPos);
     }
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (falls(state) && pos.getY() >= level.getMinBuildHeight()
+        if (falls(state)
+                && pos.getY() >= level.getMinBuildHeight()
                 && FallingBlock.isFree(level.getBlockState(pos.below()))) {
             FallingBlockEntity.fall(level, pos, state);
         }
@@ -262,19 +267,18 @@ public class OreBlock extends Block implements MaterialBlockLike {
     }
 
     @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos,
-                                        net.minecraft.world.level.Explosion explosion) {
+    public float getExplosionResistance(
+            BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         if (isBedrockOre(state)) return 3600000.0F;
         var source = gregtech.content.data.OreHostPhysics.params(state);
-        return source.isPresent() ? source.get().resistance() : super.getExplosionResistance(state, level, pos, explosion);
+        return source.isPresent()
+                ? source.get().resistance()
+                : super.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override
-//? if >=1.21.1 {
-    /*public ItemStack getCloneItemStack(BlockState state, HitResult target, net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
-*///?} else {
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
-//?}
+    protected ItemStack onGetCloneItemStack(
+            BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
         return withStone(new ItemStack(this), state);
     }
 

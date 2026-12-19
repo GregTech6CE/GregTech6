@@ -1,13 +1,14 @@
 package gregtech.content.block.machine;
 
+import gregtech.content.block.GTBlock;
+import gregtech.content.blockentity.machine.MoldBlockEntity;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.GTMachineBlock;
-import gregtech.content.blockentity.machine.MoldBlockEntity;
-import gregtech.content.registry.GTBlockEntities;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,14 +30,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
-
 /** Mold (GT6 {@code MultiTileEntityMold}) — chisel-selectable casting mold plate. */
-public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, SimpleWaterloggedBlock {
+public class MoldBlock extends GTBlock implements EntityBlock, GTMachineBlock, SimpleWaterloggedBlock {
     private static final VoxelShape OUTLINE = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, 3 / 16.0D, 1.0D);
-    private static final VoxelShape COLLISION = Shapes.box(
-            2 / 16.0D, 0.0D, 2 / 16.0D,
-            14 / 16.0D, 3 / 16.0D, 14 / 16.0D);
+    private static final VoxelShape COLLISION =
+            Shapes.box(2 / 16.0D, 0.0D, 2 / 16.0D, 14 / 16.0D, 3 / 16.0D, 14 / 16.0D);
 
     private final CrucibleSpec spec;
 
@@ -46,7 +44,9 @@ public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, Sim
         registerDefaultState(stateDefinition.any().setValue(GTWaterloggable.WATERLOGGED, false));
     }
 
-    public CrucibleSpec spec() { return spec; }
+    public CrucibleSpec spec() {
+        return spec;
+    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -64,23 +64,46 @@ public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, Sim
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction dir, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(
+            BlockState state,
+            Direction dir,
+            BlockState neighborState,
+            LevelAccessor level,
+            BlockPos pos,
+            BlockPos neighborPos) {
         GTWaterloggable.updateShape(state, level, pos);
         return state;
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return OUTLINE; }
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return OUTLINE;
+    }
+
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return COLLISION; }
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return COLLISION;
+    }
+
     @Override
-    public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return OUTLINE; }
+    public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return OUTLINE;
+    }
+
     @Override
-    public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) { return false; }
+    public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+        return false;
+    }
+
     @Override
-    public boolean useShapeForLightOcclusion(BlockState state) { return true; }
+    public boolean useShapeForLightOcclusion(BlockState state) {
+        return true;
+    }
+
     @Override
-    public boolean skipRendering(BlockState state, BlockState adjacentState, Direction side) { return false; }
+    public boolean skipRendering(BlockState state, BlockState adjacentState, Direction side) {
+        return false;
+    }
 
     @Nullable
     @Override
@@ -91,7 +114,8 @@ public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, Sim
     @Nullable
     @Override
     @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) return null;
         return type == GTBlockEntities.MOLD.get()
                 ? (lvl, pos, st, be) -> MoldBlockEntity.serverTick(lvl, pos, st, (MoldBlockEntity) be)
@@ -120,22 +144,26 @@ public class MoldBlock extends Block implements EntityBlock, GTMachineBlock, Sim
     }
 
     @Override
-//? if >=1.21.1 {
-    /*public ItemStack getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult target, net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
-*///?} else {
-    public ItemStack getCloneItemStack(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state) {
-//?}
-        var stack=new ItemStack(this);
+    protected ItemStack onGetCloneItemStack(
+            BlockState state,
+            @Nullable net.minecraft.world.phys.HitResult target,
+            BlockGetter level,
+            BlockPos pos,
+            @Nullable Player player) {
+        var stack = new ItemStack(this);
         if (level.getBlockEntity(pos) instanceof MoldBlockEntity mold)
-            MoldItemData.withShape(stack,mold.getMoldShape());
+            MoldItemData.withShape(stack, mold.getMoldShape());
         return stack;
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+    public java.util.List<ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         var drops = java.util.List.of(new ItemStack(this));
-        if (builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY) instanceof MoldBlockEntity mold)
-            for (var stack:drops)if (stack.is(asItem()))MoldItemData.withShape(stack,mold.getMoldShape());
+        if (builder.getOptionalParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
+                instanceof MoldBlockEntity mold)
+            for (var stack : drops) if (stack.is(asItem())) MoldItemData.withShape(stack, mold.getMoldShape());
         return drops;
     }
 

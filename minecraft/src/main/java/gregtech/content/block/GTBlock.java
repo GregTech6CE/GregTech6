@@ -4,6 +4,7 @@ import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -135,5 +136,27 @@ public class GTBlock extends Block {
     protected ItemStack onGetCloneItemStack(BlockState state, @Nullable HitResult target,
             BlockGetter level, BlockPos pos, @Nullable Player player) {
         return null;
+    }
+
+//? if >=1.21.1 {
+    /*@Override
+    public int getExpDrop(BlockState state, net.minecraft.world.level.LevelAccessor level, BlockPos pos,
+            @Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity,
+            @Nullable net.minecraft.world.entity.Entity breaker, ItemStack tool) {
+        gregtech.content.worldgen.OreHarvest harvest = gregtech.content.worldgen.OreHarvest.from(level, tool);
+        return onGetExpDrop(state, level, level.getRandom(), pos, harvest.fortune(), harvest.silkTouch() ? 1 : 0);
+    }
+*///?} else {
+    @Override
+    public int getExpDrop(BlockState state, LevelReader level, RandomSource random, BlockPos pos,
+            int fortuneLevel, int silkTouchLevel) {
+        return onGetExpDrop(state, level, random, pos, fortuneLevel, silkTouchLevel);
+    }
+//?}
+
+    /** Returns experience dropped when this block is mined across 1.20.1 / 1.21.1. */
+    protected int onGetExpDrop(BlockState state, LevelReader level, RandomSource random, BlockPos pos,
+            int fortuneLevel, int silkTouchLevel) {
+        return 0;
     }
 }
