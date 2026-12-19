@@ -13,14 +13,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.*;
-
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -51,10 +47,6 @@ public class ReactorCoreBlockEntity extends GTBlockEntity implements BlockConten
     public long storedHeat, lastHeat;
     public boolean stopped = true, failed;
     private FluidStack displayedCoolant = FluidStack.EMPTY;
-//? if <1.21.1 {
-    private LazyOptional<IFluidHandler> fluidCap;
-    private LazyOptional<net.minecraftforge.items.IItemHandler> itemCap;
-//?}
     private int disabledSlots;
     private final gregtech.api.platform.machine.MachineControl control = gregtech.engine.machine.MachineControls.switchable(this,
             () -> !this.stopped, value -> setStopped(!value), () -> this.lastHeat > 0, () -> this.lastHeat > 0,
@@ -370,45 +362,19 @@ public class ReactorCoreBlockEntity extends GTBlockEntity implements BlockConten
         return isRemoved() ? null
                 : filling ? new gregtech.engine.fluid.FluidPort(fluids, true, false) : handFluids;
     }
-//? if >=1.21.1 {
-    /*public net.neoforged.neoforge.items.IItemHandler itemCapability(Direction side) {
-        return isRemoved() ? null : items;
+    @Override
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return items;
     }
 
-    public IFluidHandler fluidCapability(Direction side) {
-        return isRemoved() ? null : fluids;
+    @Override
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return fluids;
     }
 
-    public void restorePersistentState(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {
+    public void restorePersistentState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         loadData(tag, lookup);
     }
-*///?} else {
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @javax.annotation.Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (itemCap == null) itemCap = LazyOptional.of(() -> items);
-            return itemCap.cast();
-        }
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            if (fluidCap == null) fluidCap = LazyOptional.of(() -> fluids);
-            return fluidCap.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (itemCap != null) {
-            itemCap.invalidate();
-            itemCap = null;
-        }
-        if (fluidCap != null) {
-            fluidCap.invalidate();
-            fluidCap = null;
-        }
-    }
-//?}
 
     private void changed() {
         setChanged();

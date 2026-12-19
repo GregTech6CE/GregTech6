@@ -30,9 +30,6 @@ import net.minecraft.world.phys.BlockHitResult;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -61,12 +58,6 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
     private int sentBarometer = -1, clientBarometer = -1;
     private final FluidTankGT waterTank = new FluidTankGT(4_000).setOnChanged(this::setChanged);
     private FluidTankGT steamTank = new FluidTankGT(64_000).setOnChanged(this::setChanged);
-
-//? if <1.21.1 {
-    @Nullable
-    private LazyOptional<IFluidHandler> fluidCap;
-    private LazyOptional<IFluidHandler> topFluidCap;
-//?}
 
     public BoilerTankBlockEntity(BlockPos pos, BlockState state) {
         this(gregtech.content.registry.GTBlockEntities.STEAM_BOILER.get(), pos, state);
@@ -423,32 +414,12 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
         return key != null && java.util.Set.of("ic2distilledwater", "watergeothermal", "ice").contains(key.getPath());
     }
 
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidHandler(@Nullable Direction side){return side==Direction.UP?new gregtech.engine.fluid.FluidPort(fluids,false,false):fluids;}
-*///?} else {
-    @Override
-    public <T> @org.jetbrains.annotations.NotNull LazyOptional<T> getCapability(
-            @org.jetbrains.annotations.NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER && side==Direction.UP) {
-            if (topFluidCap==null)topFluidCap=LazyOptional.of(()->new gregtech.engine.fluid.FluidPort(fluids,false,false));
-            return topFluidCap.cast();
-        }
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            if (fluidCap == null || !fluidCap.isPresent()) {
-                fluidCap = LazyOptional.of(() -> fluids);
-            }
-            return fluidCap.cast();
-        }
-        return super.getCapability(cap, side);
-    }
+    private final IFluidHandler topFluids = new gregtech.engine.fluid.FluidPort(fluids, false, false);
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (fluidCap != null) { fluidCap.invalidate(); fluidCap = null; }
-        if (topFluidCap!=null){topFluidCap.invalidate();topFluidCap=null;}
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return side == Direction.UP ? topFluids : fluids;
     }
-//?}
 
     // ── NBT ──────────────────────────────────────────────────────────────────
 

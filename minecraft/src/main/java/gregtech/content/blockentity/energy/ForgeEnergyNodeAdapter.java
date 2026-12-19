@@ -6,8 +6,6 @@ import net.minecraft.core.Direction;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.energy.IEnergyStorage;
 *///?} else {
-import java.util.EnumMap;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 //?}
 
@@ -15,10 +13,7 @@ import net.minecraftforge.energy.IEnergyStorage;
 final class ForgeEnergyNodeAdapter {
     private final EnergyNodeBlockEntity host;
     private final Port unsided = new Port(null);
-//? if <1.21.1 {
-    private final EnumMap<Direction, LazyOptional<IEnergyStorage>> sidedCapabilities = new EnumMap<>(Direction.class);
-    private LazyOptional<IEnergyStorage> unsidedCapability;
-//?}
+    private final Port[] sided = new Port[Direction.values().length];
 
     ForgeEnergyNodeAdapter(EnergyNodeBlockEntity host) {
         this.host = host;
@@ -28,30 +23,16 @@ final class ForgeEnergyNodeAdapter {
         return !host.isRemoved() && host.behavior().exposesRfInput(side);
     }
 
-//? if >=1.21.1 {
-    /*IEnergyStorage capability(@Nullable Direction side) {
-        return side == null ? unsided : new Port(side);
-    }
-*///?} else {
-    LazyOptional<IEnergyStorage> capability(@Nullable Direction side) {
-        if (side != null) {
-            return sidedCapabilities.computeIfAbsent(side, face -> LazyOptional.of(() -> new Port(face)));
+    IEnergyStorage capability(@Nullable Direction side) {
+        if (side == null) return unsided;
+        int index = side.ordinal();
+        Port port = sided[index];
+        if (port == null) {
+            port = new Port(side);
+            sided[index] = port;
         }
-        if (unsidedCapability == null || !unsidedCapability.isPresent()) {
-            unsidedCapability = LazyOptional.of(() -> unsided);
-        }
-        return unsidedCapability;
+        return port;
     }
-
-    void invalidateCaps() {
-        if (unsidedCapability != null) {
-            unsidedCapability.invalidate();
-            unsidedCapability = null;
-        }
-        sidedCapabilities.values().forEach(LazyOptional::invalidate);
-        sidedCapabilities.clear();
-    }
-//?}
 
     void push() {
         var level = host.getLevel();

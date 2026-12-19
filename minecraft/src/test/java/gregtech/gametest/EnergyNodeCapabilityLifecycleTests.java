@@ -55,7 +55,7 @@ public final class EnergyNodeCapabilityLifecycleTests {
     @Nullable
     private static IEnergyStorage rfPort(EnergyNodeBlockEntity node, @Nullable Direction side) {
 //? if >=1.21.1 {
-        /*return node.energyCapability(side);
+        /*return node.resolveEnergyCapability(side);
 *///?} else {
         return node.getCapability(ForgeCapabilities.ENERGY, side).orElse(null);
 //?}

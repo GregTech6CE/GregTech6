@@ -30,19 +30,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
-import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -414,37 +412,24 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
 
     // ── Capabilities ─────────────────────────────────────────────────────────
 
-//? if >=1.21.1 {
-    /*public net.neoforged.neoforge.items.IItemHandler itemCapability(@Nullable Direction side){return !isRemoved() && inventory != null && side != getFrontFacing() ? automation : null;}
-    public net.neoforged.neoforge.fluids.capability.IFluidHandler fluidCapability(@Nullable Direction side){return fuelTank;}
-*///?} else {
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        // Both sinks are side-independent, so one cached LazyOptional each (memory audit: this used to
-        // allocate a new handle on every query, i.e. one object per neighbouring machine per tick).
-        if (cap == ForgeCapabilities.ITEM_HANDLER && inventory != null && side != getFrontFacing()) {
-            if (itemCap == null) itemCap = LazyOptional.of(() -> automation);
-            return itemCap.cast();
+    public void setBlockState(BlockState state) {
+        Direction oldFacing = getFrontFacing();
+        super.setBlockState(state);
+        if (getFrontFacing() != oldFacing) {
+            invalidateBlockCapabilities();
         }
-        if (cap == ForgeCapabilities.FLUID_HANDLER && fuelTank != null) {
-            if (fluidCap == null) fluidCap = LazyOptional.of(() -> fuelTank);
-            return fluidCap.cast();
-        }
-        return super.getCapability(cap, side);
     }
 
-    private LazyOptional<net.minecraftforge.items.IItemHandler> itemCap;
-    private LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler> fluidCap;
+    @Override
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return inventory != null && side != getFrontFacing() ? automation : null;
+    }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (itemCap != null) itemCap.invalidate();
-        if (fluidCap != null) fluidCap.invalidate();
-        itemCap = null;
-        fluidCap = null;
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return fuelTank;
     }
-//?}
 
     // ── Energy ───────────────────────────────────────────────────────────────
 

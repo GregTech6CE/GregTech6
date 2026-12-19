@@ -20,9 +20,6 @@ import net.minecraft.world.level.material.FluidState;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -39,10 +36,6 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     private final FluidTankGT tank;
     public long storedPumpEnergy() { return energyBuffer; }
     public FluidTankGT tankForInspection() { return tank; }
-
-//? if <1.21.1 {
-    private LazyOptional<IFluidHandler> fluidCap;
-//?}
 
     private static final int SCAN_AREA = gregtech.engine.energy.PumpWorkRules.SCAN_AREA;
     private static final int ENERGY_TO_START_DRAIN = gregtech.engine.energy.PumpWorkRules.START_ENERGY;
@@ -95,29 +88,10 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
         tag.put("tank", tankTag);
     }
 
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidHandler(@Nullable Direction side) {
+    @Override
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
         return tank;
     }
-*///?} else {
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            if (fluidCap == null) fluidCap = LazyOptional.of(() -> tank);
-            return fluidCap.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (fluidCap != null) {
-            fluidCap.invalidate();
-            fluidCap = null;
-        }
-    }
-//?}
 
     // --- IEnergyBlock ---
 

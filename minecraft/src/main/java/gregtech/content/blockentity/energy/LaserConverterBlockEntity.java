@@ -12,12 +12,8 @@ import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-
-
 /*import net.neoforged.neoforge.energy.IEnergyStorage;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 //?}
 import java.util.*;
@@ -36,11 +32,7 @@ public final class LaserConverterBlockEntity extends GTEnergyBlockEntity impleme
     private final gregtech.api.platform.machine.MachineControl control=gregtech.engine.machine.MachineControls.switchable(this,
             ()->!this.stopped,value->{this.stopped=!value;setChanged();},()->getBlockState().getValue(LaserConverterBlock.ACTIVE),()->emitted);
     @Override public gregtech.api.platform.machine.MachineControl machineControl(Direction side){return control;}
-//? if >=1.21.1 {
-    /*private final IEnergyStorage forgeEnergy = new ForgeEnergyInput();
-*///?} else {
-    private LazyOptional<IEnergyStorage> forgeEnergy = LazyOptional.of(ForgeEnergyInput::new);
-//?}
+    private final IEnergyStorage forgeEnergy = new ForgeEnergyInput();
 
     private final class ForgeEnergyInput implements IEnergyStorage {
         @Override
@@ -73,6 +65,15 @@ public final class LaserConverterBlockEntity extends GTEnergyBlockEntity impleme
     public LaserConverterBlockEntity(BlockPos pos,BlockState state){super(GTBlockEntities.LASER_CONVERTER.get(),pos,state);}
     public LaserSpec spec(){return ((LaserConverterBlock)getBlockState().getBlock()).spec();}
     public Direction front(){return getBlockState().getValue(LaserConverterBlock.FACING);}
+
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction previousFront = front();
+        super.setBlockState(state);
+        if (front() != previousFront) {
+            invalidateBlockCapabilities();
+        }
+    }
     public void toggleStopped(){stopped=!stopped;setChanged();}
     public void tick(){
         if (level==null||level.isClientSide)return;
@@ -106,15 +107,10 @@ public final class LaserConverterBlockEntity extends GTEnergyBlockEntity impleme
     }
     @Override public long getEnergyStored(GregTechTags.Tag type,Direction side){return type==spec().inputType()?energy:0;}
     @Override public long getEnergyCapacity(GregTechTags.Tag type,Direction side){return type==spec().inputType()?spec().input()*2:0;}
-//? if >=1.21.1 {
-    /*public IEnergyStorage fluxHandler(Direction side){return !isRemoved()&&spec().kind()==LaserSpec.Kind.FLUX&&(side==null||side!=front())?forgeEnergy:null;}
-*///?} else {
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap,Direction side){
-        return cap==ForgeCapabilities.ENERGY && spec().kind()==LaserSpec.Kind.FLUX && (side==null||side!=front())?forgeEnergy.cast():super.getCapability(cap,side);
+    @Override
+    protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
+        return spec().kind() == LaserSpec.Kind.FLUX && (side == null || side != front()) ? forgeEnergy : null;
     }
-    @Override public void invalidateCaps(){super.invalidateCaps();forgeEnergy.invalidate();}
-    @Override public void reviveCaps(){super.reviveCaps();forgeEnergy=LazyOptional.of(ForgeEnergyInput::new);}
-//?}
     @Override protected void saveData(CompoundTag tag,@Nullable HolderLookup.Provider lookup){super.saveData(tag,lookup);tag.putLong("gt.laser.energy",energy);tag.putBoolean("gt.stopped",stopped);}
     @Override protected void loadData(CompoundTag tag,@Nullable HolderLookup.Provider lookup){super.loadData(tag,lookup);energy=LaserWorkRules.stored(spec(),tag.getLong("gt.laser.energy"));stopped=tag.getBoolean("gt.stopped");}
 }

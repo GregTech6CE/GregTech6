@@ -18,7 +18,6 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -38,14 +37,6 @@ final class BehaviorMachineIOPorts {
     private final PipeFluids pipeFluids = new PipeFluids();
     private final IItemHandler[] itemSides = new IItemHandler[6];
     private final IFluidHandler[] fluidSides = new IFluidHandler[6];
-//? if <1.21.1 {
-    private LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> pipeItems);
-    private LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(() -> pipeFluids);
-    @SuppressWarnings("unchecked")
-    private final LazyOptional<IItemHandler>[] sidedItemCaps = new LazyOptional[6];
-    @SuppressWarnings("unchecked")
-    private final LazyOptional<IFluidHandler>[] sidedFluidCaps = new LazyOptional[6];
-//?}
 
     BehaviorMachineIOPorts(BehaviorMachineBlockEntity machine, BehaviorMachine declaration, MachineBehavior behavior,
                            MachineBehaviorContext context, ItemStackHandler items, BehaviorMachineTanks fluidAccess) {
@@ -92,63 +83,6 @@ final class BehaviorMachineIOPorts {
         for (MachineFace face : MachineFace.values()) if (face.index() == relative) return face;
         return MachineFace.FRONT;
     }
-
-//? if <1.21.1 {
-    LazyOptional<IItemHandler> itemCapability(@Nullable Direction side) {
-        if (side == null || declaration.io() == null) {
-            if (itemCap == null || !itemCap.isPresent()) itemCap = LazyOptional.of(() -> pipeItems);
-            return itemCap;
-        }
-        int rel = machine.relative(side);
-        if (machine.itemHandler(side) == null) return LazyOptional.empty();
-        if (sidedItemCaps[rel] == null || !sidedItemCaps[rel].isPresent()) {
-            IItemHandler handler = itemSides[rel];
-            sidedItemCaps[rel] = LazyOptional.of(() -> handler);
-        }
-        return sidedItemCaps[rel];
-    }
-
-    @Nullable
-    LazyOptional<IFluidHandler> fluidCapability(@Nullable Direction side) {
-        if (machine.fluidHandler(side) == null) return null;
-        if (side == null || declaration.io() == null) {
-            if (fluidCap == null || !fluidCap.isPresent()) fluidCap = LazyOptional.of(() -> pipeFluids);
-            return fluidCap;
-        }
-        int rel = machine.relative(side);
-        if (sidedFluidCaps[rel] == null || !sidedFluidCaps[rel].isPresent()) {
-            IFluidHandler handler = fluidSides[rel];
-            sidedFluidCaps[rel] = LazyOptional.of(() -> handler);
-        }
-        return sidedFluidCaps[rel];
-    }
-
-    void invalidateCaps() {
-        if (itemCap != null) {
-            itemCap.invalidate();
-            itemCap = null;
-        }
-        if (fluidCap != null) {
-            fluidCap.invalidate();
-            fluidCap = null;
-        }
-        for (int i = 0; i < sidedItemCaps.length; i++) {
-            if (sidedItemCaps[i] != null) {
-                sidedItemCaps[i].invalidate();
-                sidedItemCaps[i] = null;
-            }
-            if (sidedFluidCaps[i] != null) {
-                sidedFluidCaps[i].invalidate();
-                sidedFluidCaps[i] = null;
-            }
-        }
-    }
-
-    void reviveCaps() {
-        itemCap = LazyOptional.of(() -> pipeItems);
-        fluidCap = LazyOptional.of(() -> pipeFluids);
-    }
-//?}
 
     private boolean insertable(int slot) {
         var role = declaration.items().get(slot).role();

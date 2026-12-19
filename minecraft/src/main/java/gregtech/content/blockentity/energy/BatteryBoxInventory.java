@@ -25,8 +25,6 @@ import net.minecraft.world.item.ItemStack;
 /*import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 *///?} else {
-import java.util.EnumMap;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 //?}
@@ -158,48 +156,27 @@ final class BatteryBoxInventory implements IItemHandlerModifiable {
                 Component.translatable(host.getBlockState().getBlock().getDescriptionId()));
     }
 
+    private final IItemHandler[] sidedHandlers = new IItemHandler[Direction.values().length];
+
     private IItemHandler sided(Direction side) {
         return ComponentCoverAccess.items(host, side, this);
     }
 
-//? if >=1.21.1 {
-    /*@Nullable IItemHandler capability(@Nullable Direction side) {
+    @Nullable
+    IItemHandler capability(@Nullable Direction side) {
         if (!available()) return null;
-        return side == null ? this : sided(side);
+        if (side == null) return this;
+        int index = side.ordinal();
+        IItemHandler handler = sidedHandlers[index];
+        if (handler == null) {
+            handler = sided(side);
+            sidedHandlers[index] = handler;
+        }
+        return handler;
     }
-*///?} else {
-    @Nullable private LazyOptional<IItemHandler> unsidedCapability;
-    @Nullable private EnumMap<Direction, LazyOptional<IItemHandler>> sidedCapabilities;
-
-    LazyOptional<IItemHandler> capability(@Nullable Direction side) {
-        if (!available()) return LazyOptional.empty();
-        if (side != null) {
-            if (sidedCapabilities == null) sidedCapabilities = new EnumMap<>(Direction.class);
-            return sidedCapabilities.computeIfAbsent(side, face -> LazyOptional.of(() -> sided(face)));
-        }
-        if (unsidedCapability == null || !unsidedCapability.isPresent()) {
-            unsidedCapability = LazyOptional.of(() -> this);
-        }
-        return unsidedCapability;
-    }
-
-    void invalidateCaps() {
-        if (unsidedCapability != null) {
-            unsidedCapability.invalidate();
-            unsidedCapability = null;
-        }
-        if (sidedCapabilities != null) {
-            sidedCapabilities.values().forEach(LazyOptional::invalidate);
-            sidedCapabilities.clear();
-        }
-    }
-//?}
 
     void detach() {
         detached = true;
-//? if <1.21.1 {
-        invalidateCaps();
-//?}
     }
 
     void save(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

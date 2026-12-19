@@ -23,8 +23,6 @@ import net.minecraft.world.item.ItemStack;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import java.util.EnumMap;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -41,11 +39,8 @@ final class SteamTurbineNode implements MachineControl {
     /** Returned to players who installed a rotor in an older version. */
     private ItemStack legacyRotor = ItemStack.EMPTY;
 
-//? if <1.21.1 {
-    private final EnumMap<Direction, LazyOptional<IFluidHandler>> sidedCapabilities = new EnumMap<>(Direction.class);
-    @Nullable
-    private LazyOptional<IFluidHandler> unsidedCapability;
-//?}
+    private final IFluidHandler unsidedInlet = new SteamInlet(null);
+    private final IFluidHandler[] sidedInlets = new IFluidHandler[Direction.values().length];
 
     SteamTurbineNode(EnergyNodeBlockEntity host, long inputRate) {
         this.host = host;
@@ -172,35 +167,21 @@ final class SteamTurbineNode implements MachineControl {
         return ComponentCoverAccess.fluids(host, side, new SteamInlet(side));
     }
 
-//? if >=1.21.1 {
-    /*IFluidHandler capability(@Nullable Direction side) {
-        return side == null ? new SteamInlet(null) : coveredInlet(side);
-    }
-*///?} else {
-    LazyOptional<IFluidHandler> capability(@Nullable Direction side) {
-        if (detached) return LazyOptional.empty();
-        if (unsidedCapability == null || !unsidedCapability.isPresent()) {
-            unsidedCapability = LazyOptional.of(() -> new SteamInlet(null));
+    @Nullable
+    IFluidHandler capability(@Nullable Direction side) {
+        if (detached) return null;
+        if (side == null) return unsidedInlet;
+        int index = side.ordinal();
+        IFluidHandler handler = sidedInlets[index];
+        if (handler == null) {
+            handler = coveredInlet(side);
+            sidedInlets[index] = handler;
         }
-        if (side == null) return unsidedCapability;
-        return sidedCapabilities.computeIfAbsent(side, face -> LazyOptional.of(() -> coveredInlet(face)));
+        return handler;
     }
-
-    void invalidateCaps() {
-        sidedCapabilities.values().forEach(LazyOptional::invalidate);
-        sidedCapabilities.clear();
-        if (unsidedCapability != null) {
-            unsidedCapability.invalidate();
-            unsidedCapability = null;
-        }
-    }
-//?}
 
     void detach() {
         detached = true;
-//? if <1.21.1 {
-        invalidateCaps();
-//?}
     }
 
     private static boolean isSteam(FluidStack fluid) {

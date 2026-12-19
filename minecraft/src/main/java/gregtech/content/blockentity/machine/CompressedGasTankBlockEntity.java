@@ -19,9 +19,6 @@ import net.minecraft.world.level.material.Fluid;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -38,10 +35,6 @@ public class CompressedGasTankBlockEntity extends GTBlockEntity implements IFlui
         gregtech.engine.fluid.CompressedGasReceiver {
     private final FluidTankGT tank;
     private final Set<FluidHazard> protections;
-
-//? if <1.21.1 {
-    @Nullable private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> this);
-//?}
 
     public CompressedGasTankBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -100,31 +93,10 @@ public class CompressedGasTankBlockEntity extends GTBlockEntity implements IFlui
         return entry == null ? stack.getFluid().getFluidType().getTemperature(stack) : entry.temperature();
     }
 
-//? if >=1.21.1 {
-/*    public IFluidHandler fluidCapability(@Nullable Direction side) {
-        return isRemoved() ? null : this;
-    }
-*///?} else {
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER && !isRemoved()) {
-            if (fluids == null || !fluids.isPresent()) fluids = LazyOptional.of(() -> this);
-            return fluids.cast();
-        }
-        return super.getCapability(cap, side);
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return this;
     }
-
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        if (fluids != null) fluids.invalidate();
-        fluids = null;
-    }
-
-    @Override public void reviveCaps() {
-        super.reviveCaps();
-        fluids = LazyOptional.of(() -> this);
-    }
-//?}
 
     @Override public int getTanks() { return 1; }
     @Override public FluidStack getFluidInTank(int index) { return index == 0 ? tank.getFluid() : FluidStack.EMPTY; }

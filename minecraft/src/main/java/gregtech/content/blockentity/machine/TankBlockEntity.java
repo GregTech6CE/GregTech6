@@ -33,13 +33,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -48,9 +43,6 @@ import org.jetbrains.annotations.Nullable;
 
 /** GT6 fluid container tile entity. Handles wood barrels, plastic canisters, and metal drums. */
 public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gregtech.engine.fluid.FluidToolTarget, gregtech.content.cover.PanelCoverHost, gregtech.api.sensor.ProgressSensorSource {
-//? if <1.21.1 {
-    private final java.util.Map<Direction, LazyOptional<IFluidHandler>> componentFaceCaps = new java.util.EnumMap<>(Direction.class);
-//?}
     private final gregtech.content.cover.ComponentCoverStorage componentCovers = new gregtech.content.cover.ComponentCoverStorage(this);
     @Override public net.minecraft.world.item.ItemStack getCover(Direction side) { return componentCovers.get(side); }
     @Override public boolean attachCover(Direction side, net.minecraft.world.item.ItemStack stack) { return componentCovers.attach(side,stack); }
@@ -76,11 +68,6 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
     private static final String NBT_TEMPERATURE = "gt.temperature";
     private static final String NBT_AUTO_OUTPUT = "gt.auto_output";
     private static final String NBT_SOFT_HAMMER = "gt.soft_hammer";
-
-    
-//? if <1.21.1 {
-    private LazyOptional<IFluidHandler> handler = LazyOptional.of(() -> this);
-//?}
 
     protected TankBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -313,53 +300,25 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
         return FluidHazards.isGas(fluid) ? 0 : 1 << normalOutputDirection(fluid).ordinal();
     }
 
-//? if >=1.21.1 {
-    /*public @Nullable IFluidHandler capabilityHandler(@Nullable Direction side) {
+    @Override
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
         if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return null;
         return side == null ? this : gregtech.content.cover.ComponentCoverAccess.fluids(this, side, this);
     }
-*///?} else {
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return LazyOptional.empty();
-            return side == null
-                    ? handler.cast()
-                    : componentFaceCaps.computeIfAbsent(side, face -> LazyOptional.of(() -> gregtech.content.cover.ComponentCoverAccess.fluids(this, face, this))).cast();
-        }
-        return super.getCapability(cap, side);
-    }
-//?}
 
     private void onContentsChanged() {
         setChanged();
-        if (level != null) {
-            int blocked = blockedFluidMask();
-            // The handler reads contents and covers live. Only output-side availability needs
-            // rediscovery; invalidating it on every amount change discards neighbouring caches.
-            boolean accessChanged = !fluidAccessKnown || blockedFluidMask != blocked;
-            fluidAccessKnown = true;
-            blockedFluidMask = blocked;
-            if (accessChanged) gregtech.platform.Mc.invalidateCapabilities(level, worldPosition);
-            if (!level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        int blocked = blockedFluidMask();
+        // The handler reads contents and covers live. Only output-side availability needs
+        // rediscovery; invalidating it on every amount change discards neighbouring caches.
+        boolean accessChanged = !fluidAccessKnown || blockedFluidMask != blocked;
+        fluidAccessKnown = true;
+        blockedFluidMask = blocked;
+        if (accessChanged) invalidateBlockCapabilities();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
     }
-
-//? if <1.21.1 {
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        handler.invalidate();
-        componentFaceCaps.values().forEach(LazyOptional::invalidate);
-        componentFaceCaps.clear();
-    }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        handler = LazyOptional.of(() -> this);
-    }
-//?}
 
     @Override
     public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {

@@ -43,18 +43,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?} else {
 @Mixin(value={
     gregtech.content.blockentity.GTBlockEntity.class,
-    gregtech.content.blockentity.energy.EnergyNodeBlockEntity.class,
-    gregtech.content.blockentity.energy.LaserConverterBlockEntity.class,
-    gregtech.content.blockentity.energy.PumpBlockEntity.class,
-    gregtech.content.blockentity.energy.ReactorCoreBlockEntity.class,
-    gregtech.content.blockentity.machine.BasicMachineBlockEntity.class,
     gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.BoilerTankBlockEntity.class,
-    gregtech.content.blockentity.machine.BurningBoxBlockEntity.class,
-    gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.ImplosionCompressorControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity.class,
-    gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity.class,
     gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity.class,
     gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity.class,
     gregtech.content.blockentity.machine.LargeHeatExchangerControllerBlockEntity.class,
@@ -62,9 +51,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     gregtech.content.blockentity.machine.MultiblockPortBlockEntity.class,
     gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity.class,
     gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity.class,
-    gregtech.content.blockentity.machine.PistonEngineBlockEntity.class,
     gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity.class,
-    gregtech.content.blockentity.machine.TankBlockEntity.class,
     gregtech.content.blockentity.sensor.SensorBlockEntity.class
 },remap=false)
 //?}
