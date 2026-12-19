@@ -2,6 +2,7 @@ package gregtech.engine.effect;
 
 import gregtech.platform.Mc;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -121,6 +122,11 @@ public final class MobEffectCompat {
     private static MobEffect unwrap(net.minecraft.core.Holder<MobEffect> effect) {
         return effect.value();
     }
+
+    public static void writeBeaconEffects(CompoundTag tag, String primary, String secondary) {
+        tag.putString("primary_effect", "minecraft:" + primary);
+        tag.putString("secondary_effect", "minecraft:" + secondary);
+    }
 *///?} else {
     @Nullable
     private static MobEffect resolve(@Nullable ResourceLocation id) {
@@ -129,6 +135,11 @@ public final class MobEffectCompat {
 
     private static MobEffect unwrap(MobEffect effect) {
         return effect;
+    }
+
+    public static void writeBeaconEffects(CompoundTag tag, String primary, String secondary) {
+        tag.putInt("Primary", MobEffect.getId(BuiltInRegistries.MOB_EFFECT.get(vanillaId(primary))));
+        tag.putInt("Secondary", MobEffect.getId(BuiltInRegistries.MOB_EFFECT.get(vanillaId(secondary))));
     }
 //?}
 }

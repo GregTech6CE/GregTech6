@@ -75,10 +75,8 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
     private boolean autoOutput;
     /** GT6 {@code mMode & B[1]}: the barrel is sealed, which makes it ferment its contents. */
     private boolean softHammerState;
-//? if >=1.21.1 {
-    /*private boolean fluidAccessKnown;
+    private boolean fluidAccessKnown;
     private int blockedFluidMask;
-*///?}
 
     private static final String NBT_TEMPERATURE = "gt.temperature";
     private static final String NBT_AUTO_OUTPUT = "gt.auto_output";
@@ -350,18 +348,16 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
 
     private void onContentsChanged() {
         setChanged();
-//? if >=1.21.1 {
-        /*if (level != null) {
+        if (level != null) {
             int blocked = blockedFluidMask();
             // The handler reads contents and covers live. Only output-side availability needs
             // rediscovery; invalidating it on every amount change discards neighbouring caches.
             boolean accessChanged = !fluidAccessKnown || blockedFluidMask != blocked;
             fluidAccessKnown = true;
             blockedFluidMask = blocked;
-            if (accessChanged) level.invalidateCapabilities(worldPosition);
+            if (accessChanged) gregtech.platform.Mc.invalidateCapabilities(level, worldPosition);
             if (!level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
-*///?}
     }
 
 //? if <1.21.1 {
@@ -419,9 +415,7 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
         autoOutput = tag.contains(NBT_AUTO_OUTPUT) && tag.getBoolean(NBT_AUTO_OUTPUT);
         softHammerState = tag.contains(NBT_SOFT_HAMMER) && tag.getBoolean(NBT_SOFT_HAMMER);
         if (tag.contains("gt.tank")) NbtCompat.readTank(tank, tag.getCompound("gt.tank"), lookup);
-//? if >=1.21.1 {
-        /*fluidAccessKnown = false;
-*///?}
+        fluidAccessKnown = false;
     }
 
     @Override

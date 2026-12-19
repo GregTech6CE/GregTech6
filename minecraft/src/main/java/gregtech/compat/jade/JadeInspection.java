@@ -1,5 +1,6 @@
 package gregtech.compat.jade;
 
+import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -70,17 +71,9 @@ final class JadeInspection {
             if (argument instanceof Label label) arg.putString("key", label.key());
             else if (argument instanceof gregtech.content.cover.CoverDisplayInfo.Text text) arg.putString("key", text.key());
             else if (argument instanceof ItemStack item) {
-//? if >=1.21.1 {
-                /*if (!item.isEmpty()) arg.put("item", item.save(accessor.getLevel().registryAccess()));
-*///?} else {
-                if (!item.isEmpty()) arg.put("item", item.save(new CompoundTag()));
-//?}
+                if (!item.isEmpty()) arg.put("item", NbtCompat.saveItem(item, accessor.getLevel().registryAccess()));
             } else if (argument instanceof FluidStack fluid) {
-//? if >=1.21.1 {
-                /*if (!fluid.isEmpty()) arg.put("fluid", fluid.save(accessor.getLevel().registryAccess()));
-*///?} else {
-                if (!fluid.isEmpty()) arg.put("fluid", fluid.writeToNBT(new CompoundTag()));
-//?}
+                if (!fluid.isEmpty()) arg.put("fluid", NbtCompat.saveFluid(fluid, accessor.getLevel().registryAccess()));
             } else arg.putString("text", String.valueOf(argument));
             args.add(arg);
         }
@@ -155,18 +148,10 @@ final class JadeInspection {
         var server = accessor.getServerData();
         boolean legacy = server.getBoolean(dataKey + "_inventory");
         if (legacy || server.getBoolean(dataKey + "_items")) {
-//? if >=1.21.1 {
-            /*tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_ITEM_STORAGE);
-*///?} else {
-            tooltip.remove(snownee.jade.api.Identifiers.UNIVERSAL_ITEM_STORAGE);
-//?}
+            tooltip.remove(JadeCompatIds.UNIVERSAL_ITEM_STORAGE);
         }
         if (legacy || server.getBoolean(dataKey + "_fluids")) {
-//? if >=1.21.1 {
-            /*tooltip.remove(snownee.jade.api.JadeIds.UNIVERSAL_FLUID_STORAGE);
-*///?} else {
-            tooltip.remove(snownee.jade.api.Identifiers.UNIVERSAL_FLUID_STORAGE);
-//?}
+            tooltip.remove(JadeCompatIds.UNIVERSAL_FLUID_STORAGE);
         }
         var rows = server.getList(dataKey, 10);
         var groups = new LinkedHashMap<String, List<CompoundTag>>();
@@ -217,19 +202,11 @@ final class JadeInspection {
     }
 
     private static ItemStack readItem(BlockAccessor accessor, CompoundTag arg) {
-//? if >=1.21.1 {
-        /*return ItemStack.parseOptional(accessor.getLevel().registryAccess(), arg.getCompound("item"));
-*///?} else {
-        return ItemStack.of(arg.getCompound("item"));
-//?}
+        return NbtCompat.readItem(arg.getCompound("item"), accessor.getLevel().registryAccess());
     }
 
     private static FluidStack readFluid(BlockAccessor accessor, CompoundTag arg) {
-//? if >=1.21.1 {
-        /*return FluidStack.parseOptional(accessor.getLevel().registryAccess(), arg.getCompound("fluid"));
-*///?} else {
-        return FluidStack.loadFluidStackFromNBT(arg.getCompound("fluid"));
-//?}
+        return NbtCompat.readFluid(arg.getCompound("fluid"), accessor.getLevel().registryAccess());
     }
 
     private static void renderLine(ITooltip tooltip, BlockAccessor accessor, CompoundTag row) {

@@ -1,5 +1,7 @@
 package gregtech.compat.jade;
 
+import static gregtech.compat.jade.JadeCompatIds.CORE_OBJECT_NAME;
+
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreDisplayNames;
@@ -14,11 +16,6 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-//? if >=1.21.1 {
-/*import static snownee.jade.api.JadeIds.CORE_OBJECT_NAME;
-*///?} else {
-import static snownee.jade.api.Identifiers.CORE_OBJECT_NAME;
-//?}
 
 /**
  * Replaces Jade's default ore title with the host-aware ore name from {@link OreBlock#STONE}.

@@ -1,8 +1,9 @@
 package gregtech.compat.jade;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
-import gregtech.api.material.GTMaterial;
+import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -30,9 +31,11 @@ public enum CrucibleJadeProvider implements IBlockComponentProvider, IServerData
     @Override
     public void appendServerData(CompoundTag tag, BlockAccessor accessor) {
         var entity = accessor.getBlockEntity();
-        SmeltingCrucibleBlockEntity crucible = entity instanceof SmeltingCrucibleBlockEntity direct ? direct
+        SmeltingCrucibleBlockEntity crucible = entity instanceof SmeltingCrucibleBlockEntity direct
+                ? direct
                 : entity instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity port
-                        ? (port.crucibleController() instanceof SmeltingCrucibleBlockEntity owner ? owner : null) : null;
+                        ? (port.crucibleController() instanceof SmeltingCrucibleBlockEntity owner ? owner : null)
+                        : null;
         if (crucible == null) return;
         appendCrucibleData(tag, crucible);
     }
@@ -58,8 +61,11 @@ public enum CrucibleJadeProvider implements IBlockComponentProvider, IServerData
         tag.putInt(NBT_FILL, crucible.getDisplayFillPercent());
         tag.putBoolean(NBT_MOLTEN, crucible.isDisplayedMolten());
         tag.putBoolean(NBT_WARNING, crucible.isMeltDownWarning());
-        tag.putBoolean("gt_crucible_break_meltdown", crucible.getBlockState().getBlock() instanceof SmeltingCrucibleBlock
-                && temperature >= gregtech.engine.machine.crucible.CrucibleHazards.BREAK_MELTDOWN_TEMPERATURE_K);
+        tag.putBoolean(
+                "gt_crucible_break_meltdown",
+                crucible.getBlockState().getBlock() instanceof SmeltingCrucibleBlock
+                        && temperature
+                                >= gregtech.engine.machine.crucible.CrucibleHazards.BREAK_MELTDOWN_TEMPERATURE_K);
         tag.putLong(NBT_MELT_LIMIT, crucible.getMeltDownLimitK());
         GTMaterial displayed = crucible.getDisplayedMaterial();
         if (displayed != null && displayed.isValid()) {
@@ -67,11 +73,7 @@ public enum CrucibleJadeProvider implements IBlockComponentProvider, IServerData
         }
         ItemStack cache = crucible.getCacheStack();
         if (!cache.isEmpty()) {
-//? if >=1.21.1 {
-            /*tag.put(NBT_CACHE, cache.save(crucible.getLevel().registryAccess()));
-*///?} else {
-            tag.put(NBT_CACHE, cache.save(new CompoundTag()));
-//?}
+            tag.put(NBT_CACHE, NbtCompat.saveItem(cache, crucible.getLevel().registryAccess()));
         }
     }
 
@@ -84,35 +86,42 @@ public enum CrucibleJadeProvider implements IBlockComponentProvider, IServerData
         long temperature = data.getLong(NBT_TEMPERATURE);
         JadeText.detail(tooltip, "jade.gt6ce.mold.temperature", temperature, data.getLong(NBT_MELT_LIMIT));
         if (data.getFloat("gt_crucible_contact") > 0)
-            JadeText.add(tooltip, Component.translatable("jade.gt6ce.omni.hot_surface", data.getFloat("gt_crucible_contact"))
-                    .withStyle(net.minecraft.ChatFormatting.RED));
+            JadeText.add(
+                    tooltip,
+                    Component.translatable("jade.gt6ce.omni.hot_surface", data.getFloat("gt_crucible_contact"))
+                            .withStyle(net.minecraft.ChatFormatting.RED));
         if (data.contains(NBT_FILL)) {
             JadeText.add(tooltip, Component.translatable("jade.gt6ce.crucible.fill", data.getInt(NBT_FILL)));
         }
         if (data.getBoolean(NBT_WARNING)) {
-            JadeText.add(tooltip, Component.translatable("jade.gt6ce.crucible.warning").withStyle(net.minecraft.ChatFormatting.RED));
+            JadeText.add(
+                    tooltip,
+                    Component.translatable("jade.gt6ce.crucible.warning").withStyle(net.minecraft.ChatFormatting.RED));
         }
         if (data.getBoolean("gt_crucible_break_meltdown")) {
-            JadeText.add(tooltip, Component.translatable("jade.gt6ce.crucible.break_meltdown")
-                    .withStyle(net.minecraft.ChatFormatting.RED));
+            JadeText.add(
+                    tooltip,
+                    Component.translatable("jade.gt6ce.crucible.break_meltdown")
+                            .withStyle(net.minecraft.ChatFormatting.RED));
         }
         for (var entry : data.getList(NBT_CONTENT, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             var row = (CompoundTag) entry;
             var material = gregtech.engine.material.GTMaterialRegistry.get(row.getString("material"));
-            String phase = temperature >= material.getBoilingPoint() ? "gas" : row.getBoolean("molten") ? "molten" : "solid";
+            String phase =
+                    temperature >= material.getBoilingPoint() ? "gas" : row.getBoolean("molten") ? "molten" : "solid";
             var line = Component.literal(gregtech.client.MaterialTooltips.displayUnits(row.getLong("amount")) + " ")
                     .append(gregtech.engine.material.MaterialPresentation.name(material))
-                    .append(" (").append(JadeText.phase(phase)).append(")");
+                    .append(" (")
+                    .append(JadeText.phase(phase))
+                    .append(")");
             JadeText.add(tooltip, Component.translatable("jade.gt6ce.crucible.content", line));
         }
         if (data.contains(NBT_CACHE, CompoundTag.TAG_COMPOUND)) {
-//? if >=1.21.1 {
-            /*ItemStack cache = ItemStack.parseOptional(accessor.getLevel().registryAccess(),data.getCompound(NBT_CACHE));
-*///?} else {
-            ItemStack cache = ItemStack.of(data.getCompound(NBT_CACHE));
-//?}
-            JadeText.add(tooltip, Component.translatable("jade.gt6ce.crucible.cache",
-                    cache.getHoverName(), cache.getCount()));
+            ItemStack cache = NbtCompat.readItem(
+                    data.getCompound(NBT_CACHE), accessor.getLevel().registryAccess());
+            JadeText.add(
+                    tooltip,
+                    Component.translatable("jade.gt6ce.crucible.cache", cache.getHoverName(), cache.getCount()));
         }
     }
 
@@ -120,5 +129,4 @@ public enum CrucibleJadeProvider implements IBlockComponentProvider, IServerData
     public ResourceLocation getUid() {
         return UID;
     }
-
 }
