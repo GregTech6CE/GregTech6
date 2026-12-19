@@ -47,12 +47,11 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-import org.jetbrains.annotations.NotNull;
 //?}
 
 /**
@@ -124,11 +123,16 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
             previous.dropContents();
             setChanged();
         }
-//? if >=1.21.1 {
-        /*if (level != null) level.invalidateCapabilities(worldPosition);
-*///?} else {
-        forgeEnergy.invalidateCaps();
-//?}
+        invalidateBlockCapabilities();
+    }
+
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction previousFacing = facing();
+        super.setBlockState(state);
+        if (facing() != previousFacing) {
+            invalidateBlockCapabilities();
+        }
     }
 
     @Override
@@ -660,49 +664,22 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
 
     // Platform capabilities
 
-//? if >=1.21.1 {
-    /*public IEnergyStorage energyCapability(@Nullable Direction side) {
+    @Override
+    protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
         return forgeEnergy.exposes(side) ? forgeEnergy.capability(side) : null;
     }
 
-    public IItemHandler itemCapability(@Nullable Direction side) {
+    @Override
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
         var slots = batterySlots();
         return slots == null ? null : slots.capability(side);
     }
 
-    public IFluidHandler fluidCapability(@Nullable Direction side) {
+    @Override
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
         var turbine = behavior.turbine();
         return turbine != null && turbine.exposesInlet(side) ? turbine.capability(side) : null;
     }
-*///?} else {
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ENERGY && forgeEnergy.exposes(side)) {
-            return forgeEnergy.capability(side).cast();
-        }
-
-        if (capability == ForgeCapabilities.ITEM_HANDLER) {
-            var slots = batterySlots();
-            if (slots != null) return slots.capability(side).cast();
-        }
-
-        if (capability == ForgeCapabilities.FLUID_HANDLER) {
-            var turbine = behavior.turbine();
-            if (turbine != null && turbine.exposesInlet(side)) return turbine.capability(side).cast();
-        }
-        return super.getCapability(capability, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        var slots = batterySlots();
-        if (slots != null) slots.invalidateCaps();
-        var turbine = behavior.turbine();
-        if (turbine != null) turbine.invalidateCaps();
-        forgeEnergy.invalidateCaps();
-    }
-//?}
 
     // Saved state
 

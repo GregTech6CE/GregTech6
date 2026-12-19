@@ -23,9 +23,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
@@ -52,9 +49,6 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
     private final gregtech.engine.energy.EnergyConversionMeter conversionMeter = new gregtech.engine.energy.EnergyConversionMeter();
 
     public gregtech.engine.energy.EnergyConversionMeter conversionMeter() { return conversionMeter; }
-//? if <1.21.1 {
-    @Nullable private LazyOptional<IFluidHandler> fluids;
-//?}
     private final gregtech.api.platform.machine.MachineControl control = gregtech.engine.machine.MachineControls.switchable(this,
             () -> !stopped, value -> { stopped = !value; setChanged(); }, () -> stored > 0, () -> emitted);
 
@@ -206,14 +200,20 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
 
     protected Direction front() { return getBlockState().getValue(FuelGeneratorBlock.FACING); }
 
-    protected boolean acceptsFluid(@Nullable Direction side) { return true; }
-
-//? if >=1.21.1 {
-/*    public IFluidHandler fluidCapability(@Nullable Direction side) {
-        return !isRemoved() && acceptsFluid(side) ? this : null;
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction oldFacing = getBlockState().hasProperty(FuelGeneratorBlock.FACING)
+                ? getBlockState().getValue(FuelGeneratorBlock.FACING) : null;
+        super.setBlockState(state);
+        Direction newFacing = state.hasProperty(FuelGeneratorBlock.FACING)
+                ? state.getValue(FuelGeneratorBlock.FACING) : null;
+        if (oldFacing != newFacing) {
+            invalidateBlockCapabilities();
+        }
     }
 
-*///?}
+    protected boolean acceptsFluid(@Nullable Direction side) { return true; }
+
     protected GregTechTags.Tag energyType() {
         if (energy != null) return energy;
         String name = declaration().output().type().name();
@@ -340,22 +340,10 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         return isRemoved() ? null : filling ? toolFill : toolDrain;
     }
 
-//? if <1.21.1 {
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        if (fluids != null) fluids.invalidate();
-        fluids = null;
-    }
-
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER && acceptsFluid(side)) {
-            if (fluids == null || !fluids.isPresent()) fluids = LazyOptional.of(() -> this);
-            return fluids.cast();
-        }
-        return super.getCapability(cap, side);
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return acceptsFluid(side) ? this : null;
     }
-//?}
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

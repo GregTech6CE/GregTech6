@@ -13,9 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.energy.IEnergyStorage;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 //?}
 
@@ -32,32 +29,13 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
     public gregtech.engine.energy.EnergyConversionMeter conversionMeter() { return conversionMeter; }
     public long lastMeasuredInput() { return level == null ? 0 : conversionMeter.input(level.getGameTime()); }
     public long lastMeasuredOutput() { return level == null ? 0 : conversionMeter.output(level.getGameTime()); }
-//? if >=1.21.1 {
-    /*private final java.util.Map<Direction, IEnergyStorage> feOutputs = new java.util.EnumMap<>(Direction.class);
+    private final java.util.Map<Direction, IEnergyStorage> feOutputs = new java.util.EnumMap<>(Direction.class);
 
-    public IEnergyStorage energyHandler(@Nullable Direction side) {
+    @Override
+    protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
         if (side == null || !isEnergyEmittingTo(GregTechTags.Energy.KU, side, true)) return null;
         return feOutputs.computeIfAbsent(side, FeOutput::new);
     }
-*///?} else {
-    private final java.util.Map<Direction, LazyOptional<IEnergyStorage>> feOutputs = new java.util.EnumMap<>(Direction.class);
-
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ENERGY && side != null
-                && isEnergyEmittingTo(GregTechTags.Energy.KU, side, true)) {
-            return feOutputs.computeIfAbsent(side, face -> LazyOptional.of(() -> new FeOutput(face))).cast();
-        }
-        return super.getCapability(capability, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        feOutputs.values().forEach(LazyOptional::invalidate);
-        feOutputs.clear();
-    }
-//?}
 
     private final class FeOutput implements IEnergyStorage {
         private final Direction side;
@@ -107,7 +85,7 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
 
     public FaceConfig getFaceConfig() { return resolvedFaceConfig(); }
 
-    public void setFaceConfig(FaceConfig fc) { this.faceConfig = fc; setChanged(); }
+    public void setFaceConfig(FaceConfig fc) { this.faceConfig = fc; invalidateBlockCapabilities(); setChanged(); }
 
     // ── IEnergyBlock — type checks ────────────────────────────────────────
 
@@ -299,6 +277,15 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
             return st.getValue(net.minecraft.world.level.block.DirectionalBlock.FACING);
         }
         return Direction.NORTH;
+    }
+
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction previousFacing = facing();
+        super.setBlockState(state);
+        if (facing() != previousFacing) {
+            invalidateBlockCapabilities();
+        }
     }
 
     // ── Direction transformation (6-way DirectionalBlock) ──────────────────

@@ -62,25 +62,19 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity imple
             return slot == ASH_SLOT ? inventory.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
         }
     };
-//? if >=1.21.1 {
-    /*public net.neoforged.neoforge.items.IItemHandler itemCapability(@Nullable Direction side) {
-        return isRemoved() || side == getFrontFacing() ? null : automation;
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction oldFacing = getFrontFacing();
+        super.setBlockState(state);
+        if (getFrontFacing() != oldFacing) {
+            invalidateBlockCapabilities();
+        }
     }
-*///?} else {
-    private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> itemCapability =
-            net.minecraftforge.common.util.LazyOptional.of(() -> automation);
-    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable Direction side) {
-        if (capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER && side != getFrontFacing())
-            return itemCapability.cast();
-        return super.getCapability(capability, side);
+
+    @Override
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return side != getFrontFacing() ? automation : null;
     }
-    @Override public void invalidateCaps() { super.invalidateCaps(); itemCapability.invalidate(); }
-    @Override public void reviveCaps() {
-        super.reviveCaps();
-        itemCapability = net.minecraftforge.common.util.LazyOptional.of(() -> automation);
-    }
-//?}
 
     private long energy;
     private boolean burning;

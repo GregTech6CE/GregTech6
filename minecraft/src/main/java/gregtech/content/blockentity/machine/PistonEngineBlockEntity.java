@@ -12,6 +12,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.energy.IEnergyStorage;
+*///?} else {
+import net.minecraftforge.energy.IEnergyStorage;
+//?}
 
 import javax.annotation.Nullable;
 
@@ -34,11 +39,7 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity impl
         };
     }
     private long engineTimer;
-//? if >=1.21.1 {
-    /*private final java.util.Map<Direction, net.neoforged.neoforge.energy.IEnergyStorage> fluxPorts = new java.util.EnumMap<>(Direction.class);
-*///?} else {
-    private final java.util.Map<Direction, net.minecraftforge.common.util.LazyOptional<net.minecraftforge.energy.IEnergyStorage>> fluxPorts = new java.util.EnumMap<>(Direction.class);
-//?}
+    private final java.util.Map<Direction, IEnergyStorage> fluxPorts = new java.util.EnumMap<>(Direction.class);
     protected PistonEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
     @Override public FaceConfig defaultFaceConfig() { return FaceConfig.builder().energyIn(FaceConfig.BACK).energyOut(FaceConfig.FRONT).build(); }
     @Override protected FaceConfig resolvedFaceConfig() { return defaultFaceConfig(); }
@@ -71,40 +72,20 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity impl
     @Override public long doExtract(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) { return 0; }
     @Override public long getEnergyStored(GregTechTags.Tag type, Direction side) { return type == inputEnergyType() ? pistonState.energy() : 0; }
     @Override public long getEnergyCapacity(GregTechTags.Tag type, Direction side) { return type == inputEnergyType() ? inputRate() * 2 : 0; }
-//? if >=1.21.1 {
-    /*public net.neoforged.neoforge.energy.IEnergyStorage energyHandler(Direction side) {
-        if (inputEnergyType()!=GregTechTags.Energy.RF||side==null||side!=facing().getOpposite())return super.energyHandler(side);
-        return fluxPorts.computeIfAbsent(side,face->new net.neoforged.neoforge.energy.IEnergyStorage(){
-            public int receiveEnergy(int amount,boolean simulate){return (int)doInject(GregTechTags.Energy.RF,face,1,amount,!simulate);}
-            public int extractEnergy(int amount,boolean simulate){return 0;}
-            public int getEnergyStored(){return (int)Math.min(Integer.MAX_VALUE,pistonState.energy());}
-            public int getMaxEnergyStored(){return (int)Math.min(Integer.MAX_VALUE,inputRate()*2);}
-            public boolean canExtract(){return false;}
-            public boolean canReceive(){return isEnergyAcceptingFrom(GregTechTags.Energy.RF,face,false);}
+    @Override
+    protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
+        if (inputEnergyType() != GregTechTags.Energy.RF || side == null || side != facing().getOpposite()) {
+            return super.getEnergyCapability(side);
+        }
+        return fluxPorts.computeIfAbsent(side, face -> new IEnergyStorage() {
+            @Override public int receiveEnergy(int amount, boolean simulate) { return (int) doInject(GregTechTags.Energy.RF, face, 1, amount, !simulate); }
+            @Override public int extractEnergy(int amount, boolean simulate) { return 0; }
+            @Override public int getEnergyStored() { return (int) Math.min(Integer.MAX_VALUE, pistonState.energy()); }
+            @Override public int getMaxEnergyStored() { return (int) Math.min(Integer.MAX_VALUE, inputRate() * 2); }
+            @Override public boolean canExtract() { return false; }
+            @Override public boolean canReceive() { return isEnergyAcceptingFrom(GregTechTags.Energy.RF, face, false); }
         });
     }
-*///?} else {
-    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            net.minecraftforge.common.capabilities.Capability<T> capability, Direction side) {
-        if (capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY && inputEnergyType() == GregTechTags.Energy.RF
-                && side != null && side == facing().getOpposite()) {
-            return fluxPorts.computeIfAbsent(side, face -> net.minecraftforge.common.util.LazyOptional.of(() -> new net.minecraftforge.energy.IEnergyStorage() {
-                public int receiveEnergy(int amount, boolean simulate) { return (int) doInject(GregTechTags.Energy.RF, face, 1, amount, !simulate); }
-                public int extractEnergy(int amount, boolean simulate) { return 0; }
-                public int getEnergyStored() { return (int) Math.min(Integer.MAX_VALUE, pistonState.energy()); }
-                public int getMaxEnergyStored() { return (int) Math.min(Integer.MAX_VALUE, inputRate() * 2); }
-                public boolean canExtract() { return false; }
-                public boolean canReceive() { return isEnergyAcceptingFrom(GregTechTags.Energy.RF, face, false); }
-            })).cast();
-        }
-        return super.getCapability(capability, side);
-    }
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        fluxPorts.values().forEach(net.minecraftforge.common.util.LazyOptional::invalidate);
-        fluxPorts.clear();
-    }
-//?}
     public void cyclePower() { pistonState.cycleMode(); syncToClient(); }
     public void toggleStopped() { pistonState.toggleStopped(); syncToClient(); }
     public long operatingInput() { return pistonState.input(inputRate()); }

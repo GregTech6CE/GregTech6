@@ -23,9 +23,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -40,10 +37,8 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
     SteamEngineData spec;
     FluidTankGT steamTank;
     FluidTankGT distilledWaterTank;
-//? if <1.21.1 {
-    LazyOptional<IFluidHandler> fluidInCap;
-    LazyOptional<IFluidHandler> fluidOutCap;
-//?}
+    @Nullable private IFluidHandler steamInputHandler;
+    @Nullable private IFluidHandler waterOutputHandler;
     boolean enabled = true;
     boolean shutdown;
     private boolean emitted,working;
@@ -82,7 +77,10 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
         this.clientOutputRate = spec.outputRate();
         this.steamTank = new FluidTankGT(spec.steamCapacity()).setOnChanged(this::setChanged);
         this.distilledWaterTank = new FluidTankGT(spec.steamCapacity()).setOnChanged(this::setChanged);
+        this.steamInputHandler = null;
+        this.waterOutputHandler = null;
         this.faceConfig = defaultFaceConfig();
+        invalidateBlockCapabilities();
     }
 
     public SteamEngineData spec() { return spec; }
@@ -177,42 +175,23 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
 
     // ---- Capabilities -------------------------------------------------------
 
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidHandler(@Nullable Direction side) {
+    @Override
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
         FaceConfig fc = resolvedFaceConfig();
-        if (steamTank != null && (side == null || FaceConfig.has(fc.fluidInputs(), relativeDir(side)))) return steamInput();
-        if (distilledWaterTank != null && (side == null || FaceConfig.has(fc.fluidOutputs(), relativeDir(side)))) return new gregtech.engine.fluid.FluidPort(distilledWaterTank, false, true);
+        if (steamTank != null && (side == null || FaceConfig.has(fc.fluidInputs(), relativeDir(side)))) {
+            if (steamInputHandler == null) {
+                steamInputHandler = steamInput();
+            }
+            return steamInputHandler;
+        }
+        if (distilledWaterTank != null && (side == null || FaceConfig.has(fc.fluidOutputs(), relativeDir(side)))) {
+            if (waterOutputHandler == null) {
+                waterOutputHandler = new gregtech.engine.fluid.FluidPort(distilledWaterTank, false, true);
+            }
+            return waterOutputHandler;
+        }
         return null;
     }
-*///?} else {
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            FaceConfig fc = resolvedFaceConfig();
-            if (steamTank != null && (side == null || FaceConfig.has(fc.fluidInputs(), relativeDir(side)))) {
-                if (fluidInCap == null || !fluidInCap.isPresent()) {
-                    fluidInCap = LazyOptional.of(this::steamInput);
-                }
-                return fluidInCap.cast();
-            }
-            if (distilledWaterTank != null && (side == null || FaceConfig.has(fc.fluidOutputs(), relativeDir(side)))) {
-                if (fluidOutCap == null || !fluidOutCap.isPresent()) {
-                    fluidOutCap = LazyOptional.of(() -> new gregtech.engine.fluid.FluidPort(distilledWaterTank,false,true));
-                }
-                return fluidOutCap.cast();
-            }
-            return LazyOptional.empty();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (fluidInCap != null) { fluidInCap.invalidate(); fluidInCap = null; }
-        if (fluidOutCap != null) { fluidOutCap.invalidate(); fluidOutCap = null; }
-    }
-//?}
     // ---- NBT ----------------------------------------------------------------
 
     @Override

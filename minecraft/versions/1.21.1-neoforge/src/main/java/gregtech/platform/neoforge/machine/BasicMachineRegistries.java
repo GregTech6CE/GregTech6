@@ -1,13 +1,5 @@
 package gregtech.platform.neoforge.machine;
 
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
-import gregtech.content.blockentity.machine.BehaviorMachineBlockEntity;
-import gregtech.content.blockentity.machine.CompressedGasTankBlockEntity;
-import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
-import gregtech.content.registry.BehaviorMachineRegistration;
-import gregtech.content.registry.CompressedGasTankRegistration;
-import gregtech.content.registry.FuelGeneratorRegistration;
-import gregtech.content.registry.GTBasicMachines;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
@@ -20,22 +12,6 @@ public final class BasicMachineRegistries {
                 Capabilities.ItemHandler.BLOCK,
                 gregtech.content.registry.GTBlockEntities.BEDROCK_DRILL.get(),
                 gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity::itemCapability);
-        event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.REACTOR_CORE.get(),
-                gregtech.content.blockentity.energy.ReactorCoreBlockEntity::fluidCapability);
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.REACTOR_CORE.get(),
-                gregtech.content.blockentity.energy.ReactorCoreBlockEntity::itemCapability);
-        event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.REACTOR_CORE_2X2.get(),
-                gregtech.content.blockentity.energy.ReactorCoreBlockEntity::fluidCapability);
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.REACTOR_CORE_2X2.get(),
-                gregtech.content.blockentity.energy.ReactorCoreBlockEntity::itemCapability);
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
                 gregtech.content.registry.GTBlockEntities.BEDROCK_DRILL.get(),
@@ -71,22 +47,6 @@ public final class BasicMachineRegistries {
                 gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity::fluidCapability);
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.COKE_OVEN.get(),
-                gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity::itemCapability);
-        event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.COKE_OVEN.get(),
-                gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity::fluidCapability);
-        event.registerBlockEntity(
-                Capabilities.FluidHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.CRYO_DISTILLATION.get(),
-                gregtech.content.blockentity.machine.CryoDistillationControllerBlockEntity::fluidCapability);
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
-                gregtech.content.registry.GTBlockEntities.CRYO_DISTILLATION.get(),
-                gregtech.content.blockentity.machine.CryoDistillationControllerBlockEntity::itemCapability);
-        event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
                 gregtech.content.registry.GTBlockEntities.MULTIBLOCK_PORT.get(),
                 gregtech.content.blockentity.machine.MultiblockPortBlockEntity::itemCapability);
         event.registerBlockEntity(
@@ -109,23 +69,5 @@ public final class BasicMachineRegistries {
                 Capabilities.FluidHandler.BLOCK,
                 gregtech.content.registry.GTBlockEntities.ADDON_FUNCTIONAL_PART.get(),
                 gregtech.content.blockentity.machine.AddonFunctionalPartBlockEntity::fluidCapability);
-        for (var type : GTBasicMachines.types()) {
-            event.registerBlockEntity(
-                    Capabilities.ItemHandler.BLOCK, type.get(), BasicMachineBlockEntity::itemCapability);
-            event.registerBlockEntity(
-                    Capabilities.FluidHandler.BLOCK, type.get(), BasicMachineBlockEntity::fluidCapability);
-        }
-        for (var type : BehaviorMachineRegistration.types()) {
-            event.registerBlockEntity(
-                    Capabilities.ItemHandler.BLOCK, type.get(), BehaviorMachineBlockEntity::itemCapability);
-            event.registerBlockEntity(
-                    Capabilities.FluidHandler.BLOCK, type.get(), BehaviorMachineBlockEntity::fluidCapability);
-        }
-        for (var type : FuelGeneratorRegistration.types())
-            event.registerBlockEntity(
-                    Capabilities.FluidHandler.BLOCK, type.get(), FuelGeneratorBlockEntity::fluidCapability);
-        for (var type : CompressedGasTankRegistration.types())
-            event.registerBlockEntity(
-                    Capabilities.FluidHandler.BLOCK, type.get(), CompressedGasTankBlockEntity::fluidCapability);
     }
 }

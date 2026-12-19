@@ -17,9 +17,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -48,9 +45,7 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
     FluidTankGT exhaustTank = new FluidTankGT().setOnChanged(this::setChanged);
 
 
-//? if <1.21.1 {
-    @Nullable private LazyOptional<IFluidHandler> fluidCap;
-//?}
+    private final IFluidHandler dieselFluidHandler = new DieselFluidHandler(this);
 
     public KineticDieselEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -237,26 +232,10 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
 
     // ── Capabilities ─────────────────────────────────────────────────────────
 
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidHandler(@Nullable Direction side){return isRemoved() ? null : new DieselFluidHandler(this);}
-*///?} else {
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        if (fluidCap != null) { fluidCap.invalidate(); fluidCap = null; }
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return dieselFluidHandler;
     }
-
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER && !isRemoved()) {
-            if (fluidCap == null || !fluidCap.isPresent()) {
-                fluidCap = LazyOptional.of(() -> new DieselFluidHandler(this));
-            }
-            return fluidCap.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-//?}
 
     private record DieselFluidHandler(KineticDieselEngineBlockEntity be) implements IFluidHandler {
         @Override

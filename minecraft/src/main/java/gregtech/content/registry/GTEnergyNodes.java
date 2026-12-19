@@ -22,9 +22,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.*;
-*///?}
 
 /**
  * GT6 energy-net node devices: electric motors (EU→RU), dynamos (RU→EU),
@@ -37,8 +34,7 @@ public final class GTEnergyNodes {
 
     public static RegisteredBlockEntity<EnergyNodeBlockEntity> ENERGY_NODE;
 
-    private GTEnergyNodes() {
-    }
+    private GTEnergyNodes() {}
 
     private static Block[] supportedBlocks() {
         var blocks = new ArrayList<Block>();
@@ -46,18 +42,6 @@ public final class GTEnergyNodes {
         GTGearboxes.allTransformers().forEach(holder -> blocks.add(holder.get()));
         return blocks.toArray(Block[]::new);
     }
-
-//? if >=1.21.1 {
-    /*public static void capabilities(RegisterCapabilitiesEvent event) {
-        var type = ENERGY_NODE.get();
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, type,
-                EnergyNodeBlockEntity::energyCapability);
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type,
-                EnergyNodeBlockEntity::itemCapability);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, type,
-                EnergyNodeBlockEntity::fluidCapability);
-    }
-*///?}
 
     public static RegisteredBlock<gregtech.content.block.energy.ReactorCoreBlock> REACTOR_CORE_BLOCK;
     public static RegisteredBlock<ReactorCasingBlock> REACTOR_CASING;
@@ -67,11 +51,10 @@ public final class GTEnergyNodes {
         REACTOR_CORE_BLOCK = registrar.block(
                 gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE,
                 "reactor_core",
-                () -> new gregtech.content.block.energy.ReactorCoreBlock(
-                        BlockBehaviour.Properties.of()
-                                .mapColor(MapColor.METAL)
-                                .strength(8.0f, 12.0f)
-                                .requiresCorrectToolForDrops()),
+                () -> new gregtech.content.block.energy.ReactorCoreBlock(BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.METAL)
+                        .strength(8.0f, 12.0f)
+                        .requiresCorrectToolForDrops()),
                 block -> new BlockItem(block, new Item.Properties()));
 
         REACTOR_CASING = registrar.block(
@@ -90,7 +73,8 @@ public final class GTEnergyNodes {
         ENERGY_NODE = registrar.blockEntity(
                 gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE,
                 "energy_node",
-                () -> BlockEntityType.Builder.of(EnergyNodeBlockEntity::new, supportedBlocks()).build(null));
+                () -> BlockEntityType.Builder.of(EnergyNodeBlockEntity::new, supportedBlocks())
+                        .build(null));
     }
 
     public static List<RegisteredBlock<EnergyNodeBlock>> all() {
@@ -101,10 +85,12 @@ public final class GTEnergyNodes {
         var block = registrar.block(
                 gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE,
                 spec.id(),
-                () -> createBlock(spec, BlockBehaviour.Properties.of()
-                        .mapColor(MapColor.METAL)
-                        .strength(4.0f, 4.0f)
-                        .requiresCorrectToolForDrops()),
+                () -> createBlock(
+                        spec,
+                        BlockBehaviour.Properties.of()
+                                .mapColor(MapColor.METAL)
+                                .strength(4.0f, 4.0f)
+                                .requiresCorrectToolForDrops()),
                 node -> new BlockItem(node, itemProperties(spec)));
         ALL.add(block);
     }
@@ -119,14 +105,17 @@ public final class GTEnergyNodes {
             case ELECTRIC_TRANSFORMER -> new ElectricTransformerBlock(spec, props);
             case SOLAR -> new SolarPanelBlock(spec, props.noOcclusion());
             case ROTATION_TRANSFORMER -> new EnergyNodeBlock(spec, props);
-            case BUFFERED -> spec.kind() == EnergyNodeSpec.Kind.MAGNET
-                    ? new MagnetMachineBlock(spec, props) : new EnergyNodeBlock(spec, props);
+            case BUFFERED ->
+                spec.kind() == EnergyNodeSpec.Kind.MAGNET
+                        ? new MagnetMachineBlock(spec, props)
+                        : new EnergyNodeBlock(spec, props);
         };
     }
 
     private static Item.Properties itemProperties(EnergyNodeSpec spec) {
         return spec.deviceType() == DeviceType.STEAM_TURBINE
-                ? new Item.Properties().stacksTo(16) : new Item.Properties();
+                ? new Item.Properties().stacksTo(16)
+                : new Item.Properties();
     }
 
     private static void registerSpecifications(ContentRegistrar registrar) {

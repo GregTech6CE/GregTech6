@@ -1,23 +1,28 @@
 package gregtech.content.block.machine;
 
-import gregtech.engine.tool.MachineRotationType;
-import gregtech.engine.tool.ToolInteractionSpec;
-import gregtech.engine.tool.ToolInteractionTarget;
-import gregtech.engine.energy.FaceConfig;
-import gregtech.engine.machine.EngineSpec;
-import gregtech.engine.machine.EngineType;
-import gregtech.engine.machine.GTMachineBlock;
-import gregtech.engine.machine.MachineSpec;
-import gregtech.engine.machine.RotationEngineSpec;
-import gregtech.content.material.generated.WoodMaterials;
-import gregtech.engine.tool.GTToolHelper;
-import gregtech.engine.tool.GTToolType;
+import gregtech.content.block.GTDirectionalBlock;
 import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
 import gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticElectricEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticFluxEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticRotationEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
+import gregtech.content.material.generated.WoodMaterials;
+import gregtech.engine.energy.FaceConfig;
+import gregtech.engine.machine.EngineSpec;
+import gregtech.engine.machine.EngineType;
+import gregtech.engine.machine.GTMachineBlock;
+import gregtech.engine.machine.MachineSpec;
+import gregtech.engine.machine.RotationEngineSpec;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
+import gregtech.engine.tool.MachineRotationType;
+import gregtech.engine.tool.ToolInteractionSpec;
+import gregtech.engine.tool.ToolInteractionTarget;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -29,7 +34,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -42,15 +46,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import javax.annotation.Nullable;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.function.Supplier;
 
-import gregtech.content.block.GTDirectionalBlock;
 /** KU generator engine block. 6-directional facing (DirectionalBlock), no GUI. */
-public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMachineBlock, ToolInteractionTarget,
-        gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry {
+public class EngineBlock extends GTDirectionalBlock
+        implements EntityBlock,
+                GTMachineBlock,
+                ToolInteractionTarget,
+                gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     @Override
@@ -62,37 +64,50 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
     }
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
+
     static {
         // Down-facing: front plate at y=0-2, back at y=14-16, middle bar along Y
-        SHAPES.put(Direction.DOWN, Shapes.or(
-                Shapes.box(0, 0, 0, 1, 0.125, 1),
-                Shapes.box(0, 0.875, 0, 1, 1, 1),
-                Shapes.box(0.0625, 0.125, 0.0625, 0.9375, 0.875, 0.9375)));
+        SHAPES.put(
+                Direction.DOWN,
+                Shapes.or(
+                        Shapes.box(0, 0, 0, 1, 0.125, 1),
+                        Shapes.box(0, 0.875, 0, 1, 1, 1),
+                        Shapes.box(0.0625, 0.125, 0.0625, 0.9375, 0.875, 0.9375)));
         // Up-facing: front plate at y=14-16, back at y=0-2
-        SHAPES.put(Direction.UP, Shapes.or(
-                Shapes.box(0, 0.875, 0, 1, 1, 1),
-                Shapes.box(0, 0, 0, 1, 0.125, 1),
-                Shapes.box(0.0625, 0.125, 0.0625, 0.9375, 0.875, 0.9375)));
+        SHAPES.put(
+                Direction.UP,
+                Shapes.or(
+                        Shapes.box(0, 0.875, 0, 1, 1, 1),
+                        Shapes.box(0, 0, 0, 1, 0.125, 1),
+                        Shapes.box(0.0625, 0.125, 0.0625, 0.9375, 0.875, 0.9375)));
         // North-facing: front at z=14-16, back at z=0-2, middle along Z
-        SHAPES.put(Direction.NORTH, Shapes.or(
-                Shapes.box(0, 0, 0.875, 1, 1, 1),
-                Shapes.box(0, 0, 0, 1, 1, 0.125),
-                Shapes.box(0.0625, 0.0625, 0.125, 0.9375, 0.9375, 0.875)));
+        SHAPES.put(
+                Direction.NORTH,
+                Shapes.or(
+                        Shapes.box(0, 0, 0.875, 1, 1, 1),
+                        Shapes.box(0, 0, 0, 1, 1, 0.125),
+                        Shapes.box(0.0625, 0.0625, 0.125, 0.9375, 0.9375, 0.875)));
         // South-facing: front at z=0-2, back at z=14-16
-        SHAPES.put(Direction.SOUTH, Shapes.or(
-                Shapes.box(0, 0, 0, 1, 1, 0.125),
-                Shapes.box(0, 0, 0.875, 1, 1, 1),
-                Shapes.box(0.0625, 0.0625, 0.125, 0.9375, 0.9375, 0.875)));
+        SHAPES.put(
+                Direction.SOUTH,
+                Shapes.or(
+                        Shapes.box(0, 0, 0, 1, 1, 0.125),
+                        Shapes.box(0, 0, 0.875, 1, 1, 1),
+                        Shapes.box(0.0625, 0.0625, 0.125, 0.9375, 0.9375, 0.875)));
         // West-facing: front at x=0-2, back at x=14-16, middle along X
-        SHAPES.put(Direction.WEST, Shapes.or(
-                Shapes.box(0, 0, 0, 0.125, 1, 1),
-                Shapes.box(0.875, 0, 0, 1, 1, 1),
-                Shapes.box(0.125, 0.0625, 0.0625, 0.875, 0.9375, 0.9375)));
+        SHAPES.put(
+                Direction.WEST,
+                Shapes.or(
+                        Shapes.box(0, 0, 0, 0.125, 1, 1),
+                        Shapes.box(0.875, 0, 0, 1, 1, 1),
+                        Shapes.box(0.125, 0.0625, 0.0625, 0.875, 0.9375, 0.9375)));
         // East-facing: front at x=14-16, back at x=0-2
-        SHAPES.put(Direction.EAST, Shapes.or(
-                Shapes.box(0.875, 0, 0, 1, 1, 1),
-                Shapes.box(0, 0, 0, 0.125, 1, 1),
-                Shapes.box(0.125, 0.0625, 0.0625, 0.875, 0.9375, 0.9375)));
+        SHAPES.put(
+                Direction.EAST,
+                Shapes.or(
+                        Shapes.box(0.875, 0, 0, 1, 1, 1),
+                        Shapes.box(0, 0, 0, 0.125, 1, 1),
+                        Shapes.box(0.125, 0.0625, 0.0625, 0.875, 0.9375, 0.9375)));
     }
 
     private final EngineType engineType;
@@ -105,23 +120,36 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
         this.engineSpec = engineSpec;
         this.engineType = engineSpec.type();
         this.machineSpec = machineSpec;
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.DOWN).setValue(LIT, false));
+        registerDefaultState(
+                defaultBlockState().setValue(FACING, Direction.DOWN).setValue(LIT, false));
     }
 
-    public EngineType engineType() { return engineType; }
-    public MachineSpec machineSpec() { return machineSpec; }
-    public <T extends EngineSpec> T engineSpec(Class<T> type) { return type.cast(engineSpec); }
+    public EngineType engineType() {
+        return engineType;
+    }
 
-    public void setBeTypeSupplier(Supplier<BlockEntityType<?>> s) { this.beTypeSupplier = s; }
-    public BlockEntityType<?> getBeType() { return beTypeSupplier != null ? beTypeSupplier.get() : null; }
+    public MachineSpec machineSpec() {
+        return machineSpec;
+    }
+
+    public <T extends EngineSpec> T engineSpec(Class<T> type) {
+        return type.cast(engineSpec);
+    }
+
+    public void setBeTypeSupplier(Supplier<BlockEntityType<?>> s) {
+        this.beTypeSupplier = s;
+    }
+
+    public BlockEntityType<?> getBeType() {
+        return beTypeSupplier != null ? beTypeSupplier.get() : null;
+    }
 
     public int tintRgb() {
         return engineSpec.tintRgb();
     }
 
     private boolean isWoodenRotation() {
-        return engineSpec instanceof RotationEngineSpec rotation
-                && rotation.material() == WoodMaterials.WoodTreated;
+        return engineSpec instanceof RotationEngineSpec rotation && rotation.material() == WoodMaterials.WoodTreated;
     }
 
     @Override
@@ -136,20 +164,18 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
 
     @Override
     public ToolInteractionSpec toolInteraction(BlockState state, ItemStack tool) {
-        return GTToolHelper.isMachineWrench(tool)
-                ? ToolInteractionSpec.facing(FACING, MachineRotationType.ALL) : null;
+        return GTToolHelper.isMachineWrench(tool) ? ToolInteractionSpec.facing(FACING, MachineRotationType.ALL) : null;
     }
 
     // ── Interaction ───────────────────────────────────────────────────────
 
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
-            InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 
         // Wrench: 6-directional rotation
-        if (MachineRotationType.handleWrench(state, level, pos, player, hand, hit,
-                FACING, MachineRotationType.ALL)) {
+        if (MachineRotationType.handleWrench(state, level, pos, player, hand, hit, FACING, MachineRotationType.ALL)) {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
@@ -158,7 +184,10 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
             if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
                 if (!level.isClientSide) {
                     var tank = diesel.exhaustTank().isEmpty() ? diesel.fuelTank() : diesel.exhaustTank();
-                    if (!tank.isEmpty()) { tank.setEmpty(); GTToolHelper.damageForUse(held, 1, player); }
+                    if (!tank.isEmpty()) {
+                        tank.setEmpty();
+                        GTToolHelper.damageForUse(held, 1, player);
+                    }
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
@@ -168,7 +197,9 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
             // two-end KU output. Its only facing tool is the wrench; cycling a
             // generic face mask here would consume screwdriver wear but could
             // never change its actual shaft geometry.
-            if (engineType != EngineType.ROTATION && engineType != EngineType.DIESEL && GTToolHelper.isScrewdriver(held)) {
+            if (engineType != EngineType.ROTATION
+                    && engineType != EngineType.DIESEL
+                    && GTToolHelper.isScrewdriver(held)) {
                 if (!level.isClientSide) {
                     if (engine instanceof gregtech.content.blockentity.machine.PistonEngineBlockEntity piston) {
                         piston.cyclePower();
@@ -180,7 +211,9 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
             }
 
             // The rotation engine has no soft-hammer face reset in GT6 either.
-            if (engineType != EngineType.ROTATION && engineType != EngineType.DIESEL && GTToolHelper.isSoftHammer(held)) {
+            if (engineType != EngineType.ROTATION
+                    && engineType != EngineType.DIESEL
+                    && GTToolHelper.isSoftHammer(held)) {
                 if (!level.isClientSide) {
                     if (engine instanceof KineticSteamEngineBlockEntity steam) {
                         if (steam.isShutdown()) {
@@ -202,13 +235,16 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
             if (GTToolHelper.isMagnifyingGlass(held)) {
                 if (!level.isClientSide) {
                     if (engine instanceof KineticDieselEngineBlockEntity diesel) {
-                        player.sendSystemMessage(gregtech.engine.fluid.FluidUnits.text("jade.gt6ce.engine.diesel.fuel",
-                                gregtech.engine.multiblock.MultiblockTools.tankContent(diesel.fuelTank(), "Empty"), diesel.fuelTank().getCapacity()));
-                        player.sendSystemMessage(gregtech.engine.fluid.FluidUnits.text("jade.gt6ce.engine.diesel.exhaust",
-                                gregtech.engine.multiblock.MultiblockTools.tankContent(diesel.exhaustTank(), "Empty"), diesel.exhaustTank().getCapacity()));
+                        player.sendSystemMessage(gregtech.engine.fluid.FluidUnits.text(
+                                "jade.gt6ce.engine.diesel.fuel",
+                                gregtech.engine.multiblock.MultiblockTools.tankContent(diesel.fuelTank(), "Empty"),
+                                diesel.fuelTank().getCapacity()));
+                        player.sendSystemMessage(gregtech.engine.fluid.FluidUnits.text(
+                                "jade.gt6ce.engine.diesel.exhaust",
+                                gregtech.engine.multiblock.MultiblockTools.tankContent(diesel.exhaustTank(), "Empty"),
+                                diesel.exhaustTank().getCapacity()));
                     } else if (engine instanceof KineticSteamEngineBlockEntity steam) {
-                        player.sendSystemMessage(
-                                Component.literal(steam.statusDescription()));
+                        player.sendSystemMessage(Component.literal(steam.statusDescription()));
                     } else if (engine instanceof gregtech.content.blockentity.machine.PistonEngineBlockEntity piston) {
                         player.sendSystemMessage(piston.statusDescription());
                     }
@@ -263,34 +299,25 @@ public class EngineBlock extends GTDirectionalBlock implements EntityBlock, GTMa
     @Nullable
     @Override
     @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) return null;
-        return (BlockEntityTicker<T>) switch (engineType) {
-            case ELECTRIC -> (BlockEntityTicker<KineticElectricEngineBlockEntity>)
-                    KineticElectricEngineBlockEntity::serverTick;
-            case FLUX -> (BlockEntityTicker<KineticFluxEngineBlockEntity>)
-                    KineticFluxEngineBlockEntity::serverTick;
-            case STEAM -> (BlockEntityTicker<KineticSteamEngineBlockEntity>)
-                    KineticSteamEngineBlockEntity::serverTick;
-            case ROTATION -> (BlockEntityTicker<KineticRotationEngineBlockEntity>)
-                    KineticRotationEngineBlockEntity::serverTick;
-            case DIESEL -> (BlockEntityTicker<KineticDieselEngineBlockEntity>)
-                    KineticDieselEngineBlockEntity::serverTick;
-        };
+        return (BlockEntityTicker<T>)
+                switch (engineType) {
+                    case ELECTRIC ->
+                        (BlockEntityTicker<KineticElectricEngineBlockEntity>)
+                                KineticElectricEngineBlockEntity::serverTick;
+                    case FLUX ->
+                        (BlockEntityTicker<KineticFluxEngineBlockEntity>) KineticFluxEngineBlockEntity::serverTick;
+                    case STEAM ->
+                        (BlockEntityTicker<KineticSteamEngineBlockEntity>) KineticSteamEngineBlockEntity::serverTick;
+                    case ROTATION ->
+                        (BlockEntityTicker<KineticRotationEngineBlockEntity>)
+                                KineticRotationEngineBlockEntity::serverTick;
+                    case DIESEL ->
+                        (BlockEntityTicker<KineticDieselEngineBlockEntity>) KineticDieselEngineBlockEntity::serverTick;
+                };
     }
-
-//? if <1.21.1 {
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof EngineBaseBlockEntity engine) {
-                engine.invalidateCaps();
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
-    }
-//?}
 
     private static FaceConfig cycleFaceConfig(FaceConfig current) {
         // Cycle energy output among front, back, left, right

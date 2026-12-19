@@ -22,8 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -154,14 +152,10 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
     @Override public int fill(FluidStack stack, FluidAction action) { return isFluidValid(0, stack) ? hot.fill(stack, action) : 0; }
     @Override public FluidStack drain(FluidStack stack, FluidAction action) { return cold.drain(stack, action); }
     @Override public FluidStack drain(int amount, FluidAction action) { return cold.drain(amount, action); }
-//? if >=1.21.1 {
-    /*public IFluidHandler fluidCapability(Direction side) { return isRemoved() ? null : this; }
-*///?} else {
-    private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> this);
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) { return cap == ForgeCapabilities.FLUID_HANDLER ? fluids.cast() : super.getCapability(cap, side); }
-    @Override public void invalidateCaps() { super.invalidateCaps(); fluids.invalidate(); }
-    @Override public void reviveCaps() { super.reviveCaps(); fluids = LazyOptional.of(() -> this); }
-//?}
+    @Override
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return this;
+    }
     @Override public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) { return emitting && type == GregTechTags.Energy.HU; }
     @Override public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) { return (side == null || side == Direction.UP) && super.isEnergyEmittingTo(type, side, theoretical); }
     @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) { return List.of(GregTechTags.Energy.HU); }

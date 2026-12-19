@@ -73,9 +73,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -153,7 +150,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         this.faceConfig = spec.faceConfig();
         this.inventory = new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged);
         ioPorts.rebuildItemView();
-        invalidateSideCaps();
         this.inventory.items().setEmptyInputsOnly(tools::emptyInputsOnly);
         if (needsSpecValidation) sanitizeForSpec();
     }
@@ -636,18 +632,10 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     private void coverChanged() {
         inventoryDirty = true;
-        invalidateSideCaps();
+        invalidateBlockCapabilities();
         covers.syncCover(level, worldPosition);
         updateCoverSignals();
     }
-
-//? if >=1.21.1 {
-/*    private void invalidateSideCaps() { invalidateCapabilities(); }
-*///?} else {
-    private void invalidateSideCaps() {
-        ioPorts.invalidateSideCaps();
-    }
-//?}
 
     /** Dedicated controllers can tick covers independently of the basic recipe loop. */
     protected final void beginCoverTick() { covers.beginTick(); }
@@ -803,6 +791,15 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         BlockState state = getBlockState();
         return state.hasProperty(HorizontalDirectionalBlock.FACING)
                 ? state.getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
+    }
+
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction oldFacing = facing();
+        super.setBlockState(state);
+        if (facing() != oldFacing) {
+            invalidateBlockCapabilities();
+        }
     }
 
     final int relativeDir(Direction absolute) {
@@ -1023,36 +1020,15 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     // Sided capabilities
 
-//? if >=1.21.1 {
-/*    public IItemHandler itemCapability(@Nullable Direction side) {
-        return ioPorts.itemCapability(side, faceConfig);
-    }
-
-    public IFluidHandler fluidCapability(@Nullable Direction side) {
-        return ioPorts.fluidCapability(side, faceConfig);
-    }
-*///?} else {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (inventory != null) {
-            if (cap == ForgeCapabilities.ITEM_HANDLER) return ioPorts.itemCapability(side, faceConfig).cast();
-            if (cap == ForgeCapabilities.FLUID_HANDLER) return ioPorts.fluidCapability(side, faceConfig).cast();
-        }
-        return super.getCapability(cap, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return inventory != null ? ioPorts.itemCapability(side, faceConfig) : null;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        ioPorts.invalidateCaps();
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return inventory != null ? ioPorts.fluidCapability(side, faceConfig) : null;
     }
-
-    @Override
-    public void reviveCaps() {
-        super.reviveCaps();
-        ioPorts.reviveCaps();
-    }
-//?}
 
     // Menu
 

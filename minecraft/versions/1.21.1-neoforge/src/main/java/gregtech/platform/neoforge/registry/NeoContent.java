@@ -5,16 +5,12 @@ import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.recipe.NeoRecipeSerializers;
 import gregtech.content.registry.*;
-import gregtech.content.transport.fluid.FluidTransportRegistries;
 import gregtech.network.MachinePayloads;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
-import gregtech.platform.neoforge.energy.EngineCapabilities;
-import gregtech.platform.neoforge.energy.LaserCapabilities;
 import gregtech.platform.neoforge.fluid.FluidCapabilities;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
 import gregtech.platform.neoforge.machine.BasicMachineRegistries;
 import gregtech.platform.neoforge.smeltery.SmelteryItemCapabilities;
-import gregtech.platform.neoforge.smeltery.SmelteryRegistries;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -71,11 +67,6 @@ public final class NeoContent implements PlatformBootstrap {
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
         BasicMachineRegistries.capabilities(event);
-        SmelteryRegistries.capabilities(event);
-        GTEnergyNodes.capabilities(event);
-        FluidTransportRegistries.capabilities(event);
-        EngineCapabilities.register(event);
-        LaserCapabilities.capabilities(event);
         FluidCapabilities.register(event);
         SmelteryItemCapabilities.register(event);
         registerGTBlockEntity(event, GTBlockEntities.BOOKSHELF.get());
@@ -105,6 +96,25 @@ public final class NeoContent implements PlatformBootstrap {
         registerGTBlockEntity(event, GTBlockEntities.QUEUE_HOPPER.get());
         registerGTBlockEntity(event, GTBlockEntities.FLUID_PIPE.get());
         registerGTBlockEntity(event, GTBlockEntities.ITEM_PIPE.get());
+        registerGTBlockEntity(event, GTEnergyNodes.ENERGY_NODE.get());
+        registerGTBlockEntity(event, GTBlockEntities.LASER_CONVERTER.get());
+        registerGTBlockEntity(event, GTBlockEntities.PUMP.get());
+        registerGTBlockEntity(event, GTBlockEntities.LOGISTICS_TANK.get());
+        registerGTBlockEntity(event, GTBlockEntities.STEAM_BOILER.get());
+        registerGTBlockEntity(event, GTBlockEntities.TANK.get());
+        registerGTBlockEntity(event, GTBlockEntities.SOLID_BURNING_BOX.get());
+        registerGTBlockEntity(event, GTBlockEntities.BURNING_BOX.get());
+        registerGTBlockEntity(event, GTBlockEntities.HEAT_EXCHANGER.get());
+        registerGTBlockEntity(event, GTBlockEntities.REACTOR_CORE.get());
+        registerGTBlockEntity(event, GTBlockEntities.REACTOR_CORE_2X2.get());
+        registerGTBlockEntity(event, GTBlockEntities.COKE_OVEN.get());
+        registerGTBlockEntity(event, GTBlockEntities.CRYO_DISTILLATION.get());
+        for (var engine : GTEngines.all())
+            registerGTBlockEntity(event, engine.get().getBeType());
+        for (var type : GTBasicMachines.types()) registerGTBlockEntity(event, type.get());
+        for (var type : BehaviorMachineRegistration.types()) registerGTBlockEntity(event, type.get());
+        for (var type : FuelGeneratorRegistration.types()) registerGTBlockEntity(event, type.get());
+        for (var type : CompressedGasTankRegistration.types()) registerGTBlockEntity(event, type.get());
     }
 
     static <BE extends BlockEntity> void registerGTBlockEntity(

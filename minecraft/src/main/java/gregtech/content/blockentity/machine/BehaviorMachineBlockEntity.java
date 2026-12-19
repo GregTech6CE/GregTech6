@@ -63,18 +63,12 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 //?}
 
-//? if <1.21.1 {
-import javax.annotation.Nonnull;
-//?}
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
@@ -209,13 +203,6 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
             return resolved.isValid() ? mold.fillMold(resolved, amount, temperature, side.index()) : 0;
         };
     }
-//? if >=1.21.1 {
-/*
-    public IItemHandler itemCapability(@Nullable Direction side) { return itemHandler(side); }
-
-    @Nullable
-    public IFluidHandler fluidCapability(@Nullable Direction side) { return fluidHandler(side); }
-*///?}
 
     @Nullable
     public IItemHandler itemHandler(@Nullable Direction side) {
@@ -531,9 +518,23 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         };
     }
 
+    private Direction facing() {
+        BlockState state = getBlockState();
+        return state.hasProperty(HorizontalDirectionalBlock.FACING)
+                ? state.getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
+    }
+
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction oldFacing = facing();
+        super.setBlockState(state);
+        if (facing() != oldFacing) {
+            invalidateBlockCapabilities();
+        }
+    }
+
     final int relative(Direction side) {
-        Direction facing = getBlockState().hasProperty(HorizontalDirectionalBlock.FACING)
-                ? getBlockState().getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
+        Direction facing = facing();
         if (side == Direction.DOWN) return FaceConfig.BOTTOM;
         if (side == Direction.UP) return FaceConfig.TOP;
         return switch (facing) {
@@ -591,28 +592,16 @@ public class BehaviorMachineBlockEntity extends GTBlockEntity implements EnergyB
         return BuiltInRegistries.FLUID.getId(tanks[fluid].fluid);
     }
 
-//? if <1.21.1 {
-    @Nonnull
     @Override
-    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) return ioPorts.itemCapability(side).cast();
-        if (cap == ForgeCapabilities.FLUID_HANDLER && tanks.length > 0) {
-            LazyOptional<IFluidHandler> fluids = ioPorts.fluidCapability(side);
-            return fluids == null ? LazyOptional.empty() : fluids.cast();
-        }
-        return super.getCapability(cap, side);
+    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+        return ioPorts.itemHandler(side);
     }
 
-    @Override public void invalidateCaps() {
-        super.invalidateCaps();
-        ioPorts.invalidateCaps();
+    @Override
+    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+        return tanks.length > 0 ? ioPorts.fluidHandler(side) : null;
     }
 
-    @Override public void reviveCaps() {
-        super.reviveCaps();
-        ioPorts.reviveCaps();
-    }
-//?}
     @Override
     public boolean isEnergyType(EnergyType energy, Direction side, boolean emitting) {
         if (energy == null) return false;
