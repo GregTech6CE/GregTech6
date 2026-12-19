@@ -52,8 +52,7 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
     private final gregtech.engine.energy.EnergyConversionMeter conversionMeter = new gregtech.engine.energy.EnergyConversionMeter();
 
     public gregtech.engine.energy.EnergyConversionMeter conversionMeter() { return conversionMeter; }
-//? if >=1.21.1 {
-/**///?} else {
+//? if <1.21.1 {
     @Nullable private LazyOptional<IFluidHandler> fluids;
 //?}
     private final gregtech.api.platform.machine.MachineControl control = gregtech.engine.machine.MachineControls.switchable(this,
@@ -214,8 +213,7 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         return !isRemoved() && acceptsFluid(side) ? this : null;
     }
 
-*///?} else {
-//?}
+*///?}
     protected GregTechTags.Tag energyType() {
         if (energy != null) return energy;
         String name = declaration().output().type().name();

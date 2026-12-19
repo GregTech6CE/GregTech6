@@ -7,9 +7,15 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Six live neighbour views; state/identity changes and loader capability invalidation both expire them. */
@@ -17,14 +23,35 @@ public final class AdjacentCapabilityCache<T> {
     private final BlockEntity owner;
 //? if >=1.21.1 {
     /*private final BlockCapability<T, Direction> capability;
+
     public AdjacentCapabilityCache(BlockEntity owner, BlockCapability<T, Direction> capability) {
-*///?} else {
-    private final Capability<T> capability;
-    public AdjacentCapabilityCache(BlockEntity owner, Capability<T> capability) {
-//?}
         this.owner = owner;
         this.capability = capability;
     }
+
+    public static AdjacentCapabilityCache<IItemHandler> items(BlockEntity owner) {
+        return new AdjacentCapabilityCache<>(owner, Capabilities.ItemHandler.BLOCK);
+    }
+
+    public static AdjacentCapabilityCache<IFluidHandler> fluids(BlockEntity owner) {
+        return new AdjacentCapabilityCache<>(owner, Capabilities.FluidHandler.BLOCK);
+    }
+*///?} else {
+    private final Capability<T> capability;
+
+    public AdjacentCapabilityCache(BlockEntity owner, Capability<T> capability) {
+        this.owner = owner;
+        this.capability = capability;
+    }
+
+    public static AdjacentCapabilityCache<IItemHandler> items(BlockEntity owner) {
+        return new AdjacentCapabilityCache<>(owner, ForgeCapabilities.ITEM_HANDLER);
+    }
+
+    public static AdjacentCapabilityCache<IFluidHandler> fluids(BlockEntity owner) {
+        return new AdjacentCapabilityCache<>(owner, ForgeCapabilities.FLUID_HANDLER);
+    }
+//?}
 
     private final java.util.List<Entry> entries = new java.util.ArrayList<>(java.util.Collections.nCopies(6, null));
 

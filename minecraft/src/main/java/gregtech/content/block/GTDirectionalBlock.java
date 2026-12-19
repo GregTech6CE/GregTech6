@@ -37,8 +37,7 @@ public abstract class GTDirectionalBlock extends DirectionalBlock {
     protected com.mojang.serialization.MapCodec<? extends DirectionalBlock> codec() {
         return com.mojang.serialization.MapCodec.unit(this);
     }
-*///?} else {
-//?}
+*///?}
 
 //? if >=1.21.1 {
     /*@Override

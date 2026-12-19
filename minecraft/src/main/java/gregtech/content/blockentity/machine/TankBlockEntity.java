@@ -32,10 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-
-
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
@@ -50,11 +47,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 fluid container tile entity. Handles wood barrels, plastic canisters, and metal drums. */
-//? if >=1.21.1 {
-/*public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gregtech.engine.fluid.FluidToolTarget, gregtech.content.cover.PanelCoverHost, gregtech.api.sensor.ProgressSensorSource {
-*///?} else {
-public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gregtech.engine.fluid.FluidToolTarget, gregtech.content.cover.PanelCoverHost, gregtech.api.sensor.ProgressSensorSource {    private final java.util.Map<Direction, LazyOptional<IFluidHandler>> componentFaceCaps = new java.util.EnumMap<>(Direction.class);
-
+public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gregtech.engine.fluid.FluidToolTarget, gregtech.content.cover.PanelCoverHost, gregtech.api.sensor.ProgressSensorSource {
+//? if <1.21.1 {
+    private final java.util.Map<Direction, LazyOptional<IFluidHandler>> componentFaceCaps = new java.util.EnumMap<>(Direction.class);
 //?}
     private final gregtech.content.cover.ComponentCoverStorage componentCovers = new gregtech.content.cover.ComponentCoverStorage(this);
     @Override public net.minecraft.world.item.ItemStack getCover(Direction side) { return componentCovers.get(side); }
@@ -202,11 +197,7 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
                 if (!pipeState.getValue(FluidPipeBlock.propFor(side.getOpposite()))) continue;
             }
 
-//? if >=1.21.1 {
-            /*IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK,targetPos,side.getOpposite());
-*///?} else {
-            IFluidHandler target = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).orElse(null);
-//?}
+            IFluidHandler target = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (target == null) continue;
 
             // Original TileEntityBase08Barrel uses FL.move(tank, adjacent) with Long.MAX_VALUE:
@@ -235,13 +226,7 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
             if (tank.isEmpty()) break;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be == null) continue;
-//? if >=1.21.1 {
-            /*IFluidHandler target=level.getCapability(Capabilities.FluidHandler.BLOCK,worldPosition.relative(side),side.getOpposite());
-*///?} else {
-            LazyOptional<IFluidHandler> cap = be.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite());
-            if (!cap.isPresent()) continue;
-            IFluidHandler target = cap.orElse(null);
-//?}
+            IFluidHandler target = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (target == null) continue;
             FluidStack toSend = tank.getFluid();
             if (toSend.isEmpty()) break;
@@ -331,20 +316,20 @@ public class TankBlockEntity extends GTBlockEntity implements IFluidHandler, gre
 //? if >=1.21.1 {
     /*public @Nullable IFluidHandler capabilityHandler(@Nullable Direction side) {
         if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return null;
+        return side == null ? this : gregtech.content.cover.ComponentCoverAccess.fluids(this, side, this);
+    }
 *///?} else {
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
             if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return LazyOptional.empty();
-            return side==null?handler.cast():componentFaceCaps.computeIfAbsent(side,face->LazyOptional.of(()->gregtech.content.cover.ComponentCoverAccess.fluids(this,face,this))).cast();
+            return side == null
+                    ? handler.cast()
+                    : componentFaceCaps.computeIfAbsent(side, face -> LazyOptional.of(() -> gregtech.content.cover.ComponentCoverAccess.fluids(this, face, this))).cast();
         }
-//?}
-//? if >=1.21.1 {
-        /*return side==null?this:gregtech.content.cover.ComponentCoverAccess.fluids(this,side,this);
-*///?} else {
         return super.getCapability(cap, side);
-//?}
     }
+//?}
 
     private void onContentsChanged() {
         setChanged();

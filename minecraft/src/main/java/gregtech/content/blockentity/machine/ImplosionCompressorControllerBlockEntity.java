@@ -87,11 +87,7 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
     }
     @Override public IFluidHandler portFluids(MultiblockLayout.Role role) { return null; }
     @Override public IItemHandler portItems(MultiblockLayout.Role role) {
-//? if >=1.21.1 {
-        /*return role==MultiblockLayout.Role.ITEM_IO?itemCapability(null):null;
-*///?} else {
-        return role==MultiblockLayout.Role.ITEM_IO?getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null):null;
-//?}
+        return role == MultiblockLayout.Role.ITEM_IO ? gregtech.engine.capability.BlockCapabilities.itemHandler(this, null) : null;
     }
     @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag type,Direction side,boolean theoretical) { return false; }
 }

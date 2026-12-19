@@ -113,19 +113,11 @@ public final class ComponentCoverRuntime {
     }
 
     private static IFluidHandler fluid(BlockEntity entity, Direction side) {
-//? if >=1.21.1 {
-        /*return entity == null ? null : entity.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, entity.getBlockPos(), side);
-*///?} else {
-        return entity == null ? null : entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
-//?}
+        return gregtech.engine.capability.BlockCapabilities.fluidHandler(entity, side);
     }
 
     private static IItemHandler items(BlockEntity entity, Direction side) {
-//? if >=1.21.1 {
-        /*return entity == null ? null : entity.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, entity.getBlockPos(), side);
-*///?} else {
-        return entity == null ? null : entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
-//?}
+        return gregtech.engine.capability.BlockCapabilities.itemHandler(entity, side);
     }
 
     private static void moveFluid(IFluidHandler from, IFluidHandler to, int budget) {

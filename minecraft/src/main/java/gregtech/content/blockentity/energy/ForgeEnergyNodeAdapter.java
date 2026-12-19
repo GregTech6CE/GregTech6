@@ -1,13 +1,12 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.engine.capability.BlockCapabilities;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+/*import net.neoforged.neoforge.energy.IEnergyStorage;
 *///?} else {
 import java.util.EnumMap;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 //?}
@@ -58,14 +57,7 @@ final class ForgeEnergyNodeAdapter {
         var level = host.getLevel();
         var neighbor = level.getBlockEntity(host.getBlockPos().relative(host.facing()));
         if (neighbor == null) return;
-//? if >=1.21.1 {
-        /*var storage = level.getCapability(
-                Capabilities.EnergyStorage.BLOCK, neighbor.getBlockPos(), host.facing().getOpposite());
-*///?} else {
-        var storage = neighbor.getCapability(ForgeCapabilities.ENERGY, host.facing().getOpposite())
-                .resolve()
-                .orElse(null);
-//?}
+        var storage = BlockCapabilities.energyStorage(neighbor, host.facing().getOpposite());
         if (storage == null || !storage.canReceive()) return;
 
         long inputCost = host.inputCostPerOutputPacket();

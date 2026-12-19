@@ -40,13 +40,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -702,11 +701,8 @@ public final class GTDungeonData {
             return true;
         }
         if (entity != null) {
-//? if >=1.21.1 {
-            /*IFluidHandler handler = level.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,pos,level.getBlockState(pos),entity,null);
-*///?} else {
-            IFluidHandler handler = entity.getCapability(ForgeCapabilities.FLUID_HANDLER).orElse(null);
-//?}
+            IFluidHandler handler = BlockCapabilities.fluidHandler(
+                    level.getLevel(), pos, level.getBlockState(pos), entity, null);
             if (handler != null) handler.fill(fluid.copy(), IFluidHandler.FluidAction.EXECUTE);
         }
         return true;

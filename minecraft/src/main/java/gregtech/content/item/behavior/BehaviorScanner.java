@@ -148,11 +148,7 @@ public final class BehaviorScanner {
                 }
             }
             // WD — modern fluid capabilities expose tanks on the clicked face.
-//? if >=1.21.1 {
-            /*IFluidHandler handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, side);
-*///?} else {
-            IFluidHandler handler = be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
-//?}
+            IFluidHandler handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side);
             if (handler == null && be instanceof IFluidHandler direct) handler = direct;
             if (handler != null) {
                 cost += COST_PER_SECTION;

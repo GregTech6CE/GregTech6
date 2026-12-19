@@ -51,13 +51,8 @@ import java.util.List;
  */
 public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregtech.api.sensor.CompressionSensorSource, gregtech.api.machine.HeatHandler {
 
-//? if >=1.21.1 {
-    /*private final gregtech.engine.machine.AdjacentCapabilityCache<IFluidHandler> steamOutput =
-            new gregtech.engine.machine.AdjacentCapabilityCache<>(this, net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK);
-*///?} else {
     private final gregtech.engine.machine.AdjacentCapabilityCache<IFluidHandler> steamOutput =
-            new gregtech.engine.machine.AdjacentCapabilityCache<>(this, ForgeCapabilities.FLUID_HANDLER);
-//?}
+            gregtech.engine.machine.AdjacentCapabilityCache.fluids(this);
 
     private BoilerSpec spec;
     private long heat;
@@ -67,8 +62,7 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
     private final FluidTankGT waterTank = new FluidTankGT(4_000).setOnChanged(this::setChanged);
     private FluidTankGT steamTank = new FluidTankGT(64_000).setOnChanged(this::setChanged);
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Nullable
     private LazyOptional<IFluidHandler> fluidCap;
     private LazyOptional<IFluidHandler> topFluidCap;

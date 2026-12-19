@@ -7,8 +7,7 @@ import gregtech.engine.compat.CompatSpecs;
 import gregtech.content.registry.GTItems;
 //? if >=1.21.1 {
 /*import net.minecraft.core.registries.BuiltInRegistries;
-*///?} else {
-//?}
+*///?}
 import net.minecraft.resources.ResourceLocation;
 //? if >=1.21.1 {
 /*import net.minecraft.world.item.crafting.RecipeHolder;

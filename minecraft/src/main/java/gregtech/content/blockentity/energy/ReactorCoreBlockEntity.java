@@ -51,8 +51,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity implements BlockConten
     public long storedHeat, lastHeat;
     public boolean stopped = true, failed;
     private FluidStack displayedCoolant = FluidStack.EMPTY;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> fluidCap;
     private LazyOptional<net.minecraftforge.items.IItemHandler> itemCap;
 //?}
@@ -262,8 +261,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity implements BlockConten
         if (tank.isEmpty() || limit <= 0) return;
         var pos = worldPosition.relative(side);
         if (!level.hasChunkAt(pos)) return;
-//? if >=1.21.1 {
-        /*var handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side.getOpposite());
+        var handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, pos, side.getOpposite());
         if (handler == null) return;
         var available = tank.drain((int) Math.min(Integer.MAX_VALUE, limit), IFluidHandler.FluidAction.SIMULATE);
         int amount = Math.min(available.getAmount(), Math.max(0, handler.fill(available, IFluidHandler.FluidAction.SIMULATE)));
@@ -272,19 +270,6 @@ public class ReactorCoreBlockEntity extends GTBlockEntity implements BlockConten
             int accepted = handler.fill(available, IFluidHandler.FluidAction.EXECUTE);
             tank.remove(Math.min(amount, Math.max(0, accepted)));
         }
-*///?} else {
-        var target = level.getBlockEntity(pos);
-        if (target == null) return;
-        target.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).ifPresent(handler -> {
-            var available = tank.drain((int) Math.min(Integer.MAX_VALUE, limit), IFluidHandler.FluidAction.SIMULATE);
-            int amount = Math.min(available.getAmount(), Math.max(0, handler.fill(available, IFluidHandler.FluidAction.SIMULATE)));
-            if (amount > 0) {
-                available.setAmount(amount);
-                int accepted = handler.fill(available, IFluidHandler.FluidAction.EXECUTE);
-                tank.remove(Math.min(amount, Math.max(0, accepted)));
-            }
-        });
-//?}
     }
 
     /** Automation may only touch stopped slots; direct player insertion stops the whole core. */

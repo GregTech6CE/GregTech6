@@ -39,8 +39,7 @@ public class CompressedGasTankBlockEntity extends GTBlockEntity implements IFlui
     private final FluidTankGT tank;
     private final Set<FluidHazard> protections;
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Nullable private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> this);
 //?}
 

@@ -38,6 +38,5 @@ public final class GTRadiationProtection {
             () -> net.minecraft.world.item.crafting.Ingredient.EMPTY,
             java.util.List.of(new net.minecraft.world.item.ArmorMaterial.Layer(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(gregtech.engine.mod.GregTechIdentity.MOD_ID,
             "radiation_suit"))), 0, 0));
-*///?} else {
-//?}
+*///?}
 }

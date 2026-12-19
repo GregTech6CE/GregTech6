@@ -51,11 +51,13 @@ public class GTWorldFluidBlock extends LiquidBlock {
 //? if >=1.21.1 {
     /*@Override public com.mojang.serialization.MapCodec<LiquidBlock> codec(){return com.mojang.serialization.MapCodec.unit(this);}
     public GTWorldFluidBlock(FlowingFluid fluid, BlockBehaviour.Properties properties) {
-*///?} else {
-    public GTWorldFluidBlock(Supplier<? extends FlowingFluid> fluid, BlockBehaviour.Properties properties) {
-//?}
         super(fluid, properties);
     }
+*///?} else {
+    public GTWorldFluidBlock(Supplier<? extends FlowingFluid> fluid, BlockBehaviour.Properties properties) {
+        super(fluid, properties);
+    }
+//?}
 
     private FlowingFluid sourceFluid() {
 //? if >=1.21.1 {
@@ -105,14 +107,17 @@ public class GTWorldFluidBlock extends LiquidBlock {
     }
 
     /** {@code LiquidBlock.isPathfindable} with the fluid read through the supplier. */
-    @Override
 //? if >=1.21.1 {
-    /*public boolean isPathfindable(BlockState state,PathComputationType type) {
-*///?} else {
-    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
-//?}
+    /*@Override
+    public boolean isPathfindable(BlockState state, PathComputationType type) {
         return !sourceFluid().is(FluidTags.LAVA);
     }
+*///?} else {
+    @Override
+    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+        return !sourceFluid().is(FluidTags.LAVA);
+    }
+//?}
 
     /** {@code LiquidBlock.skipRendering} with the fluid read through the supplier. */
     @Override
@@ -150,12 +155,19 @@ public class GTWorldFluidBlock extends LiquidBlock {
     }
 
     /** Resolve a usable bucket before removing the source; unsupported fluids must stay in place. */
-    @Override
 //? if >=1.21.1 {
-    /*public ItemStack pickupBlock(net.minecraft.world.entity.player.Player player,LevelAccessor level, BlockPos pos, BlockState state) {
+    /*@Override
+    public ItemStack pickupBlock(net.minecraft.world.entity.player.Player player, LevelAccessor level, BlockPos pos, BlockState state) {
+        return pickupFluid(level, pos, state);
+    }
 *///?} else {
+    @Override
     public ItemStack pickupBlock(LevelAccessor level, BlockPos pos, BlockState state) {
+        return pickupFluid(level, pos, state);
+    }
 //?}
+
+    private ItemStack pickupFluid(LevelAccessor level, BlockPos pos, BlockState state) {
         if (state.getValue(LEVEL) == 0) {
             ItemStack bucket = new ItemStack(sourceFluid().getBucket());
             if (!bucket.isEmpty() && level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11)) return bucket;

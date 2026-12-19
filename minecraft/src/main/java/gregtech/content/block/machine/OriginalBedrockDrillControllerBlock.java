@@ -1,7 +1,11 @@
 package gregtech.content.block.machine;
 
+import gregtech.content.block.GTBlock;
 import gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.capability.BlockCapabilities;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -21,21 +25,13 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-//? if >=1.21.1 {
-/*
-*///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-//?}
 
-import javax.annotation.Nullable;
-import java.util.List;
-
-import gregtech.content.block.GTBlock;
 /** GT6 numeric ID 17999: real top-center drilling controller, output on its upper side. */
-public final class OriginalBedrockDrillControllerBlock extends GTBlock implements gregtech.engine.multiblock.StructurePreviewSource {
+public final class OriginalBedrockDrillControllerBlock extends GTBlock
+        implements gregtech.engine.multiblock.StructurePreviewSource {
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
-            InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill))
             return InteractionResult.PASS;
         if (level.isClientSide) {
@@ -43,21 +39,13 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock implement
                     ? InteractionResult.SUCCESS
                     : gregtech.engine.fluid.FluidContainerInteraction.clientResult(player, hand);
         }
-//? if >=1.21.1 {
-        /*var tank = drill.fluidCapability(hit.getDirection());
-*///?} else {
-        var tank = drill.getCapability(ForgeCapabilities.FLUID_HANDLER, hit.getDirection()).resolve().orElse(null);
-//?}
+        var tank = BlockCapabilities.fluidHandler(drill, hit.getDirection());
         if (tank != null && gregtech.engine.fluid.FluidContainerInteraction.canInteract(player, hand)) {
             gregtech.engine.fluid.FluidContainerInteraction.use(player, hand, tank);
             return InteractionResult.CONSUME;
         }
         if (player.getItemInHand(hand).isEmpty()) {
-//? if >=1.21.1 {
-            /*var inventory = drill.itemCapability(Direction.UP);
-*///?} else {
-            var inventory = drill.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).resolve().orElse(null);
-//?}
+            var inventory = BlockCapabilities.itemHandler(drill, Direction.UP);
             if (inventory != null) {
                 ItemStack taken = inventory.extractItem(0, 64, false);
                 if (!taken.isEmpty() && !player.getInventory().add(taken)) player.drop(taken, false);
@@ -79,7 +67,8 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock implement
     @Nullable
     @Override
     @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide || type != GTBlockEntities.BEDROCK_DRILL.get()) return null;
         return (tickLevel, tickPos, tickState, blockEntity) -> BedrockDrillControllerBlockEntity.serverTick(
                 tickLevel, tickPos, tickState, (BedrockDrillControllerBlockEntity) blockEntity);
@@ -87,15 +76,15 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock implement
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill)
-        drill.dropContents();
+        if (!state.is(next.getBlock())
+                && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill) drill.dropContents();
         super.onRemove(state, level, pos, next, moving);
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable BlockGetter level,
-            List<Component> tooltip, TooltipFlag flag) {
+    protected void appendTooltip(
+            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.OriginalControllerTooltips.standalone(
                 gregtech.content.multiblock.OriginalControllerTooltipData.Family.BEDROCK_DRILL, tooltip);
     }
@@ -103,9 +92,12 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock implement
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
         ItemStack stack = new ItemStack(this);
-        if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof BedrockDrillControllerBlockEntity drill) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(drill,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(drill, context.getLevel().registryAccess()));
+        if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
+                instanceof BedrockDrillControllerBlockEntity drill) {
+            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
+                    drill,
+                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                            drill, context.getLevel().registryAccess()));
             data.remove("gt.output");
             data.remove("gt.drill_energy");
             data.remove("gt.stone_type");
@@ -117,12 +109,14 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock implement
     }
 
     @Override
-    protected ItemStack onGetCloneItemStack(BlockState state, @Nullable HitResult target,
-            BlockGetter level, BlockPos pos, @Nullable Player player) {
+    protected ItemStack onGetCloneItemStack(
+            BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
         ItemStack stack = new ItemStack(this);
         if (level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill) {
-            var data = gregtech.content.cover.ComponentCoverFallback.forItem(drill,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(drill, drill.getLevel().registryAccess()));
+            var data = gregtech.content.cover.ComponentCoverFallback.forItem(
+                    drill,
+                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                            drill, drill.getLevel().registryAccess()));
             data.remove("gt.output");
             data.remove("gt.drill_energy");
             data.remove("gt.stone_type");
@@ -133,8 +127,8 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock implement
     }
 
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state,
-            @Nullable LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         var saved = gregtech.engine.stack.BlockEntityData.read(stack);
         if (saved != null && level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill)
             drill.restorePersistentState(saved, level.registryAccess());

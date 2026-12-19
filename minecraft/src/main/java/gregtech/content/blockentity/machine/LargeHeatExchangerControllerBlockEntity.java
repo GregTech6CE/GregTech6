@@ -196,8 +196,7 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
         return control;
     }
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> fluids = LazyOptional.of(() -> this);
 //?}
     public LargeHeatExchangerControllerBlockEntity(BlockPos pos, BlockState state) {

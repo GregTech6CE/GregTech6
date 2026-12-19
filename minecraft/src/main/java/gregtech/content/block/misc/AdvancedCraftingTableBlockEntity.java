@@ -44,8 +44,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     private static final String RECOVERED_FLUIDS = "gt.crafting.refunds";
     private final List<FluidTank> recoveredFluids = new ArrayList<>();
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IItemHandler> itemCap = LazyOptional.empty();
 //?}
     private long revision;

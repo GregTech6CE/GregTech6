@@ -27,24 +27,16 @@ public interface PanelCoverHost {
     }
     default boolean componentTicks() { return true; }
     default IItemHandler componentItems(Direction side) {
-        var owner=coverOwner();
+        var owner = coverOwner();
         if (owner instanceof IItemHandler handler) return handler;
-        if (owner.getLevel()==null) return null;
-//? if >=1.21.1 {
-        /*return owner.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,owner.getBlockPos(),null);
-*///?} else {
-        return owner.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER,null).orElse(null);
-//?}
+        if (owner.getLevel() == null) return null;
+        return gregtech.engine.capability.BlockCapabilities.itemHandler(owner, null);
     }
     default IFluidHandler componentFluids(Direction side) {
-        var owner=coverOwner();
+        var owner = coverOwner();
         if (owner instanceof IFluidHandler handler) return handler;
-        if (owner.getLevel()==null) return null;
-//? if >=1.21.1 {
-        /*return owner.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,owner.getBlockPos(),null);
-*///?} else {
-        return owner.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,null).orElse(null);
-//?}
+        if (owner.getLevel() == null) return null;
+        return gregtech.engine.capability.BlockCapabilities.fluidHandler(owner, null);
     }
     default BlockEntity coverOwner(){return (BlockEntity)this;}
     /** Block-declared tool operation, shared by hosts that add their own tool actions. */

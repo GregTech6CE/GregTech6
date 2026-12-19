@@ -28,12 +28,9 @@ import net.minecraftforge.items.ItemStackHandler;
 import javax.annotation.Nullable;
 
 /** GT6 metal chest: a plain 54-slot chest. */
-//? if >=1.21.1 {
-/*public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider, gregtech.content.cover.PanelCoverHost {
-*///?} else {
 public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider, gregtech.content.cover.PanelCoverHost {
+//? if <1.21.1 {
     private final java.util.Map<Direction, LazyOptional<IItemHandler>> componentFaceCaps = new java.util.EnumMap<>(Direction.class);
-
 //?}
     private final gregtech.content.cover.ComponentCoverStorage componentCovers = new gregtech.content.cover.ComponentCoverStorage(this);
     @Override
@@ -239,8 +236,7 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
         }
     }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> inventory);
 
     @Override
@@ -291,7 +287,5 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
     }
 //? if >=1.21.1 {
     /*public net.neoforged.neoforge.items.IItemHandler componentCapability(Direction side) { return side==null?inventory:gregtech.content.cover.ComponentCoverAccess.items(this,side,inventory); }
-
-*///?} else {
-//?}
+*///?}
 }

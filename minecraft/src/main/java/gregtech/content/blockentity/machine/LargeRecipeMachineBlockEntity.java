@@ -87,28 +87,14 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity imple
     private IItemHandler itemsAt(BlockPos pos, Direction face) {
         if (level == null || !level.hasChunkAt(pos)) return null;
         var be = level.getBlockEntity(pos);
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition)) return null;
-        if (be == null) return null;
-        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, face);
-*///?} else {
-        if (be instanceof MultiblockPortBlockEntity part && part.isBoundTo(worldPosition)) return null;
-        if (be == null) return null;
-        return be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, face).resolve().orElse(null);
-//?}
+        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition)) return null;
+        return gregtech.engine.capability.BlockCapabilities.itemHandler(be, face);
     }
     private IFluidHandler fluidsAt(BlockPos pos, Direction face) {
         if (level == null || !level.hasChunkAt(pos)) return null;
         var be = level.getBlockEntity(pos);
-//? if >=1.21.1 {
-/*        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition)) return null;
-        if (be == null) return null;
-        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, face);
-*///?} else {
-        if (be instanceof MultiblockPortBlockEntity part && part.isBoundTo(worldPosition)) return null;
-        if (be == null) return null;
-        return be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, face).resolve().orElse(null);
-//?}
+        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition)) return null;
+        return gregtech.engine.capability.BlockCapabilities.fluidHandler(be, face);
     }
     private void pushItems(BlockPos pos, Direction face) {
         StructureOutputs.items(this, StructureOutputs.at(this, gregtech.api.multiblock.PortChannel.ITEM_OUTPUT,

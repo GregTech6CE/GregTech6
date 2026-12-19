@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -46,15 +47,8 @@ final class ConnectedCraftingInputs {
         for (var side : Direction.values()) {
             var adjacent = pos.relative(side);
             if (!level.hasChunkAt(adjacent)) continue;
-//? if >=1.21.1 {
-            /*var inventory = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, adjacent, side.getOpposite());
-            var tank = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, adjacent, side.getOpposite());
-*///?} else {
-            var entity = level.getBlockEntity(adjacent);
-            if (entity == null) continue;
-            var inventory = entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side.getOpposite()).orElse(null);
-            var tank = entity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).orElse(null);
-//?}
+            var inventory = BlockCapabilities.itemHandler(level, adjacent, side.getOpposite());
+            var tank = BlockCapabilities.fluidHandler(level, adjacent, side.getOpposite());
             if (inventory != null && !inventories.contains(inventory)) inventories.add(inventory);
             if (tank != null && !tanks.contains(tank)) tanks.add(tank);
         }

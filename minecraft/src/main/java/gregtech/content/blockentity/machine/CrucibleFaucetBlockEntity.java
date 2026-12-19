@@ -220,15 +220,7 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
     }
 
     private IFluidHandler fluidHandlerBelow(BlockPos pos) {
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                pos, Direction.UP);
-*///?} else {
-        BlockEntity below = level.getBlockEntity(pos);
-        return below == null ? null
-                : below.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,
-                        Direction.UP).orElse(null);
-//?}
+        return gregtech.engine.capability.BlockCapabilities.fluidHandler(level, pos, Direction.UP);
     }
 
     @Override

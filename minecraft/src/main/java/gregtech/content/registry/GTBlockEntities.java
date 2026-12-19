@@ -579,8 +579,7 @@ public final class GTBlockEntities {
                     GTLasers.ZPM_DISCHARGER_ADVANCED.get(),
                     GTLasers.ZPM_DISCHARGER_ELITE.get()).build(null));
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     // 1.20.1-only legacy save migration: writes the old host stone back into OreBlock.STONE, then removes itself.
     public static final RegistryObject<BlockEntityType<OreBlockEntity>> ORE =
             BLOCK_ENTITIES.register("ore", () -> {

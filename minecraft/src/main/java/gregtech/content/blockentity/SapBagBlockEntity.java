@@ -42,8 +42,7 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
 
     private final FluidTankGT tank = new FluidTankGT(CAPACITY).setOnChanged(this::contentsChanged);
     private ItemStack stored = ItemStack.EMPTY;
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     private LazyOptional<IFluidHandler> handler = LazyOptional.of(() -> this);
 //?}
 
@@ -172,8 +171,7 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
         return tank.drain(maxDrain, action);
     }
 
-//? if >=1.21.1 {
-//?} else {
+//? if <1.21.1 {
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) return handler.cast();
