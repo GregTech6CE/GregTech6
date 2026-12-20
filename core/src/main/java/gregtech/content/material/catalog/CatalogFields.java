@@ -80,8 +80,15 @@ record CatalogFields(Map<String, Object> values, String path) {
         return value == null ? List.of() : strings(value, path(key));
     }
 
-    List<String> distinctStrings(String key, boolean required) {
-        var list = required ? strings(key) : optionalStrings(key);
+    List<String> distinctStrings(String key) {
+        return distinct(key, strings(key));
+    }
+
+    List<String> optionalDistinctStrings(String key) {
+        return distinct(key, optionalStrings(key));
+    }
+
+    private List<String> distinct(String key, List<String> list) {
         var seen = new HashSet<String>();
         for (int i = 0; i < list.size(); i++) {
             if (!seen.add(list.get(i))) throw invalid(path(key) + "[" + i + "]", "duplicate value " + list.get(i));

@@ -1,6 +1,7 @@
 package gregtech.content.material.catalog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -208,21 +209,18 @@ class MaterialDeclarationDecoderTest {
             properties[0] | ["DECOMPOSABLE"]
             properties[0] | ["gas"]
             properties[1] | ["GAS","GAS"]
-            properties | ["FLAMMABLE","UNBURNABLE"]
-            forms | ["GASES","LIQUID"]
-            forms[0] | ["LENS"]
             forms[1] | ["lens","lens"]
             processingFlags[0] | ["mortar"]
             processingFlags[1] | ["MORTAR","MORTAR"]
             classifications[0] | ["WOOD_FAMILY"]
             classifications[1] | ["wood_family","wood_family"]
-            physical.meltingPointKelvin | {"meltingPointKelvin":-1}
-            physical.boilingPointKelvin | {"meltingPointKelvin":0,"boilingPointKelvin":2147483648}
+            physical.meltingPointKelvin | {"meltingPointKelvin":-1,"boilingPointKelvin":0,"density":0}
+            physical.boilingPointKelvin | {"meltingPointKelvin":0,"boilingPointKelvin":2147483648,"density":0}
             physical.density | {"meltingPointKelvin":0,"boilingPointKelvin":0,"density":1e39}
             physical.density | {"meltingPointKelvin":0,"boilingPointKelvin":0,"density":-1}
-            tools.speed | {"types":0,"speed":1e400}
+            tools.speed | {"types":0,"speed":1e400,"durability":1,"quality":0}
             tools.quality | {"types":0,"speed":0,"durability":1}
-            composition.divider | {"divider":0}
+            composition.divider | {"divider":0,"parts":[{"material":"Water","amount":1}]}
             composition.parts | {"divider":1,"parts":[]}
             composition.parts[0].amount | {"divider":1,"parts":[{"material":"Water","amount":0}]}
             processes.fuel | {"fuel":{"burnTime":0}}
@@ -237,6 +235,50 @@ class MaterialDeclarationDecoderTest {
         String key = path.split("[.\\[]", 2)[0];
         input.put(key, JsonMaps.object("{\"value\":" + json + "}").get("value"));
         invalid(input, path);
+    }
+
+    @Test
+    void catalogPreservesBuilderErrorsEvenWhenMultipleRulesFail() {
+        var conflict = List.of(MaterialProperty.FLAMMABLE, MaterialProperty.UNBURNABLE);
+        assertBuilderError(conflict);
+        assertBuilderError(List.of(), "LENS");
+        assertBuilderError(List.of(), "GASES", "LIQUID");
+        assertBuilderError(conflict, "GASES", "LIQUID");
+    }
+
+    private static void assertBuilderError(List<MaterialProperty> properties, String... forms) {
+        var input = sample();
+        input.put("properties", properties.stream().map(MaterialProperty::name).toList());
+        input.put("forms", List.of(forms));
+        var builder = expected()
+                .properties(properties.toArray(MaterialProperty[]::new))
+                .forms(forms);
+        var original = assertThrows(IllegalArgumentException.class, builder::build);
+        var error = catalogError(input);
+        assertEquals("elements/example.json (Example): " + original.getMessage(), error.getMessage());
+    }
+
+    @Test
+    void compositionOverflowKeepsTheArithmeticCause() {
+        var input = sample();
+        input.put("composition", JsonMaps.object("""
+                {"divider":1,"parts":[
+                  {"material":"Carbon","amount":9223372036854775807},{"material":"Water","amount":1}
+                ]}
+                """));
+        var error = catalogError(input);
+        var cause = assertInstanceOf(ArithmeticException.class, error.getCause());
+        assertEquals("elements/example.json (Example): " + cause.getMessage(), error.getMessage());
+    }
+
+    private static IllegalArgumentException catalogError(Map<String, Object> input) {
+        return assertThrows(
+                IllegalArgumentException.class,
+                () -> BuiltinMaterialCatalog.load(path -> switch (path) {
+                    case "index.json" -> Map.of("version", 1L, "materials", List.of("elements/example.json"));
+                    case "elements/example.json" -> input;
+                    default -> throw new AssertionError("unexpected resource access: " + path);
+                }));
     }
 
     @Test

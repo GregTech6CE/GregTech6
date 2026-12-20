@@ -8,7 +8,6 @@ import gregtech.api.material.MaterialTextureSet;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.api.material.process.MaterialTarget;
-import gregtech.content.data.generated.MaterialForms;
 import gregtech.engine.material.MaterialDefinition;
 import gregtech.engine.material.MaterialInfoDefinition;
 import gregtech.engine.material.MaterialProcessingFlag;
@@ -37,8 +36,29 @@ final class MaterialDeclarationDecoder {
         var builder = MaterialDefinition.builder(root.bounded("id", 1, 9999), name)
                 .localName(root.string("localName"))
                 .displayName(root.string("displayName", name))
-                .aliases(materialNames(root.distinctStrings("aliases", false), "aliases"));
+                .aliases(materialNames(root.optionalDistinctStrings("aliases"), "aliases"));
 
+        readPresentation(root, builder);
+        var source = root.optionalObject("source");
+        if (source != null) builder.source(source.string("id"), source.string("name"));
+        readPhysical(root.object("physical"), builder);
+        readProperties(root, builder);
+
+        var tools = root.optionalObject("tools");
+        if (tools != null)
+            builder.tools(
+                    tools.bounded("types", 0, Integer.MAX_VALUE),
+                    tools.decimal("speed"),
+                    tools.atLeast("durability", 0),
+                    tools.bounded("quality", 0, Integer.MAX_VALUE));
+        var composition = root.optionalObject("composition");
+        if (composition != null) readComposition(composition, builder);
+        var processes = root.optionalObject("processes");
+        if (processes != null) readProcesses(processes, builder);
+        return builder.build();
+    }
+
+    private static void readPresentation(CatalogFields root, MaterialDefinition.Builder builder) {
         String color = root.string("color");
         if (!COLOR.matcher(color).matches()) throw invalid("color", "expected #RRGGBB");
         builder.color(Integer.parseInt(color.substring(1), 16))
@@ -49,11 +69,10 @@ final class MaterialDeclarationDecoder {
             if (!(formula instanceof String text)) throw invalid("chemicalFormula", "expected a string");
             builder.chemicalFormula(text);
         }
-        var source = root.optionalObject("source");
-        if (source != null) builder.source(source.string("id"), source.string("name"));
-        physical(root.object("physical"), builder);
+    }
 
-        var properties = root.distinctStrings("properties", true);
+    private static void readProperties(CatalogFields root, MaterialDefinition.Builder builder) {
+        var properties = root.distinctStrings("properties");
         for (int i = 0; i < properties.size(); i++) {
             String path = "properties[" + i + "]";
             var property = constant(MaterialProperty.class, properties.get(i), path);
@@ -62,45 +81,16 @@ final class MaterialDeclarationDecoder {
                 default -> builder.properties(property);
             }
         }
-        var flags = root.distinctStrings("processingFlags", false);
+        var flags = root.optionalDistinctStrings("processingFlags");
         for (int i = 0; i < flags.size(); i++)
             builder.processingFlags(constant(MaterialProcessingFlag.class, flags.get(i), "processingFlags[" + i + "]"));
-        var classifications = root.distinctStrings("classifications", false);
+        var classifications = root.optionalDistinctStrings("classifications");
         for (int i = 0; i < classifications.size(); i++) {
             if (!classifications.get(i).equals("wood_family"))
                 throw invalid("classifications[" + i + "]", "unknown classification " + classifications.get(i));
         }
         builder.classifications(classifications.toArray(String[]::new));
-        var forms = root.distinctStrings("forms", true);
-        builder.forms(forms.toArray(String[]::new));
-
-        var tools = root.optionalObject("tools");
-        if (tools != null)
-            builder.tools(
-                    tools.bounded("types", 0, Integer.MAX_VALUE),
-                    tools.decimal("speed"),
-                    tools.atLeast("durability", 0),
-                    tools.bounded("quality", 0, Integer.MAX_VALUE));
-        var composition = root.optionalObject("composition");
-        if (composition != null) composition(composition, builder);
-        var processes = root.optionalObject("processes");
-        if (processes != null) processes(processes, builder);
-        try {
-            return builder.build();
-        } catch (ArithmeticException ex) {
-            throw new IllegalArgumentException("composition.parts: " + ex.getMessage(), ex);
-        } catch (IllegalArgumentException ex) {
-            // Only localize individual form failures when the builder rejects the set.
-            for (int i = 0; i < forms.size(); i++) {
-                try {
-                    MaterialForms.validate(name, java.util.Set.of(forms.get(i)));
-                } catch (IllegalArgumentException badForm) {
-                    throw new IllegalArgumentException("forms[" + i + "]: " + badForm.getMessage(), ex);
-                }
-            }
-            String field = forms.contains("GASES") && forms.contains("LIQUID") ? "forms" : "properties";
-            throw new IllegalArgumentException(field + ": " + ex.getMessage(), ex);
-        }
+        builder.forms(root.distinctStrings("forms").toArray(String[]::new));
     }
 
     private static <T extends Enum<T>> T constant(Class<T> type, String value, String path) {
@@ -134,7 +124,7 @@ final class MaterialDeclarationDecoder {
         return names.toArray(String[]::new);
     }
 
-    private static void physical(CatalogFields physical, MaterialDefinition.Builder builder) {
+    private static void readPhysical(CatalogFields physical, MaterialDefinition.Builder builder) {
         builder.meltingPointKelvin(physical.bounded("meltingPointKelvin", 0, Integer.MAX_VALUE))
                 .boilingPointKelvin(physical.bounded("boilingPointKelvin", 0, Integer.MAX_VALUE))
                 .density(physical.decimal("density"));
@@ -151,7 +141,7 @@ final class MaterialDeclarationDecoder {
         }
     }
 
-    private static void composition(CatalogFields composition, MaterialDefinition.Builder builder) {
+    private static void readComposition(CatalogFields composition, MaterialDefinition.Builder builder) {
         long divider = composition.atLeast("divider", 1);
         if (!(composition.required("parts") instanceof List<?> parts) || parts.isEmpty())
             throw invalid(composition.path("parts"), "expected a nonempty array");
@@ -163,7 +153,7 @@ final class MaterialDeclarationDecoder {
         builder.composition(divider, result);
     }
 
-    private static void processes(CatalogFields rules, MaterialDefinition.Builder builder) {
+    private static void readProcesses(CatalogFields rules, MaterialDefinition.Builder builder) {
         target(rules, "smelting", builder::smelting);
         target(rules, "crushing", builder::crushing);
         target(rules, "pulverizing", builder::pulverizing);

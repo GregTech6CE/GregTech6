@@ -5,15 +5,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.abort;
 
+import gregtech.engine.recipe.data.JsonMaps;
+import gregtech.engine.resource.JsonEscaper;
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MaterialCatalogToolTest {
     private static final String BARK = """
@@ -39,15 +47,16 @@ class MaterialCatalogToolTest {
               "properties":[], "forms":[]
             }
             """;
-    private static final String INDEX = """
+    private static final String INDEX_TEMPLATE = """
             {
               "version": 1,
               "materials": [
-                "compounds/bark.json",
-                "elements/carbon.json"
+                "%s",
+                "%s"
               ]
             }
             """;
+    private static final String INDEX = INDEX_TEMPLATE.formatted("compounds/bark.json", "elements/carbon.json");
 
     @TempDir
     Path root;
@@ -63,7 +72,7 @@ class MaterialCatalogToolTest {
         Files.writeString(root.resolve("elements/carbon.json"), CARBON);
         bark = Files.writeString(root.resolve("compounds/bark.json"), BARK);
         groups = Files.writeString(root.resolve("groups.json"), """
-                {"AnyCoal/Carbon":{"members":["Carbon"]},"AnyEmpty":[],"AnyFuel":["Bark","AnyCoal/Carbon"]}
+                {"AnyCoal/Carbon":{"members":["Carbon"]},"AnyEmpty":[],"AnyFuel":["AnyCoal/Carbon"]}
                 """);
         index = root.resolve("index.json");
         MaterialCatalogTool.update(root);
@@ -76,7 +85,7 @@ class MaterialCatalogToolTest {
         assertEquals(
                 "Carbon",
                 declarations.get(0).info().composition().parts().get(0).material());
-        Files.writeString(bark, BARK.replace("400", "401"));
+        writeBark("physical.meltingPointKelvin", 401);
         MaterialCatalogTool.update(root);
         assertEquals(INDEX, Files.readString(index));
         assertEquals(401, MaterialCatalogTool.verify(root).get(0).material().meltingPointKelvin());
@@ -99,13 +108,9 @@ class MaterialCatalogToolTest {
         assertArrayEquals(updated, Files.readAllBytes(index));
         Files.writeString(index, INDEX.replace("\n", "\r\n"));
         reject("index.json: non-canonical");
-        Files.writeString(index, INDEX.replace("compounds/bark.json", "elements/carbon.json"));
+        Files.writeString(index, INDEX_TEMPLATE.formatted("elements/carbon.json", "elements/carbon.json"));
         reject("index.json: materials[1]", "elements/carbon.json");
-        Files.writeString(
-                index,
-                INDEX.replace("compounds/bark.json", "tmp")
-                        .replace("elements/carbon.json", "compounds/bark.json")
-                        .replace("tmp", "elements/carbon.json"));
+        Files.writeString(index, INDEX_TEMPLATE.formatted("elements/carbon.json", "compounds/bark.json"));
         reject("index.json: materials[0]", "compounds/bark.json", "elements/carbon.json");
     }
 
@@ -124,9 +129,27 @@ class MaterialCatalogToolTest {
 
     @Test
     void rejectsSymlinksEvenForTheOutputFile() throws IOException {
-        Files.createSymbolicLink(root.resolve("ores/link.json"), bark);
+        Path link = root.resolve("ores/link.json");
+        try {
+            Files.createSymbolicLink(link, bark);
+        } catch (UnsupportedOperationException | SecurityException | AccessDeniedException e) {
+            abort("Cannot create symbolic links: " + e);
+        } catch (FileSystemException e) {
+            // Windows reports ERROR_PRIVILEGE_NOT_HELD as a localized reason, not AccessDeniedException.
+            String reason = e.getReason();
+            if (reason != null
+                    && (reason.startsWith("A required privilege is not held by the client")
+                            || reason.startsWith("客户端没有所需的特权")
+                            || reason.startsWith("The request is not supported")
+                            || reason.startsWith("不支持该请求")
+                            || reason.equals("Operation not permitted")
+                            || reason.equals("Operation not supported"))) {
+                abort("Cannot create symbolic links: " + e);
+            }
+            throw e;
+        }
         reject("ores/link.json");
-        Files.delete(root.resolve("ores/link.json"));
+        Files.delete(link);
         Files.delete(index);
         Files.createSymbolicLink(index, bark);
         reject("index.json");
@@ -150,38 +173,41 @@ class MaterialCatalogToolTest {
         reject("compounds/bark.json", "Trailing JSON");
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "alhpa",
+                "source.unknown",
+                "physical.meltingPiontKelvin",
+                "physical.atomicProperties.proton",
+                "tools.durablity",
+                "composition.divder",
+                "composition.parts[1].amunt",
+                "processes.smelting.amunt",
+                "processes.fuel.burnTme",
+                "processes.fuel.residue.amunt",
+                "processes.oreProcessing.oreMultipler"
+            })
+    void spellingUsesTheKeysActuallyQueriedOnEachObject(String path) throws IOException {
+        writeBark(path, 0);
+        reject("compounds/bark.json (Bark): " + path + ": unknown field");
+    }
+
     @Test
-    void spellingUsesTheKeysActuallyQueriedOnEachObject() throws IOException {
-        var insertions = Map.ofEntries(
-                Map.entry("id\":1", "alhpa"),
-                Map.entry("name\":\"Example", "source.unknown"),
-                Map.entry("meltingPointKelvin", "physical.meltingPiontKelvin"),
-                Map.entry("protons", "physical.atomicProperties.proton"),
-                Map.entry("durability", "tools.durablity"),
-                Map.entry("parts", "composition.divder"),
-                Map.entry("amount\":2", "composition.parts[1].amunt"),
-                Map.entry("amount\":0", "processes.smelting.amunt"),
-                Map.entry("burnTime", "processes.fuel.burnTme"),
-                Map.entry("amount\":3", "processes.fuel.residue.amunt"),
-                Map.entry("byproducts", "processes.oreProcessing.oreMultipler"));
-        for (var entry : insertions.entrySet()) {
-            String anchor = "\"" + entry.getKey();
-            String path = entry.getValue();
-            String typo = path.substring(path.lastIndexOf('.') + 1);
-            Files.writeString(bark, BARK.replace(anchor, "\"" + typo + "\":0," + anchor));
-            reject("compounds/bark.json (Bark): " + path + ": unknown field");
-        }
-        String typo = BARK.replace("smelting", "smelitng");
+    void suggestsCorrectionsOnlyAfterSuccessfulDecoding() throws IOException {
+        String typo = misspell("processes", "smelting", "smelitng");
         Files.writeString(bark, typo);
         reject("processes.smelitng: unknown field; did you mean smelting?");
         assertEquals(typo, Files.readString(bark));
-        Files.writeString(bark, typo.replace("density", "densit"));
+        Files.writeString(bark, misspell("physical", "density", "densit"));
         assertFalse(reject("physical.density", "missing").contains("unknown field"));
     }
 
     @Test
     void indexAndGroupObjectsAreAuditedToo() throws IOException {
-        Files.writeString(index, INDEX.replace("\"version\"", "\"verison\":1,\"version\""));
+        var document = JsonMaps.object(INDEX);
+        document.put("verison", 1);
+        Files.writeString(index, json(document));
         reject("index.json: verison: unknown field", "did you mean version?");
         Files.writeString(index, INDEX);
         Files.writeString(groups, """
@@ -195,27 +221,30 @@ class MaterialCatalogToolTest {
     }
 
     @Test
-    void checksAllIdentitiesAndCanonicalReferencesAfterCollection() throws IOException {
-        Files.writeString(bark, BARK.replace("\"id\":1", "\"id\":2"));
+    void checksAllIdentitiesAfterCollection() throws IOException {
+        writeBark("id", 2);
         reject("elements/carbon.json (Carbon): id", "compounds/bark.json (Bark): id");
-        Files.writeString(bark, BARK.replace("Bark", "Carbon"));
+        writeBark("name", "Carbon");
         reject("elements/carbon.json (Carbon): name", "compounds/bark.json (Carbon): name");
-        Files.writeString(bark, BARK.replace("Bark", "C"));
+        writeBark("name", "C");
         reject("elements/carbon.json (Carbon): aliases[0]", "compounds/bark.json (C): name");
-        Files.writeString(bark, BARK.replace("\"id\":1", "\"aliases\":[\"C\"],\"id\":1"));
+        writeBark("aliases", List.of("C"));
         reject("elements/carbon.json (Carbon): aliases[0]", "compounds/bark.json (Bark): aliases[0]");
-        Files.writeString(bark, BARK.replace("Carbon", "C"));
+    }
+
+    @Test
+    void checksCanonicalReferencesAfterCollection() throws IOException {
+        writeBark("composition.parts[0].material", "C");
         reject("composition.parts[0].material", "canonical");
-        Files.writeString(bark, BARK.replace("Carbon", "Bark"));
+        writeBark("composition.parts[0].material", "Bark");
         reject("composition.parts[0].material", "self-reference");
-        Files.writeString(bark, BARK.replace("Carbon\",\"amount\":0", "AnyFuel\",\"amount\":0"));
+        writeBark("processes.smelting.material", "AnyFuel");
         reject("processes.smelting.material", "AnyFuel");
-        Files.writeString(
-                bark, BARK.replace("smelting", "forging").replace("Carbon\",\"amount\":0", "Unknown\",\"amount\":0"));
+        writeBark("processes.forging", Map.of("material", "Unknown", "amount", 0));
         reject("processes.forging.material", "Unknown");
-        Files.writeString(bark, BARK.replace("Carbon\",\"amount\":3", "Unknown\",\"amount\":3"));
+        writeBark("processes.fuel.residue.material", "Unknown");
         reject("processes.fuel.residue.material", "Unknown");
-        Files.writeString(bark, BARK.replace("[\"Carbon\"]", "[\"Carbon\",\"C\"]"));
+        writeBark("processes.oreProcessing.byproducts", List.of("Carbon", "C"));
         reject("processes.oreProcessing.byproducts[1]", "canonical");
     }
 
@@ -233,6 +262,36 @@ class MaterialCatalogToolTest {
                 {"AnyOne":{"membersFrom":["AnyTwo"],"members":[]},"AnyTwo":["AnyOne"]}
                 """);
         reject("groups.json: AnyOne.membersFrom[0]", "group cycle");
+    }
+
+    private void writeBark(String path, Object value) throws IOException {
+        var input = JsonMaps.object(BARK);
+        Object owner = input;
+        String[] keys = path.replace("[", ".").replace("]", "").split("\\.");
+        for (int i = 0; i < keys.length - 1; i++) {
+            owner = owner instanceof List<?> list
+                    ? list.get(Integer.parseInt(keys[i]))
+                    : ((Map<?, ?>) owner).get(keys[i]);
+        }
+        CatalogFields.object(owner, path).values().put(keys[keys.length - 1], value);
+        Files.writeString(bark, json(input));
+    }
+
+    private static String misspell(String object, String key, String typo) {
+        var input = new CatalogFields(JsonMaps.object(BARK), "");
+        var fields = input.object(object).values();
+        fields.put(typo, fields.remove(key));
+        return json(input.values());
+    }
+
+    private static String json(Object value) {
+        if (value instanceof Map<?, ?> map)
+            return map.entrySet().stream()
+                    .map(e -> JsonEscaper.quote((String) e.getKey()) + ":" + json(e.getValue()))
+                    .collect(Collectors.joining(",", "{", "}"));
+        if (value instanceof List<?> list)
+            return list.stream().map(MaterialCatalogToolTest::json).collect(Collectors.joining(",", "[", "]"));
+        return value instanceof String text ? JsonEscaper.quote(text) : String.valueOf(value);
     }
 
     private String reject(String... expected) {
