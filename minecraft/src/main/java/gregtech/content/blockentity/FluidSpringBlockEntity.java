@@ -107,20 +107,18 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
             setSpring(fluidId, amount);
             return;
         }
-        BlockState above = level.getBlockState(worldPosition.above());
-        Fluid fluid = fluid();
-        if (fluid == null) return;
-        boolean sameFluidAbove = !above.getFluidState().isEmpty() && above.getFluidState().getType() == fluid;
+        if (fluid() == null) return;
         if (!active) {
-            // This port waits for air or replaceable headspace before setting active.
-            if (above.isAir() || above.canBeReplaced()) {
-                active = true;
-                setChanged();
-            }
-            else return;
+            if (!canEmitInto(level.getBlockState(worldPosition.above()))) return;
+            active = true;
+            setChanged();
         }
-        if (!gregtech.content.worldgen.FluidSprings.Spring.rolls(level.random::nextInt, amount())) return;
-        emit();
+        if (rollsThisTick(level.random, amount())) emit();
+    }
+
+    private static boolean canEmitInto(BlockState state) {
+        // Emission replaces the whole block, not just the fluid in a waterlogged block.
+        return state.isAir() || state.canBeReplaced();
     }
 
     /**
@@ -130,17 +128,15 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
      *
      * @return true when the world changed
      */
-
     public boolean emit() {
         if (level == null) return false;
         Fluid fluid = fluid();
         if (fluid == null) return false;
-        Block fluidBlock = fluid.getFluidType() == null ? null : fluidBlockOf(fluid);
+        Block fluidBlock = fluidBlockOf(fluid);
         if (fluidBlock == null || fluidBlock == Blocks.AIR) return false;
         BlockPos target = worldPosition.above();
         if (level.isOutsideBuildHeight(target)) return false;
-        BlockState above = level.getBlockState(target);
-        if (!above.isAir() && !above.canBeReplaced() && above.getFluidState().isEmpty()) return false;
+        if (!canEmitInto(level.getBlockState(target))) return false;
         return level.setBlock(target, fluidBlock.defaultBlockState(), 3);
     }
 
