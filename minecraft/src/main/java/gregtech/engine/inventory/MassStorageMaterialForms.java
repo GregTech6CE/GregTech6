@@ -98,24 +98,15 @@ public final class MassStorageMaterialForms {
             }
             return drops;
         }
+        if (form.family == Family.INGOT) {
+            appendIngots(drops, template, form.material, units);
+            return drops;
+        }
         MaterialPrefix[] candidates = switch (form.family) {
             case DUST ->
                 new MaterialPrefix[] {
                     MaterialPrefix.dust, MaterialPrefix.dustSmall, MaterialPrefix.dustTiny, MaterialPrefix.dustDiv72
                 };
-            // OM.ingot chooses the 1/4-unit chunk before nuggets only when it
-            // leaves no more residue than 1/9-unit nuggets. For example 1/4 U
-            // must become one chunk, while 8/9 U must become eight nuggets.
-            case INGOT ->
-                units % GTValues.U == 0
-                        ? new MaterialPrefix[] {MaterialPrefix.ingot, MaterialPrefix.chunkGt, MaterialPrefix.nugget}
-                        : units % GTValues.U4 <= units % GTValues.U9
-                                ? new MaterialPrefix[] {
-                                    MaterialPrefix.chunkGt, MaterialPrefix.nugget, MaterialPrefix.ingot
-                                }
-                                : new MaterialPrefix[] {
-                                    MaterialPrefix.nugget, MaterialPrefix.chunkGt, MaterialPrefix.ingot
-                                };
             case GEM -> new MaterialPrefix[] {MaterialPrefix.gem};
             case PLATE -> new MaterialPrefix[] {MaterialPrefix.plate};
             case GEM_PLATE -> new MaterialPrefix[] {MaterialPrefix.plateGem};
@@ -123,7 +114,7 @@ public final class MassStorageMaterialForms {
             case CRUSHED_PURIFIED -> new MaterialPrefix[] {MaterialPrefix.crushedPurifiedTiny};
             case CRUSHED_CENTRIFUGED -> new MaterialPrefix[] {MaterialPrefix.crushedCentrifugedTiny};
             case RAW -> new MaterialPrefix[] {MaterialPrefix.oreRaw};
-            case WIRE, VANILLA_RAW -> throw new IllegalStateException("special family handled above");
+            case WIRE, VANILLA_RAW, INGOT -> throw new IllegalStateException("special family handled above");
         };
         long remaining = units;
         for (MaterialPrefix prefix : candidates) {
@@ -133,9 +124,31 @@ public final class MassStorageMaterialForms {
         return drops;
     }
 
+    private static void appendIngots(List<ItemStack> drops, ItemStack template, GTMaterial material, long units) {
+        ItemStack ingot = GTItems.getStack(MaterialPrefix.ingot, material);
+        ItemStack chunk = GTItems.getStack(MaterialPrefix.chunkGt, material);
+        ItemStack nugget = GTItems.getStack(MaterialPrefix.nugget, material);
+        long chunkUnits = compatibleUnits(template, chunk);
+        long nuggetUnits = compatibleUnits(template, nugget);
+        long bulkUnits = units;
+        if (chunkUnits > 0 && nuggetUnits > 0) {
+            // Reserve nuggets before taking whole ingots or chunks. Nine nuggets
+            // equal four chunks, so only zero through eight can improve the remainder.
+            for (long reserve = nuggetUnits; reserve < GTValues.U && reserve <= units; reserve += nuggetUnits) {
+                if ((units - reserve) % chunkUnits < bulkUnits % chunkUnits) bulkUnits = units - reserve;
+            }
+        }
+        long used = appendPartial(drops, template, ingot, bulkUnits);
+        used += appendPartial(drops, chunk, chunkUnits, bulkUnits - used);
+        appendPartial(drops, nugget, nuggetUnits, units - used);
+    }
+
     private static long appendPartial(List<ItemStack> drops, ItemStack template, ItemStack candidate, long remaining) {
-        long perItem = compatibleUnits(template, candidate);
-        if (candidate.isEmpty() || perItem <= 0 || remaining < perItem) return 0;
+        return appendPartial(drops, candidate, compatibleUnits(template, candidate), remaining);
+    }
+
+    private static long appendPartial(List<ItemStack> drops, ItemStack candidate, long perItem, long remaining) {
+        if (perItem <= 0 || remaining < perItem) return 0;
         long count = remaining / perItem;
         long used = count * perItem;
         int maxStack = Math.max(1, candidate.getMaxStackSize());

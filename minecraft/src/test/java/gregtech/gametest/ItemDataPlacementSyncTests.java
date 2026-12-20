@@ -1,15 +1,22 @@
 package gregtech.gametest;
 
+import gregtech.api.material.GTValues;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.registry.GTBlocks;
+import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMassStorages;
 import gregtech.content.registry.GTSandwich;
 import gregtech.content.registry.GTStorageContainers;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.platform.Mc;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -238,6 +245,55 @@ public final class ItemDataPlacementSyncTests {
 
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void massStorageHarvestReturnsMixedFractionsAfterReload(GameTestHelper helper) {
+        var ingot = GTItems.getStack(MaterialPrefix.ingot, Materials.Steel);
+        for (int chunks = 0; chunks < 4; chunks++) {
+            for (int nuggets = 0; chunks * GTValues.U4 + nuggets * GTValues.U9 < GTValues.U; nuggets++) {
+                if (chunks + nuggets > 0) checkHarvest(helper, ingot, chunks, nuggets);
+            }
+        }
+        // 37/36 U: taking a whole ingot first would leave an unrepresentable 1/36 U.
+        checkHarvest(helper, GTBlocks.getStack(BlockMaterialPrefix.blockIngot, Materials.Steel), 1, 7);
+        helper.succeed();
+    }
+
+    private static void checkHarvest(GameTestHelper helper, ItemStack template, int chunks, int nuggets) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var block = GTMassStorages.MASS_STORAGE.get();
+        var chunk = GTItems.getStack(MaterialPrefix.chunkGt, Materials.Steel);
+        var nugget = GTItems.getStack(MaterialPrefix.nugget, Materials.Steel);
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var store = (MassStorageBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(store.insert(template) == 1
+                        && store.insert(chunk.copyWithCount(chunks)) == chunks
+                        && store.insert(nugget.copyWithCount(nuggets)) == nuggets,
+                "storage accepts registered steel forms");
+        var saved = NbtCompat.saveWithoutMetadata(store, level.registryAccess());
+        level.removeBlock(pos, false);
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var restored = (MassStorageBlockEntity) level.getBlockEntity(pos);
+        NbtCompat.loadBlockEntity(restored, saved, level.registryAccess());
+        for (boolean packed : List.of(false, true)) {
+            if (packed) restored.onTape(level, pos, Direction.UP, null, ItemStack.EMPTY, 100, 1, false, 0, 0, 0);
+            var drops = Block.getDrops(restored.getBlockState(), level, pos, restored);
+            var shell = drops.stream().filter(s -> s.is(block.asItem())).findFirst().orElseThrow();
+            var data = BlockEntityData.readOrEmpty(shell);
+            helper.assertTrue(data.getLong("gt.stored") == (packed ? 1 : 0)
+                            && !data.contains("gt.partial_units")
+                            && count(drops, template) == (packed ? 0 : 1)
+                            && count(drops, chunk) == chunks && count(drops, nugget) == nuggets,
+                    "harvest of " + template + ", " + chunks + " chunks, " + nuggets + " nuggets, packed=" + packed
+                            + " returned " + drops);
+        }
+        level.removeBlock(pos, false);
+    }
+
+    private static int count(List<ItemStack> drops, ItemStack form) {
+        return drops.stream().filter(s -> s.is(form.getItem())).mapToInt(ItemStack::getCount).sum();
     }
 
     private static ItemStack tapedMassStorage(
