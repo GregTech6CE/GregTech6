@@ -38,7 +38,7 @@ public final class TransportMaterialCompositions {
         for (var spec : FluidTransportDefinitions.pipes()) bind(spec.id(), TransportMaterialRules.pipe(spec));
         for (var mat : ItemPipeCatalog.mats())
             for (var size : ItemPipeSpec.ItemPipeSize.values()) {
-                String id = "item_pipe_" + size.name().toLowerCase(Locale.ROOT) + "_" + mat.idSuffix();
+                String id = size.id(mat.idSuffix());
                 bind(
                         id,
                         TransportMaterialRules.pipe(

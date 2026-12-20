@@ -1,6 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.api.material.GTMaterial;
+import java.util.Locale;
 
 /** GT6 item pipe specification — one per material+size combination. */
 public record ItemPipeSpec(
@@ -34,8 +35,12 @@ public record ItemPipeSpec(
             return restrictive;
         }
 
+        public String id(String materialSuffix) {
+            return "item_pipe_" + name().toLowerCase(Locale.ROOT) + "_" + materialSuffix;
+        }
+
         public String textureName() {
-            return "pipe" + (restrictive() ? "_restrictive_" : "_") + name().toLowerCase();
+            return "pipe" + (restrictive() ? "_restrictive_" : "_") + name().toLowerCase(Locale.ROOT);
         }
 
         public float diameter() {

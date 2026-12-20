@@ -16,8 +16,7 @@ public final class ItemPipeDefinitions {
         gregtech.engine.addon.AddonMachines.collectContributors();
         for (ItemPipeCatalog.ItemPipeMat mat : ItemPipeCatalog.mats()) {
             for (ItemPipeSpec.ItemPipeSize size : ItemPipeSpec.ItemPipeSize.values()) {
-                String sizeKey = size.name().toLowerCase();
-                String id = "item_pipe_" + sizeKey + "_" + mat.idSuffix();
+                String id = size.id(mat.idSuffix());
                 String owner = gregtech.engine.addon.AddonPipes.owner(id);
                 if (owner != null) {
                     AddonPipeRegistration.queueItem(

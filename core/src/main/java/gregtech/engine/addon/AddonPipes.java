@@ -96,10 +96,8 @@ public final class AddonPipes {
                         material,
                         declaration.stepSize(),
                         declaration.invSize()));
-                for (var size : ItemPipeSpec.ItemPipeSize.values()) {
-                    String id = "item_pipe_" + size.name().toLowerCase(Locale.ROOT) + "_" + declaration.idSuffix();
-                    owners.put(id, queued.addonId());
-                }
+                for (var size : ItemPipeSpec.ItemPipeSize.values())
+                    owners.put(size.id(declaration.idSuffix()), queued.addonId());
             }
         }
         OWNERS.clear();

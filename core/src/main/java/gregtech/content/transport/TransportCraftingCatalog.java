@@ -6,6 +6,7 @@ import gregtech.api.machine.*;
 import gregtech.api.material.*;
 import gregtech.content.transport.fluid.FluidTransportDefinitions;
 import gregtech.engine.machine.*;
+import gregtech.engine.machine.ItemPipeSpec.ItemPipeSize;
 import gregtech.engine.material.*;
 import java.util.*;
 
@@ -102,13 +103,13 @@ public final class TransportCraftingCatalog {
             }
         }
         for (var mat : ItemPipeCatalog.mats())
-            for (var size : ItemPipeSpec.ItemPipeSize.values()) {
-                String id = "item_pipe_" + size.name().toLowerCase(Locale.ROOT) + "_" + mat.idSuffix();
+            for (var size : ItemPipeSize.values()) {
+                String id = size.id(mat.idSuffix());
                 if (size.restrictive()) {
                     var base = switch (size) {
-                        case RESTRICTIVE_MEDIUM -> "medium";
-                        case RESTRICTIVE_LARGE -> "large";
-                        default -> "huge";
+                        case RESTRICTIVE_MEDIUM -> ItemPipeSize.MEDIUM;
+                        case RESTRICTIVE_LARGE -> ItemPipeSize.LARGE;
+                        default -> ItemPipeSize.HUGE;
                     };
                     var pattern = switch (size) {
                         case RESTRICTIVE_MEDIUM -> List.of(" h ", "RPR", " R ");
@@ -120,7 +121,7 @@ public final class TransportCraftingCatalog {
                             pattern,
                             Map.of(
                                     'P',
-                                    item(idOf("item_pipe_" + base + "_" + mat.idSuffix())),
+                                    item(idOf(base.id(mat.idSuffix()))),
                                     'R',
                                     form("ring", gregtech.content.data.MaterialGroups.Steel),
                                     'h',
