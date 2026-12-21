@@ -1,16 +1,35 @@
 package gregtech.gametest;
 
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.food.GTFoodItems;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.registry.GTTanks;
+import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.MoltenFluidHandler;
 import gregtech.engine.fluid.PotionBottleHandler;
+import gregtech.engine.stack.StackCompat;
+import gregtech.platform.Mc;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
+/*import java.util.Optional;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -21,10 +40,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
-/**
- * The crucible and the mercury bottle must address the same fluid. GT6 creates mercury as one
- * ordinary liquid, and its bottle holds one material unit (144 mB) rather than a 250 mB drink.
- */
+/** Finite bottles and material-only crucibles must not discard or invent stack data. */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class CrucibleFluidTests {
@@ -32,6 +48,50 @@ public final class CrucibleFluidTests {
     private static final int MERCURY = 144;
 
     private CrucibleFluidTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void onlyPlainWaterBottlesCanBeEmptied(GameTestHelper helper) {
+        var plain = FluidCompat.waterBottle();
+        var named = plain.copy();
+        Mc.setCustomName(named, Component.literal("Sample"));
+        var dyed = plain.copy();
+        var brew = plain.copy();
+        var speed = new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200);
+//? if >=1.21.1 {
+        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        dyed.set(DataComponents.POTION_CONTENTS,
+                new PotionContents(Optional.of(Potions.WATER), Optional.of(0x123456), List.of()));
+        brew.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.WATER).withEffectAdded(speed));
+*///?} else {
+        var player = helper.makeMockPlayer();
+        dyed.getOrCreateTag().putInt("CustomPotionColor", 0x123456);
+        net.minecraft.world.item.alchemy.PotionUtils.setCustomEffects(brew, List.of(speed));
+//?}
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, GTTanks.DRUM_BRONZE.get().defaultBlockState());
+        var tank = BlockCapabilities.fluidHandler(level, pos, Direction.UP);
+        var hand = InteractionHand.MAIN_HAND;
+        var water = new FluidStack(Fluids.WATER, 250);
+        for (var bottle : List.of(named, dyed, brew, plain)) {
+            boolean allowed = bottle == plain;
+            var expected = allowed ? new ItemStack(Items.GLASS_BOTTLE) : bottle;
+            var handler = StackCompat.fluidHandlerOrThrow(bottle.copy());
+            var preview = handler.drain(250, IFluidHandler.FluidAction.SIMULATE);
+            helper.assertTrue(preview.getAmount() == (allowed ? 250 : 0)
+                    && StackCompat.sameItem(handler.getContainer(), bottle), "preview preserves " + bottle);
+            var drained = handler.drain(water, IFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue((allowed ? FluidCompat.matches(water, drained) : drained.isEmpty())
+                    && StackCompat.sameItem(handler.getContainer(), expected), "item capability: " + bottle);
+            var row = MachineRecipeMaps.Canner.findRecipe(List.of(bottle), List.of(), false, 1, 1);
+            helper.assertTrue((row != null) == allowed, "canner: " + bottle);
+            player.setItemInHand(hand, bottle.copy());
+            helper.assertTrue(FluidContainerInteraction.use(player, hand, tank) == allowed
+                    && StackCompat.sameItem(player.getItemInHand(hand), expected)
+                    && tank.getFluidInTank(0).getAmount() == (allowed ? 250 : 0), "hand pour: " + bottle);
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void glassBottleFillsFromCrucibleMercury(GameTestHelper helper) {

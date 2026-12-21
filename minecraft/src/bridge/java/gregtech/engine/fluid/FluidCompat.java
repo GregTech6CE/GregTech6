@@ -10,8 +10,7 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
-/*import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.alchemy.PotionContents;
+/*import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -77,13 +76,7 @@ public final class FluidCompat {
 
     /** Returns true when {@code stack} is a plain vanilla water potion bottle. */
     public static boolean isWaterPotion(ItemStack stack) {
-        if (!stack.is(Items.POTION)) return false;
-//? if >=1.21.1 {
-        /*var potion = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion();
-        return potion.isPresent() && potion.get().is(Potions.WATER);
-*///?} else {
-        return PotionUtils.getPotion(stack) == Potions.WATER;
-//?}
+        return stack.is(Items.POTION) && StackCompat.sameItem(stack, waterBottle());
     }
 
     /** Extracts the fluid carried by a vanilla {@link BucketItem}. */
