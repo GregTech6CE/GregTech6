@@ -94,6 +94,35 @@ public final class CrucibleFluidTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void crucibleDoesNotCopyDrainRequestData(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState());
+        var tank = BlockCapabilities.fluidHandler(level, pos, Direction.UP);
+        var simulate = IFluidHandler.FluidAction.SIMULATE;
+        var execute = IFluidHandler.FluidAction.EXECUTE;
+        helper.assertTrue(tank.fill(new FluidStack(Fluids.WATER, 1000), execute) == 1000, "one unit of water");
+        var water = new FluidStack(Fluids.WATER, 250);
+        var tagged = water.copy();
+//? if >=1.21.1 {
+        /*tagged.set(DataComponents.CUSTOM_NAME, Component.literal("X"));
+*///?} else {
+        tagged.getOrCreateTag().putString("sample", "X");
+//?}
+        helper.assertTrue(tank.drain(tagged, simulate).isEmpty() && tank.drain(tagged, execute).isEmpty(),
+                "a material cannot supply the requested data");
+        helper.assertTrue(FluidCompat.matches(tank.drain(250, simulate), water)
+                && FluidCompat.matches(tank.drain(water, simulate), water)
+                && tank.getFluidInTank(0).getAmount() == 1000, "rejection and simulation leave the crucible intact");
+        var flowing = new FluidStack(Fluids.FLOWING_WATER, 250);
+        helper.assertTrue(FluidCompat.matches(tank.drain(water, execute), water)
+                && FluidCompat.matches(tank.drain(flowing, execute), flowing)
+                && FluidCompat.matches(tank.drain(250, execute), water)
+                && FluidCompat.matches(tank.getFluidInTank(0), water), "three withdrawals leave one plain portion");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void glassBottleFillsFromCrucibleMercury(GameTestHelper helper) {
         Item bottle = GTFoodItems.itemOrNull("mercury_bottle");
         helper.assertTrue(bottle != null, "mercury_bottle is registered");

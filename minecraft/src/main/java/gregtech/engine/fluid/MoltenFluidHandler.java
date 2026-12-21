@@ -118,26 +118,28 @@ public final class MoltenFluidHandler implements IFluidHandler {
     public FluidStack drain(FluidStack resource, FluidAction action) {
         var material = material(resource);
         if (material == null) return FluidStack.EMPTY;
-        int planned = storage.drainMoltenMaterial(material, resource.getAmount(), false, ratio(material, resource));
-        if (planned <= 0) return FluidStack.EMPTY;
-        FluidStack result = resource.copy(); result.setAmount(planned);
-        if (action.execute()) storage.drainMoltenMaterial(material, planned, true, ratio(material, resource));
-        return result;
+        // A material can have several fluid phases, but it stores no per-stack data.
+        FluidStack phase = new FluidStack(resource.getFluid(), 1);
+        if (!FluidCompat.sameFluid(resource, phase)) return FluidStack.EMPTY;
+        return drain(material, phase, resource.getAmount(), action);
     }
     public FluidStack drain(int maxDrain, FluidAction action) {
         if (maxDrain <= 0) return FluidStack.EMPTY;
         var contents = storage.getContentView().stream().filter(stack -> stack.amount > 0 && storage.getTemperature() >= stack.material.getMeltingPoint())
                 .sorted(java.util.Comparator.comparingDouble(stack -> stack.material.getDensity())).toList();
         for (var entry : contents) {
-            FluidStack result = fluid(entry.material, 1);
-            if (result.isEmpty()) continue;
-            var ratio = ratio(entry.material, result);
-            int planned = storage.drainMoltenMaterial(entry.material, maxDrain, false, ratio);
-            if (planned <= 0) continue;
-            result.setAmount(planned);
-            if (action.execute()) storage.drainMoltenMaterial(entry.material, planned, true, ratio);
-            return result;
+            FluidStack phase = fluid(entry.material, 1);
+            if (phase.isEmpty()) continue;
+            FluidStack result = drain(entry.material, phase, maxDrain, action);
+            if (!result.isEmpty()) return result;
         }
         return FluidStack.EMPTY;
+    }
+
+    private FluidStack drain(GTMaterial material, FluidStack phase, int requested, FluidAction action) {
+        int drained = storage.drainMoltenMaterial(material, requested, action.execute(), ratio(material, phase));
+        if (drained <= 0) return FluidStack.EMPTY;
+        phase.setAmount(drained);
+        return phase;
     }
 }
