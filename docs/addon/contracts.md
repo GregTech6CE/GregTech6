@@ -70,3 +70,4 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 - `InputChoices<T>` 按传入顺序保存直接成员 `values` 和标签引用 `tags` 的快照。`members(registry)` 使用当前注册表展开并去重，重载后应重新查询。可以引用尚未绑定的标签。两组不能同时为空，成员不能是 `null`、`Items.AIR` 或 `Fluids.EMPTY`，标签和标签 ID 也不能为空。
 - 一个槽只选一种物品或流体。同一种可从多个栈或储罐凑足用量。分组须绑定到已有的非空输入槽，物品槽不能同时声明材料单位规则。
 - 局部候选的代表栈提供数量，不自动加入候选，也不推导催化剂或空容器限制。要保留投入物，显式使用 `Line.Builder.keptInputs(...)` 或 `keptFluidInputs(...)`。单物品标签沿用原有的代表栈催化剂和空容器判断。
+- 材料砧的两个工件必须分占左右两侧，允许镜像摆放。保留标记按配方输入编号而非砧面位置解释：`keptInputs(1)` 要求第二件输入在场，手锤和动力锤加工后都将它留在原位。

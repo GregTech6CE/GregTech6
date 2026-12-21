@@ -1,18 +1,24 @@
 package gregtech.gametest;
 
+import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.content.block.tool.MaterialAnvilBlock;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MachineRotationType;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractions;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,6 +26,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -38,21 +45,77 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class ToolRotationTests {
     private ToolRotationTests() {}
 
-    @GameTest(template = "test_empty", batch = "tool_rotation", timeoutTicks = 20)
-    public static void anvilStepsBendAndOnlyTheTableStoresToolsAfterWrenchRotation(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+    private static MaterialAnvilBlockEntity placeAnvil(GameTestHelper helper, BlockPos pos) {
         var steel = GTMaterialRegistry.get("Steel");
         var block = GTManualStations.ANVILS.stream().map(entry -> entry.get())
                 .filter(anvil -> anvil.material() == steel).findFirst().orElseThrow();
-        level.setBlockAndUpdate(pos, block.defaultBlockState());
-        var anvil = (MaterialAnvilBlockEntity) level.getBlockEntity(pos);
+        helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState());
+        return (MaterialAnvilBlockEntity) helper.getLevel().getBlockEntity(pos);
+    }
+
+    private static Player mockPlayer(GameTestHelper helper) {
 //? if >=1.21.1 {
         /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
 *///?} else {
         var player = helper.makeMockPlayer();
 //?}
         player.getAbilities().instabuild = false;
+        return player;
+    }
+
+    @GameTest(template = "test_empty", batch = "tool_rotation", timeoutTicks = 20)
+    public static void anvilKeepsRecipeInputOnEitherSideWithBothHammers(GameTestHelper helper) {
+        var map = MachineRecipeMaps.Anvil;
+        var added = new ArrayList<Recipe>();
+        var line = AddonRecipes.Line.builder()
+                .itemInputs(new ItemStack(Items.CHORUS_FRUIT), new ItemStack(Items.PHANTOM_MEMBRANE))
+                .itemOutputs(new ItemStack(Items.POPPED_CHORUS_FRUIT))
+                .keptInputs(1).duration(16).energyPerTick(16).build();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var anvil = placeAnvil(helper, pos);
+        var player = mockPlayer(helper);
+        var top = Vec3.atCenterOf(pos).add(0, .25, 0);
+        var left = new BlockHitResult(top.add(-.25, 0, 0), Direction.UP, pos, false);
+        var right = new BlockHitResult(top.add(.25, 0, 0), Direction.UP, pos, false);
+        try {
+            map.captureAdditions(added, () -> AddonRecipes.map(map.internalName).add(line));
+            helper.assertTrue(added.size() == 1, "registered two-input anvil recipe");
+            for (int kept = 0; kept < 2; kept++) {
+                var fruit = new ItemStack(Items.CHORUS_FRUIT);
+                var die = new ItemStack(Items.PHANTOM_MEMBRANE);
+                var work = kept == 0 ? List.of(die, fruit) : List.of(fruit, die);
+                var plan = RecipeInputs.consume(added.get(0), work, List.of(), 1);
+                helper.assertTrue(plan.items().get(kept).is(Items.PHANTOM_MEMBRANE)
+                        && plan.items().get(1 - kept).isEmpty(), "ordinary consumption keeps the die");
+                for (boolean powered : new boolean[] {false, true}) {
+                    useAnvil(helper, player, left, work.get(0).copy());
+                    useAnvil(helper, player, right, work.get(1).copy());
+                    if (powered) {
+                        helper.assertTrue(anvil.usePoweredHammer(Direction.UP, 10000, 1) > 0, "powered strike");
+                    } else {
+                        useAnvil(helper, player, left, GTToolHelper.displayTool(GTToolType.HARD_HAMMER));
+                        helper.assertTrue(player.getInventory().countItem(Items.POPPED_CHORUS_FRUIT) == 1, "hand strike");
+                    }
+                    helper.assertTrue(anvil.workpiece(1 - kept).isEmpty()
+                            && anvil.workpiece(kept).is(Items.PHANTOM_MEMBRANE) && anvil.workpiece(kept).getCount() == 1,
+                            "only the die remains in slot " + kept + ", powered=" + powered);
+                    useAnvil(helper, player, kept == 0 ? left : right, ItemStack.EMPTY);
+                    player.getInventory().clearContent();
+                }
+            }
+        } finally {
+            map.removeAll(added);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tool_rotation", timeoutTicks = 20)
+    public static void anvilStepsBendAndOnlyTheTableStoresToolsAfterWrenchRotation(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var steel = GTMaterialRegistry.get("Steel");
+        var anvil = placeAnvil(helper, pos);
+        var player = mockPlayer(helper);
         var hammer = GTToolHelper.displayTool(GTToolType.HARD_HAMMER);
         var center = Vec3.atCenterOf(pos).add(0, 2 / 16d, 0);
         for (Direction facing : new Direction[] {Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH}) {

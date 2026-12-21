@@ -1,5 +1,9 @@
 package gregtech.content.tool;
 
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeInputs;
+import java.util.function.BiPredicate;
+import java.util.function.IntPredicate;
 import net.minecraft.world.item.ItemStack;
 
 /** Empty recipe entries represent GT6's explicit empty-workpiece marker. */
@@ -7,22 +11,22 @@ public final class AnvilWorkInputs {
     private AnvilWorkInputs() {}
 
     public static ItemStack[] consume(ItemStack[] work, ItemStack[] inputs) {
-        return consume(
-                work, inputs, (input, stack) -> gregtech.engine.recipe.RecipeInputs.matches(inputs[input], stack));
+        return consume(work, inputs, (input, stack) -> RecipeInputs.matches(inputs[input], stack), input -> false);
     }
 
-    public static ItemStack[] consume(ItemStack[] work, gregtech.engine.recipe.Recipe recipe) {
-        return consume(work, recipe.itemInputs, recipe::matchesItemInput);
+    public static ItemStack[] consume(ItemStack[] work, Recipe recipe) {
+        return consume(work, recipe.itemInputs, recipe::matchesItemInput, recipe::isCatalystInput);
     }
 
     private static ItemStack[] consume(
-            ItemStack[] work, ItemStack[] inputs, java.util.function.BiPredicate<Integer, ItemStack> accepts) {
+            ItemStack[] work, ItemStack[] inputs, BiPredicate<Integer, ItemStack> accepts, IntPredicate kept) {
         if (inputs.length > work.length) return null;
         var slots = new int[inputs.length];
         if (!assign(work, inputs, accepts, slots, new boolean[work.length], 0)) return null;
         var result = java.util.Arrays.stream(work).map(ItemStack::copy).toArray(ItemStack[]::new);
         for (int i = 0; i < inputs.length; i++)
-            if (inputs[i] != null && !inputs[i].isEmpty()) result[slots[i]].shrink(inputs[i].getCount());
+            if (inputs[i] != null && !inputs[i].isEmpty() && !kept.test(i))
+                result[slots[i]].shrink(inputs[i].getCount());
         return result;
     }
 
@@ -30,7 +34,7 @@ public final class AnvilWorkInputs {
     private static boolean assign(
             ItemStack[] work,
             ItemStack[] inputs,
-            java.util.function.BiPredicate<Integer, ItemStack> accepts,
+            BiPredicate<Integer, ItemStack> accepts,
             int[] slots,
             boolean[] used,
             int input) {
