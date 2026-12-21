@@ -7,6 +7,8 @@ import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
+import gregtech.content.registry.GTTanks;
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
@@ -311,6 +313,73 @@ public final class FilterCoverTests {
     }
 
     // ── Fluid filter ────────────────────────────────────────────────────────────
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void cannerChecksBothFacesBeforeMovingWater(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = place(helper, 2, 2, "canner_galvanized_steel");
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var faces = List.of(Direction.UP, Direction.DOWN);
+        for (var face : faces)
+            level.setBlockAndUpdate(pos.relative(face), GTTanks.DRUM_BRONZE.get().defaultBlockState());
+        var source = BlockCapabilities.fluidHandler(level, pos.above(), Direction.DOWN);
+        var water = new FluidStack(Fluids.WATER, 250);
+        helper.assertTrue(source.fill(water, FluidAction.EXECUTE) == 250, "prime source");
+        helper.assertTrue(machine.attachCover(Direction.UP, new ItemStack(item("compact_electric_pump_lv"))), "pump");
+        tickCanner(machine);
+        helper.assertTrue(source.getFluidInTank(0).getAmount() == 250 && machine.getTanksInput()[0].isEmpty(),
+                "outward pump blocks automatic intake");
+        machine.removeCover(Direction.UP);
+
+        helper.assertTrue(machine.getTanksOutput()[0].fill(water, FluidAction.EXECUTE) == 250, "prime output");
+        for (var face : faces)
+            helper.assertTrue(machine.attachCover(face, new ItemStack(item("fluid_filter"))), "filter on " + face);
+        checkCanner(helper, machine, "empty whitelist", 0, 0);
+        for (var face : faces) machine.clickFilterCover(face, new ItemStack(Items.LAVA_BUCKET));
+        checkCanner(helper, machine, "lava whitelist", 0, 0);
+        for (var face : faces) {
+            machine.clickFilterCover(face, new ItemStack(Items.WATER_BUCKET));
+            machine.configureFilterCover(face, CoverUtilityBehaviors.FilterAction.TOGGLE_MODE);
+        }
+        checkCanner(helper, machine, "water blacklist", 0, 0);
+        for (var face : faces) machine.configureFilterCover(face, CoverUtilityBehaviors.FilterAction.TOGGLE_MODE);
+
+        var player = mockPlayer(helper);
+        for (boolean enabled : new boolean[] {false, true}) {
+            for (var face : faces) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.MONKEY_WRENCH));
+                machine.useMachineTool(player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false));
+            }
+            checkCanner(helper, machine, "water whitelist, automatic=" + enabled, 250, enabled ? 250 : 0);
+        }
+        helper.succeed();
+    }
+
+    private static void tickCanner(BasicMachineBlockEntity machine) {
+        machine.doInject(machine.spec().energyTag(), null, machine.spec().energyInMax(), 1, true);
+        BasicMachineBlockEntity.serverTick(machine.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+    }
+
+    private static void checkCanner(GameTestHelper helper, BasicMachineBlockEntity machine,
+            String mode, int passive, int moved) {
+        var level = helper.getLevel();
+        var pos = machine.getBlockPos();
+        var input = BlockCapabilities.fluidHandler(level, pos, Direction.UP);
+        var output = BlockCapabilities.fluidHandler(level, pos, Direction.DOWN);
+        var water = new FluidStack(Fluids.WATER, 250);
+        helper.assertTrue(input.fill(water, FluidAction.SIMULATE) == passive
+                && output.drain(water, FluidAction.SIMULATE).getAmount() == passive, mode + " sided access");
+        helper.assertTrue(machine.fill(water, FluidAction.SIMULATE) == 250
+                && machine.drain(water, FluidAction.SIMULATE).getAmount() == 250, mode + " internal access");
+        tickCanner(machine);
+        var source = BlockCapabilities.fluidHandler(level, pos.above(), Direction.DOWN);
+        var sink = BlockCapabilities.fluidHandler(level, pos.below(), Direction.UP);
+        helper.assertTrue(source.getFluidInTank(0).getAmount() == 250 - moved
+                && machine.getTanksInput()[0].getAmount() == moved, mode + " auto input");
+        helper.assertTrue(machine.getTanksOutput()[0].getAmount() == 250 - moved
+                && sink.getFluidInTank(0).getAmount() == moved, mode + " auto output");
+    }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void fluidFilterOverwritesOnPipesAndMachines(GameTestHelper helper) {

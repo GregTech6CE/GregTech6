@@ -1,5 +1,6 @@
 package gregtech.engine.machine;
 
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,6 +25,7 @@ public final class MachineAutoIO {
         Direction autoIORelativeToAbsolute(int relDir);
         boolean autoIOShutters(Direction side);
         boolean autoIOAllowsItemTraffic(Direction side, ItemStack stack, boolean inserting);
+        boolean autoIOAllowsFluidTraffic(Direction side, FluidStack stack, boolean filling);
         boolean autoIOAcceptsInput(int slot, ItemStack stack);
         IFluidHandler autoIOFluidOutputTarget(Level level, BlockPos pos, Direction absolute);
         BlockEntity autoIOOwner();
@@ -137,7 +139,7 @@ public final class MachineAutoIO {
         if (be == null) return;
         IFluidHandler source = adjacentFluids.get(be, absolute.getOpposite());
         if (source == null) return;
-        pullFluids(source, inventory);
+        pullFluids(source, inventory, stack -> host.autoIOAllowsFluidTraffic(absolute, stack, true));
     }
 
     /**
@@ -145,18 +147,20 @@ public final class MachineAutoIO {
      * source's other fluids and starve the remaining inputs.
      */
     public static void pullFluids(IFluidHandler source, IFluidHandler target) {
+        pullFluids(source, target, stack -> true);
+    }
+
+    private static void pullFluids(IFluidHandler source, IFluidHandler target, Predicate<FluidStack> allows) {
         int tanks = source.getTanks();
-        if (tanks <= 0) {
-            moveFluid(source, target, source.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE));
-            return;
-        }
-        for (int tank = 0; tank < tanks; tank++) {
-            moveFluid(source, target, source.getFluidInTank(tank));
+        for (int tank = 0; tank < Math.max(1, tanks); tank++) {
+            FluidStack candidate = tanks > 0 ? source.getFluidInTank(tank)
+                    : source.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
+            if (candidate != null && !candidate.isEmpty() && allows.test(candidate))
+                moveFluid(source, target, candidate);
         }
     }
 
     private static void moveFluid(IFluidHandler source, IFluidHandler target, FluidStack candidate) {
-        if (candidate == null || candidate.isEmpty()) return;
         int filled = target.fill(candidate.copy(), IFluidHandler.FluidAction.SIMULATE);
         if (filled <= 0) return;
         FluidStack offer = candidate.copy();
@@ -173,7 +177,7 @@ public final class MachineAutoIO {
         IFluidHandler target = host.autoIOFluidOutputTarget(level, pos, absolute);
         if (target == null) return;
         FluidStack drained = inventory.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
-        if (drained.isEmpty()) return;
+        if (drained.isEmpty() || !host.autoIOAllowsFluidTraffic(absolute, drained, false)) return;
         int filled = target.fill(drained, IFluidHandler.FluidAction.SIMULATE);
         if (filled <= 0) return;
         FluidStack offered = drained.copy();

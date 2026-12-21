@@ -203,6 +203,12 @@ final class BasicMachineIOPorts {
         }
     }
 
+    boolean allowsFluidTraffic(Direction side, FluidStack stack, boolean filling) {
+        return !machine.isRemoved() && !machine.isFaceShuttered(side)
+                && ComponentCoverRuntime.allowsFluid(machine.getCover(side), filling)
+                && machine.coverFluidFilterPermits(side, stack);
+    }
+
     private final class SidedFluidHandler implements IFluidHandler {
         private final int relativeSide;
         private final boolean canFill;
@@ -220,31 +226,25 @@ final class BasicMachineIOPorts {
 
         @Override public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
             Direction side = machine.relativeToAbsolute(relativeSide);
-            return allowsFluidTraffic(side, stack, true) && machine.isFluidValid(tank, stack);
+            return canFill && allowsFluidTraffic(side, stack, true) && machine.isFluidValid(tank, stack);
         }
 
         @Override public int fill(FluidStack resource, FluidAction action) {
             Direction side = machine.relativeToAbsolute(relativeSide);
-            return allowsFluidTraffic(side, resource, true) ? machine.fill(resource, action) : 0;
+            return canFill && allowsFluidTraffic(side, resource, true) ? machine.fill(resource, action) : 0;
         }
 
         @Override public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
             Direction side = machine.relativeToAbsolute(relativeSide);
-            return allowsFluidTraffic(side, resource, false) ? machine.drain(resource, action) : FluidStack.EMPTY;
+            return canDrain && allowsFluidTraffic(side, resource, false) ? machine.drain(resource, action) : FluidStack.EMPTY;
         }
 
         @Override public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
+            if (!canDrain) return FluidStack.EMPTY;
             Direction side = machine.relativeToAbsolute(relativeSide);
             FluidStack existing = machine.drain(maxDrain, FluidAction.SIMULATE);
-            return allowsFluidTraffic(side, existing, false) ? machine.drain(maxDrain, action) : FluidStack.EMPTY;
-        }
-
-        private boolean allowsFluidTraffic(Direction side, FluidStack stack, boolean filling) {
-            return ComponentCoverRuntime.allowsFluid(machine.getCover(side), filling)
-                    && (filling ? canFill : canDrain)
-                    && !machine.isRemoved()
-                    && !machine.isFaceShuttered(side)
-                    && machine.coverFluidFilterPermits(side, stack);
+            if (!allowsFluidTraffic(side, existing, false)) return FluidStack.EMPTY;
+            return action.execute() ? machine.drain(maxDrain, action) : existing;
         }
     }
 

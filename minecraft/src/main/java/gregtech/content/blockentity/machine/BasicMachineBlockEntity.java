@@ -762,6 +762,11 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
+    public boolean autoIOAllowsFluidTraffic(Direction side, FluidStack stack, boolean filling) {
+        return ioPorts.allowsFluidTraffic(side, stack, filling);
+    }
+
+    @Override
     public boolean autoIOAcceptsInput(int slot, ItemStack stack) {
         return canInsertAutomatically(slot, stack);
     }
